@@ -294,6 +294,7 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.truth)
 }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {

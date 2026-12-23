@@ -127,7 +127,7 @@ async function resolveAuthedDoctorContext(
     return forbidden("doctor_profile_required");
   }
   if (request.method === "POST" && !(await canIssueDocument(auth, "certificate", doctor.id))) {
-    return forbidden(await documentDenialMessage(auth));
+    return forbidden(await documentDenialMessage(auth, 'certificate'));
   }
 
   return {

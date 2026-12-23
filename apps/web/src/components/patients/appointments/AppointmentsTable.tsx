@@ -1,5 +1,6 @@
 'use client';
 
+import { patientSpecialty } from '@/i18n/patient-catalog';
 import { useEffect, useState } from 'react';
 import type { AppointmentWithDoctor } from '@/lib/patients/types/appointment';
 import {
@@ -32,6 +33,7 @@ import {
   formatAppointmentSchedule,
   getAppointmentPolicySummary,
   getAppointmentStatusMeta,
+  getAppointmentTypeLabel,
   isValidIanaTimeZone,
   type AppointmentStatusMeta,
   type BillingCurrencyCode,
@@ -198,6 +200,8 @@ export function AppointmentsTable({
         // unpaid appointments use the doctor's authoritative market currency.
         const paidRecord =
           appointment.payment?.status === 'approved' ? appointment.payment : null;
+        const refundedRecord =
+          appointment.payment?.status === 'refunded' ? appointment.payment : null;
         const displayCurrency =
           paidRecord?.currency ??
           appointment.payment?.currency ??
@@ -216,10 +220,10 @@ export function AppointmentsTable({
         return (
           <CardAM
             key={appointment.id}
-            variant={isActive || rawStatusKey === 'payment_pending' ? 'default' : 'outlined'}
+            variant={isActive || (!isPastDue && rawStatusKey === 'payment_pending') ? 'default' : 'outlined'}
             padding="none"
             className={`group transition-all duration-200 motion-reduce:transition-none ${
-              isActive || rawStatusKey === 'payment_pending'
+              isActive || (!isPastDue && rawStatusKey === 'payment_pending')
                 ? 'hover:border-[var(--au-brand-primary,#0ea5e9)] hover:shadow-md'
                 : 'bg-[var(--au-surface)]'
             }`}
@@ -235,12 +239,12 @@ export function AppointmentsTable({
                   </div>
                   <div>
                     <h3 className="text-[15px] font-semibold text-[var(--au-text-primary)]">
-                      {type.label[resolvedLocale]}
+                      {getAppointmentTypeLabel(typeKey, resolvedLocale)}
                     </h3>
                     {doctorName && (
                       <p className="text-sm text-[var(--au-text-muted)]">
                         {doctorName}
-                        {appointment.doctor?.specialty ? ` · ${appointment.doctor.specialty}` : ''}
+                        {appointment.doctor?.specialty ? ` · ${patientSpecialty(appointment.doctor.specialty, resolvedLocale)}` : ''}
                       </p>
                     )}
                   </div>
@@ -307,6 +311,13 @@ export function AppointmentsTable({
                           {isPt ? 'Pago:' : 'Pagado:'} {formattedPrice}
                         </span>
                       </>
+                    ) : refundedRecord ? (
+                      <>
+                        <Receipt className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
+                        <span>
+                          {isPt ? 'Reembolsado:' : 'Reintegrado:'} {formattedPrice}
+                        </span>
+                      </>
                     ) : (
                       formattedPrice
                     )}
@@ -339,7 +350,8 @@ export function AppointmentsTable({
               )}
 
               {/* Payment pending banner */}
-              {appointment.status === 'payment_pending' &&
+              {!isPastDue &&
+                rawStatusKey === 'payment_pending' &&
                 onPayAppointment &&
                 (() => {
                   const fee = displayAmountCents ?? 0;

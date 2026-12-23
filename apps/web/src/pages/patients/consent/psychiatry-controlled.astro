@@ -1,133 +1,192 @@
 ---
 import PatientAppLayout from '../../../layouts/PatientAppLayout.astro';
+import { getI18n } from '@/i18n/index';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
+import { resolvePatientContext } from '@/lib/patients/api/patient-context';
 
 const TEMPLATE_VERSION = '2026-04-v1';
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const isPt = locale === 'pt';
+const patientContext = await resolvePatientContext(Astro.request, Astro.locals).catch(() => null);
+const isBr = patientContext?.careCountry === 'BR';
+const countryError = getI18n(locale).dict.patientPortal.errors.careCountry;
+
+const pageTitle = isPt
+  ? 'Termo de consentimento informado — Tratamento psiquiátrico com medicação controlada'
+  : 'Consentimiento informado — Tratamiento psiquiátrico con medicación controlada';
+
+const copy = isPt
+  ? {
+      pill: 'Consentimento informado',
+      heading: 'Tratamento psiquiátrico com medicação controlada',
+      lead: 'Este documento explica os riscos, benefícios e responsabilidades do tratamento com psicofármacos controlados (benzodiazepínicos, metilfenidato, lisdexanfetamina e outros). Leia-o por completo antes de assinar.',
+      s1Title: '1. Tratamento proposto',
+      s1Body: 'O profissional responsável poderá indicar medicação psicofarmacológica como parte do plano terapêutico. Isso pode incluir estimulantes (metilfenidato, lisdexanfetamina), ansiolíticos (benzodiazepínicos), antidepressivos, antipsicóticos ou outros medicamentos conforme avaliação clínica.',
+      s1Check: 'Entendo em que consiste o tratamento proposto.',
+      s2Title: '2. Riscos e efeitos adversos',
+      s2Body: 'Todos os psicofármacos podem causar efeitos adversos. Os mais comuns incluem: sonolência, náuseas, cefaleias, insônia paradoxal, alterações de apetite, boca seca, taquicardia, irritabilidade e alterações do sono. Alguns podem gerar dependência física ou psicológica, especialmente benzodiazepínicos e estimulantes.',
+      s2Check: 'Compreendo os possíveis efeitos adversos e riscos.',
+      s3Title: '3. Obrigação de acompanhamento',
+      s3Body: 'Comprometo-me a comparecer às videoconsultas de acompanhamento indicadas pelo psiquiatra. Entendo que a continuidade do tratamento exige avaliação clínica periódica e que o profissional pode suspender a prescrição caso eu não compareça aos controles combinados.',
+      s3Check: 'Comprometo-me a comparecer aos acompanhamentos periódicos.',
+      s4Title: '4. Uso adequado da medicação',
+      s4Body: 'Comprometo-me a tomar a medicação exclusivamente nas doses e horários indicados, a não compartilhá-la com terceiros, a não aumentar a dose sem consultar o profissional e a reportar imediatamente qualquer efeito adverso significativo.',
+      s4Check: 'Usarei a medicação apenas conforme prescrita.',
+      s5Title: isBr ? '5. Controle sanitário e rastreabilidade (ANVISA)' : '5. Rastreabilidade ANMAT (Argentina)',
+      s5Body: isBr
+        ? 'A medicação controlada dispensada está sujeita às normas sanitárias da ANVISA (Portaria SVS/MS nº 344/1998 e registros de escrituração/SNGPC). Isso implica que dados mínimos (data, farmácia, identificação do medicamento e profissional prescritor) são registrados conforme exigido pela legislação brasileira.'
+        : 'A medicação controlada dispensada na Argentina está sujeita à rastreabilidade obrigatória pelo Sistema Nacional de Rastreabilidade da ANMAT (Disposição 3683/2011). Isso implica que dados mínimos (data, farmácia, código do produto e profissional prescritor) são reportados à ANMAT conforme a normativa vigente.',
+      s5Check: isBr
+        ? 'Aceito o registro e controle sanitário conforme as normas da ANVISA.'
+        : 'Aceito o reporte à ANMAT conforme a normativa vigente.',
+      s6Title: '6. Alternativas',
+      s6Body: 'Sei que existem alternativas não farmacológicas (psicoterapia, TCC-I, higiene do sono, mudanças comportamentais) e que posso optar por não tomar medicação. O profissional explicará a relação risco-benefício em cada caso.',
+      s6Check: 'Foram explicadas as alternativas ao tratamento farmacológico.',
+      s7Title: '7. Direito de revogação',
+      s7Body: 'Posso revogar este consentimento a qualquer momento, hipótese em que o profissional suspenderá a prescrição de fármacos controlados. Revogar este consentimento não interrompe meu direito de continuar em acompanhamento na plataforma para outros aspectos do tratamento.',
+      s7Check: 'Conheço meu direito de revogar este consentimento.',
+      submit: 'Assinar consentimento',
+      note: isBr
+        ? 'Ao assinar, sua identidade será registrada com endereço IP, carimbo de data/hora e hash criptográfico do conteúdo aceito (MP nº 2.200-2/2001, Lei nº 14.063/2020 e LGPD).'
+        : 'Ao assinar, sua identidade será registrada com endereço IP, carimbo de data/hora e hash criptográfico do conteúdo aceito (Lei argentina nº 25.506, art. 6).',
+      signing: 'Assinando...',
+      success: 'Consentimento assinado com sucesso. Você já pode fechar esta página.',
+      errorPrefix: 'Erro ao assinar. Confira as seções aceitas e tente novamente.',
+      networkError: 'Erro de rede. Verifique sua conexão e tente novamente.',
+    }
+  : {
+      pill: 'Consentimiento informado',
+      heading: 'Tratamiento psiquiátrico con medicación controlada',
+      lead: 'Este documento explica los riesgos, beneficios y responsabilidades del tratamiento con psicofármacos controlados (benzodiacepinas, metilfenidato, lisdexanfetamina y otros). Leelo completo antes de firmar.',
+      s1Title: '1. Tratamiento propuesto',
+      s1Body: 'El profesional tratante podrá indicarte medicación psicofarmacológica como parte del plan terapéutico. Esto puede incluir estimulantes (metilfenidato, lisdexanfetamina), ansiolíticos (benzodiacepinas), antidepresivos, antipsicóticos u otras drogas según la evaluación clínica.',
+      s1Check: 'Entiendo en qué consiste el tratamiento propuesto.',
+      s2Title: '2. Riesgos y efectos adversos',
+      s2Body: 'Todos los psicofármacos pueden causar efectos adversos. Los más comunes incluyen: somnolencia, náuseas, cefaleas, insomnio paradójico, cambios en el apetito, sequedad bucal, taquicardia, irritabilidad y alteraciones del sueño. Algunos pueden generar dependencia física o psicológica, especialmente las benzodiacepinas y los estimulantes.',
+      s2Check: 'Comprendo los posibles efectos adversos y riesgos.',
+      s3Title: '3. Obligación de controles',
+      s3Body: 'Me comprometo a asistir a las videoconsultas de seguimiento indicadas por el psiquiatra. Entiendo que la continuidad del tratamiento requiere evaluación clínica periódica y que el profesional puede suspender la prescripción si no asisto a los controles pactados.',
+      s3Check: 'Me comprometo a asistir a los controles periódicos.',
+      s4Title: '4. Uso adecuado de la medicación',
+      s4Body: 'Me comprometo a tomar la medicación exclusivamente en las dosis y horarios indicados, a no compartirla con terceros, a no aumentar la dosis sin consultar al profesional y a reportar inmediatamente cualquier efecto adverso significativo.',
+      s4Check: 'Usaré la medicación solo como fue prescrita.',
+      s5Title: isBr ? '5. Control sanitario y trazabilidad (ANVISA — Brasil)' : '5. Trazabilidad ANMAT',
+      s5Body: isBr
+        ? 'La medicación controlada dispensada en Brasil está sujeta a las normas sanitarias de ANVISA (Portaria SVS/MS nº 344/1998 y registro SNGPC). Esto implica que datos mínimos (fecha, farmacia, código del producto y profesional prescriptor) se registran conforme exige la normativa brasileña.'
+        : 'La medicación controlada dispensada está sujeta a trazabilidad obligatoria por el Sistema Nacional de Trazabilidad de ANMAT (Disposición 3683/2011). Esto implica que datos mínimos (fecha, farmacia, código del producto, profesional prescriptor) se reportan a ANMAT como lo exige la normativa.',
+      s5Check: isBr
+        ? 'Acepto el registro y control sanitario conforme la normativa de ANVISA.'
+        : 'Acepto el reporte a ANMAT conforme normativa vigente.',
+      s6Title: '6. Alternativas',
+      s6Body: 'Conozco que existen alternativas no farmacológicas (psicoterapia, TCC-I, higiene del sueño, cambios conductuales) y que puedo optar por no tomar medicación. El profesional me expondrá el balance beneficio-riesgo en cada caso.',
+      s6Check: 'Me explicaron las alternativas al tratamiento farmacológico.',
+      s7Title: '7. Derecho a revocar',
+      s7Body: 'Puedo revocar este consentimiento en cualquier momento, con lo cual el profesional suspenderá la prescripción de fármacos controlados. Revocar este consentimiento no interrumpe mi derecho a continuar en atención con la plataforma para otros aspectos del tratamiento.',
+      s7Check: 'Conozco mi derecho a revocar el consentimiento.',
+      submit: 'Firmar consentimiento',
+      note: isBr
+        ? 'Al firmar, tu identidad quedará registrada con dirección IP, timestamp y hash criptográfico del contenido aceptado (MP nº 2.200-2/2001, Ley 14.063/2020 y LGPD).'
+        : 'Al firmar, tu identidad quedará registrada con dirección IP, timestamp y hash criptográfico del contenido aceptado (Ley 25.506, art. 6).',
+      signing: 'Firmando...',
+      success: 'Consentimiento firmado correctamente. Podés cerrar esta página.',
+      errorPrefix: 'Error al firmar. Revisá las secciones aceptadas y volvé a intentarlo.',
+      networkError: 'Error de red. Verificá tu conexión y volvé a intentarlo.',
+    };
 ---
 
-<PatientAppLayout
-  title="Consentimiento informado — Tratamiento psiquiátrico con medicación controlada"
->
+<PatientAppLayout title={pageTitle}>
+  {!patientContext?.careCountry ? (
+    <p role="status" class="p-6"><a href={PATIENT_CANONICAL_ROUTES.profile}>{countryError}</a></p>
+  ) : (
   <main class="consent-page">
     <header>
-      <span class="pill">Consentimiento informado</span>
-      <h1>Tratamiento psiquiátrico con medicación controlada</h1>
-      <p class="lead">
-        Este documento explica los riesgos, beneficios y responsabilidades del tratamiento con
-        psicofármacos controlados (benzodiacepinas, metilfenidato, lisdexanfetamina y otros).
-        Leelo completo antes de firmar.
-      </p>
+      <span class="pill">{copy.pill}</span>
+      <h1>{copy.heading}</h1>
+      <p class="lead">{copy.lead}</p>
     </header>
 
-    <form id="consent-form">
+    <form
+      id="consent-form"
+      data-signing={copy.signing}
+      data-success={copy.success}
+      data-error-prefix={copy.errorPrefix}
+      data-network-error={copy.networkError}
+    >
       <input type="hidden" name="templateVersion" value={TEMPLATE_VERSION} />
       <input type="hidden" name="consentType" value="psychiatry_controlled" />
 
       <section class="consent-section">
-        <h2>1. Tratamiento propuesto</h2>
-        <p>
-          El profesional tratante podrá indicarte medicación psicofarmacológica como parte del plan
-          terapéutico. Esto puede incluir estimulantes (metilfenidato, lisdexanfetamina),
-          ansiolíticos (benzodiacepinas), antidepresivos, antipsicóticos u otras drogas según la
-          evaluación clínica.
-        </p>
+        <h2>{copy.s1Title}</h2>
+        <p>{copy.s1Body}</p>
         <label class="consent-checkbox">
           <input type="checkbox" name="accepted" value="treatment_proposed" required />
-          <span>Entiendo en qué consiste el tratamiento propuesto.</span>
+          <span>{copy.s1Check}</span>
         </label>
       </section>
 
       <section class="consent-section">
-        <h2>2. Riesgos y efectos adversos</h2>
-        <p>
-          Todos los psicofármacos pueden causar efectos adversos. Los más comunes incluyen:
-          somnolencia, náuseas, cefaleas, insomnio paradójico, cambios en el apetito, sequedad
-          bucal, taquicardia, irritabilidad y alteraciones del sueño. Algunos pueden generar
-          dependencia física o psicológica, especialmente las benzodiacepinas y los estimulantes.
-        </p>
+        <h2>{copy.s2Title}</h2>
+        <p>{copy.s2Body}</p>
         <label class="consent-checkbox">
           <input type="checkbox" name="accepted" value="adverse_effects" required />
-          <span>Comprendo los posibles efectos adversos y riesgos.</span>
+          <span>{copy.s2Check}</span>
         </label>
       </section>
 
       <section class="consent-section">
-        <h2>3. Obligación de controles</h2>
-        <p>
-          Me comprometo a asistir a las videoconsultas de seguimiento indicadas por el psiquiatra.
-          Entiendo que la continuidad del tratamiento requiere evaluación clínica periódica y que
-          el profesional puede suspender la prescripción si no asisto a los controles pactados.
-        </p>
+        <h2>{copy.s3Title}</h2>
+        <p>{copy.s3Body}</p>
         <label class="consent-checkbox">
           <input type="checkbox" name="accepted" value="follow_up_commitment" required />
-          <span>Me comprometo a asistir a los controles periódicos.</span>
+          <span>{copy.s3Check}</span>
         </label>
       </section>
 
       <section class="consent-section">
-        <h2>4. Uso adecuado de la medicación</h2>
-        <p>
-          Me comprometo a tomar la medicación exclusivamente en las dosis y horarios indicados,
-          a no compartirla con terceros, a no aumentar la dosis sin consultar al profesional y a
-          reportar inmediatamente cualquier efecto adverso significativo.
-        </p>
+        <h2>{copy.s4Title}</h2>
+        <p>{copy.s4Body}</p>
         <label class="consent-checkbox">
           <input type="checkbox" name="accepted" value="proper_use" required />
-          <span>Usaré la medicación solo como fue prescrita.</span>
+          <span>{copy.s4Check}</span>
         </label>
       </section>
 
       <section class="consent-section">
-        <h2>5. Trazabilidad ANMAT</h2>
-        <p>
-          La medicación controlada dispensada está sujeta a trazabilidad obligatoria por el Sistema
-          Nacional de Trazabilidad de ANMAT (Disposición 3683/2011). Esto implica que datos
-          mínimos (fecha, farmacia, código del producto, profesional prescriptor) se reportan a
-          ANMAT como lo exige la normativa.
-        </p>
+        <h2>{copy.s5Title}</h2>
+        <p>{copy.s5Body}</p>
         <label class="consent-checkbox">
           <input type="checkbox" name="accepted" value="anmat_reporting" required />
-          <span>Acepto el reporte a ANMAT conforme normativa vigente.</span>
+          <span>{copy.s5Check}</span>
         </label>
       </section>
 
       <section class="consent-section">
-        <h2>6. Alternativas</h2>
-        <p>
-          Conozco que existen alternativas no farmacológicas (psicoterapia, TCC-I, higiene del
-          sueño, cambios conductuales) y que puedo optar por no tomar medicación. El profesional
-          me expondrá el balance beneficio-riesgo en cada caso.
-        </p>
+        <h2>{copy.s6Title}</h2>
+        <p>{copy.s6Body}</p>
         <label class="consent-checkbox">
           <input type="checkbox" name="accepted" value="alternatives_disclosed" required />
-          <span>Me explicaron las alternativas al tratamiento farmacológico.</span>
+          <span>{copy.s6Check}</span>
         </label>
       </section>
 
       <section class="consent-section">
-        <h2>7. Derecho a revocar</h2>
-        <p>
-          Puedo revocar este consentimiento en cualquier momento, con lo cual el profesional
-          suspenderá la prescripción de fármacos controlados. Revocar este consentimiento no
-          interrumpe mi derecho a continuar en atención con la plataforma para otros aspectos del
-          tratamiento.
-        </p>
+        <h2>{copy.s7Title}</h2>
+        <p>{copy.s7Body}</p>
         <label class="consent-checkbox">
           <input type="checkbox" name="accepted" value="revocation_right" required />
-          <span>Conozco mi derecho a revocar el consentimiento.</span>
+          <span>{copy.s7Check}</span>
         </label>
       </section>
 
       <div class="consent-actions">
-        <button type="submit" class="consent-submit">Firmar consentimiento</button>
-        <p class="consent-note">
-          Al firmar, tu identidad quedará registrada con dirección IP, timestamp y hash
-          criptográfico del contenido aceptado (Ley 25.506, art. 6).
-        </p>
+        <button type="submit" class="consent-submit">{copy.submit}</button>
+        <p class="consent-note">{copy.note}</p>
       </div>
 
       <div id="consent-status" role="status" aria-live="polite"></div>
     </form>
   </main>
+  )}
 </PatientAppLayout>
 
 <script>
@@ -141,7 +200,7 @@ const TEMPLATE_VERSION = '2026-04-v1';
       const consentType = String(data.get('consentType') ?? 'psychiatry_controlled');
       const templateVersion = String(data.get('templateVersion') ?? '');
 
-      status.textContent = 'Firmando...';
+      status.textContent = form.dataset.signing ?? '';
 
       try {
         const res = await fetch('/api/patients/consent/sign', {
@@ -154,17 +213,15 @@ const TEMPLATE_VERSION = '2026-04-v1';
           }),
         });
         if (!res.ok) {
-          const text = await res.text();
-          status.textContent = `Error (${res.status}): ${text}`;
+          status.textContent = `${form.dataset.errorPrefix} (${res.status})`;
           status.className = 'consent-status-error';
           return;
         }
-        const payload = await res.json();
-        status.textContent = 'Consentimiento firmado correctamente. Podés cerrar esta página.';
+        await res.json();
+        status.textContent = form.dataset.success ?? '';
         status.className = 'consent-status-ok';
-        console.log('consent ok', payload);
-      } catch (err) {
-        status.textContent = `Error de red: ${err instanceof Error ? err.message : String(err)}`;
+      } catch {
+        status.textContent = form.dataset.networkError ?? '';
         status.className = 'consent-status-error';
       }
     });

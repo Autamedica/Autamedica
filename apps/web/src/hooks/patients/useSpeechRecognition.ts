@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { logger } from '@autamedica/shared'
+import { resolveClientLocale } from '@/i18n/index'
 
 interface SpeechRecognitionResultLike {
   transcript: string
@@ -37,6 +38,7 @@ export function useSpeechRecognition(lang?: string) {
   const [isListening, setIsListening] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const isPt = lang ? lang.toLowerCase().startsWith('pt') : resolveClientLocale() === 'pt'
 
   useEffect(() => {
     const speechWindow = window as unknown as SpeechWindow
@@ -46,11 +48,8 @@ export function useSpeechRecognition(lang?: string) {
     const recognition = new SpeechRecognition()
     recognition.continuous = false
     recognition.interimResults = false
-    
-    // Auto-detect Portuguese or use provided lang
-    const defaultLang = typeof document !== 'undefined' && document.documentElement.lang?.startsWith('pt') 
-      ? 'pt-BR' 
-      : 'es-AR'
+
+    const defaultLang = resolveClientLocale() === 'pt' ? 'pt-BR' : 'es-AR'
     recognition.lang = lang ?? defaultLang
 
     recognition.onstart = () => {
@@ -64,7 +63,11 @@ export function useSpeechRecognition(lang?: string) {
 
     recognition.onerror = (event) => {
       logger.error('[PreconsultationVoiceAssistant] Speech recognition error', { error: event.error })
-      setError('No pudimos escuchar bien tu voz. Intentá hablar de nuevo o usá el teclado.')
+      setError(
+        isPt
+          ? 'Não conseguimos ouvir bem sua voz. Tente falar novamente ou use o teclado.'
+          : 'No pudimos escuchar bien tu voz. Intentá hablar de nuevo o usá el teclado.',
+      )
       setIsListening(false)
     }
 
@@ -73,11 +76,15 @@ export function useSpeechRecognition(lang?: string) {
     }
 
     recognitionRef.current = recognition
-  }, [])
+  }, [lang, isPt])
 
   const toggleListening = useCallback((): boolean => {
     if (!recognitionRef.current) {
-      setError('El reconocimiento de voz no está soportado en este navegador. Usá la opción de escribir.')
+      setError(
+        isPt
+          ? 'O reconhecimento de voz não é compatível com este navegador. Use a opção de digitar.'
+          : 'El reconocimiento de voz no está soportado en este navegador. Usá la opción de escribir.',
+      )
       return false
     }
 
@@ -89,7 +96,7 @@ export function useSpeechRecognition(lang?: string) {
     }
 
     return true
-  }, [isListening])
+  }, [isListening, isPt])
 
   return {
     transcript,

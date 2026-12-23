@@ -69,7 +69,11 @@ export async function fetchApi<T>(
     // resource, role mismatch). Log as warn to avoid flooding Sentry with noise —
     // callers still receive the thrown ApiError and can decide how to surface it.
     const logLevel: 'warn' | 'error' = res.status === 401 || res.status === 403 || res.status === 404 ? 'warn' : 'error'
-    logger[logLevel](`[fetchApi] ${method} ${url} → ${res.status}:`, errorMsg)
+    if (/^\/api\/patients\//.test(url)) {
+      logger[logLevel](`[fetchApi] patient request ${method} → ${res.status}`)
+    } else {
+      logger[logLevel](`[fetchApi] ${method} ${url} → ${res.status}:`, errorMsg)
+    }
     throw new ApiError(errorMsg, res.status, errorCode, errorDetails)
   }
 

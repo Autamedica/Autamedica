@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import { DoctorsDashboardPage } from '../components/doctors/DoctorsDashboardPage';
 import PatientsHomePage from '../components/patients/PatientsHomePage';
+import { getPharmacyIntakeConfig } from '../lib/pharmacy/intake-config';
 import Navbar from '../components/Navbar.astro';
 import Hero from '../components/Hero.astro';
 import ProductShowcase from '../components/ProductShowcase.astro';
@@ -37,6 +38,9 @@ const isCompanyHost =
   Astro.url.hostname === 'companies.autamedica.com' ||
   devPortal === 'company';
 const isPortalHost = isDoctorHost || isPatientHost || isCompanyHost;
+const pharmacyCountries = isPatientHost
+  ? (await getPharmacyIntakeConfig(Astro.locals.runtime?.env)).availableCountries
+  : [];
 
 const landingCopy = isPortalHost
   ? null
@@ -62,12 +66,12 @@ const seoCopy = landingCopy?.seo ?? {
   </Layout>
 ) : isPatientHost ? (
   <Layout
-    title="Mi Portal de Salud | AutaMedica"
-    description="Tu espacio personal de salud: consultas, historial médico y seguimiento"
+    title={t('patientPortal.landing.portalTitle')}
+    description={t('patientPortal.landing.portalDescription')}
     canonical="https://paciente.autamedica.com/"
     ogImage="/images/seo/og-patients.webp"
   >
-    <PatientsHomePage client:load locale={locale} />
+    <PatientsHomePage client:load locale={locale} pharmacyCountries={pharmacyCountries} />
   </Layout>
 ) : isCompanyHost ? (
   <Layout

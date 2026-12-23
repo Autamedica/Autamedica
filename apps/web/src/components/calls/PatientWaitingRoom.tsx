@@ -732,6 +732,7 @@ export default function PatientWaitingRoom({
 
         <PreconsultationVoiceAssistant
           isOpen={showTriage}
+          locale={language}
           onClose={() => setShowTriage(false)}
           onComplete={(summary, id) => {
             if (summary || id) {

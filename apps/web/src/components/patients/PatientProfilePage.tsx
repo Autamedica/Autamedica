@@ -1,6 +1,7 @@
 'use client';
 
-import { type ChangeEvent, useRef, useState } from 'react';
+import { patientSpecialty } from '@/i18n/patient-catalog';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { usePatientProfilePage } from '@/hooks/patients/usePatientProfilePage';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
@@ -26,16 +27,19 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { savePatientLocale } from '@/lib/auth/service';
 import { Field, SelectField } from '@/components/shared/FormFields';
 import { resolveClientLocale, type Locale } from '@/i18n/index';
 import { formatLocalDate, formatPlural } from '@/i18n/formatters';
 import {
   formatAppointmentSchedule,
+  getClientBrowserTimeZone,
   getTimeZoneDisplayTag,
   PATIENT_TIMEZONE_OPTIONS,
   resolvePatientLocalization,
   type CareCountryCode,
 } from '@/i18n/patient-localization';
+import { PatientPrivacy } from './PatientPrivacy';
 import { maskOfficialAddress } from '@/lib/patients/services/renaper-display-privacy';
 import { getCountryLabel, getCountrySelectOptions } from '@/lib/identity/country-identity';
 import { MetricCard } from '@/components/shared/MetricCard';
@@ -48,7 +52,7 @@ import {
   StateFeedback,
 } from '@/components/ui';
 import {
-  BLOOD_TYPE_OPTIONS,
+  getBloodTypeOptions,
   getCompletionTone,
   getGenderOptions,
 } from './profile-constants';
@@ -99,25 +103,27 @@ function AuthenticatedPatientProfilePage({
     completedConsultations,
     reportsLoading,
     reportsCount,
+    certificatesCount,
     aiGeneratedReportsCount,
     latestReport,
     screeningsStats,
     screeningsHighlights,
   } = usePatientProfilePage(session, effectiveLocale);
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null);
+  useEffect(() => {
+    setBrowserTimeZone(getClientBrowserTimeZone());
+  }, []);
   const localization = resolvePatientLocalization({
     locale: effectiveLocale,
     careCountry: session.patient?.careCountry ?? null,
     patientTimeZone: form.timezone || session.patient?.timezone || null,
+    browserTimeZone,
   });
   const activeTimeZone = localization.timeZone;
   const timeZoneTag = getTimeZoneDisplayTag(new Date(), activeTimeZone);
   const hasCustomTimeZoneOption =
     activeTimeZone.length > 0 &&
     !PATIENT_TIMEZONE_OPTIONS.some((option) => option.value === activeTimeZone);
-  const browserTimeZone =
-    typeof Intl !== 'undefined'
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : null;
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -230,13 +236,18 @@ function AuthenticatedPatientProfilePage({
     && form.officialFullName.trim().length > 0
     && form.officialCuil.replace(/\D/g, '').length === 11;
   const officialIdentityRows = [
-    { label: 'Nombre legal RENAPER', value: hasOfficialIdentity ? form.officialFullName : '' },
-    { label: 'DNI declarado', value: form.dni ? `***${form.dni.replace(/\D/g, '').slice(-3)}` : '' },
-    { label: 'CUIL oficial', value: hasOfficialIdentity ? form.officialCuil : '' },
-    { label: 'Fecha de nacimiento', value: hasOfficialIdentity ? form.officialBirthDate : '' },
-    { label: 'Sexo registral', value: hasOfficialIdentity ? form.officialGender : '' },
-    { label: 'Cobertura PUCO', value: hasOfficialIdentity ? form.pucoCoverageName || 'Sin cobertura informada' : '' },
-    { label: 'Domicilio declarado (oculto)', value: maskOfficialAddress(form.address) },
+    { label: isPortuguese ? 'Nome legal RENAPER' : 'Nombre legal RENAPER', value: hasOfficialIdentity ? form.officialFullName : '' },
+    { label: isPortuguese ? 'DNI declarado' : 'DNI declarado', value: form.dni ? `***${form.dni.replace(/\D/g, '').slice(-3)}` : '' },
+    { label: isPortuguese ? 'CUIL oficial' : 'CUIL oficial', value: hasOfficialIdentity ? form.officialCuil : '' },
+    { label: isPortuguese ? 'Data de nascimento' : 'Fecha de nacimiento', value: hasOfficialIdentity ? form.officialBirthDate : '' },
+    { label: isPortuguese ? 'Sexo registral' : 'Sexo registral', value: hasOfficialIdentity ? form.officialGender : '' },
+    {
+      label: isPortuguese ? 'Cobertura PUCO' : 'Cobertura PUCO',
+      value: hasOfficialIdentity
+        ? form.pucoCoverageName || (isPortuguese ? 'Sem cobertura informada' : 'Sin cobertura informada')
+        : '',
+    },
+    { label: isPortuguese ? 'Endereço declarado (oculto)' : 'Domicilio declarado (oculto)', value: maskOfficialAddress(form.address) },
   ];
 
   return (
@@ -346,7 +357,7 @@ function AuthenticatedPatientProfilePage({
                       {appointmentsLoading
                         ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...')
                         : upcomingAppointment?.specialty
-                          ? `${upcomingAppointment.specialty}. ${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`
+                          ? `${patientSpecialty(upcomingAppointment.specialty, effectiveLocale)}. ${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`
                           : `${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`}
                     </p>
                   </div>
@@ -439,7 +450,7 @@ function AuthenticatedPatientProfilePage({
           ) : null}
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)]">
-            <section className="space-y-6">
+            <section id="profile-contact" className="space-y-6">
               <CardAM variant="default" padding="lg" className="rounded-[2rem]">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -589,33 +600,33 @@ function AuthenticatedPatientProfilePage({
 
                 <div
                   id="regional-preferences"
-                  className="rounded-2xl border border-sky-100 bg-[#F8FBFF] p-5"
+                  className="rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-slate-900">
-                        <Globe className="h-4 w-4 text-[#0EA5E9]" />
+                      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-[var(--au-text-primary)]">
+                        <Globe className="h-4 w-4 text-[var(--au-brand-primary,#0ea5e9)]" />
                         {isPortuguese
                           ? 'Idioma, país, moeda e fuso horário'
                           : 'Idioma, país, moneda y huso horario'}
                       </h3>
-                      <p className="mt-1.5 text-sm text-slate-600">
+                      <p className="mt-1.5 text-sm text-[var(--au-text-secondary)]">
                         {isPortuguese
                           ? 'Suas datas, horários da agenda, notificações e moeda de cobrança seguem estas preferências.'
                           : 'Tus fechas, horarios de agenda, notificaciones y moneda de cobro siguen estas preferencias.'}
                       </p>
                     </div>
                     <div className="flex flex-col items-start gap-1 sm:items-end">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">
                         {isPortuguese ? 'Idioma do portal' : 'Idioma del portal'}
                       </span>
-                      <LanguageSwitcher currentLocale={effectiveLocale} />
+                      <LanguageSwitcher currentLocale={effectiveLocale} onSave={savePatientLocale} />
                     </div>
                   </div>
 
                   <div className="mt-5 grid gap-4 md:grid-cols-2">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[var(--au-text-secondary)]">
                         {isPortuguese
                           ? 'País de atendimento e moeda'
                           : 'País de atención y moneda'}
@@ -633,10 +644,10 @@ function AuthenticatedPatientProfilePage({
                               onClick={() => {
                                 void changeCareCountry(countryCode);
                               }}
-                              className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] focus-visible:ring-offset-2 disabled:opacity-60 ${
+                              className={`min-h-[44px] rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60 ${
                                 selected
-                                  ? 'border-[#0EA5E9] bg-[#0EA5E9] text-slate-950 shadow-sm'
-                                  : 'border-sky-200 bg-white text-slate-800 hover:border-[#0EA5E9] hover:bg-sky-50'
+                                  ? 'border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] shadow-sm'
+                                  : 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]'
                               }`}
                             >
                               {label}
@@ -644,19 +655,19 @@ function AuthenticatedPatientProfilePage({
                           );
                         })}
                       </div>
-                      <p className="mt-2 text-xs text-slate-600">
+                      <p className="mt-2 text-xs text-[var(--au-text-secondary)]">
                         {isPortuguese
                           ? `Moeda de cobrança ativa: ${localization.currency ?? 'Não definida'}. Não convertemos preços automaticamente entre moedas.`
                           : `Moneda de cobro activa: ${localization.currency ?? 'Sin definir'}. No convertimos precios automáticamente entre monedas.`}
                       </p>
                       {careCountrySuccess ? (
-                        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-slate-900">
-                          <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0EA5E9]" />
+                        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-[var(--au-text-primary)]">
+                          <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--au-brand-primary,#0ea5e9)]" />
                           <span>{careCountrySuccess}</span>
                         </p>
                       ) : null}
                       {careCountryError ? (
-                        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-rose-700">
+                        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-[var(--au-danger-text)]">
                           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                           <span>{careCountryError}</span>
                         </p>
@@ -679,7 +690,7 @@ function AuthenticatedPatientProfilePage({
                           </option>
                         ))}
                       </SelectField>
-                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--au-text-secondary)]">
                         <span>
                           {isPortuguese ? `Ativo: ${timeZoneTag}` : `Activo: ${timeZoneTag}`}
                         </span>
@@ -687,7 +698,7 @@ function AuthenticatedPatientProfilePage({
                           <button
                             type="button"
                             onClick={() => setField('timezone', browserTimeZone)}
-                            className="font-semibold text-slate-900 underline decoration-[#0EA5E9] decoration-2 underline-offset-2 hover:text-slate-700"
+                            className="font-semibold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2 hover:text-[var(--au-brand-primary-pressed,#0284c7)]"
                           >
                             {isPortuguese
                               ? `Usar fuso do dispositivo (${browserTimeZone})`
@@ -695,7 +706,7 @@ function AuthenticatedPatientProfilePage({
                           </button>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-[11px] text-[var(--au-text-muted)]">
                         {isPortuguese
                           ? 'Salve as alterações abaixo para gravar o novo fuso horário na sua conta.'
                           : 'Guardá los cambios abajo para persistir el nuevo huso horario en tu cuenta.'}
@@ -705,7 +716,7 @@ function AuthenticatedPatientProfilePage({
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-gray-400">
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
                     {isPortuguese ? 'Dados clínicos básicos' : 'Datos clínicos base'}
                   </h3>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -715,7 +726,7 @@ function AuthenticatedPatientProfilePage({
                       onChange={(event) => setField('bloodType', event.target.value as typeof form.bloodType)}
                       icon={<Droplets className="h-4 w-4" />}
                     >
-                      {BLOOD_TYPE_OPTIONS.map((option) => (
+                      {getBloodTypeOptions(isPortuguese ? 'pt' : 'es').map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.label}
                         </option>
@@ -739,7 +750,7 @@ function AuthenticatedPatientProfilePage({
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-gray-400">
+                  <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--au-text-muted)]">
                     {isPortuguese ? 'Contato de emergência' : 'Contacto de emergencia'}
                   </h3>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -847,10 +858,12 @@ function AuthenticatedPatientProfilePage({
           </section>
 
           <aside className="space-y-6">
+            <PatientPrivacy locale={effectiveLocale} />
             <CrossModuleCard
               title={isPortuguese ? "Anamnese" : "Anamnesis"}
               description={isPortuguese ? "Histórico inicial." : "Historia inicial."}
               href="/patients/anamnesis"
+              actionLabel={isPortuguese ? 'Ir ao módulo' : 'Ir al módulo'}
               stats={[
                 { label: isPortuguese ? 'Progresso' : 'Progreso', value: `${anamnesisCompletion}%` },
                 {
@@ -871,6 +884,7 @@ function AuthenticatedPatientProfilePage({
               title={isPortuguese ? "Histórico" : "Historial"}
               description={isPortuguese ? "Resumo." : "Resumen."}
               href="/patients/medical-history"
+              actionLabel={isPortuguese ? 'Ir ao módulo' : 'Ir al módulo'}
               stats={[
                 {
                   label: isPortuguese ? 'Condições' : 'Condiciones',
@@ -897,14 +911,17 @@ function AuthenticatedPatientProfilePage({
               title={isPortuguese ? "Agenda" : "Agenda"}
               description={isPortuguese ? "Consultas." : "Turnos."}
               href="/patients/appointments"
+              actionLabel={isPortuguese ? 'Ir ao módulo' : 'Ir al módulo'}
               stats={[
                 {
                   label: isPortuguese ? 'Próxima' : 'Próxima',
                   value: appointmentsLoading
                     ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...')
-                    : upcomingAppointment
-                      ? formatPatientDate(upcomingAppointment.scheduledAt)
-                      : (isPortuguese ? 'Sem agenda' : 'Sin agenda'),
+                    : upcomingAppointment && upcomingSchedule
+                      ? `${upcomingSchedule.dateLabel} · ${upcomingSchedule.timeLabel} (${upcomingSchedule.timeZoneLabel})`
+                      : upcomingAppointment
+                        ? formatPatientDate(upcomingAppointment.scheduledAt)
+                        : (isPortuguese ? 'Sem agenda' : 'Sin agenda'),
                 },
                 {
                   label: isPortuguese ? 'Ativas' : 'Activas',
@@ -921,10 +938,15 @@ function AuthenticatedPatientProfilePage({
               title={isPortuguese ? "Relatórios" : "Informes"}
               description={isPortuguese ? "Documentos." : "Documentos."}
               href="/patients/reports"
+              actionLabel={isPortuguese ? 'Ir ao módulo' : 'Ir al módulo'}
               stats={[
                 {
-                  label: isPortuguese ? 'Totais' : 'Totales',
+                  label: isPortuguese ? 'Relatórios' : 'Informes',
                   value: reportsLoading ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...') : String(reportsCount),
+                },
+                {
+                  label: isPortuguese ? 'Atestados' : 'Certificados',
+                  value: medicalHistoryLoading ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...') : String(certificatesCount),
                 },
                 {
                   label: isPortuguese ? 'Último' : 'Último',
@@ -934,16 +956,13 @@ function AuthenticatedPatientProfilePage({
                       ? formatPatientDate(latestReport.dateRecorded)
                       : (isPortuguese ? 'Sem dados' : 'Sin datos'),
                 },
-                {
-                  label: 'IA',
-                  value: reportsLoading ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...') : String(aiGeneratedReportsCount),
-                },
               ]}
             />
 
             <CrossModuleCard
               title={isPortuguese ? "Prevenção" : "Prevención"}
               description={isPortuguese ? "Controles." : "Controles."}
+              actionLabel={isPortuguese ? 'Ir ao módulo' : 'Ir al módulo'}
               stats={[
                 { label: isPortuguese ? 'Em dia' : 'Al día', value: String(screeningsStats.upToDate) },
                 { label: isPortuguese ? 'A agendar' : 'Por coordinar', value: String(screeningsStats.dueSoon) },

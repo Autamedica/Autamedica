@@ -1,72 +1,44 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { motionDistance } from "@autamedica/ui";
-import { Check, Plus, Search, X } from "lucide-react";
+import { AlertCircle, BookOpen, Check, Plus, Search, ShieldAlert, X } from "lucide-react";
 import {
   MotionStatePanel,
   getMotionTransition,
   useEffectiveReducedMotion,
 } from "@/components/ui/motion/MotionPrimitives";
+import { getI18n, type Locale } from "@/i18n/index";
 import {
   DOSAGE_PRESETS,
   DURATION_PRESETS,
   FREQUENCY_PRESETS,
   RECOMMENDATION_PRESETS,
+  VADEMECUM_CATALOG_META,
+  countryDrugSearchState,
+  findCountryDrugById,
   formatPosologySummary,
+  formatSaleConditionLabel,
   hasRecommendation,
-  searchDrugMatches,
+  selectionCountryDosage,
   toggleRecommendation,
-  type DrugCatalogOption,
+  type CountryDrugEntry,
+  type CountryDrugSearchMatch,
   type DrugChipItem,
+  type VademecumCountry,
+  type VademecumSaleCondition,
 } from "./drug-selector-fuzzy";
 
 interface DrugSelectorBuilderProps {
   items: DrugChipItem[];
   onChange: (items: DrugChipItem[]) => void;
-  locale?: "es" | "pt";
+  locale?: Locale;
+  country?: VademecumCountry;
   allowMultiple?: boolean;
+  contraindications?: readonly unknown[] | null;
+  loadingHistory?: boolean;
 }
-
-const COPY = {
-  es: {
-    searchLabel: "Fármaco",
-    searchPlaceholder: "Buscar por principio activo o marca (ej: amoxicilina, tafirol…)",
-    clearSearchAria: "Limpiar búsqueda",
-    genericBadge: "Principio activo",
-    brandPrefix: "Marca",
-    addCustom: "Agregar",
-    selectedTitle: "Fármacos",
-    dosage: "Dosis",
-    dosagePlaceholder: "Ej: 500 mg",
-    frequency: "Frecuencia",
-    frequencyPlaceholder: "Ej: Cada 8 horas",
-    duration: "Duración",
-    durationPlaceholder: "Ej: 7 días",
-    recommendations: "Recomendaciones",
-    recommendationsPlaceholder: "Ej: Con comidas, con abundante agua…",
-    summary: "Esquema",
-  },
-  pt: {
-    searchLabel: "Fármaco",
-    searchPlaceholder: "Buscar por princípio ativo ou marca (ex: amoxicilina, tylenol…)",
-    clearSearchAria: "Limpar busca",
-    genericBadge: "Princípio ativo",
-    brandPrefix: "Marca",
-    addCustom: "Adicionar",
-    selectedTitle: "Fármacos",
-    dosage: "Dose",
-    dosagePlaceholder: "Ex: 500 mg",
-    frequency: "Frequência",
-    frequencyPlaceholder: "Ex: A cada 8 horas",
-    duration: "Duração",
-    durationPlaceholder: "Ex: 7 dias",
-    recommendations: "Recomendações",
-    recommendationsPlaceholder: "Ex: Com alimentos, com bastante água…",
-    summary: "Posologia",
-  },
-} as const;
 
 function makeChipId(): string {
   return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -79,24 +51,58 @@ function scrollFieldIntoView(el: HTMLElement | null) {
   el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
+function isControlledCondition(condition?: VademecumSaleCondition): boolean {
+  return condition === "controlled_psychotropic" || condition === "controlled_special";
+}
+
+function saleConditionBadgeClasses(condition?: VademecumSaleCondition): string {
+  if (isControlledCondition(condition)) {
+    return "border-red-200 bg-red-50 text-red-700";
+  }
+  if (condition === "rx_archived") {
+    return "border-sky-300 bg-sky-50 text-[#0284C7]";
+  }
+  return "border-slate-200 bg-slate-50 text-slate-700";
+}
+
 export function DrugSelectorBuilder({
   items,
   onChange,
   locale = "es",
+  country = "AR",
   allowMultiple = true,
+  contraindications,
+  loadingHistory = false,
 }: DrugSelectorBuilderProps) {
-  const copy = COPY[locale];
+  const copy = getI18n(locale).dict.doctorPortal.vademecum;
+  const catalogMeta = VADEMECUM_CATALOG_META[country];
+  const inputId = useId();
   const reducedMotion = useEffectiveReducedMotion();
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(items[0]?.id ?? null);
 
-  const suggestions = useMemo(() => searchDrugMatches(query, undefined, 6), [query]);
+  const { matches: suggestions, exact, blocked, canAddCustom } = useMemo(
+    () => countryDrugSearchState(query, country, 6, contraindications ?? []),
+    [query, country, contraindications],
+  );
 
   const effectiveActiveItem =
     items.find((item) => item.id === activeId) ?? items[0] ?? null;
 
-  const upsertDrugChip = (name: string, defaultDosage = "") => {
+  const activeCatalogEntry = useMemo(
+    () => findCountryDrugById(country, effectiveActiveItem?.catalogItemId),
+    [country, effectiveActiveItem?.catalogItemId],
+  );
+
+  const upsertDrugChip = (
+    name: string,
+    options?: {
+      defaultDosage?: string;
+      entry?: CountryDrugEntry;
+      isCustomEntry?: boolean;
+    },
+  ) => {
     const cleanName = name.trim();
     if (!cleanName) return;
 
@@ -110,10 +116,34 @@ export function DrugSelectorBuilder({
       return;
     }
 
+    const entry = options?.entry;
+    const defaultDosage = options?.defaultDosage ?? "";
+    const isCustomEntry = options?.isCustomEntry ?? !entry;
+    const catalogFields: Partial<DrugChipItem> = entry
+      ? {
+          catalogItemId: entry.catalogId,
+          catalogCountry: entry.country,
+          catalogVersion: catalogMeta.version,
+          saleCondition: entry.saleCondition,
+          presentation: defaultDosage ? entry.presentations[0] : undefined,
+          atcCode: entry.atcCode,
+          isCustomEntry: false,
+        }
+      : {
+          catalogItemId: undefined,
+          catalogCountry: country,
+          catalogVersion: catalogMeta.version,
+          saleCondition: undefined,
+          presentation: undefined,
+          atcCode: undefined,
+          isCustomEntry,
+        };
+
     const firstItem = items[0];
     if (items.length === 1 && firstItem && !firstItem.name.trim()) {
       const updated: DrugChipItem = {
         ...firstItem,
+        ...catalogFields,
         name: cleanName,
         dosage: firstItem.dosage || defaultDosage,
       };
@@ -122,8 +152,9 @@ export function DrugSelectorBuilder({
     } else if (!allowMultiple) {
       const updated: DrugChipItem = {
         id: firstItem?.id ?? makeChipId(),
+        ...catalogFields,
         name: cleanName,
-        dosage: defaultDosage || firstItem?.dosage || "",
+        dosage: defaultDosage,
         frequency: firstItem?.frequency ?? "",
         duration: firstItem?.duration ?? "",
         instructions: firstItem?.instructions ?? "",
@@ -133,6 +164,7 @@ export function DrugSelectorBuilder({
     } else {
       const created: DrugChipItem = {
         id: makeChipId(),
+        ...catalogFields,
         name: cleanName,
         dosage: defaultDosage,
         frequency: "",
@@ -146,8 +178,12 @@ export function DrugSelectorBuilder({
     setDropdownOpen(false);
   };
 
-  const handleSelectOption = (option: DrugCatalogOption) => {
-    upsertDrugChip(option.name, option.defaultDosage);
+  const handleSelectMatch = (match: CountryDrugSearchMatch) => {
+    upsertDrugChip(match.entry.activeIngredient, {
+      defaultDosage: selectionCountryDosage(match),
+      entry: match.entry,
+      isCustomEntry: false,
+    });
   };
 
   const handleRemoveChip = (id: string) => {
@@ -183,9 +219,36 @@ export function DrugSelectorBuilder({
 
   const namedChips = items.filter((item) => item.name.trim().length > 0);
   const posologyPreview = effectiveActiveItem ? formatPosologySummary(effectiveActiveItem) : "";
+  const searchPlaceholder =
+    country === "BR" ? copy.searchPlaceholderBr : copy.searchPlaceholderAr;
+  const countryCatalogBadge =
+    country === "BR" ? copy.catalogBadgeBr : copy.catalogBadgeAr;
 
   return (
     <div className="space-y-3 rounded-2xl border border-[var(--au-border)] bg-[var(--au-bg)] p-4 shadow-sm">
+      {/* Country catalog provenance strip */}
+      <div
+        data-testid="vademecum-catalog-meta"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px] text-slate-700"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            <BookOpen className="h-3 w-3" />
+            {countryCatalogBadge}
+          </span>
+          <span className="font-medium text-slate-800">{catalogMeta.source}</span>
+          <span aria-hidden="true" className="text-slate-400">·</span>
+          <span>
+            {copy.versionLabel}: <strong>{catalogMeta.version}</strong>
+          </span>
+          <span aria-hidden="true" className="text-slate-400">·</span>
+          <span>
+            {copy.effectiveDateLabel}: {catalogMeta.effectiveDate}
+          </span>
+        </div>
+        <span className="text-[10px] text-slate-500">{copy.jurisdictionLockNote}</span>
+      </div>
+
       {/* Multi-drug chips */}
       {namedChips.length > 0 && (
         <div className="space-y-1.5">
@@ -208,15 +271,24 @@ export function DrugSelectorBuilder({
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => setActiveId(chip.id)}
-                    className="max-w-[180px] truncate rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
+                    className="max-w-[200px] truncate rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
                   >
                     {chip.name}
                     {chip.dosage ? ` · ${chip.dosage}` : ""}
                   </button>
+                  {chip.isCustomEntry && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                        isSelected ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {copy.freeTextBadge}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleRemoveChip(chip.id)}
-                    aria-label={`Remover ${chip.name}`}
+                    aria-label={`${copy.removeDrugPrefix} ${chip.name}`}
                     className={`rounded-full p-0.5 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
                       isSelected ? "hover:bg-white/20" : "hover:bg-[var(--au-surface-hover)]"
                     }`}
@@ -230,16 +302,21 @@ export function DrugSelectorBuilder({
         </div>
       )}
 
-      {/* Live fuzzy autocomplete input */}
+      {/* Live country-scoped fuzzy autocomplete input */}
       <div className="relative">
-        <label className="mb-1.5 block text-xs font-semibold text-[var(--au-text-secondary)]">
+        <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold text-[var(--au-text-secondary)]">
           {copy.searchLabel} <span className="text-[var(--au-danger-text)]">*</span>
         </label>
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--au-accent)]" />
             <input
+              id={inputId}
               type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={160}
+              disabled={loadingHistory}
               value={query}
               onFocus={(e) => {
                 setDropdownOpen(true);
@@ -250,17 +327,14 @@ export function DrugSelectorBuilder({
                 setDropdownOpen(true);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && query.trim()) {
+                if (e.key === "Escape") setDropdownOpen(false);
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  const topSuggestion = suggestions[0];
-                  if (topSuggestion) {
-                    handleSelectOption(topSuggestion.option);
-                  } else {
-                    upsertDrugChip(query);
-                  }
+                  if (exact) handleSelectMatch(exact);
+                  else setDropdownOpen(true);
                 }
               }}
-              placeholder={copy.searchPlaceholder}
+              placeholder={searchPlaceholder}
               className="min-h-[44px] w-full rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] pl-9 pr-8 text-sm text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] transition-colors motion-reduce:transition-none focus-visible:border-[var(--au-focus-ring)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]/20"
             />
             {query && (
@@ -277,19 +351,31 @@ export function DrugSelectorBuilder({
               </button>
             )}
           </div>
-          {query.trim().length >= 2 && (
+          {!loadingHistory && (canAddCustom || exact) && (
             <button
               type="button"
-              onClick={() => upsertDrugChip(query)}
-              className="au-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[var(--au-accent)] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#0284C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
+              onClick={() =>
+                exact
+                  ? handleSelectMatch(exact)
+                  : upsertDrugChip(query, { isCustomEntry: true })
+              }
+              className={
+                exact
+                  ? "au-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[var(--au-accent)] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#0284C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
+                  : "au-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl border border-sky-300 bg-white px-3.5 text-xs font-semibold text-[#0284C7] shadow-sm transition-colors motion-reduce:transition-none hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
+              }
             >
               <Plus className="h-4 w-4" />
-              {copy.addCustom}
+              {exact ? copy.addButton : copy.freeTextAddButton}
             </button>
           )}
         </div>
 
-        {dropdownOpen && suggestions.length > 0 && (
+        {loadingHistory ? (
+          <p role="status" className="mt-2 text-xs text-sky-700">{copy.checkingHistory}</p>
+        ) : dropdownOpen && blocked ? (
+          <p role="alert" className="mt-2 text-xs text-[var(--au-danger-text)]">{copy.blocked}</p>
+        ) : dropdownOpen && suggestions.length > 0 && (
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: -motionDistance.subtle }}
             animate={{ opacity: 1, y: 0 }}
@@ -297,35 +383,79 @@ export function DrugSelectorBuilder({
             data-motion-reduced={reducedMotion ? "true" : "false"}
             className="mt-1.5 overflow-hidden rounded-xl border border-[var(--au-info-border)] bg-[var(--au-bg)] shadow-[var(--shadow-glow)]"
           >
-            {suggestions.map((match) => (
-              <button
-                key={match.option.name}
-                type="button"
-                onClick={() => handleSelectOption(match.option)}
-                className="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-[var(--au-border)] px-3 py-2.5 text-left text-sm transition-colors motion-reduce:transition-none last:border-b-0 hover:bg-[var(--au-surface-hover)] focus-visible:bg-[var(--au-surface-hover)] focus-visible:outline-none"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-[var(--au-text-primary)]">
-                    {match.option.name}
-                  </span>
-                  <span
-                    className={`block truncate text-[11px] font-medium ${
-                      match.matchKind === "brand"
-                        ? "text-[var(--au-text-muted)]"
-                        : "text-[var(--au-accent-text)]"
-                    }`}
-                  >
-                    {match.matchKind === "brand" && match.matchedBrand
-                      ? `${copy.brandPrefix}: ${match.matchedBrand}`
-                      : copy.genericBadge}
-                  </span>
-                </span>
-                <span className="shrink-0 rounded-full border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--au-accent-text)]">
-                  {match.option.defaultDosage}
-                </span>
-              </button>
-            ))}
+            {!exact && (
+              <p role="status" className="bg-sky-50 px-3 py-2 text-xs text-sky-700">
+                {copy.chooseMatch}
+              </p>
+            )}
+            {suggestions.map((match) => {
+              const saleLabel = formatSaleConditionLabel(
+                match.entry.saleCondition,
+                match.entry.country,
+                locale,
+              );
+              const suggestedDosage = selectionCountryDosage(match);
+              return (
+                <button
+                  key={match.entry.catalogId}
+                  type="button"
+                  onClick={() => handleSelectMatch(match)}
+                  className="flex min-h-[52px] w-full flex-col gap-1 border-b border-[var(--au-border)] px-3 py-2.5 text-left text-sm transition-colors motion-reduce:transition-none last:border-b-0 hover:bg-[var(--au-surface-hover)] focus-visible:bg-[var(--au-surface-hover)] focus-visible:outline-none"
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="break-words font-semibold text-[var(--au-text-primary)]">
+                          {match.entry.activeIngredient}
+                        </span>
+                        <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                          {match.entry.country}
+                        </span>
+                        {match.entry.isControlled && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                            <ShieldAlert className="h-3 w-3" />
+                            {copy.controlledBadge}
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className={`mt-0.5 block truncate text-[11px] font-medium ${
+                          match.matchKind === "brand"
+                            ? "text-[var(--au-text-secondary)]"
+                            : "text-[var(--au-accent-text)]"
+                        }`}
+                      >
+                        {match.matchKind === "brand" && match.matchedBrand
+                          ? `${copy.brandPrefix} (${match.entry.country}): ${match.matchedBrand}`
+                          : copy.genericBadge}
+                        {match.quality === "fuzzy" && ` · ${copy.approximate}`}
+                        {match.entry.presentations[0] ? ` · ${match.entry.presentations[0]}` : ""}
+                      </span>
+                    </span>
+                    {suggestedDosage && (
+                      <span className="shrink-0 rounded-full border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--au-accent-text)]">
+                        {suggestedDosage}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-medium ${saleConditionBadgeClasses(match.entry.saleCondition)}`}
+                    >
+                      {saleLabel}
+                    </span>
+                    <span className="text-slate-400">ATC {match.entry.atcCode}</span>
+                  </div>
+                </button>
+              );
+            })}
           </motion.div>
+        )}
+
+        {!loadingHistory && !blocked && dropdownOpen && query.trim().length >= 2 && suggestions.length === 0 && (
+          <div className="mt-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
+            {copy.noCatalogMatches}
+          </div>
         )}
       </div>
 
@@ -335,6 +465,51 @@ export function DrugSelectorBuilder({
           stateKey={effectiveActiveItem.id}
           className="space-y-3 border-t border-[var(--au-border)] pt-3"
         >
+          {/* Free-text exception warning */}
+          {effectiveActiveItem.isCustomEntry && effectiveActiveItem.name.trim() && (
+            <div
+              role="status"
+              data-testid="vademecum-freetext-exception"
+              className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-slate-800"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7]" />
+              <span>{copy.freeTextWarning}</span>
+            </div>
+          )}
+
+          {/* Controlled sale condition banner */}
+          {effectiveActiveItem.saleCondition && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${saleConditionBadgeClasses(effectiveActiveItem.saleCondition)}`}
+              >
+                {isControlledCondition(effectiveActiveItem.saleCondition) && (
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                )}
+                {formatSaleConditionLabel(
+                  effectiveActiveItem.saleCondition,
+                  effectiveActiveItem.catalogCountry ?? country,
+                  locale,
+                )}
+              </span>
+              {effectiveActiveItem.catalogItemId && (
+                <span className="text-[11px] text-slate-500">
+                  {effectiveActiveItem.catalogItemId}
+                  {effectiveActiveItem.atcCode ? ` · ATC ${effectiveActiveItem.atcCode}` : ""}
+                </span>
+              )}
+            </div>
+          )}
+
+          {isControlledCondition(effectiveActiveItem.saleCondition) && (
+            <div
+              role="status"
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"
+            >
+              {copy.controlledWarning}
+            </div>
+          )}
+
           {posologyPreview && (
             <div className="rounded-xl border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-3 py-2 text-xs text-[var(--au-text-primary)]">
               <span className="font-semibold text-[var(--au-accent-text)]">{copy.summary}: </span>
@@ -343,9 +518,41 @@ export function DrugSelectorBuilder({
             </div>
           )}
 
+          {/* Local presentations selector when matched in country catalog */}
+          {activeCatalogEntry && activeCatalogEntry.presentations.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-[var(--au-text-secondary)]">
+                {copy.presentationsTitle} ({activeCatalogEntry.country})
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {activeCatalogEntry.presentations.map((pres) => {
+                  const selected = effectiveActiveItem.presentation === pres;
+                  return (
+                    <button
+                      key={pres}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => updateActiveField("presentation", pres)}
+                      className={`au-press inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
+                        selected
+                          ? "border-[var(--au-accent)] bg-[var(--au-info-surface)] text-[var(--au-accent-text)]"
+                          : "border-[var(--au-border-strong)] bg-[var(--au-bg)] text-[var(--au-text-secondary)] hover:border-[var(--au-accent)] hover:bg-[var(--au-surface)]"
+                      }`}
+                    >
+                      {selected && <Check className="h-3 w-3 text-[var(--au-accent)]" />}
+                      {pres}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Dose */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.dosage}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">
+              {copy.dosage}
+            </label>
             <input
               type="text"
               value={effectiveActiveItem.dosage}
@@ -356,7 +563,8 @@ export function DrugSelectorBuilder({
             />
             <div className="flex flex-wrap gap-1.5">
               {DOSAGE_PRESETS.map((preset) => {
-                const selected = effectiveActiveItem.dosage.trim().toLowerCase() === preset.toLowerCase();
+                const selected =
+                  effectiveActiveItem.dosage.trim().toLowerCase() === preset.toLowerCase();
                 return (
                   <button
                     key={preset}
@@ -379,7 +587,9 @@ export function DrugSelectorBuilder({
 
           {/* Frequency */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.frequency}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">
+              {copy.frequency}
+            </label>
             <input
               type="text"
               value={effectiveActiveItem.frequency}
@@ -390,7 +600,8 @@ export function DrugSelectorBuilder({
             />
             <div className="flex flex-wrap gap-1.5">
               {FREQUENCY_PRESETS[locale].map((preset) => {
-                const selected = effectiveActiveItem.frequency.trim().toLowerCase() === preset.toLowerCase();
+                const selected =
+                  effectiveActiveItem.frequency.trim().toLowerCase() === preset.toLowerCase();
                 return (
                   <button
                     key={preset}
@@ -413,7 +624,9 @@ export function DrugSelectorBuilder({
 
           {/* Duration */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.duration}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">
+              {copy.duration}
+            </label>
             <input
               type="text"
               value={effectiveActiveItem.duration}
@@ -424,7 +637,8 @@ export function DrugSelectorBuilder({
             />
             <div className="flex flex-wrap gap-1.5">
               {DURATION_PRESETS[locale].map((preset) => {
-                const selected = effectiveActiveItem.duration.trim().toLowerCase() === preset.toLowerCase();
+                const selected =
+                  effectiveActiveItem.duration.trim().toLowerCase() === preset.toLowerCase();
                 return (
                   <button
                     key={preset}
@@ -447,7 +661,9 @@ export function DrugSelectorBuilder({
 
           {/* Recommendations */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">{copy.recommendations}</label>
+            <label className="block text-xs font-semibold text-[var(--au-text-secondary)]">
+              {copy.recommendations}
+            </label>
             <textarea
               value={effectiveActiveItem.instructions}
               onFocus={(e) => scrollFieldIntoView(e.currentTarget)}

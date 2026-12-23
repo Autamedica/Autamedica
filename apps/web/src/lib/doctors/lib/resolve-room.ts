@@ -253,6 +253,7 @@ export async function doctorHasPatientAccess(
     { data: appointment, error: appointmentError },
     { data: doctorPatient, error: doctorPatientError },
     { data: dispatch, error: dispatchError },
+    { data: privateIdentity, error: privateIdentityError },
   ] = await Promise.all([
     admin
       .from('patient_care_team')
@@ -267,6 +268,8 @@ export async function doctorHasPatientAccess(
       .select('id')
       .eq('doctor_id', doctorId)
       .eq('patient_id', patientId)
+      .in('status', ['payment_pending', 'scheduled', 'confirmed', 'in_progress', 'completed', 'no_show'])
+      .is('deleted_at', null)
       .limit(1)
       .maybeSingle(),
     admin
@@ -286,17 +289,26 @@ export async function doctorHasPatientAccess(
       .in('status', ['matched', 'in_call', 'transferring', 'transferred', 'completed'])
       .limit(1)
       .maybeSingle(),
+    admin
+      .from('patient_private_identities')
+      .select('id')
+      .eq('doctor_id', doctorId)
+      .eq('patient_id', patientId)
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   if (careTeamError) throw careTeamError;
   if (appointmentError) throw appointmentError;
   if (doctorPatientError) throw doctorPatientError;
   if (dispatchError) throw dispatchError;
+  if (privateIdentityError) throw privateIdentityError;
 
   return Boolean(
     (careTeam as { id: string } | null)?.id
       || (appointment as { id: string } | null)?.id
       || (doctorPatient as { patient_id: string } | null)?.patient_id
-      || (dispatch as { id: string } | null)?.id,
+      || (dispatch as { id: string } | null)?.id
+      || (privateIdentity as { id: string } | null)?.id,
   );
 }

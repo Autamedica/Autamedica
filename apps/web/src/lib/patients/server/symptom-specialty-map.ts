@@ -7,6 +7,8 @@
  * clinical judgment.
  */
 
+import { patientSpecialty } from '@/i18n/patient-catalog'
+import type { Locale } from '@/i18n/index'
 import type { ChiefComplaintCode, RedFlagCode } from '@/lib/patients/types/anamnesis-extraction'
 
 export type TriageUrgency = 'critical' | 'high' | 'medium'
@@ -122,6 +124,12 @@ const URGENCY_LABELS: Record<TriageUrgency, string> = {
   medium: 'Programable — agendar cuando puedas',
 }
 
+const URGENCY_LABELS_PT: Record<TriageUrgency, string> = {
+  critical: 'Urgente — procure atendimento o quanto antes',
+  high: 'Prioritário — agende em breve',
+  medium: 'Programável — agende quando puder',
+}
+
 /**
  * Resolve triage recommendation from extraction codes.
  * Returns recommended specialties and computed urgency.
@@ -129,6 +137,7 @@ const URGENCY_LABELS: Record<TriageUrgency, string> = {
 export function resolveTriageFromExtraction(
   chiefComplaintCode: ChiefComplaintCode | null,
   redFlagCodes: RedFlagCode[],
+  locale: Locale = 'es',
 ): TriageResult {
   const complaint = chiefComplaintCode ?? 'other'
   const recommendation = COMPLAINT_SPECIALTY_MAP[complaint]
@@ -142,23 +151,10 @@ export function resolveTriageFromExtraction(
   return {
     specialties: recommendation.specialties,
     urgency,
-    urgencyLabel: URGENCY_LABELS[urgency],
+    urgencyLabel: (locale === 'pt' ? URGENCY_LABELS_PT : URGENCY_LABELS)[urgency],
   }
 }
 
-/**
- * Spanish display name for a specialty code.
- */
-const SPECIALTY_DISPLAY: Record<string, string> = {
-  'neurología': 'Neurología',
-  'cardiología': 'Cardiología',
-  'clínica médica': 'Clínica Médica',
-  'neumonología': 'Neumonología',
-  'gastroenterología': 'Gastroenterología',
-  'urología': 'Urología',
-  'traumatología': 'Traumatología',
-}
-
-export function getSpecialtyDisplayName(specialty: string): string {
-  return SPECIALTY_DISPLAY[specialty.toLowerCase()] ?? specialty
+export function getSpecialtyDisplayName(specialty: string, locale: Locale = 'es'): string {
+  return patientSpecialty(specialty, locale)
 }

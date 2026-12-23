@@ -2,8 +2,10 @@ import { fetchApi } from '@/lib/api-client';
 import type {
   AddCommunityReactionInput,
   CommunityComment,
-  CommunityPost,
   CommunityOverview,
+  CommunityPost,
+  CommunitySafetyReason,
+  CommunitySafetyRecord,
   CommunitySortBy,
   CreateCommunityCommentInput,
   CreateCommunityPostInput,
@@ -60,6 +62,47 @@ export const communityBrowserService = {
   async createComment(payload: CreateCommunityCommentInput): Promise<CommunityComment> {
     return fetchApi<CommunityComment>(`/api/patients/community/posts/${payload.postId}/comments`, {
       body: { content: payload.content, anonymous: payload.anonymous },
+    });
+  },
+
+  async getSafetyActions(): Promise<CommunitySafetyRecord[]> {
+    return fetchApi<CommunitySafetyRecord[]>('/api/patients/community/safety');
+  },
+
+  async reportContent(payload: {
+    postId: string;
+    commentId?: string;
+    reason: CommunitySafetyReason;
+  }): Promise<CommunitySafetyRecord> {
+    return fetchApi<CommunitySafetyRecord>('/api/patients/community/safety', {
+      method: 'POST',
+      body: {
+        action: 'report',
+        postId: payload.postId,
+        commentId: payload.commentId,
+        reason: payload.reason,
+      },
+    });
+  },
+
+  async blockAuthor(payload: {
+    postId: string;
+    commentId?: string;
+  }): Promise<CommunitySafetyRecord> {
+    return fetchApi<CommunitySafetyRecord>('/api/patients/community/safety', {
+      method: 'POST',
+      body: {
+        action: 'block',
+        postId: payload.postId,
+        commentId: payload.commentId,
+      },
+    });
+  },
+
+  async unblockAction(id: string): Promise<CommunitySafetyRecord> {
+    return fetchApi<CommunitySafetyRecord>('/api/patients/community/safety', {
+      method: 'PATCH',
+      body: { id },
     });
   },
 };

@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HealthAndSafety
-import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Vaccines
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,74 +37,64 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.autamedica.android.R
 import com.autamedica.android.domain.model.AnamnesisSummary
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PrimaryLight
-import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.Secondary
-import com.autamedica.android.presentation.theme.SuccessContainer
-import com.autamedica.android.presentation.theme.Tertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private data class HealthFeature(
     val id: String,
-    val title: String,
-    val description: String,
+    val titleRes: Int,
+    val descriptionRes: Int,
     val icon: ImageVector,
     val iconColor: Color,
     val iconBgColor: Color,
-    val statusLabel: String = "Pronto",
+    val statusLabelRes: Int = R.string.ui_health_feature_soon_badge,
     val isEnabled: Boolean = false,
 )
 
 private val otherHealthFeatures = listOf(
     HealthFeature(
         id = "prescriptions",
-        title = "Recetas digitales",
-        description = "Prescripciones médicas y códigos QR para farmacia",
+        titleRes = R.string.ui_health_feature_rx_title,
+        descriptionRes = R.string.ui_health_feature_rx_desc,
         icon = Icons.Outlined.Medication,
-        iconColor = PortalPatients,
-        iconBgColor = Color(0xFF0F172A),
-        statusLabel = "Oficial",
+        iconColor = AutamedicaTokens.Colors.RxText,
+        iconBgColor = AutamedicaTokens.Colors.RxSurface,
+        statusLabelRes = R.string.ui_health_feature_rx_badge,
         isEnabled = true,
     ),
     HealthFeature(
         id = "documents",
-        title = "Estudios y documentos",
-        description = "Análisis de laboratorio, imágenes y reportes",
+        titleRes = R.string.ui_health_feature_docs_title,
+        descriptionRes = R.string.ui_health_feature_docs_desc,
         icon = Icons.Outlined.Description,
-        iconColor = PrimaryLight,
-        iconBgColor = Color(0xFF172554),
-        statusLabel = "Activo",
+        iconColor = AutamedicaTokens.Colors.RxText,
+        iconBgColor = AutamedicaTokens.Colors.RxSurface,
+        statusLabelRes = R.string.ui_health_feature_docs_badge,
         isEnabled = true,
     ),
     HealthFeature(
         id = "preventive",
-        title = "Salud preventiva",
-        description = "Controles periódicos y chequeos sugeridos",
+        titleRes = R.string.ui_health_feature_prev_title,
+        descriptionRes = R.string.ui_health_feature_prev_desc,
         icon = Icons.Outlined.HealthAndSafety,
-        iconColor = PortalPatients,
-        iconBgColor = Color(0xFF052E16),
-        statusLabel = "Nuevo",
+        iconColor = AutamedicaTokens.Colors.SuccessText,
+        iconBgColor = AutamedicaTokens.Colors.SuccessSurface,
+        statusLabelRes = R.string.ui_health_feature_prev_badge,
         isEnabled = true,
     ),
     HealthFeature(
         id = "vaccines",
-        title = "Vacunas",
-        description = "Calendario de vacunación y registros",
+        titleRes = R.string.ui_health_feature_vaccines_title,
+        descriptionRes = R.string.ui_health_feature_vaccines_desc,
         icon = Icons.Outlined.Vaccines,
-        iconColor = Secondary,
-        iconBgColor = Color(0xFF0C4A6E),
+        iconColor = AutamedicaTokens.Colors.TextMuted,
+        iconBgColor = AutamedicaTokens.Colors.SurfaceMuted,
     ),
 )
 
@@ -127,18 +115,18 @@ fun HealthScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Mi salud",
+                        text = stringResource(R.string.ui_health_title),
                         style = MaterialTheme.typography.titleLarge,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
+                    containerColor = AutamedicaTokens.Colors.Background,
                 ),
             )
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         LazyColumn(
@@ -187,18 +175,18 @@ private fun HealthFeatureCard(
         Surface(
             onClick = onClick,
             modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = AuSurface,
-            border = BorderStroke(1.dp, AuBorder),
+            shape = AutamedicaTokens.Shapes.Card,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         ) {
             HealthFeatureCardContent(feature = feature)
         }
     } else {
         Surface(
             modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = AuSurface,
-            border = BorderStroke(1.dp, AuBorder),
+            shape = AutamedicaTokens.Shapes.Card,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         ) {
             HealthFeatureCardContent(feature = feature)
         }
@@ -228,27 +216,27 @@ private fun HealthFeatureCardContent(feature: HealthFeature) {
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = feature.title,
+                text = stringResource(feature.titleRes),
                 style = MaterialTheme.typography.titleSmall,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = feature.description,
+                text = stringResource(feature.descriptionRes),
                 style = MaterialTheme.typography.bodySmall,
-                color = AuTextTertiary,
+                color = AutamedicaTokens.Colors.TextMuted,
             )
         }
 
         Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = if (feature.isEnabled) SuccessContainer else AuSurfaceHover,
+            shape = AutamedicaTokens.Shapes.Tag,
+            color = if (feature.isEnabled) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceMuted,
         ) {
             Text(
-                text = feature.statusLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (feature.isEnabled) AuAccent else AuTextTertiary,
+                text = stringResource(feature.statusLabelRes),
+                style = AutamedicaTokens.Typography.Caption,
+                color = if (feature.isEnabled) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             )
@@ -265,22 +253,30 @@ private fun AnamnesisFeatureCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val statusText = if (isLoading) "Cargando" else anamnesisStatusLabel(summary)
+    val statusText = if (isLoading) {
+        stringResource(R.string.ui_health_loading)
+    } else {
+        anamnesisStatusLabel(summary, isPortugueseUi())
+    }
 
-    val statusColor = when {
-        summary?.status.equals("approved", ignoreCase = true) -> Color(0xFF14532D)
-        summary?.status.equals("under_review", ignoreCase = true) -> Color(0xFF1D4ED8)
-        summary?.locked == true -> Color(0xFF7F1D1D)
-        summary?.status.equals("completed", ignoreCase = true) -> Color(0xFF14532D)
-        else -> AuSurfaceHover
+    val (statusContainerColor, statusContentColor) = when {
+        summary?.status.equals("approved", ignoreCase = true) ||
+            summary?.status.equals("completed", ignoreCase = true) ->
+            AutamedicaTokens.Colors.SuccessSurface to AutamedicaTokens.Colors.SuccessText
+        summary?.status.equals("under_review", ignoreCase = true) ->
+            AutamedicaTokens.Colors.RxSurface to AutamedicaTokens.Colors.RxText
+        summary?.locked == true ->
+            AutamedicaTokens.Colors.DangerSurface to AutamedicaTokens.Colors.DangerText
+        else ->
+            AutamedicaTokens.Colors.SurfaceMuted to AutamedicaTokens.Colors.TextSecondary
     }
 
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -292,13 +288,13 @@ private fun AnamnesisFeatureCard(
                 Surface(
                     modifier = Modifier.size(48.dp),
                     shape = CircleShape,
-                    color = Color(0xFF2E1065),
+                    color = AutamedicaTokens.Colors.RxSurface,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Description,
                         contentDescription = null,
                         modifier = Modifier.padding(12.dp),
-                        tint = Tertiary,
+                        tint = AutamedicaTokens.Colors.RxText,
                     )
                 }
 
@@ -306,26 +302,27 @@ private fun AnamnesisFeatureCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Ficha médica",
+                        text = stringResource(R.string.ui_health_anamnesis_title),
                         style = MaterialTheme.typography.titleSmall,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "Historial clínico y antecedentes de salud",
+                        text = stringResource(R.string.ui_health_anamnesis_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextTertiary,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = statusColor,
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = statusContainerColor,
                 ) {
                     Text(
                         text = statusText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = statusContentColor,
+                        fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
@@ -338,19 +335,24 @@ private fun AnamnesisFeatureCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp),
-                    color = AuAccent,
-                    trackColor = AuSurfaceHover,
+                    color = AutamedicaTokens.Colors.BrandCeleste,
+                    trackColor = AutamedicaTokens.Colors.SurfaceMuted,
                 )
                 Text(
-                    text = "${summary.completionPercentage}% completado · ${summary.completedSections}/${summary.totalSections} secciones",
+                    text = stringResource(
+                        R.string.ui_health_progress_summary,
+                        summary.completionPercentage,
+                        summary.completedSections,
+                        summary.totalSections,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             } else if (!isLoading) {
                 Text(
-                    text = "Todavía no tenés una ficha médica cargada.",
+                    text = stringResource(R.string.ui_health_anamnesis_empty),
                     style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
 
@@ -362,14 +364,14 @@ private fun AnamnesisFeatureCard(
                 ) {
                     Text(
                         text = error,
-                        color = Color(0xFFB91C1C),
+                        color = AutamedicaTokens.Colors.DangerText,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier
                             .weight(1f)
                             .widthIn(max = 220.dp),
                     )
                     TextButton(onClick = onRetry) {
-                        Text("Reintentar")
+                        Text(stringResource(R.string.ui_health_retry))
                     }
                 }
             }

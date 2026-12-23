@@ -5,11 +5,13 @@ import { logger } from '@autamedica/shared'
 import { useSpeechRecognition } from '@/hooks/patients/useSpeechRecognition'
 import type { PreconsultationSummary } from '@/lib/patients/types/pre-consultation'
 import { PreconsultationAssistantDialog } from '@/components/patients/PreconsultationAssistantDialog'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface PreconsultationVoiceAssistantProps {
   isOpen: boolean
   onClose: () => void
   onComplete: (summary: PreconsultationSummary | null, preconsultationId?: string) => void
+  locale?: Locale
 }
 
 interface TurnHistoryItem {
@@ -21,15 +23,23 @@ export function PreconsultationVoiceAssistant({
   isOpen,
   onClose,
   onComplete,
+  locale,
 }: PreconsultationVoiceAssistantProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const isPt = effectiveLocale === 'pt'
+  const speechLang = isPt ? 'pt-BR' : 'es-AR'
+  const initialQuestion = isPt
+    ? 'Qual é o principal motivo da sua consulta hoje?'
+    : '¿Cuál es el motivo principal de tu consulta hoy?'
+
   const [turnIndex, setTurnIndex] = useState(0)
-  const [currentQuestion, setCurrentQuestion] = useState('¿Cuál es el motivo principal de tu consulta hoy?')
+  const [currentQuestion, setCurrentQuestion] = useState(initialQuestion)
   const [isProcessing, setIsProcessing] = useState(false)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [history, setHistory] = useState<TurnHistoryItem[]>([])
   const [useTextInput, setUseTextInput] = useState(false)
   const [preconsultationId, setPreconsultationId] = useState<string | undefined>()
-  const { transcript, setTranscript, isListening, error, setError, toggleListening } = useSpeechRecognition()
+  const { transcript, setTranscript, isListening, error, setError, toggleListening } = useSpeechRecognition(speechLang)
 
   const ttsSessionRef = useRef<number>(0)
   const isListeningRef = useRef(isListening)
@@ -70,7 +80,7 @@ export function PreconsultationVoiceAssistant({
       .trim()
 
     const utterance = new SpeechSynthesisUtterance(cleanText)
-    utterance.lang = 'es-AR' // Argentine Spanish localized voice
+    utterance.lang = speechLang
     utterance.rate = 0.95 // Professional, calm pace
 
     utterance.onstart = () => {
@@ -93,7 +103,7 @@ export function PreconsultationVoiceAssistant({
     }
 
     window.speechSynthesis.speak(utterance)
-  }, [startListening])
+  }, [speechLang, startListening])
 
   // Speak initial question when opened
   useEffect(() => {
@@ -101,11 +111,11 @@ export function PreconsultationVoiceAssistant({
       hasSpokenInitialRef.current = true
       // Short timeout to let browser layout stabilize and load speech engines
       const timeout = setTimeout(() => {
-        speakQuestion('¿Cuál es el motivo principal de tu consulta hoy?')
+        speakQuestion(initialQuestion)
       }, 500)
       return () => clearTimeout(timeout)
     }
-  }, [isOpen, speakQuestion])
+  }, [isOpen, initialQuestion, speakQuestion])
 
   // Cleanup synthesis on close
   useEffect(() => {
@@ -113,14 +123,14 @@ export function PreconsultationVoiceAssistant({
       window.speechSynthesis?.cancel()
       hasSpokenInitialRef.current = false
       setTurnIndex(0)
-      setCurrentQuestion('¿Cuál es el motivo principal de tu consulta hoy?')
+      setCurrentQuestion(initialQuestion)
       setHistory([])
       setPreconsultationId(undefined)
       if (isListeningRef.current) {
         toggleListening()
       }
     }
-  }, [isOpen, toggleListening])
+  }, [isOpen, initialQuestion, toggleListening])
 
   const handleNextTurn = useCallback(async (forcedTranscript?: string) => {
     const activeTranscript = forcedTranscript ?? transcript
@@ -145,7 +155,7 @@ export function PreconsultationVoiceAssistant({
 
       const resData = await response.json()
       if (!resData.success) {
-        throw new Error(resData.error || 'Error al procesar el turno')
+        throw new Error(resData.error || (isPt ? 'Erro ao processar a resposta' : 'Error al procesar el turno'))
       }
 
       const { status, nextQuestion, summary, preconsultationId: returnedPreconsultationId } = resData.data
@@ -166,11 +176,15 @@ export function PreconsultationVoiceAssistant({
       }
     } catch (err) {
       logger.error('[PreconsultationVoiceAssistant] turn processing failed', err)
-      setError('No pudimos escuchar bien tu voz. Intentá hablar de nuevo o usá el teclado.')
+      setError(
+        isPt
+          ? 'Não conseguimos ouvir bem sua voz. Tente falar novamente ou use o teclado.'
+          : 'No pudimos escuchar bien tu voz. Intentá hablar de nuevo o usá el teclado.',
+      )
     } finally {
       setIsProcessing(false)
     }
-  }, [preconsultationId, turnIndex, transcript, history, currentQuestion, speakQuestion, stopListening, onComplete, setError, setTranscript])
+  }, [preconsultationId, turnIndex, transcript, history, currentQuestion, speakQuestion, stopListening, onComplete, setError, setTranscript, isPt])
 
   // Watch for isListening transition from true to false while recording to auto-advance
   const prevIsListeningRef = useRef(isListening)
@@ -200,6 +214,7 @@ export function PreconsultationVoiceAssistant({
       isSpeaking={isSpeaking}
       useTextInput={useTextInput}
       error={error}
+      locale={effectiveLocale}
       onClose={onClose}
       onTranscriptChange={setTranscript}
       onToggleInputMode={() => {

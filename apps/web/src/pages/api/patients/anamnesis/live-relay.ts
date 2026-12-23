@@ -17,7 +17,8 @@
  * Returns: { text: string, history: Turn[], isComplete: boolean, extractedFields?: Record }
  */
 import type { APIRoute } from 'astro'
-import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { resolvePatientContext, resolvePrivatePatientContext } from '@/lib/patients/api/patient-context'
+import { patientPermitted } from '@/lib/patients/services/portal-privacy.service'
 import { resolveServerEnv, getQuestionsModelName } from '@/lib/patients/server/ai-provider'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { logger } from '@autamedica/shared'
@@ -77,9 +78,13 @@ function summarizeSectionData(sectionData?: Record<string, Record<string, unknow
 }
 
 function buildSystemInstruction(
+  isPt: boolean,
   patientInfo?: { name: string; age: number; completedSections: string[]; sectionData?: Record<string, Record<string, unknown>>; clinicalSnapshot?: string },
   guidance?: GuidanceContext,
 ): string {
+  const language = isPt
+    ? 'Exclusivamente portugués de Brasil. Traducí preguntas y ejemplos al portugués y conservá las claves JSON y los marcadores'
+    : 'Español argentino informal (voseo)'
   // Use canonical clinical snapshot as primary source, with raw sectionData as supplement
   // for cross-flow fields (e.g. digestive symptoms from general anamnesis) that aren't
   // modeled in the canonical state yet.
@@ -121,7 +126,7 @@ OBJETIVO:
 - Máximo 3 preguntas del modelo antes del cierre.
 
 REGLAS:
-- Español argentino informal (voseo), tono cálido y profesional.
+- ${language}, tono cálido y profesional.
 - Hablá SIEMPRE en segunda persona.
 - Cada pregunta debe sonar natural al leerla en voz alta.
 - Máximo 18 palabras o 160 caracteres por turno.
@@ -152,7 +157,7 @@ BLOQUE 8 — Cierre: hacé un resumen de 3-4 líneas confirmando lo que registra
 
 REGLAS:
 - UNA pregunta por mensaje, corta y directa
-- Español argentino informal (voseo), tono cálido
+- ${language}, tono cálido
 - Hablá SIEMPRE en segunda persona dirigiéndote al paciente (decí vos tenés, no el paciente tiene)
 - NUNCA hables del paciente en tercera persona (NUNCA digas Eduardo tiene o el paciente refiere)
 - Máximo 18 palabras o 160 caracteres por turno
@@ -187,10 +192,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!context) return json({ success: false, error: 'unauthorized' }, 401)
 
   const raw = await request.json().catch(() => ({})) as Record<string, unknown>
+  const isPt = locals.locale === 'pt'
   const userText = typeof raw.text === 'string' ? raw.text.trim() : ''
   const history = Array.isArray(raw.history) ? (raw.history as Turn[]).slice(-30) : []
   const wantsContext = raw.patientContext !== false // default true
-  const caseId = typeof raw.caseId === 'string' ? raw.caseId : undefined
+  const caseId = typeof raw.caseId === 'string' && raw.caseId.trim() ? raw.caseId.trim() : undefined
+  if (caseId) {
+    const privateCtx = await resolvePrivatePatientContext(request, locals)
+    if (!privateCtx) return json({ success: false, error: 'unauthorized' }, 401)
+    const admin = createAstroAdminClient(locals.runtime?.env)
+    const allowed = await patientPermitted(admin, privateCtx.patientId, 'voice').catch(() => false)
+    if (!allowed) return json({ success: false, error: 'voice_consent_required' }, 403)
+  }
   const transientData = raw.transientData && typeof raw.transientData === 'object'
     ? raw.transientData as Record<string, unknown>
     : undefined
@@ -218,9 +231,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const openingQuestion = guidanceContext.questions[0]
       ? shortenQuestionForVoice(guidanceContext.questions[0])
       : ''
+    const introduction = isPt
+      ? 'sou o assistente da AutaMedica. O que trouxe você à consulta de hoje?'
+      : 'soy el asistente de AutaMedica. Contame, ¿qué te trae hoy a la consulta?'
+    const hello = isPt ? 'Olá' : 'Hola'
+    const clarification = isPt
+      ? 'Preciso fazer algumas perguntas para completar os detalhes clínicos.'
+      : 'Necesito hacerte un par de preguntas para completar algunos detalles clínicos.'
     let greeting = isGuidedClarification
-      ? 'Estoy revisando tu historia clínica y quiero hacerte una pregunta breve para completar la información.'
-      : 'Hola, soy el asistente de AutaMedica. Contame, ¿qué te trae hoy a la consulta?'
+      ? (isPt
+        ? 'Estou revisando seu histórico de saúde e quero fazer uma pergunta rápida para completar as informações.'
+        : 'Estoy revisando tu historia clínica y quiero hacerte una pregunta breve para completar la información.')
+      : `${hello}, ${introduction}`
 
     if (wantsContext) {
       try {
@@ -232,14 +254,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
           .single()
         if (profile?.first_name) {
           greeting = isGuidedClarification
-            ? `Hola ${profile.first_name}. ${openingQuestion || 'Necesito hacerte un par de preguntas para completar algunos detalles clínicos.'}`
-            : `Hola ${profile.first_name}, soy el asistente de AutaMedica. Contame, ¿qué te trae hoy a la consulta?`
+            ? `${hello} ${profile.first_name}. ${openingQuestion || clarification}`
+            : `${hello} ${profile.first_name}, ${introduction}`
         }
       } catch { /* use default greeting */ }
     }
 
     if (isGuidedClarification && !greeting.includes('?') && openingQuestion) {
-      greeting = `Necesito una aclaración breve. ${openingQuestion}`
+      greeting = isPt ? `Preciso de um esclarecimento rápido. ${openingQuestion}` : `Necesito una aclaración breve. ${openingQuestion}`
     }
 
     return json({
@@ -302,7 +324,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           const { buildPromptText } = await import('@/lib/patients/clinical-state')
           const stateRepo = createClinicalStateAdapter(admin)
           const canonicalState = caseId
-            ? (await stateRepo.loadByCaseId(caseId)) ?? (await stateRepo.loadByPatientId(context.patientId))
+            ? await stateRepo.loadByCaseId(caseId, context.patientId)
             : await stateRepo.loadByPatientId(context.patientId)
           if (canonicalState) {
             clinicalSnapshot = buildPromptText(canonicalState)
@@ -327,6 +349,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const systemPrompt = buildSystemInstruction(
+    isPt,
     patientInfo,
     isGuidedClarification ? guidanceContext : undefined,
   )
@@ -410,7 +433,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return json({
       success: true,
       data: {
-        text: modelText || 'No pude entender. ¿Podrías repetirlo?',
+        text: modelText || (isPt ? 'Não entendi. Pode repetir?' : 'No pude entender. ¿Podrías repetirlo?'),
         history: updatedHistory,
         isComplete,
         turnCount: updatedHistory.length + (openingPromptSent ? 1 : 0),

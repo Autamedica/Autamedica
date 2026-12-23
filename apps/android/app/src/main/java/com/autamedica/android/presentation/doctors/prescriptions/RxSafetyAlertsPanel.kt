@@ -1480,8 +1480,8 @@ fun RxPreSubmitSummaryAndCtaBar(
                             .heightIn(min = 52.dp),
                         shape = AutamedicaTokens.Shapes.Pill,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AutamedicaTokens.Colors.BrandCyan,
-                            contentColor = AutamedicaTokens.Colors.OnBrandCyan,
+                            containerColor = AutamedicaTokens.Colors.SkyAction,
+                            contentColor = AutamedicaTokens.Colors.OnSkyAction,
                         ),
                     ) {
                         Text(

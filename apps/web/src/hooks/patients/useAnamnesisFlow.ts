@@ -3,6 +3,7 @@
 import { logger } from '@autamedica/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnamnesisSection } from '@autamedica/types';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
 import { useAnamnesis } from '@/hooks/patients/useAnamnesis';
 import { useAnamnesisGuidance } from '@/hooks/patients/useAnamnesisGuidance';
@@ -101,7 +102,8 @@ const VOICE_FIELD_MAP: Record<string, { section: string; field: string }> = {
   enfermedades_previas: { section: 'enfermedades_previas', field: 'enfermedades_cronicas' },
 };
 
-export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
+export function useAnamnesisFlow(localeProp?: Locale): UseAnamnesisFlowReturn {
+  const effectiveLocale = resolveClientLocale(localeProp);
   const { user, loading: sessionLoading } = usePatientSession();
   const {
     anamnesis,
@@ -113,7 +115,7 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
     authRequired: anamnesisAuthRequired,
     updateAnamnesis,
     updateSection,
-  } = useAnamnesis();
+  } = useAnamnesis(effectiveLocale);
   const {
     guidance,
     isExtracting,
@@ -121,7 +123,7 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
     addClarification,
     dismissGuidance,
     authRequired: extractionAuthRequired,
-  } = useAnamnesisGuidance();
+  } = useAnamnesisGuidance(effectiveLocale);
 
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [formData, setFormData] = useState<FormDataMap>({});
@@ -273,7 +275,11 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
         logger.error('[AnamnesisFlow] saveCurrentStep — updateSection returned false', {
           step: currentStep.id,
         });
-        setSaveError('No se pudo guardar esta sección');
+        setSaveError(
+          resolveClientLocale() === 'pt'
+            ? 'Não foi possível salvar esta seção'
+            : 'No se pudo guardar esta sección',
+        );
         return false;
       }
 
@@ -283,7 +289,7 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
         step: currentStep.id,
         error: err,
       });
-      setSaveError('Error al guardar');
+      setSaveError(resolveClientLocale() === 'pt' ? 'Erro ao salvar' : 'Error al guardar');
       return false;
     } finally {
       setSaving(false);
@@ -297,7 +303,11 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
     try {
       await anamnesisPdfService.downloadPdf(versionNumber);
     } catch {
-      setSaveError('No se pudo descargar el PDF');
+      setSaveError(
+        resolveClientLocale() === 'pt'
+          ? 'Não foi possível baixar o PDF'
+          : 'No se pudo descargar el PDF',
+      );
     } finally {
       setSaving(false);
     }
@@ -324,7 +334,11 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
       const ok = await updateAnamnesis({ status: 'completed' } as Record<string, unknown>);
       if (!ok) {
         logger.error('[AnamnesisFlow] finalizeCheckpoint(final) — failed to mark as completed');
-        setSaveError('No se pudo finalizar la anamnesis. Intentá de nuevo.');
+        setSaveError(
+          resolveClientLocale() === 'pt'
+            ? 'Não foi possível concluir a anamnese. Tente novamente.'
+            : 'No se pudo finalizar la anamnesis. Intentá de nuevo.',
+        );
         return;
       }
       logger.info('[AnamnesisFlow] Generating PDF after final checkpoint');
@@ -342,7 +356,14 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
       const stepData = formData[currentStep.id] ?? {};
       const missing = validateRequiredFields(stepData, visibleFields);
       if (missing.length > 0) {
-        setSaveError(`Completá los campos obligatorios: ${missing.join(', ')}`);
+        const activeLocale = resolveClientLocale();
+        const fieldText = getClientI18n(activeLocale).dict.patientPortal.anamnesis.fieldText;
+        const localizedMissing = missing.map((label) => fieldText[label] ?? label);
+        setSaveError(
+          activeLocale === 'pt'
+            ? `Preencha os campos obrigatórios: ${localizedMissing.join(', ')}`
+            : `Completá los campos obligatorios: ${localizedMissing.join(', ')}`,
+        );
         return;
       }
     }
@@ -461,7 +482,11 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
 
     if (!ok) {
       logger.error('[AnamnesisFlow] handleAcceptPrivacy failed — updateAnamnesis returned false');
-      setSaveError('No se pudo aceptar los términos. Intentá de nuevo.');
+      setSaveError(
+        resolveClientLocale() === 'pt'
+          ? 'Não foi possível aceitar os termos. Tente novamente.'
+          : 'No se pudo aceptar los términos. Intentá de nuevo.',
+      );
     }
 
     setSaving(false);

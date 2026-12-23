@@ -22,10 +22,12 @@ import {
 } from "@/components/ui/motion/MotionPrimitives";
 import { ApiError, fetchApi } from "@/lib/api-client";
 import type { VademecumValidatorMetricsData } from "@/lib/doctors/lib/vademecum-boost";
+import { getI18n } from "@/i18n/index";
 import {
   type VademecumUiLocale,
   type VademecumValidationCopy,
   formatSeverityBadge,
+  formatValidationDate,
   getVademecumValidationCopy,
   resolveVademecumLocale,
   resolveVademecumValidationUiError,
@@ -72,6 +74,7 @@ function SectionFallback({ message }: { message: string }) {
 
 function VademecumValidationContent({ locale }: { locale: VademecumUiLocale }) {
   const copy = getVademecumValidationCopy(locale);
+  const catalogCopy = getI18n(locale).dict.doctorPortal.vademecum;
 
   const [data, setData] = useState<QueueApiData | null>(null);
   const [metricsData, setMetricsData] = useState<VademecumValidatorMetricsData | null>(null);
@@ -221,6 +224,48 @@ function VademecumValidationContent({ locale }: { locale: VademecumUiLocale }) {
 
   return (
     <div className="space-y-6">
+      <div
+        data-testid="vademecum-provenance-banner"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 px-4 py-3 text-xs text-slate-700"
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>
+            <strong className="text-slate-900">{catalogCopy.sourceLabel}:</strong>{" "}
+            Goodman &amp; Gilman 14e · ANMAT / ANVISA
+          </span>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <span>
+            <strong className="text-slate-900">{catalogCopy.curatorLabel}:</strong>{" "}
+            {catalogCopy.curatorValue}
+          </span>
+          {coverage?.last_activity_at ? (
+            <>
+              <span aria-hidden="true" className="text-slate-300">·</span>
+              <span>
+                <strong className="text-slate-900">{catalogCopy.lastActivityLabel}:</strong>{" "}
+                {formatValidationDate(coverage.last_activity_at, locale)}
+              </span>
+            </>
+          ) : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href="/vademecum/metodologia"
+            className="font-semibold text-[#0284C7] hover:underline"
+          >
+            {catalogCopy.methodologyLink}
+          </a>
+          <a
+            href="/doctors/faq?item=vademecum-catalogo"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#0284C7] hover:underline"
+          >
+            {catalogCopy.helpLink}
+          </a>
+        </div>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-[var(--au-border)] bg-[var(--au-bg)] p-4 shadow-sm">
           <p className="text-xs font-medium text-[var(--au-text-muted)]">{copy.kpis.validatedTitle}</p>
@@ -593,6 +638,7 @@ export function VademecumValidationPage({ locale }: VademecumValidationPageProps
       title={copy.portalTitle}
       description={copy.portalDescription}
       activeSection="vademecum"
+      locale={resolvedLocale}
     >
       <ErrorBoundary fallback={<SectionFallback message={copy.fallbackError} />}>
         <MotionProvider>

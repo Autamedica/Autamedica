@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { validateRequiredFields } from '@/lib/patients/usecases/anamnesis-flow.usecase'
 import { psychiatryIntakePdfService } from '@/lib/patients/services/psychiatry-intake-pdf.service'
+import { getClientI18n, resolveClientLocale } from '@/i18n/index'
 import type { SegmentKey } from '@/lib/patients/clinical-state/types'
 import type { AnamnesisField, AnamnesisFieldValue } from '@/lib/patients/types/anamnesis'
 import type { PsychiatryIntakePhase, PsychiatryIntakeSection } from '@/lib/patients/types/psychiatry-intake'
@@ -51,17 +52,31 @@ export function usePsychiatryPersistence(
     const { currentStep, currentStepData, currentPhaseId, visibleFields, updateSection, commitStepData, persistClinicalState } = opts
     if (!currentStep) return false
 
+    const activeLocale = resolveClientLocale()
+    const isPt = activeLocale === 'pt'
+    const fieldText = getClientI18n(activeLocale).dict.patientPortal.psychiatry.fieldText
+
     if (currentStep.field) {
       const fieldValue = currentStepData[currentStep.field.id]
       const missing = validateRequiredFields(currentStepData, [currentStep.field])
       if (missing.length > 0 || fieldValue == null || fieldValue === '') {
-        setSaveError(`Completá ${currentStep.field.label.toLowerCase()}.`)
+        const localizedLabel = fieldText[currentStep.field.label] ?? currentStep.field.label
+        setSaveError(
+          isPt
+            ? `Preencha: ${localizedLabel.toLowerCase()}.`
+            : `Completá ${localizedLabel.toLowerCase()}.`,
+        )
         return false
       }
     } else {
       const missing = validateRequiredFields(currentStepData, visibleFields)
       if (missing.length > 0) {
-        setSaveError(`Completá: ${missing.join(', ')}`)
+        const localizedMissing = missing.map((label) => fieldText[label] ?? label)
+        setSaveError(
+          isPt
+            ? `Preencha: ${localizedMissing.join(', ')}`
+            : `Completá: ${localizedMissing.join(', ')}`,
+        )
         return false
       }
     }
@@ -90,7 +105,11 @@ export function usePsychiatryPersistence(
     try {
       await psychiatryIntakePdfService.downloadPdf()
     } catch {
-      setSaveError('No se pudo descargar el PDF. Intentá de nuevo.')
+      setSaveError(
+        resolveClientLocale() === 'pt'
+          ? 'Não foi possível baixar o PDF. Tente novamente.'
+          : 'No se pudo descargar el PDF. Intentá de nuevo.',
+      )
     } finally {
       setDownloadingPdf(false)
     }

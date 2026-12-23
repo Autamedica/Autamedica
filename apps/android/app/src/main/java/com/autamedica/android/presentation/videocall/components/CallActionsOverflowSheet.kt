@@ -99,7 +99,7 @@ fun CallActionsOverflowSheet(
                             if (isTorchEnabled) R.string.videocall_torch_on else R.string.videocall_torch_off,
                         ),
                         subtitle = stringResource(R.string.videocall_torch_hint),
-                        accent = if (isTorchEnabled) Color(0xFF06B6D4) else Color(0xFF94A3B8),
+                        accent = if (isTorchEnabled) com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste else Color(0xFF94A3B8),
                         onClick = onToggleTorch,
                     )
                 }

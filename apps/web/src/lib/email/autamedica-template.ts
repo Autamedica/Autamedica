@@ -21,6 +21,8 @@ export interface AutamedicaEmailTemplateInput {
   closingRole?: string;
   showPersonalSignature?: boolean;
   imageUrls?: string[];
+  locale?: 'es' | 'pt';
+  country?: 'AR' | 'BR';
 }
 
 export interface RenderedEmail {
@@ -53,6 +55,9 @@ function paragraphHtml(paragraphs: string[]): string {
 }
 
 function textFromInput(input: AutamedicaEmailTemplateInput): string {
+  const isPt = input.locale === 'pt';
+  const defaultTeam = isPt ? 'Equipe AutaMedica' : 'Equipo AutaMedica';
+  const unsubscribeLabel = isPt ? 'Cancelar inscrição' : 'Darse de baja';
   const lines = [
     input.title,
     '',
@@ -62,13 +67,13 @@ function textFromInput(input: AutamedicaEmailTemplateInput): string {
     input.action ? `${input.action.label}: ${input.action.url}` : '',
     input.secondaryLink ? `${input.secondaryLink.label}: ${input.secondaryLink.url}` : '',
     '',
-    input.showPersonalSignature === false ? '' : input.closingName ?? 'Equipo AutaMedica',
+    input.showPersonalSignature === false ? '' : input.closingName ?? defaultTeam,
     input.showPersonalSignature === false ? '' : input.closingRole ?? 'AutaMedica',
     'contacto@autamedica.com',
   ].filter(Boolean);
 
   if (input.unsubscribeUrl) {
-    lines.push('', `Darse de baja: ${input.unsubscribeUrl}`);
+    lines.push('', `${unsubscribeLabel}: ${input.unsubscribeUrl}`);
   }
 
   return lines.join('\n\n');
@@ -78,6 +83,21 @@ export function renderAutamedicaEmail(
   subject: string,
   input: AutamedicaEmailTemplateInput,
 ): RenderedEmail {
+  const isPt = input.locale === 'pt';
+  const htmlLang = isPt ? 'pt-BR' : input.country === 'AR' ? 'es-AR' : 'es';
+  const fallbackLinkPrompt = isPt
+    ? 'Se o botão não abrir, copie este link:'
+    : 'Si el boton no abre, copia este enlace:';
+  const salutation = isPt ? 'Atenciosamente,' : 'Saludos,';
+  const defaultTeam = isPt ? 'Equipe AutaMedica' : 'Equipo AutaMedica';
+  const unsubscribeLabel = isPt ? 'Cancelar inscrição' : 'Darse de baja';
+  const defaultFooter = isPt
+    ? 'Saúde digital, continuidade de cuidado e tecnologia clínica · Brasil.'
+    : input.country === 'AR'
+      ? 'Salud digital, continuidad de cuidado y tecnología clínica · Argentina.'
+      : 'Salud digital, continuidad de cuidado y tecnologia clinica.';
+  const imageAlt = isPt ? 'Pré-visualização da transmissão' : 'Previsualización de la transmisión';
+
   const gifUrl = input.gifUrl ?? AUTAMEDICA_BRAND_GIF_URL;
   const preheader = input.preheader ?? input.title;
   const actionHtml = input.action
@@ -86,7 +106,7 @@ export function renderAutamedicaEmail(
         <a href="${escapeHtml(input.action.url)}" class="button">${escapeHtml(input.action.label)}</a>
       </div>
       <p style="font-size:13px;color:#64748B;text-align:center;margin-top:18px;">
-        Si el boton no abre, copia este enlace:<br>
+        ${fallbackLinkPrompt}<br>
         <a href="${escapeHtml(input.action.url)}" style="color:#0F172A;word-break:break-word;">${escapeHtml(input.action.url)}</a>
       </p>
     `
@@ -95,19 +115,19 @@ export function renderAutamedicaEmail(
     ? `<p style="font-size:14px;color:#64748B;margin-top:18px;"><a href="${escapeHtml(input.secondaryLink.url)}" style="color:#0F172A;">${escapeHtml(input.secondaryLink.label)}</a></p>`
     : '';
   const unsubscribeHtml = input.unsubscribeUrl
-    ? `<a href="${escapeHtml(input.unsubscribeUrl)}" style="font-size:12px;">Darse de baja</a>`
+    ? `<a href="${escapeHtml(input.unsubscribeUrl)}" style="font-size:12px;">${unsubscribeLabel}</a>`
     : '';
 
-  const imagesHtml = input.imageUrls && input.imageUrls.length > 0
+  const imagesHtml = input.imageUrls?.length
     ? input.imageUrls.map(url => `
       <div style="margin:24px 0;text-align:center;">
-        <img src="${escapeHtml(url)}" style="max-width:100%;height:auto;border-radius:16px;border:1px solid #E2E8F0;box-shadow:0 4px 12px rgba(15,23,42,0.03);" alt="Previsualización de la transmisión" />
+        <img src="${escapeHtml(url)}" style="max-width:100%;height:auto;border-radius:16px;border:1px solid #E2E8F0;box-shadow:0 4px 12px rgba(15,23,42,0.03);" alt="${imageAlt}" />
       </div>
     `).join('\n')
     : '';
 
   const html = `<!DOCTYPE html>
-<html lang="es">
+<html lang="${htmlLang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -158,15 +178,15 @@ export function renderAutamedicaEmail(
         input.showPersonalSignature === false
           ? ''
           : `<div style="margin-top:38px;">
-        <p style="margin:0 0 4px;color:#475569;">Saludos,</p>
-        <p style="margin:0;color:#111827;"><strong>${escapeHtml(input.closingName ?? 'Equipo AutaMedica')}</strong><br>${escapeHtml(input.closingRole ?? 'AutaMedica')}</p>
+        <p style="margin:0 0 4px;color:#475569;">${salutation}</p>
+        <p style="margin:0;color:#111827;"><strong>${escapeHtml(input.closingName ?? defaultTeam)}</strong><br>${escapeHtml(input.closingRole ?? 'AutaMedica')}</p>
       </div>`
       }
     </div>
 
     <div class="footer">
       <p style="font-size:13px;margin:0 0 10px;">AutaMedica · <a href="mailto:contacto@autamedica.com" style="text-decoration:none;">contacto@autamedica.com</a> · <a href="https://wa.me/5491168261552" style="text-decoration:none;font-weight:700;">WhatsApp</a></p>
-      <p style="font-size:12px;margin:0 0 18px;">${escapeHtml(input.footerText ?? 'Salud digital, continuidad de cuidado y tecnologia clinica.')}</p>
+      <p style="font-size:12px;margin:0 0 18px;">${escapeHtml(input.footerText ?? defaultFooter)}</p>
       ${unsubscribeHtml}
     </div>
   </div>

@@ -36,7 +36,7 @@ async function resolveAuthedDoctorContext(
     });
   }
   if (request.method === "POST" && !(await canIssueDocument(auth, "prescription", resolved.doctorId))) {
-    return forbidden(await documentDenialMessage(auth));
+    return forbidden(await documentDenialMessage(auth, "prescription"));
   }
 
   return { userId: auth.user.id, doctorId: resolved.doctorId };

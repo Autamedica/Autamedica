@@ -28,23 +28,42 @@ import {
   mapDoctorApiError,
   type DoctorVerificationInput,
 } from "@/lib/doctors/services/doctor-link-state";
-import { resolveClientLocale, type Locale } from "@/i18n/index";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 import { medicalOrderService } from "@/lib/doctors/services/medical-order.service";
 import type { MedicalOrder, MedicalOrderStatus, UUID } from "@/types/medical";
 import type { PatientWithProfile } from "@autamedica/types";
 
-const STATUS_CONFIG: Record<MedicalOrderStatus, { label: string; className: string; icon: typeof FileText }> = {
-  draft: { label: "Borrador", className: "border-amber-200 bg-amber-50 text-amber-700", icon: FileText },
-  signed: { label: "Emitida", className: "border-emerald-200 bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
-  cancelled: { label: "Cancelada", className: "border-red-200 bg-red-50 text-red-700", icon: XCircle },
-  expired: { label: "Vencida", className: "border-neutral-200 bg-neutral-50 text-neutral-500", icon: Clock },
+const STATUS_CONFIG: Record<
+  MedicalOrderStatus,
+  { label: { es: string; pt: string }; className: string; icon: typeof FileText }
+> = {
+  draft: {
+    label: { es: "Borrador", pt: "Rascunho" },
+    className: "border-sky-200 bg-sky-50 text-[#0284C7]",
+    icon: FileText,
+  },
+  signed: {
+    label: { es: "Emitida", pt: "Emitida" },
+    className: "border-sky-300 bg-sky-100 text-[#0284C7]",
+    icon: CheckCircle2,
+  },
+  cancelled: {
+    label: { es: "Cancelada", pt: "Cancelada" },
+    className: "border-red-200 bg-red-50 text-red-700",
+    icon: XCircle,
+  },
+  expired: {
+    label: { es: "Vencida", pt: "Vencida" },
+    className: "border-slate-200 bg-slate-50 text-slate-500",
+    icon: Clock,
+  },
 };
 
-const STUDY_TYPE_LABELS: Record<MedicalOrder["study_type"], string> = {
-  laboratory: "Laboratorio",
-  imaging: "Imágenes",
-  cardiology: "Cardiología",
-  other: "Otro",
+const STUDY_TYPE_LABELS: Record<MedicalOrder["study_type"], { es: string; pt: string }> = {
+  laboratory: { es: "Laboratorio", pt: "Laboratório" },
+  imaging: { es: "Imágenes", pt: "Imagens" },
+  cardiology: { es: "Cardiología", pt: "Cardiologia" },
+  other: { es: "Otro", pt: "Outro" },
 };
 
 function compactPatientId(id: string | null | undefined): string {
@@ -102,13 +121,28 @@ function formatDateTime(date: string, locale: string): string {
   });
 }
 
-function getStatusBadge(status: MedicalOrderStatus, issuanceState?: string | null) {
+function getStatusBadge(
+  status: MedicalOrderStatus,
+  locale: Locale,
+  issuanceState?: string | null,
+) {
   const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.draft;
   const Icon = config.icon;
-  const label = issuanceState === 'patient_delivery_enabled' ? 'Assinado e disponível para entrega'
-    : issuanceState === 'provider_signed' ? 'Assinatura confirmada; entrega pendente'
-      : issuanceState === 'recorded_pending_signature_and_delivery' ? 'Registro pendente de assinatura e entrega'
-        : config.label;
+  const isPt = locale === "pt";
+  const label =
+    issuanceState === "patient_delivery_enabled"
+      ? isPt
+        ? "Assinado e disponível para entrega"
+        : "Firmada y disponible para entrega"
+      : issuanceState === "provider_signed"
+        ? isPt
+          ? "Assinatura confirmada; entrega pendente"
+          : "Firma confirmada; entrega pendiente"
+        : issuanceState === "recorded_pending_signature_and_delivery"
+          ? isPt
+            ? "Registro pendente de assinatura e entrega"
+            : "Registro pendiente de firma y entrega"
+          : config.label[locale];
 
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${config.className}`}>
@@ -118,12 +152,13 @@ function getStatusBadge(status: MedicalOrderStatus, issuanceState?: string | nul
   );
 }
 
-export function DoctorsMedicalOrdersPage() {
-  const [uiLocale, setUiLocale] = useState<Locale>("es");
+export function DoctorsMedicalOrdersPage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
   useEffect(() => {
-    setUiLocale(resolveClientLocale());
-  }, []);
-
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const isPt = uiLocale === "pt";
+  const pageCopy = getI18n(uiLocale).dict.doctorPortal.pages.medicalOrders;
   const { user } = useAuthenticatedUser();
   const { doctor, loading: doctorLoading } = useCurrentDoctor(user?.id);
   const doctorMeta = doctor as (NonNullable<typeof doctor> &
@@ -136,7 +171,7 @@ export function DoctorsMedicalOrdersPage() {
     [doctorMeta, uiLocale],
   );
   const showVerificationBanner = !doctorLoading && !verificationVm.isVerified;
-  const dateLocale = uiLocale === "pt" ? "pt-BR" : "es-AR";
+  const dateLocale = isPt ? "pt-BR" : "es-AR";
   const { patients, loading: patientsLoading } = useRealPatients();
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [patientSearch, setPatientSearch] = useState("");
@@ -202,30 +237,35 @@ export function DoctorsMedicalOrdersPage() {
 
   return (
     <DoctorsPortalFrame
-      title="Exámenes y estudios"
-      description="Solicitudes de laboratorio, imágenes, cardiología y otros estudios complementarios."
+      title={pageCopy.title}
+      description={pageCopy.description}
       activeSection="medical-orders"
+      locale={uiLocale}
       hideDefaultHeader
       hideRightSidebar
     >
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-neutral-900">Exámenes y estudios</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-neutral-900">{pageCopy.title}</h1>
             <p className="mt-1 text-sm text-neutral-500">
               {selectedPatient
-                ? `Solicitudes para ${getPatientDisplayName(selectedPatient)}`
-                : "Seleccioná un paciente para crear o revisar solicitudes de estudios."}
+                ? isPt
+                  ? `Solicitações para ${getPatientDisplayName(selectedPatient, isBrazilDoctor)}`
+                  : `Solicitudes para ${getPatientDisplayName(selectedPatient, isBrazilDoctor)}`
+                : isPt
+                  ? "Selecione um paciente para criar ou revisar pedidos de exames."
+                  : "Seleccioná un paciente para crear o revisar solicitudes de estudios."}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
             disabled={!selectedPatientId}
-            className="inline-flex items-center gap-2 rounded-xl bg-am-primary-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-am-primary-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#0284C7] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
-            Nueva solicitud
+            {isPt ? "Nova solicitação" : "Nueva solicitud"}
           </button>
         </div>
 
@@ -240,12 +280,12 @@ export function DoctorsMedicalOrdersPage() {
 
         <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-4">
           <label className="mb-3 block text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            {isBrazilDoctor ? "Selecionar paciente" : "Seleccionar paciente"}
+            {isPt ? "Selecionar paciente" : "Seleccionar paciente"}
           </label>
           {patientsLoading ? (
             <div className="flex items-center gap-2 text-sm text-neutral-400">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {isBrazilDoctor ? "Carregando pacientes..." : "Cargando pacientes..."}
+              {isPt ? "Carregando pacientes..." : "Cargando pacientes..."}
             </div>
           ) : (
             <>
@@ -256,11 +296,11 @@ export function DoctorsMedicalOrdersPage() {
                   value={patientSearch}
                   onChange={(event) => setPatientSearch(event.target.value)}
                   placeholder={
-                    isBrazilDoctor
-                      ? "Buscar por nome, sobrenome ou CPF..."
-                      : "Buscar por nombre, apellido o DNI..."
+                    isPt
+                      ? `Buscar por nome, sobrenome ou ${isBrazilDoctor ? "CPF" : "DNI"}...`
+                      : `Buscar por nombre, apellido o ${isBrazilDoctor ? "CPF" : "DNI"}...`
                   }
-                  className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-10 pr-4 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400"
+                  className="w-full rounded-lg border border-neutral-200 bg-white py-2 pl-10 pr-4 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-1 focus:ring-[#0EA5E9]"
                 />
               </div>
               <div className="flex max-h-32 flex-wrap gap-2 overflow-y-auto">
@@ -273,18 +313,20 @@ export function DoctorsMedicalOrdersPage() {
                       onClick={() => setSelectedPatientId(isSelected ? null : patient.id)}
                       className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-all ${
                         isSelected
-                          ? "border-neutral-900 bg-am-primary-600 text-white"
-                          : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
+                          ? "border-[#0284C7] bg-[#0EA5E9] text-white"
+                          : "border-neutral-200 bg-white text-neutral-700 hover:border-sky-300 hover:bg-sky-50"
                       }`}
                     >
                       <User className="h-3.5 w-3.5" />
                       <span className="max-w-[220px] truncate">{getPatientDisplayName(patient, isBrazilDoctor)}</span>
-                      <span className="text-[10px] opacity-60">{getPatientSecondaryLabel(patient, isBrazilDoctor)}</span>
+                      <span className="text-[10px] opacity-75">{getPatientSecondaryLabel(patient, isBrazilDoctor)}</span>
                     </button>
                   );
                 })}
                 {filteredPatients.length === 0 && (
-                  <p className="text-sm text-neutral-400">No se encontraron pacientes.</p>
+                  <p className="text-sm text-neutral-400">
+                    {isPt ? "Nenhum paciente encontrado." : "No se encontraron pacientes."}
+                  </p>
                 )}
               </div>
             </>
@@ -294,9 +336,13 @@ export function DoctorsMedicalOrdersPage() {
         {!selectedPatientId ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-20 text-center">
             <ClipboardList className="mb-4 h-12 w-12 text-neutral-300" />
-            <p className="text-lg font-medium text-neutral-600">Seleccioná un paciente</p>
+            <p className="text-lg font-medium text-neutral-600">
+              {isPt ? "Selecione um paciente" : "Seleccioná un paciente"}
+            </p>
             <p className="mt-1 text-sm text-neutral-400">
-              Las solicitudes de estudios se emiten asociadas a un paciente de la plataforma.
+              {isPt
+                ? "As solicitações de exames são emitidas vinculadas a um paciente da plataforma."
+                : "Las solicitudes de estudios se emiten asociadas a un paciente de la plataforma."}
             </p>
           </div>
         ) : (
@@ -316,15 +362,21 @@ export function DoctorsMedicalOrdersPage() {
             {!ordersLoading && !ordersError && orders.length === 0 && (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-16 text-center">
                 <ClipboardList className="mb-4 h-12 w-12 text-neutral-300" />
-                <p className="text-lg font-medium text-neutral-600">Sin solicitudes cargadas</p>
-                <p className="mt-1 text-sm text-neutral-400">Creá la primera orden de estudios para este paciente.</p>
+                <p className="text-lg font-medium text-neutral-600">
+                  {isPt ? "Sem solicitações registradas" : "Sin solicitudes cargadas"}
+                </p>
+                <p className="mt-1 text-sm text-neutral-400">
+                  {isPt
+                    ? "Crie a primeira solicitação de exames para este paciente."
+                    : "Creá la primera orden de estudios para este paciente."}
+                </p>
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(true)}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-am-primary-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-am-primary-700"
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#0284C7]"
                 >
                   <Plus className="h-4 w-4" />
-                  Nueva solicitud
+                  {isPt ? "Nova solicitação" : "Nueva solicitud"}
                 </button>
               </div>
             )}
@@ -342,14 +394,24 @@ export function DoctorsMedicalOrdersPage() {
                   <div className="min-w-0 flex-1">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <h3 className="truncate text-base font-semibold text-neutral-900">
-                        {STUDY_TYPE_LABELS[order.study_type]}
+                        {STUDY_TYPE_LABELS[order.study_type][uiLocale]}
                       </h3>
-                      {getStatusBadge(order.status, providerOrder.memed_issuance_status)}
+                      {getStatusBadge(order.status, uiLocale, providerOrder.memed_issuance_status)}
                     </div>
                     <p className="text-sm text-neutral-700">
-                      {order.practices.map((practice) => practice.name).join(", ") || (isProviderOrder ? 'Pedido de exames digital' : '')}
+                      {order.practices.map((practice) => practice.name).join(", ") ||
+                        (isProviderOrder
+                          ? isPt
+                            ? "Pedido de exames digital"
+                            : "Orden de estudios digital"
+                          : "")}
                     </p>
-                    {isProviderOrder && providerOrder.memed_unlock_code && <p className="mt-1 text-xs text-neutral-600">Código de acesso: <strong>{providerOrder.memed_unlock_code}</strong></p>}
+                    {isProviderOrder && providerOrder.memed_unlock_code && (
+                      <p className="mt-1 text-xs text-neutral-600">
+                        {isPt ? "Código de acesso:" : "Código de acceso:"}{" "}
+                        <strong>{providerOrder.memed_unlock_code}</strong>
+                      </p>
+                    )}
                     {order.diagnosis && (
                       <p className="mt-1 text-sm text-neutral-500">
                         <span className="font-medium">Dx:</span> {order.diagnosis}
@@ -358,7 +420,7 @@ export function DoctorsMedicalOrdersPage() {
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-neutral-400">
                       <Clock className="h-3 w-3" />
                       <span>{formatDateTime(order.created_at, dateLocale)}</span>
-                      {order.cuir && <span className="font-mono text-[10px] text-am-primary-500">{order.cuir}</span>}
+                      {order.cuir && <span className="font-mono text-[10px] text-[#0284C7]">{order.cuir}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -369,9 +431,9 @@ export function DoctorsMedicalOrdersPage() {
                           await medicalOrderService.issue(order.id);
                           await refreshOrders();
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-am-primary-200 bg-am-primary-50 px-3 py-2 text-xs font-semibold text-am-primary-700 transition hover:border-am-primary-300 hover:bg-am-primary-100"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-[#0284C7] transition hover:border-sky-300 hover:bg-sky-100"
                       >
-                        Emitir
+                        {isPt ? "Emitir" : "Emitir"}
                       </button>
                     ) : null}
                     {order.signed_pdf_url ? (
@@ -382,7 +444,7 @@ export function DoctorsMedicalOrdersPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-50"
                       >
                         <Eye className="h-3.5 w-3.5" />
-                        Ver PDF
+                        {isPt ? "Ver PDF" : "Ver PDF"}
                       </a>
                     ) : null}
                   </div>
@@ -404,13 +466,19 @@ export function DoctorsMedicalOrdersPage() {
           addMedicalOrder={addMedicalOrder}
           updateMedicalOrder={async (id, updates) => {
             const current = orders.find((order) => order.id === id);
-            if (!current) throw new Error("No se encontró la solicitud a actualizar.");
+            if (!current) {
+              throw new Error(
+                isPt
+                  ? "Não encontramos a solicitação para atualizar."
+                  : "No se encontró la solicitud a actualizar.",
+              );
+            }
             await medicalOrderService.update(id, current, updates);
           }}
           issueMedicalOrder={async (id) => {
             await medicalOrderService.issue(id);
           }}
-          submitLabel="Emitir solicitud"
+          submitLabel={isPt ? "Emitir solicitação" : "Emitir solicitud"}
         />
       )}
     </DoctorsPortalFrame>

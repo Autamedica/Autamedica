@@ -3,6 +3,8 @@
 import { useState, useCallback } from 'react'
 import { logger } from '@autamedica/shared'
 import { fetchApi } from '@/lib/api-client'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import type { AppointmentWithDoctor, CreateAppointmentInput } from '@/lib/patients/types/appointment'
 
 export interface SlotSuggestion {
@@ -14,6 +16,9 @@ export interface SlotSuggestion {
   endTime: string
   durationMinutes: number
   location: string | null
+  doctorTimeZone?: string | null
+  consultationFeeCents?: number | null
+  currency?: 'ARS' | 'BRL' | null
 }
 
 interface SmartSuggestResponse {
@@ -39,7 +44,8 @@ interface UseSmartBookingResult {
   reset: () => void
 }
 
-export function useSmartBooking(): UseSmartBookingResult {
+export function useSmartBooking(localeProp?: Locale): UseSmartBookingResult {
+  const locale = resolveClientLocale(localeProp)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [specialty, setSpecialty] = useState<string | null>(null)
@@ -66,13 +72,14 @@ export function useSmartBooking(): UseSmartBookingResult {
       setUrgencyLabel(data.urgencyLabel)
       setSuggestions(data.suggestions)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error al obtener sugerencias'
-      setError(msg)
+      setError(patientErrorMessage(err, locale,
+        locale === 'pt' ? 'Não foi possível obter sugestões de consulta' : 'Error al obtener sugerencias',
+      ))
       logger.error('[useSmartBooking] fetchSuggestions failed', err)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [locale])
 
   const bookSuggestion = useCallback(async (
     doctorId: string,
@@ -81,13 +88,18 @@ export function useSmartBooking(): UseSmartBookingResult {
   ): Promise<boolean> => {
     setBooking(true)
     setError(null)
+    const isPt = locale === 'pt'
     try {
       const input: CreateAppointmentInput = {
         doctor_id: doctorId,
         start_time: startTime,
         duration_minutes: durationMinutes,
         type: 'consultation',
-        reason: specialty ? `Derivación automática: ${specialty}` : undefined,
+        reason: specialty
+          ? isPt
+            ? `Encaminhamento automático: ${specialty}`
+            : `Derivación automática: ${specialty}`
+          : undefined,
       }
       const created = await fetchApi<AppointmentWithDoctor>(
         '/api/patients/appointments',
@@ -96,14 +108,15 @@ export function useSmartBooking(): UseSmartBookingResult {
       setBookedAppointment(created)
       return true
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error al agendar la cita'
-      setError(msg)
+      setError(patientErrorMessage(err, locale,
+        locale === 'pt' ? 'Não foi possível agendar a consulta' : 'Error al agendar la cita',
+      ))
       logger.error('[useSmartBooking] bookSuggestion failed', err)
       return false
     } finally {
       setBooking(false)
     }
-  }, [specialty])
+  }, [specialty, locale])
 
   const reset = useCallback(() => {
     setLoading(false)

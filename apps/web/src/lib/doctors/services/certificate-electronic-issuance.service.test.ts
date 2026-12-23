@@ -55,6 +55,13 @@ describe('Argentine electronic certificate boundaries', () => {
       .rejects.toThrow('not_owned');
     expect(admin.storage.from).not.toHaveBeenCalled();
   });
+  it('refuses internal approval alone before loading assets or creating a PDF', async () => {
+    const admin = { rpc: vi.fn().mockResolvedValue({ data: 'missing', error: null }), storage: { from: vi.fn() } };
+    await expect(issueElectronicCertificate(admin as never, source(), 'user-test', 'https://project.supabase.co'))
+      .rejects.toThrow('OFFICIAL_LICENSE_VERIFICATION_REQUIRED');
+    expect(admin.rpc).toHaveBeenCalledWith('license_evidence_status', { p_doctor_id: 'doctor-test' });
+    expect(admin.storage.from).not.toHaveBeenCalled();
+  });
   it('resolves only the owner-specific private asset path', () => {
     const path = 'user-test/signatures/doctor-test/signature.png';
     expect(certificateAssetPath(`https://project.supabase.co/storage/v1/object/sign/medical-documents/${path}?token=expired`,

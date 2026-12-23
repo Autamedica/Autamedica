@@ -4,8 +4,9 @@ import { useCallback, useState } from 'react'
 import { logger } from '@autamedica/shared'
 import type { CallStatus } from '@autamedica/telemedicine'
 import { fetchApi, ApiError } from '@/lib/api-client'
+import { resolveClientLocale } from '@/i18n/index'
 
-const JOIN_ERROR_MESSAGES: Record<string, string> = {
+const JOIN_ERROR_MESSAGES_ES: Record<string, string> = {
   appointment_outside_call_window:
     'La ventana de conexión para este turno ya cerró. Solo podés unirte desde 45 minutos antes hasta 24 horas después de la hora programada.',
   appointment_not_joinable:
@@ -18,6 +19,21 @@ const JOIN_ERROR_MESSAGES: Record<string, string> = {
     'No encontramos el turno. Puede que haya sido cancelado.',
   appointment_id_required:
     'No se pudo identificar el turno.',
+}
+
+const JOIN_ERROR_MESSAGES_PT: Record<string, string> = {
+  appointment_outside_call_window:
+    'A janela de conexão para esta consulta foi encerrada. Você só pode entrar de 45 minutos antes até 24 horas após o horário agendado.',
+  appointment_not_joinable:
+    'Esta consulta não está em um estado que permita entrar na videochamada.',
+  appointment_not_telemedicine:
+    'Esta consulta não é de telemedicina.',
+  appointment_doctor_missing:
+    'Esta consulta ainda não tem um profissional atribuído.',
+  appointment_not_found:
+    'Não encontramos a consulta. Ela pode ter sido cancelada.',
+  appointment_id_required:
+    'Não foi possível identificar a consulta.',
 }
 
 interface JoinTelemedicineAppointmentResponse {
@@ -35,17 +51,22 @@ interface UseJoinTelemedicineAppointmentResult {
 }
 
 function toFriendlyMessage(err: unknown): string {
+  const isPt = resolveClientLocale() === 'pt'
+  const table = isPt ? JOIN_ERROR_MESSAGES_PT : JOIN_ERROR_MESSAGES_ES
+
   if (err instanceof ApiError) {
-    const mapped = JOIN_ERROR_MESSAGES[err.message]
+    const mapped = table[err.message]
     if (mapped) return mapped
   }
 
   if (err instanceof Error) {
-    const mapped = JOIN_ERROR_MESSAGES[err.message]
+    const mapped = table[err.message]
     if (mapped) return mapped
   }
 
-  return 'No pudimos abrir la videollamada. Intentá de nuevo en unos segundos.'
+  return isPt
+    ? 'Não foi possível abrir a videochamada. Tente novamente em alguns segundos.'
+    : 'No pudimos abrir la videollamada. Intentá de nuevo en unos segundos.'
 }
 
 export function useJoinTelemedicineAppointment(): UseJoinTelemedicineAppointmentResult {
@@ -59,7 +80,8 @@ export function useJoinTelemedicineAppointment(): UseJoinTelemedicineAppointment
   const joinAppointment = useCallback(async (appointmentId: string): Promise<boolean> => {
     const trimmedAppointmentId = appointmentId.trim()
     if (!trimmedAppointmentId) {
-      setError(JOIN_ERROR_MESSAGES.appointment_id_required)
+      const isPt = resolveClientLocale() === 'pt'
+      setError((isPt ? JOIN_ERROR_MESSAGES_PT : JOIN_ERROR_MESSAGES_ES).appointment_id_required)
       return false
     }
 

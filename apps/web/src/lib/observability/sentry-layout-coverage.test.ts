@@ -47,7 +47,12 @@ function resolveImportToFile(astroFilePath: string, specifier: string): string |
   return candidates.find((candidate) => existsSync(candidate)) ?? null;
 }
 
-function extractClientIslands(astroFilePath: string, source: string): string[] {
+function extractClientIslands(
+  astroFilePath: string,
+  source: string,
+  resolveFile: (astroPath: string, specifier: string) => string | null = resolveImportToFile,
+  readComponentSource: (resolvedPath: string) => string = (p) => readFileSync(p, 'utf8'),
+): string[] {
   const importedModules = new Map<string, string>();
   const importRegex = /import\s+(?:(\w+)|\{([^}]+)\})\s+from\s+['"]([^'"]+)['"]/g;
   let match: RegExpExecArray | null;
@@ -87,13 +92,13 @@ function extractClientIslands(astroFilePath: string, source: string): string[] {
       continue;
     }
 
-    const resolvedFile = resolveImportToFile(astroFilePath, specifier);
+    const resolvedFile = resolveFile(astroFilePath, specifier);
     if (!resolvedFile) {
       uncoveredIslands.push(`${componentName} -> ${specifier} (missing file)`);
       continue;
     }
 
-    const componentSource = readFileSync(resolvedFile, 'utf8');
+    const componentSource = readComponentSource(resolvedFile);
     const hasBoundary =
       componentSource.includes('ErrorBoundary') ||
       componentSource.includes('withErrorBoundary');
@@ -106,6 +111,64 @@ function extractClientIslands(astroFilePath: string, source: string): string[] {
   return uncoveredIslands;
 }
 
+interface PageCoverageAudit {
+  category: 'main-layout' | 'alt-layout' | 'redirect-only' | 'standalone';
+  hasHardcodedDsn: boolean;
+  hasSentryBootstrap: boolean;
+  uncoveredIslands: string[];
+}
+
+function analyzeAstroPageSource(
+  pagePath: string,
+  source: string,
+  resolveFile: (astroPath: string, specifier: string) => string | null = resolveImportToFile,
+  readComponentSource: (resolvedPath: string) => string = (p) => readFileSync(p, 'utf8'),
+): PageCoverageAudit {
+  const hasHardcodedDsn = /https:\/\/[a-f0-9]+@[^'"`\s]*ingest[^'"`\s]*sentry\.io/i.test(source);
+  const layoutMatches = [
+    ...source.matchAll(/import\s+\w+\s+from\s+['"][^'"]*\/([^/'"]+\.astro)['"]/g),
+  ].map((m) => m[1]);
+
+  if (layoutMatches.some((name) => name && MAIN_LAYOUT_WRAPPERS.has(name))) {
+    return {
+      category: 'main-layout',
+      hasHardcodedDsn,
+      hasSentryBootstrap: true,
+      uncoveredIslands: [],
+    };
+  }
+
+  if (layoutMatches.some((name) => name && ALT_LAYOUTS.has(name))) {
+    return {
+      category: 'alt-layout',
+      hasHardcodedDsn,
+      hasSentryBootstrap: true,
+      uncoveredIslands: extractClientIslands(pagePath, source, resolveFile, readComponentSource),
+    };
+  }
+
+  const hasHtmlMarkup = /<!doctype|<html\b/i.test(source);
+  const isServerRedirectOnly = !hasHtmlMarkup && /\bAstro\.redirect\s*\(/.test(source);
+  if (isServerRedirectOnly) {
+    return {
+      category: 'redirect-only',
+      hasHardcodedDsn,
+      hasSentryBootstrap: true,
+      uncoveredIslands: [],
+    };
+  }
+
+  const hasSentryBootstrap =
+    source.includes('SentryBootstrap') && /<SentryBootstrap\b/.test(source);
+
+  return {
+    category: 'standalone',
+    hasHardcodedDsn,
+    hasSentryBootstrap,
+    uncoveredIslands: extractClientIslands(pagePath, source, resolveFile, readComponentSource),
+  };
+}
+
 describe('Sentry coverage across Astro layouts and standalone pages', () => {
   it('keeps a single client Sentry config entrypoint', () => {
     expect(existsSync(path.join(WEB_ROOT, 'sentry.client.config.js'))).toBe(false);
@@ -113,22 +176,32 @@ describe('Sentry coverage across Astro layouts and standalone pages', () => {
     expect(clientConfig).toContain('initClientSentry');
   });
 
-  it('wires SentryBootstrap and SentryInit into all shared layouts', () => {
-    const layoutSource = readFileSync(path.join(LAYOUTS_ROOT, 'Layout.astro'), 'utf8');
-    const authLayoutSource = readFileSync(path.join(LAYOUTS_ROOT, 'AuthLayout.astro'), 'utf8');
-    const callLayoutSource = readFileSync(path.join(LAYOUTS_ROOT, 'CallLayout.astro'), 'utf8');
-    const patientLayoutSource = readFileSync(path.join(LAYOUTS_ROOT, 'PatientAppLayout.astro'), 'utf8');
+  it('wires SentryBootstrap and SentryInit into every shared layout in src/layouts', () => {
+    const layoutFiles = collectAstroFiles(LAYOUTS_ROOT)
+      .map((fullPath) => path.basename(fullPath))
+      .filter((name) => name !== 'SentryBootstrap.astro');
 
-    for (const [name, src] of [
-      ['Layout.astro', layoutSource],
-      ['AuthLayout.astro', authLayoutSource],
-      ['CallLayout.astro', callLayoutSource],
-    ] as const) {
-      expect(src, `${name} must render <SentryBootstrap />`).toContain('<SentryBootstrap');
-      expect(src, `${name} must render <SentryInit client:load />`).toContain('<SentryInit');
+    expect(layoutFiles.length).toBeGreaterThanOrEqual(4);
+
+    const uncoveredLayouts: string[] = [];
+    for (const name of layoutFiles) {
+      const src = readFileSync(path.join(LAYOUTS_ROOT, name), 'utf8');
+      const wrapsMainLayout = /from\s+['"][^'"]*Layout\.astro['"]/.test(src);
+      if (wrapsMainLayout) {
+        continue;
+      }
+
+      const hasBootstrap = src.includes('<SentryBootstrap');
+      const hasInit = src.includes('<SentryInit');
+      if (!hasBootstrap || !hasInit) {
+        uncoveredLayouts.push(name);
+      }
     }
 
-    expect(patientLayoutSource).toContain("from '@/layouts/Layout.astro'");
+    expect(
+      uncoveredLayouts,
+      'Every Astro layout must render <SentryBootstrap /> and <SentryInit /> (or wrap Layout.astro)',
+    ).toEqual([]);
   });
 
   it('covers 100% of Astro pages (no uncovered standalone or alt-layout route)', () => {
@@ -146,45 +219,35 @@ describe('Sentry coverage across Astro layouts and standalone pages', () => {
     for (const pagePath of pages) {
       const relPath = path.relative(PAGES_ROOT, pagePath).replaceAll('\\', '/');
       const source = readFileSync(pagePath, 'utf8');
+      const audit = analyzeAstroPageSource(pagePath, source);
 
-      if (/https:\/\/[a-f0-9]+@[^'"`\s]*ingest[^'"`\s]*sentry\.io/i.test(source)) {
+      if (audit.hasHardcodedDsn) {
         hardcodedDsnPages.push(relPath);
       }
 
-      const layoutMatches = [...source.matchAll(/import\s+\w+\s+from\s+['"][^'"]*\/([^/'"]+\.astro)['"]/g)].map(
-        (m) => m[1],
-      );
-
-      if (layoutMatches.some((name) => name && MAIN_LAYOUT_WRAPPERS.has(name))) {
+      if (audit.category === 'main-layout') {
         mainLayoutCount += 1;
         continue;
       }
 
-      if (layoutMatches.some((name) => name && ALT_LAYOUTS.has(name))) {
+      if (audit.category === 'alt-layout') {
         altLayoutCount += 1;
-        const missing = extractClientIslands(pagePath, source);
-        for (const item of missing) {
+        for (const item of audit.uncoveredIslands) {
           uncoveredIslands.push(`${relPath}: ${item}`);
         }
         continue;
       }
 
-      const hasHtmlMarkup = /<!doctype|<html\b/i.test(source);
-      const isServerRedirectOnly = !hasHtmlMarkup && /\bAstro\.redirect\s*\(/.test(source);
-      if (isServerRedirectOnly) {
+      if (audit.category === 'redirect-only') {
         redirectOnlyCount += 1;
         continue;
       }
 
       standaloneCount += 1;
-      const hasBootstrap =
-        source.includes('SentryBootstrap') && /<SentryBootstrap\b/.test(source);
-      if (!hasBootstrap) {
+      if (!audit.hasSentryBootstrap) {
         uncoveredPages.push(relPath);
       }
-
-      const missing = extractClientIslands(pagePath, source);
-      for (const item of missing) {
+      for (const item of audit.uncoveredIslands) {
         uncoveredIslands.push(`${relPath}: ${item}`);
       }
     }
@@ -200,7 +263,50 @@ describe('Sentry coverage across Astro layouts and standalone pages', () => {
     ).toEqual([]);
 
     expect(mainLayoutCount + altLayoutCount + redirectOnlyCount + standaloneCount).toBe(pages.length);
-    expect(altLayoutCount).toBeGreaterThanOrEqual(11);
-    expect(standaloneCount).toBeGreaterThanOrEqual(10);
+    // farmacia/[pharmacyId]/express.astro now redirects to /farmacia/solicitar (Ref #1059),
+    // leaving 5 AuthLayout + 5 CallLayout pages.
+    expect(altLayoutCount).toBeGreaterThanOrEqual(10);
+    expect(standaloneCount).toBeGreaterThanOrEqual(11);
+  });
+
+  it('fails the inventory check for a new standalone page until SentryBootstrap and ErrorBoundary are added', () => {
+    const fakePagePath = path.join(PAGES_ROOT, 'new-standalone-route.astro');
+    const fakeComponentPath = path.join(WEB_ROOT, 'src/components/FakeIsland.tsx');
+
+    const uncoveredPageSource = `
+      <!doctype html>
+      <html><head><title>New</title></head><body><main>Hello</main></body></html>
+    `;
+    const uncoveredAudit = analyzeAstroPageSource(fakePagePath, uncoveredPageSource);
+    expect(uncoveredAudit.category).toBe('standalone');
+    expect(uncoveredAudit.hasSentryBootstrap).toBe(false);
+
+    const uncoveredIslandPageSource = `
+      ---
+      import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
+      import { FakeIsland } from '@/components/FakeIsland';
+      ---
+      <!doctype html>
+      <html><head><SentryBootstrap layout="standalone" /></head><body><FakeIsland client:load /></body></html>
+    `;
+    const uncoveredIslandAudit = analyzeAstroPageSource(
+      fakePagePath,
+      uncoveredIslandPageSource,
+      () => fakeComponentPath,
+      () => 'export function FakeIsland() { return <div />; }',
+    );
+    expect(uncoveredIslandAudit.hasSentryBootstrap).toBe(true);
+    expect(uncoveredIslandAudit.uncoveredIslands).toEqual([
+      'FakeIsland (src/components/FakeIsland.tsx)',
+    ]);
+
+    const coveredAudit = analyzeAstroPageSource(
+      fakePagePath,
+      uncoveredIslandPageSource,
+      () => fakeComponentPath,
+      () => 'export const FakeIsland = withErrorBoundary(function Inner() { return <div />; });',
+    );
+    expect(coveredAudit.hasSentryBootstrap).toBe(true);
+    expect(coveredAudit.uncoveredIslands).toEqual([]);
   });
 });

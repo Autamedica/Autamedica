@@ -1,5 +1,7 @@
 'use client'
 
+import { patientCatalogText } from '@/i18n/patient-catalog'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
@@ -29,9 +31,9 @@ import {
 import { PixCheckoutModal } from '@/components/payments/PixCheckoutModal'
 import { RESERVA_SAUDE, formatReservaMonthlyPrice } from '@/config/reserva-saude'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
-import { resolveClientLocale, type Locale } from '@/i18n/index'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatLocalDate, formatPlural } from '@/i18n/formatters'
-import { resolvePatientLocalization } from '@/i18n/patient-localization'
+import { getClientBrowserTimeZone, resolvePatientLocalization } from '@/i18n/patient-localization'
 import { formatMoneyFromCents } from '@/lib/payments/money'
 
 interface HealthReserveData {
@@ -88,9 +90,12 @@ interface CatalogItem {
 
 export default function ReservaSaudePage({ locale: propLocale }: { locale?: Locale } = {}) {
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
+    setBrowserTimeZone(getClientBrowserTimeZone())
   }, [propLocale])
+  const copy = getClientI18n(activeLocale).dict.patientPortal.reservaSaude
   const { patient } = usePatientSession()
   const localization = useMemo(
     () =>
@@ -98,15 +103,16 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
         locale: activeLocale,
         careCountry: patient?.careCountry ?? null,
         patientTimeZone: patient?.timezone ?? null,
+        browserTimeZone,
       }),
-    [activeLocale, patient?.careCountry, patient?.timezone],
+    [activeLocale, patient?.careCountry, patient?.timezone, browserTimeZone],
   )
   const [reserve, setReserve] = useState<HealthReserveData | null>(null)
   const [movements, setMovements] = useState<LedgerMovement[]>([])
   const [vouchers, setVouchers] = useState<BenefitVoucher[]>([])
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [_error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   
   // Redeem state
   const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null)
@@ -127,7 +133,8 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
       ])
 
       if (!reserveRes.ok || !catalogRes.ok) {
-        throw new Error('Falha ao carregar dados da Reserva de Saúde')
+        setError(copy.loadError)
+        return
       }
 
       const reserveJson = await reserveRes.json()
@@ -138,11 +145,11 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
       setVouchers(reserveJson.vouchers || [])
       setCatalog(catalogJson.catalog || [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro desconhecido')
+      setError(patientErrorMessage(err, activeLocale, copy.unknownError))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [activeLocale, copy.loadError, copy.unknownError])
 
   useEffect(() => {
     fetchData()
@@ -169,7 +176,8 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
 
       const data = await res.json()
       if (!res.ok) {
-        throw new Error(data.message || 'Falha ao realizar resgate')
+        setRedeemError(patientErrorMessage(data.error?.message ?? data.message, activeLocale, copy.redeemError))
+        return
       }
 
       setRedeemSuccessVoucher({
@@ -179,7 +187,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
       
       await fetchData()
     } catch (err) {
-      setRedeemError(err instanceof Error ? err.message : 'Erro ao processar resgate')
+      setRedeemError(patientErrorMessage(err, activeLocale, copy.redeemProcessError))
     } finally {
       setRedeeming(false)
     }
@@ -229,7 +237,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
             <StateFeedback
               kind="loading"
               locale={activeLocale}
-              title="Carregando sua Reserva de Saúde..."
+              title={copy.loading}
             />
           </div>
         </div>
@@ -246,6 +254,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
   return (
     <MotionProvider>
       <div className="mx-auto max-w-5xl space-y-8 px-4 py-8">
+        {error && <StateFeedback kind="error" locale={activeLocale} description={error} />}
         {/* ── HEADER CARD ──────────────────────────────────────────────────────── */}
         <CardAM
           variant="elevated"
@@ -268,48 +277,48 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                   reserve?.subscription_status === 'past_due' ? (
                     <>
                       <AlertCircle className="h-3.5 w-3.5 text-[var(--au-icon-danger,#e5002b)]" />
-                      Plano Cuidado • Pagamento Pendente
+                      {copy.planCuidadoPastDue}
                     </>
                   ) : (
                     <>
                       <Sparkles className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
-                      Plano AUTAMÉDICA Cuidado ({monthlyPrice}/mês)
+                      {copy.planCuidadoLabel} ({monthlyPrice}{copy.perMonth})
                     </>
                   )
                 ) : (
                   <>
                     <Coins className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
-                    AUTAMÉDICA Free
+                    {copy.planFreeLabel}
                   </>
                 )}
               </BadgeAM>
               <h1 className="text-3xl font-semibold tracking-tight text-[var(--au-text-primary)] md:text-4xl">
-                Minha Reserva de Saúde
+                {copy.title}
               </h1>
               <p className="max-w-xl text-sm font-normal leading-relaxed text-[var(--au-text-secondary)] md:text-base">
-                Você tem acesso ao benefício de atendimento clínico.{' '}
-                <strong className="font-semibold text-[var(--au-text-primary)]">Precisou? Use. </strong>
+                {copy.benefitIntro}{' '}
+                <strong className="font-semibold text-[var(--au-text-primary)]">{copy.benefitUse} </strong>
                 <strong className="font-semibold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2">
-                  Não precisou? Acumule (+{RESERVA_SAUDE.monthlyCredits} créditos/mês)
+                  {copy.benefitAccumulatePrefix}{RESERVA_SAUDE.monthlyCredits} {copy.benefitAccumulateSuffix}
                 </strong>{' '}
-                para especialistas, exames e farmácia.
+                {copy.benefitTail}
               </p>
             </div>
 
             {/* BALANCE DISPLAY CARD */}
             <div className="w-full min-w-[280px] space-y-3 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-5 shadow-sm md:w-auto">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">Saldo Disponível</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">{copy.balanceAvailable}</span>
                 <Coins className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl font-semibold tracking-tight text-[var(--au-text-primary)]">{balance}</span>
-                <span className="text-sm font-semibold text-[var(--au-text-secondary)]">AUTA Créditos</span>
+                <span className="text-sm font-semibold text-[var(--au-text-secondary)]">{copy.creditsUnit}</span>
               </div>
               <div className="space-y-1.5 pt-1">
                 <div className="flex justify-between text-xs text-[var(--au-text-muted)]">
-                  <span>Capacidade acumulada</span>
-                  <span className="font-medium text-[var(--au-text-primary)]">{balance} / {maxCap} pts</span>
+                  <span>{copy.capacityLabel}</span>
+                  <span className="font-medium text-[var(--au-text-primary)]">{balance} / {maxCap} {copy.pointsUnit}</span>
                 </div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--au-sky-tint,#e0f2fe)]">
                   <div
@@ -330,9 +339,9 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                 <AlertCircle className="h-6 w-6" strokeWidth={1.75} />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-[var(--au-danger-text)]">Pagamento Pendente / Vencido</h3>
+                <h3 className="text-lg font-semibold text-[var(--au-danger-text)]">{copy.pastDueTitle}</h3>
                 <p className="mt-1 max-w-xl text-xs leading-relaxed text-[var(--au-text-secondary)]">
-                  A renovação mensal do seu Plano Cuidado não foi confirmada. Regularize seu pagamento via Pix para continuar acumulando seus +{RESERVA_SAUDE.monthlyCredits} AUTA Créditos mensais e manter o resgate de benefícios ativo.
+                  {copy.pastDueDescPrefix}{RESERVA_SAUDE.monthlyCredits} {copy.pastDueDescSuffix}
                 </p>
               </div>
             </div>
@@ -344,7 +353,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                 onClick={() => setShowPixModal(true)}
                 icon={<Sparkles className="h-4 w-4" />}
               >
-                Regularizar com Pix
+                {copy.regularizePix}
               </ButtonAM>
             </div>
           </div>
@@ -359,13 +368,13 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-semibold text-[var(--au-text-primary)]">Ative o Plano Cuidado por {monthlyPrice}/mês</h3>
+                  <h3 className="text-lg font-semibold text-[var(--au-text-primary)]">{copy.upsellTitlePrefix} {monthlyPrice}{copy.perMonth}</h3>
                   <BadgeAM variant="success" size="sm">
-                    Pix ou Cartão
+                    {copy.paymentMethodsBadge}
                   </BadgeAM>
                 </div>
                 <p className="mt-0.5 text-sm text-[var(--au-text-muted)]">
-                  Garanta 1 atendimento clínico mensal e acumule {RESERVA_SAUDE.monthlyCredits} AUTA Créditos todo mês que não precisar de consulta.
+                  {copy.upsellDescPrefix} {RESERVA_SAUDE.monthlyCredits} {copy.upsellDescSuffix}
                 </p>
               </div>
             </div>
@@ -376,7 +385,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                 fullWidth
                 onClick={() => setShowPixModal(true)}
               >
-                <span>Assinar com Pix ({monthlyPrice})</span>
+                <span>{copy.subscribePixPrefix} ({monthlyPrice})</span>
                 <ArrowRight className="h-4 w-4" />
               </ButtonAM>
             </div>
@@ -389,7 +398,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--au-text-primary)]">
                 <Ticket className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
-                Seus Vouchers Ativos
+                {copy.activeVouchersTitle}
               </h2>
               <BadgeAM variant="primary" size="sm">
                 {formatPlural(
@@ -413,21 +422,21 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--au-success-text)]">
-                        Voucher de Atendimento
+                        {copy.voucherTag}
                       </span>
                       <h4 className="mt-0.5 text-base font-semibold text-[var(--au-text-primary)]">
-                        {v.metadata.item_name || 'Serviço em Rede Credenciada'}
+                        {patientCatalogText(v.metadata.item_name, activeLocale) || copy.voucherDefaultService}
                       </h4>
-                      <p className="text-xs text-[var(--au-text-muted)]">{v.metadata.partner_name}</p>
+                      <p className="text-xs text-[var(--au-text-muted)]">{patientCatalogText(v.metadata.partner_name, activeLocale)}</p>
                     </div>
                     <BadgeAM variant="success" size="sm" dot>
-                      {v.status === 'issued' ? 'Pronto para Uso' : v.status}
+                      {v.status === 'issued' ? copy.voucherReady : v.status}
                     </BadgeAM>
                   </div>
 
                   <div className="flex items-center justify-between rounded-xl border border-dashed border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-3.5">
                     <div>
-                      <span className="block text-[10px] font-bold uppercase text-[var(--au-text-muted)]">Código do Voucher</span>
+                      <span className="block text-[10px] font-bold uppercase text-[var(--au-text-muted)]">{copy.voucherCodeLabel}</span>
                       <span className="font-mono text-lg font-bold tracking-wider text-[var(--au-text-primary)]">
                         {v.voucher_code}
                       </span>
@@ -440,12 +449,12 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                       {copiedVoucherCode === v.voucher_code ? (
                         <>
                           <Check className="h-4 w-4 text-[var(--au-icon-success,#00a846)]" />
-                          <span className="text-[var(--au-success-text)]">Copiado!</span>
+                          <span className="text-[var(--au-success-text)]">{copy.copied}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
-                          <span>Copiar</span>
+                          <span>{copy.copy}</span>
                         </>
                       )}
                     </button>
@@ -453,7 +462,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
 
                   <div className="flex items-center justify-between pt-1 text-xs text-[var(--au-text-muted)]">
                     <span>
-                      Válido até:{' '}
+                      {copy.validUntil}{' '}
                       {formatLocalDate(
                         activeLocale,
                         v.expires_at,
@@ -461,7 +470,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                         localization.timeZone,
                       )}
                     </span>
-                    <span>{v.credits_spent} créditos resgatados</span>
+                    <span>{v.credits_spent} {copy.creditsRedeemed}</span>
                   </div>
                 </CardAM>
               ))}
@@ -474,10 +483,10 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--au-text-primary)]">
               <Coins className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
-              Catálogo de Resgate em Rede Credenciada
+              {copy.catalogTitle}
             </h2>
             <p className="text-sm text-[var(--au-text-muted)]">
-              Troque seus AUTA Créditos por consultas especializadas, check-ups laboratoriais e medicamentos.
+              {copy.catalogDesc}
             </p>
           </div>
 
@@ -502,25 +511,25 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                         <span className="block text-xs text-[var(--au-text-muted)] line-through">
                           {formatBrl(item.market_reference_price_cents)}
                         </span>
-                        <span className="text-[11px] font-semibold uppercase text-[var(--au-text-muted)]">Preço Mercado</span>
+                        <span className="text-[11px] font-semibold uppercase text-[var(--au-text-muted)]">{copy.marketPrice}</span>
                       </div>
                     </div>
 
                     <div>
-                      <h3 className="text-base font-semibold leading-snug text-[var(--au-text-primary)]">{item.name}</h3>
+                      <h3 className="text-base font-semibold leading-snug text-[var(--au-text-primary)]">{patientCatalogText(item.name, activeLocale)}</h3>
                       {item.description && (
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--au-text-muted)]">{item.description}</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--au-text-muted)]">{patientCatalogText(item.description, activeLocale)}</p>
                       )}
                     </div>
-                    <p className="text-xs font-medium text-[var(--au-text-secondary)]">📍 {item.partner_name}</p>
+                    <p className="text-xs font-medium text-[var(--au-text-secondary)]">📍 {patientCatalogText(item.partner_name, activeLocale)}</p>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--au-border)] pt-4">
                     <div>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">Custo de Resgate</span>
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">{copy.redemptionCost}</span>
                       <div className="flex items-baseline gap-1">
                         <span className="text-xl font-semibold text-[var(--au-text-primary)]">{item.redemption_credits}</span>
-                        <span className="text-xs font-semibold text-[var(--au-text-muted)]">créditos</span>
+                        <span className="text-xs font-semibold text-[var(--au-text-muted)]">{copy.creditsSmall}</span>
                       </div>
                     </div>
 
@@ -534,7 +543,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                         setRedeemSuccessVoucher(null)
                       }}
                     >
-                      <span>{canAfford ? 'Resgatar' : 'Saldo Insuficiente'}</span>
+                      <span>{canAfford ? copy.redeemBtn : copy.insufficientBalance}</span>
                       <ChevronRight className="h-3.5 w-3.5" />
                     </ButtonAM>
                   </div>
@@ -549,7 +558,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-[var(--au-text-primary)]">
               <Clock className="h-5 w-5 text-[var(--au-icon-orders,#6d28d9)]" />
-              Extrato da Reserva de Saúde
+              {copy.ledgerTitle}
             </h2>
 
             <div
@@ -557,9 +566,9 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
               className="flex items-center gap-1.5 rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-1"
             >
               {[
-                { id: 'all', label: 'Todos' },
-                { id: 'accrual', label: 'Acumulações' },
-                { id: 'redemption', label: 'Resgates' },
+                { id: 'all', label: copy.filterAll },
+                { id: 'accrual', label: copy.filterAccrual },
+                { id: 'redemption', label: copy.filterRedemption },
               ].map(tab => (
                 <button
                   key={tab.id}
@@ -583,7 +592,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
             <CardAM variant="default" padding="none" className="overflow-hidden">
               {filteredMovements.length === 0 ? (
                 <div className="p-8 text-center text-sm text-[var(--au-text-muted)]">
-                  Nenhuma movimentação registrada na sua Reserva de Saúde até o momento.
+                  {copy.emptyLedger}
                 </div>
               ) : (
                 <div className="divide-y divide-[var(--au-border)]">
@@ -604,11 +613,11 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                           </div>
                           <div>
                             <p className="text-sm font-semibold text-[var(--au-text-primary)]">
-                              {m.kind === 'monthly_benefit_accrual' && `Acumulação Mensal de Reserva (+${RESERVA_SAUDE.monthlyCredits})`}
-                              {m.kind === 'benefit_consumed' && 'Benefício de Atendimento Clínico Utilizado'}
-                              {m.kind === 'redeem_specialist' && `Resgate: Especialista (${m.metadata.item_name || 'Consulta'})`}
-                              {m.kind === 'redeem_laboratory' && `Resgate: Exame Laboratorial`}
-                              {m.kind === 'redeem_pharmacy' && `Resgate: Voucher Farmácia`}
+                              {m.kind === 'monthly_benefit_accrual' && `${copy.kindAccrualPrefix}${RESERVA_SAUDE.monthlyCredits})`}
+                              {m.kind === 'benefit_consumed' && copy.kindConsumed}
+                              {m.kind === 'redeem_specialist' && `${copy.kindRedeemSpecialistPrefix}${patientCatalogText(m.metadata.item_name, activeLocale) || copy.kindRedeemDefaultConsult})`}
+                              {m.kind === 'redeem_laboratory' && copy.kindRedeemLab}
+                              {m.kind === 'redeem_pharmacy' && copy.kindRedeemPharmacy}
                               {!['monthly_benefit_accrual', 'benefit_consumed', 'redeem_specialist', 'redeem_laboratory', 'redeem_pharmacy'].includes(m.kind) && m.kind}
                             </p>
                             <p className="text-xs text-[var(--au-text-muted)]">
@@ -636,10 +645,10 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                                 ? 'text-[var(--au-text-muted)]'
                                 : 'text-[var(--au-text-primary)]'
                           }`}>
-                            {isPositive ? `+${m.amount_credits}` : isZero ? '0' : m.amount_credits} pts
+                            {isPositive ? `+${m.amount_credits}` : isZero ? '0' : m.amount_credits} {copy.pointsUnit}
                           </span>
                           <span className="block text-xs font-normal text-[var(--au-text-muted)]">
-                            Saldo: {m.balance_after} pts
+                            {copy.balancePrefix} {m.balance_after} {copy.pointsUnit}
                           </span>
                         </div>
                       </div>
@@ -667,14 +676,14 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                   <>
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <BadgeAM variant="primary" size="sm">Confirmar Resgate</BadgeAM>
-                        <h3 className="mt-2 text-xl font-semibold text-[var(--au-text-primary)]">{selectedItem.name}</h3>
-                        <p className="text-xs text-[var(--au-text-muted)]">{selectedItem.partner_name}</p>
+                        <BadgeAM variant="primary" size="sm">{copy.confirmRedeemBadge}</BadgeAM>
+                        <h3 className="mt-2 text-xl font-semibold text-[var(--au-text-primary)]">{patientCatalogText(selectedItem.name, activeLocale)}</h3>
+                        <p className="text-xs text-[var(--au-text-muted)]">{patientCatalogText(selectedItem.partner_name, activeLocale)}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setSelectedItem(null)}
-                        aria-label="Fechar"
+                        aria-label={copy.closeAria}
                         className="rounded-full border border-[var(--au-border)] px-2.5 py-1 text-sm font-bold text-[var(--au-text-secondary)] transition hover:border-[var(--au-brand-primary,#0ea5e9)] hover:text-[var(--au-text-primary)]"
                       >
                         ✕
@@ -683,16 +692,16 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
 
                     <div className="space-y-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4">
                       <div className="flex justify-between text-sm">
-                        <span className="text-[var(--au-text-secondary)]">Custo do benefício:</span>
-                        <span className="font-semibold text-[var(--au-text-primary)]">{selectedItem.redemption_credits} AUTA Créditos</span>
+                        <span className="text-[var(--au-text-secondary)]">{copy.benefitCostLabel}</span>
+                        <span className="font-semibold text-[var(--au-text-primary)]">{selectedItem.redemption_credits} {copy.creditsUnit}</span>
                       </div>
                       <div className="flex justify-between text-sm">
-                        <span className="text-[var(--au-text-secondary)]">Seu saldo atual:</span>
-                        <span className="font-semibold text-[var(--au-text-primary)]">{balance} créditos</span>
+                        <span className="text-[var(--au-text-secondary)]">{copy.currentBalanceLabel}</span>
+                        <span className="font-semibold text-[var(--au-text-primary)]">{balance} {copy.creditsSmall}</span>
                       </div>
                       <div className="flex justify-between border-t border-[var(--au-sky-border,#bae6fd)] pt-2 text-sm">
-                        <span className="text-[var(--au-text-secondary)]">Saldo após o resgate:</span>
-                        <span className="font-bold text-[var(--au-text-primary)]">{balance - selectedItem.redemption_credits} créditos</span>
+                        <span className="text-[var(--au-text-secondary)]">{copy.balanceAfterLabel}</span>
+                        <span className="font-bold text-[var(--au-text-primary)]">{balance - selectedItem.redemption_credits} {copy.creditsSmall}</span>
                       </div>
                     </div>
 
@@ -712,18 +721,18 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                         fullWidth
                         onClick={() => setSelectedItem(null)}
                       >
-                        Cancelar
+                        {copy.cancel}
                       </ButtonAM>
                       <ButtonAM
                         variant="primary"
                         size="md"
                         fullWidth
                         loading={redeeming}
-                        loadingLabel="Processando..."
+                        loadingLabel={copy.processing}
                         locale={activeLocale}
                         onClick={handleRedeem}
                       >
-                        Confirmar Resgate
+                        {copy.confirmRedeemBtn}
                       </ButtonAM>
                     </div>
                   </>
@@ -733,21 +742,21 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                       <CheckCircle2 className="h-8 w-8" />
                     </div>
                     <div>
-                      <h3 className="text-xl font-semibold text-[var(--au-text-primary)]">Voucher Emitido com Sucesso!</h3>
+                      <h3 className="text-xl font-semibold text-[var(--au-text-primary)]">{copy.voucherIssuedTitle}</h3>
                       <p className="mt-1 text-xs text-[var(--au-text-muted)]">
-                        Apresente o código abaixo no prestador parceiro para utilizar seu benefício.
+                        {copy.voucherIssuedDesc}
                       </p>
                     </div>
 
                     <div className="rounded-2xl border border-dashed border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4">
-                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">Código do Voucher</span>
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-[var(--au-text-muted)]">{copy.voucherCodeLabel}</span>
                       <span className="mt-1 block font-mono text-2xl font-bold tracking-widest text-[var(--au-text-primary)]">
                         {redeemSuccessVoucher.voucher_code}
                       </span>
                     </div>
 
                     <p className="text-xs text-[var(--au-text-muted)]">
-                      Validade de 60 dias. O voucher já está disponível na sua lista de vouchers ativos.
+                      {copy.voucherValidityNote}
                     </p>
 
                     <ButtonAM
@@ -759,7 +768,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                         setRedeemSuccessVoucher(null)
                       }}
                     >
-                      Fechar
+                      {copy.doneBtn}
                     </ButtonAM>
                   </div>
                 )}
@@ -773,6 +782,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
           isOpen={showPixModal}
           onClose={() => setShowPixModal(false)}
           type="subscription"
+          locale={activeLocale}
           onSuccess={() => {
             setShowPixModal(false)
             fetchData()

@@ -2,10 +2,44 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@autamedica/types';
 import { logger } from '@autamedica/shared';
 import { createDoctorNotificationsRepository } from '@/lib/doctors/lib/repos/notifications.repo';
+import type { Locale } from '@/i18n/index';
+import {
+  DEFAULT_TIMEZONE_BY_COUNTRY,
+  formatAppointmentSchedule,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization';
 import type {
   DoctorPortalNotificationCandidate,
   DoctorPortalNotificationFeed,
 } from '@/lib/doctors/types/notifications.types';
+
+interface DoctorNotificationLocalePrefs {
+  locale: Locale;
+  timeZone: string;
+}
+
+async function resolveDoctorNotificationPrefs(
+  supabase: Db,
+  doctorId: string,
+): Promise<DoctorNotificationLocalePrefs> {
+  const { data } = await (supabase as unknown as SupabaseClient)
+    .from('doctors')
+    .select('care_country, timezone')
+    .eq('id', doctorId)
+    .maybeSingle();
+
+  const row = data as { care_country?: string | null; timezone?: string | null } | null;
+  const isBr = row?.care_country === 'BR';
+  const timeZone = isValidIanaTimeZone(row?.timezone)
+    ? row.timezone
+    : isBr
+      ? DEFAULT_TIMEZONE_BY_COUNTRY.BR
+      : DEFAULT_TIMEZONE_BY_COUNTRY.AR;
+  return {
+    locale: isBr ? 'pt' : 'es',
+    timeZone,
+  };
+}
 
 type Db = SupabaseClient<Database>;
 
@@ -59,15 +93,15 @@ function formatPatientName(input: {
   return fullName || 'Paciente';
 }
 
-function formatAppointmentDate(iso: string): string {
+function formatAppointmentDate(iso: string, prefs: DoctorNotificationLocalePrefs): string {
   try {
-    return new Intl.DateTimeFormat('es-AR', {
+    return formatAppointmentSchedule(iso, {
+      locale: prefs.locale,
+      timeZone: prefs.timeZone,
       weekday: 'short',
-      day: 'numeric',
       month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date(iso));
+      alwaysShowTimeZone: true,
+    }).fullLabel || iso;
   } catch {
     return iso;
   }
@@ -153,6 +187,7 @@ async function resolvePharmacyNames(
 async function listRecentAppointments(
   supabase: Db,
   doctorId: string,
+  prefs: DoctorNotificationLocalePrefs,
 ): Promise<DoctorPortalNotificationCandidate[]> {
   const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
   const query = supabase as Db & {
@@ -192,14 +227,15 @@ async function listRecentAppointments(
     appointments.map((appointment) => appointment.patient_id ?? ''),
   );
 
+  const isPt = prefs.locale === 'pt';
   return appointments.map((appointment) => {
     const patientName = patientNames.get(appointment.patient_id ?? '') ?? 'Paciente';
 
     return {
       category: 'appointment',
       type: 'doctor_appointment_scheduled',
-      title: 'Nueva cita agendada',
-      body: `${patientName} - ${formatAppointmentDate(appointment.start_time)}`,
+      title: isPt ? 'Nova consulta agendada' : 'Nueva cita agendada',
+      body: `${patientName} - ${formatAppointmentDate(appointment.start_time, prefs)}`,
       actionUrl: '/doctors/agenda',
       actionLabel: 'Ver agenda',
       priority: 'high',
@@ -209,6 +245,7 @@ async function listRecentAppointments(
         patientId: appointment.patient_id,
         startTime: appointment.start_time,
         status: appointment.status,
+        timeZone: prefs.timeZone,
       },
       createdAt: appointment.created_at ?? appointment.start_time,
     } satisfies DoctorPortalNotificationCandidate;
@@ -218,6 +255,7 @@ async function listRecentAppointments(
 async function listClarificationRequests(
   supabase: Db,
   doctorId: string,
+  prefs: DoctorNotificationLocalePrefs,
 ): Promise<DoctorPortalNotificationCandidate[]> {
   const query = supabase as Db & {
     from: (table: string) => {
@@ -251,19 +289,24 @@ async function listClarificationRequests(
     resolvePharmacyNames(supabase, orders.map((order) => order.pharmacy_id)),
   ]);
 
+  const isPt = prefs.locale === 'pt';
   return orders.map((order) => {
     const patientName = patientNames.get(order.patient_id) ?? 'Paciente';
     const pharmacyName = order.pharmacy_id
-      ? pharmacyNames.get(order.pharmacy_id) ?? 'Farmacia'
-      : 'Farmacia';
+      ? pharmacyNames.get(order.pharmacy_id) ?? (isPt ? 'Farmácia' : 'Farmacia')
+      : isPt
+        ? 'Farmácia'
+        : 'Farmacia';
 
     return {
       category: 'clarification',
       type: 'doctor_prescription_clarification_requested',
-      title: 'Farmacia pidio una aclaracion',
-      body: `${pharmacyName} necesita respuesta sobre ${order.medication} para ${patientName}.`,
+      title: isPt ? 'Farmácia pediu um esclarecimento' : 'Farmacia pidió una aclaración',
+      body: isPt
+        ? `${pharmacyName} precisa de resposta sobre ${order.medication} para ${patientName}.`
+        : `${pharmacyName} necesita respuesta sobre ${order.medication} para ${patientName}.`,
       actionUrl: '/doctors/clarifications',
-      actionLabel: 'Responder aclaración',
+      actionLabel: isPt ? 'Responder esclarecimento' : 'Responder aclaración',
       priority: 'urgent',
       dedupeKey: `doctor:clarification:${order.id}`,
       contextData: {
@@ -280,6 +323,7 @@ async function listClarificationRequests(
 async function listDispensedPrescriptions(
   supabase: Db,
   doctorId: string,
+  prefs: DoctorNotificationLocalePrefs,
 ): Promise<DoctorPortalNotificationCandidate[]> {
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const query = supabase as Db & {
@@ -319,20 +363,24 @@ async function listDispensedPrescriptions(
     orders.map((order) => order.patient_id),
   );
 
+  const isPt = prefs.locale === 'pt';
   return orders.map((order) => {
     const patientName = patientNames.get(order.patient_id) ?? 'Paciente';
-    const statusLabel =
-      order.status === 'partially_dispensed'
+    const statusLabel = isPt
+      ? order.status === 'partially_dispensed'
+        ? 'foi dispensada parcialmente'
+        : 'já foi dispensada'
+      : order.status === 'partially_dispensed'
         ? 'fue dispensada parcialmente'
         : 'ya fue dispensada';
 
     return {
       category: 'prescription',
       type: 'doctor_prescription_dispensed',
-      title: 'Receta actualizada por farmacia',
+      title: isPt ? 'Receita atualizada pela farmácia' : 'Receta actualizada por farmacia',
       body: `${order.medication} ${statusLabel} para ${patientName}.`,
       actionUrl: '/doctors/consultations',
-      actionLabel: 'Ver detalle',
+      actionLabel: isPt ? 'Ver detalhes' : 'Ver detalle',
       priority: 'normal',
       dedupeKey: `doctor:prescription:dispensed:${order.id}:${order.status}`,
       contextData: {
@@ -349,6 +397,7 @@ async function listDispensedPrescriptions(
 async function listCommunityActivity(
   supabase: Db,
   doctorId: string,
+  prefs: DoctorNotificationLocalePrefs,
 ): Promise<DoctorPortalNotificationCandidate[]> {
   const postsQuery = supabase as Db & {
     from: (table: string) => {
@@ -439,25 +488,30 @@ async function listCommunityActivity(
     throw commentsError;
   }
 
+  const isPt = prefs.locale === 'pt';
   const postTitleById = new Map(
     (posts ?? [])
       .filter((post) => participatedPostIds.includes(post.id))
-      .map((post) => [post.id, post.title?.trim() || 'la conversacion']),
+      .map((post) => [post.id, post.title?.trim() || (isPt ? 'a conversa' : 'la conversación')]),
   );
 
   return (comments ?? []).map((comment) => {
     const authorName =
       comment.author_display_name?.trim() ||
-      (comment.author_role === 'doctor' ? 'Otro medico' : 'Un paciente');
-    const postTitle = postTitleById.get(comment.post_id) ?? 'la conversacion';
+      (comment.author_role === 'doctor'
+        ? isPt ? 'Outro médico' : 'Otro médico'
+        : isPt ? 'Um paciente' : 'Un paciente');
+    const postTitle = postTitleById.get(comment.post_id) ?? (isPt ? 'a conversa' : 'la conversación');
 
     return {
       category: 'community',
       type: 'doctor_community_reply',
-      title: 'Nueva respuesta en comunidad',
-      body: `${authorName} comento en ${postTitle}.`,
+      title: isPt ? 'Nova resposta na comunidade' : 'Nueva respuesta en comunidad',
+      body: isPt
+        ? `${authorName} comentou em ${postTitle}.`
+        : `${authorName} comentó en ${postTitle}.`,
       actionUrl: '/doctors/community',
-      actionLabel: 'Abrir comunidad',
+      actionLabel: isPt ? 'Abrir comunidade' : 'Abrir comunidad',
       priority: 'normal',
       dedupeKey: `doctor:community:comment:${comment.id}`,
       contextData: {
@@ -476,13 +530,14 @@ export const doctorNotificationsService = {
     context: DoctorNotificationContext,
   ): Promise<void> {
     const notificationsRepo = createDoctorNotificationsRepository(supabase);
+    const prefs = await resolveDoctorNotificationPrefs(supabase, context.doctorId);
 
     const [appointments, clarifications, dispensed, community] =
       await Promise.all([
-        listRecentAppointments(supabase, context.doctorId),
-        listClarificationRequests(supabase, context.doctorId),
-        listDispensedPrescriptions(supabase, context.doctorId),
-        listCommunityActivity(supabase, context.doctorId),
+        listRecentAppointments(supabase, context.doctorId, prefs),
+        listClarificationRequests(supabase, context.doctorId, prefs),
+        listDispensedPrescriptions(supabase, context.doctorId, prefs),
+        listCommunityActivity(supabase, context.doctorId, prefs),
       ]);
 
     const candidates = [

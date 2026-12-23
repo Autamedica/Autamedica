@@ -20,7 +20,11 @@ import { validCpf } from "@/lib/prescriptions/brazil/cpf";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
 import type { Prescription, UUID } from "@/types/medical";
 import { DrugSelectorBuilder } from "./DrugSelectorBuilder";
-import type { DrugChipItem } from "./drug-selector-fuzzy";
+import {
+  buildVademecumReference,
+  type DrugChipItem,
+} from "./drug-selector-fuzzy";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 
 interface PrescriptionRenewalPrefill {
   medicationName?: string;
@@ -34,6 +38,7 @@ interface PrescriptionRenewalPrefill {
 interface PrescriptionCreateModalProps {
   patientId?: UUID;
   doctorCareCountry?: 'AR' | 'BR';
+  locale?: Locale;
   patientIdentity?: { identityStatus: 'verified_renaper' | 'unverified' | 'mismatch'; fullName?: string | null; dni?: string | null; cuil?: string | null; birthDate?: string | null; gender?: string | null; pucoCoverageName?: string | null };
   allowEventualPatientCreation?: boolean;
   initialQuickPatientMode?: "registered" | "external";
@@ -701,6 +706,7 @@ function unwrapCareGuideResponse(payload: unknown): CareGuideResponse | null {
 export function PrescriptionCreateModal({
   patientId,
   doctorCareCountry,
+  locale: propLocale,
   patientIdentity,
   allowEventualPatientCreation = false,
   initialQuickPatientMode = "registered",
@@ -716,8 +722,13 @@ export function PrescriptionCreateModal({
   issuePrescription,
   submitLabel,
 }: PrescriptionCreateModalProps) {
-  const isPt = doctorCareCountry === "BR";
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const isPt = uiLocale === "pt";
   const copy = MODAL_COPY[isPt ? "pt" : "es"];
+  const catalogCountry: "AR" | "BR" = doctorCareCountry === "BR" ? "BR" : "AR";
   const countryLabel = doctorCareCountry === "BR" ? "Brasil" : "Argentina";
   const isEditing = !!editingPrescription;
   const { patients: platformPatients, loading: availablePatientsLoading } = useRealPatients();
@@ -1213,6 +1224,9 @@ export function PrescriptionCreateModal({
     setSaving(true);
     setError(null);
 
+    const primaryDrugItem = drugItems.find((item) => item.name.trim().length > 0) ?? drugItems[0];
+    const vademecumRef = buildVademecumReference(primaryDrugItem, catalogCountry) ?? null;
+
     const basePayload: Omit<Prescription, "id" | "created_at" | "updated_at" | "patient_id"> = {
       doctor_id: "" as UUID,
       medical_record_id: null,
@@ -1236,6 +1250,7 @@ export function PrescriptionCreateModal({
       care_guide_forgotten: form.care_guide_forgotten.trim() || null,
       care_guide_warnings: form.care_guide_warnings.trim() || null,
       care_guide_lifestyle: form.care_guide_lifestyle.trim() || null,
+      vademecum_ref: vademecumRef,
     };
     const payload: Omit<Prescription, "id" | "created_at" | "updated_at" | "patient_id"> & {
       patient_id?: UUID;
@@ -1713,7 +1728,10 @@ export function PrescriptionCreateModal({
               <DrugSelectorBuilder
                 items={drugItems}
                 onChange={handleDrugItemsChange}
-                locale={isPt ? "pt" : "es"}
+                contraindications={platformPatients.find((patient) => patient.id === activePatientId)?.allergies}
+                loadingHistory={Boolean(activePatientId && availablePatientsLoading)}
+                locale={uiLocale}
+                country={catalogCountry}
                 allowMultiple
               />
 

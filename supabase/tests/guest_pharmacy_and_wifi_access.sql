@@ -8,6 +8,9 @@ DECLARE
   request_id uuid;
   row_id uuid;
   care_country text;
+  operation text;
+  budget integer;
+  claim_role text;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub','',true);
   PERFORM set_config('request.jwt.claims','{"role":"anon"}',true);
@@ -72,12 +75,14 @@ BEGIN
   END IF;
 
   EXECUTE 'SET LOCAL ROLE anon';
-  IF public.get_pharmacy_consultation_request_status(row_id) <> '{"found":false}'::jsonb
+  IF public.get_pharmacy_consultation_request_status(row_id) IS DISTINCT FROM '{"found":false}'::jsonb
      OR public.cancel_pharmacy_consultation_request(row_id)->>'success' IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'Row ID alone authorized a guest operation';
   END IF;
   status := public.get_pharmacy_consultation_request_status(request_id);
   IF status->>'found' IS DISTINCT FROM 'true' OR status->>'status' IS DISTINCT FROM 'pending'
+     OR status->>'id' IS DISTINCT FROM request_id::text
+     OR status->>'room_id' IS NOT NULL OR status->>'guest_invite_id' IS NOT NULL
      OR status - ARRAY['found','id','status','queue_position','room_id','guest_invite_id',
                        'created_at','assigned_at'] <> '{}'::jsonb THEN
     RAISE EXCEPTION 'Guest status contract changed';
@@ -90,7 +95,7 @@ BEGIN
     RAISE EXCEPTION 'Guest cancellation was not confined to one pending request';
   END IF;
   IF public.get_country_on_duty_capacity('invalid') IS DISTINCT FROM 0
-     OR public.get_country_on_duty_capacity('AR') < 0 THEN
+     OR coalesce(public.get_country_on_duty_capacity('AR'), -1) < 0 THEN
     RAISE EXCEPTION 'Invalid public capacity';
   END IF;
   BEGIN
@@ -98,14 +103,50 @@ BEGIN
     RAISE EXCEPTION 'Guest intake accepted invalid data';
   EXCEPTION WHEN invalid_parameter_value THEN NULL;
   END;
-  -- At most 12 cancellations per minute. Span a possible window boundary.
-  BEGIN
-    FOR attempt IN 1..25 LOOP
-      PERFORM public.cancel_pharmacy_consultation_request(row_id);
+  -- Exercise every guest RPC, including misses. Allow for one minute boundary.
+  -- Each caught exception rolls back the attempts for just that operation.
+  FOR operation, budget IN VALUES ('create',12), ('cancel',12), ('status',120), ('capacity',120)
+  LOOP
+    BEGIN
+      FOR attempt IN 1..(2 * budget + 1) LOOP
+        CASE operation
+          WHEN 'create' THEN
+            PERFORM public.create_pharmacy_consultation_request(NULL,'test','test','test','550000','test');
+          WHEN 'cancel' THEN PERFORM public.cancel_pharmacy_consultation_request(row_id);
+          WHEN 'status' THEN PERFORM public.get_pharmacy_consultation_request_status(row_id);
+          WHEN 'capacity' THEN PERFORM public.get_country_on_duty_capacity('AR');
+        END CASE;
+      END LOOP;
+      RAISE EXCEPTION 'Guest budget was not enforced for %', operation;
+    EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL;
+    END;
+  END LOOP;
+  EXECUTE 'RESET ROLE';
+
+  -- Exercise each entry point with valid arguments so payload validation
+  -- cannot mask a missing role or subject check. The SQL role has EXECUTE.
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  FOREACH claim_role IN ARRAY ARRAY['authenticated', 'unknown', NULL::text] LOOP
+    PERFORM set_config('request.jwt.claim.role',coalesce(claim_role,''),true);
+    PERFORM set_config('request.jwt.claims',
+      jsonb_strip_nulls(jsonb_build_object('role',claim_role))::text,true);
+    IF auth.uid() IS NOT NULL OR nullif(auth.role(),'') IS DISTINCT FROM claim_role THEN
+      RAISE EXCEPTION 'Invalid guest test context';
+    END IF;
+    FOREACH operation IN ARRAY ARRAY['create','status','cancel','capacity'] LOOP
+      BEGIN
+        CASE operation
+          WHEN 'create' THEN
+            PERFORM public.create_pharmacy_consultation_request(NULL,'test','test','test','550000','test');
+          WHEN 'status' THEN PERFORM public.get_pharmacy_consultation_request_status(request_id);
+          WHEN 'cancel' THEN PERFORM public.cancel_pharmacy_consultation_request(request_id);
+          WHEN 'capacity' THEN PERFORM public.get_country_on_duty_capacity('AR');
+        END CASE;
+        RAISE EXCEPTION 'Guest % accepted role % without a subject', operation, claim_role;
+      EXCEPTION WHEN insufficient_privilege THEN NULL;
+      END;
     END LOOP;
-    RAISE EXCEPTION 'Guest cancellation budget was not enforced';
-  EXCEPTION WHEN SQLSTATE 'PT429' THEN NULL;
-  END;
+  END LOOP;
   EXECUTE 'RESET ROLE';
 END
 $security_test$;

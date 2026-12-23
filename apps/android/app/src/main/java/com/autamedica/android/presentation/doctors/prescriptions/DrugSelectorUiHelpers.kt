@@ -10,7 +10,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import com.autamedica.android.domain.model.COMMON_MEDICATIONS
+import com.autamedica.android.domain.model.CURATED_DRUG_CATALOG
+import com.autamedica.android.domain.model.DrugCatalogOption
+import com.autamedica.android.domain.model.DrugSearchMatch
+import com.autamedica.android.domain.model.DrugSearchMatchKind
 import com.autamedica.android.domain.model.VademecumCatalogItem
+import com.autamedica.android.presentation.theme.AutamedicaTokens
+import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
 import kotlinx.coroutines.delay
@@ -30,8 +36,12 @@ object DrugSelectorPalette {
     val SkySurfaceActive: Color = Color(0xFFE0F2FE)
     val SkyBorder: Color = Color(0xFFBAE6FD)
     val SkyText: Color = Color(0xFF0369A1)
+    val SkyAction: Color = AutamedicaTokens.Colors.SkyAction
+    val OnSkyAction: Color = AutamedicaTokens.Colors.OnSkyAction
 }
 
+private const val DIRECT_MATCH_MAX_SCORE = 3
+private val SPANISH_LOCALE: Locale = Locale.forLanguageTag("es")
 private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
 private val MULTI_SPACE_REGEX = Regex("\\s+")
 private val INSTRUCTION_SPLIT_REGEX = Regex("\\s*[·;\\n]\\s*")
@@ -200,26 +210,218 @@ fun filterDrugSuggestionsFuzzy(
         .asSequence()
         .map { it to drugFuzzyMatchScore(query, it) }
         .filter { it.second < Int.MAX_VALUE }
-        .sortedWith(compareBy<Pair<String, Int>> { it.second }.thenBy { it.first.length }.thenBy { it.first })
+        .sortedWith(
+            compareBy<Pair<String, Int>> { it.second }
+                .thenComparator { a, b -> compareDrugAlphabetical(a.first, b.first) },
+        )
         .map { it.first }
         .distinct()
         .take(limit)
         .toList()
 }
 
+fun compareDrugAlphabetical(a: String, b: String): Int {
+    val collator = Collator.getInstance(SPANISH_LOCALE).apply {
+        strength = Collator.PRIMARY
+    }
+    return collator.compare(a, b)
+}
+
+private fun scoreCatalogLabel(normalizedQuery: String, rawCandidate: String): Int {
+    val candidate = normalizeDrugSearchText(rawCandidate)
+    if (normalizedQuery.isEmpty() || candidate.isEmpty()) return Int.MAX_VALUE
+
+    if (candidate == normalizedQuery) return 0
+    if (candidate.startsWith(normalizedQuery)) return 1
+
+    val candidateTokens = candidate.split(" ").filter { it.isNotEmpty() }
+    if (candidateTokens.any { it.startsWith(normalizedQuery) }) return 2
+    if (candidate.contains(normalizedQuery)) return 3
+
+    val primaryQuery = normalizedQuery.substringBefore(" ")
+    val maxEdits = when {
+        primaryQuery.length >= 6 -> 2
+        primaryQuery.length >= 3 -> 1
+        else -> return Int.MAX_VALUE
+    }
+
+    var bestDistance = Int.MAX_VALUE
+    for (token in candidateTokens) {
+        val fullDist = damerauLevenshteinDistance(primaryQuery, token, maxEdits)
+        if (fullDist <= maxEdits && fullDist < bestDistance) {
+            bestDistance = fullDist
+        }
+        if (token.length > primaryQuery.length) {
+            val prefixLen = minOf(token.length, primaryQuery.length + 1)
+            val prefixDist = damerauLevenshteinDistance(primaryQuery, token.substring(0, prefixLen), maxEdits)
+            if (prefixDist <= maxEdits && prefixDist < bestDistance) {
+                bestDistance = prefixDist
+            }
+        }
+    }
+    return if (bestDistance <= maxEdits) 10 + bestDistance else Int.MAX_VALUE
+}
+
+private data class ScoredCatalogOption(
+    val option: DrugCatalogOption,
+    val tier: Int,
+    val score: Int,
+    val matchKind: DrugSearchMatchKind,
+    val matchedBrand: String? = null,
+)
+
+/**
+ * Partial, accent-insensitive search across generic active ingredients and Argentine commercial brands.
+ * Ranks generic matches ahead of commercial brand matches and orders ties alphabetically (Ley 25.649).
+ */
+fun searchDrugMatches(
+    rawQuery: String,
+    catalog: List<DrugCatalogOption> = CURATED_DRUG_CATALOG,
+    limit: Int = 6,
+): List<DrugSearchMatch> {
+    val query = normalizeDrugSearchText(rawQuery)
+    if (query.length < 2 || limit <= 0) return emptyList()
+
+    val scored = mutableListOf<ScoredCatalogOption>()
+    for (option in catalog) {
+        val genericLabels = listOf(option.name) + option.altNames
+        val genericScore = genericLabels.minOfOrNull { scoreCatalogLabel(query, it) } ?: Int.MAX_VALUE
+
+        var bestBrandScore = Int.MAX_VALUE
+        var bestBrandName: String? = null
+        for (brand in option.brandNames) {
+            val score = scoreCatalogLabel(query, brand)
+            if (
+                score < bestBrandScore ||
+                (score == bestBrandScore &&
+                    score < Int.MAX_VALUE &&
+                    bestBrandName != null &&
+                    compareDrugAlphabetical(brand, bestBrandName) < 0)
+            ) {
+                bestBrandScore = score
+                bestBrandName = brand
+            }
+        }
+
+        when {
+            genericScore <= DIRECT_MATCH_MAX_SCORE -> scored.add(
+                ScoredCatalogOption(
+                    option = option,
+                    tier = 0,
+                    score = genericScore,
+                    matchKind = DrugSearchMatchKind.GENERIC,
+                ),
+            )
+            bestBrandScore <= DIRECT_MATCH_MAX_SCORE -> scored.add(
+                ScoredCatalogOption(
+                    option = option,
+                    tier = 1,
+                    score = bestBrandScore,
+                    matchKind = DrugSearchMatchKind.BRAND,
+                    matchedBrand = bestBrandName,
+                ),
+            )
+            genericScore < Int.MAX_VALUE -> scored.add(
+                ScoredCatalogOption(
+                    option = option,
+                    tier = 2,
+                    score = genericScore,
+                    matchKind = DrugSearchMatchKind.GENERIC,
+                ),
+            )
+            bestBrandScore < Int.MAX_VALUE -> scored.add(
+                ScoredCatalogOption(
+                    option = option,
+                    tier = 3,
+                    score = bestBrandScore,
+                    matchKind = DrugSearchMatchKind.BRAND,
+                    matchedBrand = bestBrandName,
+                ),
+            )
+        }
+    }
+
+    return scored
+        .sortedWith(
+            compareBy<ScoredCatalogOption> { it.tier }
+                .thenBy { it.score }
+                .thenComparator { a, b -> compareDrugAlphabetical(a.option.name, b.option.name) },
+        )
+        .take(limit)
+        .map {
+            DrugSearchMatch(
+                option = it.option,
+                matchKind = it.matchKind,
+                matchedBrand = it.matchedBrand,
+            )
+        }
+}
+
+fun resolveBrandMatchForVademecum(
+    rawQuery: String,
+    catalog: List<DrugCatalogOption> = CURATED_DRUG_CATALOG,
+): DrugSearchMatch? {
+    val topMatch = searchDrugMatches(rawQuery, catalog, limit = 1).firstOrNull() ?: return null
+    return topMatch.takeIf { it.matchKind == DrugSearchMatchKind.BRAND && !it.matchedBrand.isNullOrBlank() }
+}
+
+private data class RankedCatalogEntry(
+    val item: VademecumCatalogItem,
+    val tier: Int,
+    val score: Int,
+    val originalIndex: Int,
+)
+
+private fun isGenericCatalogListing(item: VademecumCatalogItem): Boolean {
+    if (item.activeIngredients.isEmpty()) return true
+    val normalizedName = normalizeDrugSearchText(item.displayName)
+    return item.activeIngredients.any { ingredient ->
+        val normIng = normalizeDrugSearchText(ingredient)
+        normIng.isNotEmpty() && (
+            normalizedName == normIng ||
+                normalizedName.startsWith("$normIng ") ||
+                normalizedName.startsWith("$normIng+") ||
+                normalizedName.startsWith("$normIng/")
+            )
+    }
+}
+
 fun rankCatalogItemsFuzzy(
     query: String,
     items: List<VademecumCatalogItem>,
 ): List<VademecumCatalogItem> {
-    if (query.isBlank() || items.size <= 1) return items
+    val normalizedQuery = normalizeDrugSearchText(query)
+    if (normalizedQuery.isEmpty() || items.size <= 1) return items
     return items
         .mapIndexed { idx, item ->
-            val nameScore = drugFuzzyMatchScore(query, item.displayName)
-            val ingScore = item.activeIngredients.minOfOrNull { drugFuzzyMatchScore(query, it) } ?: Int.MAX_VALUE
-            Triple(item, minOf(nameScore, ingScore), idx)
+            val nameScore = scoreCatalogLabel(normalizedQuery, item.displayName)
+            val ingScore = item.activeIngredients.minOfOrNull {
+                scoreCatalogLabel(normalizedQuery, it)
+            } ?: Int.MAX_VALUE
+            val bestScore = minOf(nameScore, ingScore)
+            val isGeneric = isGenericCatalogListing(item)
+            val tier = when {
+                bestScore <= DIRECT_MATCH_MAX_SCORE && isGeneric -> 0
+                bestScore <= DIRECT_MATCH_MAX_SCORE -> 1
+                bestScore < Int.MAX_VALUE && isGeneric -> 2
+                bestScore < Int.MAX_VALUE -> 3
+                isGeneric -> 4
+                else -> 5
+            }
+            RankedCatalogEntry(
+                item = item,
+                tier = tier,
+                score = bestScore,
+                originalIndex = idx,
+            )
         }
-        .sortedWith(compareBy<Triple<VademecumCatalogItem, Int, Int>> { it.second }.thenBy { it.third })
-        .map { it.first }
+        .sortedWith(
+            compareBy<RankedCatalogEntry> { it.tier }
+                .thenBy { it.score }
+                .thenComparator { a, b -> compareDrugAlphabetical(a.item.displayName, b.item.displayName) }
+                .thenBy { it.originalIndex },
+        )
+        .map { it.item }
 }
 
 /**

@@ -1,5 +1,7 @@
 import type { TranslationDict } from '../../i18n/es';
+import { buildAdminModuleHref } from './operator-context';
 
+export { buildAdminModuleHref };
 export type AdminNavKey = keyof TranslationDict['admin']['nav'];
 
 export interface AdminNavItem {

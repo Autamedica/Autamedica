@@ -10,11 +10,12 @@ import { doctorAppointmentsService } from '@/lib/doctors/services/doctor-appoint
 import { localDateTimeInputToIso } from '@/lib/appointments/time'
 import type {
   DoctorAppointmentFormValues,
+  DoctorAppointmentRecord,
 } from '@/lib/doctors/types/appointments'
-import type { Appointment, AppointmentStatus } from '@autamedica/types'
+import type { AppointmentStatus } from '@autamedica/types'
 
 interface UseDoctorAppointmentsResult {
-  appointments: Appointment[]
+  appointments: DoctorAppointmentRecord[]
   loading: boolean
   error: string | null
   isClientReady: boolean
@@ -25,7 +26,7 @@ interface UseDoctorAppointmentsResult {
 }
 
 export function useDoctorAppointments(): UseDoctorAppointmentsResult {
-  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [appointments, setAppointments] = useState<DoctorAppointmentRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [isClientReady, setIsClientReady] = useState(false)
@@ -55,7 +56,7 @@ export function useDoctorAppointments(): UseDoctorAppointmentsResult {
         const payload = {
           patient_id: values.patientId,
           guest_name: values.guestName,
-          start_time: localDateTimeInputToIso(values.date, values.time),
+          start_time: localDateTimeInputToIso(values.date, values.time, values.timeZone),
           duration_minutes: values.durationMinutes,
           type: values.type,
           notes: values.notes,
@@ -75,7 +76,7 @@ export function useDoctorAppointments(): UseDoctorAppointmentsResult {
     async (id: string, values: DoctorAppointmentFormValues) => {
       try {
         const payload = {
-          start_time: localDateTimeInputToIso(values.date, values.time),
+          start_time: localDateTimeInputToIso(values.date, values.time, values.timeZone),
           duration_minutes: values.durationMinutes,
           type: values.type,
           notes: values.notes,

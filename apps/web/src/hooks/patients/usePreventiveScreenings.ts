@@ -1,7 +1,8 @@
 'use client';
 
-import { fetchApi, ApiError } from '@/lib/api-client';
-import { logger } from '@autamedica/shared';
+import { fetchApi } from '@/lib/api-client';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import type {
   PatientScreeningWithDetails,
   ScreeningRecommendation,
@@ -10,10 +11,17 @@ import type {
 import { useCallback, useEffect, useState } from 'react';
 
 interface UsePreventiveScreeningsOptions {
+  locale?: Locale;
   patientId?: string;
   status?: ScreeningStatusType[];
   categoryFilter?: string;
   includeCompleted?: boolean;
+}
+
+export interface CompleteScreeningDetails {
+  completedDate?: string;
+  notes?: string;
+  resultSummary?: string;
 }
 
 interface UsePreventiveScreeningsResult {
@@ -23,7 +31,17 @@ interface UsePreventiveScreeningsResult {
   isLoadingRecommendations: boolean;
   error: string | null;
   scheduleScreening: (screeningId: string, scheduledDate: Date) => Promise<{ success: boolean; error?: string }>;
-  markAsCompleted: (patientScreeningId: string, resultSummary?: string) => Promise<{ success: boolean; error?: string }>;
+  markAsCompleted: (
+    patientScreeningId: string,
+    resultSummaryOrDetails?: string | CompleteScreeningDetails,
+  ) => Promise<{ success: boolean; error?: string }>;
+  recordCatalogCompleted: (
+    screeningId: string,
+    details?: CompleteScreeningDetails,
+  ) => Promise<{ success: boolean; error?: string }>;
+  markNotApplicable: (
+    target: { patientScreeningId?: string; screeningId?: string; reason: string },
+  ) => Promise<{ success: boolean; error?: string }>;
   cancelScreening: (patientScreeningId: string) => Promise<{ success: boolean; error?: string }>;
   refetch: () => Promise<void>;
 }
@@ -36,6 +54,8 @@ interface ScreeningsApiResponse {
 export function usePreventiveScreenings(
   options: UsePreventiveScreeningsOptions = {}
 ): UsePreventiveScreeningsResult {
+  const locale = resolveClientLocale(options.locale);
+  const copy = getClientI18n(locale).dict.patientPortal.preventive;
   const [myScreenings, setMyScreenings] = useState<PatientScreeningWithDetails[]>([]);
   const [recommendations, setRecommendations] = useState<ScreeningRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -74,14 +94,13 @@ export function usePreventiveScreenings(
       setMyScreenings(data.screenings);
       setRecommendations(data.recommendations);
     } catch (err) {
-      logger.error('[usePreventiveScreenings] fetch failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al cargar screenings';
+      const message = patientErrorMessage(err, locale, copy.loadError);
       setError(message);
     } finally {
       setIsLoading(false);
       setIsLoadingRecommendations(false);
     }
-  }, [options.patientId, options.status, options.categoryFilter, options.includeCompleted]);
+  }, [options.patientId, options.status, options.categoryFilter, options.includeCompleted, copy, locale]);
 
   const scheduleScreening = useCallback(async (
     screeningId: string,
@@ -89,34 +108,88 @@ export function usePreventiveScreenings(
   ): Promise<{ success: boolean; error?: string }> => {
     try {
       await fetchApi('/api/patients/screenings', {
-        body: { screeningId, scheduledDate: scheduledDate.toISOString() },
+        method: 'POST',
+        body: { action: 'schedule', screeningId, scheduledDate: scheduledDate.toISOString() },
       });
       await fetchScreenings();
       return { success: true };
     } catch (err) {
-      logger.error('[usePreventiveScreenings] schedule failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al agendar screening';
+      const message = patientErrorMessage(err, locale, copy.scheduleError);
       return { success: false, error: message };
     }
-  }, [fetchScreenings]);
+  }, [fetchScreenings, copy, locale]);
 
   const markAsCompleted = useCallback(async (
     patientScreeningId: string,
-    resultSummary?: string
+    resultSummaryOrDetails?: string | CompleteScreeningDetails,
   ): Promise<{ success: boolean; error?: string }> => {
+    const details: CompleteScreeningDetails =
+      typeof resultSummaryOrDetails === 'string'
+        ? { resultSummary: resultSummaryOrDetails }
+        : (resultSummaryOrDetails ?? {});
     try {
       await fetchApi(`/api/patients/screenings/${patientScreeningId}`, {
         method: 'PATCH',
-        body: { action: 'complete', resultSummary },
+        body: {
+          action: 'complete',
+          completedDate: details.completedDate,
+          notes: details.notes,
+          resultSummary: details.resultSummary,
+        },
       });
       await fetchScreenings();
       return { success: true };
     } catch (err) {
-      logger.error('[usePreventiveScreenings] complete failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al completar screening';
+      const message = patientErrorMessage(err, locale, copy.completeError);
       return { success: false, error: message };
     }
-  }, [fetchScreenings]);
+  }, [fetchScreenings, copy, locale]);
+
+  const recordCatalogCompleted = useCallback(async (
+    screeningId: string,
+    details?: CompleteScreeningDetails,
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      await fetchApi('/api/patients/screenings', {
+        method: 'POST',
+        body: {
+          action: 'complete',
+          screeningId,
+          completedDate: details?.completedDate,
+          notes: details?.notes,
+          resultSummary: details?.resultSummary,
+        },
+      });
+      await fetchScreenings();
+      return { success: true };
+    } catch (err) {
+      const message = patientErrorMessage(err, locale, copy.completeError);
+      return { success: false, error: message };
+    }
+  }, [fetchScreenings, copy, locale]);
+
+  const markNotApplicable = useCallback(async (
+    target: { patientScreeningId?: string; screeningId?: string; reason: string },
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      if (target.patientScreeningId) {
+        await fetchApi(`/api/patients/screenings/${target.patientScreeningId}`, {
+          method: 'PATCH',
+          body: { action: 'not_applicable', reason: target.reason },
+        });
+      } else if (target.screeningId) {
+        await fetchApi('/api/patients/screenings', {
+          method: 'POST',
+          body: { action: 'not_applicable', screeningId: target.screeningId, reason: target.reason },
+        });
+      }
+      await fetchScreenings();
+      return { success: true };
+    } catch (err) {
+      const message = patientErrorMessage(err, locale, copy.cancelError);
+      return { success: false, error: message };
+    }
+  }, [fetchScreenings, copy, locale]);
 
   const cancelScreening = useCallback(async (
     patientScreeningId: string
@@ -129,11 +202,10 @@ export function usePreventiveScreenings(
       await fetchScreenings();
       return { success: true };
     } catch (err) {
-      logger.error('[usePreventiveScreenings] cancel failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al cancelar screening';
+      const message = patientErrorMessage(err, locale, copy.cancelError);
       return { success: false, error: message };
     }
-  }, [fetchScreenings]);
+  }, [fetchScreenings, copy, locale]);
 
   const refetch = useCallback(async () => {
     await fetchScreenings();
@@ -151,6 +223,8 @@ export function usePreventiveScreenings(
     error,
     scheduleScreening,
     markAsCompleted,
+    recordCatalogCompleted,
+    markNotApplicable,
     cancelScreening,
     refetch,
   };

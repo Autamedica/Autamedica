@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { fetchAdminJson } from '@/lib/admin/admin-fetch'
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences'
+import type { Locale } from '@/i18n/index'
 import {
   formatMinorAmount,
   PAYOUT_COUNTRY_CONFIG,
@@ -81,11 +83,14 @@ const STATUS_BADGE: Record<string, string> = {
   observed: 'bg-rose-100 text-rose-800',
 }
 
-export function JordanReconciliationPanel() {
+export function JordanReconciliationPanel({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { defaultCountry } = useAdminPreferences({ initialLocale })
   const [referrals, setReferrals] = useState<JordanReferralsSummary | null>(null)
   const [destinations, setDestinations] = useState<PayoutDestinationSummary[]>([])
   const [rows, setRows] = useState<ReconciliationStatusRow[]>([])
-  const [countryFilter, setCountryFilter] = useState<'ALL' | JordanCareCountry>('ALL')
+  const [countryFilter, setCountryFilter] = useState<'ALL' | JordanCareCountry>(() =>
+    defaultCountry === 'AR' || defaultCountry === 'BR' ? defaultCountry : 'ALL',
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')

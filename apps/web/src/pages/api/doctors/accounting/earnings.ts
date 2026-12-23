@@ -8,19 +8,17 @@ import {
   buildDoctorLinkErrorResponse,
   resolveCurrentDoctor,
 } from '@/lib/doctors/api/current-doctor-resolver'
+import {
+  evaluateDoctorPayoutReadiness,
+  reconcileDoctorEarningsLedger,
+  type DoctorEarningLedgerRow,
+} from '@/lib/doctors/services/doctor-coherence'
 
 const PAGE_SIZE = 1000
 const MAX_PAGES = 50
 const SUPPORTED_CURRENCIES = ['BRL', 'ARS'] as const
 
 type Currency = typeof SUPPORTED_CURRENCIES[number]
-type EarningsAggregate = Record<Currency, {
-  pending: number
-  paid: number
-  cancelled: number
-  refunded: number
-  accrued: number
-}>
 
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
@@ -34,62 +32,60 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const doctorId = resolved.doctorId
     const db = auth.supabase as unknown as SupabaseClient
 
+    const { data: doctorRow } = await db
+      .from('doctors')
+      .select('care_country, payout_cbu, payout_alias, bank_cbu_cvu, bank_alias')
+      .eq('id', doctorId)
+      .maybeSingle()
+
     // Read every page for accurate per-doctor balances; only the 100 newest
     // rows are sent to the UI table to keep the client payload bounded.
-    const allRows: Array<{
-      id: string
-      gross_amount: number
-      net_amount: number
-      currency: string
-      status: string
-      created_at: string
-      paid_at: string | null
-      metadata: Record<string, unknown>
-      dispatch_request_id: string | null
-      appointment_id: string | null
-    }> = []
+    const allRows: DoctorEarningLedgerRow[] = []
     let truncated = false
 
     for (let page = 0; page < MAX_PAGES; page += 1) {
       const from = page * PAGE_SIZE
       const { data, error } = await db.from('doctor_earnings')
-        .select('id, gross_amount, net_amount, currency, status, created_at, paid_at, metadata, dispatch_request_id, appointment_id')
+        .select(
+          'id, gross_amount, platform_fee_amount, processor_fee_amount, net_amount, currency, status, created_at, paid_at, metadata, dispatch_request_id, appointment_id, appointment_payment_id, payout_cbu_snapshot, payout_alias_snapshot',
+        )
         .eq('doctor_id', doctorId)
         .order('created_at', { ascending: false })
         .range(from, from + PAGE_SIZE - 1)
       if (error) throw error
 
-      const rows = (data ?? []) as typeof allRows
+      const rows = (data ?? []) as DoctorEarningLedgerRow[]
       allRows.push(...rows.filter((row) => SUPPORTED_CURRENCIES.includes(row.currency as Currency)))
       if (rows.length < PAGE_SIZE) break
       if (page === MAX_PAGES - 1) truncated = true
     }
 
-    const summary: EarningsAggregate = {
-      BRL: { pending: 0, paid: 0, cancelled: 0, refunded: 0, accrued: 0 },
-      ARS: { pending: 0, paid: 0, cancelled: 0, refunded: 0, accrued: 0 },
-    }
-    const completedDispatchIds = new Set<string>()
-
-    for (const row of allRows) {
-      const currency = row.currency as Currency
-      const amount = Number(row.net_amount) || 0
-      const currencySummary = summary[currency]
-      if (row.status === 'pending' || row.status === 'paid') {
-        currencySummary[row.status] += amount
-        currencySummary.accrued += amount
-      } else if (row.status === 'cancelled' || row.status === 'refunded') {
-        currencySummary[row.status] += amount
-      }
-      if (row.dispatch_request_id) completedDispatchIds.add(row.dispatch_request_id)
-    }
+    const reconciled = reconcileDoctorEarningsLedger(allRows)
+    const locale = locals.locale === 'pt' || (doctorRow as { care_country?: string | null } | null)?.care_country === 'BR'
+      ? 'pt'
+      : 'es'
+    const payoutReadiness = evaluateDoctorPayoutReadiness(
+      (doctorRow ?? null) as {
+        care_country?: string | null
+        payout_cbu?: string | null
+        payout_alias?: string | null
+        bank_cbu_cvu?: string | null
+        bank_alias?: string | null
+      } | null,
+      locale,
+    )
 
     return jsonOk({
       earnings: allRows.slice(0, 100),
-      summary,
-      completedDispatchCount: completedDispatchIds.size,
-      totalCount: allRows.length,
+      summary: {
+        BRL: reconciled.byCurrency.BRL,
+        ARS: reconciled.byCurrency.ARS,
+      },
+      completedDispatchCount: reconciled.completedDispatchCount,
+      completedAppointmentCount: reconciled.completedAppointmentCount,
+      totalCount: reconciled.totalCount,
       historyTruncated: truncated,
+      payoutReadiness,
     })
   } catch (error) {
     logger.error('[accounting/earnings] GET failed', error)

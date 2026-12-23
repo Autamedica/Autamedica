@@ -1,8 +1,9 @@
 'use client';
 
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import { computeAgeFromIso, normalizeGender } from '@/lib/patients/lib/demographics';
 import { ApiError, fetchApi } from '@/lib/api-client';
-import { resolveClientLocale, type Locale } from '@/i18n/index';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import { formatPlural } from '@/i18n/formatters';
 import {
   isValidIanaTimeZone,
@@ -83,6 +84,9 @@ export interface UsePatientProfilePageReturn {
   completedConsultations: number;
   reportsLoading: boolean;
   reportsCount: number;
+  certificatesCount: number;
+  prescriptionsCount: number;
+  ordersCount: number;
   aiGeneratedReportsCount: number;
   latestReport: {
     id: string;
@@ -111,11 +115,11 @@ export function usePatientProfilePage(
     success,
     updateProfile,
     resetStatus,
-  } = usePatientProfile(user?.id ?? null);
-  const medicalHistory = useMedicalHistory(patient?.id);
-  const anamnesis = useAnamnesis();
-  const appointments = useAppointments();
-  const reports = usePatientReports();
+  } = usePatientProfile(user?.id ?? null, effectiveLocale);
+  const medicalHistory = useMedicalHistory(patient?.id, effectiveLocale);
+  const anamnesis = useAnamnesis(effectiveLocale);
+  const appointments = useAppointments(effectiveLocale);
+  const reports = usePatientReports(effectiveLocale);
   const patientAge = computeAgeFromIso(patient?.birthDate ?? null);
   const normalizedGender = normalizeGender(patient?.gender ?? null);
   const screenings = usePatientScreenings(patientAge ?? 52, normalizedGender ?? 'male');
@@ -183,18 +187,30 @@ export function usePatientProfilePage(
     const lookupOfficialIdentity = useCallback(async (): Promise<boolean> => {
       // Hide/deny RENAPER outside explicit Argentine care context.
       if (patient?.careCountry !== 'AR') {
-        setIdentityLookupError('RENAPER está disponible únicamente para pacientes del circuito argentino.');
+        setIdentityLookupError(
+          isPortuguese
+            ? 'RENAPER está disponível apenas para pacientes do circuito argentino.'
+            : 'RENAPER está disponible únicamente para pacientes del circuito argentino.',
+        );
         return false;
       }
       const dni = form.dni.replace(/\D/g, '');
     if (!dni) {
-      setIdentityLookupError('Ingresá tu DNI para completar la verificación.');
+      setIdentityLookupError(
+        isPortuguese
+          ? 'Informe seu DNI para concluir a verificação.'
+          : 'Ingresá tu DNI para completar la verificación.',
+      );
       return false;
     }
 
     const sexId = form.gender === 'female' ? 1 : form.gender === 'male' ? 2 : form.gender === 'other' ? 3 : null;
     if (!sexId) {
-      setIdentityLookupError('Seleccioná tu sexo para completar la verificación.');
+      setIdentityLookupError(
+        isPortuguese
+          ? 'Selecione seu sexo para concluir a verificação.'
+          : 'Seleccioná tu sexo para completar la verificación.',
+      );
       return false;
     }
 
@@ -230,8 +246,12 @@ export function usePatientProfilePage(
           }));
           setIdentityLookupSuccess(
             data.coverage?.name
-              ? `Consulta oficial completada. Cobertura informada: ${data.coverage.name}.`
-              : 'Consulta oficial completada; no prueba titularidad del DNI.',
+              ? (isPortuguese
+                  ? `Consulta oficial concluída. Cobertura informada: ${data.coverage.name}.`
+                  : `Consulta oficial completada. Cobertura informada: ${data.coverage.name}.`)
+              : (isPortuguese
+                  ? 'Consulta oficial concluída; não comprova titularidade do DNI.'
+                  : 'Consulta oficial completada; no prueba titularidad del DNI.'),
           );
         } else {
         setForm((current) => ({
@@ -240,45 +260,62 @@ export function usePatientProfilePage(
           gender: data.form.gender || current.gender,
           }));
           setIdentityLookupSuccess(
-            'Consulta oficial registrada; no acredita que quien usa la cuenta sea titular del DNI.'
+            isPortuguese
+              ? 'Consulta oficial registrada; não comprova que quem usa a conta é titular do DNI.'
+              : 'Consulta oficial registrada; no acredita que quien usa la cuenta sea titular del DNI.',
           );
         }
 
       await refresh();
       return true;
       } catch (error) {
-        setIdentityLookupError(
-          error instanceof Error && error.message
-            ? error.message
-            : 'No pudimos completar la verificación en este momento.',
-        );
+        setIdentityLookupError(patientErrorMessage(error, effectiveLocale, isPortuguese
+          ? 'Não foi possível concluir a verificação neste momento.'
+          : 'No pudimos completar la verificación en este momento.',
+        ));
         return false;
       } finally {
         setIsLookingUpIdentity(false);
       }
-    }, [form.dni, form.gender, patient?.careCountry, refresh]);
+    }, [form.dni, form.gender, effectiveLocale, isPortuguese, patient?.careCountry, refresh]);
 
   const saveProfile = useCallback(async (): Promise<boolean> => {
     if (!user) {
-      setSaveError('Necesitás iniciar sesión para editar tu perfil.');
+      setSaveError(
+        isPortuguese
+          ? 'Faça login para editar seu perfil.'
+          : 'Necesitás iniciar sesión para editar tu perfil.',
+      );
       return false;
     }
 
     if (form.phone.trim() && form.phone.trim().length < 6) {
-      setSaveError('El teléfono debe tener al menos 6 caracteres.');
+      setSaveError(
+        isPortuguese
+          ? 'O telefone deve ter pelo menos 6 caracteres.'
+          : 'El teléfono debe tener al menos 6 caracteres.',
+      );
       return false;
     }
 
     const dniDigits = form.dni.replace(/\D/g, '');
     if (form.dni.trim() && (dniDigits.length < 6 || dniDigits.length > 12)) {
-      setSaveError('El DNI debe tener entre 6 y 12 números.');
+      setSaveError(
+        isPortuguese
+          ? 'O DNI deve ter entre 6 e 12 números.'
+          : 'El DNI debe tener entre 6 y 12 números.',
+      );
       return false;
     }
 
     if (form.emergencyContactEmail.trim()) {
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailPattern.test(form.emergencyContactEmail.trim())) {
-        setSaveError('El email del contacto de emergencia no es válido.');
+        setSaveError(
+          isPortuguese
+            ? 'O e-mail do contato de emergência não é válido.'
+            : 'El email del contacto de emergencia no es válido.',
+        );
         return false;
       }
     }
@@ -287,17 +324,29 @@ export function usePatientProfilePage(
     const weightKg = toNullableNumber(form.weightKg);
 
     if (form.heightCm.trim() && heightCm === null) {
-      setSaveError('La altura debe ser un número válido.');
+      setSaveError(
+        isPortuguese
+          ? 'A altura deve ser um número válido.'
+          : 'La altura debe ser un número válido.',
+      );
       return false;
     }
 
     if (form.weightKg.trim() && weightKg === null) {
-      setSaveError('El peso debe ser un número válido.');
+      setSaveError(
+        isPortuguese
+          ? 'O peso deve ser um número válido.'
+          : 'El peso debe ser un número válido.',
+      );
       return false;
     }
 
     if (heightCm !== null && (!Number.isInteger(heightCm) || heightCm <= 0)) {
-      setSaveError('La altura debe ser un entero positivo en centímetros.');
+      setSaveError(
+        isPortuguese
+          ? 'A altura deve ser um número inteiro positivo em centímetros.'
+          : 'La altura debe ser un entero positivo en centímetros.',
+      );
       return false;
     }
 
@@ -410,7 +459,11 @@ export function usePatientProfilePage(
   }, [form.firstName, form.lastName, user?.email, user?.user_metadata]);
 
   const profileCompletion = useMemo(() => buildProfileCompletion(form), [form]);
-  const missingFields = useMemo(() => buildMissingFields(form), [form]);
+  const missingFields = useMemo(
+    () => buildMissingFields(form, effectiveLocale),
+    [form, effectiveLocale],
+  );
+  const shortSections = getClientI18n(effectiveLocale).dict.patientPortal.anamnesis.shortSections as Record<string, string>;
   const bmi = useMemo(() => computeBmi(form.heightCm, form.weightKg), [form.heightCm, form.weightKg]);
   const genderLabel = useMemo(
     () => getGenderLabel(form.gender, effectiveLocale),
@@ -559,7 +612,9 @@ export function usePatientProfilePage(
     lastUpdatedAt: patient?.updatedAt ?? profile?.updatedAt ?? null,
     missingFields,
     anamnesisCompletion,
-    pendingAnamnesisSections: pendingAnamnesisSections.map(formatSectionName),
+    pendingAnamnesisSections: pendingAnamnesisSections.map(
+      (sectionId) => shortSections[sectionId] ?? formatSectionName(sectionId),
+    ),
     medicalSummary: medicalHistory.summary,
     medicalHistoryLoading: medicalHistory.loading,
     appointmentsLoading: appointments.loading,
@@ -568,6 +623,9 @@ export function usePatientProfilePage(
     completedConsultations,
     reportsLoading: reports.loading,
     reportsCount: reports.reports.length,
+    certificatesCount: medicalHistory.certificates.length,
+    prescriptionsCount: medicalHistory.prescriptions.length,
+    ordersCount: medicalHistory.orders.length,
     aiGeneratedReportsCount,
     latestReport,
     screeningsStats,

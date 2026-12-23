@@ -3,6 +3,8 @@ import { ADMIN_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth';
 import { badRequest, conflict, internalError, jsonOk } from '@/lib/api-helpers';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { buildInvestorXlsx, type InvestorExportRow } from '@/lib/social-agents/investor-xlsx';
+import { resolveAdminOperatorPreferences } from '@/lib/admin/operator-context';
+import { getDateKeyInTimeZone } from '@/i18n/patient-localization';
 
 export const prerender = false;
 
@@ -79,13 +81,29 @@ export const GET: APIRoute = async ({ request, locals }) => {
   const rows = (data ?? []) as InvestorExportRow[];
   const filteredRows = search ? rows.filter((row: any) => [row.organization_name, row.contact_name, row.role_title, row.country_code, row.thesis].some((value) => typeof value === 'string' && value.toLocaleLowerCase('es').includes(search))) : rows;
   if (params.get('export') === 'xlsx') {
-    const workbook = buildInvestorXlsx(filteredRows);
-    const filename = `autamedica-inversores-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const prefs = resolveAdminOperatorPreferences({
+      locale: params.get('locale') ?? request.headers.get('x-admin-locale') ?? locals.locale,
+      timeZone: params.get('tz') ?? request.headers.get('x-admin-timezone'),
+      cookieHeader: request.headers.get('cookie'),
+      savedMetadata: (locals.session?.user?.user_metadata ?? null) as Record<string, unknown> | null,
+    });
+    const generatedAt = new Date();
+    const workbook = buildInvestorXlsx(filteredRows, {
+      locale: prefs.locale,
+      timeZone: prefs.timeZone,
+      generatedAt,
+    });
+    const dateStamp = getDateKeyInTimeZone(generatedAt, prefs.timeZone) || generatedAt.toISOString().slice(0, 10);
+    const filename = prefs.locale === 'pt'
+      ? `autamedica-investidores-${dateStamp}.xlsx`
+      : `autamedica-inversores-${dateStamp}.xlsx`;
     return new Response(workbook.buffer as ArrayBuffer, {
       status: 200,
       headers: {
         'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'Content-Disposition': `attachment; filename="${filename}"`,
+        'X-Export-Timezone': prefs.timeZone,
+        'X-Export-Locale': prefs.locale,
         'Cache-Control': 'private, no-store',
         'Vary': 'Cookie, Authorization',
       },

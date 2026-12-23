@@ -158,6 +158,27 @@ export interface Prescription {
   care_guide_warnings?: string | null;
   care_guide_lifestyle?: string | null;
 
+  // Referencia estructurada al vademécum vigente del país de emisión (auditoría y farmacia)
+  vademecum_ref?: {
+    catalog_item_id: string | null;
+    country: "AR" | "BR";
+    catalog_version: string;
+    catalog_source: string;
+    effective_date: string;
+    active_ingredient: string;
+    presentation: string | null;
+    sale_condition:
+      | "otc"
+      | "rx_simple"
+      | "rx_archived"
+      | "controlled_psychotropic"
+      | "controlled_special"
+      | null;
+    atc_code: string | null;
+    display_text: string;
+    free_text_exception: boolean;
+  } | null;
+
   created_at: ISODateString;
   updated_at: ISODateString;
 }

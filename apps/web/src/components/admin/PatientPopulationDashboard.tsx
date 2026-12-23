@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { coverageLabel } from '@/lib/admin/patient-intelligence-metrics';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { syncAdminUrlParams } from '@/lib/admin/operator-context';
+import type { Locale } from '@/i18n/index';
 
 type DemographicsData = {
   success: boolean;
@@ -82,8 +85,13 @@ type Patient = {
   createdAt: string;
 };
 
-export function PatientPopulationDashboard() {
-  const [activeTab, setActiveTab] = useState<'demographics' | 'clinical' | 'list'>('demographics');
+export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { timeZone } = useAdminPreferences({ initialLocale });
+  const [activeTab, setActiveTab] = useState<'demographics' | 'clinical' | 'list'>(() => {
+    if (typeof window === 'undefined') return 'demographics';
+    const raw = new URLSearchParams(window.location.search).get('tab');
+    return raw === 'clinical' || raw === 'list' ? raw : 'demographics';
+  });
   const [demoData, setDemoData] = useState<DemographicsData | null>(null);
   const [clinicalData, setClinicalData] = useState<ClinicalIntelligenceData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,12 +100,37 @@ export function PatientPopulationDashboard() {
 
   // Patients list states
   const [patients, setPatients] = useState<Patient[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
   const [loadingPatients, setLoadingPatients] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        tab: activeTab === 'demographics' ? null : activeTab,
+        q: searchQuery.trim() || null,
+        record: selectedPatient?.id ?? null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [activeTab, searchQuery, selectedPatient?.id, timeZone]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      setActiveTab(tab === 'clinical' || tab === 'list' ? tab : 'demographics');
+      setSearchQuery(params.get('q') ?? '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Form states
   const [formFirstName, setFormFirstName] = useState('');

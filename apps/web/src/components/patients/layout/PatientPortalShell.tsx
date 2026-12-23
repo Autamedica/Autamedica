@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { IncomingCallHandler } from '@/components/patients/calls/IncomingCallHandler';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
 
 interface PatientPortalContextType {
   isFocusMode: boolean;
@@ -51,11 +52,13 @@ export function PatientPortalProvider({ children }: PatientPortalProviderProps) 
 interface PatientPortalShellProps {
   children: React.ReactNode;
   className?: string;
+  locale?: Locale;
 }
 
-export function PatientPortalShell({ children, className = '' }: PatientPortalShellProps) {
+export function PatientPortalShell({ children, className = '', locale }: PatientPortalShellProps) {
   const { isFocusMode } = usePatientPortal();
   const { patient, profile } = usePatientSession();
+  const effectiveLocale = resolveClientLocale(locale);
 
   return (
     <div
@@ -73,7 +76,13 @@ export function PatientPortalShell({ children, className = '' }: PatientPortalSh
       )}
       
       {/* Global Call Handler */}
-      {patient?.id && <IncomingCallHandler patientId={patient.id} patientName={profile?.firstName || 'Paciente'} />}
+      {patient?.id && (
+        <IncomingCallHandler
+          patientId={patient.id}
+          patientName={profile?.firstName || 'Paciente'}
+          locale={effectiveLocale}
+        />
+      )}
     </div>
   );
 }

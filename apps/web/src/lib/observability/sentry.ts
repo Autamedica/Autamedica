@@ -30,40 +30,36 @@ interface CaptureMeta {
 
 const BLOCKED_FIELD_NAMES = new Set([
   'authorization',
+  'proxyauthorization',
   'cpf',
   'cuil',
-  'patient_id',
   'patientid',
-  'doctor_id',
   'doctorid',
-  'user_id',
   'userid',
-  'prescription_id',
   'prescriptionid',
-  'dispatch_id',
   'dispatchid',
-  'order_id',
   'orderid',
   'token',
-  'token_hash',
-  'access_token',
-  'refresh_token',
-  'id_token',
+  'tokenhash',
+  'accesstoken',
+  'refreshtoken',
+  'idtoken',
   'otp',
-  'otp_hash',
-  'recovery_token',
+  'otphash',
+  'recoverytoken',
   'password',
-  'api-key',
-  'secret-key',
-  'data_nascimento',
-  'set-cookie',
+  'apikey',
+  'secretkey',
+  'secret',
+  'datanascimento',
+  'setcookie',
   'cookie',
   'cookies',
   'body',
   'payload',
   'headers',
   'state',
-  'clinical_data',
+  'clinicaldata',
   'message',
   'notes',
   'details',
@@ -71,10 +67,11 @@ const BLOCKED_FIELD_NAMES = new Set([
   'description',
   'anamnesis',
   'chat',
-  'patient_name',
-  'first_name',
-  'last_name',
-  'full_name',
+  'username',
+  'patientname',
+  'firstname',
+  'lastname',
+  'fullname',
   'email',
   'phone',
   'telephone',
@@ -82,25 +79,34 @@ const BLOCKED_FIELD_NAMES = new Set([
   'document',
   'dni',
   'address',
-  'birth_date',
-  'date_of_birth',
+  'birthdate',
+  'dateofbirth',
   'pdf',
   'qr',
   'qrtoken',
-  'qr_token',
-  'signed_pdf_url',
-  'file_url',
+  'signedpdfurl',
+  'fileurl',
   'sha256',
   'reference',
-  'verification_code',
-  'access_code',
+  'verificationcode',
+  'accesscode',
 ])
+
+function isBlockedFieldName(key: string): boolean {
+  const normalized = key.toLowerCase().replace(/[_.-]/g, '')
+  return (
+    BLOCKED_FIELD_NAMES.has(normalized) ||
+    /^(?:patient|doctor|user|prescription|dispatch|order)id$/.test(normalized)
+  )
+}
 
 const CLIENT_INIT_KEY = '__autamedica_sentry_client_init__'
 const SERVER_INIT_KEY = '__autamedica_sentry_server_init__'
 const LOGGER_BRIDGE_KEY = '__AUTAMEDICA_SENTRY_LOGGER_BRIDGE__'
 const CLIENT_LISTENERS_KEY = '__autamedica_sentry_client_listeners__'
 const REPORTED_ERRORS_KEY = Symbol.for('autamedica.sentry.reportedErrors')
+const DISPATCHED_ERRORS_KEY = Symbol.for('autamedica.sentry.dispatchedErrors')
+const STANDALONE_FALLBACK_ID = 'autamedica-standalone-error-fallback'
 
 const CHUNK_RELOAD_FLAG = '__autamedica_chunk_reload__'
 const CHUNK_ERROR_PATTERNS = [
@@ -116,6 +122,7 @@ const GENERIC_ROLE_ALLOWLIST = new Set([
   'pharmacist',
   'company',
   'admin',
+  'auditor',
   'guest',
   'anonymous',
 ])
@@ -129,6 +136,8 @@ const ROLE_NORMALIZATION_MAP: Record<string, string> = {
   admin: 'admin',
   organization_admin: 'admin',
   platform_admin: 'admin',
+  auditor: 'auditor',
+  farmalink_auditor: 'auditor',
   guest: 'guest',
   anonymous: 'anonymous',
 }
@@ -170,6 +179,21 @@ function getReportedErrorsRegistry(): WeakSet<object> {
   return registry[REPORTED_ERRORS_KEY] as WeakSet<object>
 }
 
+function getDispatchedErrorsRegistry(): WeakSet<object> {
+  const registry = getGlobalRegistry()
+  if (!(registry[DISPATCHED_ERRORS_KEY] instanceof WeakSet)) {
+    registry[DISPATCHED_ERRORS_KEY] = new WeakSet<object>()
+  }
+  return registry[DISPATCHED_ERRORS_KEY] as WeakSet<object>
+}
+
+export function hasErrorBeenReported(error: unknown): boolean {
+  if (error === null || typeof error !== 'object') {
+    return false
+  }
+  return getReportedErrorsRegistry().has(error)
+}
+
 export function markErrorReported(error: unknown): boolean {
   if (error === null || typeof error !== 'object') {
     return true
@@ -179,6 +203,18 @@ export function markErrorReported(error: unknown): boolean {
     return false
   }
   reported.add(error)
+  return true
+}
+
+function markErrorDispatched(error: unknown): boolean {
+  if (error === null || typeof error !== 'object') {
+    return true
+  }
+  const dispatched = getDispatchedErrorsRegistry()
+  if (dispatched.has(error)) {
+    return false
+  }
+  dispatched.add(error)
   return true
 }
 
@@ -254,9 +290,18 @@ const PATIENT_LITERAL_SEGMENTS = new Set([
 const FARMACIA_LITERAL_SEGMENTS = new Set(['index', 'on-demand', 'pago', 'solicitar'])
 const DOCUMENTOS_LITERAL_SEGMENTS = new Set(['archivar', 'index'])
 const VERIFY_LITERAL_SEGMENTS = new Set(['documentos', 'index'])
+const NORMALIZED_ROUTE_PLACEHOLDERS = new Set([
+  ':id',
+  ':roomId',
+  ':patientId',
+  ':pharmacyId',
+  ':reference',
+  ':cuir',
+  ':code',
+])
 
 function redactRouteSegment(segment: string, previousSegment?: string): string {
-  if (!segment) return segment
+  if (!segment || NORMALIZED_ROUTE_PLACEHOLDERS.has(segment)) return segment
 
   if (
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment) ||
@@ -356,6 +401,7 @@ export function resolveGenericRole(input?: {
   if (path.startsWith('/doctors')) return 'doctor'
   if (path.startsWith('/patients')) return 'patient'
   if (path.startsWith('/admin')) return 'admin'
+  if (path.startsWith('/farmalink-auditor')) return 'auditor'
   if (path.startsWith('/companies')) return 'company'
   if (path.startsWith('/pharmacy')) return 'pharmacist'
   if (path.startsWith('/call/join') || path.startsWith('/farmacia')) return 'guest'
@@ -395,7 +441,7 @@ function redactSensitiveUrl(value: string): string {
       url.hash = ''
     }
 
-    return url.toString()
+    return url.toString().replace(/%5BRedacted%5D/gi, '[Redacted]')
   } catch {
     return value.replace(
       /([?&#](?:code|token(?:_hash)?|access_token|refresh_token|id_token|otp(?:_hash)?|recovery_token|password|secret|api[_-]?key|email|phone|dni|cpf|cuil|sha256|reference)=)[^&#\s"'<>]*/gi,
@@ -407,9 +453,10 @@ function redactSensitiveUrl(value: string): string {
 function redactMemedText(value: string): string {
   return value
     .replace(/https?:\/\/(?:[a-z0-9-]+\.)*memed\.com\.br[^\s"'<>]*/gi, '[Memed URL redacted]')
+    .replace(/https?:\/\/[^\s"'<>]+/gi, (match) => redactSensitiveUrl(match))
     .replace(/(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi, '$1[Redacted]')
     .replace(
-      /((?:[?&#]|^)(?:api[-_]?key|secret[-_]?key|token|token_hash|access_token|refresh_token|id_token|code|otp|otp_hash|recovery_token|password|secret|email|phone|dni|cpf|cuil|qr_token|qrtoken|sha256|reference)=)[^&#\s"'<>]*/gi,
+      /(?<![a-z0-9_])((?:api[-_]?key|secret[-_]?key|token|token_hash|access_token|refresh_token|id_token|code|otp|otp_hash|recovery_token|password|secret|email|phone|dni|cpf|cuil|qr_token|qrtoken|sha256|reference)=)[^&#\s"'<>]*/gi,
       '$1[Redacted]',
     )
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[Email redacted]')
@@ -465,8 +512,7 @@ function sanitizeValue(value: unknown, depth = 0): unknown {
   const sanitized: Record<string, unknown> = {}
 
   for (const [key, nestedValue] of Object.entries(value)) {
-    const normalizedKey = key.toLowerCase()
-    sanitized[key] = BLOCKED_FIELD_NAMES.has(normalizedKey)
+    sanitized[key] = isBlockedFieldName(key)
       ? '[Redacted]'
       : sanitizeValue(nestedValue, depth + 1)
   }
@@ -513,17 +559,7 @@ function sanitizeEvent<T>(event: T): T {
     }
   }
 
-  if (mutableEvent.user) {
-    delete mutableEvent.user.email
-    delete mutableEvent.user.username
-    delete mutableEvent.user.ip_address
-    delete mutableEvent.user.ip
-    delete mutableEvent.user.id
-    delete mutableEvent.user.name
-    delete mutableEvent.user.phone
-    delete mutableEvent.user.geo
-    delete mutableEvent.user.segment
-  }
+  delete mutableEvent.user
 
   if (typeof mutableEvent.message === 'string') mutableEvent.message = redactMemedText(mutableEvent.message)
   if (typeof mutableEvent.transaction === 'string') {
@@ -613,12 +649,10 @@ function setScopeMetadata(
 
   if (meta.tags) {
     for (const [key, value] of Object.entries(meta.tags)) {
-      const normalizedKey = key.toLowerCase().replace(/[-_.]/g, '')
       if (
         value !== null &&
         typeof value !== 'undefined' &&
-        !BLOCKED_FIELD_NAMES.has(key.toLowerCase()) &&
-        !BLOCKED_FIELD_NAMES.has(normalizedKey)
+        !isBlockedFieldName(key)
       ) {
         scope.setTag(key, redactMemedText(String(value)).slice(0, 120))
       }
@@ -737,9 +771,10 @@ function buildRuntimeSentryOptions(
   runtime: 'client' | 'server',
   dsn: string,
   runtimeEnv?: RuntimeEnvRecord,
+  pageContext?: SentryPageContext,
 ) {
-  const environmentName = resolveSentryEnvironment(runtimeEnv)
-  const release = resolveSentryRelease(runtimeEnv)
+  const environmentName = pageContext?.environment ?? resolveSentryEnvironment(runtimeEnv)
+  const release = pageContext?.release ?? resolveSentryRelease(runtimeEnv)
   const tracesSampleRate = environmentName === 'development' ? 1.0 : 0.1
   const sdk = Sentry as unknown as {
     browserTracingIntegration?: () => unknown
@@ -772,7 +807,30 @@ function buildRuntimeSentryOptions(
     beforeSendLog(log: unknown) {
       return sanitizeValue(log)
     },
-    beforeSend(event: unknown) {
+    beforeSend(event: unknown, hint?: { originalException?: unknown }) {
+      if (hint?.originalException && !markErrorDispatched(hint.originalException)) {
+        return null
+      }
+      if (runtime === 'client' && isPlainObject(event) && typeof window !== 'undefined') {
+        const currentContext = resolveClientPageContext()
+        const existingTags = isPlainObject(event.tags) ? event.tags : {}
+        event.tags = {
+          ...existingTags,
+          route:
+            typeof existingTags.route === 'string'
+              ? normalizeSentryRoute(existingTags.route)
+              : currentContext.route,
+          role:
+            typeof existingTags.role === 'string'
+              ? resolveGenericRole({ role: existingTags.role, pathname: currentContext.route })
+              : currentContext.role,
+          ...(typeof existingTags.layout === 'string'
+            ? { layout: existingTags.layout }
+            : currentContext.layout
+              ? { layout: currentContext.layout }
+              : {}),
+        }
+      }
       return sanitizeEvent(event)
     },
   }
@@ -799,7 +857,7 @@ export function initClientSentry(
     }
 
     try {
-      const options = buildRuntimeSentryOptions('client', dsn, effectiveEnv)
+      const options = buildRuntimeSentryOptions('client', dsn, effectiveEnv, pageContext)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- @sentry/astro init options vary slightly across browser/server bundles
       Sentry.init(options as any)
       registry[CLIENT_INIT_KEY] = true
@@ -811,7 +869,11 @@ export function initClientSentry(
     registry[CLIENT_INIT_KEY] = true
   }
 
-  ensureLoggerBridge()
+  try {
+    ensureLoggerBridge()
+  } catch {
+    // Logger bridge failures must never break client execution.
+  }
   applySentryPageContext(pageContext)
 }
 
@@ -835,7 +897,7 @@ export function initServerSentry(
     }
 
     try {
-      const options = buildRuntimeSentryOptions('server', dsn, runtimeEnv)
+      const options = buildRuntimeSentryOptions('server', dsn, runtimeEnv, pageContext)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- @sentry/astro init options vary slightly across browser/server bundles
       Sentry.init(options as any)
       registry[SERVER_INIT_KEY] = true
@@ -846,7 +908,11 @@ export function initServerSentry(
     registry[SERVER_INIT_KEY] = true
   }
 
-  ensureLoggerBridge()
+  try {
+    ensureLoggerBridge()
+  } catch {
+    // Logger bridge failures must never break server execution.
+  }
   if (pageContext) {
     applySentryPageContext(pageContext)
   }
@@ -880,6 +946,93 @@ function handleStaleChunk(): void {
   }, 150)
 }
 
+export function renderStandaloneErrorFallback(options?: {
+  layout?: string
+  locale?: string
+}): boolean {
+  if (typeof document === 'undefined' || !document.body) {
+    return false
+  }
+  if (options?.layout && options.layout !== 'standalone') {
+    return false
+  }
+
+  try {
+    const existing = document.getElementById(STANDALONE_FALLBACK_ID)
+    if (existing) {
+      existing.hidden = false
+      return true
+    }
+
+    const lang = (options?.locale ?? document.documentElement?.lang ?? 'es').toLowerCase()
+    const isPt = lang.startsWith('pt')
+    const title = isPt
+      ? 'Ocorreu um problema inesperado nesta página'
+      : 'Ocurrió un problema inesperado en esta página'
+    const description = isPt
+      ? 'Registramos o erro técnico sem incluir dados pessoais. Você pode recarregar ou voltar ao início.'
+      : 'Registramos el error técnico sin incluir datos personales. Podés recargar o volver al inicio.'
+    const reloadLabel = isPt ? 'Recarregar página' : 'Recargar página'
+    const homeLabel = isPt ? 'Voltar ao início' : 'Volver al inicio'
+    const closeLabel = isPt ? 'Fechar aviso' : 'Cerrar aviso'
+
+    const container = document.createElement('aside')
+    container.id = STANDALONE_FALLBACK_ID
+    container.setAttribute('role', 'alert')
+    container.setAttribute('aria-live', 'assertive')
+    container.style.cssText =
+      'position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483000;max-width:460px;margin:0 auto;padding:18px 20px;border-radius:16px;border:1px solid #bae6fd;background:#ffffff;color:#0f172a;box-shadow:0 18px 42px rgba(2,132,199,0.18);font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.45;'
+
+    const header = document.createElement('div')
+    header.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;gap:12px;'
+
+    const heading = document.createElement('strong')
+    heading.textContent = title
+    heading.style.cssText = 'font-size:15px;font-weight:700;color:#0c4a6e;'
+
+    const closeBtn = document.createElement('button')
+    closeBtn.type = 'button'
+    closeBtn.textContent = '×'
+    closeBtn.setAttribute('aria-label', closeLabel)
+    closeBtn.style.cssText =
+      'border:0;background:transparent;color:#64748b;font-size:20px;line-height:1;cursor:pointer;padding:0 4px;'
+    closeBtn.addEventListener('click', () => {
+      container.remove()
+    })
+
+    header.append(heading, closeBtn)
+
+    const body = document.createElement('p')
+    body.textContent = description
+    body.style.cssText = 'margin:8px 0 14px;font-size:13px;color:#334155;'
+
+    const actions = document.createElement('div')
+    actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;'
+
+    const reloadBtn = document.createElement('button')
+    reloadBtn.type = 'button'
+    reloadBtn.textContent = reloadLabel
+    reloadBtn.style.cssText =
+      'border:0;border-radius:10px;background:#0284c7;color:#ffffff;font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;'
+    reloadBtn.addEventListener('click', () => {
+      window.location.reload()
+    })
+
+    const homeLink = document.createElement('a')
+    homeLink.href = '/'
+    homeLink.textContent = homeLabel
+    homeLink.style.cssText =
+      'display:inline-flex;align-items:center;border-radius:10px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font-size:13px;font-weight:600;padding:9px 14px;text-decoration:none;'
+
+    actions.append(reloadBtn, homeLink)
+    container.append(header, body, actions)
+    document.body.append(container)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function installClientErrorListeners(defaultContext?: SentryPageContext): void {
   if (typeof window === 'undefined') {
     return
@@ -897,46 +1050,68 @@ export function installClientErrorListeners(defaultContext?: SentryPageContext):
   }
   registry[CLIENT_LISTENERS_KEY] = true
 
+  const resolveCurrentLayout = (): string =>
+    window.__SENTRY_CONTEXT?.layout ?? defaultContext?.layout ?? 'unknown'
+
   window.addEventListener('error', (event: ErrorEvent) => {
-    const message = event.message || event.error?.message || ''
-    if (isChunkLoadError(message)) {
-      handleStaleChunk()
-      return
+    try {
+      const message = event.message || event.error?.message || ''
+      if (isChunkLoadError(message)) {
+        handleStaleChunk()
+        return
+      }
+
+      const error = event.error ?? (message ? new Error(message) : null)
+      if (!error) return
+
+      const alreadyHandled = hasErrorBeenReported(error)
+      const layout = resolveCurrentLayout()
+
+      captureSentryException(error, {
+        layer: 'ui',
+        surface: 'window.error',
+        owner: 'Web Platform',
+        tags: { layout },
+      })
+
+      if (!alreadyHandled && layout === 'standalone') {
+        renderStandaloneErrorFallback({ layout })
+      }
+    } catch {
+      // Global error listeners must never throw recursively.
     }
-
-    const error = event.error ?? (message ? new Error(message) : null)
-    if (!error) return
-
-    captureSentryException(error, {
-      layer: 'ui',
-      surface: 'window.error',
-      owner: 'Web Platform',
-      tags: {
-        layout: defaultContext?.layout ?? window.__SENTRY_CONTEXT?.layout ?? 'unknown',
-      },
-    })
   })
 
   window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
-    const reason = event.reason
-    const message =
-      typeof reason === 'string'
-        ? reason
-        : reason?.message ?? reason?.toString?.() ?? ''
+    try {
+      const reason = event.reason
+      const message =
+        typeof reason === 'string'
+          ? reason
+          : reason?.message ?? reason?.toString?.() ?? ''
 
-    if (isChunkLoadError(message)) {
-      handleStaleChunk()
-      return
+      if (isChunkLoadError(message)) {
+        handleStaleChunk()
+        return
+      }
+
+      const normalizedReason = reason ?? new Error('Unhandled promise rejection')
+      const alreadyHandled = hasErrorBeenReported(normalizedReason)
+      const layout = resolveCurrentLayout()
+
+      captureSentryException(normalizedReason, {
+        layer: 'ui',
+        surface: 'window.unhandledrejection',
+        owner: 'Web Platform',
+        tags: { layout },
+      })
+
+      if (!alreadyHandled && layout === 'standalone') {
+        renderStandaloneErrorFallback({ layout })
+      }
+    } catch {
+      // Global error listeners must never throw recursively.
     }
-
-    captureSentryException(reason ?? new Error('Unhandled promise rejection'), {
-      layer: 'ui',
-      surface: 'window.unhandledrejection',
-      owner: 'Web Platform',
-      tags: {
-        layout: defaultContext?.layout ?? window.__SENTRY_CONTEXT?.layout ?? 'unknown',
-      },
-    })
   })
 }
 

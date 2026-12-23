@@ -5,33 +5,57 @@
  */
 'use client'
 
-import { Badge } from '@/components/ui/Badge'
 import { Card, CardContent } from '@/components/ui/Card'
-import { ErrorState } from '@/components/ui/ErrorState'
 import { DoctorLinkStatusCard } from '@/components/ui/DoctorLinkStatusCard'
 import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuthenticatedUser } from '@/hooks/doctors/useAuthenticatedUser'
 import { useCurrentDoctor } from '@/hooks/doctors/useRealDoctors'
-import {
-  getDoctorPortalLocale,
-  resolveDoctorCareCountry,
-  type DoctorJurisdictionLike,
-} from '@/lib/doctors/lib/doctor-jurisdiction'
 import { mapDoctorApiError } from '@/lib/doctors/services/doctor-link-state'
-import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { useRealPatients } from '@/hooks/doctors/useRealPatients'
 import { useDoctorAppointments } from '@/hooks/doctors/useDoctorAppointments'
 import { useStartCall } from '@/hooks/doctors/useStartCall'
-import { selectDoctorPatientAppointmentInsights } from '@/lib/doctors/queries/doctor-appointments.selectors'
-import { Calendar, Clock, Video, Phone, Users, FileText, RefreshCw, Search, Activity, UserCheck, UserPlus, ChevronRight, MessageSquare, X } from 'lucide-react'
-import { useState, useMemo, useEffect, useRef } from 'react'
-import { getDisplayName, getInitials, getAvatarColor } from '@/lib/doctors/lib/utils'
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Globe,
+  MessageSquare,
+  Phone,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  UserCheck,
+  UserPlus,
+  Users,
+  Video,
+  X,
+} from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { getInitials } from '@/lib/doctors/lib/utils'
 import { PatientChat } from './PatientChat'
 import { AddExternalPatientModal } from './AddExternalPatientModal'
+import type { Locale } from '@/i18n/index'
+import { resolveClientLocale } from '@/i18n/index'
+import {
+  buildDoctorPatientCareSummaries,
+  computeDoctorPatientCounters,
+  filterDoctorPatients,
+  formatDoctorAppointmentSchedule,
+  formatDoctorHumanError,
+  formatPatientDocument,
+  normalizeDoctorPatient,
+  resolveDoctorLocalization,
+  translatePatientGender,
+  type DoctorPatientFilter,
+  type DoctorPatientPeriodFilter,
+} from '@/lib/doctors/services/doctor-coherence'
 
 interface PatientsPanelProps {
   doctorUserId?: string
+  locale?: Locale
   onSelectPatient?: (patientId: string, tab?: PatientWorkspaceTab) => void
 }
 
@@ -43,6 +67,7 @@ function PatientCardActions({
   patientName,
   patientPhone,
   appointmentId,
+  locale,
   onSelectPatient,
   onOpenChat,
 }: {
@@ -51,18 +76,21 @@ function PatientCardActions({
   patientName: string
   patientPhone?: string | null
   appointmentId?: string
+  locale: Locale
   onSelectPatient?: (patientId: string, tab?: PatientWorkspaceTab) => void
   onOpenChat?: (patient: { id: string; name: string }) => void
 }) {
+  const isPt = locale === 'pt'
   const { startCall, isStarting, error } = useStartCall({
     doctorId,
     patientId,
     ...(appointmentId ? { appointmentId } : {}),
   })
+  const [phoneNotice, setPhoneNotice] = useState(false)
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 border-t border-neutral-100 bg-neutral-50/40 p-3">
+      <div className="grid grid-cols-2 gap-2 border-t border-sky-100 bg-[#F8FBFF]/70 p-3">
         <button
           type="button"
           onClick={(event) => {
@@ -70,10 +98,12 @@ function PatientCardActions({
             void startCall()
           }}
           disabled={isStarting}
-          className="au-focus-ring inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#0EA5E9] px-3 py-2 text-xs font-bold text-[#050505] shadow-sm transition hover:bg-[#0284C7] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Video className="h-3.5 w-3.5" />
-          {isStarting ? 'Llamando...' : 'Videollamada'}
+          {isStarting
+            ? isPt ? 'Chamando...' : 'Llamando...'
+            : isPt ? 'Videochamada' : 'Videollamada'}
         </button>
         <button
           type="button"
@@ -81,9 +111,9 @@ function PatientCardActions({
             event.stopPropagation()
             onOpenChat?.({ id: patientId, name: patientName })
           }}
-          className="au-focus-ring inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-neutral-800"
+          className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-bold text-[#050505] transition hover:border-[#0EA5E9] hover:bg-sky-100"
         >
-          <MessageSquare className="h-3.5 w-3.5" />
+          <MessageSquare className="h-3.5 w-3.5 text-[#0EA5E9]" />
           Chat
         </button>
         <a
@@ -91,14 +121,14 @@ function PatientCardActions({
           onClick={(event) => {
             event.stopPropagation()
             if (!patientPhone) {
-              alert('Este paciente no tiene un teléfono registrado.')
+              setPhoneNotice(true)
               event.preventDefault()
             }
           }}
-          className="au-focus-ring inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+          className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#050505] transition hover:border-sky-300 hover:bg-sky-50"
         >
-          <Phone className="h-3.5 w-3.5" />
-          Teléfono
+          <Phone className="h-3.5 w-3.5 text-[#00A846]" />
+          {isPt ? 'Telefone' : 'Teléfono'}
         </a>
         <button
           type="button"
@@ -106,42 +136,76 @@ function PatientCardActions({
             event.stopPropagation()
             onSelectPatient?.(patientId, 'medical-history')
           }}
-          className="au-focus-ring inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-700 transition hover:border-neutral-300 hover:bg-neutral-100 hover:text-neutral-950"
+          className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#050505] transition hover:border-sky-300 hover:bg-sky-50"
         >
-          <FileText className="h-3.5 w-3.5" />
-          Historial
+          <FileText className="h-3.5 w-3.5 text-[#6D28D9]" />
+          {isPt ? 'Prontuário' : 'Historial'}
         </button>
       </div>
+      {phoneNotice && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="border-t border-sky-100 bg-sky-50 px-4 py-2 text-[11px] font-medium text-[#050505]"
+        >
+          {isPt
+            ? 'Este paciente ainda não tem telefone cadastrado.'
+            : 'Este paciente no tiene un teléfono registrado.'}
+        </div>
+      )}
       {error && (
-        <div className="border-t border-red-100 bg-red-50 px-4 py-2 text-[11px] text-red-700">
-          No pudimos iniciar la llamada con {patientName}. Reintentá desde la agenda o la ficha del paciente.
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="border-t border-red-100 bg-red-50 px-4 py-2 text-[11px] text-[#B91C1C]"
+        >
+          {isPt
+            ? `Não foi possível iniciar a chamada com ${patientName}. Tente pela agenda ou pela ficha.`
+            : `No pudimos iniciar la llamada con ${patientName}. Reintentá desde la agenda o la ficha del paciente.`}
         </div>
       )}
     </>
   )
 }
 
-export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelProps) {
+export function PatientsPanel({ doctorUserId, locale: propLocale, onSelectPatient }: PatientsPanelProps) {
   const [searchTerm, setSearchTerm] = useState('')
-  const [patientFilter, setPatientFilter] = useState<'all' | 'upcoming' | 'external'>('all')
+  const [patientFilter, setPatientFilter] = useState<DoctorPatientFilter>('all')
+  const [periodFilter, setPeriodFilter] = useState<DoctorPatientPeriodFilter>('all')
   const [showAddExternalModal, setShowAddExternalModal] = useState(false)
-  const [pulseItems, setPulseItems] = useState<{name: string, email: string, joinedAt: string}[]>([])
-  const [pulseLoading, setPulseLoading] = useState(false)
   const [chatPatient, setChatPatient] = useState<{ id: string; name: string } | null>(null)
   const [isSyncing, setIsSyncing] = useState(false)
   const [syncMessage, setSyncMessage] = useState<string | null>(null)
-  const [uiLocale, setUiLocale] = useState<Locale>('es')
+  const [clientLocale, setClientLocale] = useState<Locale>(propLocale ?? 'es')
   const syncTimerRef = useRef<number | null>(null)
-  const { user } = useAuthenticatedUser()
-  const { doctor } = useCurrentDoctor(user?.id)
-  const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null)
-  const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null)
 
   useEffect(() => {
-    setUiLocale(resolveClientLocale())
-  }, [])
+    setClientLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+
+  const { user } = useAuthenticatedUser()
+  const { doctor } = useCurrentDoctor(user?.id)
+
+  const loc = useMemo(
+    () =>
+      resolveDoctorLocalization({
+        locale: clientLocale,
+        doctor: doctor as unknown as {
+          care_country?: string | null
+          careCountry?: string | null
+          license_type?: string | null
+          licenseType?: string | null
+          uf_brazil?: string | null
+          ufBrazil?: string | null
+          license_number?: string | null
+          licenseNumber?: string | null
+          timezone?: string | null
+        } | null,
+      }),
+    [clientLocale, doctor],
+  )
+  const isPt = loc.locale === 'pt'
 
   const { patients, loading, error, rawError, refetch } = useRealPatients()
+  const { appointments } = useDoctorAppointments()
 
   useEffect(() => {
     return () => {
@@ -161,99 +225,48 @@ export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelPr
     }
     try {
       await Promise.resolve(refetch())
-      setSyncMessage('Sincronizado')
+      setSyncMessage(isPt ? 'Sincronizado' : 'Sincronizado')
       syncTimerRef.current = window.setTimeout(() => {
         setSyncMessage(null)
       }, 2500)
     } catch {
-      setSyncMessage('Error al sincronizar')
+      setSyncMessage(isPt ? 'Erro ao sincronizar' : 'Error al sincronizar')
     } finally {
       setIsSyncing(false)
     }
   }
 
-  useEffect(() => {
-    // El pulso se carga siempre, independientemente de si hay pacientes o no
-    setPulseLoading(true)
-    fetch("/api/doctors/community-pulse")
-      .then(res => res.json())
-      .then(data => {
-        const items = data.success ? data.data : (Array.isArray(data) ? data : [])
-        setPulseItems(items)
-      })
-      .catch(err => {
-        console.error("Failed to fetch pulse", err)
-      })
-      .finally(() => {
-        setPulseLoading(false)
-      })
-  }, [])
-  
-  const { appointments } = useDoctorAppointments()
   const resolvedDoctorUserId = doctorUserId ?? user?.doctorProfileId ?? user?.id ?? ''
-  const appointmentInsights = useMemo(
-    () => selectDoctorPatientAppointmentInsights(appointments),
-    [appointments],
+
+  const normalizedPatients = useMemo(
+    () => patients.map((p) => normalizeDoctorPatient(p)),
+    [patients],
   )
-  const upcomingAppointmentsCount = appointmentInsights.upcomingAppointmentsCount
-  const nextAppointmentByPatient = appointmentInsights.nextAppointmentByPatient
-  const completedByPatient = appointmentInsights.completedByPatient
 
-  const patientsWithHistoryCount = useMemo(() => {
-    return patients.filter(p => p.profile?.first_name && p.profile?.last_name).length
-  }, [patients])
+  const careSummaries = useMemo(
+    () => buildDoctorPatientCareSummaries(appointments, loc.timeZone),
+    [appointments, loc.timeZone],
+  )
 
-  const filteredPatients = useMemo(() => {
-    let result = patients
-    if (patientFilter === 'upcoming') {
-      result = result.filter((p) => nextAppointmentByPatient.has(p.id))
-    } else if (patientFilter === 'external') {
-      result = result.filter((p) => Boolean((p as typeof p & { isExternal?: boolean }).isExternal))
-    }
-    if (searchTerm) {
-      const s = searchTerm.toLowerCase()
-      result = result.filter((p) => {
-        const pName = `${p.profile?.first_name ?? ''} ${p.profile?.last_name ?? ''}`.toLowerCase()
-        const pEmail = p.profile?.email?.toLowerCase() ?? ''
-        const pDni = ((p as typeof p & { dni?: string | null }).dni ?? '').toLowerCase()
-        return pName.includes(s) || pEmail.includes(s) || pDni.includes(s)
-      })
-    }
+  const counters = useMemo(
+    () => computeDoctorPatientCounters(normalizedPatients, careSummaries),
+    [normalizedPatients, careSummaries],
+  )
 
-    return [...result].sort((a, b) => {
-      const nextA = nextAppointmentByPatient.get(a.id)
-      const nextB = nextAppointmentByPatient.get(b.id)
+  const filteredPatients = useMemo(
+    () =>
+      filterDoctorPatients(normalizedPatients, careSummaries, {
+        search: searchTerm,
+        filter: patientFilter,
+        period: periodFilter,
+      }),
+    [normalizedPatients, careSummaries, searchTerm, patientFilter, periodFilter],
+  )
 
-      if (nextA && nextB) {
-        return new Date(nextA.start_time).getTime() - new Date(nextB.start_time).getTime()
-      }
-      if (nextA) return -1
-      if (nextB) return 1
-
-      const compA = completedByPatient.get(a.id) ?? 0
-      const compB = completedByPatient.get(b.id) ?? 0
-      if (compA !== compB) {
-        return compB - compA
-      }
-
-      const hasNameA = !!(a.profile?.first_name || a.profile?.last_name)
-      const hasNameB = !!(b.profile?.first_name || b.profile?.last_name)
-      if (hasNameA && !hasNameB) return -1
-      if (!hasNameA && hasNameB) return 1
-
-      const nameA = `${a.profile?.first_name ?? ''} ${a.profile?.last_name ?? ''}`.trim() || a.profile?.email || ''
-      const nameB = `${b.profile?.first_name ?? ''} ${b.profile?.last_name ?? ''}`.trim() || b.profile?.email || ''
-      return nameA.localeCompare(nameB)
-    })
-  }, [patients, patientFilter, searchTerm, nextAppointmentByPatient, completedByPatient])
-
-  const translateGender = (gender: string) => {
-    const g = gender.toLowerCase()
-    if (g === 'male' || g === 'm') return 'Masculino'
-    if (g === 'female' || g === 'f') return 'Femenino'
-    if (g === 'other') return 'Otro'
-    return gender
-  }
+  const errorBanner = useMemo(
+    () => (error ? formatDoctorHumanError(error, loc.locale) : null),
+    [error, loc.locale],
+  )
 
   if (loading && patients.length === 0) {
     return (
@@ -263,7 +276,7 @@ export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelPr
           <Skeleton className="h-10 w-32" />
         </div>
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3].map(i => (
+          {[1, 2, 3].map((i) => (
             <Card key={i}>
               <CardContent className="p-5">
                 <div className="flex items-center gap-4">
@@ -282,197 +295,256 @@ export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelPr
   }
 
   if (error && patients.length === 0) {
-    const mappedError = mapDoctorApiError(rawError ?? error, uiLocale)
+    const mappedError = mapDoctorApiError(rawError ?? error, loc.locale)
     if (mappedError.isLinkOrVerificationBlock) {
       return (
         <DoctorLinkStatusCard
           apiError={mappedError}
-          locale={uiLocale}
-          onRetry={() => refetch()}
+          locale={loc.locale}
+          onRetry={() => void refetch()}
         />
       )
     }
+    const humanError =
+      errorBanner ?? formatDoctorHumanError(rawError ?? error, loc.locale, mappedError.correlationId)
     return (
-      <ErrorState
-        title={mappedError.title}
-        message={mappedError.message}
-        onRetry={() => refetch()}
-      />
+      <div
+        role="alert"
+        className="rounded-2xl border border-sky-200 bg-white p-8 text-center shadow-sm"
+      >
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-[#E5002B]">
+          <AlertCircle className="h-6 w-6" />
+        </div>
+        <h2 className="text-base font-bold text-[#050505]">
+          {isPt ? 'Não foi possível carregar sua lista de pacientes' : 'No pudimos cargar tu lista de pacientes'}
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">{humanError.message}</p>
+        <p className="mt-1 text-xs font-mono text-slate-500">Ref: {humanError.correlationId}</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-xs font-bold text-[#050505] transition hover:bg-[#0284C7]"
+        >
+          <RefreshCw className="h-4 w-4" />
+          {isPt ? 'Tentar novamente' : 'Reintentar'}
+        </button>
+      </div>
     )
   }
+
+  const filterChips: Array<{ id: DoctorPatientFilter; label: string; count: number }> = [
+    { id: 'all', label: isPt ? 'Todos' : 'Todos', count: counters.total },
+    { id: 'today', label: isPt ? 'Hoje' : 'Hoy', count: counters.today },
+    { id: 'upcoming', label: isPt ? 'Próximas' : 'Próximos', count: counters.upcoming },
+    { id: 'attended', label: isPt ? 'Atendidos' : 'Atendidos', count: counters.attended },
+    { id: 'external', label: isPt ? 'Externos' : 'Externos', count: counters.external },
+  ]
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-primary/10 p-2.5">
-            <Users className="h-6 w-6 text-primary" />
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 text-[#0EA5E9]">
+            <Users className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Pacientes</h1>
-            <p className="text-sm text-muted-foreground">{patients.length} pacientes asignados</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-[#050505]">Pacientes</h1>
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#050505]">
+                <Globe className="h-3 w-3 text-[#0EA5E9]" />
+                {loc.timeZoneTag}
+              </span>
+            </div>
+            <p className="text-sm text-slate-600">
+              {isPt
+                ? `${counters.total} paciente${counters.total === 1 ? '' : 's'} com vínculo de cuidado ativo`
+                : `${counters.total} paciente${counters.total === 1 ? '' : 's'} con vínculo de atención activo`}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 self-start">
+        <div className="flex flex-wrap items-center gap-2 self-start">
           {syncMessage && (
             <span
               role="status"
               aria-live="polite"
-              className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
+              className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1 text-xs font-semibold text-[#15803D]"
             >
+              <CheckCircle2 className="h-3.5 w-3.5 text-[#00A846]" />
               {syncMessage}
             </span>
           )}
           <button
             type="button"
             onClick={() => setShowAddExternalModal(true)}
-            className="flex items-center gap-2 rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-700"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2 text-xs font-bold text-[#050505] shadow-sm transition hover:bg-[#0284C7]"
           >
             <UserPlus className="h-4 w-4" />
-            {doctorCountry === 'BR' ? 'Adicionar paciente externo' : 'Agregar paciente externo'}
+            {isPt ? 'Adicionar paciente externo' : 'Agregar paciente externo'}
           </button>
           <button
             type="button"
             onClick={() => void handleSync()}
             disabled={isSyncing}
             aria-busy={isSyncing}
-            className="flex items-center gap-2 rounded-lg border border-muted px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-all active:scale-95 disabled:opacity-60 disabled:cursor-wait"
+            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-sky-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#050505] transition hover:bg-sky-50 disabled:cursor-wait disabled:opacity-60"
           >
-            <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Sincronizando...' : 'Sincronizar'}
+            <RefreshCw className={`h-3.5 w-3.5 text-[#0EA5E9] ${isSyncing ? 'animate-spin' : ''}`} />
+            {isSyncing
+              ? isPt ? 'Sincronizando...' : 'Sincronizando...'
+              : isPt ? 'Sincronizar' : 'Sincronizar'}
           </button>
         </div>
       </div>
 
-      {/* Community Pulse Banner - Visible Siempre */}
-      {!searchTerm && (
-        <Card className="border-sky-100 bg-gradient-to-r from-sky-50/50 to-white overflow-hidden shadow-sm border-none bg-sky-50/30">
-          <CardContent className="p-6 md:p-8">
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <div className="inline-flex items-center gap-2 rounded-full bg-sky-100/50 px-3 py-1 text-[10px] font-bold text-sky-700 mb-3 border border-sky-200/50 uppercase tracking-wider">
-                    <Activity className="h-3 w-3" />
-                    Pulso de la Comunidad
-                  </div>
-                  <h3 className="text-lg font-bold text-neutral-900">
-                    Conoce a las personas que se acaban de unir
-                  </h3>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-medium text-sky-600 cursor-pointer hover:underline">
-                  Ver más registros recientes <ChevronRight className="h-4 w-4" />
-                </div>
-              </div>
-
-              {pulseLoading ? (
-                <div className="flex gap-4 overflow-x-auto pb-2 overflow-y-hidden no-scrollbar">
-                  {[1, 2, 3, 4].map(i => (
-                    <Skeleton key={i} className="h-20 w-64 shrink-0 rounded-2xl" />
-                  ))}
-                </div>
-              ) : (
-                <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
-                  {pulseItems.map((item, i) => (
-                    <div 
-                      key={i} 
-                      className="flex min-w-[280px] gap-3 items-center bg-white p-4 rounded-2xl border border-neutral-100 shadow-sm transition-transform hover:scale-[1.02] cursor-default"
-                    >
-                      <div className="h-10 w-10 rounded-full bg-sky-50 flex items-center justify-center text-sky-600 shrink-0 font-bold text-xs uppercase border border-sky-100">
-                        {getInitials(item.name.split(' ')[0], item.name.split(' ')[1]) || item.email.substring(0, 2)}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-neutral-900 truncate">{item.name}</p>
-                        <p className="text-xs text-neutral-500 truncate">{item.email}</p>
-                        <p className="text-[10px] text-sky-600 font-bold mt-1">
-                          Se unió {new Date(item.joinedAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                  {pulseItems.length === 0 && (
-                    <p className="text-xs text-neutral-400 py-4">Sincronizando con la red global...</p>
-                  )}
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Stats */}
-      <div className="grid gap-3 grid-cols-3">
-        <div className="flex items-center gap-3 rounded-xl border border-primary/10 bg-primary/5 px-4 py-3">
-          <Users className="h-5 w-5 text-primary" />
+      {/* Auditable Counters (strictly match the filter tabs below) */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#0EA5E9]">
+            <Users className="h-5 w-5" />
+          </div>
           <div>
-            <p className="text-xs text-muted-foreground">Total</p>
-            <p className="text-lg font-bold">{patients.length}</p>
+            <p className="text-xs font-medium text-slate-600">
+              {isPt ? 'Total vinculados' : 'Total asignados'}
+            </p>
+            <p className="text-xl font-bold text-[#050505]">{counters.total}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-xl border border-emerald-200/50 bg-emerald-50/50 px-4 py-3">
-          <UserCheck className="h-5 w-5 text-emerald-600" />
+        <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#0EA5E9]">
+            <Calendar className="h-5 w-5" />
+          </div>
           <div>
-            <p className="text-xs text-muted-foreground">Datos completos</p>
-            <p className="text-lg font-bold">{patientsWithHistoryCount}</p>
+            <p className="text-xs font-medium text-slate-600">
+              {isPt ? 'Com consulta hoje' : 'Con turno hoy'}
+            </p>
+            <p className="text-xl font-bold text-[#050505]">{counters.today}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3 rounded-xl border border-blue-200/50 bg-blue-50/50 px-4 py-3">
-          <UserPlus className="h-5 w-5 text-blue-600" />
+        <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0FDF4] text-[#00A846]">
+            <UserCheck className="h-5 w-5" />
+          </div>
           <div>
-            <p className="text-xs text-muted-foreground">Turnos</p>
-            <p className="text-lg font-bold">{upcomingAppointmentsCount}</p>
+            <p className="text-xs font-medium text-slate-600">
+              {isPt ? 'Já atendidos' : 'Atendidos'}
+            </p>
+            <p className="text-xl font-bold text-[#050505]">{counters.attended}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-sky-200 bg-white px-4 py-3.5 shadow-sm">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F3FF] text-[#6D28D9]">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-xs font-medium text-slate-600">
+              {isPt ? 'Cadastro completo' : 'Datos completos'}
+            </p>
+            <p className="text-xl font-bold text-[#050505]">{counters.completeIdentity}</p>
           </div>
         </div>
       </div>
 
-      {/* Search & Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder={doctorCountry === 'BR' ? 'Buscar por nome, CPF ou email...' : 'Buscar por nombre, DNI o email...'}
-            className="pl-9"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          {([
-            { id: 'all', label: 'Todos' },
-            { id: 'upcoming', label: doctorCountry === 'BR' ? 'Próximas' : 'Próximos' },
-            { id: 'external', label: 'Externos' },
-          ] as const).map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => setPatientFilter(chip.id)}
-              className={
-                'rounded-full border px-3 py-1.5 text-xs font-semibold transition ' +
-                (patientFilter === chip.id
-                  ? 'border-sky-600 bg-sky-600 text-white'
-                  : 'border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50')
+      {/* Search, Care-State Filters & Period */}
+      <div className="space-y-3 rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              placeholder={
+                isPt
+                  ? 'Buscar por nome, CPF, telefone ou e-mail...'
+                  : 'Buscar por nombre, DNI, teléfono o email...'
               }
-            >
-              {chip.label}
-            </button>
-          ))}
+              className="border-sky-200 pl-9 focus:border-[#0EA5E9]"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <select
+            aria-label={isPt ? 'Filtrar por período' : 'Filtrar por período'}
+            value={periodFilter}
+            onChange={(e) => setPeriodFilter(e.target.value as DoctorPatientPeriodFilter)}
+            className="min-h-[40px] rounded-xl border border-sky-200 bg-[#F8FBFF] px-3 py-2 text-xs font-semibold text-[#050505] outline-none focus:border-[#0EA5E9]"
+          >
+            <option value="all">{isPt ? 'Qualquer período' : 'Todo el período'}</option>
+            <option value="7d">{isPt ? 'Últimos 7 dias' : 'Últimos 7 días'}</option>
+            <option value="30d">{isPt ? 'Últimos 30 dias' : 'Últimos 30 días'}</option>
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {filterChips.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setPatientFilter(chip.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                  patientFilter === chip.id
+                    ? 'border-[#0EA5E9] bg-[#0EA5E9] text-[#050505]'
+                    : 'border-sky-200 bg-white text-slate-700 hover:bg-sky-50'
+                }`}
+              >
+                <span>{chip.label}</span>
+                <span
+                  className={`rounded-full px-1.5 text-[10px] font-bold ${
+                    patientFilter === chip.id
+                      ? 'bg-white/80 text-[#050505]'
+                      : 'bg-sky-50 text-slate-700'
+                  }`}
+                >
+                  {chip.count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <p className="text-xs font-medium text-slate-600">
+            {isPt
+              ? `Mostrando ${filteredPatients.length} de ${counters.total}`
+              : `Mostrando ${filteredPatients.length} de ${counters.total}`}
+          </p>
         </div>
       </div>
 
       {/* Patient Cards */}
       {filteredPatients.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-muted py-16">
-          <Search className="h-10 w-10 text-muted-foreground/30 mb-3" />
-          <p className="text-muted-foreground">No hay coincidencias para "{searchTerm}".</p>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-sky-200 bg-white py-14 text-center">
+          <Search className="mb-3 h-9 w-9 text-sky-300" />
+          <p className="text-sm font-bold text-[#050505]">
+            {searchTerm
+              ? isPt
+                ? `Nenhum paciente encontrado para "${searchTerm}".`
+                : `No hay coincidencias para "${searchTerm}".`
+              : isPt
+                ? 'Nenhum paciente corresponde a este filtro.'
+                : 'No hay pacientes en este filtro.'}
+          </p>
+          <p className="mt-1 text-xs text-slate-600">
+            {isPt
+              ? 'Ajuste a busca ou limpe os filtros para ver todos os pacientes vinculados.'
+              : 'Probá limpiar los filtros o verificar tus citas programadas.'}
+          </p>
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filteredPatients.map((patient) => {
-            const { name, isEmail } = getDisplayName(patient.profile)
-            const initials = getInitials(patient.profile?.first_name, patient.profile?.last_name)
-            const avatarColor = getAvatarColor(patient.id)
-            const nextAppt = nextAppointmentByPatient.get(patient.id)
-            const completedCount = completedByPatient.get(patient.id) ?? 0
+            const initials = getInitials(patient.firstName || undefined, patient.lastName || undefined)
+            const summary = careSummaries.get(patient.id)
+            const nextAppt = summary?.nextAppointment ?? null
+            const completedCount = summary?.completedCount ?? 0
+            const formattedDoc = formatPatientDocument(patient.document, patient.careCountry ?? loc.careCountry)
+            const genderLabel = translatePatientGender(patient.gender, loc.locale)
+            const nextSchedule = nextAppt
+              ? formatDoctorAppointmentSchedule(nextAppt.start_time, {
+                  locale: loc.locale,
+                  doctorTimeZone: loc.timeZone,
+                  patientTimeZone: patient.timezone,
+                  weekday: 'short',
+                  month: 'short',
+                })
+              : null
 
             return (
               <div
@@ -481,99 +553,161 @@ export function PatientsPanel({ doctorUserId, onSelectPatient }: PatientsPanelPr
                 tabIndex={0}
                 className="group cursor-pointer"
                 onClick={() => onSelectPatient?.(patient.id, 'patient-info')}
-                onKeyDown={(e) => { if (e.key === 'Enter') onSelectPatient?.(patient.id, 'patient-info') }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') onSelectPatient?.(patient.id, 'patient-info')
+                }}
               >
-              <Card className="overflow-hidden rounded-2xl border-neutral-200/70 bg-white shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-neutral-300 group-hover:shadow-xl group-hover:shadow-neutral-900/5">
-                <CardContent className="p-0">
-                  {/* Patient identity */}
-                  <div className="flex items-center gap-3 px-5 pt-5 pb-4">
-                    <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border font-bold text-sm shadow-inner ${avatarColor}`}>
-                      {initials}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className={`font-semibold truncate group-hover:text-primary transition-colors ${isEmail ? 'text-muted-foreground text-sm' : 'text-foreground'}`}>
-                        {name}
-                      </p>
-                      {!isEmail && patient.profile?.email && (
-                        <p className="text-xs text-muted-foreground truncate">{patient.profile.email}</p>
-                      )}
-                      <div className="flex items-center gap-2 mt-1">
-                        {patient.gender && (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 capitalize">{translateGender(patient.gender)}</Badge>
+                <Card className="overflow-hidden rounded-2xl border-sky-200 bg-white shadow-sm transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#0EA5E9] group-hover:shadow-md">
+                  <CardContent className="p-0">
+                    {/* Patient identity */}
+                    <div className="flex items-start gap-3 px-5 pt-5 pb-4">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 text-sm font-bold text-[#050505]">
+                        {initials}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-sm font-bold text-[#050505] transition-colors group-hover:text-[#0284C7]">
+                            {patient.fullName}
+                          </p>
+                          {(patient.careCountry ?? loc.careCountry) && (
+                            <span className="shrink-0 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#050505]">
+                              {patient.careCountry ?? loc.careCountry}
+                            </span>
+                          )}
+                        </div>
+                        {patient.email && patient.email !== patient.fullName && (
+                          <p className="truncate text-xs text-slate-600">{patient.email}</p>
                         )}
-                        {patient.birth_date && (
-                          <span className="text-[10px] text-muted-foreground">
-                            {new Date(patient.birth_date).toLocaleDateString(dateLocale, { day: '2-digit', month: 'short', year: 'numeric' })}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {formattedDoc && (
+                            <span className="rounded-md border border-slate-200 bg-[#F8FBFF] px-2 py-0.5 text-[10px] font-semibold text-[#050505]">
+                              {formattedDoc}
+                            </span>
+                          )}
+                          {genderLabel && (
+                            <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-slate-700">
+                              {genderLabel}
+                            </span>
+                          )}
+                          {patient.birthDate && (
+                            <span className="text-[10px] font-medium text-slate-600">
+                              {new Date(patient.birthDate).toLocaleDateString(loc.intlLocale, {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </span>
+                          )}
+                          {patient.isExternal && (
+                            <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#050505]">
+                              {isPt ? 'Externo' : 'Externo'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Context info */}
+                    <div className="space-y-1.5 border-t border-sky-100 bg-[#F8FBFF]/60 px-5 py-3">
+                      {nextAppt && nextSchedule ? (
+                        <div className="flex items-start gap-2 text-xs">
+                          {nextAppt.type === 'telemedicine' ? (
+                            <Video className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0EA5E9]" />
+                          ) : (
+                            <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00A846]" />
+                          )}
+                          <div className="min-w-0">
+                            <span className="text-slate-600">
+                              {isPt ? 'Próxima consulta:' : 'Próximo turno:'}{' '}
+                            </span>
+                            <span className="font-bold text-[#050505]">
+                              {nextSchedule.relativeDay.label
+                                ? `${nextSchedule.relativeDay.label}, `
+                                : ''}
+                              {nextSchedule.dateLabel} · {nextSchedule.timeLabel}
+                            </span>
+                            <span className="ml-1 text-[10px] font-medium text-slate-600">
+                              ({nextSchedule.timeZoneLabel})
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 text-xs text-slate-600">
+                          <Clock className="h-3.5 w-3.5 text-slate-400" />
+                          <span>
+                            {isPt ? 'Sem consultas agendadas' : 'Sin turnos programados'}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
+                      {completedCount > 0 && (
+                        <div className="flex items-center gap-2 text-xs text-slate-600">
+                          <FileText className="h-3.5 w-3.5 text-[#6D28D9]" />
+                          <span>
+                            {isPt
+                              ? `${completedCount} consulta${completedCount !== 1 ? 's' : ''} realizada${completedCount !== 1 ? 's' : ''}`
+                              : `${completedCount} consulta${completedCount !== 1 ? 's' : ''} realizada${completedCount !== 1 ? 's' : ''}`}
+                          </span>
+                        </div>
+                      )}
                     </div>
-                  </div>
 
-                  {/* Context info */}
-                  <div className="border-t border-neutral-100 bg-neutral-50/60 px-5 py-3 space-y-2">
-                    {nextAppt ? (
-                      <div className="flex items-center gap-2 text-xs">
-                        {nextAppt.type === 'telemedicine' ? (
-                          <Video className="h-3.5 w-3.5 text-green-600" />
-                        ) : (
-                          <Calendar className="h-3.5 w-3.5 text-blue-600" />
-                        )}
-                        <span className="text-muted-foreground">Proximo turno:</span>
-                        <span className="font-medium text-foreground">
-                          {new Date(nextAppt.start_time).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })}{' '}
-                          {new Date(nextAppt.start_time).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Clock className="h-3.5 w-3.5" />
-                        <span>Sin turnos programados</span>
-                      </div>
-                    )}
-                    {completedCount > 0 && (
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <FileText className="h-3.5 w-3.5" />
-                        <span>{completedCount} consulta{completedCount !== 1 ? 's' : ''} realizada{completedCount !== 1 ? 's' : ''}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <PatientCardActions
-                    doctorId={resolvedDoctorUserId}
-                    patientId={patient.id}
-                    patientName={name}
-                    patientPhone={patient.profile?.phone}
-                    appointmentId={nextAppt?.id}
-                    onSelectPatient={onSelectPatient}
-                    onOpenChat={setChatPatient}
-                  />
-                </CardContent>
-              </Card>
+                    <PatientCardActions
+                      doctorId={resolvedDoctorUserId}
+                      patientId={patient.id}
+                      patientName={patient.fullName}
+                      patientPhone={patient.phone}
+                      appointmentId={nextAppt?.id}
+                      locale={loc.locale}
+                      onSelectPatient={onSelectPatient}
+                      onOpenChat={setChatPatient}
+                    />
+                  </CardContent>
+                </Card>
               </div>
             )
           })}
         </div>
       )}
+
       {chatPatient && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-neutral-950/30 backdrop-blur-sm" onClick={() => setChatPatient(null)}>
-          <aside className="h-full w-full max-w-md bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/35 backdrop-blur-sm"
+          onClick={() => setChatPatient(null)}
+        >
+          <aside
+            className="h-full w-full max-w-md bg-white shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-sky-100 px-4 py-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-neutral-400">Chat clínico</p>
-                <h2 className="text-sm font-bold text-neutral-950">{chatPatient.name}</h2>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0284C7]">
+                  {isPt ? 'Chat clínico' : 'Chat clínico'}
+                </p>
+                <h2 className="text-sm font-bold text-[#050505]">{chatPatient.name}</h2>
               </div>
-              <button type="button" onClick={() => setChatPatient(null)} className="rounded-full p-2 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-900" aria-label="Cerrar chat">
+              <button
+                type="button"
+                onClick={() => setChatPatient(null)}
+                className="rounded-full p-2 text-slate-500 transition hover:bg-sky-50 hover:text-[#050505]"
+                aria-label={isPt ? 'Fechar chat' : 'Cerrar chat'}
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <PatientChat patientId={chatPatient.id} doctorId={resolvedDoctorUserId} caseId="general_followup" patientName={chatPatient.name} compact />
+            <PatientChat
+              patientId={chatPatient.id}
+              doctorId={resolvedDoctorUserId}
+              caseId="general_followup"
+              patientName={chatPatient.name}
+              compact
+            />
           </aside>
         </div>
       )}
+
       {showAddExternalModal && (
         <AddExternalPatientModal
-          isBrazilianDoctor={doctorCountry === 'BR'}
+          isBrazilianDoctor={loc.careCountry === 'BR'}
           onClose={() => setShowAddExternalModal(false)}
           onCreated={(newPatientId) => {
             setShowAddExternalModal(false)

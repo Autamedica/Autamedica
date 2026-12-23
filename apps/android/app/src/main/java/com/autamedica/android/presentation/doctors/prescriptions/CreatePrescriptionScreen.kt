@@ -43,8 +43,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.COMMON_CIE10_DIAGNOSES
-import com.autamedica.android.domain.model.COMMON_MEDICATIONS
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
+import com.autamedica.android.domain.model.DrugSearchMatchKind
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
@@ -866,10 +866,10 @@ private fun MedicationItemFormCard(
                     )
 
                     if (medicationSuggestionsExpanded) {
-                        val suggestions = remember(itemState.medicationName) {
-                            filterDrugSuggestionsFuzzy(itemState.medicationName, COMMON_MEDICATIONS, limit = 5)
+                        val catalogMatches = remember(itemState.medicationName) {
+                            searchDrugMatches(itemState.medicationName, limit = 6)
                         }
-                        if (vademecumSuggestions.isNotEmpty() || suggestions.isNotEmpty()) {
+                        if (vademecumSuggestions.isNotEmpty() || catalogMatches.isNotEmpty()) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = DrugSelectorPalette.White,
@@ -909,23 +909,79 @@ private fun MedicationItemFormCard(
                                             }
                                         }
                                     }
-                                    suggestions.forEach { suggestion ->
+                                    catalogMatches.forEach { match ->
+                                        val matchedBrand = match.matchedBrand
                                         TextButton(
                                             onClick = {
-                                                onMedicationNameChange(suggestion)
+                                                onMedicationNameChange(match.option.name)
+                                                if (itemState.dosage.isBlank() && match.option.defaultDosage.isNotBlank()) {
+                                                    onDosageChange(match.option.defaultDosage)
+                                                }
                                                 medicationSuggestionsExpanded = false
                                             },
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .minimumInteractiveComponentSize(),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                         ) {
-                                            Text(
-                                                text = suggestion,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = AutamedicaTokens.Colors.TextPrimary,
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(end = 8.dp),
+                                                ) {
+                                                    Text(
+                                                        text = match.option.name,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = AutamedicaTokens.Colors.TextPrimary,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    val matchLabel = if (
+                                                        match.matchKind == DrugSearchMatchKind.BRAND &&
+                                                        !matchedBrand.isNullOrBlank()
+                                                    ) {
+                                                        stringResource(R.string.rx_vademecum_match_brand, matchedBrand)
+                                                    } else {
+                                                        stringResource(R.string.rx_vademecum_match_generic)
+                                                    }
+                                                    Text(
+                                                        text = matchLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = if (match.matchKind == DrugSearchMatchKind.BRAND) {
+                                                            AutamedicaTokens.Colors.TextMuted
+                                                        } else {
+                                                            DrugSelectorPalette.SkyText
+                                                        },
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                                Surface(
+                                                    shape = AutamedicaTokens.Shapes.Pill,
+                                                    color = DrugSelectorPalette.SkySurface,
+                                                    border = BorderStroke(
+                                                        AutamedicaTokens.Sizing.BorderHairline,
+                                                        DrugSelectorPalette.SkyBorder,
+                                                    ),
+                                                ) {
+                                                    Text(
+                                                        text = match.option.defaultDosage,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = DrugSelectorPalette.SkyText,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }

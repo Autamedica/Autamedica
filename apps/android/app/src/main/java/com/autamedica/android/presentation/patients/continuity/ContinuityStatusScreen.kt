@@ -1,10 +1,5 @@
 package com.autamedica.android.presentation.patients.continuity
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -27,10 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
@@ -40,10 +32,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MedicalInformation
 import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.NotificationImportant
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -84,14 +73,14 @@ import com.autamedica.android.presentation.health.healthText
 private val DeepSlate = Color(0xFF0F172A)
 private val DarkCardBg = Color(0xFF1E293B)
 private val LightCanvasBg = Color(0xFFF8FAFC)
-private val EmeraldPrimary = Color(0xFF10B981)
-private val EmeraldSoft = Color(0xFFECFDF5)
-private val AmberPrimary = Color(0xFFF59E0B)
-private val AmberSoft = Color(0xFFFFFBEB)
-private val RosePrimary = Color(0xFFEF4444)
+private val EmeraldPrimary = Color(0xFF15803D)
+private val EmeraldSoft = Color(0xFFF0FDF4)
+private val AmberPrimary = Color(0xFF0F172A)
+private val AmberSoft = Color(0xFFF8FAFC)
+private val RosePrimary = Color(0xFFDC2626)
 private val RoseSoft = Color(0xFFFEF2F2)
-private val SkyPrimary = Color(0xFF0284C7)
-private val SkySoft = Color(0xFFF0F9FF)
+private val SkyPrimary = Color(0xFF0369A1)
+private val SkySoft = Color(0xFFE0F2FE)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -278,7 +267,7 @@ private fun ContinuityHeroHeader(
                 // Badge de Estado Clínico
                 val (statusLabel, badgeBg, badgeTextColor, badgeBorder) = when (request.triageStatus) {
                     "pending" -> Quadruple(stringResource(R.string.continuity_status_pending), SkySoft, SkyPrimary, Color(0x330284C7))
-                    "acknowledged" -> Quadruple(stringResource(R.string.continuity_status_acknowledged), AmberSoft, AmberPrimary, Color(0x33F59E0B))
+                    "acknowledged" -> Quadruple(stringResource(R.string.continuity_status_acknowledged), AmberSoft, AmberPrimary, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningBorder)
                     "in_progress" -> Quadruple(stringResource(R.string.continuity_status_in_progress), SkySoft, SkyPrimary, Color(0x330284C7))
                     "resolved" -> Quadruple(stringResource(R.string.continuity_status_resolved), EmeraldSoft, EmeraldPrimary, Color(0x3310B981))
                     "escalated" -> Quadruple(stringResource(R.string.continuity_status_escalated), RoseSoft, RosePrimary, Color(0x33EF4444))

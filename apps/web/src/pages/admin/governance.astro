@@ -11,7 +11,10 @@ const { dict } = getI18n(locale);
 const copy = dict.admin.governance;
 
 const session = Astro.locals.session;
-if (!session) return Astro.redirect('/auth/login?returnTo=/admin/governance&portal=admin');
+if (!session) {
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
+}
 const role = await resolveAdminRole(session, Astro.locals.supabase);
 if (!role) return Astro.redirect('/admin/unauthorized');
 ---
@@ -22,9 +25,9 @@ if (!role) return Astro.redirect('/admin/unauthorized');
       role={role}
       currentPath="/admin/governance"
     />
-    <OperationalGovernanceCenter client:load />
+    <OperationalGovernanceCenter initialLocale={locale} client:load />
     <div class="mx-auto max-w-7xl px-4 pb-8">
-      <PharmacyAcrylicQrManager client:load />
+      <PharmacyAcrylicQrManager initialLocale={locale} client:load />
     </div>
   </div>
 </Layout>

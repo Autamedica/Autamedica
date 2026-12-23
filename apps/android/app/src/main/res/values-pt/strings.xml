@@ -149,7 +149,7 @@
     <string name="rx_filter_dispensed">Dispensadas</string>
     <string name="rx_filter_completed">Concluídas</string>
     <string name="rx_show_at_pharmacy">APRESENTE ESTE CÓDIGO NA FARMÁCIA</string>
-    <string name="rx_cuir_label">CÓDIGO CUIR:</string>
+    <string name="rx_cuir_label">CÓDIGO DE VALIDAÇÃO DIGITAL:</string>
     <string name="rx_download_pdf">Baixar Prescrição (PDF)</string>
     <string name="rx_instructions_title">COMO TOMAR (INSTRUÇÕES MÉDICAS)</string>
     <string name="rx_regulatory_sisa">Validação Oficial CFM nº 2.314/2022 / ICP-Brasil</string>

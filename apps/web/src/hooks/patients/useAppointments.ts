@@ -3,18 +3,28 @@
 import { useState, useCallback, useEffect } from 'react';
 import { logger } from '@autamedica/shared';
 import { fetchApi } from '@/lib/api-client';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import type {
   AppointmentWithDoctor,
   CreateAppointmentInput,
   UpdateAppointmentInput,
 } from '@/lib/patients/types/appointment';
 
+interface ExpectedPaymentOffer {
+  expectedAmountCents?: number | null;
+  expectedCurrency?: string | null;
+}
+
 interface UseAppointmentsResult {
   appointments: AppointmentWithDoctor[];
   loading: boolean;
   error: string | null;
   createAppointment: (data: CreateAppointmentInput) => Promise<AppointmentWithDoctor | null>;
-  createAppointmentPayment: (id: string) => Promise<{
+  createAppointmentPayment: (
+    id: string,
+    expectedOffer?: ExpectedPaymentOffer,
+  ) => Promise<{
     appointmentPaymentId: string;
     checkoutUrl: string | null;
     preferenceId: string | null;
@@ -30,7 +40,8 @@ interface UseAppointmentsResult {
   refreshAppointments: () => Promise<void>;
 }
 
-export function useAppointments(): UseAppointmentsResult {
+export function useAppointments(localeProp?: Locale): UseAppointmentsResult {
+  const locale = resolveClientLocale(localeProp);
   const [appointments, setAppointments] = useState<AppointmentWithDoctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,12 +53,14 @@ export function useAppointments(): UseAppointmentsResult {
       const data = await fetchApi<AppointmentWithDoctor[]>('/api/patients/appointments');
       setAppointments(data || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al cargar las citas');
+      setError(patientErrorMessage(err, locale,
+        locale === 'pt' ? 'Não foi possível carregar as consultas' : 'Error al cargar las citas',
+      ));
       logger.error('[useAppointments] Error:', err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   const createAppointment = useCallback(async (
     data: CreateAppointmentInput
@@ -59,18 +72,39 @@ export function useAppointments(): UseAppointmentsResult {
       setAppointments(prev => [created, ...prev]);
       return created;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al crear la cita');
+      setError(patientErrorMessage(err, locale,
+        locale === 'pt' ? 'Não foi possível agendar a consulta' : 'Error al crear la cita',
+      ));
       logger.error('[useAppointments] Create error:', err);
       return null;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
-  const createAppointmentPayment = useCallback(async (id: string) => {
+  const createAppointmentPayment = useCallback(async (
+    id: string,
+    expectedOffer?: ExpectedPaymentOffer,
+  ) => {
     setLoading(true);
     setError(null);
     try {
+      const bodyPayload: Record<string, unknown> = {};
+      if (
+        typeof expectedOffer?.expectedAmountCents === 'number' &&
+        Number.isFinite(expectedOffer.expectedAmountCents) &&
+        expectedOffer.expectedAmountCents > 0
+      ) {
+        bodyPayload.expectedAmountCents = Math.round(expectedOffer.expectedAmountCents);
+      }
+      if (
+        typeof expectedOffer?.expectedCurrency === 'string' &&
+        expectedOffer.expectedCurrency.trim().length > 0
+      ) {
+        bodyPayload.expectedCurrency = expectedOffer.expectedCurrency.trim().toUpperCase();
+      }
+      const hasBody = Object.keys(bodyPayload).length > 0;
+
       return await fetchApi<{
         appointmentPaymentId: string;
         checkoutUrl: string | null;
@@ -81,15 +115,20 @@ export function useAppointments(): UseAppointmentsResult {
         status: 'checkout_required' | 'covered_by_credit';
         walletLedgerId?: string | null;
         remainingCreditCents?: number | null;
-      }>(`/api/patients/appointments/${id}/payment`, { method: 'POST' });
+      }>(`/api/patients/appointments/${id}/payment`, {
+        method: 'POST',
+        ...(hasBody ? { body: bodyPayload } : {}),
+      });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al iniciar el pago');
+      setError(patientErrorMessage(err, locale,
+        locale === 'pt' ? 'Não foi possível iniciar o pagamento' : 'Error al iniciar el pago',
+      ));
       logger.error('[useAppointments] Payment error:', err);
       return null;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   const updateAppointment = useCallback(async (
     id: string,
@@ -105,13 +144,15 @@ export function useAppointments(): UseAppointmentsResult {
       setAppointments(prev => prev.map(apt => (apt.id === id ? updated : apt)));
       return updated;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al actualizar la cita');
+      setError(patientErrorMessage(err, locale,
+        locale === 'pt' ? 'Não foi possível atualizar a consulta' : 'Error al actualizar la cita',
+      ));
       logger.error('[useAppointments] Update error:', err);
       return null;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   const cancelAppointment = useCallback(async (id: string): Promise<boolean> => {
     setLoading(true);
@@ -123,13 +164,15 @@ export function useAppointments(): UseAppointmentsResult {
       );
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al cancelar la cita');
+      setError(patientErrorMessage(err, locale,
+        locale === 'pt' ? 'Não foi possível cancelar a consulta' : 'Error al cancelar la cita',
+      ));
       logger.error('[useAppointments] Cancel error:', err);
       return false;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     refreshAppointments();

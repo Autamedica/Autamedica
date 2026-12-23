@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  getClientI18n,
-  resolveClientLocale,
-  type Locale,
-} from '../../i18n/index';
+import { type Locale } from '../../i18n/index';
+import { useAdminPreferences } from '../../hooks/admin/useAdminPreferences';
+import { syncAdminUrlParams } from '../../lib/admin/operator-context';
+import { buildAdminContextHeaders } from '../../lib/admin/admin-fetch';
 
 type Account = {
   id: string;
@@ -61,25 +60,55 @@ export interface CrmDashboardUIProps {
 }
 
 export function CrmDashboardUI({ devBypass = false, initialLocale }: CrmDashboardUIProps) {
-  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
-  const [status, setStatus] = useState<CrmStatus>('prospect');
-  const [query, setQuery] = useState('');
+  const { locale, timeZone, dict, translateStatus } = useAdminPreferences({ initialLocale });
+  const [status, setStatus] = useState<CrmStatus>(() => {
+    if (typeof window === 'undefined') return 'prospect';
+    const raw = new URLSearchParams(window.location.search).get('status');
+    const allowed: readonly CrmStatus[] = [
+      'all', 'prospect', 'qualified', 'contacted', 'meeting_scheduled',
+      'proposal_sent', 'won', 'lost', 'do_not_contact',
+    ];
+    return allowed.includes(raw as CrmStatus) ? (raw as CrmStatus) : 'prospect';
+  });
+  const [query, setQuery] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
   const [data, setData] = useState<ApiData | null>(null);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<{ kind: 'load' | 'save'; detail?: string } | null>(null);
 
-  useEffect(() => {
-    setLocale(resolveClientLocale(initialLocale));
-  }, [initialLocale]);
-
-  const { dict } = getClientI18n(locale);
   const copy = dict.admin.crm;
+
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        status: status === 'prospect' ? null : status,
+        q: query.trim() || null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [status, query, timeZone]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('status');
+      const allowed: readonly CrmStatus[] = [
+        'all', 'prospect', 'qualified', 'contacted', 'meeting_scheduled',
+        'proposal_sent', 'won', 'lost', 'do_not_contact',
+      ];
+      setStatus(allowed.includes(raw as CrmStatus) ? (raw as CrmStatus) : 'prospect');
+      setQuery(params.get('q') ?? '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const statusLabel = (key: string): string => {
     if (key === 'all') return dict.admin.common.all;
-    const map = dict.admin.statuses as Record<string, string>;
-    return map[key] ?? key;
+    return translateStatus(key);
   };
 
   const apiUrl = useMemo(() => {
@@ -119,7 +148,10 @@ export function CrmDashboardUI({ devBypass = false, initialLocale }: CrmDashboar
       const label = copy.outcomes[outcome.id];
       const response = await fetch(`/api/admin/crm${params}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...buildAdminContextHeaders({ locale, timeZone }),
+        },
         body: JSON.stringify({
           account_id: account.id,
           outcome: outcome.id,

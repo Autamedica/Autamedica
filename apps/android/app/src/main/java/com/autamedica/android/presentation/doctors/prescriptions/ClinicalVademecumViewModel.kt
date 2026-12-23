@@ -27,6 +27,8 @@ import javax.inject.Inject
 data class ClinicalVademecumUiState(
     val query: String = "",
     val correctedQuery: String? = null,
+    val resolvedBrandName: String? = null,
+    val resolvedGenericName: String? = null,
     val lastSearchedQuery: String = "",
     val isSearching: Boolean = false,
     val searchResults: List<VademecumCatalogItem> = emptyList(),
@@ -71,6 +73,8 @@ class ClinicalVademecumViewModel @Inject constructor(
                 it.copy(
                     query = query,
                     correctedQuery = null,
+                    resolvedBrandName = null,
+                    resolvedGenericName = null,
                     lastSearchedQuery = if (trimmed.isEmpty()) "" else it.lastSearchedQuery,
                     isSearching = false,
                     searchResults = if (trimmed.isEmpty()) emptyList() else it.searchResults,
@@ -82,7 +86,15 @@ class ClinicalVademecumViewModel @Inject constructor(
             return
         }
 
-        _uiState.update { it.copy(query = query, searchMessage = null, correctedQuery = null) }
+        _uiState.update {
+            it.copy(
+                query = query,
+                searchMessage = null,
+                correctedQuery = null,
+                resolvedBrandName = null,
+                resolvedGenericName = null,
+            )
+        }
         debounceJob = viewModelScope.launch {
             delay(AUTOCOMPLETE_DEBOUNCE_MS)
             executeSearch(cleanQuery = trimmed, clearCurrentSelection = false)
@@ -97,6 +109,8 @@ class ClinicalVademecumViewModel @Inject constructor(
             it.copy(
                 query = "",
                 correctedQuery = null,
+                resolvedBrandName = null,
+                resolvedGenericName = null,
                 lastSearchedQuery = "",
                 isSearching = false,
                 searchResults = emptyList(),
@@ -128,6 +142,8 @@ class ClinicalVademecumViewModel @Inject constructor(
                     current.copy(
                         isSearching = true,
                         correctedQuery = null,
+                        resolvedBrandName = null,
+                        resolvedGenericName = null,
                         lastSearchedQuery = cleanQuery,
                         searchResults = emptyList(),
                         hasMoreResults = false,
@@ -146,6 +162,8 @@ class ClinicalVademecumViewModel @Inject constructor(
                     current.copy(
                         isSearching = true,
                         correctedQuery = null,
+                        resolvedBrandName = null,
+                        resolvedGenericName = null,
                         lastSearchedQuery = cleanQuery,
                         searchMessage = null,
                     )
@@ -163,6 +181,8 @@ class ClinicalVademecumViewModel @Inject constructor(
                                 current.copy(
                                     isSearching = false,
                                     correctedQuery = null,
+                                    resolvedBrandName = null,
+                                    resolvedGenericName = null,
                                     lastSearchedQuery = cleanQuery,
                                     searchResults = ranked,
                                     hasMoreResults = response.hasMore,
@@ -172,6 +192,33 @@ class ClinicalVademecumViewModel @Inject constructor(
                             }
                         }
                         return@onSuccess
+                    }
+
+                    // Commercial brand-to-generic resolution queried against the official vademecum
+                    val brandMatch = resolveBrandMatchForVademecum(cleanQuery)
+                    if (brandMatch != null) {
+                        val brandFallbackResponse = repository.search(brandMatch.option.name).getOrNull()
+                        if (brandFallbackResponse != null && brandFallbackResponse.items.isNotEmpty()) {
+                            val ranked = rankCatalogItemsFuzzy(brandMatch.option.name, brandFallbackResponse.items)
+                            _uiState.update { current ->
+                                if (searchRequestId != requestId || (clearCurrentSelection && current.evaluationGeneration != generationAtSearch)) {
+                                    current
+                                } else {
+                                    current.copy(
+                                        isSearching = false,
+                                        correctedQuery = null,
+                                        resolvedBrandName = brandMatch.matchedBrand,
+                                        resolvedGenericName = brandMatch.option.name,
+                                        lastSearchedQuery = brandMatch.option.name,
+                                        searchResults = ranked,
+                                        hasMoreResults = brandFallbackResponse.hasMore,
+                                        nextCursor = brandFallbackResponse.nextCursor,
+                                        searchMessage = null,
+                                    )
+                                }
+                            }
+                            return@onSuccess
+                        }
                     }
 
                     // Typo-tolerant fallback: orthographic correction queried against the official vademecum
@@ -188,6 +235,8 @@ class ClinicalVademecumViewModel @Inject constructor(
                                     current.copy(
                                         isSearching = false,
                                         correctedQuery = corrected,
+                                        resolvedBrandName = null,
+                                        resolvedGenericName = null,
                                         lastSearchedQuery = corrected,
                                         searchResults = ranked,
                                         hasMoreResults = fallbackResponse.hasMore,
@@ -207,6 +256,8 @@ class ClinicalVademecumViewModel @Inject constructor(
                             current.copy(
                                 isSearching = false,
                                 correctedQuery = null,
+                                resolvedBrandName = null,
+                                resolvedGenericName = null,
                                 searchResults = emptyList(),
                                 hasMoreResults = false,
                                 nextCursor = null,
@@ -237,14 +288,24 @@ class ClinicalVademecumViewModel @Inject constructor(
         val clean = query.trim()
         if (clean.length < MIN_AUTOCOMPLETE_CHARS) return
         debounceJob?.cancel()
-        _uiState.update { it.copy(query = clean, searchMessage = null, correctedQuery = null, isSearching = false) }
+        _uiState.update {
+            it.copy(
+                query = clean,
+                searchMessage = null,
+                correctedQuery = null,
+                resolvedBrandName = null,
+                resolvedGenericName = null,
+                isSearching = false,
+            )
+        }
         executeSearch(cleanQuery = clean, clearCurrentSelection = true)
     }
 
     fun loadMore() {
         val state = _uiState.value
         val cursor = state.nextCursor ?: return
-        val effectiveQuery = (state.correctedQuery ?: state.lastSearchedQuery).ifBlank { state.query.trim() }
+        val effectiveQuery = (state.correctedQuery ?: state.resolvedGenericName ?: state.lastSearchedQuery)
+            .ifBlank { state.query.trim() }
         if (state.isSearching || effectiveQuery.isBlank()) return
         val requestId = searchRequestId
 

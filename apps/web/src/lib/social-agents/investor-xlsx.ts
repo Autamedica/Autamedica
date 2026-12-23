@@ -1,3 +1,7 @@
+import type { Locale } from '../../i18n/index';
+import { formatAdminDateTime } from '../admin/operator-context';
+import { getUtcOffsetLabel, isValidIanaTimeZone } from '../../i18n/patient-localization';
+
 export type InvestorExportRow = {
   organization_name?: string | null;
   contact_name?: string | null;
@@ -18,6 +22,12 @@ export type InvestorExportRow = {
   notes?: string | null;
   created_at?: string | null;
 };
+
+export interface InvestorXlsxOptions {
+  locale?: Locale;
+  timeZone?: string;
+  generatedAt?: Date;
+}
 
 const encoder = new TextEncoder();
 
@@ -129,52 +139,87 @@ function zipStored(files: Array<{ name: string; content: string }>): Uint8Array 
   return concatenate([...localParts, centralDirectory, end]);
 }
 
-const columns: Array<{ key: keyof InvestorExportRow; label: string; width: number }> = [
-  { key: 'organization_name', label: 'Fondo / Organización', width: 30 },
-  { key: 'contact_name', label: 'Responsable', width: 24 },
-  { key: 'role_title', label: 'Cargo', width: 24 },
-  { key: 'country_code', label: 'País', width: 10 },
-  { key: 'thesis', label: 'Tesis de inversión', width: 42 },
-  { key: 'stage_focus', label: 'Etapas', width: 22 },
-  { key: 'ticket_range', label: 'Ticket', width: 20 },
-  { key: 'fit_score', label: 'Encaje (0-100)', width: 16 },
-  { key: 'priority', label: 'Prioridad', width: 12 },
-  { key: 'status', label: 'Estado', width: 22 },
-  { key: 'linkedin_url', label: 'LinkedIn', width: 38 },
-  { key: 'website_url', label: 'Web', width: 32 },
-  { key: 'source_url', label: 'Fuente', width: 38 },
-  { key: 'last_contacted_at', label: 'Último contacto', width: 22 },
-  { key: 'next_follow_up_at', label: 'Próximo seguimiento', width: 22 },
-  { key: 'outreach_message', label: 'Borrador de conexión', width: 55 },
-  { key: 'notes', label: 'Notas', width: 45 },
-  { key: 'created_at', label: 'Creado', width: 22 },
+const columns: Array<{ key: keyof InvestorExportRow; labelEs: string; labelPt: string; width: number }> = [
+  { key: 'organization_name', labelEs: 'Fondo / Organización', labelPt: 'Fundo / Organização', width: 30 },
+  { key: 'contact_name', labelEs: 'Responsable', labelPt: 'Responsável', width: 24 },
+  { key: 'role_title', labelEs: 'Cargo', labelPt: 'Cargo', width: 24 },
+  { key: 'country_code', labelEs: 'País', labelPt: 'País', width: 10 },
+  { key: 'thesis', labelEs: 'Tesis de inversión', labelPt: 'Tese de investimento', width: 42 },
+  { key: 'stage_focus', labelEs: 'Etapas', labelPt: 'Estágios', width: 22 },
+  { key: 'ticket_range', labelEs: 'Ticket', labelPt: 'Ticket', width: 20 },
+  { key: 'fit_score', labelEs: 'Encaje (0-100)', labelPt: 'Aderência (0-100)', width: 16 },
+  { key: 'priority', labelEs: 'Prioridad', labelPt: 'Prioridade', width: 12 },
+  { key: 'status', labelEs: 'Estado', labelPt: 'Estado', width: 22 },
+  { key: 'linkedin_url', labelEs: 'LinkedIn', labelPt: 'LinkedIn', width: 38 },
+  { key: 'website_url', labelEs: 'Web', labelPt: 'Site', width: 32 },
+  { key: 'source_url', labelEs: 'Fuente', labelPt: 'Fonte', width: 38 },
+  { key: 'last_contacted_at', labelEs: 'Último contacto', labelPt: 'Último contato', width: 26 },
+  { key: 'next_follow_up_at', labelEs: 'Próximo seguimiento', labelPt: 'Próximo acompanhamento', width: 26 },
+  { key: 'outreach_message', labelEs: 'Borrador de conexión', labelPt: 'Rascunho de conexão', width: 55 },
+  { key: 'notes', labelEs: 'Notas', labelPt: 'Notas', width: 45 },
+  { key: 'created_at', labelEs: 'Creado', labelPt: 'Criado em', width: 26 },
 ];
 
-export function buildInvestorXlsx(rows: InvestorExportRow[]): Uint8Array {
-  const rowXml = [columns.map((column, index) => {
-    const ref = `${columnName(index)}1`;
-    return `<c r="${ref}" t="inlineStr" s="1"><is><t xml:space="preserve">${xml(column.label)}</t></is></c>`;
-  }).join('')];
+const DATE_KEYS = new Set<keyof InvestorExportRow>([
+  'last_contacted_at',
+  'next_follow_up_at',
+  'created_at',
+]);
+
+export function buildInvestorXlsx(
+  rows: InvestorExportRow[],
+  options: InvestorXlsxOptions = {},
+): Uint8Array {
+  const locale: Locale = options.locale === 'pt' ? 'pt' : 'es';
+  const timeZone = options.timeZone && isValidIanaTimeZone(options.timeZone)
+    ? options.timeZone.trim()
+    : 'UTC';
+  const generatedAt = options.generatedAt ?? new Date();
+  const tzOffset = getUtcOffsetLabel(generatedAt, timeZone);
+  const generatedFormatted = formatAdminDateTime(generatedAt, { locale, timeZone }, { includeTimeZoneTag: true });
+
+  const metaNotice =
+    locale === 'pt'
+      ? `Fuso horário declarado: ${timeZone} (${tzOffset}) · Gerado em: ${generatedFormatted} · UTC: ${generatedAt.toISOString()}`
+      : `Huso horario declarado: ${timeZone} (${tzOffset}) · Generado en: ${generatedFormatted} · UTC: ${generatedAt.toISOString()}`;
+
+  const rowXml = [
+    `<c r="A1" t="inlineStr"><is><t xml:space="preserve">${xml(metaNotice)}</t></is></c>`,
+    columns.map((column, index) => {
+      const ref = `${columnName(index)}2`;
+      const label = locale === 'pt' ? column.labelPt : column.labelEs;
+      return `<c r="${ref}" t="inlineStr" s="1"><is><t xml:space="preserve">${xml(label)}</t></is></c>`;
+    }).join(''),
+  ];
 
   rows.forEach((row, rowIndex) => {
-    const rowNumber = rowIndex + 2;
+    const rowNumber = rowIndex + 3;
     rowXml.push(columns.map((column, columnIndex) => {
-      const value = column.key === 'stage_focus'
-        ? (row.stage_focus ?? []).join(', ')
-        : row[column.key];
+      let value: unknown;
+      if (column.key === 'stage_focus') {
+        value = (row.stage_focus ?? []).join(', ');
+      } else if (DATE_KEYS.has(column.key)) {
+        const rawDate = row[column.key];
+        value = rawDate
+          ? formatAdminDateTime(String(rawDate), { locale, timeZone }, { includeTimeZoneTag: true })
+          : '';
+      } else {
+        value = row[column.key];
+      }
       const ref = `${columnName(columnIndex)}${rowNumber}`;
       return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;
     }).join(''));
   });
 
-  const lastCell = `${columnName(columns.length - 1)}${rows.length + 1}`;
+  const lastCell = `${columnName(columns.length - 1)}${rows.length + 2}`;
+  const sheetTitle = locale === 'pt' ? 'Investidores' : 'Inversores';
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <dimension ref="A1:${lastCell}"/>
-<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
 <cols>${columns.map((column, index) => `<col min="${index + 1}" max="${index + 1}" width="${column.width}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${rowXml.map((cells, index) => `<row r="${index + 1}">${cells}</row>`).join('')}</sheetData>
-<autoFilter ref="A1:${lastCell}"/>
+<autoFilter ref="A2:${lastCell}"/>
 </worksheet>`;
 
   const files = [
@@ -192,7 +237,7 @@ export function buildInvestorXlsx(rows: InvestorExportRow[]): Uint8Array {
 </Relationships>` },
     { name: 'xl/workbook.xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="Inversores" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+<sheets><sheet name="${sheetTitle}" sheetId="1" r:id="rId1"/></sheets></workbook>` },
     { name: 'xl/_rels/workbook.xml.rels', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>

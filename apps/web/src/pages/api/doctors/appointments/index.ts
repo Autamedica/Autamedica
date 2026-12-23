@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro'
 import { logger } from '@autamedica/shared'
 import { canScheduleAppointment } from '@/lib/doctors/api/clinical-approval'
 import { createAstroAdminClient } from '@/lib/supabase'
-import { badRequest, forbidden, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
+import { badRequest, conflict, forbidden, internalError, jsonOk, notFound, unauthorized } from '@/lib/api-helpers'
 import { resolveDoctorContext } from '@/lib/doctors/api/doctor-context'
 import { doctorAppointmentsBackendService } from '@/lib/doctors/services/doctor-appointments.backend'
 import type { CreateDoctorAppointmentInput } from '@/lib/doctors/types/appointments'
@@ -57,8 +57,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return jsonOk(created, 201)
   } catch (error) {
     const code = (error as { code?: string }).code
+    const message = error instanceof Error ? error.message : String(error)
     if (code === 'PATIENT_NOT_FOUND') return notFound('Patient not found or inactive')
-    if (code === 'VALIDATION') return badRequest((error as Error).message)
+    if (code === 'VALIDATION') return badRequest(message)
+    if (
+      code === 'CONFLICT' ||
+      code === '23P01' ||
+      (code === 'P0001' && message.includes('SCHEDULING_CONFLICT'))
+    ) {
+      return conflict('SCHEDULING_CONFLICT')
+    }
 
     logger.error('[api/doctors/appointments] POST failed', error)
     return internalError()

@@ -427,4 +427,60 @@ describe('appointmentPaymentsService AR/BR currency parity (Issue #1060)', () =>
       reason: 'payment_currency_mismatch',
     })
   })
+
+  it('fails closed when createCheckoutPreference offer expectations diverge and passes when exact', async () => {
+    const db = createAppointmentPaymentDbMock({
+      patientCareCountry: 'AR',
+      doctorCareCountry: 'AR',
+      doctorFeeCents: 2500000,
+      walletCurrency: 'ARS',
+      walletAvailableCents: 0,
+    })
+
+    await expect(
+      appointmentPaymentsService.createCheckoutPreference(db.client, {
+        appointmentId: APPOINTMENT_ID,
+        patientId: PATIENT_ID,
+        expectedCurrency: 'BRL',
+        expectedAmountCents: 2500000,
+      }),
+    ).rejects.toThrow('payment_offer_currency_mismatch')
+
+    await expect(
+      appointmentPaymentsService.createCheckoutPreference(db.client, {
+        appointmentId: APPOINTMENT_ID,
+        patientId: PATIENT_ID,
+        expectedCurrency: 'ARS',
+        expectedAmountCents: 1990000,
+      }),
+    ).rejects.toThrow('payment_offer_amount_mismatch')
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            id: 'pref-exact-ar',
+            init_point: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=pref-exact-ar',
+            currency: 'ARS',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    const exact = await appointmentPaymentsService.createCheckoutPreference(db.client, {
+      appointmentId: APPOINTMENT_ID,
+      patientId: PATIENT_ID,
+      expectedCurrency: 'ARS',
+      expectedAmountCents: 2500000,
+      runtimeEnv: { GUEST_TOKEN_SECRET: BROKER_SECRET },
+      returnBaseUrl: 'https://paciente.autamedica.com',
+    })
+
+    expect(exact.currency).toBe('ARS')
+    expect(exact.amount).toBe(2500000)
+    expect(exact.preferenceId).toBe('pref-exact-ar')
+  })
 })

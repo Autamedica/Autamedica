@@ -1,10 +1,13 @@
 'use client';
 
-import type { Locale } from '../i18n/index';
-import { LOCALE_COOKIE } from '../i18n/index';
+import { useState } from 'react';
+import { fetchApi } from '@/lib/api-client';
+import { getClientI18n, LOCALE_COOKIE, type Locale } from '../i18n/index';
 
 interface Props {
   currentLocale: Locale;
+  onSave?: (locale: Locale) => Promise<void>;
+  saveToProfile?: boolean;
 }
 
 const LANG_LABELS: Record<Locale, string> = {
@@ -30,9 +33,32 @@ function hasDuplicateLocaleCookie(): boolean {
   return (matches?.length ?? 0) > 1;
 }
 
-export function LanguageSwitcher({ currentLocale }: Props) {
-  const handleSwitch = (newLocale: Locale) => {
-    if (newLocale === currentLocale && !hasDuplicateLocaleCookie()) return;
+export function LanguageSwitcher({ currentLocale, onSave, saveToProfile = false }: Props) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const shouldPersist = Boolean(onSave || saveToProfile);
+
+  const handleSwitch = async (newLocale: Locale) => {
+    if (saving || (!shouldPersist && newLocale === currentLocale && !hasDuplicateLocaleCookie())) return;
+
+    if (shouldPersist) {
+      setSaving(true);
+      setFailed(false);
+      try {
+        if (onSave) {
+          await onSave(newLocale);
+        } else if (saveToProfile) {
+          await fetchApi('/api/patients/profile/privacy', {
+            method: 'PATCH',
+            body: { language: newLocale },
+          });
+        }
+      } catch {
+        setSaving(false);
+        setFailed(true);
+        return;
+      }
+    }
 
     const secure = location.protocol === 'https:' ? '; secure' : '';
     const maxAge = 60 * 60 * 24 * 365;
@@ -46,6 +72,10 @@ export function LanguageSwitcher({ currentLocale }: Props) {
       document.cookie = `${LOCALE_COOKIE}=${newLocale}; path=/; max-age=${maxAge}; samesite=lax${secure}`;
     }
 
+    if (newLocale === currentLocale && shouldPersist) {
+      setSaving(false);
+      return;
+    }
     window.location.reload();
   };
 
@@ -65,7 +95,8 @@ export function LanguageSwitcher({ currentLocale }: Props) {
             key={lang}
             type="button"
             lang={LANG_ATTRS[lang]}
-            onClick={() => handleSwitch(lang)}
+            disabled={saving}
+            onClick={() => void handleSwitch(lang)}
             aria-pressed={isActive}
             aria-label={isPt ? `Mudar para ${LANG_LABELS[lang]}` : `Cambiar a ${LANG_LABELS[lang]}`}
             className={`min-h-[32px] min-w-[36px] rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
@@ -78,6 +109,11 @@ export function LanguageSwitcher({ currentLocale }: Props) {
           </button>
         );
       })}
+      {failed && (
+        <span role="alert" className="px-2 text-xs text-[var(--au-danger-text)]">
+          {getClientI18n(currentLocale).dict.patientPortal.settings.localeSaveError}
+        </span>
+      )}
     </div>
   );
 }

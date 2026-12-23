@@ -3,10 +3,12 @@ import { domainEvents, logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { followupScheduleService } from '@/lib/calls/services/followup-schedule.service';
 import type { Locale } from '@/i18n/index';
+import { patientCareHref } from '@/lib/patients/navigation';
 import {
   DEFAULT_TIMEZONE_BY_COUNTRY,
   formatAppointmentSchedule,
   isValidIanaTimeZone,
+  normalizePatientLocale,
 } from '@/i18n/patient-localization';
 
 type TriggerAudience = 'doctor' | 'patient';
@@ -91,6 +93,14 @@ async function resolvePatientRecipient(patientId: string | null): Promise<Recipi
   const row = data as { user_id?: string | null; care_country?: string | null; timezone?: string | null } | null;
   if (!row?.user_id) return null;
   const isBr = row.care_country === 'BR';
+  let preferredLocale: Locale | null = null;
+  try {
+    const { data: identity } = await admin.auth.admin.getUserById(row.user_id);
+    preferredLocale = normalizePatientLocale(identity.user?.user_metadata?.patient_locale);
+  } catch {
+    // A temporary Auth outage must not suppress a clinical notification.
+    logger.warn('[notificationTriggers] Patient language preference unavailable');
+  }
   const timeZone = isValidIanaTimeZone(row.timezone)
     ? row.timezone
     : isBr
@@ -98,7 +108,7 @@ async function resolvePatientRecipient(patientId: string | null): Promise<Recipi
       : DEFAULT_TIMEZONE_BY_COUNTRY.AR;
   return {
     userId: row.user_id,
-    locale: isBr ? 'pt' : 'es',
+    locale: preferredLocale ?? (isBr ? 'pt' : 'es'),
     timeZone,
   };
 }
@@ -258,36 +268,197 @@ function registerNotificationTriggers() {
   domainEvents.on('appointment.scheduled', async ({ appointmentId, doctorId, patientId, startTime, actorUserId }) => {
     const [doctorRecipient, patientRecipient, patientName] = await Promise.all([
       resolveDoctorRecipient(doctorId),
-      resolvePatientRecipient(patientId),
-      resolvePatientDisplayName(patientId),
+      resolvePatientRecipient(patientId ?? null),
+      resolvePatientDisplayName(patientId ?? null),
     ]);
 
-    if (!doctorRecipient) {
-      return;
+    const notifications: Promise<void>[] = [];
+
+    if (doctorRecipient) {
+      const isPt = doctorRecipient.locale === 'pt';
+      const formattedSlot = formatAppointmentDate(
+        startTime,
+        doctorRecipient.locale,
+        doctorRecipient.timeZone,
+        patientRecipient?.timeZone,
+      );
+
+      notifications.push(
+        insertPortalNotification({
+          userId: doctorRecipient.userId,
+          audience: 'doctor',
+          category: 'appointment',
+          type: 'event_appointment_scheduled',
+          title: isPt ? 'Nova consulta agendada' : 'Nueva cita agendada',
+          body: `${patientName} - ${formattedSlot}`,
+          actionUrl: '/doctors/agenda',
+          actionLabel: 'Ver agenda',
+          priority: 'high',
+          dedupeKey: `event:appointment.scheduled:${appointmentId}`,
+          contextData: { appointmentId, doctorId, patientId, startTime, timeZone: doctorRecipient.timeZone },
+          actorUserId: actorUserId ?? null,
+          createdAt: startTime,
+        }),
+      );
     }
 
-    const isPt = doctorRecipient.locale === 'pt';
-    const formattedSlot = formatAppointmentDate(
-      startTime,
-      doctorRecipient.locale,
-      doctorRecipient.timeZone,
-      patientRecipient?.timeZone,
-    );
+    // Notify patient when the doctor schedules an appointment on their behalf
+    if (patientRecipient && actorUserId && actorUserId !== patientRecipient.userId) {
+      const isPatPt = patientRecipient.locale === 'pt';
+      const patientSlot = formatAppointmentDate(
+        startTime,
+        patientRecipient.locale,
+        patientRecipient.timeZone,
+        doctorRecipient?.timeZone,
+      );
+
+      notifications.push(
+        insertPortalNotification({
+          userId: patientRecipient.userId,
+          audience: 'patient',
+          category: 'appointment',
+          type: 'event_appointment_scheduled',
+          title: isPatPt ? 'Nova consulta agendada pelo seu médico' : 'Nueva consulta agendada por tu médico',
+          body: isPatPt
+            ? `Sua consulta foi agendada para ${patientSlot}.`
+            : `Tu turno quedó programado para ${patientSlot}.`,
+          actionUrl: '/patients/appointments',
+          actionLabel: isPatPt ? 'Ver consultas' : 'Ver turnos',
+          priority: 'high',
+          dedupeKey: `event:appointment.scheduled:${appointmentId}:patient`,
+          contextData: { appointmentId, doctorId, patientId, startTime, timeZone: patientRecipient.timeZone },
+          actorUserId: actorUserId ?? null,
+        }),
+      );
+    }
+
+    await Promise.all(notifications);
+  });
+
+  domainEvents.on(
+    'appointment.rescheduled',
+    async ({ appointmentId, doctorId, patientId, previousStartTime, newStartTime, rescheduledBy, actorUserId }) => {
+      const [doctorRecipient, patientRecipient, patientName] = await Promise.all([
+        resolveDoctorRecipient(doctorId),
+        resolvePatientRecipient(patientId ?? null),
+        resolvePatientDisplayName(patientId ?? null),
+      ]);
+
+      const notifications: Promise<void>[] = [];
+      const versionKey = newStartTime.replace(/[^0-9]/g, '').slice(0, 12);
+
+      if (doctorRecipient && rescheduledBy !== 'doctor') {
+        const isDocPt = doctorRecipient.locale === 'pt';
+        const doctorSlot = formatAppointmentDate(
+          newStartTime,
+          doctorRecipient.locale,
+          doctorRecipient.timeZone,
+          patientRecipient?.timeZone,
+        );
+        notifications.push(
+          insertPortalNotification({
+            userId: doctorRecipient.userId,
+            audience: 'doctor',
+            category: 'appointment',
+            type: 'event_appointment_rescheduled',
+            title: isDocPt ? 'Consulta reagendada' : 'Cita reprogramada',
+            body: isDocPt
+              ? `${patientName} reagendou a consulta para ${doctorSlot}.`
+              : `${patientName} reprogramó el turno para ${doctorSlot}.`,
+            actionUrl: '/doctors/agenda',
+            actionLabel: 'Ver agenda',
+            priority: 'high',
+            dedupeKey: `event:appointment.rescheduled:${appointmentId}:${versionKey}:doctor`,
+            contextData: {
+              appointmentId,
+              doctorId,
+              patientId,
+              previousStartTime: previousStartTime ?? null,
+              newStartTime,
+              rescheduledBy,
+              timeZone: doctorRecipient.timeZone,
+            },
+            actorUserId: actorUserId ?? null,
+          }),
+        );
+      }
+
+      if (patientRecipient && rescheduledBy !== 'patient') {
+        const isPatPt = patientRecipient.locale === 'pt';
+        const patientSlot = formatAppointmentDate(
+          newStartTime,
+          patientRecipient.locale,
+          patientRecipient.timeZone,
+          doctorRecipient?.timeZone,
+        );
+        notifications.push(
+          insertPortalNotification({
+            userId: patientRecipient.userId,
+            audience: 'patient',
+            category: 'appointment',
+            type: 'event_appointment_rescheduled',
+            title: isPatPt ? 'Consulta reagendada' : 'Turno reprogramado',
+            body: isPatPt
+              ? `Seu médico reagendou a consulta para ${patientSlot}.`
+              : `Tu médico reprogramó tu turno para ${patientSlot}.`,
+            actionUrl: '/patients/appointments',
+            actionLabel: isPatPt ? 'Ver consultas' : 'Ver turnos',
+            priority: 'high',
+            dedupeKey: `event:appointment.rescheduled:${appointmentId}:${versionKey}:patient`,
+            contextData: {
+              appointmentId,
+              doctorId,
+              patientId,
+              previousStartTime: previousStartTime ?? null,
+              newStartTime,
+              rescheduledBy,
+              timeZone: patientRecipient.timeZone,
+            },
+            actorUserId: actorUserId ?? null,
+          }),
+        );
+      }
+
+      await Promise.all(notifications);
+    },
+  );
+
+  domainEvents.on('appointment.confirmed', async ({ appointmentId, doctorId, patientId, startTime, actorUserId }) => {
+    const [patientRecipient, doctorRecipient] = await Promise.all([
+      resolvePatientRecipient(patientId ?? null),
+      resolveDoctorRecipient(doctorId),
+    ]);
+    if (!patientRecipient) return;
+
+    const isPatPt = patientRecipient.locale === 'pt';
+    const slotText = startTime
+      ? formatAppointmentDate(
+          startTime,
+          patientRecipient.locale,
+          patientRecipient.timeZone,
+          doctorRecipient?.timeZone,
+        )
+      : null;
 
     await insertPortalNotification({
-      userId: doctorRecipient.userId,
-      audience: 'doctor',
+      userId: patientRecipient.userId,
+      audience: 'patient',
       category: 'appointment',
-      type: 'event_appointment_scheduled',
-      title: isPt ? 'Nova consulta agendada' : 'Nueva cita agendada',
-      body: `${patientName} - ${formattedSlot}`,
-      actionUrl: '/doctors/agenda',
-      actionLabel: isPt ? 'Ver agenda' : 'Ver agenda',
-      priority: 'high',
-      dedupeKey: `event:appointment.scheduled:${appointmentId}`,
-      contextData: { appointmentId, doctorId, patientId, startTime, timeZone: doctorRecipient.timeZone },
+      type: 'event_appointment_confirmed',
+      title: isPatPt ? 'Consulta confirmada' : 'Turno confirmado',
+      body: slotText
+        ? isPatPt
+          ? `Seu médico confirmou sua consulta para ${slotText}.`
+          : `Tu médico confirmó tu turno para ${slotText}.`
+        : isPatPt
+          ? 'Seu médico confirmou sua consulta.'
+          : 'Tu médico confirmó tu turno.',
+      actionUrl: '/patients/appointments',
+      actionLabel: isPatPt ? 'Ver consultas' : 'Ver turnos',
+      priority: 'normal',
+      dedupeKey: `event:appointment.confirmed:${appointmentId}:patient`,
+      contextData: { appointmentId, doctorId, patientId, startTime: startTime ?? null, timeZone: patientRecipient.timeZone },
       actorUserId: actorUserId ?? null,
-      createdAt: startTime,
     });
   });
 
@@ -453,23 +624,26 @@ function registerNotificationTriggers() {
   });
 
   domainEvents.on('consultation.report_generated', async ({ consultationId, doctorId, patientId, reportUrl, actorUserId }) => {
-    const [patientUserId, doctorUserId] = await Promise.all([
-      resolvePatientUser(patientId),
+    const [patientRecipient, doctorUserId] = await Promise.all([
+      resolvePatientRecipient(patientId),
       resolveDoctorUser(doctorId),
     ]);
-    if (!patientUserId) {
+    if (!patientRecipient) {
       return;
     }
+    const isPt = patientRecipient.locale === 'pt';
 
     await insertPortalNotification({
-      userId: patientUserId,
+      userId: patientRecipient.userId,
       audience: 'patient',
       category: 'report',
       type: 'event_consultation_report_generated',
-      title: 'Ya tenes un nuevo informe',
-      body: 'El resumen de tu consulta ya esta disponible en tu portal.',
+      title: isPt ? 'Você tem um novo relatório' : 'Ya tenes un nuevo informe',
+      body: isPt
+        ? 'O resumo da sua consulta já está disponível no seu portal.'
+        : 'El resumen de tu consulta ya esta disponible en tu portal.',
       actionUrl: reportUrl ?? '/patients/reports',
-      actionLabel: 'Ver informe',
+      actionLabel: isPt ? 'Ver relatório' : 'Ver informe',
       priority: 'normal',
       dedupeKey: `event:consultation.report_generated:${consultationId}`,
       contextData: { consultationId, doctorId, patientId, reportUrl: reportUrl ?? null },
@@ -481,8 +655,8 @@ function registerNotificationTriggers() {
     'call.started',
     async ({ callId, roomId, doctorId, patientId, actorUserId }) => {
       try {
-        const patientUserId = await resolvePatientUser(patientId);
-        if (!patientUserId) return;
+        const patientRecipient = await resolvePatientRecipient(patientId);
+        if (!patientRecipient) return;
         const resolvedActorUserId = actorUserId ?? await resolveDoctorUser(doctorId);
         const { data: call } = await getAdminClient()
           .from('calls')
@@ -490,16 +664,20 @@ function registerNotificationTriggers() {
           .eq('id', callId)
           .maybeSingle();
 
+        const isPt = patientRecipient.locale === 'pt';
+
         await insertPortalNotification({
-          userId: patientUserId,
+          userId: patientRecipient.userId,
           actorUserId: resolvedActorUserId,
           audience: 'patient',
           category: 'appointment',
           type: 'event_call_started',
-          title: 'Consulta entrante',
-          body: 'Tu médico inició una videollamada.',
-          actionUrl: '/patients/videoconsulta',
-          actionLabel: 'Atender llamada',
+          title: isPt ? 'Consulta entrando' : 'Consulta entrante',
+          body: isPt
+            ? 'Seu médico iniciou uma videochamada.'
+            : 'Tu médico inició una videollamada.',
+          actionUrl: patientCareHref({ appointmentId: call?.appointment_id ?? undefined }),
+          actionLabel: isPt ? 'Atender chamada' : 'Atender llamada',
           priority: 'urgent',
           dedupeKey: `event:call.started:${callId}`,
           contextData: {

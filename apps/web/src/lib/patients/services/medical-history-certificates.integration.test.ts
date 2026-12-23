@@ -113,4 +113,73 @@ describe('medicalHistoryService ↔ certificate PDF verification contract', () =
       ).toBe(true);
     }
   });
+
+  it('enriches verified patient certificates with issuing doctor name and license while keeping unverified rows excluded', async () => {
+    const validHash = 'b'.repeat(64);
+    const verifiedCert = {
+      id: '44444444-4444-4444-8444-444444444444',
+      doctor_id: 'doc-verified',
+      patient_id: 'pat-1',
+      cuir: 'CUIR-VALID-4',
+      status: 'signed',
+      certificate_type: 'constancia_atencion',
+      days_of_rest: 0,
+      rest_hours: 0,
+      start_date: '2026-12-20',
+      end_date: null,
+      diagnosis: null,
+      observations: null,
+      qr_code_content: 'https://autamedica.com/verify/CUIR-VALID-4',
+      signed_pdf_url: `certificates/electronic/44444444-4444-4444-8444-444444444444/${validHash}.pdf`,
+      country_code: 'AR',
+      created_at: '2026-12-20T10:00:00.000Z',
+      updated_at: '2026-12-20T10:00:00.000Z',
+      signature_hash: validHash,
+      signature_method: 'electronic_verified',
+      signature_verified_at: '2026-12-20T10:00:00.000Z',
+    };
+    const draftCert = {
+      ...verifiedCert,
+      id: '55555555-5555-4555-8555-555555555555',
+      status: 'draft',
+      signed_pdf_url: null,
+      signature_hash: null,
+      signature_method: null,
+      signature_verified_at: null,
+    };
+
+    const supabase = {
+      from: vi.fn((table: string) => {
+        if (table === 'medical_certificates') {
+          return createQueryChain({ data: [verifiedCert, draftCert], error: null });
+        }
+        if (table === 'doctors') {
+          return createQueryChain({
+            data: [
+              {
+                id: 'doc-verified',
+                specialty: 'Clínica Médica',
+                license_type: 'MN',
+                license_number: '154321',
+                uf_brazil: null,
+                profile: { first_name: 'María', last_name: 'Gómez' },
+              },
+            ],
+            error: null,
+          });
+        }
+        return createQueryChain({ data: [], error: null });
+      }),
+      rpc: vi.fn(async () => ({ data: [], error: null })),
+    } as unknown as SupabaseClient;
+
+    const snapshot = await medicalHistoryService.getFullHistory(supabase as never, 'pat-1', supabase);
+    expect(snapshot.certificates).toHaveLength(1);
+    expect(snapshot.certificates[0]).toMatchObject({
+      id: verifiedCert.id,
+      doctor_name: 'María Gómez',
+      doctor_license: 'MN 154321',
+      doctor_specialty: 'Clínica Médica',
+    });
+  });
 });

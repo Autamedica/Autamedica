@@ -4,5 +4,7 @@
  * Performs a fast redirect to /patients/medical-history, which is the unified patient portal page
  * hosting digital prescriptions and medical study orders.
  */
-return Astro.redirect('/patients/medical-history');
+import { PATIENT_CANONICAL_ROUTES, withRegionalParams } from '@/lib/patients/navigation';
+
+return Astro.redirect(withRegionalParams(PATIENT_CANONICAL_ROUTES.prescriptions, Astro.url.searchParams));
 ---

@@ -13,20 +13,24 @@ import { translateCallError } from '@/lib/calls/lib/call-error-messages'
 import { persistCallStatusBrowserService } from '@/lib/calls/services/persist-call-status.browser'
 import { respondCallBrowserService } from '@/lib/calls/services/respond-call.browser'
 import { ApiError } from '@/lib/api-client'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 
 export interface PatientCallPageProps {
   roomId: string
+  locale?: Locale
 }
 
-export default function PatientCallPage({ roomId }: PatientCallPageProps) {
+export default function PatientCallPage({ roomId, locale }: PatientCallPageProps) {
   return (
     <AuthProvider onAuthStateChange={() => {}}>
-      <PatientCallContent roomId={roomId} />
+      <PatientCallContent roomId={roomId} locale={locale} />
     </AuthProvider>
   )
 }
 
-function PatientCallContent({ roomId }: { roomId: string }) {
+function PatientCallContent({ roomId, locale }: { roomId: string; locale?: Locale }) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const callCopy = getClientI18n(effectiveLocale).dict.patientPortal.call
   const { session, profile, loading } = useAuth()
   const [isReady, setIsReady] = useState(false)
   const {
@@ -167,7 +171,7 @@ function PatientCallContent({ roomId }: { roomId: string }) {
   )
 
   if (callSessionError) {
-    const errorInfo = translateCallError(callSessionError)
+    const errorInfo = translateCallError(callSessionError, undefined, effectiveLocale)
     return (
       <div className="flex min-h-screen items-center justify-center bg-am-surface-900 px-4">
         <motion.div
@@ -177,7 +181,7 @@ function PatientCallContent({ roomId }: { roomId: string }) {
           transition={{ type: 'spring', stiffness: 200, damping: 14 }}
         >
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-am-surface-300">
-            Telemedicina paciente
+            {callCopy.eyebrow}
           </p>
           <motion.div
             className="mx-auto mb-4 mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-red-500/20"
@@ -202,7 +206,7 @@ function PatientCallContent({ roomId }: { roomId: string }) {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.95 }}
             >
-              Reintentar
+              {callCopy.retryBtn}
             </motion.button>
             <motion.button
               type="button"
@@ -211,7 +215,7 @@ function PatientCallContent({ roomId }: { roomId: string }) {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.95 }}
             >
-              Volver al panel
+              {callCopy.backToPanel}
             </motion.button>
           </div>
         </motion.div>
@@ -229,16 +233,16 @@ function PatientCallContent({ roomId }: { roomId: string }) {
           transition={{ type: 'spring', stiffness: 120, damping: 14 }}
         >
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-am-surface-300">
-            Telemedicina paciente
+            {callCopy.eyebrow}
           </p>
           <motion.div
             className="mx-auto mb-4 mt-5 h-12 w-12 rounded-full border-b-2 border-am-primary-500"
             animate={{ rotate: 360 }}
             transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
           />
-          <h1 className="text-xl font-semibold text-white">Preparando videollamada...</h1>
+          <h1 className="text-xl font-semibold text-white">{callCopy.preparingTitle}</h1>
           <p className="mt-3 text-sm text-slate-300">
-            Estamos validando tu acceso y la conexión segura para entrar a la consulta.
+            {callCopy.preparingDesc}
           </p>
         </motion.div>
       </div>

@@ -15,7 +15,8 @@ import { AnalysisResultOverlay } from '@/components/patients/anamnesis/AnalysisR
 import { AnamnesisChatModal } from '@/components/patients/anamnesis/AnamnesisChatModal'
 import { AnamnesisFlowTour } from '@/components/patients/tours/AnamnesisFlowTour'
 import { PdfPreviewModal } from '@/components/patients/anamnesis/PdfPreviewModal'
-import { getClientI18n, type Locale } from '@/i18n/index'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 
 const UPDATE_PICKER_OPTIONS = [
   { id: 'motivo_consulta', label: 'Nuevo motivo de consulta' },
@@ -213,8 +214,9 @@ function FieldRenderer({ field, value, onChange, copy }: {
 
 // ── Main Component ──
 
-export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
-  const { dict } = getClientI18n(locale)
+export default function AnamnesisPage({ locale }: { locale?: Locale }) {
+  const activeLocale = resolveClientLocale(locale)
+  const { dict } = getClientI18n(activeLocale)
   const copy = dict.patientPortal.anamnesis
   const localize = (text: string) => copy.fieldText[text] ?? text
   const {
@@ -230,7 +232,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
     handleAcceptPrivacy, handleAnalysisContinue, handleGeneratePdf,
     handleClarificationComplete, handleVoiceDataExtracted,
     handleVoiceSwitchToText, selectUpdateSection, handleExitWizard,
-  } = useAnamnesisFlow()
+  } = useAnamnesisFlow(activeLocale)
 
   const [showPdfPreview, setShowPdfPreview] = useState(false)
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1)
@@ -342,6 +344,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
             onSwitchToText={handleVoiceSwitchToText}
             guidance={guidance}
             checkpoint={pendingCheckpoint ?? undefined}
+            locale={activeLocale}
             ledgerContext={{
               patientId: user?.id ?? '',
               caseId: anamnesis?.id ?? 'general',
@@ -360,7 +363,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
     const completedSections = progress?.completedSections ?? []
     const patientName = user?.user_metadata?.full_name as string ?? user?.email?.split('@')[0] ?? copy.ui.patient
     const completedDate = anamnesis?.completedAt
-      ? new Date(anamnesis.completedAt).toLocaleDateString(locale === 'pt' ? 'pt-BR' : 'es', { day: 'numeric', month: 'long', year: 'numeric' })
+      ? new Date(anamnesis.completedAt).toLocaleDateString(activeLocale === 'pt' ? 'pt-BR' : 'es-AR', { day: 'numeric', month: 'long', year: 'numeric' })
       : null
 
     return (
@@ -480,6 +483,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
             }))}
             formData={formData}
             completedSections={completedSections}
+            locale={activeLocale}
           />
 
           {/* ── Action grid — editorial 4-column ── */}
@@ -488,7 +492,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
               { icon: Brain, label: copy.ui.update, sub: copy.ui.modifySections, color: 'neutral' as const, onClick: () => setShowUpdatePicker(true), href: undefined as string | undefined },
               { icon: Mic, label: copy.ui.talk, sub: copy.ui.voiceMode, color: 'sky' as const, onClick: () => setShowVoiceChat(true), href: undefined as string | undefined },
               { icon: Heart, label: copy.ui.dashboard, sub: copy.ui.backToDashboard, color: 'neutral' as const, onClick: undefined as (() => void) | undefined, href: '/patients/dashboard' },
-              { icon: Video, label: copy.ui.consult, sub: copy.ui.scheduleTeleconsultation, color: 'sky' as const, onClick: undefined as (() => void) | undefined, href: '/patients/appointments?type=telemedicine' },
+              { icon: Video, label: copy.ui.consult, sub: copy.ui.scheduleTeleconsultation, color: 'sky' as const, onClick: undefined as (() => void) | undefined, href: PATIENT_CANONICAL_ROUTES.requestCare },
             ].map((action, i) => {
               const isLink = !!action.href
               return (
@@ -705,6 +709,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
         onSwitchMode={() => switchMode('wizard')}
         updateSection={updateSection}
         updateAnamnesis={updateAnamnesis as (update: Record<string, unknown>) => Promise<boolean>}
+        locale={activeLocale}
       />
     )
   }
@@ -980,6 +985,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
           onContinue={handleAnalysisContinue}
           isFinal={pendingCheckpoint === 'final'}
           preferVoice={pendingCheckpoint === 'partial'}
+          locale={activeLocale}
         />
       )}
 
@@ -989,6 +995,7 @@ export default function AnamnesisPage({ locale = 'es' }: { locale?: Locale }) {
           guidance={guidance}
           onClose={() => setShowClarification(false)}
           onComplete={(turns) => { void handleClarificationComplete(turns) }}
+          locale={activeLocale}
         />
       )}
 

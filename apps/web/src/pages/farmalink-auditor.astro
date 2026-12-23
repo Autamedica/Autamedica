@@ -1,0 +1,27 @@
+---
+import '../styles/globals.css'
+import SentryBootstrap from '@/layouts/SentryBootstrap.astro'
+import { FarmalinkAuditPreview } from '@/components/doctors/medical/FarmalinkAuditPreview'
+import { AUDITOR_ROLE } from '@/lib/mfa/session'
+
+export const prerender = false
+// guardAccess verifies the live session and second factor before rendering.
+if (Astro.locals.session?.user.app_metadata?.role !== AUDITOR_ROLE) {
+  return new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } })
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+---
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Receta de prueba | AutaMedica</title>
+    <SentryBootstrap layout="standalone" />
+  </head>
+  <body class="min-h-screen bg-sky-50 text-slate-900">
+    <FarmalinkAuditPreview client:load />
+  </body>
+</html>

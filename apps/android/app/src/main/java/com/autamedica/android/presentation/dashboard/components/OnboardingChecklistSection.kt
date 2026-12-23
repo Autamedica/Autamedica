@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
@@ -28,10 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
+import androidx.compose.ui.res.stringResource
+import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 data class ChecklistItem(
     val id: Int,
@@ -54,15 +52,15 @@ fun OnboardingChecklistSection(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Completá tu perfil",
+                text = stringResource(R.string.ui_onboarding_title),
                 style = MaterialTheme.typography.titleMedium,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "Requerido para tus consultas y recetas.",
+                text = stringResource(R.string.ui_onboarding_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = AuTextSecondary,
+                color = AutamedicaTokens.Colors.TextSecondary,
             )
         }
 
@@ -71,16 +69,16 @@ fun OnboardingChecklistSection(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .sizeIn(minHeight = 48.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .sizeIn(minHeight = AutamedicaTokens.Sizing.MinTouchTarget)
+                        .clip(AutamedicaTokens.Shapes.Dialog)
                         .clickable(
-                            onClickLabel = "Completar ${item.label}",
+                            onClickLabel = stringResource(R.string.ui_onboarding_complete_item_cd, item.label),
                             onClick = item.onClick,
                         ),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    shadowElevation = 1.dp,
+                    shape = AutamedicaTokens.Shapes.Dialog,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+                    shadowElevation = AutamedicaTokens.Elevation.Subtle,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -94,14 +92,14 @@ fun OnboardingChecklistSection(
                             Surface(
                                 modifier = Modifier.size(24.dp),
                                 shape = CircleShape,
-                                color = if (item.isCompleted) Color(0xFF10B981) else Color.Transparent,
-                                border = if (item.isCompleted) null else BorderStroke(2.dp, Color(0xFFCBD5E1)),
+                                color = if (item.isCompleted) AutamedicaTokens.Colors.Success else Color.Transparent,
+                                border = if (item.isCompleted) null else BorderStroke(2.dp, AutamedicaTokens.Colors.BorderStrong),
                             ) {
                                 if (item.isCompleted) {
                                     Icon(
                                         imageVector = Icons.Default.Check,
-                                        contentDescription = "Completado",
-                                        tint = Color.White,
+                                        contentDescription = stringResource(R.string.ui_onboarding_completed_cd),
+                                        tint = AutamedicaTokens.Colors.OnSuccess,
                                         modifier = Modifier.padding(4.dp),
                                     )
                                 }
@@ -112,17 +110,17 @@ fun OnboardingChecklistSection(
                             Text(
                                 text = item.label,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
 
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Ir a ${item.label}",
-                            tint = AuTextTertiary,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.size(16.dp),
                         )
                     }

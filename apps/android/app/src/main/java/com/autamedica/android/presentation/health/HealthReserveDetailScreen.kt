@@ -1,17 +1,11 @@
 package com.autamedica.android.presentation.health
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,11 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Biotech
 import androidx.compose.material.icons.outlined.Check
@@ -37,7 +28,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.FamilyRestroom
 import androidx.compose.material.icons.outlined.HealthAndSafety
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MonetizationOn
@@ -51,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,23 +58,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.ExplicitCurrency
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.health.components.BenefitCategoryCard
+import com.autamedica.android.presentation.health.components.DetailedPlanCard
+import com.autamedica.android.presentation.health.components.FaqAccordionItem
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -132,7 +116,7 @@ val defaultReservePlans: List<ReservePlan> = listOf(
         maxCapCredits = 0,
         badgeText = null,
         summaryText = "Acceso libre a la plataforma de telemedicina y recetas digitales para consultas puntuales.",
-        color = Color(0xFF64748B),
+        color = AutamedicaTokens.Colors.TextMuted,
         icon = Icons.Outlined.HealthAndSafety,
         features = listOf(
             PlanFeature("Historia clínica digital en tu celular", true),
@@ -151,7 +135,7 @@ val defaultReservePlans: List<ReservePlan> = listOf(
         maxCapCredits = 600,
         badgeText = "Más Elegido",
         summaryText = "1 teleconsulta médica mensual incluida y Reserva de Salud: si no usás tu consulta, acumulás créditos para especialistas, laboratorios y farmacia.",
-        color = Color(0xFF0EA5E9),
+        color = AutamedicaTokens.Colors.RxText,
         icon = Icons.Outlined.MedicalServices,
         features = listOf(
             PlanFeature("1 teleconsulta médica clínica mensual", true),
@@ -171,7 +155,7 @@ val defaultReservePlans: List<ReservePlan> = listOf(
         maxCapCredits = 1_800,
         badgeText = "Cobertura Compartida",
         summaryText = "Protección médica para hasta 4 miembros del grupo familiar con reserva unificada y acumulación compartida.",
-        color = Color(0xFF8B5CF6),
+        color = AutamedicaTokens.Colors.OrdersText,
         icon = Icons.Outlined.FamilyRestroom,
         features = listOf(
             PlanFeature("Cobertura integral para hasta 4 integrantes", true),
@@ -193,7 +177,7 @@ val defaultBenefitCategories: List<BenefitCategoryItem> = listOf(
         description = "Cardiología, dermatología, traumatología, ginecología y más de 20 especialidades en red.",
         examples = "Videoconsultas de 30 minutos o turnos presenciales sin copagos.",
         icon = Icons.Outlined.MedicalServices,
-        accentColor = Color(0xFF0EA5E9),
+        accentColor = AutamedicaTokens.Colors.RxText,
     ),
     BenefitCategoryItem(
         categoryKey = "labs",
@@ -203,7 +187,7 @@ val defaultBenefitCategories: List<BenefitCategoryItem> = listOf(
         description = "Paneles completos de rutina preventiva y análisis clínicos en laboratorios conveniados.",
         examples = "Hemograma completo, perfil lipídico, glucemia y orina completa.",
         icon = Icons.Outlined.Biotech,
-        accentColor = Color(0xFF10B981),
+        accentColor = AutamedicaTokens.Colors.SuccessText,
     ),
     BenefitCategoryItem(
         categoryKey = "pharmacy",
@@ -213,7 +197,7 @@ val defaultBenefitCategories: List<BenefitCategoryItem> = listOf(
         description = "Vouchers directos para medicamentos recetados de uso continuo y tratamientos crónicos.",
         examples = "Antihipertensivos, hipoglucemiantes y fármacos ambulatorios esenciales.",
         icon = Icons.Outlined.Medication,
-        accentColor = Color(0xFF8B5CF6),
+        accentColor = AutamedicaTokens.Colors.OrdersText,
     ),
 )
 
@@ -461,15 +445,15 @@ fun HealthReserveDetailScreen(
                             text = healthText("Reserva de Salud", "Reserva de Saúde"),
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                         Text(
                             text = healthText(
                                 es = "Planes Transparentes & Beneficios Acumulables",
                                 pt = "Planos Transparentes & Benefícios Acumuláveis",
                             ),
-                            fontSize = 11.sp,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 },
@@ -481,14 +465,14 @@ fun HealthReserveDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = healthText("Regresar al inicio", "Voltar ao início"),
-                            tint = AuTextPrimary,
+                            tint = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
             )
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { padding ->
         LazyColumn(
@@ -498,13 +482,12 @@ fun HealthReserveDetailScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // ── Feedback Banner de Éxito al activar plan ──────────────────
             if (activationSuccessMessage != null) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF064E3B),
-                        border = BorderStroke(1.dp, Color(0xFF10B981)),
+                        shape = AutamedicaTokens.Shapes.Dialog,
+                        color = AutamedicaTokens.Colors.SuccessSurface,
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -514,7 +497,7 @@ fun HealthReserveDetailScreen(
                             Icon(
                                 imageVector = Icons.Outlined.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF34D399),
+                                tint = AutamedicaTokens.Colors.SuccessText,
                                 modifier = Modifier.size(24.dp),
                             )
                             Spacer(Modifier.width(12.dp))
@@ -523,22 +506,22 @@ fun HealthReserveDetailScreen(
                                     text = healthText("¡Plan actualizado!", "Plano atualizado!"),
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                                 Text(
                                     text = activationSuccessMessage ?: "",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFFD1FAE5),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.SuccessText,
                                 )
                             }
                             IconButton(
                                 onClick = { activationSuccessMessage = null },
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
                                     contentDescription = healthText("Cerrar", "Fechar"),
-                                    tint = Color.White.copy(alpha = 0.7f),
+                                    tint = AutamedicaTokens.Colors.TextMuted,
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
@@ -550,26 +533,25 @@ fun HealthReserveDetailScreen(
             // ── 1. Hero Card: Créditos Acumulados & Estimación ARS ────────
             item {
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = Color(0xFF09090B),
-                    border = BorderStroke(1.dp, Color(0xFF27272A)),
-                    shadowElevation = 6.dp,
+                    shape = AutamedicaTokens.Shapes.SheetTop,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
+                    shadowElevation = AutamedicaTokens.Elevation.Card,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        // Badge superior
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = Color(0x260EA5E9),
-                                border = BorderStroke(1.dp, Color(0x4D0EA5E9)),
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                color = AutamedicaTokens.Colors.RxSurface,
+                                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -578,27 +560,27 @@ fun HealthReserveDetailScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.AutoAwesome,
                                         contentDescription = null,
-                                        tint = Color(0xFF38BDF8),
+                                        tint = AutamedicaTokens.Colors.RxText,
                                         modifier = Modifier.size(13.dp),
                                     )
                                     Spacer(Modifier.width(5.dp))
                                     Text(
                                         text = healthText("RESERVA DE SALUD", "RESERVA DE SAÚDE"),
-                                        fontSize = 11.sp,
+                                        style = AutamedicaTokens.Typography.Caption,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF38BDF8),
+                                        color = AutamedicaTokens.Colors.RxText,
                                         letterSpacing = 0.6.sp,
                                     )
                                 }
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = currentPlan.color.copy(alpha = 0.15f),
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                color = AutamedicaTokens.Colors.SurfaceMuted,
                             ) {
                                 Text(
                                     text = if (isPortuguese) "Plano ${currentPlan.name}" else "Plan ${currentPlan.name}",
-                                    fontSize = 12.sp,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.SemiBold,
                                     color = currentPlan.color,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -606,7 +588,6 @@ fun HealthReserveDetailScreen(
                             }
                         }
 
-                        // Contador de créditos y equivalente ARS/BRL
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -618,7 +599,7 @@ fun HealthReserveDetailScreen(
                                         text = formatLocalizedCredits(currentCredits, isPortuguese),
                                         fontSize = 42.sp,
                                         fontWeight = FontWeight.Light,
-                                        color = Color.White,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                         letterSpacing = (-1).sp,
                                     )
                                     Text(
@@ -628,7 +609,7 @@ fun HealthReserveDetailScreen(
                                         ),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = Color(0xFF94A3B8),
+                                        color = AutamedicaTokens.Colors.TextSecondary,
                                     )
                                 }
 
@@ -642,30 +623,29 @@ fun HealthReserveDetailScreen(
                                         ),
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF38BDF8),
+                                        color = AutamedicaTokens.Colors.RxText,
                                     )
                                     Text(
                                         text = healthText(
                                             es = "equiv. estimado en red",
                                             pt = "equiv. estimado na rede",
                                         ),
-                                        fontSize = 11.sp,
-                                        color = Color(0xFF64748B),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
                                     )
                                 }
                             }
 
                             Spacer(Modifier.height(4.dp))
 
-                            // Barra de progreso animada con esquinas redondeadas
                             LinearProgressIndicator(
                                 progress = { animatedProgress },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(10.dp)
-                                    .clip(RoundedCornerShape(999.dp)),
-                                color = Color(0xFF0EA5E9),
-                                trackColor = Color(0xFF1E293B),
+                                    .clip(AutamedicaTokens.Shapes.Pill),
+                                color = AutamedicaTokens.Colors.BrandCeleste,
+                                trackColor = AutamedicaTokens.Colors.SurfaceMuted,
                                 strokeCap = StrokeCap.Round,
                             )
 
@@ -675,8 +655,8 @@ fun HealthReserveDetailScreen(
                             ) {
                                 Text(
                                     text = healthText("0 créditos", "0 créditos"),
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF64748B),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextMuted,
                                 )
                                 Text(
                                     text = if (isPortuguese) {
@@ -684,27 +664,26 @@ fun HealthReserveDetailScreen(
                                     } else {
                                         "Tope acumulable: ${formatCredits(currentMaxCap)} pts"
                                     },
-                                    fontSize = 11.sp,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF94A3B8),
+                                    color = AutamedicaTokens.Colors.TextSecondary,
                                 )
                             }
                         }
 
-                        // Aclaración de valor acumulativo
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color(0x0DFFFFFF),
-                            border = BorderStroke(1.dp, Color(0x14FFFFFF)),
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
                                 text = healthText(
-                                    es = "💡 Si estás sano y no usás tu consulta del mes, tu dinero no se pierde: se transforma en créditos de salud para especialistas, análisis clínicos y farmacia.",
-                                    pt = "💡 Se estiver saudável e não usar sua consulta do mês, seu valor não se perde: vira créditos de saúde para especialistas, exames e farmácia.",
+                                    es = "Si estás sano y no usás tu consulta del mes, tu dinero no se pierde: se transforma en créditos de salud para especialistas, análisis clínicos y farmacia.",
+                                    pt = "Se estiver saudável e não usar sua consulta do mês, seu valor não se perde: vira créditos de saúde para especialistas, exames e farmácia.",
                                 ),
-                                fontSize = 12.sp,
-                                color = Color(0xFFCBD5E1),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 lineHeight = 17.sp,
                                 modifier = Modifier.padding(12.dp),
                             )
@@ -713,7 +692,6 @@ fun HealthReserveDetailScreen(
                 }
             }
 
-            // ── 2. Desglose Explicativo: ¿Dónde se usan los créditos? ──────
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -723,7 +701,7 @@ fun HealthReserveDetailScreen(
                         ),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                     Text(
                         text = healthText(
@@ -731,7 +709,7 @@ fun HealthReserveDetailScreen(
                             pt = "Resgate direto na rede credenciada sem copagamentos surpresa.",
                         ),
                         fontSize = 13.sp,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
@@ -750,9 +728,9 @@ fun HealthReserveDetailScreen(
             // ── 3. Simulador de Economía: Usa o Acumula ───────────────────
             item {
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuBorder),
+                    shape = AutamedicaTokens.Shapes.Dialog,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -763,7 +741,7 @@ fun HealthReserveDetailScreen(
                             Icon(
                                 imageVector = Icons.Outlined.AutoAwesome,
                                 contentDescription = null,
-                                tint = Color(0xFF0EA5E9),
+                                tint = AutamedicaTokens.Colors.RxText,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(8.dp))
@@ -774,7 +752,7 @@ fun HealthReserveDetailScreen(
                                 ),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                             )
                         }
                         Text(
@@ -782,12 +760,11 @@ fun HealthReserveDetailScreen(
                                 es = "Elegí el tiempo de meses saludables sin consultas para proyectar tus créditos acumulados:",
                                 pt = "Escolha a quantidade de meses saudáveis sem consultas para projetar seus créditos acumulados:",
                             ),
-                            fontSize = 12.sp,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                             lineHeight = 17.sp,
                         )
 
-                        // Selector de meses
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -804,20 +781,20 @@ fun HealthReserveDetailScreen(
                                             } else {
                                                 "$months meses"
                                             },
-                                            fontSize = 12.sp,
+                                            style = AutamedicaTokens.Typography.Caption,
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         )
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = Color(0xFF0EA5E9),
-                                        selectedLabelColor = Color.White,
-                                        containerColor = AuSurfaceHover,
-                                        labelColor = AuTextSecondary,
+                                        selectedContainerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                        selectedLabelColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                                        containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                                        labelColor = AutamedicaTokens.Colors.TextSecondary,
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = isSelected,
-                                        borderColor = if (isSelected) Color(0xFF0EA5E9) else AuBorder,
+                                        borderColor = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Border,
                                     ),
                                     modifier = Modifier.weight(1f),
                                 )
@@ -828,9 +805,9 @@ fun HealthReserveDetailScreen(
                         val projectedArs = calculateEstimatedArs(projectedCredits)
 
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color(0xFF0F172A),
-                            border = BorderStroke(1.dp, Color(0xFF1E293B)),
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -847,7 +824,7 @@ fun HealthReserveDetailScreen(
                                         },
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                     )
                                     Text(
                                         text = "Equivalente estimado: ${
@@ -857,13 +834,14 @@ fun HealthReserveDetailScreen(
                                                 isBrazilMarket = isBrazilMarket,
                                             )
                                         }",
-                                        fontSize = 12.sp,
-                                        color = Color(0xFF38BDF8),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.RxText,
                                     )
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = Color(0x330EA5E9),
+                                    shape = AutamedicaTokens.Shapes.Pill,
+                                    color = AutamedicaTokens.Colors.Surface,
+                                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                                 ) {
                                     Text(
                                         text = when {
@@ -872,9 +850,9 @@ fun HealthReserveDetailScreen(
                                             projectedCredits >= 55 -> healthText("Farmacia desbloqueada", "Farmácia liberada")
                                             else -> healthText("Acumulación inicial", "Acúmulo inicial")
                                         },
-                                        fontSize = 10.sp,
+                                        style = AutamedicaTokens.Typography.Caption,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF38BDF8),
+                                        color = AutamedicaTokens.Colors.RxText,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     )
                                 }
@@ -891,7 +869,7 @@ fun HealthReserveDetailScreen(
                         text = healthText("Comparador de Planes", "Comparador de Planos"),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                     Text(
                         text = healthText(
@@ -899,7 +877,7 @@ fun HealthReserveDetailScreen(
                             pt = "Transparência total. Altere ou cancele sua assinatura quando quiser.",
                         ),
                         fontSize = 13.sp,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
@@ -922,9 +900,9 @@ fun HealthReserveDetailScreen(
             // ── 5. Preguntas Frecuentes (FAQ) ──────────────────────────────
             item {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuBorder),
+                    shape = AutamedicaTokens.Shapes.Dialog,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -935,7 +913,7 @@ fun HealthReserveDetailScreen(
                             text = healthText("Preguntas Frecuentes", "Perguntas Frequentes"),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
 
                         FaqAccordionItem(
@@ -980,10 +958,10 @@ fun HealthReserveDetailScreen(
                         es = "AutaMedica es una plataforma tecnológica de telemedicina y programa de beneficios en red conveniada. No es una empresa de medicina prepaga ni aseguradora.",
                         pt = "A AutaMedica é uma plataforma tecnológica de telemedicina e programa de benefícios em rede credenciada. Não é operadora de plano de saúde nem seguradora.",
                     ),
-                    fontSize = 11.sp,
-                    color = AuTextTertiary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
                     textAlign = TextAlign.Center,
-                    lineHeight = 15.sp,
+                    lineHeight = 16.sp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 8.dp),
@@ -1005,8 +983,8 @@ fun HealthReserveDetailScreen(
                 }
             },
             sheetState = sheetState,
-            containerColor = Color(0xFF0F172A),
-            scrimColor = Color.Black.copy(alpha = 0.6f),
+            containerColor = AutamedicaTokens.Colors.Surface,
+            scrimColor = AutamedicaTokens.VideoOverlay.Scrim,
         ) {
             Column(
                 modifier = Modifier
@@ -1014,7 +992,6 @@ fun HealthReserveDetailScreen(
                     .padding(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                // Título del plan
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1029,7 +1006,7 @@ fun HealthReserveDetailScreen(
                             },
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                         Text(
                             text = formatLocalizedMonthlyPlanPrice(
@@ -1039,7 +1016,7 @@ fun HealthReserveDetailScreen(
                                 isBrazilMarket = isBrazilMarket,
                             ),
                             fontSize = 14.sp,
-                            color = Color(0xFF38BDF8),
+                            color = AutamedicaTokens.Colors.RxText,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -1050,16 +1027,15 @@ fun HealthReserveDetailScreen(
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = healthText("Cerrar modal", "Fechar modal"),
-                            tint = Color.White.copy(alpha = 0.7f),
+                            tint = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
                 }
 
-                // Resumen de beneficios
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0x14FFFFFF),
-                    border = BorderStroke(1.dp, Color(0x24FFFFFF)),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -1068,46 +1044,45 @@ fun HealthReserveDetailScreen(
                     ) {
                         Text(
                             text = healthText("Beneficios incluidos:", "Benefícios incluídos:"),
-                            fontSize = 12.sp,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF94A3B8),
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                         planToActivate.features.filter { it.included }.forEach { feature ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
                                     contentDescription = null,
-                                    tint = Color(0xFF10B981),
+                                    tint = AutamedicaTokens.Colors.SuccessText,
                                     modifier = Modifier.size(15.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = feature.label,
                                     fontSize = 13.sp,
-                                    color = Color.White,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                             }
                         }
                     }
                 }
 
-                // Selector de método de pago
                 if (planToActivate.priceMonthlyArs > 0) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = healthText("Método de pago:", "Forma de pagamento:"),
-                            fontSize = 12.sp,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF94A3B8),
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFF1E293B),
-                                border = BorderStroke(1.5.dp, Color(0xFF0EA5E9)),
+                                shape = AutamedicaTokens.Shapes.Card,
+                                color = AutamedicaTokens.Colors.RxSurface,
+                                border = BorderStroke(1.5.dp, AutamedicaTokens.Colors.RxVivid),
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Row(
@@ -1117,7 +1092,7 @@ fun HealthReserveDetailScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.MonetizationOn,
                                         contentDescription = null,
-                                        tint = Color(0xFF38BDF8),
+                                        tint = AutamedicaTokens.Colors.RxText,
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Spacer(Modifier.width(6.dp))
@@ -1127,17 +1102,17 @@ fun HealthReserveDetailScreen(
                                         } else {
                                             healthText("Mercado Pago / Transferencia", "Mercado Pago / Transferência")
                                         },
-                                        fontSize = 12.sp,
+                                        style = AutamedicaTokens.Typography.Caption,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color.White,
+                                        color = AutamedicaTokens.Colors.RxText,
                                     )
                                 }
                             }
 
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFF1E293B),
-                                border = BorderStroke(1.dp, Color(0xFF334155)),
+                                shape = AutamedicaTokens.Shapes.Card,
+                                color = AutamedicaTokens.Colors.SurfaceSubtle,
+                                border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Row(
@@ -1147,14 +1122,14 @@ fun HealthReserveDetailScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.CreditCard,
                                         contentDescription = null,
-                                        tint = Color(0xFF94A3B8),
+                                        tint = AutamedicaTokens.Colors.TextMuted,
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = healthText("Tarjeta Déb./Créd.", "Cartão Déb./Créd."),
-                                        fontSize = 12.sp,
-                                        color = Color(0xFFCBD5E1),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextSecondary,
                                     )
                                 }
                             }
@@ -1162,24 +1137,29 @@ fun HealthReserveDetailScreen(
                     }
                 }
 
-                // Botón de confirmación con estado de carga
+                val (confirmBg, confirmFg) = if (planToActivate.tierKey == "cuidado") {
+                    AutamedicaTokens.Colors.BrandCeleste to AutamedicaTokens.Colors.OnBrandCeleste
+                } else {
+                    planToActivate.color to Color.White
+                }
                 Button(
                     onClick = {
-                        // Request plan activation from a real backend owner only.
-                        // Do not change tier/credits or claim success before server confirmation.
                         onActivatePlan?.invoke(planToActivate.tierKey)
                         selectedPlanForActivation = null
                     },
                     enabled = !isActivating && onActivatePlan != null,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .sizeIn(minHeight = 50.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = planToActivate.color),
+                        .sizeIn(minHeight = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = confirmBg,
+                        contentColor = confirmFg,
+                    ),
                 ) {
                     if (isActivating) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = confirmFg,
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
                         )
@@ -1207,371 +1187,14 @@ fun HealthReserveDetailScreen(
                         es = "Podés cancelar o cambiar tu plan en cualquier momento sin penalizaciones.",
                         pt = "Você pode cancelar ou alterar seu plano a qualquer momento sem multas.",
                     ),
-                    fontSize = 11.sp,
-                    color = Color(0xFF64748B),
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 Spacer(Modifier.height(16.dp))
             }
-        }
-    }
-}
-
-// ── Secondary Components ──────────────────────────────────────────────────────
-
-@Composable
-private fun BenefitCategoryCard(
-    category: BenefitCategoryItem,
-    currentCredits: Int,
-    hasEnoughCredits: Boolean,
-    isBrazilMarket: Boolean,
-) {
-    val isPortuguese = isPortugueseUi()
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(category.accentColor.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = category.icon,
-                            contentDescription = null,
-                            tint = category.accentColor,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = category.title,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                        )
-                        Text(
-                            text = "Valor particular ref.: ${
-                                formatLocalizedReferenceAmount(
-                                    category.referenceMarketPriceArs,
-                                    isPortuguese,
-                                    isBrazilMarket = isBrazilMarket,
-                                )
-                            }",
-                            fontSize = 11.sp,
-                            color = AuTextTertiary,
-                        )
-                    }
-                }
-
-                // Costo en créditos
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = category.accentColor.copy(alpha = 0.12f),
-                ) {
-                    Text(
-                        text = "${category.creditsCost} pts",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = category.accentColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-            }
-
-            Text(
-                text = category.description,
-                fontSize = 12.sp,
-                color = AuTextSecondary,
-                lineHeight = 17.sp,
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = category.examples,
-                    fontSize = 11.sp,
-                    color = AuTextTertiary,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                if (hasEnoughCredits) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xFF064E3B),
-                        border = BorderStroke(1.dp, Color(0xFF059669)),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = Color(0xFF34D399),
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = healthText("Alcanza con tu saldo", "Disponível no seu saldo"),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF34D399),
-                            )
-                        }
-                    }
-                } else {
-                    val missingCredits = category.creditsCost - currentCredits
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = AuSurfaceHover,
-                    ) {
-                        Text(
-                            text = healthText("Faltan $missingCredits pts", "Faltam $missingCredits pts"),
-                            fontSize = 10.sp,
-                            color = AuTextTertiary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DetailedPlanCard(
-    plan: ReservePlan,
-    isCurrentPlan: Boolean,
-    isBrazilMarket: Boolean,
-    onSelect: () -> Unit,
-) {
-    val isPortuguese = isPortugueseUi()
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (isCurrentPlan) AuSurfaceHover else AuSurface,
-        border = BorderStroke(
-            width = if (isCurrentPlan) 2.dp else 1.dp,
-            color = if (isCurrentPlan) plan.color else AuBorder,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            // Header del plan
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(plan.color.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = plan.icon,
-                        contentDescription = null,
-                        tint = plan.color,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = plan.name,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
-                        )
-                        if (plan.badgeText != null) {
-                            Spacer(Modifier.width(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = plan.color.copy(alpha = 0.15f),
-                            ) {
-                                Text(
-                                    text = plan.badgeText,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = plan.color,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        text = formatLocalizedMonthlyPlanPrice(
-                            plan = plan,
-                            isPortuguese = isPortuguese,
-                            isBrazilMarket = isBrazilMarket,
-                        ),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (plan.priceMonthlyArs > 0) plan.color else AuTextSecondary,
-                    )
-                }
-
-                if (isCurrentPlan) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = plan.color.copy(alpha = 0.15f),
-                    ) {
-                        Text(
-                            text = healthText("Plan Activo", "Plano Ativo"),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = plan.color,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        )
-                    }
-                }
-            }
-
-            Text(
-                text = plan.summaryText,
-                fontSize = 12.sp,
-                color = AuTextSecondary,
-                lineHeight = 17.sp,
-            )
-
-            // Features list
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                plan.features.forEach { feature ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = if (feature.included) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
-                            contentDescription = null,
-                            tint = if (feature.included) plan.color else AuTextTertiary.copy(alpha = 0.35f),
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = feature.label,
-                            fontSize = 12.sp,
-                            color = if (feature.included) AuTextPrimary else AuTextTertiary.copy(alpha = 0.5f),
-                        )
-                    }
-                }
-            }
-
-            // CTA Button
-            if (!isCurrentPlan) {
-                Button(
-                    onClick = onSelect,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .sizeIn(minHeight = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = plan.color),
-                ) {
-                    Text(
-                        text = if (plan.priceMonthlyArs > 0) {
-                            if (isPortuguese) "Ativar Plano ${plan.name}" else "Activar Plan ${plan.name}"
-                        } else {
-                            healthText("Elegir Plan Gratuito", "Escolher Plano Gratuito")
-                        },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            } else {
-                OutlinedButton(
-                    onClick = {},
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .sizeIn(minHeight = 44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, plan.color.copy(alpha = 0.4f)),
-                ) {
-                    Text(
-                        text = healthText("Tu membresía actual", "Sua assinatura atual"),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        color = plan.color,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FaqAccordionItem(
-    question: String,
-    answer: String,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(
-                role = Role.Button,
-                onClick = { expanded = !expanded },
-            )
-            .padding(vertical = 6.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = question,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AuTextPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = if (expanded) "▲" else "▼",
-                fontSize = 10.sp,
-                color = AuTextTertiary,
-            )
-        }
-        AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            Text(
-                text = answer,
-                fontSize = 12.sp,
-                color = AuTextSecondary,
-                lineHeight = 17.sp,
-                modifier = Modifier.padding(top = 6.dp),
-            )
         }
     }
 }

@@ -5,6 +5,7 @@
  * that drive rendering modes in the intake form.
  */
 import type { CanonicalField } from '@/lib/patients/clinical-state/types'
+import { getClientI18n, type Locale } from '@/i18n/index'
 
 // ─── UX Field Mode ─────────────────────────────────────────────────────
 
@@ -37,7 +38,12 @@ export interface FieldUXState {
 
 // ─── Resolver ──────────────────────────────────────────────────────────
 
-export function resolveFieldUXState(field: CanonicalField<unknown> | undefined | null): FieldUXState {
+export function resolveFieldUXState(
+  field: CanonicalField<unknown> | undefined | null,
+  locale: Locale = 'es',
+): FieldUXState {
+  const fw = getClientI18n(locale).dict.patientPortal.psychiatry.fieldWrapper
+
   // No canonical field → pure capture mode
   if (!field || field.status === 'missing') {
     return {
@@ -45,7 +51,7 @@ export function resolveFieldUXState(field: CanonicalField<unknown> | undefined |
       currentValue: null,
       showConfirmation: false,
       statusColor: 'slate',
-      statusLabel: 'Pendiente',
+      statusLabel: fw.statusPending,
     }
   }
 
@@ -55,11 +61,11 @@ export function resolveFieldUXState(field: CanonicalField<unknown> | undefined |
       mode: 'conflict',
       currentValue: field.value,
       previousValue: field.previousValue,
-      conflictReason: field.conflictReason ?? 'Datos diferentes entre fuentes',
+      conflictReason: field.conflictReason ?? fw.conflictFallback,
       source: field.provenance[field.provenance.length - 1]?.source,
       showConfirmation: true,
       statusColor: 'red',
-      statusLabel: 'Requiere revisión',
+      statusLabel: fw.statusConflict,
     }
   }
 
@@ -71,7 +77,7 @@ export function resolveFieldUXState(field: CanonicalField<unknown> | undefined |
       source: field.provenance[field.provenance.length - 1]?.source,
       showConfirmation: false,
       statusColor: 'green',
-      statusLabel: 'Confirmado',
+      statusLabel: fw.statusConfirmed,
     }
   }
 
@@ -83,7 +89,7 @@ export function resolveFieldUXState(field: CanonicalField<unknown> | undefined |
       source: field.provenance[field.provenance.length - 1]?.source,
       showConfirmation: true,
       statusColor: 'amber',
-      statusLabel: 'Por confirmar',
+      statusLabel: fw.statusToConfirm,
     }
   }
 
@@ -94,7 +100,7 @@ export function resolveFieldUXState(field: CanonicalField<unknown> | undefined |
       currentValue: field.value,
       showConfirmation: false,
       statusColor: 'green',
-      statusLabel: 'Completado',
+      statusLabel: fw.statusCompleted,
     }
   }
 
@@ -105,7 +111,7 @@ export function resolveFieldUXState(field: CanonicalField<unknown> | undefined |
       currentValue: field.value,
       showConfirmation: false,
       statusColor: 'amber',
-      statusLabel: 'Registrado',
+      statusLabel: fw.statusRecorded,
     }
   }
 
@@ -115,32 +121,32 @@ export function resolveFieldUXState(field: CanonicalField<unknown> | undefined |
     currentValue: null,
     showConfirmation: false,
     statusColor: 'slate',
-    statusLabel: 'Pendiente',
+    statusLabel: fw.statusPending,
   }
 }
 
 // ─── Source label ───────────────────────────────────────────────────────
 
-const SOURCE_LABELS: Record<string, string> = {
-  form: 'formulario',
-  voice: 'voz',
-  db: 'sistema',
-  doctor: 'profesional',
-  llm_extraction: 'IA',
-}
-
-export function sourceLabel(source?: string): string {
+export function sourceLabel(source?: string, locale: Locale = 'es'): string {
   if (!source) return ''
-  return SOURCE_LABELS[source] ?? source
+  const fw = getClientI18n(locale).dict.patientPortal.psychiatry.fieldWrapper
+  const labels: Record<string, string> = {
+    form: fw.sourceForm,
+    voice: fw.sourceVoice,
+    db: fw.sourceDb,
+    doctor: fw.sourceDoctor,
+    llm_extraction: fw.sourceAi,
+  }
+  return labels[source] ?? source
 }
 
 // ─── Status badge helper ───────────────────────────────────────────────
 
 const STATUS_BADGE_CLASSES: Record<FieldUXState['statusColor'], string> = {
-  green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  amber: 'bg-amber-50 text-amber-700 border-amber-200',
+  green: 'bg-sky-50 text-neutral-900 border-sky-200',
+  amber: 'bg-white text-neutral-900 border-sky-200',
   red: 'bg-red-50 text-red-700 border-red-200',
-  slate: 'bg-slate-50 text-slate-500 border-slate-200',
+  slate: 'bg-white text-neutral-700 border-sky-100',
 }
 
 export function getStatusBadgeClasses(color: FieldUXState['statusColor']): string {

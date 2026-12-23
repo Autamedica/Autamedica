@@ -6,6 +6,7 @@ import {
   formatCurrencyFromCents,
   getAppointmentPolicySummary,
   getAppointmentStatusMeta,
+  getAppointmentTypeLabel,
   getDateKeyInTimeZone,
   getIsoOffsetForTimeZone,
   getRelativeDayInfo,
@@ -216,5 +217,39 @@ describe('patient-localization (Issue #1060)', () => {
       expect(esMeta.badgeClass).not.toMatch(/amber-|emerald-|teal-|navy/i);
       expect(ptMeta.badgeClass).not.toMatch(/amber-|emerald-|teal-|navy/i);
     }
+  });
+
+  it('returns localized labels for appointment types in PT and ES', () => {
+    expect(getAppointmentTypeLabel('telemedicine', 'es')).toBe('Telemedicina');
+    expect(getAppointmentTypeLabel('telemedicine', 'pt')).toBe('Telemedicina');
+    expect(getAppointmentTypeLabel('follow_up', 'es')).toBe('Seguimiento');
+    expect(getAppointmentTypeLabel('follow_up', 'pt')).toBe('Acompanhamento');
+    expect(getAppointmentTypeLabel('emergency', 'es')).toBe('Urgencia');
+    expect(getAppointmentTypeLabel('emergency', 'pt')).toBe('Emergência');
+    expect(getAppointmentTypeLabel('lab_test', 'es')).toBe('Laboratorio');
+    expect(getAppointmentTypeLabel('lab_test', 'pt')).toBe('Laboratório');
+    expect(getAppointmentTypeLabel('consultation', 'es')).toBe('Consulta');
+    expect(getAppointmentTypeLabel(null, 'pt')).toBe('Consulta');
+  });
+
+  it('preserves calendar day across Brazil midnight rollover and handles DST transitions', () => {
+    const instantIso = '2026-12-22T03:30:00Z';
+    // 03:30Z -> 22:30 on Dec 21 in Rio Branco (UTC-5) vs 00:30 on Dec 22 in Sao Paulo (UTC-3)
+    expect(getDateKeyInTimeZone(instantIso, 'America/Rio_Branco')).toBe('2026-12-21');
+    expect(getDateKeyInTimeZone(instantIso, 'America/Sao_Paulo')).toBe('2026-12-22');
+
+    const schedule = formatAppointmentSchedule(instantIso, {
+      locale: 'pt',
+      timeZone: 'America/Rio_Branco',
+      doctorTimeZone: 'America/Sao_Paulo',
+      now: new Date('2026-12-21T18:00:00Z'),
+    });
+    expect(schedule.timeLabel).toContain('22:30');
+    expect(schedule.doctorTimeLabel).toContain('00:30');
+    expect(schedule.doctorDateDiffers).toBe(true);
+
+    // DST offset check: America/New_York winter (-05:00) vs summer (-04:00)
+    expect(getIsoOffsetForTimeZone('2026-01-15T12:00:00Z', 'America/New_York')).toBe('-05:00');
+    expect(getIsoOffsetForTimeZone('2026-07-15T12:00:00Z', 'America/New_York')).toBe('-04:00');
   });
 });

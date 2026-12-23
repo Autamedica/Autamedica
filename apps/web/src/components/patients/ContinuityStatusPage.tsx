@@ -32,11 +32,11 @@ interface ContinuityRequest {
 }
 
 const STATUS_DISPLAY: Record<string, { label: { es: string; pt: string }; color: string; icon: typeof Clock }> = {
-  pending: { label: { es: 'Solicitud recibida', pt: 'Solicitação recebida' }, color: 'text-sky-600 bg-sky-50 border-sky-200', icon: Clock },
-  acknowledged: { label: { es: 'En revisión médica', pt: 'Em revisão médica' }, color: 'text-amber-600 bg-amber-50 border-amber-200', icon: UserCheck },
-  in_progress: { label: { es: 'En proceso', pt: 'Em andamento' }, color: 'text-blue-600 bg-blue-50 border-blue-200', icon: Loader2 },
-  resolved: { label: { es: 'Resuelto', pt: 'Resolvido' }, color: 'text-emerald-600 bg-emerald-50 border-emerald-200', icon: CheckCircle2 },
-  escalated: { label: { es: 'Derivado a consulta', pt: 'Encaminhado para consulta' }, color: 'text-red-600 bg-red-50 border-red-200', icon: ShieldCheck },
+  pending: { label: { es: 'Solicitud recibida', pt: 'Solicitação recebida' }, color: 'text-sky-700 bg-sky-50 border-sky-200', icon: Clock },
+  acknowledged: { label: { es: 'En revisión médica', pt: 'Em revisão médica' }, color: 'text-sky-800 bg-sky-50 border-sky-200', icon: UserCheck },
+  in_progress: { label: { es: 'En proceso', pt: 'Em andamento' }, color: 'text-sky-700 bg-sky-100 border-sky-200', icon: Loader2 },
+  resolved: { label: { es: 'Resuelto', pt: 'Resolvido' }, color: 'text-neutral-900 bg-sky-50 border-[#0EA5E9]', icon: CheckCircle2 },
+  escalated: { label: { es: 'Derivado a consulta', pt: 'Encaminhado para consulta' }, color: 'text-red-700 bg-red-50 border-red-200', icon: ShieldCheck },
 }
 
 export default function ContinuityStatusPage({ locale: propLocale }: { locale?: Locale } = {}) {
@@ -58,8 +58,8 @@ export default function ContinuityStatusPage({ locale: propLocale }: { locale?: 
       )
       setStatus(json.status)
       setRequest(json.request)
-    } catch (err) {
-      logger.error('[ContinuityStatusPage] Failed to fetch status', err)
+    } catch {
+      logger.error('[ContinuityStatusPage] Failed to fetch status')
     } finally {
       setLoading(false)
     }
@@ -116,10 +116,10 @@ export default function ContinuityStatusPage({ locale: propLocale }: { locale?: 
   return (
     <div className="min-h-screen bg-white">
       {/* Hero */}
-      <section className="bg-neutral-900 px-6 lg:px-12 pt-16 pb-20">
+      <section className="border-b border-sky-200 bg-white px-6 lg:px-12 pt-12 pb-12">
         <div className="max-w-7xl mx-auto">
           <motion.div
-            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium mb-6 ${display.color}`}
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium mb-6 ${display.color}`}
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
           >
@@ -127,7 +127,7 @@ export default function ContinuityStatusPage({ locale: propLocale }: { locale?: 
             {statusLabel}
           </motion.div>
           <motion.h1
-            className="text-4xl lg:text-5xl text-white mb-4 leading-tight"
+            className="text-3xl lg:text-5xl font-semibold text-neutral-900 mb-4 leading-tight"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
@@ -135,7 +135,7 @@ export default function ContinuityStatusPage({ locale: propLocale }: { locale?: 
             {isPt ? 'Status da sua solicitação' : 'Estado de tu solicitud'}
           </motion.h1>
           <motion.p
-            className="text-lg text-white/60"
+            className="text-lg text-neutral-600"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
@@ -145,9 +145,9 @@ export default function ContinuityStatusPage({ locale: propLocale }: { locale?: 
         </div>
       </section>
 
-      <div className="max-w-3xl mx-auto px-6 lg:px-12 -mt-8 pb-24">
+      <div className="max-w-3xl mx-auto px-6 lg:px-12 pt-6 pb-24">
         <motion.div
-          className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-lg"
+          className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
@@ -176,7 +176,7 @@ export default function ContinuityStatusPage({ locale: propLocale }: { locale?: 
               {request.medication.daysRemaining !== null && (
                 <p className={`mt-3 text-xs font-medium ${
                   request.medication.daysRemaining <= 1 ? 'text-red-600' :
-                  request.medication.daysRemaining <= 3 ? 'text-amber-600' : 'text-slate-500'
+                  request.medication.daysRemaining <= 3 ? 'text-sky-700' : 'text-neutral-600'
                 }`}>
                   {request.medication.daysRemaining === 0
                     ? (isPt ? 'Sem medicação disponível' : 'Sin medicación disponible')
@@ -238,14 +238,14 @@ function TimelineStep({ label, date, dateLocale, done }: { label: string; date: 
   return (
     <div className="flex items-center gap-3">
       <div className={`flex h-6 w-6 items-center justify-center rounded-full ${
-        done ? 'bg-emerald-100' : 'border-2 border-slate-200 bg-white'
+        done ? 'border border-sky-200 bg-sky-50' : 'border-2 border-sky-100 bg-white'
       }`}>
-        {done && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+        {done && <CheckCircle2 className="h-4 w-4 text-[#0EA5E9]" />}
       </div>
       <div>
-        <p className={`text-sm font-medium ${done ? 'text-slate-800' : 'text-slate-400'}`}>{label}</p>
+        <p className={`text-sm font-medium ${done ? 'text-neutral-900' : 'text-neutral-400'}`}>{label}</p>
         {date && (
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-neutral-500">
             {new Date(date).toLocaleDateString(dateLocale, {
               day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
             })}

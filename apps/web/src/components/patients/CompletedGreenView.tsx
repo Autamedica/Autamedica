@@ -9,12 +9,14 @@ import {
   Loader2,
   RefreshCcw,
 } from 'lucide-react'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface CompletedGreenViewProps {
   downloadingPdf: boolean
   saving: boolean
   onDownloadPdf: () => Promise<void>
   onRedo: () => Promise<void>
+  locale?: Locale
 }
 
 const fadeSlide = {
@@ -29,7 +31,10 @@ export default function CompletedGreenView({
   saving,
   onDownloadPdf,
   onRedo,
+  locale,
 }: CompletedGreenViewProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const copy = getClientI18n(effectiveLocale).dict.patientPortal.psychiatry
   const [requesting, setRequesting] = useState(false)
   const [requestError, setRequestError] = useState<string | null>(null)
   const [hasClinicalCase, setHasClinicalCase] = useState<boolean | null>(null)
@@ -59,44 +64,42 @@ export default function CompletedGreenView({
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         if (body.error === 'no_clinical_case') {
-          setRequestError('No se encontró tu caso clínico. Completá la evaluación primero.')
+          setRequestError(copy.continuityErrorNoCase)
         } else if (body.error === 'case_requires_clinical_review') {
-          setRequestError('Tu caso requiere revisión clínica directa. No aplica para continuidad rápida.')
+          setRequestError(copy.continuityErrorReview)
         } else {
-          setRequestError('No se pudo crear la solicitud. Intentá de nuevo.')
+          setRequestError(copy.continuityErrorGeneric)
         }
         return
       }
 
       window.location.href = '/patients/continuity/status'
     } catch {
-      setRequestError('Error de conexión. Verificá tu internet e intentá de nuevo.')
+      setRequestError(copy.continuityErrorNetwork)
     } finally {
       setRequesting(false)
     }
-  }, [])
+  }, [copy.continuityErrorGeneric, copy.continuityErrorNetwork, copy.continuityErrorNoCase, copy.continuityErrorReview])
 
   return (
-    <motion.div className="border-t border-emerald-100/40 px-6 py-10 sm:px-8" {...fadeSlide}>
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-emerald-100 bg-gradient-to-b from-emerald-50/50 via-white to-white shadow-lg shadow-emerald-900/[0.03]">
+    <motion.div className="border-t border-sky-200 px-6 py-10 sm:px-8" {...fadeSlide}>
+      <div className="mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-sky-200 bg-white shadow-sm">
         <div className="px-8 pt-10 pb-2 text-center">
           <div className="relative mx-auto h-16 w-16">
-            <div className="absolute inset-0 animate-ping rounded-full bg-emerald-100/60 [animation-duration:2s]" />
-            <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
-              <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+            <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-sky-200 bg-sky-50">
+              <CheckCircle2 className="h-8 w-8 text-[#0EA5E9]" />
             </div>
           </div>
-          <h2 className="mt-6 font-heading text-3xl font-semibold tracking-tight text-slate-950">
-            Evaluación completada
+          <h2 className="mt-6 font-heading text-3xl font-semibold tracking-tight text-neutral-900">
+            {copy.completedRoutineTitle}
           </h2>
-          <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-slate-500">
-            Tu perfil clínico fue procesado. Podés solicitar continuidad rápida de tu tratamiento
-            o descargar tu evaluación.
+          <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-neutral-600">
+            {copy.completedRoutineBody}
           </p>
         </div>
 
         {requestError && (
-          <div className="mx-8 mt-4 rounded-xl border border-red-100 bg-red-50/80 px-4 py-3 text-sm font-medium text-red-600">
+          <div className="mx-8 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
             {requestError}
           </div>
         )}
@@ -106,30 +109,30 @@ export default function CompletedGreenView({
             type="button"
             onClick={() => { void handleContinuityRequest() }}
             disabled={requesting || hasClinicalCase === false}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-200/40 transition-all hover:bg-emerald-600 hover:shadow-lg active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0EA5E9] px-6 py-3 text-sm font-semibold text-[#050505] shadow-sm transition-all hover:bg-[#38BDF8] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {requesting
               ? <Loader2 className="h-4 w-4 animate-spin" />
               : <ArrowRight className="h-4 w-4" />}
-            Solicitar Continuidad Rápida
+            {copy.requestFastContinuity}
           </button>
           <button
             type="button"
             onClick={() => { void onDownloadPdf() }}
             disabled={downloadingPdf}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-5 py-3 text-sm font-medium text-neutral-900 shadow-sm transition-all hover:border-[#0EA5E9] hover:bg-sky-50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {downloadingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            Ver Informe PDF
+            {copy.viewPdfReport}
           </button>
           <button
             type="button"
             onClick={() => { void onRedo() }}
             disabled={saving}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-400 transition-all hover:text-slate-600"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-3 text-xs font-medium text-neutral-700 transition-all hover:border-[#0EA5E9] hover:text-neutral-900"
           >
             {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCcw className="h-3 w-3" />}
-            Recomenzar
+            {copy.restartBtn}
           </button>
         </div>
       </div>

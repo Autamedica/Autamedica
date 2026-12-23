@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro'
+import { extractAdminAuditContext } from '@/lib/admin/audit-context'
 import { withAuthRole, ADMIN_ROLES, isAuthed } from '@/lib/api-auth'
 import { isSpecificPaymentSwitchReason } from '@/lib/payments/manual-payment-governance'
 import { badRequest, internalError, jsonOk } from '@/lib/api-helpers'
@@ -60,10 +61,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     updated_at:changedAt, switch_audit:switchAudit,
   }).eq('id','global').select('*').single()
   if (error) return internalError('payment_switch_update_failed')
+  const auditContext = extractAdminAuditContext(request, locals)
   const { error: auditError } = await db.from('audit_logs').insert({
     user_id:auth.user.id, action:'platform_operational_switch_updated',
     resource_type:'platform_operational_switches',
-    metadata:{key:body.key,enabled:body.enabled,reason},
+    metadata:{...auditContext, key:body.key,enabled:body.enabled,reason},
   })
   if (auditError) return internalError('payment_switch_audit_failed')
   return jsonOk(data)

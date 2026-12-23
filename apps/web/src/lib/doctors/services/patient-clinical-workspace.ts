@@ -481,6 +481,7 @@ export async function verifyDoctorPatientAccess(
       .select('patient_id')
       .eq('doctor_id', doctorId)
       .eq('patient_id', patientId)
+      .eq('status', 'active')
       .limit(1)
       .maybeSingle(),
     admin
@@ -488,7 +489,7 @@ export async function verifyDoctorPatientAccess(
       .select('id')
       .eq('assigned_doctor_id', doctorId)
       .eq('patient_id', patientId)
-      .in('status', ['matched', 'in_call', 'completed'])
+      .in('status', ['matched', 'in_call', 'transferring', 'transferred', 'completed'])
       .limit(1)
       .maybeSingle(),
   ]);

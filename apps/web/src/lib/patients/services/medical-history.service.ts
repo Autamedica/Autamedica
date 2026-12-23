@@ -36,10 +36,24 @@ type CorePrescriptionRow = Pick<
 interface DoctorLookupRow {
   id: string;
   specialty: string | null;
+  license_type?: string | null;
+  license_number?: string | null;
+  uf_brazil?: string | null;
   profile: {
     first_name: string | null;
     last_name: string | null;
   } | null;
+}
+
+function buildDoctorLicenseLabel(doctor: DoctorLookupRow | null | undefined): string | null {
+  const number = asString(doctor?.license_number);
+  if (!number) return null;
+  const licenseType = asString(doctor?.license_type);
+  const uf = asString(doctor?.uf_brazil);
+  if (licenseType === "CRM" && uf) {
+    return `CRM-${uf.toUpperCase()} ${number}`;
+  }
+  return `${licenseType ?? "Mat."} ${number}`;
 }
 
 export interface MedicalHistorySnapshot {
@@ -387,9 +401,54 @@ async function listPatientCertificatesAndOrders(
   ]);
   if (certificatesResult.error) logger.warn("[medicalHistoryService] certificates query failed", { code: certificatesResult.error.code });
   if (ordersResult.error) logger.warn("[medicalHistoryService] orders query failed", { code: ordersResult.error.code });
+
+  const verifiedCertificates = ((certificatesResult.data ?? []) as Array<Record<string, unknown>>)
+    .filter(isPatientCertificateDownloadable);
+
+  const certDoctorIds = [
+    ...new Set(
+      verifiedCertificates
+        .map((cert) => asString(cert.doctor_id))
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const certDoctorMap = new Map<string, DoctorLookupRow>();
+
+  if (certDoctorIds.length > 0) {
+    try {
+      const { data: certDoctors, error: certDoctorsError } = await supabase
+        .from("doctors")
+        .select("id, specialty, license_type, license_number, uf_brazil, profile:profiles!doctors_user_id_fkey(first_name, last_name)")
+        .in("id", certDoctorIds);
+      if (certDoctorsError) {
+        logger.warn("[medicalHistoryService] certificate doctor enrichment failed", {
+          code: certDoctorsError.code,
+        });
+      } else {
+        for (const doc of (certDoctors ?? []) as DoctorLookupRow[]) {
+          certDoctorMap.set(doc.id, doc);
+        }
+      }
+    } catch (err) {
+      logger.warn("[medicalHistoryService] certificate doctor enrichment skipped", {
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  const enrichedCertificates = verifiedCertificates.map((cert) => {
+    const doctorId = asString(cert.doctor_id);
+    const doctor = doctorId ? certDoctorMap.get(doctorId) : undefined;
+    return {
+      ...cert,
+      doctor_name: asString(cert.doctor_name) ?? buildDoctorDisplayName(doctor),
+      doctor_license: asString(cert.doctor_license) ?? buildDoctorLicenseLabel(doctor),
+      doctor_specialty: asString(cert.doctor_specialty) ?? doctor?.specialty ?? null,
+    };
+  });
+
   return {
-    certificates: ((certificatesResult.data ?? []) as Array<Record<string, unknown>>)
-      .filter(isPatientCertificateDownloadable),
+    certificates: enrichedCertificates,
     orders: (ordersResult.data ?? []) as Array<Record<string, unknown>>,
   };
 }

@@ -7,18 +7,26 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardPlus,
+  ExternalLink,
+  FileCheck2,
   FileText,
   HeartPulse,
   Loader2,
   Pill,
   Plus,
   RefreshCw,
+  ShieldCheck,
   XCircle,
 } from 'lucide-react';
 import type {
   PrescriptionRenewalInfo,
   VitalAlert,
 } from '@/lib/doctors/services/patient-clinical-workspace';
+import {
+  getCertificateStatusLabel,
+  getCertificateTypeLabel,
+} from '@/lib/doctors/services/certificate-catalog';
+import { evaluateCertificateVisibility } from '@/lib/documents/clinical-document-visibility';
 
 interface VitalRow {
   id: string;
@@ -56,12 +64,37 @@ interface MedicalNoteRow {
   content?: Record<string, unknown> | string | null;
 }
 
+interface WorkspaceCertificateRow {
+  id: string;
+  doctor_id?: string | null;
+  patient_id: string;
+  cuir: string | null;
+  status: string;
+  certificate_type: string;
+  days_of_rest: number;
+  rest_hours?: number;
+  start_date: string;
+  end_date: string | null;
+  diagnosis: string | null;
+  hide_diagnosis?: boolean;
+  signed_pdf_url: string | null;
+  country_code: string | null;
+  signature_method?: string | null;
+  signature_hash?: string | null;
+  signature_verified_at?: string | null;
+  revoked_at?: string | null;
+  created_at: string;
+  source?: 'internal' | 'memed';
+  memed_unlock_code?: string | null;
+  qr_code_content?: string | null;
+}
+
 interface PatientClinicalWorkspaceProps {
   patientId: string;
   isBrazilianDoctor: boolean;
 }
 
-type WorkspaceSection = 'prescriptions' | 'evolutions' | 'vitals' | 'followups';
+type WorkspaceSection = 'prescriptions' | 'certificates' | 'evolutions' | 'vitals' | 'followups';
 
 function formatShortDate(value: string | null | undefined, locale: string): string {
   if (!value) return '—';
@@ -80,6 +113,7 @@ export function PatientClinicalWorkspace({
   const [error, setError] = useState<string | null>(null);
 
   const [prescriptions, setPrescriptions] = useState<PrescriptionRenewalInfo[]>([]);
+  const [certificates, setCertificates] = useState<WorkspaceCertificateRow[]>([]);
   const [notes, setNotes] = useState<MedicalNoteRow[]>([]);
   const [vitals, setVitals] = useState<VitalRow[]>([]);
   const [vitalAlerts, setVitalAlerts] = useState<VitalAlert[]>([]);
@@ -117,8 +151,11 @@ export function PatientClinicalWorkspace({
     setLoading(true);
     setError(null);
     try {
-      const [rxRes, notesRes, vitalsRes, followupsRes] = await Promise.all([
+      const [rxRes, certsRes, notesRes, vitalsRes, followupsRes] = await Promise.all([
         fetch(`/api/doctors/patients/${encodeURIComponent(patientId)}/prescriptions`, {
+          credentials: 'include',
+        }),
+        fetch(`/api/doctors/certificates?patientId=${encodeURIComponent(patientId)}`, {
           credentials: 'include',
         }),
         fetch(`/api/doctors/medical-records?patientId=${encodeURIComponent(patientId)}&pageSize=20`, {
@@ -135,6 +172,10 @@ export function PatientClinicalWorkspace({
       if (rxRes.ok) {
         const rxJson = (await rxRes.json()) as { data?: { prescriptions?: PrescriptionRenewalInfo[] } };
         setPrescriptions(rxJson.data?.prescriptions ?? []);
+      }
+      if (certsRes.ok) {
+        const certsJson = (await certsRes.json()) as { success?: boolean; data?: WorkspaceCertificateRow[] };
+        setCertificates(Array.isArray(certsJson.data) ? certsJson.data : []);
       }
       if (notesRes.ok) {
         const notesJson = (await notesRes.json()) as { data?: { records?: MedicalNoteRow[] } };
@@ -308,6 +349,12 @@ export function PatientClinicalWorkspace({
       icon: Pill,
     },
     {
+      id: 'certificates',
+      label: isBrazilianDoctor ? 'Atestados' : 'Certificados',
+      badge: certificates.length || undefined,
+      icon: FileCheck2,
+    },
+    {
       id: 'evolutions',
       label: isBrazilianDoctor ? 'Evoluções e SOAP' : 'Evoluciones y Notas',
       badge: notes.length || undefined,
@@ -332,7 +379,7 @@ export function PatientClinicalWorkspace({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-[#0284C7]" />
-          <h2 className="text-sm font-bold text-[#0F2537]">
+          <h2 className="text-sm font-bold text-slate-900">
             {isBrazilianDoctor ? 'Workspace Clínico do Paciente' : 'Workspace Clínico del Paciente'}
           </h2>
         </div>
@@ -355,7 +402,7 @@ export function PatientClinicalWorkspace({
                 'flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ' +
                 (alert.severity === 'critical'
                   ? 'border-rose-200 bg-rose-50 text-rose-800'
-                  : 'border-amber-200 bg-amber-50 text-amber-800')
+                  : 'border-sky-200 bg-sky-50 text-[#0284C7]')
               }
             >
               <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -371,7 +418,7 @@ export function PatientClinicalWorkspace({
         </p>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = section === tab.id;
@@ -399,7 +446,7 @@ export function PatientClinicalWorkspace({
         })}
       </div>
 
-      {loading && prescriptions.length === 0 && notes.length === 0 && vitals.length === 0 ? (
+      {loading && prescriptions.length === 0 && certificates.length === 0 && notes.length === 0 && vitals.length === 0 ? (
         <div className="flex items-center justify-center py-8 text-xs text-slate-400">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {isBrazilianDoctor ? 'Carregando dados clínicos...' : 'Cargando datos clínicos...'}
@@ -417,7 +464,7 @@ export function PatientClinicalWorkspace({
             </p>
             <a
               href={`/doctors/prescriptions?patientId=${encodeURIComponent(patientId)}&new=1`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0369A1]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0EA5E9]"
             >
               <Plus className="h-3.5 w-3.5" />
               {isBrazilianDoctor ? 'Nova receita' : 'Nueva receta'}
@@ -437,10 +484,10 @@ export function PatientClinicalWorkspace({
                   rx.renewalStatus === 'expired'
                     ? 'border-rose-200 bg-rose-50 text-rose-700'
                     : rx.renewalStatus === 'expiring_soon'
-                      ? 'border-amber-200 bg-amber-50 text-amber-700'
+                      ? 'border-sky-300 bg-sky-50 text-[#0284C7]'
                       : rx.renewalStatus === 'cancelled'
                         ? 'border-slate-200 bg-slate-100 text-slate-500'
-                        : 'border-emerald-200 bg-emerald-50 text-emerald-700';
+                        : 'border-sky-200 bg-sky-50 text-[#0284C7]';
 
                 const badgeText =
                   rx.renewalStatus === 'expired'
@@ -502,6 +549,228 @@ export function PatientClinicalWorkspace({
         </div>
       )}
 
+      {/* 1b. Certificates & Medical Excuses */}
+      {section === 'certificates' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-slate-500">
+              {isBrazilianDoctor
+                ? 'Atestados médicos, status de assinatura e visibilidade para o paciente'
+                : 'Certificados emitidos, estado de firma y visibilidad en el portal del paciente'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={`/doctors/prescriptions?patientId=${encodeURIComponent(patientId)}&mode=certificates`}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0284C7] hover:bg-sky-50"
+              >
+                {isBrazilianDoctor ? 'Ver todos' : 'Ver todos'}
+              </a>
+              <a
+                href={`/doctors/prescriptions?patientId=${encodeURIComponent(patientId)}&mode=certificates&new=1`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0EA5E9]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {isBrazilianDoctor ? 'Novo atestado' : 'Nuevo certificado'}
+              </a>
+            </div>
+          </div>
+
+          {certificates.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">
+              {isBrazilianDoctor
+                ? 'Nenhum atestado registrado para este paciente.'
+                : 'No hay certificados registrados para este paciente.'}
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {certificates.map((cert) => {
+                const isMemed = cert.source === 'memed';
+                const certCountry = cert.country_code === 'BR' || isMemed ? 'BR' : 'AR';
+                const typeLabel = getCertificateTypeLabel(cert.certificate_type, certCountry);
+
+                let visibleToPatient = false;
+                let visibilityReason = '';
+                if (isMemed) {
+                  visibleToPatient = cert.status === 'patient_delivery_enabled';
+                  visibilityReason = visibleToPatient
+                    ? ''
+                    : cert.status === 'provider_signed'
+                      ? isBrazilianDoctor
+                        ? 'PDF aguardando liberação Memed'
+                        : 'PDF pendiente de entrega Memed'
+                      : isBrazilianDoctor
+                        ? 'Aguardando assinatura Memed'
+                        : 'Pendiente de firma Memed';
+                } else {
+                  const evaluated = evaluateCertificateVisibility({
+                    id: cert.id,
+                    doctor_id: cert.doctor_id ?? '',
+                    patient_id: cert.patient_id,
+                    cuir: cert.cuir,
+                    status: cert.status,
+                    certificate_type: cert.certificate_type,
+                    country_code: cert.country_code,
+                    signed_pdf_url: cert.signed_pdf_url,
+                    signature_verified_at: cert.signature_verified_at ?? null,
+                    signature_hash: cert.signature_hash ?? null,
+                    signature_method: cert.signature_method ?? null,
+                    revoked_at: cert.revoked_at ?? null,
+                    created_at: cert.created_at,
+                  });
+                  visibleToPatient = evaluated.steps.visibleToPatient;
+                  if (!visibleToPatient) {
+                    const ex = evaluated.exclusionReason;
+                    visibilityReason =
+                      ex === 'draft_not_issued'
+                        ? isBrazilianDoctor
+                          ? 'Rascunho não emitido'
+                          : 'Borrador sin emitir'
+                        : ex === 'signature_unverified'
+                          ? isBrazilianDoctor
+                            ? 'Assinatura não verificada'
+                            : 'Firma sin verificar'
+                          : ex === 'pdf_missing'
+                            ? isBrazilianDoctor
+                              ? 'PDF ausente'
+                              : 'Sin PDF firmado'
+                            : ex === 'revoked_or_superseded'
+                              ? isBrazilianDoctor
+                                ? 'Anulado / substituído'
+                                : 'Anulado / sustituido'
+                              : ex === 'expired'
+                                ? isBrazilianDoctor
+                                  ? 'Expirado'
+                                  : 'Vencido'
+                                : cert.status;
+                  }
+                }
+
+                const statusLabel = isMemed
+                  ? cert.status === 'patient_delivery_enabled'
+                    ? isBrazilianDoctor
+                      ? 'Emitido e liberado (Memed)'
+                      : 'Emitido y liberado (Memed)'
+                    : cert.status === 'provider_signed'
+                      ? isBrazilianDoctor
+                        ? 'Assinado no Memed'
+                        : 'Firmado en Memed'
+                      : isBrazilianDoctor
+                        ? 'Aguardando assinatura Memed'
+                        : 'Pendiente de firma Memed'
+                  : getCertificateStatusLabel(cert.status, certCountry, cert.signature_method);
+
+                const isRevoked =
+                  Boolean(cert.revoked_at) ||
+                  cert.status === 'cancelled' ||
+                  cert.status === 'superseded' ||
+                  cert.status === 'expired';
+
+                const pdfHref = isMemed
+                  ? cert.status === 'patient_delivery_enabled' && cert.signed_pdf_url
+                    ? cert.signed_pdf_url
+                    : null
+                  : visibleToPatient && cert.signed_pdf_url
+                    ? `/api/doctors/certificates/${encodeURIComponent(cert.id)}/pdf`
+                    : null;
+
+                const restHours = Number(cert.rest_hours ?? 0);
+                const restDays = Number(cert.days_of_rest ?? 0);
+
+                return (
+                  <div
+                    key={cert.id}
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900">{typeLabel}</span>
+                        <span className="rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-bold text-[#0284C7]">
+                          {certCountry}
+                        </span>
+                        <span
+                          className={
+                            'rounded-full border px-2 py-0.5 text-[10px] font-bold ' +
+                            (visibleToPatient
+                              ? 'border-sky-200 bg-sky-50 text-[#0284C7]'
+                              : isRevoked
+                                ? 'border-rose-200 bg-rose-50 text-rose-700'
+                                : 'border-slate-200 bg-white text-slate-600')
+                          }
+                        >
+                          {statusLabel}
+                        </span>
+                        <span
+                          className={
+                            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ' +
+                            (visibleToPatient
+                              ? 'border-sky-200 bg-sky-50 text-[#0284C7]'
+                              : 'border-slate-200 bg-white text-slate-600')
+                          }
+                        >
+                          {visibleToPatient && <ShieldCheck className="h-3 w-3" />}
+                          {visibleToPatient
+                            ? isBrazilianDoctor
+                              ? 'Visível ao paciente'
+                              : 'Visible para el paciente'
+                            : `${
+                                isBrazilianDoctor
+                                  ? 'Não visível ao paciente'
+                                  : 'No visible para el paciente'
+                              }${visibilityReason ? `: ${visibilityReason}` : ''}`}
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] text-slate-500">
+                        {formatShortDate(cert.created_at, locale)}
+                        {restDays > 0
+                          ? ` · ${restDays} ${isBrazilianDoctor ? 'dia(s)' : 'día(s)'}`
+                          : restHours > 0
+                            ? ` · ${restHours}h`
+                            : ''}
+                        {cert.start_date
+                          ? ` · ${formatShortDate(cert.start_date, locale)}${
+                              cert.end_date ? ` → ${formatShortDate(cert.end_date, locale)}` : ''
+                            }`
+                          : ''}
+                        {cert.cuir ? ` · ${cert.cuir}` : ''}
+                      </p>
+
+                      {cert.diagnosis && !cert.hide_diagnosis && (
+                        <p className="text-[11px] text-slate-600">{cert.diagnosis}</p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {pdfHref && (
+                        <a
+                          href={pdfHref}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0EA5E9]"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          PDF
+                        </a>
+                      )}
+                      {visibleToPatient && cert.cuir && (
+                        <a
+                          href={`/verify/${encodeURIComponent(cert.cuir)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-3 py-1.5 text-xs font-bold text-[#0284C7] hover:bg-sky-50"
+                        >
+                          QR
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 2. Evolutions / Clinical Notes */}
       {section === 'evolutions' && (
         <div className="space-y-3">
@@ -514,7 +783,7 @@ export function PatientClinicalWorkspace({
             <button
               type="button"
               onClick={() => setShowNoteForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0369A1]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0EA5E9]"
             >
               <ClipboardPlus className="h-3.5 w-3.5" />
               {isBrazilianDoctor ? 'Registrar evolução' : 'Registrar evolución'}
@@ -642,7 +911,7 @@ export function PatientClinicalWorkspace({
             <button
               type="button"
               onClick={() => setShowVitalForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0369A1]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0EA5E9]"
             >
               <HeartPulse className="h-3.5 w-3.5" />
               {isBrazilianDoctor ? 'Registrar sinais vitais' : 'Registrar signos vitales'}
@@ -746,7 +1015,7 @@ export function PatientClinicalWorkspace({
             <button
               type="button"
               onClick={() => setShowFollowupForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0369A1]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#0EA5E9]"
             >
               <CalendarClock className="h-3.5 w-3.5" />
               {isBrazilianDoctor ? 'Programar acompanhamento' : 'Programar seguimiento'}
@@ -835,7 +1104,7 @@ export function PatientClinicalWorkspace({
                       <button
                         type="button"
                         onClick={() => void handleFollowupAction(f.id, 'complete')}
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#0284C7] hover:bg-sky-50"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {isBrazilianDoctor ? 'Concluir' : 'Completar'}

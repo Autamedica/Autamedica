@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Videocam
@@ -62,14 +61,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
-import java.text.NumberFormat
-import java.util.Locale
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,16 +92,11 @@ fun ConsultationHubScreen(
         onRefresh = viewModel::refresh,
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC)),
+            .background(AutamedicaTokens.Colors.Background),
     ) {
         when {
             uiState.isLoading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = PortalPatientsAction, strokeWidth = 2.5.dp)
-                }
+                AuLoadingState(modifier = Modifier.fillMaxSize())
             }
 
             else -> {
@@ -121,9 +109,9 @@ fun ConsultationHubScreen(
                     uiState.paymentMessage?.let { msg ->
                         item {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = PrimaryContainer,
-                                border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.35f)),
+                                shape = AutamedicaTokens.Shapes.Dialog,
+                                color = AutamedicaTokens.Colors.RxSurface,
+                                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
@@ -134,7 +122,7 @@ fun ConsultationHubScreen(
                                     Icon(
                                         imageVector = Icons.Outlined.CheckCircle,
                                         contentDescription = null,
-                                        tint = AuAccent,
+                                        tint = AutamedicaTokens.Colors.RxText,
                                         modifier = Modifier.size(20.dp),
                                     )
                                     Text(
@@ -144,13 +132,13 @@ fun ConsultationHubScreen(
                                             else -> stringResource(R.string.market_payment_error)
                                         },
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextPrimary,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                         modifier = Modifier.weight(1f),
                                     )
                                     TextButton(onClick = viewModel::clearPaymentMessage) {
                                         Text(
                                             text = stringResource(R.string.consultation_ok),
-                                            color = Color(0xFF0284C7),
+                                            color = AutamedicaTokens.Colors.RxText,
                                             fontWeight = FontWeight.Bold,
                                         )
                                     }
@@ -243,10 +231,10 @@ private fun DoctorRadarActionCard(
     val hasDoctorsOnline = availableDoctorsCount > 0
 
     Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, AuBorder),
-        shadowElevation = 2.dp,
+        shape = AutamedicaTokens.Shapes.SheetTop,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+        shadowElevation = AutamedicaTokens.Elevation.Card,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -266,20 +254,20 @@ private fun DoctorRadarActionCard(
                         .size(116.dp)
                         .scale(outerScale)
                         .clip(CircleShape)
-                        .background(AuAccent.copy(alpha = outerAlpha)),
+                        .background(AutamedicaTokens.Colors.RxVivid.copy(alpha = outerAlpha)),
                 )
                 Box(
                     modifier = Modifier
                         .size(88.dp)
                         .scale(innerScale)
                         .clip(CircleShape)
-                        .background(PrimaryContainer),
+                        .background(AutamedicaTokens.Colors.RxSurface),
                 )
                 Box(
                     modifier = Modifier
                         .size(62.dp)
                         .clip(CircleShape)
-                        .background(PortalPatientsAction),
+                        .background(AutamedicaTokens.Colors.SkyAction),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -291,14 +279,10 @@ private fun DoctorRadarActionCard(
                 }
             }
 
-            // Availability status pill — GREEN ONLY when confirming live doctors online
             Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = if (hasDoctorsOnline) PrimaryContainer else Color(0xFFF0F9FF),
-                border = BorderStroke(
-                    1.dp,
-                    if (hasDoctorsOnline) AuAccent.copy(alpha = 0.35f) else AuBorder,
-                ),
+                shape = AutamedicaTokens.Shapes.Pill,
+                color = AutamedicaTokens.Colors.RxSurface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -309,7 +293,7 @@ private fun DoctorRadarActionCard(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(AuAccent),
+                            .background(if (hasDoctorsOnline) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.RxVivid),
                     )
                     Text(
                         text = when {
@@ -317,11 +301,10 @@ private fun DoctorRadarActionCard(
                             availableDoctorsCount > 1 -> stringResource(R.string.consult_radar_doctors_many, availableDoctorsCount)
                             else -> stringResource(R.string.consult_radar_checking)
                         },
-                        style = MaterialTheme.typography.labelMedium,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = if (hasDoctorsOnline) Color(0xFF0284C7) else PortalPatientsAction,
-                        maxLines = 1,
-                        softWrap = false,
+                        color = AutamedicaTokens.Colors.RxText,
+                        maxLines = 2,
                     )
                 }
             }
@@ -334,27 +317,27 @@ private fun DoctorRadarActionCard(
                 Text(
                     text = stringResource(R.string.consult_radar_title),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
                 Text(
                     text = stringResource(R.string.consult_radar_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     textAlign = TextAlign.Center,
                     lineHeight = 20.sp,
                 )
             }
 
-            // Primary AutaMedica Blue CTA (56dp thumb target)
+            // Primary AutaMedica Sky CTA (56dp thumb target)
             Button(
                 onClick = onStartConsultation,
                 enabled = !isLoading,
-                shape = RoundedCornerShape(16.dp),
+                shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PortalPatientsAction,
-                    contentColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -363,7 +346,7 @@ private fun DoctorRadarActionCard(
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        color = Color.White,
+                        color = AutamedicaTokens.Colors.OnBrandCeleste,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(18.dp),
                     )
@@ -378,8 +361,7 @@ private fun DoctorRadarActionCard(
                         style = MaterialTheme.typography.labelLarge,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
+                        maxLines = 2,
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
@@ -398,10 +380,10 @@ private fun ScheduleConsultationCard(
     onScheduleClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, AuBorder),
-        shadowElevation = 1.dp,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+        shadowElevation = AutamedicaTokens.Elevation.Subtle,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -418,13 +400,13 @@ private fun ScheduleConsultationCard(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(PrimaryContainer),
+                        .background(AutamedicaTokens.Colors.RxSurface),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CalendarMonth,
                         contentDescription = null,
-                        tint = PortalPatientsAction,
+                        tint = AutamedicaTokens.Colors.RxText,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -433,14 +415,14 @@ private fun ScheduleConsultationCard(
                         text = stringResource(R.string.consult_schedule_card_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = stringResource(R.string.consult_schedule_card_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -449,15 +431,15 @@ private fun ScheduleConsultationCard(
 
             OutlinedButton(
                 onClick = onScheduleClick,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                shape = AutamedicaTokens.Shapes.Pill,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = Color(0xFFF0F9FF),
-                    contentColor = PortalPatientsAction,
+                    containerColor = AutamedicaTokens.Colors.RxSurface,
+                    contentColor = AutamedicaTokens.Colors.RxText,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+                    .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.CalendarMonth,
@@ -469,8 +451,7 @@ private fun ScheduleConsultationCard(
                     text = stringResource(R.string.consult_schedule_card_cta),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
+                    maxLines = 2,
                 )
             }
         }
@@ -483,10 +464,10 @@ private fun ActiveTelemedicineCard(
     onEnterVideoCall: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color(0xFFF0F9FF),
-        border = BorderStroke(1.5.dp, PortalPatientsAction),
-        shadowElevation = 2.dp,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.RxSurface,
+        border = BorderStroke(1.5.dp, AutamedicaTokens.Colors.RxVivid),
+        shadowElevation = AutamedicaTokens.Elevation.Card,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -494,9 +475,9 @@ private fun ActiveTelemedicineCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = PrimaryContainer,
-                border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.35f)),
+                shape = AutamedicaTokens.Shapes.Pill,
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -507,13 +488,13 @@ private fun ActiveTelemedicineCard(
                         modifier = Modifier
                             .size(7.dp)
                             .clip(CircleShape)
-                            .background(AuAccent),
+                            .background(AutamedicaTokens.Colors.RxVivid),
                     )
                     Text(
                         text = stringResource(R.string.consult_active_room_badge),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0284C7),
+                        color = AutamedicaTokens.Colors.RxText,
                     )
                 }
             }
@@ -523,15 +504,15 @@ private fun ActiveTelemedicineCard(
                     ?: stringResource(R.string.consult_active_room_default_doctor),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
 
             Button(
                 onClick = onEnterVideoCall,
-                shape = RoundedCornerShape(14.dp),
+                shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PortalPatientsAction,
-                    contentColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -559,9 +540,9 @@ private fun PendingPaymentBanner(
     onPayNow: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.5.dp, AuAccent),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.5.dp, AutamedicaTokens.Colors.RxVivid),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -576,13 +557,13 @@ private fun PendingPaymentBanner(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(PrimaryContainer),
+                        .background(AutamedicaTokens.Colors.RxSurface),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CreditCard,
                         contentDescription = null,
-                        tint = PortalPatientsAction,
+                        tint = AutamedicaTokens.Colors.RxText,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -591,13 +572,13 @@ private fun PendingPaymentBanner(
                         text = stringResource(R.string.consult_pending_payment_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                     Text(
                         text = appointment.doctorName?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.consult_pending_payment_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             }
@@ -605,14 +586,14 @@ private fun PendingPaymentBanner(
             Button(
                 onClick = onPayNow,
                 enabled = !isPaying,
-                shape = RoundedCornerShape(14.dp),
+                shape = AutamedicaTokens.Shapes.Pill,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PortalPatientsAction,
-                    contentColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 48.dp),
+                    .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
             ) {
                 if (isPaying) {
                     CircularProgressIndicator(

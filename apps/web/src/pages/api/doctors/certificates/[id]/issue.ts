@@ -1,5 +1,5 @@
 import { requireIssueGrant } from '@/lib/mfa/session';
-import { canIssueDocument, documentDenialMessage } from '@/lib/doctors/api/clinical-approval';
+import { canIssueDocument, documentDenialMessage, OFFICIAL_LICENSE_REQUIRED } from '@/lib/doctors/api/clinical-approval';
 import type { APIRoute } from 'astro';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { withAuthRole, isAuthed } from '@/lib/api-auth';
@@ -34,7 +34,7 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
       }
       return jsonOk({ status: 'signed', certificate: source.certificate });
     }
-    if (!await canIssueDocument(auth, 'certificate')) return forbidden(await documentDenialMessage(auth));
+    if (!await canIssueDocument(auth, 'certificate')) return forbidden(await documentDenialMessage(auth, 'certificate'));
     try { assertElectronicCertificateEligible(source); }
     catch (error) { return forbidden(error instanceof Error ? error.message : 'certificate_not_eligible'); }
     const response = jsonOk({ status: 'draft', snapshotHash: source.snapshotHash,
@@ -70,7 +70,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       !/^[a-f0-9]{64}$/.test(body.snapshotHash)) return badRequest('certificate_confirmation_required');
   let admin: ReturnType<typeof createAstroAdminClient> | null = null;
   try {
-    if (!(await canIssueDocument(auth, 'certificate'))) return forbidden(await documentDenialMessage(auth));
+    if (!(await canIssueDocument(auth, 'certificate'))) return forbidden(await documentDenialMessage(auth, 'certificate'));
     const issueGrant = await requireIssueGrant(auth, request, locals?.runtime?.env, `certificate:${params.id}:${body.snapshotHash}`, params.id);
     if (issueGrant instanceof Response) return issueGrant;
     admin = createAstroAdminClient(locals.runtime?.env, issueGrant);
@@ -98,6 +98,9 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     const issued = await issueElectronicCertificate(db, source, auth.user.id, storageOrigin);
     return jsonOk(issued);
   } catch (error) {
+    if (error instanceof Error && error.message === 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED') {
+      return forbidden(OFFICIAL_LICENSE_REQUIRED);
+    }
     const errorCode = 'certificate_issue_failed';
     captureSentryException(error, {
       runtimeEnv: locals.runtime?.env,

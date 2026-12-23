@@ -36,6 +36,23 @@ export const BrazilPrescriptionModelSchema = z.enum([
   'notificacao_b',
 ])
 
+export const PrescriptionVademecumRefSchema = z.object({
+  catalog_item_id: z.string().trim().max(120).nullable().optional(),
+  country: z.enum(['AR', 'BR']),
+  catalog_version: z.string().trim().min(1).max(40),
+  catalog_source: z.string().trim().min(1).max(200),
+  effective_date: z.string().trim().min(1).max(40),
+  active_ingredient: z.string().trim().min(1).max(200),
+  presentation: z.string().trim().max(200).nullable().optional(),
+  sale_condition: z
+    .enum(['otc', 'rx_simple', 'rx_archived', 'controlled_psychotropic', 'controlled_special'])
+    .nullable()
+    .optional(),
+  atc_code: z.string().trim().max(20).nullable().optional(),
+  display_text: z.string().trim().min(1).max(300),
+  free_text_exception: z.boolean(),
+})
+
 const DoctorPrescriptionCreateBaseSchema = z.object({
   patient_id: z.string().trim().min(1, 'patient_id is required').optional(),
   external_patient: ExternalPrescriptionPatientSchema.optional(),
@@ -61,6 +78,7 @@ const DoctorPrescriptionCreateBaseSchema = z.object({
   care_guide_forgotten: OptionalNullableText(4000),
   care_guide_warnings: OptionalNullableText(4000),
   care_guide_lifestyle: OptionalNullableText(4000),
+  vademecum_ref: PrescriptionVademecumRefSchema.nullable().optional(),
 })
 
 export const DoctorPrescriptionCreateSchema = DoctorPrescriptionCreateBaseSchema

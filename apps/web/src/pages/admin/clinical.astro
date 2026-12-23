@@ -12,7 +12,8 @@ const copy = dict.admin.clinical;
 
 const session = Astro.locals.session;
 if (!session) {
-  return Astro.redirect('/auth/login?returnTo=/admin/clinical&portal=admin');
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
 }
 
 const role = await resolveAdminRole(session, Astro.locals.supabase);
@@ -41,11 +42,11 @@ if (!role) {
       </section>
 
       <section>
-        <CEEDSDashboard client:load />
+        <CEEDSDashboard initialLocale={locale} client:load />
       </section>
 
       <section>
-        <ClinicalIntelligenceDashboard client:load />
+        <ClinicalIntelligenceDashboard initialLocale={locale} client:load />
       </section>
     </main>
   </div>

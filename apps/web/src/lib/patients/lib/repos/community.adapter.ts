@@ -302,7 +302,7 @@ export function createCommunityAdapter(supabase: Db): ICommunityRepository {
         .insert({
           group_id: payload.groupId,
           author_id: payload.authorId,
-          author_display_name: payload.anonymous ? 'Anonimo' : payload.authorDisplayName,
+          author_display_name: payload.anonymous ? null : payload.authorDisplayName,
           title: payload.title?.trim() ? payload.title.trim() : null,
           content: payload.content,
           is_anonymous: payload.anonymous,
@@ -409,7 +409,7 @@ export function createCommunityAdapter(supabase: Db): ICommunityRepository {
           post_id: payload.postId,
           author_id: payload.authorRole === 'patient' ? payload.authorId ?? null : null,
           doctor_author_id: payload.authorRole === 'doctor' ? payload.doctorAuthorId ?? null : null,
-          author_display_name: payload.anonymous ? 'Anonimo' : payload.authorDisplayName,
+          author_display_name: payload.anonymous ? null : payload.authorDisplayName,
           author_role: payload.authorRole,
           doctor_specialty_snapshot: payload.authorRole === 'doctor' ? payload.doctorSpecialtySnapshot ?? null : null,
           content: payload.content,

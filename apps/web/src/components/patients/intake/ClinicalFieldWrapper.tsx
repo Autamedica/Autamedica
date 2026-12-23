@@ -20,6 +20,9 @@ import {
   type FieldUXState,
 } from '@/lib/patients/clinical-state/field-ux-state'
 import type { AnamnesisFieldValue } from '@/lib/patients/types/anamnesis'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+
+type FieldWrapperCopy = ReturnType<typeof getClientI18n>['dict']['patientPortal']['psychiatry']['fieldWrapper']
 
 interface ClinicalFieldWrapperProps {
   /** The canonical field from the clinical state */
@@ -32,6 +35,8 @@ interface ClinicalFieldWrapperProps {
   onConfirm: (value: AnamnesisFieldValue) => void
   /** Called when user selects a value during conflict resolution */
   onResolve: (value: AnamnesisFieldValue) => void
+  /** UI locale */
+  locale?: Locale
   /** Normal field input (rendered in capture/edit mode) */
   children: React.ReactNode
 }
@@ -42,9 +47,12 @@ export function ClinicalFieldWrapper({
   label,
   onConfirm,
   onResolve,
+  locale,
   children,
 }: ClinicalFieldWrapperProps) {
-  const uxState = resolveFieldUXState(canonicalField)
+  const effectiveLocale = resolveClientLocale(locale)
+  const copy = getClientI18n(effectiveLocale).dict.patientPortal.psychiatry.fieldWrapper
+  const uxState = resolveFieldUXState(canonicalField, effectiveLocale)
   const [editMode, setEditMode] = useState(false)
   const latestSource = canonicalField?.provenance[canonicalField.provenance.length - 1]?.source
   const isLocalUiDraft = canonicalField?.status === 'draft' && latestSource === 'ui_form'
@@ -60,7 +68,7 @@ export function ClinicalFieldWrapper({
             onClick={() => setEditMode(false)}
             className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
           >
-            Cancelar edición
+            {copy.cancelEdit}
           </button>
         </div>
         {children}
@@ -80,6 +88,8 @@ export function ClinicalFieldWrapper({
         label={label}
         value={uxState.currentValue}
         source={uxState.source}
+        locale={effectiveLocale}
+        copy={copy}
         onEdit={() => setEditMode(true)}
       />
     )
@@ -93,6 +103,8 @@ export function ClinicalFieldWrapper({
         value={uxState.currentValue}
         formValue={formValue}
         source={uxState.source}
+        locale={effectiveLocale}
+        copy={copy}
         onConfirm={() => onConfirm(uxState.currentValue as AnamnesisFieldValue)}
         onEdit={() => setEditMode(true)}
       />
@@ -107,6 +119,7 @@ export function ClinicalFieldWrapper({
         currentValue={uxState.currentValue}
         previousValue={uxState.previousValue}
         reason={uxState.conflictReason ?? ''}
+        copy={copy}
         onResolveCurrent={() => onResolve(uxState.currentValue as AnamnesisFieldValue)}
         onResolvePrevious={() => onResolve(uxState.previousValue as AnamnesisFieldValue)}
         onEdit={() => setEditMode(true)}
@@ -133,41 +146,45 @@ function LockedFieldDisplay({
   label: _label,
   value,
   source,
+  locale,
+  copy,
   onEdit,
 }: {
   label: string
   value: unknown
   source?: string
+  locale: Locale
+  copy: FieldWrapperCopy
   onEdit: () => void
 }) {
   return (
     <motion.div
-      className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4"
+      className="rounded-xl border border-sky-200 bg-sky-50 p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
-              Confirmado
+            <CheckCircle2 className="h-4 w-4 text-[#0EA5E9] shrink-0" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-900">
+              {copy.confirmed}
             </span>
             {source && (
-              <span className="text-[10px] text-emerald-500/70">
-                vía {sourceLabel(source)}
+              <span className="text-[10px] text-neutral-600">
+                {copy.via} {sourceLabel(source, locale)}
               </span>
             )}
           </div>
-          <p className="text-sm font-medium text-slate-800 leading-relaxed">
-            {formatDisplayValue(value)}
+          <p className="text-sm font-medium text-neutral-900 leading-relaxed">
+            {formatDisplayValue(value, copy)}
           </p>
         </div>
         <button
           type="button"
           onClick={onEdit}
-          className="shrink-0 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:text-slate-600 hover:border-slate-300 transition-all"
-          title="Editar"
+          className="shrink-0 rounded-lg border border-sky-200 bg-white p-1.5 text-neutral-700 hover:text-neutral-900 hover:border-[#0EA5E9] transition-all"
+          title={copy.edit}
         >
           <PenLine className="h-3.5 w-3.5" />
         </button>
@@ -181,6 +198,8 @@ function ConfirmFieldDisplay({
   value,
   formValue: _formValue,
   source,
+  locale,
+  copy,
   onConfirm,
   onEdit,
 }: {
@@ -188,47 +207,49 @@ function ConfirmFieldDisplay({
   value: unknown
   formValue: AnamnesisFieldValue
   source?: string
+  locale: Locale
+  copy: FieldWrapperCopy
   onConfirm: () => void
   onEdit: () => void
 }) {
   return (
     <motion.div
-      className="rounded-xl border border-amber-100 bg-amber-50/40 p-4 space-y-3"
+      className="rounded-xl border border-sky-200 bg-sky-50 p-4 space-y-3"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">
-          Por confirmar
+        <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-900">
+          {copy.toConfirm}
         </span>
         {source && (
-          <span className="text-[10px] text-amber-500/70">
-            registrado vía {sourceLabel(source)}
+          <span className="text-[10px] text-neutral-600">
+            {copy.recordedVia} {sourceLabel(source, locale)}
           </span>
         )}
       </div>
 
-      <p className="text-sm text-slate-700 leading-relaxed">
-        Tenemos registrado: <strong className="text-slate-900">{formatDisplayValue(value)}</strong>
+      <p className="text-sm text-neutral-800 leading-relaxed">
+        {copy.weHaveRecorded} <strong className="text-neutral-900">{formatDisplayValue(value, copy)}</strong>
       </p>
-      <p className="text-xs text-slate-500">¿Sigue siendo correcto?</p>
+      <p className="text-xs text-neutral-600">{copy.stillCorrect}</p>
 
       <div className="flex gap-2">
         <button
           type="button"
           onClick={onConfirm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-sky-600 transition-all active:scale-[0.97]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0EA5E9] px-4 py-2 text-xs font-semibold text-[#050505] shadow-sm hover:bg-[#38BDF8] transition-all active:scale-[0.97]"
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
-          Confirmar
+          {copy.confirm}
         </button>
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 hover:border-slate-300 hover:shadow-sm transition-all active:scale-[0.97]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-4 py-2 text-xs font-medium text-neutral-900 hover:border-[#0EA5E9] hover:shadow-sm transition-all active:scale-[0.97]"
         >
           <PenLine className="h-3.5 w-3.5" />
-          Editar
+          {copy.edit}
         </button>
       </div>
     </motion.div>
@@ -240,6 +261,7 @@ function ConflictFieldDisplay({
   currentValue,
   previousValue,
   reason,
+  copy,
   onResolveCurrent,
   onResolvePrevious,
   onEdit,
@@ -248,6 +270,7 @@ function ConflictFieldDisplay({
   currentValue: unknown
   previousValue: unknown
   reason: string
+  copy: FieldWrapperCopy
   onResolveCurrent: () => void
   onResolvePrevious: () => void
   onEdit: () => void
@@ -261,12 +284,12 @@ function ConflictFieldDisplay({
       <div className="flex items-center gap-2">
         <AlertTriangle className="h-4 w-4 text-red-500" />
         <span className="text-[11px] font-semibold uppercase tracking-wider text-red-600">
-          Requiere revisión
+          {copy.needsReview}
         </span>
       </div>
 
       <p className="text-sm text-slate-700 leading-relaxed">
-        {reason || 'Registramos dos versiones distintas. Ayudanos a confirmar cuál es la correcta.'}
+        {reason || copy.conflictFallback}
       </p>
 
       <div className="grid gap-2 sm:grid-cols-2">
@@ -277,8 +300,8 @@ function ConflictFieldDisplay({
         >
           <div className="h-4 w-4 rounded-full mt-0.5 border-2 border-slate-300 group-hover:border-sky-500 transition-colors shrink-0" />
           <div>
-            <p className="text-xs font-semibold text-slate-700">{formatDisplayValue(currentValue)}</p>
-            <p className="text-[10px] text-slate-400 mt-0.5">Versión más reciente</p>
+            <p className="text-xs font-semibold text-slate-700">{formatDisplayValue(currentValue, copy)}</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">{copy.latestVersion}</p>
           </div>
         </button>
 
@@ -290,8 +313,8 @@ function ConflictFieldDisplay({
           >
             <div className="h-4 w-4 rounded-full mt-0.5 border-2 border-slate-300 group-hover:border-sky-500 transition-colors shrink-0" />
             <div>
-              <p className="text-xs font-semibold text-slate-700">{formatDisplayValue(previousValue)}</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">Versión anterior</p>
+              <p className="text-xs font-semibold text-slate-700">{formatDisplayValue(previousValue, copy)}</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">{copy.previousVersion}</p>
             </div>
           </button>
         )}
@@ -303,7 +326,7 @@ function ConflictFieldDisplay({
         className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 transition-colors"
       >
         <PenLine className="h-3 w-3" />
-        Escribir un valor diferente
+        {copy.writeDifferent}
       </button>
     </motion.div>
   )
@@ -311,16 +334,15 @@ function ConflictFieldDisplay({
 
 // ─── Utility ───────────────────────────────────────────────────────────
 
-function formatDisplayValue(value: unknown): string {
+function formatDisplayValue(value: unknown, copy: FieldWrapperCopy): string {
   if (value === null || value === undefined) return '—'
-  if (typeof value === 'boolean') return value ? 'Sí' : 'No'
+  if (typeof value === 'boolean') return value ? copy.yes : copy.no
   if (typeof value === 'number') return String(value)
   if (typeof value === 'string') {
-    // Truncate long values
     return value.length > 200 ? `${value.slice(0, 200)}…` : value
   }
   if (Array.isArray(value)) {
-    return value.map(formatDisplayValue).join(', ')
+    return value.map((item) => formatDisplayValue(item, copy)).join(', ')
   }
   return JSON.stringify(value)
 }

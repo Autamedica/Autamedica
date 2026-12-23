@@ -10,9 +10,10 @@ import { ConversationalField } from './ConversationalField'
 import { ClarificationStep } from './ClarificationStep'
 import { AnalysisResultOverlay } from './AnalysisResultOverlay'
 import { SmartBookingSuggestion } from './SmartBookingSuggestion'
-import type { AnamnesisFieldValue } from '@/lib/patients/types/anamnesis'
+import type { AnamnesisField, AnamnesisFieldValue } from '@/lib/patients/types/anamnesis'
 import type { AnamnesisSection } from '@autamedica/types'
 import type { GuidanceQuestion } from '@/lib/patients/services/anamnesis-guidance.service'
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 
 interface ConversationalAnamnesisProps {
   initialData?: Record<string, Record<string, AnamnesisFieldValue>>
@@ -20,6 +21,22 @@ interface ConversationalAnamnesisProps {
   onSwitchMode: () => void
   updateSection: (section: AnamnesisSection, data: Record<string, AnamnesisFieldValue>) => Promise<boolean>
   updateAnamnesis: (update: Record<string, unknown>) => Promise<boolean>
+  locale?: Locale
+}
+
+function localizeAnamnesisField(field: AnamnesisField, fieldText: Record<string, string>): AnamnesisField {
+  const tr = (text?: string) => (text ? fieldText[text] ?? text : text)
+  return {
+    ...field,
+    label: fieldText[field.label] ?? field.label,
+    placeholder: tr(field.placeholder),
+    tooltip: tr(field.tooltip),
+    options: field.options?.map((opt) => ({
+      ...opt,
+      label: fieldText[opt.label] ?? opt.label,
+      explanation: tr(opt.explanation),
+    })),
+  }
 }
 
 const SAVE_EVERY = 5
@@ -39,7 +56,11 @@ export function ConversationalAnamnesis({
   onSwitchMode,
   updateSection,
   updateAnamnesis,
+  locale,
 }: ConversationalAnamnesisProps) {
+  const effectiveLocale = resolveClientLocale(locale)
+  const isPt = effectiveLocale === 'pt'
+  const fieldText = getClientI18n(effectiveLocale).dict.patientPortal.anamnesis.fieldText
   // Always start with AI phase — returning patients benefit from AI analyzing
   // their current complaint, even if they have prior data.
   const [phase, setPhase] = useState<Phase>('chief_complaint')
@@ -69,7 +90,7 @@ export function ConversationalAnamnesis({
     triggerExtraction,
     addClarification,
     dismissGuidance,
-  } = useAnamnesisGuidance()
+  } = useAnamnesisGuidance(effectiveLocale)
 
   const {
     askAi,
@@ -202,11 +223,15 @@ export function ConversationalAnamnesis({
         }
       }
     } catch {
-      setSaveError('No se pudieron guardar tus respuestas. Intentá de nuevo.')
+      setSaveError(
+        isPt
+          ? 'Não foi possível salvar suas respostas. Tente novamente.'
+          : 'No se pudieron guardar tus respuestas. Intentá de nuevo.',
+      )
     } finally {
       setSaving(false)
     }
-  }, [getFormData, completedStepIds, updateSection])
+  }, [getFormData, completedStepIds, updateSection, isPt])
 
   const handleStructuredAnswer = useCallback(async (value: AnamnesisFieldValue) => {
     answerQuestion(value)
@@ -314,7 +339,7 @@ export function ConversationalAnamnesis({
             onClick={onSwitchMode}
             className="text-xs font-medium text-stone-400 hover:text-stone-600"
           >
-            Ver formulario
+            {isPt ? 'Ver formulário' : 'Ver formulario'}
           </button>
           <div className="flex items-center gap-2">
             {(saving || aiLoading) && <Loader2 className="h-3 w-3 animate-spin text-sky-500" />}
@@ -352,7 +377,7 @@ export function ConversationalAnamnesis({
             </div>
 
             <h2 className="mb-2 text-2xl font-bold leading-snug text-stone-900 sm:text-3xl">
-              ¿Cuál es tu motivo de consulta?
+              {isPt ? 'Qual é o motivo da sua consulta?' : '¿Cuál es tu motivo de consulta?'}
             </h2>
 
             {/* Mode toggle */}
@@ -366,7 +391,7 @@ export function ConversationalAnamnesis({
                 }`}
               >
                 <Mic className="h-4 w-4" />
-                Hablar
+                {isPt ? 'Falar' : 'Hablar'}
               </button>
               <button
                 onClick={() => setInputMode('text')}
@@ -377,7 +402,7 @@ export function ConversationalAnamnesis({
                 }`}
               >
                 <Send className="h-4 w-4" />
-                Escribir
+                {isPt ? 'Escrever' : 'Escribir'}
               </button>
             </div>
 
@@ -385,18 +410,25 @@ export function ConversationalAnamnesis({
               <VoiceAnamnesis
                 onDataExtracted={handleVoiceDataExtracted}
                 onSwitchToText={() => setInputMode('text')}
+                locale={effectiveLocale}
               />
             ) : (
               <>
                 <p className="mb-4 text-sm text-stone-400">
-                  Describí brevemente tus síntomas o el motivo por el que necesitás atención médica
+                  {isPt
+                    ? 'Descreva brevemente seus sintomas ou o motivo pelo qual precisa de atendimento médico'
+                    : 'Describí brevemente tus síntomas o el motivo por el que necesitás atención médica'}
                 </p>
 
                 <textarea
                   ref={textareaRef}
                   value={chiefComplaint}
                   onChange={e => setChiefComplaint(e.target.value)}
-                  placeholder="Ej: Tengo dolor de cabeza del lado derecho desde hace 3 días..."
+                  placeholder={
+                    isPt
+                      ? 'Ex.: Estou com dor de cabeça do lado direito há 3 dias...'
+                      : 'Ej: Tengo dolor de cabeza del lado derecho desde hace 3 días...'
+                  }
                   className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-4 text-lg text-stone-900 placeholder:text-stone-300 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-100 resize-none"
                   rows={4}
                   maxLength={2000}
@@ -420,7 +452,7 @@ export function ConversationalAnamnesis({
                     {aiLoading ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Analizando...
+                        {isPt ? 'Analisando...' : 'Analizando...'}
                       </>
                     ) : (
                       <>
@@ -433,7 +465,9 @@ export function ConversationalAnamnesis({
 
                 {aiError && (
                   <p className="mt-3 text-xs text-amber-600">
-                    El análisis automático no está disponible. Continuamos con el cuestionario clínico.
+                    {isPt
+                      ? 'A análise automática não está disponível no momento. Vamos continuar com o questionário clínico.'
+                      : 'El análisis automático no está disponible. Continuamos con el cuestionario clínico.'}
                   </p>
                 )}
               </>
@@ -454,11 +488,14 @@ export function ConversationalAnamnesis({
               ? () => setAiQuestionIndex(prev => prev - 1)
               : () => setPhase('chief_complaint')
             }
+            isPt={isPt}
           />
         )}
 
         {/* ====== PHASE 3: Structured Questions ====== */}
-        {phase === 'structured' && current && (
+        {phase === 'structured' && current && (() => {
+          const localizedField = localizeAnamnesisField(current.field, fieldText)
+          return (
           <>
             {/* Chat history */}
             {history.length > 0 && (
@@ -471,9 +508,9 @@ export function ConversationalAnamnesis({
                         <Check className="h-3.5 w-3.5 text-sky-600" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm text-stone-500">{q.field.label}</p>
+                        <p className="text-sm text-stone-500">{fieldText[q.field.label] ?? q.field.label}</p>
                         <p className="text-sm font-medium text-stone-700 truncate">
-                          {formatAnswer(val)}
+                          {formatAnswer(val, isPt)}
                         </p>
                       </div>
                     </div>
@@ -491,20 +528,21 @@ export function ConversationalAnamnesis({
               </div>
 
               <h2 className="mb-6 text-xl font-bold leading-snug text-stone-900 sm:text-2xl">
-                {current.field.label}
+                {localizedField.label}
               </h2>
 
-              {current.field.tooltip && (
+              {localizedField.tooltip && (
                 <p className="mb-4 text-sm text-stone-400">
-                  {current.field.tooltip}
+                  {localizedField.tooltip}
                 </p>
               )}
 
               <ConversationalField
                 key={current.key}
-                field={current.field}
+                field={localizedField}
                 value={getAnswer(current.key)}
                 onSubmit={handleStructuredAnswer}
+                locale={effectiveLocale}
               />
             </div>
 
@@ -522,7 +560,8 @@ export function ConversationalAnamnesis({
               </footer>
             )}
           </>
-        )}
+          )
+        })()}
       </div>
 
       {/* Overlays */}
@@ -530,6 +569,7 @@ export function ConversationalAnamnesis({
         <AnalysisResultOverlay
           analysisResult={analysisResult}
           onContinue={handleAnalysisContinue}
+          locale={effectiveLocale}
         />
       )}
 
@@ -542,6 +582,7 @@ export function ConversationalAnamnesis({
               onSubmit={handleClarificationSubmit}
               onSkip={handleClarificationSkip}
               isSubmitting={saving}
+              locale={effectiveLocale}
             />
           </div>
         </div>
@@ -555,6 +596,7 @@ export function ConversationalAnamnesis({
             onDataExtracted={async () => { await handleVoiceCheckpointDone() }}
             onSwitchToText={() => { void handleVoiceCheckpointDone() }}
             existingSections={[...completedStepIds]}
+            locale={effectiveLocale}
           />
         </div>
       )}
@@ -563,6 +605,7 @@ export function ConversationalAnamnesis({
         <SmartBookingSuggestion
           onClose={onComplete}
           onBooked={onComplete}
+          locale={effectiveLocale}
         />
       )}
     </div>
@@ -578,10 +621,11 @@ interface AiQuestionViewProps {
   urgencyLevel: 'normal' | 'attention' | 'urgent'
   onAnswer: (answer: string) => void
   onBack: () => void
+  isPt: boolean
 }
 
 const AiQuestionView = forwardRef<HTMLDivElement, AiQuestionViewProps>(
-  function AiQuestionView({ question, questionNumber, totalQuestions, urgencyLevel, onAnswer, onBack }, ref) {
+  function AiQuestionView({ question, questionNumber, totalQuestions, urgencyLevel, onAnswer, onBack, isPt }, ref) {
     const [value, setValue] = useState('')
     const [selected, setSelected] = useState<string | null>(null)
 
@@ -608,7 +652,7 @@ const AiQuestionView = forwardRef<HTMLDivElement, AiQuestionViewProps>(
         <div className="mb-3 flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-sky-600" />
           <span className="text-xs font-medium text-sky-600 uppercase tracking-wide">
-            AutaMedica IA — Pregunta {questionNumber}/{totalQuestions}
+            AutaMedica IA — {isPt ? 'Pergunta' : 'Pregunta'} {questionNumber}/{totalQuestions}
           </span>
           {question.priority === 'critical' && (
             <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${priorityBadge}`}>
@@ -620,7 +664,9 @@ const AiQuestionView = forwardRef<HTMLDivElement, AiQuestionViewProps>(
         {urgencyLevel === 'urgent' && questionNumber === 1 && (
           <div className="mb-4 rounded-xl bg-red-50 border border-red-200 p-3">
             <p className="text-sm font-medium text-red-800">
-              Identificamos síntomas que requieren evaluación prioritaria. Completá estas preguntas para que tu médico tenga la información necesaria.
+              {isPt
+                ? 'Identificamos sintomas que exigem avaliação prioritária. Responda a estas perguntas para que seu médico tenha as informações necessárias.'
+                : 'Identificamos síntomas que requieren evaluación prioritaria. Completá estas preguntas para que tu médico tenga la información necesaria.'}
             </p>
           </div>
         )}
@@ -635,7 +681,7 @@ const AiQuestionView = forwardRef<HTMLDivElement, AiQuestionViewProps>(
             <textarea
               value={value}
               onChange={e => setValue(e.target.value)}
-              placeholder="Tu respuesta..."
+              placeholder={isPt ? 'Sua resposta...' : 'Tu respuesta...'}
               className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-4 text-lg text-stone-900 placeholder:text-stone-300 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-100 resize-none"
               rows={3}
               onKeyDown={e => {
@@ -659,7 +705,7 @@ const AiQuestionView = forwardRef<HTMLDivElement, AiQuestionViewProps>(
 
         {question.type === 'closed' && (
           <div className="space-y-3">
-            {['Sí', 'No'].map(opt => (
+            {(isPt ? ['Sim', 'Não'] : ['Sí', 'No']).map(opt => (
               <button
                 key={opt}
                 onClick={() => { setSelected(opt); onAnswer(opt) }}
@@ -734,10 +780,10 @@ const AiQuestionView = forwardRef<HTMLDivElement, AiQuestionViewProps>(
 
 // --- Helpers ---
 
-function formatAnswer(val: AnamnesisFieldValue): string {
+function formatAnswer(val: AnamnesisFieldValue, isPt: boolean): string {
   if (val == null) return '-'
-  if (typeof val === 'boolean') return val ? 'Sí' : 'No'
+  if (typeof val === 'boolean') return val ? (isPt ? 'Sim' : 'Sí') : (isPt ? 'Não' : 'No')
   if (typeof val === 'number') return String(val)
-  if (Array.isArray(val)) return val.length > 0 ? val.join(', ') : 'Ninguno'
+  if (Array.isArray(val)) return val.length > 0 ? val.join(', ') : (isPt ? 'Nenhum' : 'Ninguno')
   return String(val)
 }

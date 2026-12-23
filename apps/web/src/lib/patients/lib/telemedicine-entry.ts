@@ -1,5 +1,6 @@
 import type { AppointmentWithDoctor } from '@/lib/patients/types/appointment'
 import { isTelemedicineCallWindowOpen } from '@/lib/calls/lib/telemedicine-window'
+import { patientCareHref } from '@/lib/patients/navigation'
 
 const JOINABLE_APPOINTMENT_STATUSES = new Set(['confirmed', 'in_progress'])
 
@@ -9,7 +10,7 @@ type TelemedicineLikeAppointment = Pick<
 >
 
 export function buildPatientTelemedicineEntryUrl(appointmentId: string): string {
-  return `/patients/appointments?type=telemedicine&appointmentId=${encodeURIComponent(appointmentId)}`
+  return patientCareHref({ appointmentId })
 }
 
 export function isTelemedicineAppointment(appointment: Pick<AppointmentWithDoctor, 'type' | 'meeting_url'>): boolean {

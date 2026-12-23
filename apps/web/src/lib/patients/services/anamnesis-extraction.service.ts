@@ -3,6 +3,7 @@
  * Capa 6 -- Orquesta: recibe secciones, llama al motor de IA, persiste resultado.
  * No implementa logica de IA -- delega a executeAnamnesisExtraction().
  */
+import type { Locale } from '@/i18n/index'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
@@ -29,6 +30,7 @@ import { buildHistoricalContext } from '@/lib/patients/usecases/anamnesis-histor
 type Db = SupabaseClient<Database>
 
 export interface ExtractionServiceInput {
+  patientLocale?: Locale
   patientId: string
   patientLabel: string
   anamnesisId: string
@@ -129,7 +131,7 @@ export const anamnesisExtractionService = {
       historicalContext: historicalContext ?? undefined,
     })
 
-    const { providerName, modelName, result } = await executeAnamnesisExtraction(request)
+    const { providerName, modelName, result } = await executeAnamnesisExtraction(request, input.patientLocale)
 
     logger.info('[ExtractionService] Extraction completed', {
       checkpoint: input.checkpoint,

@@ -3,6 +3,9 @@ import {
   classifyAppointmentBucket,
   computeAppointmentCounters,
   computeDocumentsCounters,
+  computeMedicalHistoryTabCounters,
+  computeTelemedicineAppointmentCounters,
+  countUnreadDoctorMessages,
   countUnreadNotifications,
   filterAppointmentsByBucket,
   getEffectiveAppointmentStatus,
@@ -173,5 +176,53 @@ describe('patient-counters (Issue #1060)', () => {
       archivedCount: docsBefore.archived,
     });
     expect(docsAfterUpload.total).toBe(7);
+  });
+
+  it('computes telemedicine counters consistently with telemedicine filter views', () => {
+    const mixed = [
+      { id: 'clinic-1', type: 'consultation' as const, meeting_url: null, status: 'confirmed' as const, start_time: '2026-12-22T15:00:00Z', end_time: null, duration_minutes: 30 },
+      { id: 'tele-upcoming', type: 'telemedicine' as const, meeting_url: null, status: 'confirmed' as const, start_time: '2026-12-23T15:00:00Z', end_time: null, duration_minutes: 30 },
+      { id: 'tele-live', type: 'consultation' as const, meeting_url: '/patients/telemedicine?appointmentId=tele-live', status: 'in_progress' as const, start_time: '2026-12-21T14:50:00Z', end_time: null, duration_minutes: 30 },
+      { id: 'tele-expired', type: 'telemedicine' as const, meeting_url: null, status: 'scheduled' as const, start_time: '2026-12-20T10:00:00Z', end_time: null, duration_minutes: 30 },
+    ];
+
+    const teleCounters = computeTelemedicineAppointmentCounters(mixed, NOW_MS);
+    expect(teleCounters).toEqual({
+      total: 3,
+      live: 1,
+      upcoming: 1,
+      pendingPayment: 0,
+      active: 2,
+      completed: 0,
+      cancelled: 0,
+      missed: 1,
+    });
+  });
+
+  it('counts unread doctor chat replies and medical history tabs accurately', () => {
+    const chatMessages = [
+      { role: 'doctor', createdAt: '2026-12-21T14:00:00Z' },
+      { role: 'patient', createdAt: '2026-12-21T14:10:00Z' },
+      { role: 'doctor', createdAt: '2026-12-21T14:20:00Z' },
+      { role: 'doctor', createdAt: '2026-12-21T14:30:00Z' },
+    ];
+
+    expect(countUnreadDoctorMessages(chatMessages)).toBe(2);
+    expect(countUnreadDoctorMessages(chatMessages, Date.parse('2026-12-21T14:25:00Z'))).toBe(1);
+    expect(countUnreadDoctorMessages(chatMessages, Date.parse('2026-12-21T14:30:00Z'))).toBe(0);
+    expect(countUnreadDoctorMessages([{ role: 'patient', createdAt: '2026-12-21T14:00:00Z' }])).toBe(0);
+
+    expect(
+      computeMedicalHistoryTabCounters({
+        prescriptionsCount: 4,
+        certificatesCount: 2,
+        ordersCount: -1,
+      }),
+    ).toEqual({
+      prescriptions: 4,
+      certificates: 2,
+      orders: 0,
+      total: 6,
+    });
   });
 });

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ShieldCheck, Lock, Activity, HeartPulse } from 'lucide-react';
 import { DoctorCard } from './DoctorCard';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 import type { Doctor } from './types';
 
 interface CarouselProps {
@@ -167,8 +168,8 @@ export function AvailableDoctorsCarousel({
             </div>
 
             <a
-              href="/patients/appointments?type=telemedicine"
-              className="inline-flex items-center gap-1 text-xs md:text-sm font-bold text-sky-600 hover:text-sky-700 transition-colors"
+              href={PATIENT_CANONICAL_ROUTES.requestCare}
+              className="inline-flex items-center gap-1 text-xs md:text-sm font-bold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2 hover:text-[var(--au-brand-primary-pressed,#0284c7)] transition-colors"
             >
               <span>{locale === 'pt' ? 'Ver todos' : 'Ver todos'}</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -193,8 +194,8 @@ export function AvailableDoctorsCarousel({
             </motion.div>
             
             <a 
-              href="/patients/appointments?type=telemedicine"
-              className="text-sky-600 font-semibold hover:text-sky-700 transition-colors flex items-center gap-1 group"
+              href={PATIENT_CANONICAL_ROUTES.requestCare}
+              className="text-[var(--au-text-primary)] font-semibold underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2 hover:text-[var(--au-brand-primary-pressed,#0284c7)] transition-colors flex items-center gap-1 group"
             >
               {locale === 'pt' ? 'Ver todos os médicos' : 'Ver todos los médicos'}
               <span className="transform group-hover:translate-x-1 transition-transform">→</span>
@@ -215,7 +216,7 @@ export function AvailableDoctorsCarousel({
             type="button"
             onClick={handlePrev}
             aria-label={locale === 'pt' ? 'Médico anterior' : 'Médico anterior'}
-            className="absolute left-[-16px] top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-white rounded-full shadow-md items-center justify-center text-sky-600 hover:bg-slate-50 transition-all opacity-0 group-hover/carousel:opacity-100 hidden md:flex border border-slate-200/80 cursor-pointer"
+            className="absolute left-[-16px] top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-[var(--au-bg)] rounded-full shadow-md items-center justify-center text-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-all opacity-0 group-hover/carousel:opacity-100 hidden md:flex border border-[var(--au-sky-border,#bae6fd)] cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -224,7 +225,7 @@ export function AvailableDoctorsCarousel({
             type="button"
             onClick={handleNext}
             aria-label={locale === 'pt' ? 'Próximo médico' : 'Próximo médico'}
-            className="absolute right-[-16px] top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-white rounded-full shadow-md items-center justify-center text-sky-600 hover:bg-slate-50 transition-all opacity-0 group-hover/carousel:opacity-100 hidden md:flex border border-slate-200/80 cursor-pointer"
+            className="absolute right-[-16px] top-1/2 -translate-y-1/2 z-10 w-9 h-9 bg-[var(--au-bg)] rounded-full shadow-md items-center justify-center text-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-all opacity-0 group-hover/carousel:opacity-100 hidden md:flex border border-[var(--au-sky-border,#bae6fd)] cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -289,7 +290,7 @@ export function AvailableDoctorsCarousel({
                     }
                   }}
                   className={`h-2 rounded-full transition-all duration-300 ${
-                    idx === activeIndex ? 'w-6 bg-gradient-to-r from-sky-600 to-slate-900' : 'w-2 bg-slate-300 hover:bg-slate-400'
+                    idx === activeIndex ? 'w-6 bg-[var(--au-brand-primary,#0ea5e9)]' : 'w-2 bg-[var(--au-sky-border,#bae6fd)] hover:bg-[var(--au-brand-primary,#0ea5e9)]'
                   }`}
                   aria-label={locale === 'pt' ? `Ir para o slide ${idx + 1}` : `Ir al slide ${idx + 1}`}
                 />
@@ -309,7 +310,7 @@ export function AvailableDoctorsCarousel({
           >
             {features.map((feature, idx) => (
               <div key={idx} className="flex flex-col items-center justify-center text-center p-6 bg-white rounded-3xl shadow-[0_2px_10px_rgb(0,0,0,0.02)] border border-slate-50 hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-                <div className="w-14 h-14 bg-sky-50 rounded-2xl flex items-center justify-center text-sky-600 mb-4">
+                <div className="w-14 h-14 bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)] rounded-2xl flex items-center justify-center text-[var(--au-icon-rx,#0ea5e9)] mb-4">
                   {feature.icon}
                 </div>
                 <p className="text-slate-700 font-semibold text-sm md:text-base">{feature.text}</p>

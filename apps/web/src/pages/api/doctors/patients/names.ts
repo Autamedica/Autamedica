@@ -72,14 +72,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const unresolvedIds = patientIds.filter((id) => !nameMap[id] || nameMap[id] === 'Paciente')
     if (unresolvedIds.length > 0) {
-      const untypedAdmin = admin as unknown as SupabaseClient
-      const { data: privateRows } = await untypedAdmin
-        .from('patient_private_identities')
-        .select('patient_id, full_name')
-        .in('patient_id', unresolvedIds)
-      for (const row of (privateRows ?? []) as Array<{ patient_id?: string | null; full_name?: string | null }>) {
-        if (row.patient_id && row.full_name?.trim()) {
-          nameMap[row.patient_id] = row.full_name.trim()
+      const { data: doctorRow } = await admin
+        .from('doctors')
+        .select('id')
+        .eq('user_id', auth.user.id)
+        .maybeSingle()
+
+      if (doctorRow?.id) {
+        const untypedAdmin = admin as unknown as SupabaseClient
+        const { data: privateRows } = await untypedAdmin
+          .from('patient_private_identities')
+          .select('patient_id, full_name')
+          .eq('doctor_id', doctorRow.id)
+          .in('patient_id', unresolvedIds)
+        for (const row of (privateRows ?? []) as Array<{ patient_id?: string | null; full_name?: string | null }>) {
+          if (row.patient_id && row.full_name?.trim()) {
+            nameMap[row.patient_id] = row.full_name.trim()
+          }
         }
       }
     }

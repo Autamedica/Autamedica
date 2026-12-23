@@ -17,14 +17,19 @@ interface UpsertScreeningData {
   screening_id: string
   status: ScreeningStatusType
   scheduled_date?: string | null
+  completed_date?: string | null
+  next_due_date?: string | null
+  result_summary?: string | null
   notes?: string | null
 }
 
 interface UpdateStatusFields {
   status: ScreeningStatusType
+  scheduled_date?: string | null
   completed_date?: string | null
   next_due_date?: string | null
   result_summary?: string | null
+  notes?: string | null
 }
 
 export const preventiveScreeningsRepo = {
@@ -35,7 +40,7 @@ export const preventiveScreeningsRepo = {
   ) {
     let query = admin
       .from('patient_screenings')
-      .select('*, preventive_screening:preventive_screenings(*)')
+      .select('*, screening:preventive_screenings(*)')
       .eq('patient_id', patientId)
 
     if (filters?.status) {
@@ -45,10 +50,25 @@ export const preventiveScreeningsRepo = {
     const { data, error } = await query
 
     if (error) {
-      logger.error('[preventiveScreeningsRepo] listByPatient failed', error)
+      logger.error('[preventiveScreeningsRepo] listByPatient failed')
       throw error
     }
     return data ?? []
+  },
+
+  async findByIdForPatient(admin: AdminClient, patientId: string, id: string) {
+    const { data, error } = await admin
+      .from('patient_screenings')
+      .select('id, screening_id, status')
+      .eq('id', id)
+      .eq('patient_id', patientId)
+      .maybeSingle()
+
+    if (error) {
+      logger.error('[preventiveScreeningsRepo] findByIdForPatient failed')
+      throw error
+    }
+    return data
   },
 
   async listCatalog(admin: AdminClient) {
@@ -59,7 +79,7 @@ export const preventiveScreeningsRepo = {
       .order('name', { ascending: true })
 
     if (error) {
-      logger.error('[preventiveScreeningsRepo] listCatalog failed', error)
+      logger.error('[preventiveScreeningsRepo] listCatalog failed')
       throw error
     }
     return data ?? []
@@ -68,12 +88,12 @@ export const preventiveScreeningsRepo = {
   async findPatientData(admin: AdminClient, patientId: string) {
     const { data, error } = await admin
       .from('patients')
-      .select('birth_date, gender')
+      .select('birth_date, gender, care_country')
       .eq('id', patientId)
       .single()
 
     if (error) {
-      logger.error('[preventiveScreeningsRepo] findPatientData failed', error)
+      logger.error('[preventiveScreeningsRepo] findPatientData failed')
       throw error
     }
     return data
@@ -97,14 +117,18 @@ export const preventiveScreeningsRepo = {
         .update({
           status: input.status,
           scheduled_date: input.scheduled_date ?? null,
+          completed_date: input.completed_date ?? null,
+          next_due_date: input.next_due_date ?? null,
+          result_summary: input.result_summary ?? null,
           notes: input.notes ?? null,
         } as never)
         .eq('id', existing.id)
+        .eq('patient_id', patientId)
         .select('*')
         .single()
 
       if (error) {
-        logger.error('[preventiveScreeningsRepo] upsertPatientScreening update failed', error)
+        logger.error('[preventiveScreeningsRepo] upsertPatientScreening update failed')
         throw error
       }
       return data
@@ -117,33 +141,45 @@ export const preventiveScreeningsRepo = {
         screening_id: input.screening_id,
         status: input.status,
         scheduled_date: input.scheduled_date ?? null,
+        completed_date: input.completed_date ?? null,
+        next_due_date: input.next_due_date ?? null,
+        result_summary: input.result_summary ?? null,
         notes: input.notes ?? null,
       } as never)
       .select('*')
       .single()
 
     if (error) {
-      logger.error('[preventiveScreeningsRepo] upsertPatientScreening insert failed', error)
+      logger.error('[preventiveScreeningsRepo] upsertPatientScreening insert failed')
       throw error
     }
     return data
   },
 
-  async updateStatus(admin: AdminClient, id: string, fields: UpdateStatusFields) {
+  async updateStatus(admin: AdminClient, patientId: string, id: string, fields: UpdateStatusFields) {
+    const updatePayload: Record<string, unknown> = {
+      status: fields.status,
+      completed_date: fields.completed_date ?? null,
+      next_due_date: fields.next_due_date ?? null,
+      result_summary: fields.result_summary ?? null,
+    }
+    if (fields.scheduled_date !== undefined) {
+      updatePayload.scheduled_date = fields.scheduled_date
+    }
+    if (fields.notes !== undefined) {
+      updatePayload.notes = fields.notes
+    }
+
     const { data, error } = await admin
       .from('patient_screenings')
-      .update({
-        status: fields.status,
-        completed_date: fields.completed_date ?? null,
-        next_due_date: fields.next_due_date ?? null,
-        result_summary: fields.result_summary ?? null,
-      } as never)
+      .update(updatePayload as never)
       .eq('id', id)
+      .eq('patient_id', patientId)
       .select('*')
-      .single()
+      .maybeSingle()
 
     if (error) {
-      logger.error('[preventiveScreeningsRepo] updateStatus failed', error)
+      logger.error('[preventiveScreeningsRepo] updateStatus failed')
       throw error
     }
     return data
@@ -157,7 +193,7 @@ export const preventiveScreeningsRepo = {
       .single()
 
     if (error) {
-      logger.error('[preventiveScreeningsRepo] getScreeningById failed', error)
+      logger.error('[preventiveScreeningsRepo] getScreeningById failed')
       throw error
     }
     return data

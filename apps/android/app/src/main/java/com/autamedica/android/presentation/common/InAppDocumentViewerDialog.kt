@@ -88,11 +88,9 @@ import com.autamedica.android.R
 import com.autamedica.android.data.repository.DownloadedInAppDocument
 import com.autamedica.android.data.repository.InAppDocumentDownloader
 import com.autamedica.android.logging.SecureLog
-import com.autamedica.android.presentation.theme.AuBackground
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.PortalPatients
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -391,8 +389,11 @@ fun InAppDocumentViewerDialog(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Button(
                                     onClick = { retryNonce++ },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PortalPatients),
-                                    shape = RoundedCornerShape(10.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                        contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                                    ),
+                                    shape = AutamedicaTokens.Shapes.Pill,
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Refresh,

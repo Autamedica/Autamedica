@@ -35,7 +35,16 @@ import {
   Users,
   Video,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
+import {
+  formatDoctorAppointmentSchedule,
+  formatPatientDocument,
+  getAppointmentStatusMeta,
+  normalizeDoctorPatient,
+  resolveDoctorLocalization,
+  translatePatientGender,
+} from "@/lib/doctors/services/doctor-coherence";
 
 type PatientWorkspaceTab = "patient-info" | "medical-history";
 
@@ -160,11 +169,37 @@ function ClinicalList({
 
 export function DoctorsConsultationsPage({
   patientId: routePatientId,
-}: { patientId?: string } = {}) {
+  locale: propLocale,
+}: { patientId?: string; locale?: Locale } = {}) {
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const pageCopy = getI18n(uiLocale).dict.doctorPortal.pages.consultations;
   const { user } = useAuthenticatedUser();
   const { patients, loading: patientsLoading } = useRealPatients();
   const { appointments } = useDoctorAppointments();
   const { doctor } = useCurrentDoctor(user?.id);
+
+  const loc = useMemo(
+    () =>
+      resolveDoctorLocalization({
+        locale: uiLocale,
+        doctor: doctor as unknown as {
+          care_country?: string | null;
+          careCountry?: string | null;
+          license_type?: string | null;
+          licenseType?: string | null;
+          uf_brazil?: string | null;
+          ufBrazil?: string | null;
+          license_number?: string | null;
+          licenseNumber?: string | null;
+          timezone?: string | null;
+        } | null,
+      }),
+    [uiLocale, doctor],
+  );
+  const isPt = loc.locale === "pt";
 
   const urlParams =
     typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
@@ -176,6 +211,11 @@ export function DoctorsConsultationsPage({
     if (!selectedPatientId) return null;
     return patients.find((patient) => patient.id === selectedPatientId) ?? null;
   }, [patients, selectedPatientId]);
+
+  const normalizedSelected = useMemo(
+    () => (selectedPatient ? normalizeDoctorPatient(selectedPatient) : null),
+    [selectedPatient],
+  );
 
   const patientAppointments = useMemo(() => {
     if (!selectedPatientId) return [];
@@ -192,22 +232,24 @@ export function DoctorsConsultationsPage({
     hasMore,
   } = useMedicalHistory(selectedPatientId as UUID | null);
 
-  const selectedPatientName = selectedPatient
-    ? getDisplayName(selectedPatient.profile).name
-    : "Paciente";
-  const isBrazilianDoctor = isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
-  const dateLocale = isBrazilianDoctor ? "pt-BR" : "es-AR";
+  const selectedPatientName =
+    normalizedSelected?.fullName ??
+    (selectedPatient ? getDisplayName(selectedPatient.profile).name : "Paciente");
+  const isBrazilianDoctor =
+    loc.careCountry === "BR" || isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
+  const dateLocale = loc.intlLocale;
 
   if (selectedPatientId && (selectedPatient || patientsLoading)) {
     if (patientsLoading && !selectedPatient) {
       return (
         <DoctorsPortalFrame
-          title="Ficha del paciente"
-          description="Cargando datos del paciente."
+          title={isPt ? "Ficha do paciente" : "Ficha del paciente"}
+          description={isPt ? "Carregando dados do paciente." : "Cargando datos del paciente."}
           activeSection="patients"
+          locale={loc.locale}
         >
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm">
-            Cargando ficha clínica…
+          <div className="rounded-2xl border border-sky-200 bg-white p-6 text-sm text-slate-600 shadow-sm">
+            {isPt ? "Carregando prontuário clínico…" : "Cargando ficha clínica…"}
           </div>
         </DoctorsPortalFrame>
       );
@@ -216,59 +258,80 @@ export function DoctorsConsultationsPage({
     if (!selectedPatient) {
       return (
         <DoctorsPortalFrame
-          title="Paciente no encontrado"
-          description="El paciente no está disponible en tu lista asignada."
+          title={isPt ? "Acesso restrito ao paciente" : "Paciente no disponible"}
+          description={
+            isPt
+              ? "Este paciente não possui vínculo assistencial ativo com você."
+              : "Este paciente no está disponible en tu lista asignada."
+          }
           activeSection="patients"
+          locale={loc.locale}
         >
-          <a
-            href="/doctors/patients"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#0284C7]"
-          >
-            <ArrowLeft className="h-4 w-4" /> Volver a pacientes
-          </a>
+          <div className="rounded-2xl border border-sky-200 bg-white p-6 shadow-sm">
+            <p className="text-sm leading-relaxed text-slate-700">
+              {isPt
+                ? "Por privacidade clínica, o prontuário só é liberado para pacientes com consulta, atribuição ou equipe de cuidado ativa com você."
+                : "Por privacidad clínica, el historial solo se habilita para pacientes con turno, asignación o equipo de cuidado vigente con vos."}
+            </p>
+            <a
+              href="/doctors/patients"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2.5 text-xs font-bold text-[#050505] hover:bg-[#0284C7]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {isPt ? "Voltar para meus pacientes" : "Volver a pacientes"}
+            </a>
+          </div>
         </DoctorsPortalFrame>
       );
     }
 
+    const rawPatient = selectedPatient as unknown as Record<string, unknown>;
     const profile = selectedPatient.profile;
-    const emergencyContact = selectedPatient.emergency_contact;
-    const insurance = selectedPatient.insurance_info as {
+    const emergencyContact = (rawPatient.emergencyContact ?? selectedPatient.emergency_contact) as {
+      name?: string;
+      relationship?: string;
+      phone?: string;
+    } | null;
+    const insurance = (rawPatient.insuranceInfo ?? selectedPatient.insurance_info) as {
       provider?: string;
       plan_name?: string;
       policy_number?: string;
     } | null;
-    const historyItems = clinicalItems(selectedPatient.medical_history);
+    const historyItems = clinicalItems(rawPatient.medicalHistory ?? selectedPatient.medical_history);
     const allergyItems = clinicalItems(selectedPatient.allergies);
     const medicationItems = clinicalItems(selectedPatient.medications);
-    const birthDate = selectedPatient.birth_date ? new Date(selectedPatient.birth_date) : null;
+    const resolvedBirthDate = normalizedSelected?.birthDate ?? selectedPatient.birth_date ?? null;
+    const birthDate = resolvedBirthDate ? new Date(resolvedBirthDate) : null;
     const age =
       birthDate && !Number.isNaN(birthDate.getTime())
         ? Math.max(0, Math.floor((Date.now() - birthDate.getTime()) / 31557600000))
         : null;
+    const formattedDocument =
+      formatPatientDocument(normalizedSelected?.document, normalizedSelected?.careCountry ?? loc.careCountry) ??
+      (isPt ? "Documento não informado" : "Documento no informado");
     const gender =
-      selectedPatient.gender === "male"
-        ? "Masculino"
-        : selectedPatient.gender === "female"
-          ? "Femenino"
-          : selectedPatient.gender === "other"
-            ? isBrazilianDoctor
-              ? "Outro"
-              : "Otro"
-            : selectedPatient.gender === "prefer_not_to_say"
-              ? isBrazilianDoctor
-                ? "Prefere não informar"
-                : "Prefiere no informar"
-              : "No informado";
+      translatePatientGender(normalizedSelected?.gender ?? selectedPatient.gender, loc.locale) ??
+      (isPt ? "Não informado" : "No informado");
+    const bloodType = displayValue(
+      rawPatient.bloodType ?? selectedPatient.blood_type,
+      isPt ? "Não informado" : "No informado",
+    );
+    const heightCm = (rawPatient.heightCm ?? selectedPatient.height_cm) as number | null | undefined;
+    const weightKg = (rawPatient.weightKg ?? selectedPatient.weight_kg) as number | null | undefined;
+    const notInformed = isPt ? "Não informado" : "No informado";
+    const patientPhone = normalizedSelected?.phone ?? profile?.phone ?? null;
+    const patientEmail = normalizedSelected?.email ?? profile?.email ?? null;
 
     return (
       <DoctorsPortalFrame
         title={selectedPatientName}
         description={
-          isBrazilianDoctor
+          isPt
             ? "Ficha do paciente, dados de contato e histórico clínico."
             : "Ficha del paciente, datos de contacto e historial clínico."
         }
         activeSection="patients"
+        locale={uiLocale}
       >
         <div className="space-y-4 sm:space-y-5">
           <a
@@ -288,25 +351,30 @@ export function DoctorsConsultationsPage({
                 <p className="break-words text-lg font-bold text-[#0F2537]">
                   {selectedPatientName}
                 </p>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                  <span>{displayValue(selectedPatient.dni, "Documento não informado")}</span>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+                  <span className="font-semibold text-[#050505]">{formattedDocument}</span>
+                  {(normalizedSelected?.careCountry ?? loc.careCountry) && (
+                    <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 font-bold text-[#050505]">
+                      {normalizedSelected?.careCountry ?? loc.careCountry}
+                    </span>
+                  )}
                   <span className="rounded-full bg-slate-100 px-2 py-0.5">
-                    {isBrazilianDoctor ? "Paciente" : "Paciente asignado"}
+                    {isPt ? "Paciente vinculado" : "Paciente asignado"}
                   </span>
                 </div>
               </div>
               <a
-                href={profile.phone ? "tel:" + profile.phone : undefined}
-                aria-disabled={!profile.phone}
+                href={patientPhone ? "tel:" + patientPhone : undefined}
+                aria-disabled={!patientPhone}
                 className={
-                  "inline-flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold text-white " +
-                  (profile.phone
-                    ? "bg-sky-600 hover:bg-sky-700"
-                    : "pointer-events-none bg-slate-300")
+                  "inline-flex min-h-10 items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold " +
+                  (patientPhone
+                    ? "bg-[#0EA5E9] text-[#050505] hover:bg-[#0284C7]"
+                    : "pointer-events-none bg-slate-200 text-slate-500")
                 }
               >
                 <Phone className="h-3.5 w-3.5" />
-                {isBrazilianDoctor ? "Ligar" : "Llamar"}
+                {isPt ? "Ligar" : "Llamar"}
               </a>
             </div>
           </section>
@@ -366,41 +434,37 @@ export function DoctorsConsultationsPage({
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   <InfoCard
                     label="Documento"
-                    value={displayValue(selectedPatient.dni)}
+                    value={formattedDocument}
                     icon={ShieldCheck}
                   />
                   <InfoCard
-                    label={isBrazilianDoctor ? "Nascimento" : "Fecha de nacimiento"}
-                    value={formatDate(selectedPatient.birth_date, dateLocale)}
+                    label={isPt ? "Nascimento" : "Fecha de nacimiento"}
+                    value={resolvedBirthDate ? formatDate(resolvedBirthDate, dateLocale) : notInformed}
                     icon={Calendar}
                   />
                   <InfoCard
-                    label={isBrazilianDoctor ? "Idade" : "Edad"}
-                    value={age === null ? "No informada" : age + " años"}
+                    label={isPt ? "Idade" : "Edad"}
+                    value={age === null ? notInformed : `${age} ${isPt ? "anos" : "años"}`}
                     icon={Clock}
                   />
                   <InfoCard
-                    label={isBrazilianDoctor ? "Gênero" : "Género"}
+                    label={isPt ? "Gênero" : "Género"}
                     value={gender}
                     icon={UserRound}
                   />
                   <InfoCard
-                    label={isBrazilianDoctor ? "Tipo sanguíneo" : "Grupo sanguíneo"}
-                    value={displayValue(selectedPatient.blood_type)}
+                    label={isPt ? "Tipo sanguíneo" : "Grupo sanguíneo"}
+                    value={bloodType}
                     icon={Droplets}
                   />
                   <InfoCard
                     label="Altura"
-                    value={
-                      selectedPatient.height_cm ? selectedPatient.height_cm + " cm" : "No informada"
-                    }
+                    value={heightCm ? `${heightCm} cm` : notInformed}
                     icon={Ruler}
                   />
                   <InfoCard
                     label="Peso"
-                    value={
-                      selectedPatient.weight_kg ? selectedPatient.weight_kg + " kg" : "No informado"
-                    }
+                    value={weightKg ? `${weightKg} kg` : notInformed}
                     icon={Activity}
                   />
                 </div>
@@ -410,14 +474,14 @@ export function DoctorsConsultationsPage({
                 <div className="mb-2 flex items-center gap-2">
                   <Phone className="h-4 w-4 text-[#0284C7]" />
                   <h2 className="text-sm font-bold text-[#0F2537]">
-                    {isBrazilianDoctor ? "Contato" : "Contacto"}
+                    {isPt ? "Contato" : "Contacto"}
                   </h2>
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-2">
-                  <InfoCard label="Email" value={displayValue(profile.email)} icon={Mail} />
+                  <InfoCard label="Email" value={displayValue(patientEmail, notInformed)} icon={Mail} />
                   <InfoCard
-                    label={isBrazilianDoctor ? "Telefone" : "Teléfono"}
-                    value={displayValue(profile.phone)}
+                    label={isPt ? "Telefone" : "Teléfono"}
+                    value={displayValue(patientPhone, notInformed)}
                     icon={Phone}
                   />
                 </div>
@@ -620,41 +684,49 @@ export function DoctorsConsultationsPage({
                 </div>
                 {patientAppointments.length ? (
                   <div className="space-y-2">
-                    {patientAppointments.map((appointment) => (
-                      <div
-                        key={appointment.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3"
-                      >
-                        <div className="flex items-center gap-2">
-                          {appointment.type === "telemedicine" ? (
-                            <Video className="h-4 w-4 text-sky-600" />
-                          ) : (
-                            <Calendar className="h-4 w-4 text-am-primary-600" />
-                          )}
-                          <div>
-                            <p className="text-xs font-bold text-slate-800">
-                              {appointment.type === "telemedicine"
-                                ? "Teleconsulta"
-                                : "Consulta presencial"}
-                            </p>
-                            <p className="text-[10px] text-slate-500">
-                              {formatDate(appointment.start_time, dateLocale)} ·{" "}
-                              {new Date(appointment.start_time).toLocaleTimeString(
-                                isBrazilianDoctor ? "pt-BR" : "es-AR",
-                                { hour: "2-digit", minute: "2-digit" },
-                              )}
-                            </p>
+                    {patientAppointments.map((appointment) => {
+                      const sched = formatDoctorAppointmentSchedule(appointment.start_time, {
+                        locale: loc.locale,
+                        doctorTimeZone: loc.timeZone,
+                        patientTimeZone: appointment.patient_timezone,
+                        weekday: "short",
+                        month: "short",
+                      });
+                      const statusMeta = getAppointmentStatusMeta(appointment.status, loc.locale);
+                      return (
+                        <div
+                          key={appointment.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-100 bg-[#F8FBFF]/60 p-3"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            {appointment.type === "telemedicine" ? (
+                              <Video className="h-4 w-4 text-[#0EA5E9]" />
+                            ) : (
+                              <Calendar className="h-4 w-4 text-[#00A846]" />
+                            )}
+                            <div>
+                              <p className="text-xs font-bold text-[#050505]">
+                                {appointment.type === "telemedicine"
+                                  ? "Teleconsulta"
+                                  : isPt ? "Consulta presencial" : "Consulta presencial"}
+                              </p>
+                              <p className="text-[11px] text-slate-600">
+                                {sched.fullLabel}
+                              </p>
+                            </div>
                           </div>
+                          <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${statusMeta.badgeClass}`}>
+                            {statusMeta.label}
+                          </span>
                         </div>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-                          {appointment.status}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400">
-                    No hay consultas registradas para este paciente.
+                  <p className="text-xs text-slate-500">
+                    {isPt
+                      ? "Nenhuma consulta registrada para este paciente."
+                      : "No hay consultas registradas para este paciente."}
                   </p>
                 )}
               </section>
@@ -682,47 +754,54 @@ export function DoctorsConsultationsPage({
 
   return (
     <DoctorsPortalFrame
-      title="Consultas y registros"
-      description="Hub para abrir historiales, revisar agenda clínica y saltar a teleconsulta."
+      title={pageCopy.title}
+      description={pageCopy.description}
       activeSection="consultations"
+      locale={loc.locale}
     >
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-am-primary-50 text-[#0284C7]">
+        <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#0EA5E9]">
             <Users className="h-5 w-5" />
           </div>
-          <h2 className="text-base font-bold text-[#0F2537]">Historiales clínicos</h2>
-          <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-            Abrí la ficha de un paciente para revisar datos, antecedentes y registros clínicos.
+          <h2 className="text-base font-bold text-[#050505]">
+            {isPt ? "Prontuários clínicos" : "Historiales clínicos"}
+          </h2>
+          <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+            {isPt
+              ? "Abra a ficha de um paciente para revisar dados, antecedentes e registros clínicos."
+              : "Abrí la ficha de un paciente para revisar datos, antecedentes y registros clínicos."}
           </p>
           <a
             href="/doctors/patients"
-            className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0284C7] px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#0369A1]"
+            className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2.5 text-[13px] font-bold text-[#050505] transition hover:bg-[#0284C7]"
           >
-            Abrir pacientes <ArrowRight className="h-3.5 w-3.5" />
+            {isPt ? "Abrir pacientes" : "Abrir pacientes"} <ArrowRight className="h-3.5 w-3.5" />
           </a>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+        <section className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#0EA5E9]">
             <Video className="h-5 w-5" />
           </div>
-          <h2 className="text-base font-bold text-[#0F2537]">Teleconsulta</h2>
-          <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-            Entrá a una consulta desde la agenda o abrí la sala de llamadas.
+          <h2 className="text-base font-bold text-[#050505]">Teleconsulta</h2>
+          <p className="mt-2 text-[13px] leading-relaxed text-slate-600">
+            {isPt
+              ? "Entre em uma consulta pela agenda ou abra a sala de videochamadas."
+              : "Entrá a una consulta desde la agenda o abrí la sala de llamadas."}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <a
               href="/doctors/agenda"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-[#050505] transition hover:bg-sky-50"
             >
-              Ver agenda
+              {isPt ? "Ver agenda" : "Ver agenda"}
             </a>
             <a
               href="/doctors/call/index"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0284C7] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-sky-700"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2.5 text-[13px] font-bold text-[#050505] transition hover:bg-[#0284C7]"
             >
-              Ir a llamadas
+              {isPt ? "Ir para chamadas" : "Ir a llamadas"}
             </a>
           </div>
         </section>

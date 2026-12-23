@@ -96,3 +96,17 @@ export interface CommunityComment {
   created_at: string;
   post_title: string | null;
 }
+
+export type CommunitySafetyReason = 'privacy' | 'harassment' | 'sales' | 'diagnosis' | 'other';
+
+export interface CommunitySafetyRecord {
+  id: string;
+  action: 'block' | 'report';
+  post_id: string;
+  comment_id: string | null;
+  reason: CommunitySafetyReason | null;
+  status: 'open' | 'reviewing' | 'removed' | 'dismissed';
+  created_at: string;
+  updated_at: string;
+  due_at: string | null;
+}

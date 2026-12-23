@@ -34,7 +34,7 @@ const PLAN_ICONS: Record<PlanSlug, typeof Shield> = {
 const STATUS_LABELS: Record<string, { label: { es: string; pt: string }; color: string }> = {
   active: { label: { es: "Activa", pt: "Ativa" }, color: "bg-green-100 text-green-700" },
   trialing: { label: { es: "Periodo de prueba", pt: "Período de teste" }, color: "bg-blue-100 text-blue-700" },
-  past_due: { label: { es: "Pago pendiente", pt: "Pagamento pendente" }, color: "bg-amber-100 text-amber-700" },
+  past_due: { label: { es: "Pago pendiente", pt: "Pagamento pendente" }, color: "bg-sky-100 text-[#0284C7]" },
   cancelled: { label: { es: "Cancelada", pt: "Cancelada" }, color: "bg-neutral-100 text-neutral-500" },
 };
 
@@ -122,6 +122,7 @@ export function DoctorsSubscriptionPage({ locale: propLocale }: { locale?: strin
   return (
     <DoctorsPortalFrame
       activeSection="subscription"
+      locale={locale}
       title={isPt ? "Assinatura" : "Suscripción"}
       description={isPt ? "Gestão do seu plano e cobrança" : "Gestión de tu plan y facturación"}
     >

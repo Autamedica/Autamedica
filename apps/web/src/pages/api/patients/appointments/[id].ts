@@ -3,6 +3,7 @@ import { createServerClientFromRequest } from '@autamedica/auth/server'
 import { domainEvents, logger } from '@autamedica/shared'
 import { checkConflict } from '@autamedica/scheduling'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { createAstroAdminClient } from '@/lib/supabase'
 import { appointmentsUseCase } from '@/lib/patients/usecases/appointments.usecase'
 import { createAppointmentAdapter } from '@/lib/patients/lib/repos/appointments.adapter'
 import { computeEndTime } from '@/lib/patients/api/appointment-utils'
@@ -49,6 +50,8 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
     const supabase = createServerClientFromRequest(request)
     const deps = { appointmentsRepo: createAppointmentAdapter(supabase), dbClient: supabase }
 
+    let existingBeforeUpdate: Awaited<ReturnType<typeof appointmentsUseCase.getById>> = null
+
     if (body.start_time) {
       const requestedStart = new Date(body.start_time)
       if (Number.isNaN(requestedStart.getTime())) return conflict('start_time is invalid')
@@ -57,20 +60,46 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
       const existing = await appointmentsUseCase.getById(deps, params.id, context.patientId)
       if (!existing) return notFound('Appointment not found')
       if (!existing.doctor_id) return badRequest('Cannot reschedule: no doctor assigned')
+      existingBeforeUpdate = existing
 
       const duration = body.duration_minutes ?? existing.duration_minutes ?? 30
       const endTime = computeEndTime(body.start_time, duration)
-      const hasConflict = await checkConflict(supabase, existing.doctor_id, body.start_time, endTime, params.id)
+      const admin = createAstroAdminClient(locals.runtime?.env)
+      const hasConflict = await checkConflict(admin, existing.doctor_id, body.start_time, endTime, params.id)
       if (hasConflict) return conflict('Doctor has a conflicting appointment at the requested time')
     }
 
     const updated = await appointmentsUseCase.update(deps, params.id, context.patientId, body)
+
+    if (
+      body.start_time &&
+      existingBeforeUpdate?.doctor_id &&
+      new Date(body.start_time).toISOString() !== new Date(existingBeforeUpdate.start_time).toISOString()
+    ) {
+      try {
+        await domainEvents.emit('appointment.rescheduled', {
+          appointmentId: updated.id,
+          doctorId: existingBeforeUpdate.doctor_id,
+          patientId: context.patientId,
+          previousStartTime: existingBeforeUpdate.start_time,
+          newStartTime: updated.start_time,
+          rescheduledBy: 'patient',
+          actorUserId: context.userId,
+        })
+      } catch (eventError) {
+        logger.error('[appointments/[id]/PATCH] reschedule event publish failed', eventError)
+      }
+    }
+
     return jsonOk(updated)
   } catch (err) {
     const typed = err as { code?: string; message?: string }
     if (typed.code === 'INVALID_TRANSITION') return badRequest(typed.message ?? 'Invalid status transition')
     if (typed.code === 'NOT_FOUND') return notFound('Appointment not found')
     if (typed.code === 'VALIDATION') return conflict(typed.message ?? 'Invalid appointment date')
+    if (typed.code === '23P01' || (typed.code === 'P0001' && String(typed.message ?? '').includes('SCHEDULING_CONFLICT'))) {
+      return conflict('Doctor has a conflicting appointment at the requested time')
+    }
     logger.error('[appointments/[id]/PATCH]', err)
     return internalError()
   }

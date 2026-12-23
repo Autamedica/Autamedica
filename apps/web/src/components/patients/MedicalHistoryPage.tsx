@@ -15,11 +15,14 @@ import {
 } from '@/components/ui'
 import { useMedicalHistory } from '@/hooks/patients/useMedicalHistory'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 import { PrescriptionModal } from '@/components/patients/medical/PrescriptionModal'
 import type { PatientPrescription } from '@/lib/patients/types/medical-history'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatLocalDate, formatPlural } from '@/i18n/formatters'
-import { resolvePatientLocalization } from '@/i18n/patient-localization'
+import { getClientBrowserTimeZone, resolvePatientLocalization } from '@/i18n/patient-localization'
+import { computeMedicalHistoryTabCounters } from '@/lib/patients/services/patient-counters'
+import { getCertificateTypeLabel } from '@/lib/doctors/services/certificate-catalog'
 
 const STATUS_LABEL: Record<string, string> = {
   activa: 'Activa', active: 'Activa', completada: 'Completada', completed: 'Completada',
@@ -103,7 +106,19 @@ function PrescriptionCard({ prescription, onClick, index, locale, timeZone }: {
                   {prescription.medication_name || (isPortuguese ? 'Receita médica' : 'Prescripción médica')}
                 </h3>
                 <p className="mt-0.5 text-sm text-[var(--au-text-muted)]">{doctorName} · {dateStr}</p>
-                <p className="mt-1 text-[11px] font-semibold text-[var(--au-text-secondary)]">{prescription.source === 'memed_br' ? 'Receita Digital BR' : prescription.source === 'prescriptions_core' ? 'RCTA / Core AR' : (isPortuguese ? 'Histórico clínico' : 'Historial clínico')}</p>
+                <p className="mt-1 text-[11px] font-semibold text-[var(--au-text-secondary)]">
+                  {prescription.source === 'memed_br'
+                    ? 'Receita Digital BR'
+                    : prescription.source === 'prescriptions_core'
+                      ? prescription.vendor_name?.toLowerCase().includes('farmalink')
+                        ? 'Farmalink / RCTA AR'
+                        : isPortuguese
+                          ? 'Receita eletrônica AR'
+                          : 'Receta electrónica AR'
+                      : isPortuguese
+                        ? 'Histórico clínico'
+                        : 'Historial clínico'}
+                </p>
                 {prescription.access_code && <p className="mt-1 text-xs text-[var(--au-text-secondary)]">{isPortuguese ? 'Código de acesso' : 'Código de acceso'}: <span className="font-mono font-semibold text-[var(--au-text-primary)]">{prescription.access_code}</span></p>}
               </div>
             </div>
@@ -171,43 +186,57 @@ function PrescriptionCard({ prescription, onClick, index, locale, timeZone }: {
 
 export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Locale } = {}) {
   const { patient } = usePatientSession()
-  const { prescriptions, certificates, orders, loading, error } = useMedicalHistory(patient?.id)
+  const { prescriptions, certificates, orders, loading, error } = useMedicalHistory(patient?.id, propLocale)
   const [activeTab, setActiveTab] = useState<'prescriptions' | 'certificates' | 'orders'>('prescriptions')
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
+    setBrowserTimeZone(getClientBrowserTimeZone())
   }, [propLocale])
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab')
+    if (tab === 'prescriptions' || tab === 'certificates' || tab === 'orders') {
+      setActiveTab(tab)
+    }
+  }, [])
   const isPortuguese = activeLocale === 'pt'
   const localization = resolvePatientLocalization({
     locale: activeLocale,
     careCountry: patient?.careCountry ?? null,
     patientTimeZone: patient?.timezone ?? null,
+    browserTimeZone,
   })
   const [selectedPrescription, setSelectedPrescription] = useState<PatientPrescription | null>(null)
+  const tabCounters = computeMedicalHistoryTabCounters({
+    prescriptionsCount: prescriptions.length,
+    certificatesCount: certificates.length,
+    ordersCount: orders.length,
+  })
 
   const heroCountBadge =
     activeTab === 'prescriptions'
       ? formatPlural(
           activeLocale,
-          prescriptions.length,
+          tabCounters.prescriptions,
           isPortuguese
-            ? { one: '{n} receita', other: '{n} receitas' }
-            : { one: '{n} receta', other: '{n} recetas' },
+            ? { zero: 'Sem receitas', one: '{n} receita', other: '{n} receitas' }
+            : { zero: 'Sin recetas', one: '{n} receta', other: '{n} recetas' },
         )
       : activeTab === 'certificates'
         ? formatPlural(
             activeLocale,
-            certificates.length,
+            tabCounters.certificates,
             isPortuguese
-              ? { one: '{n} atestado', other: '{n} atestados' }
-              : { one: '{n} certificado', other: '{n} certificados' },
+              ? { zero: 'Sem atestados', one: '{n} atestado', other: '{n} atestados' }
+              : { zero: 'Sin certificados', one: '{n} certificado', other: '{n} certificados' },
           )
         : formatPlural(
             activeLocale,
-            orders.length,
+            tabCounters.orders,
             isPortuguese
-              ? { one: '{n} ordem', other: '{n} ordens' }
-              : { one: '{n} orden', other: '{n} órdenes' },
+              ? { zero: 'Sem ordens', one: '{n} ordem', other: '{n} ordens' }
+              : { zero: 'Sin órdenes', one: '{n} orden', other: '{n} órdenes' },
           )
 
   return (
@@ -264,7 +293,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
               }`}
             >
               <Pill className={`size-3.5 shrink-0 ${activeTab === 'prescriptions' ? 'text-current' : 'text-[var(--au-icon-rx,#0ea5e9)]'}`} />
-              <span>{isPortuguese ? 'Receitas digitais' : 'Recetas digitales'} ({prescriptions.length})</span>
+              <span>{isPortuguese ? 'Receitas digitais' : 'Recetas digitales'} ({tabCounters.prescriptions})</span>
             </button>
             <button
               type="button"
@@ -278,7 +307,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
               }`}
             >
               <FileCheck2 className={`size-3.5 shrink-0 ${activeTab === 'certificates' ? 'text-current' : 'text-[var(--au-icon-success,#00a846)]'}`} />
-              <span>{isPortuguese ? 'Atestados' : 'Certificados / Atestados'} ({certificates.length})</span>
+              <span>{isPortuguese ? 'Atestados' : 'Certificados / Atestados'} ({tabCounters.certificates})</span>
             </button>
             <button
               type="button"
@@ -292,7 +321,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
               }`}
             >
               <FlaskConical className={`size-3.5 shrink-0 ${activeTab === 'orders' ? 'text-current' : 'text-[var(--au-icon-orders,#6d28d9)]'}`} />
-              <span>{isPortuguese ? 'Exames e ordens' : 'Órdenes y estudios'} ({orders.length})</span>
+              <span>{isPortuguese ? 'Exames e ordens' : 'Órdenes y estudios'} ({tabCounters.orders})</span>
             </button>
           </div>
 
@@ -323,7 +352,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
                       description={isPortuguese ? 'Quando seu médico prescrever um medicamento, ele aparecerá aqui com verificação digital.' : 'Cuando tu médico te prescriba un medicamento, aparecerá aquí con verificación digital.'}
                     >
                       <motion.a
-                        href="/patients/appointments?type=telemedicine"
+                        href={PATIENT_CANONICAL_ROUTES.requestCare}
                         className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-[var(--au-brand-primary,#0ea5e9)] px-7 py-3.5 text-sm font-semibold text-[var(--au-brand-on-primary,#050505)] shadow-sm transition-all hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
@@ -357,12 +386,34 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
                       <EmptyState
                         icon={FileCheck2}
                         title={isPortuguese ? 'Nenhum atestado foi emitido.' : 'Todavía no hay certificados ni atestados emitidos.'}
+                        description={
+                          isPortuguese
+                            ? 'Quando seu médico emitir e assinar um atestado na consulta, ele aparecerá aqui com PDF e código de verificação.'
+                            : 'Cuando tu médico emita y firme un certificado en tu consulta, aparecerá acá con PDF y código de verificación.'
+                        }
                       />
                     </div>
                   ) : certificates.map((certificate) => {
                     const id = String(certificate.id ?? '')
                     const status = String(certificate.status ?? 'draft')
-                    const type = String(certificate.certificate_type ?? (isPortuguese ? 'outro' : 'otro')).replace(/_/g, ' ')
+                    const certCountry = certificate.country_code === 'BR' || certificate.source === 'memed_br' ? 'BR' : 'AR'
+                    const type =
+                      certificate.source === 'memed_br' && typeof certificate.title === 'string' && certificate.title.trim()
+                        ? certificate.title.trim()
+                        : getCertificateTypeLabel(
+                            String(certificate.certificate_type ?? 'otro'),
+                            isPortuguese ? 'BR' : certCountry,
+                          )
+                    const doctorName = typeof certificate.doctor_name === 'string' && certificate.doctor_name.trim()
+                      ? certificate.doctor_name.trim()
+                      : null
+                    const doctorLicense = typeof certificate.doctor_license === 'string' && certificate.doctor_license.trim()
+                      ? certificate.doctor_license.trim()
+                      : null
+                    const restDays = Number(certificate.days_of_rest ?? 0)
+                    const restHours = Number(certificate.rest_hours ?? 0)
+                    const startDate = typeof certificate.start_date === 'string' ? certificate.start_date : null
+                    const endDate = typeof certificate.end_date === 'string' ? certificate.end_date : null
                     const code = String(certificate.cuir ?? '')
                     const pdfUrl = certificate.source === 'memed_br' && typeof certificate.signed_pdf_url === 'string'
                       ? certificate.signed_pdf_url
@@ -376,30 +427,50 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
                     return (
                       <CardAM key={id} variant="default" padding="md">
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3">
+                          <div className="flex min-w-0 items-start gap-3">
                             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)]">
                               <FileCheck2 className="size-5 text-[var(--au-icon-success,#00a846)]" />
                             </div>
-                            <div>
-                              <h3 className="font-semibold capitalize text-[var(--au-text-primary)]">{type}</h3>
-                              <p className="mt-1 text-xs text-[var(--au-text-muted)]">{formatDate(String(certificate.created_at ?? ''), activeLocale, localization.timeZone)}</p>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h3 className="font-semibold text-[var(--au-text-primary)]">{type}</h3>
+                                <BadgeAM variant="info" size="sm">{certCountry}</BadgeAM>
+                              </div>
+                              <p className="mt-1 text-xs text-[var(--au-text-muted)]">
+                                {formatDate(String(certificate.created_at ?? ''), activeLocale, localization.timeZone)}
+                                {doctorName ? ` · Dr/a. ${doctorName}` : ''}
+                                {doctorLicense ? ` (${doctorLicense})` : ''}
+                              </p>
                             </div>
                           </div>
                           <BadgeAM variant={certBadgeVariant} dot>
                             {status === 'signed' ? (certificate.source === 'memed_br' ? (isPortuguese ? 'Assinatura informada' : 'Firma informada') : (isPortuguese ? 'Assinado' : 'Firmado')) : status === 'draft' ? (isPortuguese ? 'Rascunho' : 'Borrador') : status === 'cancelled' ? (isPortuguese ? 'Anulado' : 'Anulado') : status === 'superseded' ? (isPortuguese ? 'Substituído' : 'Sustituido') : status === 'revoked' ? (isPortuguese ? 'Revogado' : 'Revocado') : status === 'expired' ? (isPortuguese ? 'Expirado' : 'Vencido') : status}
                           </BadgeAM>
                         </div>
-                        {certificate.days_of_rest ? (
+                        {(restDays > 0 || restHours > 0 || startDate) && (
                           <p className="mt-3 text-sm text-[var(--au-text-secondary)]">
-                            {formatPlural(
-                              activeLocale,
-                              Number(certificate.days_of_rest),
-                              isPortuguese
-                                ? { one: '{n} dia de afastamento', other: '{n} dias de afastamento' }
-                                : { one: '{n} día de reposo', other: '{n} días de reposo' },
-                            )}
+                            {restDays > 0
+                              ? formatPlural(
+                                  activeLocale,
+                                  restDays,
+                                  isPortuguese
+                                    ? { one: '{n} dia de afastamento', other: '{n} dias de afastamento' }
+                                    : { one: '{n} día de reposo', other: '{n} días de reposo' },
+                                )
+                              : restHours > 0
+                                ? formatPlural(
+                                    activeLocale,
+                                    restHours,
+                                    isPortuguese
+                                      ? { one: '{n} hora de dispensa', other: '{n} horas de dispensa' }
+                                      : { one: '{n} hora de reposo', other: '{n} horas de reposo' },
+                                  )
+                                : ''}
+                            {startDate
+                              ? `${restDays > 0 || restHours > 0 ? ' · ' : ''}${formatDate(startDate, activeLocale, localization.timeZone)}${endDate ? ` → ${formatDate(endDate, activeLocale, localization.timeZone)}` : ''}`
+                              : ''}
                           </p>
-                        ) : null}
+                        )}
                         {code && <p className="mt-3 text-xs text-[var(--au-text-muted)]">{isPortuguese ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-[var(--au-text-primary)]">{code}</span></p>}
                         <div className="mt-4 flex gap-2">
                           {status === 'signed' && (

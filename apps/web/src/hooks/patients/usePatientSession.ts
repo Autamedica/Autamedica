@@ -1,5 +1,6 @@
 'use client';
 
+import { getClientI18n, resolveClientLocale } from '@/i18n/index';
 import type { Patient } from '@/lib/patients/lib/zod/patients';
 import type { Profile } from '@/lib/patients/lib/zod/profiles';
 import { patientSessionService } from '@/lib/patients/services/patient-session.service';
@@ -97,13 +98,14 @@ export function usePatientSession(): UsePatientSessionResult {
       const profile = await fetchOrCreateProfile(user);
 
       if (profile.role && profile.role !== 'patient') {
-          safeSetState(() => ({
-            user,
-            profile,
-            patient: null,
-            loading: false,
-            error: 'Esta cuenta corresponde a otro portal. Cambiá de acceso o contactá soporte.',
-          }));
+        const errors = getClientI18n(resolveClientLocale()).dict.patientPortal.errors;
+        safeSetState(() => ({
+          user,
+          profile,
+          patient: null,
+          loading: false,
+          error: errors.wrongPortal,
+        }));
         return;
       }
 
@@ -118,10 +120,11 @@ export function usePatientSession(): UsePatientSessionResult {
       }));
     } catch (error) {
       logger.error('[usePatientSession] Failed to sync session', error);
+      const errors = getClientI18n(resolveClientLocale()).dict.patientPortal.errors;
       safeSetState(prev => ({
         ...prev,
         loading: false,
-        error: 'No pudimos cargar tu sesión. Intentá nuevamente.',
+        error: errors.sessionLoad,
       }));
     }
   }, [fetchOrCreatePatient, fetchOrCreateProfile, safeSetState, supabase]);

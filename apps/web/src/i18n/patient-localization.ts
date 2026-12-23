@@ -3,6 +3,26 @@ import type { Locale } from './index';
 export type CareCountryCode = 'AR' | 'BR';
 export type BillingCurrencyCode = 'ARS' | 'BRL';
 
+export function normalizePatientLocale(value: unknown): Locale | null {
+  if (typeof value !== 'string') return null;
+  const match = /^(es|pt)(?:-[a-z]{2}|-419)?$/i.exec(value.trim());
+  return match ? (match[1].toLowerCase() as Locale) : null;
+}
+
+/** A selection in the portal is saved to Auth before reload. An automatically
+ * seeded au-locale cookie on another device must never override that profile.
+ * The route and the site's browser/default detection are fallbacks only. */
+export function resolvePatientLocale(
+  metadata: Record<string, unknown> | null | undefined,
+  params: URLSearchParams,
+  fallback: Locale,
+): Locale {
+  return normalizePatientLocale(metadata?.patient_locale)
+    ?? normalizePatientLocale(params.get('lang'))
+    ?? normalizePatientLocale(params.get('locale'))
+    ?? fallback;
+}
+
 export const INTL_LOCALE_MAP: Record<Locale, string> = {
   es: 'es-AR',
   pt: 'pt-BR',
@@ -147,6 +167,36 @@ export function isValidIanaTimeZone(value: string | null | undefined): value is 
     return true;
   } catch {
     return false;
+  }
+}
+
+export function getClientBrowserTimeZone(): string | null {
+  if (typeof Intl === 'undefined') return null;
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return isValidIanaTimeZone(resolved) ? resolved.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getAppointmentTypeLabel(
+  type: string | null | undefined,
+  locale: Locale,
+): string {
+  const isPt = locale === 'pt';
+  switch (type) {
+    case 'telemedicine':
+      return 'Telemedicina';
+    case 'follow_up':
+      return isPt ? 'Acompanhamento' : 'Seguimiento';
+    case 'emergency':
+      return isPt ? 'Emergência' : 'Urgencia';
+    case 'lab_test':
+      return isPt ? 'Laboratório' : 'Laboratorio';
+    case 'consultation':
+    default:
+      return 'Consulta';
   }
 }
 

@@ -8,90 +8,77 @@ import {
   MapPin,
   Calendar,
 } from 'lucide-react';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 
-const resources = [
-  {
-    name: 'Linea Nacional de Salud Sexual',
-    contact: '0800-222-3444',
-    description: 'Atencion telefonica gratuita, anonima y confidencial',
-    icon: <Phone className="h-5 w-5 text-green-400" />,
-  },
-  {
-    name: 'Consejeria IVE/ILE',
-    contact: '0800-345-4266 (0800-ELIGIENDO)',
-    description: 'Orientacion sobre tus derechos y acceso a servicios',
-    icon: <Phone className="h-5 w-5 text-blue-400" />,
-  },
-  {
-    name: 'Socorristas en Red',
-    contact: 'socorristasenred.org',
-    description: 'Acompanamiento y contencion durante todo el proceso',
-    icon: <Heart className="h-5 w-5 text-rose-600" />,
-  },
-  {
-    name: 'Linea 144',
-    contact: '144',
-    description: 'Atencion para victimas de violencia de genero (24hs)',
-    icon: <Shield className="h-5 w-5 text-[var(--au-text-secondary)]" />,
-  },
+const resourceIcons = [
+  <Phone key="phone-1" className="h-5 w-5 text-[#0EA5E9]" />,
+  <Phone key="phone-2" className="h-5 w-5 text-[#0284C7]" />,
+  <Heart key="heart" className="h-5 w-5 text-[#0EA5E9]" />,
+  <Shield key="shield" className="h-5 w-5 text-[#0284C7]" />,
 ];
 
-export function SupportTab() {
+interface SupportTabProps {
+  locale?: Locale;
+  jurisdiction?: 'AR' | 'BR';
+  onRequestSupport?: () => void;
+}
+
+export function SupportTab({ locale, jurisdiction = 'AR', onRequestSupport }: SupportTabProps) {
+  const effectiveLocale = resolveClientLocale(locale);
+  const { dict } = getClientI18n(effectiveLocale);
+  const copy = jurisdiction === 'BR' ? dict.patientPortal.reproductive.br : dict.patientPortal.reproductive.ar;
+
   return (
     <div className="space-y-6">
-      <div className="bg-rose-50 border-2 border-rose-200 rounded-xl p-6">
-        <h2 className="heading-2 mb-2">No estas sola</h2>
-        <p className="text-body">
-          Existen multiples organizaciones y lineas de apoyo disponibles para acompanarte
-          en este proceso con informacion, contencion emocional y asesoramiento legal.
-        </p>
+      <div className="rounded-xl border border-sky-200 bg-sky-50 p-6">
+        <h2 className="heading-2 mb-2 text-neutral-900">{copy.supportTitle}</h2>
+        <p className="text-body text-neutral-700">{copy.supportSubtitle}</p>
       </div>
 
       <div className="space-y-4">
-        {resources.map((resource, index) => (
-          <div key={index} className="bg-white border border-stone-200 shadow-md rounded-xl p-4">
+        {copy.supportResources.map((resource, index) => (
+          <div key={resource.name} className="rounded-xl border border-sky-100 bg-white p-4 shadow-sm">
             <div className="flex items-start gap-3">
-              {resource.icon}
+              {resourceIcons[index % resourceIcons.length]}
               <div className="flex-1">
-                <h3 className="font-semibold text-[var(--au-text-primary)] mb-1">{resource.name}</h3>
-                <p className="text-[var(--au-text-primary)] font-mono text-sm mb-2">{resource.contact}</p>
-                <p className="text-[var(--au-text-secondary)] text-sm">{resource.description}</p>
+                <h3 className="mb-1 font-semibold text-neutral-900">{resource.name}</h3>
+                <p className="mb-2 font-mono text-sm text-neutral-900">{resource.contact}</p>
+                <p className="text-sm text-neutral-700">{resource.description}</p>
               </div>
-              <ExternalLink className="h-4 w-4 text-[var(--au-text-primary)]/50" />
+              <ExternalLink className="h-4 w-4 text-neutral-400" />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="bg-[var(--au-surface)] border-2 border-[var(--au-border)] rounded-xl p-6">
-        <h3 className="heading-3 mb-4 flex items-center gap-2">
-          <Heart className="h-5 w-5 text-rose-600" />
-          Apoyo Emocional
+      <div className="rounded-xl border border-sky-200 bg-white p-6">
+        <h3 className="heading-3 mb-4 flex items-center gap-2 text-neutral-900">
+          <Heart className="h-5 w-5 text-[#0EA5E9]" />
+          {copy.emotionalTitle}
         </h3>
-        <p className="text-body mb-4">
-          Es normal experimentar diferentes emociones. Tienes derecho a recibir acompanamiento
-          psicologico antes, durante y despues del proceso.
-        </p>
-        <button className="w-full btn-secondary-ivory px-4 py-2 text-sm flex items-center justify-center gap-2">
-          <Calendar className="h-4 w-4" />
-          Solicitar Apoyo Psicologico
+        <p className="text-body mb-4 text-neutral-700">{copy.emotionalDesc}</p>
+        <button
+          type="button"
+          onClick={onRequestSupport}
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-neutral-900 transition hover:border-[#0EA5E9] hover:bg-sky-100"
+        >
+          <Calendar className="h-4 w-4 text-[#0EA5E9]" />
+          {copy.emotionalCta}
         </button>
       </div>
 
-      <div className="bg-am-primary-50 border-2 border-am-primary-200 rounded-xl p-6">
-        <h3 className="text-lg font-bold text-[var(--au-text-primary)] mb-4 flex items-center gap-2">
-          <MapPin className="h-5 w-5 text-am-primary-400" />
-          Donde puedo acceder?
+      <div className="rounded-xl border border-sky-200 bg-sky-50 p-6">
+        <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-neutral-900">
+          <MapPin className="h-5 w-5 text-[#0EA5E9]" />
+          {copy.accessTitle}
         </h3>
-        <ul className="space-y-2 text-sm text-am-primary-900">
-          <li>&bull; Hospitales publicos de todo el pais</li>
-          <li>&bull; Centros de salud y CAPS</li>
-          <li>&bull; Obras sociales (obligatorio por ley)</li>
-          <li>&bull; Empresas de medicina prepaga (obligatorio por ley)</li>
+        <ul className="space-y-2 text-sm text-neutral-800">
+          {copy.accessItems.map((item, index) => (
+            <li key={index}>&bull; {item}</li>
+          ))}
         </ul>
-        <p className="mt-4 text-xs text-am-primary-700">
-          Si te niegan el acceso, podes denunciar en el 0800-222-3444 o hacer la denuncia en linea
-          en argentina.gob.ar/salud
+        <p className="mt-4 text-xs text-neutral-600">
+          {copy.accessFootnote}
         </p>
       </div>
     </div>

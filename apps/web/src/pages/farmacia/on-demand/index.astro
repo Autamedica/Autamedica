@@ -2,23 +2,25 @@
 import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
 export const prerender = false;
 
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const isPt = locale === 'pt';
 const appSchemeUri = 'autamedica://on-demand/entry';
 const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.autamedica.android';
 const androidIntent = `intent://on-demand/entry#Intent;scheme=autamedica;package=com.autamedica.android;S.browser_fallback_url=${encodeURIComponent(playStoreUrl)};end`;
 ---
 <!DOCTYPE html>
-<html lang="es">
+<html lang={locale}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AutaMedica Guardia - Conectando con la App</title>
+  <title>{isPt ? 'AutaMedica Plantão - Conectando com o App' : 'AutaMedica Guardia - Conectando con la App'}</title>
   <SentryBootstrap layout="standalone" role="guest" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: #0b132b;
-      color: #ffffff;
+      background: #f0f9ff;
+      color: #0f172a;
       min-height: 100vh;
       display: flex;
       align-items: center;
@@ -28,17 +30,17 @@ const androidIntent = `intent://on-demand/entry#Intent;scheme=autamedica;package
     .card {
       max-width: 440px;
       width: 100%;
-      background: #1c2541;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #ffffff;
+      border: 1px solid #bae6fd;
       border-radius: 20px;
       padding: 36px 24px;
       text-align: center;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 10px 30px rgba(14, 165, 233, 0.12);
     }
     .badge {
       display: inline-block;
-      background: rgba(59, 130, 246, 0.2);
-      color: #60a5fa;
+      background: #e0f2fe;
+      color: #0369a1;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.05em;
@@ -50,20 +52,21 @@ const androidIntent = `intent://on-demand/entry#Intent;scheme=autamedica;package
     h1 {
       font-size: 22px;
       font-weight: 800;
+      color: #0f172a;
       margin-bottom: 12px;
       letter-spacing: -0.02em;
     }
     p {
       font-size: 14px;
-      color: #94a3b8;
+      color: #475569;
       line-height: 1.6;
       margin-bottom: 28px;
     }
     .spinner {
       width: 40px;
       height: 40px;
-      border: 3px solid rgba(255, 255, 255, 0.1);
-      border-top-color: #3b82f6;
+      border: 3px solid #e0f2fe;
+      border-top-color: #0ea5e9;
       border-radius: 50%;
       animation: spin 1s linear infinite;
       margin: 0 auto 24px auto;
@@ -83,37 +86,39 @@ const androidIntent = `intent://on-demand/entry#Intent;scheme=autamedica;package
       margin-bottom: 12px;
     }
     .btn-primary {
-      background: #3b82f6;
+      background: #0ea5e9;
       color: #ffffff;
-      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
     }
     .btn-primary:hover {
-      background: #2563eb;
+      background: #0284c7;
     }
     .btn-secondary {
-      background: rgba(255, 255, 255, 0.05);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #ffffff;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
     }
     .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.1);
+      background: #f0f9ff;
     }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="spinner"></div>
-    <span class="badge">Guardia Médica On-Demand</span>
-    <h1>Abriendo AutaMedica...</h1>
+    <span class="badge">{isPt ? 'Plantão Médico On-Demand' : 'Guardia Médica On-Demand'}</span>
+    <h1>{isPt ? 'Abrindo AutaMedica...' : 'Abriendo AutaMedica...'}</h1>
     <p>
-      Si ya tenés la app instalada, se abrirá automáticamente. Si aún no la tenés, te redirigiremos a Google Play Store.
+      {isPt
+        ? 'Se você já tem o app instalado, ele abrirá automaticamente. Se ainda não tiver, redirecionaremos você para a Google Play Store.'
+        : 'Si ya tenés la app instalada, se abrirá automáticamente. Si aún no la tenés, te redirigiremos a Google Play Store.'}
     </p>
 
     <a href={appSchemeUri} class="btn btn-primary" id="open-app-btn">
-      Abrir en la App
+      {isPt ? 'Abrir no App' : 'Abrir en la App'}
     </a>
     <a href={playStoreUrl} class="btn btn-secondary" id="playstore-btn">
-      Descargar en Google Play
+      {isPt ? 'Baixar na Google Play' : 'Descargar en Google Play'}
     </a>
   </div>
 

@@ -11,29 +11,35 @@ export function getGenderOptions(locale: 'es' | 'pt' = 'es') {
 
 export const GENDER_OPTIONS = getGenderOptions('es');
 
-export const BLOOD_TYPE_OPTIONS = [
-  { value: '', label: 'Seleccionar' },
-  { value: 'A+', label: 'A+' },
-  { value: 'A-', label: 'A-' },
-  { value: 'B+', label: 'B+' },
-  { value: 'B-', label: 'B-' },
-  { value: 'AB+', label: 'AB+' },
-  { value: 'AB-', label: 'AB-' },
-  { value: 'O+', label: 'O+' },
-  { value: 'O-', label: 'O-' },
-] as const;
+export function getBloodTypeOptions(locale: 'es' | 'pt' = 'es') {
+  const isPt = locale === 'pt';
+  return [
+    { value: '', label: isPt ? 'Selecionar' : 'Seleccionar' },
+    { value: 'A+', label: 'A+' },
+    { value: 'A-', label: 'A-' },
+    { value: 'B+', label: 'B+' },
+    { value: 'B-', label: 'B-' },
+    { value: 'AB+', label: 'AB+' },
+    { value: 'AB-', label: 'AB-' },
+    { value: 'O+', label: 'O+' },
+    { value: 'O-', label: 'O-' },
+  ] as const;
+}
 
-export function formatTimestamp(value: string | null): string {
+export const BLOOD_TYPE_OPTIONS = getBloodTypeOptions('es');
+
+export function formatTimestamp(value: string | null, locale: 'es' | 'pt' = 'es'): string {
+  const fallback = locale === 'pt' ? 'Sem atualizações recentes' : 'Sin actualizaciones recientes';
   if (!value) {
-    return 'Sin actualizaciones recientes';
+    return fallback;
   }
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    return 'Sin actualizaciones recientes';
+    return fallback;
   }
 
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(locale === 'pt' ? 'pt-BR' : 'es-AR', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -42,17 +48,18 @@ export function formatTimestamp(value: string | null): string {
   }).format(date);
 }
 
-export function formatCompactDate(value: string | null): string {
+export function formatCompactDate(value: string | null, locale: 'es' | 'pt' = 'es'): string {
+  const fallback = locale === 'pt' ? 'Sem data' : 'Sin fecha';
   if (!value) {
-    return 'Sin fecha';
+    return fallback;
   }
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    return 'Sin fecha';
+    return fallback;
   }
 
-  return new Intl.DateTimeFormat('es-AR', {
+  return new Intl.DateTimeFormat(locale === 'pt' ? 'pt-BR' : 'es-AR', {
     day: '2-digit',
     month: 'short',
   }).format(date);

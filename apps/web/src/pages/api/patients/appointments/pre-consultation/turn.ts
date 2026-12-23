@@ -51,7 +51,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       logger.warn('[pre-consultation/turn] GEMINI_API_KEY not configured. Falling back to rule-based parser.')
     }
 
-    const currentHistory = [...history, { question: getQuestionForIndex(turnIndex), answer: transcript }]
+    const isPt = locals.locale === 'pt'
+    const currentHistory = [...history, { question: getQuestionForIndex(turnIndex, isPt), answer: transcript }]
     const isLastTurn = turnIndex >= 2 || detectCriticalRedFlags(transcript)
 
     let nextQuestion = ''
@@ -94,7 +95,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         logger.error('[pre-consultation/turn] Failed to save completed preconsultation', err)
       }
     } else {
-      nextQuestion = await getNextSemiologicalQuestion(geminiKey, currentHistory)
+      nextQuestion = await getNextSemiologicalQuestion(geminiKey, currentHistory, isPt)
     }
 
     return json({
@@ -115,13 +116,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
 // ─── Auxiliares Semiológicos y Consultas a Gemini ─────────────────────
 
-function getQuestionForIndex(index: number): string {
-  const questions = [
+function getQuestionForIndex(index: number, isPt: boolean): string {
+  const questions = isPt ? [
+    'Qual é o principal motivo da sua consulta hoje?',
+    'Quando esse sintoma começou e como evoluiu?',
+    'Algo alivia ou piora o sintoma? Você sente algum outro desconforto associado?',
+  ] : [
     '¿Cuál es el motivo principal de tu consulta hoy?',
     '¿Cuándo comenzó este síntoma y cómo evolucionó?',
     '¿Hay algo que alivie o empeore el síntoma, o tenés algún otro malestar asociado?'
   ]
-  return questions[index] ?? '¿Querés agregar algún otro detalle?'
+  return questions[index] ?? (isPt ? 'Quer acrescentar algum outro detalhe?' : '¿Querés agregar algún otro detalle?')
 }
 
 function detectCriticalRedFlags(text: string): boolean {
@@ -155,10 +160,12 @@ async function fetchGemini(apiKey: string, prompt: string, generationConfig: Rec
   }
 }
 
-async function getNextSemiologicalQuestion(apiKey: string | undefined, history: TurnHistoryItem[]): Promise<string> {
+async function getNextSemiologicalQuestion(apiKey: string | undefined, history: TurnHistoryItem[], isPt: boolean): Promise<string> {
   if (!apiKey) {
     // Fallback si no hay API Key de Gemini
-    return '¿Podrías describirme con más detalle cómo es la intensidad y si se extiende hacia otra parte del cuerpo?'
+    return isPt
+      ? 'Pode descrever melhor a intensidade e se o sintoma se estende a outra parte do corpo?'
+      : '¿Podrías describirme con más detalle cómo es la intensidad y si se extiende hacia otra parte del cuerpo?'
   }
 
   try {
@@ -169,20 +176,24 @@ async function getNextSemiologicalQuestion(apiKey: string | undefined, history: 
     Teniendo en cuenta el siguiente diálogo preconsulta con el paciente:
     ${formattedHistory}
     
-    Tu objetivo es formular la siguiente pregunta médica de manera muy humana, corta y directa en español rioplatense/latinoamericano para recolectar datos clave que le falten al médico para armar el ALICIADO (Aparición, Localización, Intensidad, Carácter, Irradiación, Atenuantes/Agravantes).
+    Tu objetivo es formular la siguiente pregunta médica de manera muy humana, corta y directa en ${isPt ? 'portugués de Brasil' : 'español rioplatense/latinoamericano'} para recolectar datos clave que le falten al médico para armar el ALICIADO (Aparición, Localización, Intensidad, Carácter, Irradiación, Atenuantes/Agravantes).
     
     Reglas:
     - Escribí SOLO la pregunta que le vas a hacer al paciente (máximo 15 palabras).
     - No uses saludos ni explicaciones. Directo a la pregunta.
-    - Ejemplo: "¿El dolor se extiende hacia la espalda o el brazo?" o "¿Cuándo empezó exactamente este malestar?".
+    - Ejemplo: ${isPt
+      ? '"A dor se estende para as costas ou para o braço?" o "Quando exatamente começou esse desconforto?"'
+      : '"¿El dolor se extiende hacia la espalda o el brazo?" o "¿Cuándo empezó exactamente este malestar?"'}.
     `
 
     const data = await fetchGemini(apiKey, prompt, { temperature: 0.3 })
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim()
-    return text || '¿Podrías contarme un poco más sobre la intensidad de este dolor?'
+    return text || (isPt
+      ? 'Pode me contar um pouco mais sobre a intensidade dessa dor?'
+      : '¿Podrías contarme un poco más sobre la intensidad de este dolor?')
   } catch (err) {
     logger.error('[pre-consultation/turn] Gemini next question request failed', err)
-    return '¿Podrías decirme qué alivia o empeora este malestar?'
+    return isPt ? 'Pode me dizer o que alivia ou piora esse desconforto?' : '¿Podrías decirme qué alivia o empeora este malestar?'
   }
 }
 

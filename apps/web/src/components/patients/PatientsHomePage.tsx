@@ -1,5 +1,6 @@
 'use client'
 
+import { patientSpecialty } from '@/i18n/patient-catalog'
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
 import {
@@ -30,12 +31,16 @@ import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatLocalDate, formatPlural } from '@/i18n/formatters'
 import {
   formatAppointmentSchedule,
+  getAppointmentStatusMeta,
+  getClientBrowserTimeZone,
   getHourInTimeZone,
   resolvePatientLocalization,
 } from '@/i18n/patient-localization'
 import { formatMoneyFromCents, isSupportedBillingCurrency } from '@/lib/payments/money'
 import {
   computeAppointmentCounters,
+  computeTelemedicineAppointmentCounters,
+  getEffectiveAppointmentStatus,
   selectNextUpcomingAppointment,
 } from '@/lib/patients/services/patient-counters'
 import PatientNotificationsBell from '@/components/patients/PatientNotificationsBell'
@@ -43,6 +48,7 @@ import { PatientDoctorChat } from '@/components/patients/chat/PatientDoctorChat'
 import type { DoctorOption } from '@/components/patients/appointments/appointment-modal.types'
 import { AvailableDoctorsCarousel } from '@/components/ui/available-doctors-carousel'
 import type { Doctor } from '@/components/ui/available-doctors-carousel/types'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 
 function getGreeting(dict: ReturnType<typeof getClientI18n>['dict'], timeZone: string): string {
   const hour = getHourInTimeZone(new Date(), timeZone)
@@ -97,17 +103,19 @@ function normalizeWalletCurrency(currency: string | null | undefined): 'BRL' | '
 
 interface PatientsHomePageProps {
   locale?: Locale
+  pharmacyCountries: readonly ('AR' | 'BR')[]
 }
 
-export default function PatientsHomePage({ locale: propLocale }: PatientsHomePageProps) {
+export default function PatientsHomePage({ locale: propLocale, pharmacyCountries }: PatientsHomePageProps) {
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
   }, [propLocale])
   const isPt = activeLocale === 'pt'
 
-  const { user, profile, patient, signOut } = usePatientSession()
-  const { appointments } = useAppointments()
+  const { user, profile, patient, loading: sessionLoading, signOut } = usePatientSession()
+  const pharmacyAvailable = !!patient?.careCountry && pharmacyCountries.includes(patient.careCountry)
+  const { appointments } = useAppointments(activeLocale)
   const {
     joinAppointment,
     joiningAppointmentId,
@@ -122,6 +130,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
   const [showMenu, setShowMenu] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [hasHydrated, setHasHydrated] = useState(false)
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
   const [walletSummary, setWalletSummary] = useState<PatientWalletSummary | null>(null)
   const [reserveData, setReserveData] = useState<HealthReserveData | null>(null)
   const [showReservaBanner, setShowReservaBanner] = useState(true)
@@ -137,7 +146,10 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
 
   const headerOpacity = useTransform(scrollY, [0, 100], [0, 1])
 
-  useEffect(() => { setHasHydrated(true) }, [])
+  useEffect(() => {
+    setHasHydrated(true)
+    setBrowserTimeZone(getClientBrowserTimeZone())
+  }, [])
 
   useEffect(() => {
     if (hasHydrated && user) {
@@ -180,7 +192,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
 
   const handleTopup = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!walletCurrency) {
+    if (!topupCurrency) {
       setTopupError(
         isPt
           ? 'Complete seu país de atendimento no Perfil antes de adicionar saldo.'
@@ -197,17 +209,17 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     try {
       const response = await fetchApi<{ checkoutUrl: string }>('/api/patients/wallet/topup', {
         method: 'POST',
-        body: { amount: parsed },
+        body: { amount: parsed, currency: topupCurrency },
       })
 
       if (response.checkoutUrl) {
          window.location.href = response.checkoutUrl
       } else {
-         throw new Error(dict.patientPortal.home.checkoutUrlError)
+         setTopupError(dict.patientPortal.home.checkoutUrlError)
       }
     } catch (err) {
       console.error('Topup request error:', err)
-      setTopupError(err instanceof Error ? err.message : dict.patientPortal.home.topupError)
+      setTopupError(dict.patientPortal.home.topupError)
     } finally {
       setTopupLoading(false)
     }
@@ -219,10 +231,12 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
         locale: activeLocale,
         careCountry: patient?.careCountry ?? null,
         patientTimeZone: patient?.timezone ?? null,
+        browserTimeZone,
         walletCurrency: walletSummary?.balance.currency ?? null,
       }),
-    [activeLocale, patient?.careCountry, patient?.timezone, walletSummary?.balance.currency],
+    [activeLocale, patient?.careCountry, patient?.timezone, browserTimeZone, walletSummary?.balance.currency],
   )
+  const topupCurrency = localization.currency
   const walletCurrency =
     normalizeWalletCurrency(walletSummary?.balance.currency) ?? localization.currency
   const formatWalletBalance = useCallback(
@@ -235,7 +249,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
   const firstName = getFirstName(profile, user)
   const greeting = hasHydrated
     ? getGreeting(dict, localization.timeZone)
-    : (dict.patientPortal.greetings.hello ?? 'Hola')
+    : dict.patientPortal.greetings.hello
   const freeConsults = patient?.freeConsultationsRemaining ?? 0
   const getWalletFabText = () => {
     if (freeConsults > 0) {
@@ -253,6 +267,10 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
 
   const appointmentCounters = useMemo(
     () => computeAppointmentCounters(appointments),
+    [appointments],
+  )
+  const telemedicineCounters = useMemo(
+    () => computeTelemedicineAppointmentCounters(appointments),
     [appointments],
   )
   const completedCount = appointmentCounters.completed
@@ -297,6 +315,16 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
   const upcomingTelemedicine = upcomingAppointment && isTelemedicineAppointment(upcomingAppointment) ? upcomingAppointment : null
   const canJoinUpcomingTelemedicine = upcomingTelemedicine ? isJoinableTelemedicineAppointment(upcomingTelemedicine) : false
   const hasUpcomingAppointment = !!upcomingAppointment
+  const upcomingStatusMeta = upcomingAppointment
+    ? getAppointmentStatusMeta(getEffectiveAppointmentStatus(upcomingAppointment), activeLocale)
+    : null
+  const upcomingPriceCents = upcomingAppointment
+    ? (upcomingAppointment.payment?.amount_cents ?? upcomingAppointment.doctor?.consultation_fee ?? null)
+    : null
+  const upcomingCurrency =
+    upcomingAppointment?.payment?.currency ??
+    upcomingAppointment?.doctor?.currency ??
+    localization.currency
 
   const checklistItems = useMemo(() => [
     { id: 1, label: dict.patientPortal.home.checklistName, completed: !!(profile?.firstName && profile?.lastName), link: '/patients/profile' },
@@ -311,9 +339,11 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
 
   const services = useMemo(() => [
     {
-      label: isPt ? 'Farmácia e Receita Rápida' : 'Farmacia y Receta Exprés',
-      desc: isPt ? 'Atendimento imediato por plantão para emitir sua receita no balcão' : 'Atención inmediata de guardia para emitir tu receta en mostrador',
-      href: '/farmacia/solicitar',
+      label: dict.patientPortal.services.pharmacy,
+      desc: pharmacyAvailable || sessionLoading
+        ? dict.patientPortal.services.pharmacyDesc
+        : `${dict.patientPortal.services.pharmacyDesc} ${dict.patientPortal.immediateCare.pharmacyUnavailable}`,
+      href: pharmacyAvailable ? PATIENT_CANONICAL_ROUTES.pharmacyCare : undefined,
       bgImage: '/images/cards/card_bg_recetas.jpg',
       iconImage: '/images/cards/icon_recetas.jpg',
       icon: Stethoscope,
@@ -322,15 +352,15 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.onlineDoctor,
       desc: dict.patientPortal.services.onlineDoctorDesc,
-      href: '/patients/appointments?type=telemedicine',
+      href: PATIENT_CANONICAL_ROUTES.requestCare,
       bgImage: '/images/cards/card_bg_medico_online.jpg',
       iconImage: '/images/cards/icon_medico_online.jpg',
       icon: Video,
       badge:
-        appointmentCounters.live > 0
+        telemedicineCounters.live > 0
           ? formatPlural(
               activeLocale,
-              appointmentCounters.live,
+              telemedicineCounters.live,
               isPt
                 ? { one: '{n} ao vivo', other: '{n} ao vivo' }
                 : { one: '{n} en vivo', other: '{n} en vivo' },
@@ -340,7 +370,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.subscription,
       desc: dict.patientPortal.services.subscriptionDesc,
-      href: '/patients/reserva-saude',
+      href: PATIENT_CANONICAL_ROUTES.reservaSaude,
       bgImage: '/images/cards/card_bg_suscripcion.jpg',
       iconImage: '/images/cards/icon_suscripcion.jpg',
       icon: Coins,
@@ -349,7 +379,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.mySchedule,
       desc: dict.patientPortal.services.myScheduleDesc,
-      href: '/patients/appointments',
+      href: PATIENT_CANONICAL_ROUTES.appointments,
       bgImage: '/images/cards/card_bg_agenda.jpg',
       iconImage: '/images/cards/icon_agenda.jpg',
       icon: Calendar,
@@ -362,12 +392,20 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                 ? { one: '{n} próxima', other: '{n} próximas' }
                 : { one: '{n} próxima', other: '{n} próximas' },
             )
-          : null,
+          : appointmentCounters.live > 0
+            ? formatPlural(
+                activeLocale,
+                appointmentCounters.live,
+                isPt
+                  ? { one: '{n} ao vivo', other: '{n} ao vivo' }
+                  : { one: '{n} en vivo', other: '{n} en vivo' },
+              )
+            : null,
     },
     {
       label: dict.patientPortal.services.myPrescriptions,
       desc: dict.patientPortal.services.myPrescriptionsDesc,
-      href: '/patients/medical-history',
+      href: PATIENT_CANONICAL_ROUTES.prescriptions,
       bgImage: '/images/cards/card_bg_recetas.jpg',
       iconImage: '/images/cards/icon_recetas.jpg',
       icon: FileText,
@@ -376,7 +414,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.myHistory,
       desc: dict.patientPortal.services.myHistoryDesc,
-      href: '/patients/anamnesis',
+      href: PATIENT_CANONICAL_ROUTES.anamnesis,
       bgImage: '/images/cards/card_bg_historial.jpg',
       iconImage: '/images/cards/icon_historial.jpg',
       icon: Heart,
@@ -385,7 +423,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.mentalHealth,
       desc: dict.patientPortal.services.mentalHealthDesc,
-      href: '/patients/psychiatry',
+      href: PATIENT_CANONICAL_ROUTES.psychiatry,
       bgImage: '/images/cards/card_bg_salud_mental.jpg',
       icon: Brain,
       iconTone: 'bg-[#fdf4ff] text-[var(--au-icon-other,#c026d3)] border-[#f5d0fe]',
@@ -394,7 +432,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.prevention,
       desc: dict.patientPortal.services.preventionDesc,
-      href: '/patients/preventive-health',
+      href: PATIENT_CANONICAL_ROUTES.preventiveHealth,
       bgImage: '/images/cards/card_bg_prevencion.jpg',
       icon: Shield,
       iconTone: 'bg-[var(--au-success-surface)] text-[var(--au-icon-success,#00a846)] border-[var(--au-success-border)]',
@@ -403,7 +441,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.reproductiveHealth,
       desc: dict.patientPortal.services.reproductiveHealthDesc,
-      href: '/patients/reproductive-health',
+      href: PATIENT_CANONICAL_ROUTES.reproductiveHealth,
       bgImage: '/images/cards/card_bg_salud_reproductiva.jpg',
       icon: Heart,
       iconTone: 'bg-[var(--au-danger-surface)] text-[var(--au-icon-cardio,#e60039)] border-[var(--au-danger-border)]',
@@ -412,20 +450,20 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
     {
       label: dict.patientPortal.services.community,
       desc: dict.patientPortal.services.communityDesc,
-      href: '/patients/community',
+      href: PATIENT_CANONICAL_ROUTES.community,
       bgImage: '/images/cards/card_bg_comunidad.jpg',
       icon: Users,
       iconTone: 'bg-[#f5f3ff] text-[var(--au-icon-orders,#6d28d9)] border-[#ddd6fe]',
       badge: null as string | null,
     },
-  ], [dict, isPt, activeLocale, appointmentCounters.live, appointmentCounters.upcoming])
+  ], [dict, isPt, activeLocale, appointmentCounters.live, appointmentCounters.upcoming, telemedicineCounters.live, pharmacyAvailable, sessionLoading])
 
   const bottomTabs = useMemo(() => [
-    { icon: Heart, label: dict.patientPortal.tabs.inicio, href: '/?portal=patient' },
-    { icon: Calendar, label: dict.patientPortal.tabs.agenda, href: '/patients/appointments' },
-    { icon: Video, label: dict.patientPortal.tabs.consultar, href: '/patients/appointments?type=telemedicine' },
-    { icon: FileText, label: dict.patientPortal.tabs.recetas, href: '/patients/medical-history' },
-    { icon: Users, label: dict.patientPortal.tabs.comunidad, href: '/patients/community' },
+    { icon: Heart, label: dict.patientPortal.tabs.inicio, href: PATIENT_CANONICAL_ROUTES.home },
+    { icon: Calendar, label: dict.patientPortal.tabs.agenda, href: PATIENT_CANONICAL_ROUTES.appointments },
+    { icon: Video, label: dict.patientPortal.tabs.consultar, href: PATIENT_CANONICAL_ROUTES.requestCare },
+    { icon: FileText, label: dict.patientPortal.tabs.recetas, href: PATIENT_CANONICAL_ROUTES.prescriptions },
+    { icon: Users, label: dict.patientPortal.tabs.comunidad, href: PATIENT_CANONICAL_ROUTES.community },
   ], [dict])
 
   const [doctors, setDoctors] = useState<DoctorOption[]>([])
@@ -556,6 +594,17 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                               {formatWalletBalance(walletSummary.balance.available_credit_cents, walletCurrency)}
                             </span>
                           </div>
+
+                          {walletSummary.balance.locked_credit_cents > 0 && (
+                            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-[var(--au-sky-subtle,#f0f9ff)] border border-[var(--au-sky-border,#bae6fd)]">
+                              <span className="text-xs font-semibold text-[var(--au-text-secondary)]">
+                                {isPt ? 'Saldo reservado' : 'Saldo reservado'}
+                              </span>
+                              <span className="text-sm font-bold tabular-nums text-[var(--au-text-primary)]">
+                                {formatWalletBalance(walletSummary.balance.locked_credit_cents, walletCurrency)}
+                              </span>
+                            </div>
+                          )}
 
                           <div className={`flex items-center justify-between p-2.5 rounded-2xl border ${
                             freeConsults > 0
@@ -749,7 +798,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
 
               <div className="flex w-full flex-col gap-2.5">
                 <a
-                  href="/farmacia/solicitar"
+                  href={PATIENT_CANONICAL_ROUTES.requestCare}
                   className="au-press inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[var(--au-brand-primary,#0ea5e9)] px-6 py-4 text-base font-bold text-[var(--au-brand-on-primary,#050505)] shadow-md transition motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed,#0284c7)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/40"
                 >
                   {dict.patientPortal.immediateCare.cta}
@@ -758,13 +807,22 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                 <p className="text-center text-xs font-medium text-[var(--au-text-muted)] sm:text-sm">
                   {dict.patientPortal.immediateCare.hint}
                 </p>
-                <a
-                  href="/patients/appointments"
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-5 py-3 text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/25"
-                >
-                  <Calendar aria-hidden="true" className="size-4 text-[var(--au-icon-rx,#0ea5e9)]" />
-                  {dict.patientPortal.immediateCare.scheduledCta}
-                </a>
+                {pharmacyAvailable ? (
+                  <a
+                    href={PATIENT_CANONICAL_ROUTES.pharmacyCare}
+                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-5 py-3 text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--au-focus-ring)]/25"
+                  >
+                    <MapPin aria-hidden="true" className="size-4 text-[var(--au-icon-success,#00a846)]" />
+                    {dict.patientPortal.immediateCare.pharmacyCta}
+                  </a>
+                ) : !sessionLoading && (
+                  <div className="text-center text-sm text-[var(--au-text-secondary)]">
+                    <p>{dict.patientPortal.immediateCare.pharmacyUnavailable}</p>
+                    <a href={`${PATIENT_CANONICAL_ROUTES.pharmacyCare}?recover=1`} className="font-semibold underline">
+                      {dict.patientPortal.immediateCare.pharmacyRecovery}
+                    </a>
+                  </div>
+                )}
               </div>
             </div>
           </CardAM>
@@ -976,7 +1034,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                 </motion.p>
 
                 <motion.a
-                  href={!anamnesisCompleted ? '/patients/anamnesis' : '/patients/appointments?type=telemedicine'}
+                  href={!anamnesisCompleted ? PATIENT_CANONICAL_ROUTES.anamnesis : PATIENT_CANONICAL_ROUTES.requestCare}
                   className="au-press group inline-flex min-h-12 items-center gap-2 px-7 py-4 bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] font-semibold rounded-full shadow-sm hover:bg-[var(--au-brand-primary-pressed,#0284c7)] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
                   initial={{ opacity: 0, y: 12 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -1065,8 +1123,15 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                 whileInView={{ opacity: 1 }}
                 viewport={{ once: true, margin: "-100px" }}
               >
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] rounded-full text-xs font-bold mb-8">
-                  {upcomingAppointment.status === 'in_progress' ? dict.patientPortal.home.live : dict.patientPortal.home.next}
+                <div className="mb-8 flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)] rounded-full text-xs font-bold">
+                    {upcomingAppointment.status === 'in_progress' ? dict.patientPortal.home.live : dict.patientPortal.home.next}
+                  </div>
+                  {upcomingStatusMeta && (
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${upcomingStatusMeta.badgeClass}`}>
+                      {upcomingStatusMeta.label}
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid lg:grid-cols-3 gap-12 lg:gap-16">
@@ -1077,7 +1142,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                         : dict.patientPortal.home.scheduled}
                     </h3>
                     <p className="text-lg text-[var(--au-text-muted)] mb-8">
-                      {upcomingAppointment.doctor?.specialty ?? 'General'}
+                      {patientSpecialty(upcomingAppointment.doctor?.specialty, activeLocale) || (isPt ? 'Clínica geral' : 'General')}
                       {upcomingTelemedicine ? ' · Videoconsulta' : ''}
                     </p>
 
@@ -1099,6 +1164,11 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                                 {upcomingSchedule.doctorTimeZoneLabel ? ` (${upcomingSchedule.doctorTimeZoneLabel})` : ''}
                               </span>
                             )}
+                          </p>
+                        )}
+                        {upcomingPriceCents != null && (
+                          <p className="mt-1.5 text-sm font-semibold tabular-nums text-[var(--au-text-primary)]">
+                            {formatMoneyFromCents(upcomingPriceCents, upcomingCurrency, activeLocale)}
                           </p>
                         )}
                       </div>
@@ -1184,12 +1254,8 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                   <motion.a
                     key={action.label}
                     href={action.href}
-                    onClick={(e) => {
-                      if (action.href.includes('telemedicine')) {
-                        e.preventDefault()
-                        window.location.href = "/patients/appointments?type=telemedicine"
-                      }
-                    }}
+                    aria-disabled={!action.href || undefined}
+                    style={action.href ? undefined : { cursor: 'default' }}
                     className="au-interactive group relative flex flex-col justify-between p-7 text-left border border-[var(--au-sky-border,#bae6fd)] rounded-3xl hover:border-[var(--au-brand-primary,#0ea5e9)] bg-[var(--au-bg)] shadow-[var(--au-elevation-card)] hover:shadow-xl transition-all duration-300 motion-reduce:transition-none cursor-pointer overflow-hidden min-h-[220px]"
                     initial={{ opacity: 0, y: 12 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -1231,9 +1297,11 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                               {action.badge}
                             </BadgeAM>
                           )}
-                          <div className="size-8 rounded-full bg-white/90 backdrop-blur-sm border border-[var(--au-sky-border,#bae6fd)] flex items-center justify-center text-[var(--au-text-muted)] group-hover:text-[var(--au-icon-rx,#0ea5e9)] group-hover:translate-x-0.5 transition-all shadow-xs">
-                            <ArrowRight className="size-4" aria-hidden="true" />
-                          </div>
+                          {action.href && (
+                            <div className="size-8 rounded-full bg-white/90 backdrop-blur-sm border border-[var(--au-sky-border,#bae6fd)] flex items-center justify-center text-[var(--au-text-muted)] group-hover:text-[var(--au-icon-rx,#0ea5e9)] group-hover:translate-x-0.5 transition-all shadow-xs">
+                              <ArrowRight className="size-4" aria-hidden="true" />
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -1262,12 +1330,6 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
               <motion.a
                 key={tab.label}
                 href={tab.href}
-                onClick={(e) => {
-                  if (tab.href.includes('telemedicine')) {
-                    e.preventDefault()
-                    window.location.href = "/patients/appointments?type=telemedicine"
-                  }
-                }}
                 className="flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-colors min-w-[60px] cursor-pointer"
                 whileTap={{ scale: 0.95 }}
               >
@@ -1279,7 +1341,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
         </nav>
 
         {/* Floating P2P Chat */}
-        <PatientDoctorChat />
+        <PatientDoctorChat locale={activeLocale} />
 
         {/* Topup Modal */}
         {isTopupModalOpen && (
@@ -1302,7 +1364,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
               </p>
 
               <form onSubmit={handleTopup} className="space-y-4">
-                {!walletCurrency ? (
+                {!topupCurrency ? (
                   <div className="rounded-2xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] p-4 text-sm text-[var(--au-text-primary)]">
                     {isPt
                       ? 'Não foi possível verificar a moeda da carteira. Defina seu país de atendimento no Perfil antes de adicionar saldo.'
@@ -1312,12 +1374,12 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                   <div>
                     <label htmlFor="topupAmount" className="block text-xs font-semibold uppercase tracking-wider text-[var(--au-text-muted)] mb-2">
                       {isPt
-                        ? `Valor para adicionar (${walletCurrency})`
-                        : `Monto a cargar (${walletCurrency})`}
+                        ? `Valor para adicionar (${topupCurrency})`
+                        : `Monto a cargar (${topupCurrency})`}
                     </label>
                     <div className="relative rounded-2xl border border-[var(--au-border-interactive)] focus-within:border-[var(--au-focus-ring)] focus-within:ring-2 focus-within:ring-[var(--au-focus-ring)]/25 overflow-hidden bg-[var(--au-surface)]">
                       <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--au-text-muted)] font-semibold">
-                        {walletCurrency === 'BRL' ? 'R$' : '$'}
+                        {topupCurrency === 'BRL' ? 'R$' : '$'}
                       </span>
                       <input
                         type="number"
@@ -1331,7 +1393,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                         className="w-full min-h-[48px] pl-11 pr-16 py-3 bg-transparent text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)] focus:outline-none font-semibold text-lg"
                       />
                       <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--au-text-secondary)]">
-                        {walletCurrency}
+                        {topupCurrency}
                       </span>
                     </div>
                   </div>
@@ -1365,7 +1427,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
                     locale={activeLocale}
                     loading={topupLoading}
                     loadingLabel={dict.patientPortal.home.starting}
-                    disabled={topupLoading || !walletCurrency}
+                    disabled={topupLoading || !topupCurrency}
                     className="rounded-full"
                   >
                     {dict.patientPortal.home.topupAction}
@@ -1382,6 +1444,7 @@ export default function PatientsHomePage({ locale: propLocale }: PatientsHomePag
           onClose={() => setShowPixSubscriptionModal(false)}
           type="subscription"
           amountCents={4990}
+          locale={activeLocale}
           onSuccess={() => {
             setShowPixSubscriptionModal(false)
             fetchApi<{ success: boolean; data: HealthReserveData }>('/api/patients/reserva-saude')

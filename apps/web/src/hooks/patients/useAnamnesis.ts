@@ -1,5 +1,7 @@
 'use client';
 
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import type { AnamnesisFieldValue } from '@/lib/patients/types/anamnesis';
 import { fetchApi, ApiError } from '@/lib/api-client';
 import { logger } from '@autamedica/shared';
@@ -64,7 +66,9 @@ interface UseAnamnesisReturn {
   refreshAnamnesis: () => Promise<void>;
 }
 
-export function useAnamnesis(): UseAnamnesisReturn {
+export function useAnamnesis(localeProp?: Locale): UseAnamnesisReturn {
+  const locale = resolveClientLocale(localeProp);
+  const copy = getClientI18n(locale).dict.patientPortal.errors;
   const [anamnesis, setAnamnesis] = useState<ApiAnamnesis | null>(null);
   const [sections, setSections] = useState<ApiSection[]>([]);
   const [progress, setProgress] = useState<ApiProgress | null>(null);
@@ -80,10 +84,10 @@ export function useAnamnesis(): UseAnamnesisReturn {
       return 'unauthorized';
     }
 
-    const message = err instanceof ApiError ? err.message : fallbackMessage;
+    const message = patientErrorMessage(err, locale, fallbackMessage);
     setError(message);
     return message;
-  }, []);
+  }, [locale]);
 
   const fetchAnamnesis = useCallback(async (background = false): Promise<ApiResponse | null> => {
     try {
@@ -98,12 +102,12 @@ export function useAnamnesis(): UseAnamnesisReturn {
       return data;
     } catch (err) {
       logger.error('Error fetching anamnesis:', err);
-      if (!background) handleApiError(err, 'Error desconocido');
+      if (!background) handleApiError(err, copy.anamnesisLoad);
       return null;
     } finally {
       if (!background) setLoading(false);
     }
-  }, [handleApiError]);
+  }, [copy.anamnesisLoad, handleApiError]);
 
   const createAnamnesis = useCallback(async (initial?: Partial<ApiAnamnesis>): Promise<ApiAnamnesis | null> => {
     try {
@@ -116,10 +120,10 @@ export function useAnamnesis(): UseAnamnesisReturn {
       return current?.anamnesis ?? null;
     } catch (err) {
       logger.error('Error creating anamnesis:', err);
-      handleApiError(err, 'Error al crear anamnesis');
+      handleApiError(err, copy.anamnesisCreate);
       return null;
     }
-  }, [fetchAnamnesis, handleApiError]);
+  }, [copy.anamnesisCreate, fetchAnamnesis, handleApiError]);
 
   const updateAnamnesis = useCallback(async (update: Partial<ApiAnamnesis>): Promise<boolean> => {
     try {
@@ -128,10 +132,10 @@ export function useAnamnesis(): UseAnamnesisReturn {
       return true;
     } catch (err) {
       logger.error('Error updating anamnesis:', err);
-      handleApiError(err, 'Error al actualizar anamnesis');
+      handleApiError(err, copy.anamnesisUpdate);
       return false;
     }
-  }, [fetchAnamnesis, handleApiError]);
+  }, [copy.anamnesisUpdate, fetchAnamnesis, handleApiError]);
 
   const updateSection = useCallback(async (
     section: AnamnesisSection,
@@ -149,10 +153,10 @@ export function useAnamnesis(): UseAnamnesisReturn {
       return true;
     } catch (err) {
       logger.error('Error updating section:', err);
-      handleApiError(err, 'Error al actualizar sección');
+      handleApiError(err, copy.anamnesisSection);
       return false;
     }
-  }, [fetchAnamnesis, handleApiError]);
+  }, [copy.anamnesisSection, fetchAnamnesis, handleApiError]);
 
   const refreshAnamnesis = useCallback(async () => {
     await fetchAnamnesis();

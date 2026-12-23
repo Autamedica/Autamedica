@@ -6,14 +6,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuBorder
-import androidx.compose.foundation.shape.RoundedCornerShape
+import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuPrimaryAction
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun AdverseEventsScreen(
@@ -24,96 +23,99 @@ fun AdverseEventsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val textFieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = AuTextPrimary,
-        unfocusedTextColor = AuTextPrimary,
-        focusedContainerColor = AuBackground,
-        unfocusedContainerColor = AuBackground,
-        focusedBorderColor = AuAccent,
-        unfocusedBorderColor = AuBorder,
+        focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+        unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+        focusedContainerColor = AutamedicaTokens.Colors.Background,
+        unfocusedContainerColor = AutamedicaTokens.Colors.Background,
+        focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+        unfocusedBorderColor = AutamedicaTokens.Colors.BorderInteractive,
     )
 
     Column(
-        modifier = modifier.fillMaxSize().background(AuBackground).padding(24.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(AutamedicaTokens.Colors.Background)
+            .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Reporte de Eventos Adversos", style = MaterialTheme.typography.headlineSmall, color = AuTextPrimary)
-        
+        Text(
+            text = stringResource(R.string.ui_adverse_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = AutamedicaTokens.Colors.TextPrimary,
+        )
+
         if (uiState.isSubmitted) {
             Text(
                 uiState.successMessage.orEmpty(),
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Button(
+            AuPrimaryAction(
+                text = stringResource(R.string.ui_adverse_back),
                 onClick = onBack,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AuAccent),
-                shape = RoundedCornerShape(14.dp),
-            ) {
-                Text("Volver")
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
         } else {
-        OutlinedTextField(
-            value = uiState.medication,
-            onValueChange = viewModel::onMedicationChange,
-            label = { Text("Medicamento sospechoso") },
-            modifier = Modifier.fillMaxWidth(),
-            colors = textFieldColors,
-            shape = RoundedCornerShape(14.dp)
-        )
+            OutlinedTextField(
+                value = uiState.medication,
+                onValueChange = viewModel::onMedicationChange,
+                label = { Text(stringResource(R.string.ui_adverse_medication_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = textFieldColors,
+                shape = AutamedicaTokens.Shapes.Card,
+            )
 
-        OutlinedTextField(
-            value = uiState.onsetDate,
-            onValueChange = viewModel::onOnsetDateChange,
-            label = { Text("Fecha de inicio (AAAA-MM-DD)") },
-            modifier = Modifier.fillMaxWidth(),
-            colors = textFieldColors,
-            shape = RoundedCornerShape(14.dp),
-        )
+            OutlinedTextField(
+                value = uiState.onsetDate,
+                onValueChange = viewModel::onOnsetDateChange,
+                label = { Text(stringResource(R.string.ui_adverse_onset_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                colors = textFieldColors,
+                shape = AutamedicaTokens.Shapes.Card,
+            )
 
-        Text("Severidad:", color = AuTextPrimary)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Leve", "Moderada", "Grave").forEach { level ->
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    RadioButton(
-                        selected = uiState.severity == level,
-                        onClick = { viewModel.onSeverityChange(level) },
-                        colors = RadioButtonDefaults.colors(selectedColor = AuAccent)
-                    )
-                    Text(level, color = AuTextPrimary)
+            Text(stringResource(R.string.ui_adverse_severity_label), color = AutamedicaTokens.Colors.TextPrimary)
+            val severities = listOf(
+                "Leve" to R.string.ui_adverse_severity_mild,
+                "Moderada" to R.string.ui_adverse_severity_moderate,
+                "Grave" to R.string.ui_adverse_severity_severe,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                severities.forEach { (value, labelRes) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = uiState.severity == value,
+                            onClick = { viewModel.onSeverityChange(value) },
+                            colors = RadioButtonDefaults.colors(selectedColor = AutamedicaTokens.Colors.SkyAction)
+                        )
+                        Text(stringResource(labelRes), color = AutamedicaTokens.Colors.TextPrimary)
+                    }
                 }
             }
-        }
 
-        OutlinedTextField(
-            value = uiState.description,
-            onValueChange = viewModel::onDescriptionChange,
-            label = { Text("Descripción de síntomas") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 3,
-            colors = textFieldColors,
-            shape = RoundedCornerShape(14.dp)
-        )
+            OutlinedTextField(
+                value = uiState.description,
+                onValueChange = viewModel::onDescriptionChange,
+                label = { Text(stringResource(R.string.ui_adverse_description_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 3,
+                colors = textFieldColors,
+                shape = AutamedicaTokens.Shapes.Card,
+            )
 
-        uiState.error?.let { message ->
-            Text(message, color = MaterialTheme.colorScheme.error)
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        Button(
-            onClick = viewModel::submitReport,
-            enabled = !uiState.isSubmitting,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = AuAccent),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            if (uiState.isSubmitting) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp))
-            } else {
-                Text("Enviar Reporte")
+            uiState.error?.let { message ->
+                Text(message, color = AutamedicaTokens.Colors.DangerText)
             }
-        }
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            AuPrimaryAction(
+                text = stringResource(R.string.ui_adverse_submit),
+                onClick = viewModel::submitReport,
+                enabled = !uiState.isSubmitting,
+                isLoading = uiState.isSubmitting,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

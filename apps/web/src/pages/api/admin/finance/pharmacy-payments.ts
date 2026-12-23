@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro'
+import { extractAdminAuditContext } from '@/lib/admin/audit-context'
 import { withAuthRole, ADMIN_ROLES, isAuthed } from '@/lib/api-auth'
 import { badRequest, internalError, jsonOk } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
@@ -120,12 +121,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
   .select('id,status,payment_reference,paid_at,paid_by').maybeSingle()
  if (error) return internalError('pharmacy_commission_settlement_failed')
  if (!data) return badRequest('commission_not_eligible_or_already_settled')
+ const auditContext = extractAdminAuditContext(request, locals)
  const { error: auditError } = await db.from('audit_logs').insert({
   user_id: auth.user.id,
   action: 'pharmacy_referral_commission_paid',
   resource_type: 'commercial_referral_commissions',
   resource_id: commissionId,
-  metadata: { payment_reference: paymentReference },
+  metadata: { ...auditContext, payment_reference: paymentReference },
  })
  if (auditError) return internalError('pharmacy_commission_audit_failed')
  return jsonOk(data)

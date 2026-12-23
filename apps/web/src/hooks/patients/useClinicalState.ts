@@ -165,12 +165,8 @@ export function useClinicalState({
           method: 'POST',
           body: { state },
         })
-        logger.info('[useClinicalState] State persisted', {
-          caseId: state.caseId,
-          integrityScore: state.integrity?.intakeIntegrityScore ?? 100,
-        })
-      } catch (err) {
-        logger.warn('[useClinicalState] Persist failed (will retry on next change)', err)
+      } catch {
+        logger.warn('[useClinicalState] Persist failed (will retry on next change)')
       }
     }, PERSIST_DEBOUNCE_MS)
   }, [])
@@ -189,8 +185,8 @@ export function useClinicalState({
         method: 'POST',
         body: { state },
       })
-    } catch (err) {
-      logger.warn('[useClinicalState] persistNow failed', err)
+    } catch {
+      logger.warn('[useClinicalState] persistNow failed')
     }
   }, [])
 
@@ -232,19 +228,13 @@ export function useClinicalState({
 
       // 1. Try loading persisted state
       try {
-        const query = new URLSearchParams({ patientId })
-        if (caseId) query.set('caseId', caseId)
-
         const response = await fetchApi<{ state: ClinicalCaseState | null }>(
-          `/api/patients/clinical-state/save?${query.toString()}`,
+          '/api/patients/clinical-state/save',
           { method: 'GET' },
         )
-        if (response?.state) {
-          state = response.state
-          logger.info('[useClinicalState] Loaded persisted state', {
-            caseId: state.caseId,
-            integrityScore: state.integrity?.intakeIntegrityScore ?? 100,
-          })
+        const loaded = response?.state
+        if (loaded?.caseId === caseId && loaded.patientId === patientId) {
+          state = loaded
         }
       } catch {
         // No persisted state, will create fresh
@@ -270,12 +260,6 @@ export function useClinicalState({
           })
           state = result.state
         }
-
-        logger.info('[useClinicalState] Created fresh state from sections', {
-          caseId: state.caseId,
-          sectionsHydrated: sections.filter(s => s.completed).length,
-          missingFields: state.planner?.missingFieldKeys?.length ?? 0,
-        })
       }
 
       stateRef.current = state

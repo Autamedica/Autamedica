@@ -3,6 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@autamedica/types";
 import { logger } from "@autamedica/shared";
 import { createAstroAdminClient } from "@/lib/supabase";
+import {
+  computeAdminPeriodRange,
+  normalizeAdminPeriodPreset,
+  resolveAdminOperatorPreferences,
+} from "@/lib/admin/operator-context";
+import { isValidIanaTimeZone } from "@/i18n/patient-localization";
 import { readAllPages, reconcileProfiles } from "@/lib/growth/dashboard-reconciliation";
 
 export const prerender = false;
@@ -258,11 +264,12 @@ async function exactEmailEventCount(
   eventType: string,
   since: string,
   newsletterOnly = true,
+  provider: "resend" | "brevo" = "resend",
 ): Promise<number> {
   let query = growth
     .from<EmailEventRow>("email_events")
     .select("*", { count: "exact", head: true })
-    .eq("provider", "resend")
+    .eq("provider", provider)
     .eq("event_type", eventType)
     .gte("received_at", since);
   if (newsletterOnly) query = query.ilike("subject", "%Salud Digital%");
@@ -292,7 +299,35 @@ export const GET: APIRoute = async ({ request, locals }) => {
     Math.max(Number(url.searchParams.get("days") || "30"), 1),
     365,
   );
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const periodParam = url.searchParams.get("period");
+  const tzParam = url.searchParams.get("tz") ?? request.headers.get("x-admin-timezone");
+  const fromParam = url.searchParams.get("from");
+  const toParam = url.searchParams.get("to");
+  const operatorPrefs = resolveAdminOperatorPreferences({
+    locale: locals.locale,
+    timeZone: tzParam && isValidIanaTimeZone(tzParam) ? tzParam : null,
+    cookieHeader: request.headers.get("cookie"),
+    savedMetadata: (locals.session?.user?.user_metadata ?? null) as Record<string, unknown> | null,
+  });
+  const now = new Date();
+  const periodRange = periodParam
+    ? computeAdminPeriodRange({
+        preset: normalizeAdminPeriodPreset(periodParam, "30d"),
+        timeZone: operatorPrefs.timeZone,
+        fromDate: fromParam,
+        toDate: toParam,
+        now,
+      })
+    : tzParam && isValidIanaTimeZone(tzParam)
+      ? computeAdminPeriodRange({
+          preset: days === 7 ? "7d" : days === 90 ? "90d" : "30d",
+          timeZone: operatorPrefs.timeZone,
+          now,
+        })
+      : null;
+  const since =
+    periodRange?.startUtcIso ??
+    new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
 
   try {
     const admin = createAstroAdminClient(
@@ -456,6 +491,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
       allEmailSent,
       allEmailDelivered,
       allEmailClicked,
+      brevoSent,
+      brevoDelivered,
+      brevoBounced,
     ] = await Promise.all([
       exactEmailEventCount(growth, "email.sent", since),
       exactEmailEventCount(growth, "email.delivered", since),
@@ -466,6 +504,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
       exactEmailEventCount(growth, "email.sent", since, false),
       exactEmailEventCount(growth, "email.delivered", since, false),
       exactEmailEventCount(growth, "email.clicked", since, false),
+      exactEmailEventCount(growth, "sent", since, false, "brevo"),
+      exactEmailEventCount(growth, "delivered", since, false, "brevo"),
+      exactEmailEventCount(growth, "hard_bounce", since, false, "brevo"),
     ]);
     const resendEvents = eventRows.filter(
       (event) => event.provider === "resend",
@@ -531,6 +572,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
         clicked_events: allEmailClicked,
         last_event_at: eventsError ? null : resendEvents[0]?.received_at ?? null,
       },
+      brevo: {
+        source: "growth_os.email_events; provider=brevo; all subjects",
+        sent_events: brevoSent,
+        delivered_events: brevoDelivered,
+        bounced_events: brevoBounced,
+      },
       newsletter: {
         source: "newsletter_editions + Resend newsletter email_events",
         sent_broadcasts: newsletterRows.filter(
@@ -565,6 +612,15 @@ export const GET: APIRoute = async ({ request, locals }) => {
         recent_editions: newsletterRows.slice(0, 10),
       },
       attribution: normalizeAttribution(attribution),
+      period_window: {
+        preset: periodRange?.preset ?? (days === 7 ? "7d" : days === 90 ? "90d" : "30d"),
+        time_zone: periodRange?.timeZone ?? operatorPrefs.timeZone,
+        time_zone_tag: periodRange?.timeZoneTag ?? operatorPrefs.timeZone,
+        from_date: periodRange?.fromDate ?? null,
+        to_date: periodRange?.toDate ?? null,
+        start_utc: since,
+        end_utc: periodRange?.endUtcIso ?? now.toISOString(),
+      },
     });
   } catch (err) {
     logger.error("[growth/dashboard] Failed to generate dashboard", err);
