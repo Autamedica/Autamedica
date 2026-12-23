@@ -11,7 +11,6 @@ export function DoctorsPatientsPage({ locale: propLocale }: { locale?: Locale } 
     setLocale(resolveClientLocale(propLocale));
   }, [propLocale]);
   const copy = getI18n(locale).dict.doctorPortal.pages.patients;
-
   const handleSelectPatient = useCallback(
     (patientId: string, tab?: "patient-info" | "medical-history") => {
       const nextTab = tab ?? "patient-info";
@@ -28,7 +27,7 @@ export function DoctorsPatientsPage({ locale: propLocale }: { locale?: Locale } 
       activeSection="patients"
       locale={locale}
     >
-      <PatientsPanel onSelectPatient={handleSelectPatient} />
+      <PatientsPanel locale={locale} onSelectPatient={handleSelectPatient} />
     </DoctorsPortalFrame>
   );
 }

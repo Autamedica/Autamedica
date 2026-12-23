@@ -6,7 +6,6 @@ import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
 import { filterExpiringPrescriptions } from "@/components/doctors/expiring-prescriptions";
 import { LicenseStatusBanner } from "@/components/doctors/LicenseStatusBanner";
 import { DoctorOnDutyWidget } from "@/components/doctors/pharmacy/DoctorOnDutyWidget";
-import { ThirtyDayWaffleCalendar } from "@/components/doctors/ThirtyDayWaffleCalendar";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCheckDoctorExists } from "@/hooks/doctors/useCheckDoctorExists";
 import { useDoctorStats } from "@/hooks/doctors/useDoctorStats";
@@ -23,10 +22,20 @@ import { resolveClientLocale, type Locale } from "@/i18n/index";
 import { getOnboardingStatus } from "@/lib/onboarding-grace";
 import { canStartTelemedicineCall } from "@/lib/doctors/queries/doctor-appointments.selectors";
 import {
+  formatDoctorAppointmentSchedule,
+  formatDoctorMoney,
+  getAppointmentStatusMeta,
+  getDateKeyInTimeZone,
+  normalizeDoctorPatient,
+  resolveDoctorLocalization,
+  translatePatientGender,
+} from "@/lib/doctors/services/doctor-coherence";
+import {
   ArrowRight,
   ArrowUpRight,
   Calendar,
   FileText,
+  Globe,
   Pill,
   FileCheck,
   Users,
@@ -70,37 +79,42 @@ function getDoctorDisplayName(
   return fullName || "Doctor/a";
 }
 
-function getLocalDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-const EDITORIAL_EASE = [0.25, 0.46, 0.45, 0.94] as const;
-
 export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPageProps): JSX.Element {
-  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
-  useEffect(() => {
-    setUiLocale(resolveClientLocale(propLocale));
-  }, [propLocale]);
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
   const { stats, loading: statsLoading } = useDoctorStats(doctor?.id, user?.id);
   const { exists: _doctorExists } = useCheckDoctorExists(user?.id);
+  const [clientLocale, setClientLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+
+  useEffect(() => {
+    setClientLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+
+  const loc = useMemo(
+    () =>
+      resolveDoctorLocalization({
+        locale: clientLocale,
+        doctor: doctor as unknown as (DoctorJurisdictionLike & { timezone?: string | null }) | null,
+      }),
+    [clientLocale, doctor],
+  );
 
   // Hook data
   const { appointments, loading: appointmentsLoading } = useDoctorAppointments();
   const { patients: assignedPatients, loading: patientsLoading } = useDoctorPatients(user?.id);
 
-  // Today's appointments filtered
+  // Today's appointments filtered in doctor's explicit timezone (excluding cancelled & no_show)
   const todayAppointments = useMemo(() => {
     if (!appointments) return [];
-    const todayStr = getLocalDateKey(new Date());
+    const todayKey = getDateKeyInTimeZone(new Date(), loc.timeZone);
     return appointments.filter((a: any) => {
-      return getLocalDateKey(new Date(a.start_time)) === todayStr && a.status !== "cancelled";
+      return (
+        getDateKeyInTimeZone(a.start_time, loc.timeZone) === todayKey &&
+        a.status !== "cancelled" &&
+        a.status !== "no_show"
+      );
     });
-  }, [appointments]);
+  }, [appointments, loc.timeZone]);
 
   // Resolving patient names map
   const [patientNames, setPatientNames] = useState<Record<string, string>>({});
@@ -377,12 +391,12 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
 
   const doctorName = getDoctorDisplayName(doctor, user);
   const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null);
-  const isBrazilianDoctor = uiLocale === "pt";
+  const isBrazilianDoctor = loc.locale === "pt";
   const pendingMandates = (stats?.pendingClarifications ?? 0) + (stats?.pendingTriageMandates ?? 0);
-  const todayCount = stats?.todayCount ?? 0;
+  const todayCount = stats?.todayCount ?? todayAppointments.length;
   const activeCount = stats?.activeCount ?? 0;
   const todayCompletedCount = stats?.todayCompletedCount ?? 0;
-  const patientsCount = stats?.patientsCount ?? 0;
+  const patientsCount = stats?.patientsCount ?? assignedPatients.length;
   const _historyCount = stats?.historyCount ?? 0;
   const pharmacyDispatchCount = stats?.pharmacyDispatchCount ?? 0;
   const todayPharmacyCount = stats?.todayPharmacyCount ?? 0;
@@ -391,17 +405,18 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
   const _nextApptName = useMemo(() => {
     if (!stats?.nextAppointment) return null;
     const match = todayAppointments.find((a: any) => {
-      const timeStr = new Date(a.start_time).toLocaleTimeString(
-        isBrazilianDoctor ? "pt-BR" : "es-AR",
-        { hour: "2-digit", minute: "2-digit" },
-      );
+      const timeStr = new Date(a.start_time).toLocaleTimeString(loc.intlLocale, {
+        timeZone: loc.timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+      });
       return timeStr === stats.nextAppointment?.time;
     });
     if (match) {
       return patientNames[match.id] || stats.nextAppointment.patientName;
     }
     return stats.nextAppointment.patientName;
-  }, [stats?.nextAppointment, todayAppointments, patientNames]);
+  }, [stats?.nextAppointment, todayAppointments, patientNames, loc.intlLocale, loc.timeZone]);
 
   return (
     <DoctorsPortalFrame
@@ -412,19 +427,19 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
           : "Tu resumen clínico y agenda diaria."
       }
       activeSection="dashboard"
-      locale={uiLocale}
       hideDefaultHeader={true}
+      locale={loc.locale}
     >
       {/* ── CLINICAL COMMAND COCKPIT (Sala de Telemedicina y Monitoreo) ── */}
-      <div className="mb-3 min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white p-2.5 text-[#0F2537] shadow-sm sm:p-3">
+      <div className="mb-5 min-w-0 overflow-hidden rounded-2xl border border-sky-200 bg-white p-4 text-[#050505] shadow-sm sm:p-5">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: EDITORIAL_EASE }}
-          className="relative grid gap-3 lg:grid-cols-[minmax(0,1fr)_260px] items-center"
+          transition={{ duration: 0.4 }}
+          className="relative grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]"
         >
           {/* Col 1: Telemedicina & Cockpit Activo */}
-          <div className="border-b border-slate-200 pb-3 lg:border-b-0 lg:pb-0 lg:pr-3 lg:border-r lg:border-slate-200">
+          <div className="border-b border-sky-100 pb-4 lg:border-b-0 lg:border-r lg:border-sky-100 lg:pb-0 lg:pr-5">
             {(() => {
               const activeTelemedAppt = todayAppointments.find((a: any) =>
                 canStartTelemedicineCall(a),
@@ -433,20 +448,29 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
               const activeTelemedPatientName = activeTelemedAppt
                 ? resolvePatientName(activeTelemedPatientId)
                 : "";
+              const activeTelemedSched = activeTelemedAppt
+                ? formatDoctorAppointmentSchedule(activeTelemedAppt.start_time, {
+                    locale: loc.locale,
+                    doctorTimeZone: loc.timeZone,
+                    patientTimeZone: activeTelemedAppt.patient_timezone,
+                  })
+                : null;
 
               return (
                 <div className="space-y-2">
-                  {activeTelemedAppt ? (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  {activeTelemedAppt && activeTelemedSched ? (
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                       <div>
-                        <h2 className="text-base font-semibold tracking-tight text-[#0F2537] sm:text-lg">
-                          {new Date(activeTelemedAppt.start_time).toLocaleTimeString(
-                            isBrazilianDoctor ? "pt-BR" : "es-AR",
-                            { hour: "2-digit", minute: "2-digit" },
-                          )}{" "}
-                          hs · {activeTelemedPatientName}
-                        </h2>
-                        <p className="mt-0.5 text-[11px] text-slate-600">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-base font-bold tracking-tight text-[#050505] sm:text-lg">
+                            {activeTelemedSched.timeLabel} · {activeTelemedPatientName}
+                          </h2>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-[#050505]">
+                            <Globe className="h-3 w-3 text-[#0EA5E9]" />
+                            {activeTelemedSched.timeZoneLabel}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-600">
                           {isBrazilianDoctor
                             ? "O paciente está pronto na sala de espera. Ative sua conexão para entrar."
                             : "El paciente está listo en sala de espera. Habilitá tu señal para ingresar."}
@@ -454,15 +478,16 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                       </div>
 
                       <button
+                        type="button"
                         onClick={() =>
                           handleStartCall(activeTelemedPatientId, activeTelemedAppt.id)
                         }
                         disabled={isStartingCall}
-                        className="flex min-h-9 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#087FB9] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#066FA5] active:scale-[0.98] shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 sm:w-auto"
+                        className="flex min-h-[42px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2 text-xs font-bold text-[#050505] shadow-sm transition-colors hover:bg-[#0284C7] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] sm:w-auto"
                       >
                         {isStartingCall ? (
                           <>
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#050505] border-t-transparent" />
                             <span>Conectando...</span>
                           </>
                         ) : (
@@ -476,36 +501,34 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                       </button>
                     </div>
                   ) : (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                       <div className="max-w-md">
-                        <h2 className="text-sm font-semibold tracking-tight text-[#0F2537] sm:text-base">
+                        <h2 className="text-base font-bold tracking-tight text-[#050505]">
                           {isBrazilianDoctor
                             ? "Sala de teleconsulta direta"
                             : "Sala de videoconsulta directa"}
                         </h2>
-                        <p className="mt-0.5 text-[10px] text-slate-500">
+                        <p className="mt-0.5 text-xs text-slate-600">
                           {isBrazilianDoctor
                             ? "Inicie uma videochamada com pacientes vinculados em tempo real."
                             : "Iniciá una videollamada ad-hoc con pacientes asignados en tiempo real."}
                         </p>
                       </div>
 
-                      <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center">
+                      <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                         <select
                           value={selectedAdHocPatientId}
                           onChange={(e) => setSelectedAdHocPatientId(e.target.value)}
-                          className="min-h-9 w-full min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#087FB9] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 sm:w-auto sm:min-w-[140px] sm:max-w-[200px]"
+                          className="min-h-[40px] w-full min-w-0 rounded-xl border border-sky-200 bg-[#F8FBFF] px-3 py-2 text-xs font-medium text-[#050505] focus:border-[#0EA5E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] sm:w-auto sm:min-w-[160px] sm:max-w-[220px]"
                         >
-                          <option value="" className="bg-white text-slate-500">
-                            {isBrazilianDoctor ? "Selecionar..." : "Seleccionar..."}
+                          <option value="" className="bg-white text-slate-600">
+                            {isBrazilianDoctor ? "Selecionar paciente..." : "Seleccionar paciente..."}
                           </option>
                           {assignedPatients.map((p: any) => {
-                            const name =
-                              `${p.profile?.firstName ?? ""} ${p.profile?.lastName ?? ""}`.trim() ||
-                              "Paciente";
+                            const norm = normalizeDoctorPatient(p);
                             return (
-                              <option key={p.id} value={p.id} className="bg-white text-slate-900">
-                                {name}
+                              <option key={p.id} value={p.id} className="bg-white text-[#050505]">
+                                {norm.fullName}
                               </option>
                             );
                           })}
@@ -516,18 +539,16 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                             type="button"
                             onClick={() => handleStartCall(selectedAdHocPatientId)}
                             disabled={isStartingCall}
-                            className="flex min-h-9 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#087FB9] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#066FA5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:opacity-60 sm:w-auto"
+                            className="flex min-h-[40px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2 text-xs font-bold text-[#050505] shadow-sm transition hover:bg-[#0284C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:opacity-60 sm:w-auto"
                           >
                             {isStartingCall ? (
-                              <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                              <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#050505] border-t-transparent" />
                             ) : (
                               <Video className="h-3.5 w-3.5" />
                             )}
                             <span>
                               {isStartingCall
-                                ? isBrazilianDoctor
-                                  ? "Conectando..."
-                                  : "Conectando..."
+                                ? "Conectando..."
                                 : isBrazilianDoctor
                                   ? "Iniciar videochamada"
                                   : "Iniciar videollamada"}
@@ -544,35 +565,41 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
 
           {/* Col 2: Info & Stats */}
           <div className="flex min-w-0 flex-col justify-center gap-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-slate-700">{doctorName}</p>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-[#050505]">{doctorName}</p>
+                <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-slate-600">
+                  <Globe className="h-3 w-3 text-[#0EA5E9]" />
+                  {loc.timeZoneTag}
+                </p>
               </div>
               <a
                 href="/doctors/agenda"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[10px] font-medium text-slate-600 hover:bg-slate-50 hover:text-[#0F2537] transition-colors"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-[#050505] transition-colors hover:border-[#0EA5E9] hover:bg-sky-100"
               >
-                Ver agenda
-                <ArrowUpRight className="h-3 w-3" />
+                {isBrazilianDoctor ? "Ver agenda" : "Ver agenda"}
+                <ArrowUpRight className="h-3 w-3 text-[#0EA5E9]" />
               </a>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 mt-2 border-t border-slate-200 pt-2">
+            <div className="mt-2 grid grid-cols-3 gap-2 border-t border-sky-100 pt-2.5">
               <div>
-                <p className="text-[8px] uppercase tracking-[0.12em] text-slate-500">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
                   {isBrazilianDoctor ? "Hoje" : "Hoy"}
                 </p>
-                <p className="text-lg font-semibold text-[#0F2537] mt-0">{todayCount}</p>
+                <p className="text-lg font-black text-[#050505]">{todayCount}</p>
               </div>
               <div>
-                <p className="text-[8px] uppercase tracking-[0.12em] text-slate-500">Pacientes</p>
-                <p className="text-lg font-semibold text-[#0F2537] mt-0">{patientsCount}</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                  Pacientes
+                </p>
+                <p className="text-lg font-black text-[#050505]">{patientsCount}</p>
               </div>
               <div>
-                <p className="text-[8px] uppercase tracking-[0.12em] text-slate-500">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
                   {isBrazilianDoctor ? "Pendências" : "Mandatos"}
                 </p>
-                <p className="text-lg font-semibold text-[#0F2537] mt-0">{pendingMandates}</p>
+                <p className="text-lg font-black text-[#050505]">{pendingMandates}</p>
               </div>
             </div>
           </div>
@@ -591,7 +618,7 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
         <div className="mb-4">
           <h2
             id="clinical-actions-title"
-            className="text-xl font-bold tracking-tight text-[#0F2537] sm:text-2xl"
+            className="text-xl font-bold tracking-tight text-[#050505] sm:text-2xl"
           >
             {isBrazilianDoctor ? "Ações rápidas" : "Acciones rápidas"}
           </h2>
@@ -601,18 +628,18 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
           <a
             href="/doctors/prescriptions?mode=prescriptions&new=1"
             aria-label={isBrazilianDoctor ? "Nova receita" : "Nueva receta"}
-            className="group flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-sky-100 bg-[#E8F5FD] p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 active:translate-y-0 sm:min-h-[160px] sm:p-4"
+            className="group flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-sky-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0EA5E9] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] active:translate-y-0 sm:min-h-[164px] sm:p-5"
           >
-            <span className="mb-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D5ECFC] text-[#087FB9]">
+            <span className="mb-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-[#0EA5E9]">
               <Pill aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
             </span>
-            <span className="block text-lg font-bold leading-tight tracking-tight text-[#123F5A] sm:text-xl">
+            <span className="block text-lg font-bold leading-tight tracking-tight text-[#050505] sm:text-xl">
               {isBrazilianDoctor ? "Receita" : "Receta"}
             </span>
-            <span className="mt-1 block text-xs leading-relaxed text-[#405B6C] sm:text-sm">
+            <span className="mt-1 block text-xs leading-relaxed text-slate-600 sm:text-sm">
               {isBrazilianDoctor ? "Prescrever e enviar" : "Prescribir y enviar"}
             </span>
-            <span className="mt-auto flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#087FB9] px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors group-hover:bg-[#066FA5]">
+            <span className="mt-auto flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#0EA5E9] px-3 py-2 text-sm font-bold text-[#050505] shadow-sm transition-colors group-hover:bg-[#0284C7]">
               <span>{isBrazilianDoctor ? "Nova receita" : "Nueva receta"}</span>
               <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
             </span>
@@ -621,18 +648,18 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
           <a
             href="/doctors/prescriptions?document=certificate"
             aria-label={isBrazilianDoctor ? "Novo atestado" : "Nuevo certificado"}
-            className="group flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-sky-100 bg-[#E8F5FD] p-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 active:translate-y-0 sm:min-h-[160px] sm:p-4"
+            className="group flex min-h-[148px] min-w-0 flex-col rounded-2xl border border-sky-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0EA5E9] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] active:translate-y-0 sm:min-h-[164px] sm:p-5"
           >
-            <span className="mb-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D5ECFC] text-[#087FB9]">
+            <span className="mb-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]">
               <FileCheck aria-hidden="true" className="h-6 w-6" strokeWidth={2.2} />
             </span>
-            <span className="block text-lg font-bold leading-tight tracking-tight text-[#123F5A] sm:text-xl">
+            <span className="block text-lg font-bold leading-tight tracking-tight text-[#050505] sm:text-xl">
               {isBrazilianDoctor ? "Atestado" : "Certificado"}
             </span>
-            <span className="mt-1 block text-xs leading-relaxed text-[#405B6C] sm:text-sm">
+            <span className="mt-1 block text-xs leading-relaxed text-slate-600 sm:text-sm">
               {isBrazilianDoctor ? "Criar e enviar" : "Crear y enviar"}
             </span>
-            <span className="mt-auto flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#087FB9] px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors group-hover:bg-[#066FA5]">
+            <span className="mt-auto flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#0EA5E9] px-3 py-2 text-sm font-bold text-[#050505] shadow-sm transition-colors group-hover:bg-[#0284C7]">
               <span>{isBrazilianDoctor ? "Novo atestado" : "Nuevo certificado"}</span>
               <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
             </span>
@@ -640,508 +667,507 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
         </div>
       </section>
 
-      <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.24em] text-[#0284C7]">
+      <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-[#0284C7]">
         {isBrazilianDoctor ? "MÉTRICAS CLÍNICAS" : "MÉTRICAS CLÍNICAS"}
       </p>
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0284C7]">
+      <div className="mb-6 grid grid-cols-2 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0284C7]">
             {isBrazilianDoctor ? "Consultas atendidas hoje" : "Consultas atendidas hoy"}
           </p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-[#0F2537]">
+          <p className="mt-2 text-2xl font-black tracking-tight text-[#050505]">
             {todayCompletedCount}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             {isBrazilianDoctor ? "Agenda e farmácia concluídas" : "Agenda y farmacia finalizadas"}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0284C7]">
-            {isBrazilianDoctor ? "Agendamentos não cancelados" : "Citas no canceladas"}
+        <div className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0284C7]">
+            {isBrazilianDoctor ? "Agendamentos ativos" : "Citas no canceladas"}
           </p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-[#0F2537]">{activeCount}</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-2 text-2xl font-black tracking-tight text-[#050505]">{activeCount}</p>
+          <p className="mt-1 text-xs text-slate-600">
             {isBrazilianDoctor
               ? "Consultas agendadas ou em andamento"
               : "Consultas agendadas o en curso"}
           </p>
         </div>
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0284C7]">
+        <div className="rounded-2xl border border-sky-200 bg-white p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0284C7]">
             {isBrazilianDoctor ? "Plantões de farmácia" : "Guardias de farmacia"}
           </p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-[#0F2537]">
+          <p className="mt-2 text-2xl font-black tracking-tight text-[#050505]">
             {pharmacyDispatchCount}
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             {isBrazilianDoctor
               ? "Consultas despachadas e contabilizadas"
               : "Consultas despachadas y contabilizadas"}
           </p>
-          <p className="mt-1 text-xs font-medium text-slate-500">
+          <p className="mt-1 text-xs font-semibold text-slate-700">
             {isBrazilianDoctor ? "Hoje" : "Hoy"}: {todayPharmacyCount}{" "}
             {isBrazilianDoctor ? "concluídas" : "completadas"}
           </p>
         </div>
-        <div className="col-span-2 rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-sm sm:col-span-2 lg:col-span-2">
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#0284C7]">
-            {isBrazilianDoctor ? "Honorários" : "Honorarios"}
-          </p>
-          <div className="mt-2 flex flex-wrap items-baseline gap-x-6 gap-y-2">
-            <span className="text-2xl font-bold tracking-tight text-[#0F2537]">
-              {(pharmacyEarnings.BRL / 100).toLocaleString("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-              })}
+        <a
+          href="/doctors/accounting"
+          className="col-span-2 rounded-2xl border border-sky-200 bg-white p-4 shadow-sm transition hover:border-[#0EA5E9] hover:shadow-md sm:col-span-2 lg:col-span-2"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0284C7]">
+              {isBrazilianDoctor ? "Honorários acreditados" : "Honorarios acreditados"}
+            </p>
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#0EA5E9]" />
+          </div>
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+            <span className="text-xl font-black tracking-tight text-[#050505]">
+              {formatDoctorMoney(pharmacyEarnings.BRL, "BRL", loc.locale)}
             </span>
-            <span className="text-2xl font-bold tracking-tight text-[#0F2537]">
-              {(pharmacyEarnings.ARS / 100).toLocaleString("es-AR", {
-                style: "currency",
-                currency: "ARS",
-                maximumFractionDigits: 2,
-              })}
+            <span className="text-xl font-black tracking-tight text-[#050505]">
+              {formatDoctorMoney(pharmacyEarnings.ARS, "ARS", loc.locale)}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-600">
             {isBrazilianDoctor
-              ? "Valores líquidos registrados em BRL e ARS"
-              : "Importes netos registrados en BRL y ARS"}
+              ? "Valores líquidos reconciliados com o extrato financeiro (BRL e ARS)"
+              : "Importes netos reconciliados con el extracto financiero (BRL y ARS)"}
           </p>
-        </div>
+        </a>
       </div>
-      {/* ── Stat cards / Rich Dashboard Widgets ── */}
-      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:col-span-2">
-          {/* Widget 1: Agenda hoy */}
-          <div className="rounded-2xl border border-neutral-200/60 bg-white p-6 shadow-sm hover:shadow-md transition-shadow md:col-span-2 flex flex-col justify-between">
-            <div>
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-900 text-white">
-                    <Calendar className="h-5 w-5" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <h3 className="text-md font-semibold tracking-tight text-neutral-900">
+
+      {/* ── Rich Dashboard Widgets (no redundant 30-day waffle agenda) ── */}
+      <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+        {/* Widget 1: Agenda hoy (full width for air & hierarchy) */}
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md md:col-span-2">
+          <div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-[#0EA5E9]">
+                  <Calendar className="h-5 w-5" strokeWidth={2} />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-bold tracking-tight text-[#050505]">
                       {isBrazilianDoctor ? "Agenda de hoje" : "Agenda hoy"}
                     </h3>
-                    <p className="text-[12px] text-neutral-400">
-                      {isBrazilianDoctor
-                        ? "Consultas e agendamentos de hoje"
-                        : "Consultas y citas programadas para hoy"}
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-bold text-neutral-600">
-                  {todayAppointments.length}{" "}
-                  {todayAppointments.length === 1
-                    ? isBrazilianDoctor
-                      ? "consulta"
-                      : "turno"
-                    : isBrazilianDoctor
-                      ? "consultas"
-                      : "turnos"}
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-3 min-h-[140px]">
-                {appointmentsLoading ? (
-                  <div className="flex h-[140px] items-center justify-center">
-                    <span className="text-[12px] text-neutral-400 animate-pulse">
-                      {isBrazilianDoctor
-                        ? "Carregando agenda de hoje..."
-                        : "Cargando agenda de hoy..."}
+                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-[#050505]">
+                      <Globe className="h-3 w-3 text-[#0EA5E9]" />
+                      {loc.timeZoneTag}
                     </span>
                   </div>
-                ) : todayAppointments.length === 0 ? (
-                  <div className="flex h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-neutral-100 bg-neutral-50/50 p-4 text-center">
-                    <p className="text-[13px] font-medium text-neutral-700">
-                      {isBrazilianDoctor ? "Agenda livre por hoje" : "Agenda despejada por hoy"}
-                    </p>
-                    <p className="text-[11px] text-neutral-400 mt-1">
-                      {isBrazilianDoctor
-                        ? "Você não tem consultas agendadas para hoje."
-                        : "No tenés consultas agendadas para el día de hoy."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-neutral-100 max-h-[220px] overflow-y-auto pr-1">
-                    {todayAppointments.map((apt: any) => {
-                      const timeStr = new Date(apt.start_time).toLocaleTimeString(
-                        isBrazilianDoctor ? "pt-BR" : "es-AR",
-                        { hour: "2-digit", minute: "2-digit" },
-                      );
-                      const patientName = patientNames[apt.id] || "Paciente";
-                      const isTelemedicine = apt.type === "telemedicine";
-                      const isConfirmed = apt.status === "confirmed";
-
-                      return (
-                        <div
-                          key={apt.id}
-                          className="flex items-center justify-between py-3 first:pt-0 last:pb-0 hover:bg-neutral-50/50 px-2 rounded-lg transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[13px] font-bold text-neutral-700 capitalize">
-                              {patientName.slice(0, 2)}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-[13px] font-semibold text-neutral-800 whitespace-normal break-words capitalize">
-                                {patientName}
-                              </p>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[11px] font-bold text-neutral-500">
-                                  {timeStr}
-                                </span>
-                                <span className="h-1 w-1 rounded-full bg-neutral-300" />
-                                <span
-                                  className={`text-[10px] font-medium ${isTelemedicine ? "text-blue-600" : "text-neutral-500"}`}
-                                >
-                                  {isTelemedicine ? "Teleconsulta" : "Presencial"}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${
-                                isConfirmed
-                                  ? "bg-sky-50 border border-sky-200/60 text-sky-700"
-                                  : "bg-amber-50 border border-amber-200/60 text-amber-700"
-                              }`}
-                            >
-                              {isConfirmed
-                                ? "Confirmado"
-                                : isBrazilianDoctor
-                                  ? "Agendado"
-                                  : "Programado"}
-                            </span>
-                            {isTelemedicine && apt.status !== "completed" && (
-                              <a
-                                href="/doctors/call/index"
-                                className="rounded-lg bg-neutral-900 p-1.5 text-white hover:bg-neutral-800 transition-colors shadow-sm"
-                                title="Entrar a teleconsulta"
-                              >
-                                <Video className="h-3.5 w-3.5" />
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                  <p className="text-xs text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Consultas e agendamentos de hoje no seu fuso horário"
+                      : "Consultas y citas programadas para hoy en tu huso horario"}
+                  </p>
+                </div>
               </div>
-            </div>
-
-            <div className="mt-5 border-t border-neutral-100 pt-4 flex justify-between items-center">
-              <span className="text-[11px] text-neutral-400">
-                {stats?.activeCount
-                  ? `${stats.activeCount} ${isBrazilianDoctor ? "ativas esta semana" : "activas esta semana"}`
+              <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-[#050505]">
+                {todayAppointments.length}{" "}
+                {todayAppointments.length === 1
+                  ? isBrazilianDoctor
+                    ? "consulta"
+                    : "turno"
                   : isBrazilianDoctor
-                    ? "Sem outros agendamentos nesta semana"
-                    : "Sin otras citas esta semana"}
+                    ? "consultas"
+                    : "turnos"}
               </span>
-              <a
-                href="/doctors/agenda"
-                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-neutral-900 hover:text-cyan-600 transition-colors"
-              >
-                {isBrazilianDoctor ? "Gerenciar agenda" : "Gestionar agenda"}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </a>
             </div>
-          </div>
 
-          {/* Widget 2: Seguimiento activo */}
-          <div className="rounded-2xl border border-neutral-200/60 bg-white p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
-            <div>
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-900 text-white">
-                    <Users className="h-5 w-5" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <h3 className="text-md font-semibold tracking-tight text-neutral-900">
-                      {isBrazilianDoctor ? "Acompanhamento ativo" : "Seguimiento activo"}
-                    </h3>
-                    <p className="text-[12px] text-neutral-400">
-                      {isBrazilianDoctor
-                        ? "Pacientes ativos sob seus cuidados"
-                        : "Pacientes activos bajo tu cuidado"}
-                    </p>
-                  </div>
+            <div className="mt-4 min-h-[140px] space-y-2">
+              {appointmentsLoading ? (
+                <div className="flex h-[140px] items-center justify-center">
+                  <span className="animate-pulse text-xs font-medium text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Carregando agenda de hoje..."
+                      : "Cargando agenda de hoy..."}
+                  </span>
                 </div>
-              </div>
+              ) : todayAppointments.length === 0 ? (
+                <div className="flex h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-sky-200 bg-[#F8FBFF] p-4 text-center">
+                  <p className="text-sm font-bold text-[#050505]">
+                    {isBrazilianDoctor ? "Agenda livre por hoje" : "Agenda despejada por hoy"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Você não tem consultas agendadas para hoje."
+                      : "No tenés consultas agendadas para el día de hoy."}
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[260px] divide-y divide-sky-100 overflow-y-auto pr-1">
+                  {todayAppointments.map((apt: any) => {
+                    const sched = formatDoctorAppointmentSchedule(apt.start_time, {
+                      locale: loc.locale,
+                      doctorTimeZone: loc.timeZone,
+                      patientTimeZone: apt.patient_timezone,
+                    });
+                    const patientName = patientNames[apt.id] || resolvePatientName(apt.patient_id);
+                    const isTelemedicine = apt.type === "telemedicine";
+                    const statusMeta = getAppointmentStatusMeta(apt.status, loc.locale);
 
-              <div className="mt-4 space-y-3 min-h-[140px]">
-                {patientsLoading ? (
-                  <div className="flex h-[140px] items-center justify-center">
-                    <span className="text-[12px] text-neutral-400 animate-pulse">
-                      {isBrazilianDoctor ? "Carregando pacientes..." : "Cargando pacientes..."}
-                    </span>
-                  </div>
-                ) : assignedPatients.length === 0 ? (
-                  <div className="flex h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-neutral-100 bg-neutral-50/50 p-4 text-center">
-                    <p className="text-[13px] font-medium text-neutral-700">
-                      {isBrazilianDoctor ? "Nenhum paciente vinculado" : "Sin pacientes asignados"}
-                    </p>
-                    <p className="text-[11px] text-neutral-400 mt-1">
-                      {isBrazilianDoctor
-                        ? "Seus pacientes aparecerão aqui quando forem vinculados."
-                        : "Tus pacientes aparecerán acá una vez asignados."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-neutral-50 max-h-[220px] overflow-y-auto pr-1">
-                    {assignedPatients.slice(0, 4).map((p: any) => {
-                      const patientName =
-                        `${p.profile?.firstName ?? ""} ${p.profile?.lastName ?? ""}`.trim() ||
-                        "Paciente";
-                      const genderLabel =
-                        p.gender === "male"
-                          ? "Varón"
-                          : p.gender === "female"
-                            ? "Mujer"
-                            : "No binario";
-                      const age = p.birthDate
-                        ? new Date().getFullYear() - new Date(p.birthDate).getFullYear()
-                        : null;
-
-                      return (
-                        <div
-                          key={p.id}
-                          className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 hover:bg-neutral-50/30 px-1 rounded-lg transition-colors"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-neutral-100 text-[11px] font-bold text-neutral-700 capitalize">
-                              {patientName.slice(0, 2)}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-[12px] font-semibold text-neutral-800 whitespace-normal break-words capitalize">
-                                {patientName}
-                              </p>
-                              <p className="text-[11px] text-neutral-400 whitespace-normal break-words mt-0.5">
-                                {genderLabel}
-                                {age ? ` · ${age} años` : ""}
-                              </p>
+                    return (
+                      <div
+                        key={apt.id}
+                        className="flex items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors first:pt-2 last:pb-2 hover:bg-[#F8FBFF]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-xs font-bold uppercase text-[#050505]">
+                            {patientName.slice(0, 2)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-bold capitalize text-[#050505]">
+                              {patientName}
+                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                              <span className="font-bold text-[#050505]">{sched.timeLabel}</span>
+                              {sched.patientTimeLabel && sched.patientTimeZoneLabel && (
+                                <span className="text-[11px] font-medium text-[#0284C7]">
+                                  ({isBrazilianDoctor ? "Paciente" : "Paciente"}: {sched.patientTimeLabel}{" "}
+                                  {sched.patientTimeZoneLabel})
+                                </span>
+                              )}
+                              <span className="h-1 w-1 rounded-full bg-slate-300" />
+                              <span className="font-medium text-slate-600">
+                                {isTelemedicine ? "Teleconsulta" : "Presencial"}
+                              </span>
                             </div>
                           </div>
+                        </div>
 
-                          <span className="rounded-full bg-neutral-50 border border-neutral-100 px-2 py-0.5 text-[9px] font-bold text-neutral-500">
-                            Activo
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${statusMeta.badgeClass}`}
+                          >
+                            {statusMeta.label}
                           </span>
+                          {isTelemedicine && apt.status !== "completed" && apt.status !== "payment_pending" && (
+                            <button
+                              type="button"
+                              onClick={() => void handleStartCall(apt.patient_id, apt.id)}
+                              disabled={isStartingCall}
+                              className="rounded-lg bg-[#0EA5E9] p-2 text-[#050505] shadow-sm transition-colors hover:bg-[#0284C7]"
+                              title={isBrazilianDoctor ? "Entrar na teleconsulta" : "Entrar a teleconsulta"}
+                            >
+                              <Video className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-5 border-t border-neutral-100 pt-4 flex justify-between items-center">
-              <span className="text-[11px] text-neutral-400">
-                {assignedPatients.length} pacientes registrados
-              </span>
-              <a
-                href="/doctors/patients"
-                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-neutral-900 hover:text-cyan-600 transition-colors"
-              >
-                Ver pacientes
-                <ArrowRight className="h-3.5 w-3.5" />
-              </a>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Widget 3: Contexto clínico */}
-          <div className="rounded-2xl border border-neutral-200/60 bg-white p-6 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between">
-            <div>
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-900 text-white">
-                    <FileText className="h-5 w-5" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <h3 className="text-md font-semibold tracking-tight text-neutral-900">
-                      {isBrazilianDoctor ? "Contexto clínico" : "Contexto clínico"}
-                    </h3>
-                    <p className="text-[12px] text-neutral-400">
-                      {isBrazilianDoctor
-                        ? "Casos clínicos e triagens pendentes"
-                        : "Casos clínicos e intakes pendientes"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 space-y-3 min-h-[140px]">
-                {statsLoading ? (
-                  <div className="flex h-[140px] items-center justify-center">
-                    <span className="text-[12px] text-neutral-400 animate-pulse">
-                      {isBrazilianDoctor
-                        ? "Carregando contexto clínico..."
-                        : "Cargando contexto clínico..."}
-                    </span>
-                  </div>
-                ) : clinicalCases.length === 0 && intakes.length === 0 ? (
-                  <div className="flex h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-neutral-100 bg-neutral-50/50 p-4 text-center">
-                    <p className="text-[13px] font-medium text-neutral-700">
-                      {isBrazilianDoctor ? "Sem novidades clínicas" : "Sin novedades clínicas"}
-                    </p>
-                    <p className="text-[11px] text-neutral-400 mt-1">
-                      {isBrazilianDoctor
-                        ? "Não há alertas ou relatórios pendentes."
-                        : "No hay alertas ni reportes pendientes."}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-neutral-50 max-h-[220px] overflow-y-auto pr-1">
-                    {/* Triage Cases (Prioritarios) */}
-                    {clinicalCases.slice(0, 2).map((c: any) => {
-                      const patientName = c.state?.fields?.nombre_completo?.value || "Paciente";
-                      const mandate = c.triage_mandate || "Evaluación requerida";
-
-                      return (
-                        <div
-                          key={c.id}
-                          className="py-2.5 first:pt-0 last:pb-0 hover:bg-neutral-50/30 px-1 rounded-lg transition-colors border-l-2 border-red-500 pl-2.5 mb-2 last:mb-0"
-                        >
-                          <div className="flex items-center justify-between min-w-0">
-                            <span className="text-[12px] font-bold text-neutral-800 whitespace-normal break-words capitalize">
-                              {patientName}
-                            </span>
-                            <span className="rounded-full bg-red-50 border border-red-200 px-1.5 py-0.5 text-[8px] font-extrabold text-red-600 uppercase">
-                              Prioridad
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-neutral-500 mt-1 line-clamp-2 leading-relaxed">
-                            {mandate}
-                          </p>
-                        </div>
-                      );
-                    })}
-
-                    {/* Intakes (Nuevos/Aprobados) */}
-                    {intakes.slice(0, 2).map((i: any) => {
-                      const patientProf = i.patients?.profiles;
-                      const patientName = patientProf
-                        ? `${patientProf.first_name ?? ""} ${patientProf.last_name ?? ""}`.trim()
-                        : "Paciente";
-                      const contextLabel =
-                        i.treatment_context === "tdah_stimulants"
-                          ? "TDAH Estimulantes"
-                          : i.treatment_context || "Intake Psiquiátrico";
-
-                      return (
-                        <div
-                          key={i.id}
-                          className="py-2.5 first:pt-0 last:pb-0 hover:bg-neutral-50/30 px-1 rounded-lg transition-colors border-l-2 border-blue-500 pl-2.5 mb-2 last:mb-0"
-                        >
-                          <div className="flex items-center justify-between min-w-0">
-                            <span className="text-[12px] font-bold text-neutral-800 whitespace-normal break-words capitalize">
-                              {patientName}
-                            </span>
-                            <span className="rounded-full bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[8px] font-extrabold text-blue-600 uppercase">
-                              Intake
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-neutral-500 mt-1 whitespace-normal break-words">
-                            Contexto: {contextLabel}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-5 border-t border-neutral-100 pt-4 flex justify-between items-center">
-              <span className="text-[11px] text-neutral-400">
-                {stats?.historyCount
-                  ? `${stats.historyCount} registros históricos`
-                  : "Sin registros previos"}
-              </span>
-              <a
-                href="/doctors/consultations"
-                className="inline-flex items-center gap-1.5 text-[12px] font-bold text-neutral-900 hover:text-cyan-600 transition-colors"
-              >
-                {isBrazilianDoctor ? "Ver prontuários" : "Ver historiales"}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </a>
-            </div>
+          <div className="mt-5 flex items-center justify-between border-t border-sky-100 pt-4">
+            <span className="text-xs font-medium text-slate-600">
+              {stats?.activeCount
+                ? `${stats.activeCount} ${isBrazilianDoctor ? "ativas na agenda" : "activas en agenda"}`
+                : isBrazilianDoctor
+                  ? "Sem outros agendamentos ativos"
+                  : "Sin otras citas activas"}
+            </span>
+            <a
+              href="/doctors/agenda"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7] transition-colors hover:text-[#050505]"
+            >
+              {isBrazilianDoctor ? "Gerenciar agenda" : "Gestionar agenda"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
           </div>
         </div>
 
-        {/* Calendario Waffle de 30 días a la derecha */}
-        <div className="lg:col-span-1">
-          <ThirtyDayWaffleCalendar />
+        {/* Widget 2: Seguimiento activo */}
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] text-[#00A846]">
+                  <Users className="h-5 w-5" strokeWidth={2} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold tracking-tight text-[#050505]">
+                    {isBrazilianDoctor ? "Acompanhamento ativo" : "Seguimiento activo"}
+                  </h3>
+                  <p className="text-xs text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Pacientes ativos sob seus cuidados"
+                      : "Pacientes activos bajo tu cuidado"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 min-h-[140px] space-y-2">
+              {patientsLoading ? (
+                <div className="flex h-[140px] items-center justify-center">
+                  <span className="animate-pulse text-xs text-slate-600">
+                    {isBrazilianDoctor ? "Carregando pacientes..." : "Cargando pacientes..."}
+                  </span>
+                </div>
+              ) : assignedPatients.length === 0 ? (
+                <div className="flex h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-sky-200 bg-[#F8FBFF] p-4 text-center">
+                  <p className="text-sm font-bold text-[#050505]">
+                    {isBrazilianDoctor ? "Nenhum paciente vinculado" : "Sin pacientes asignados"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Seus pacientes aparecerão aqui quando forem vinculados."
+                      : "Tus pacientes aparecerán acá una vez asignados."}
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[220px] divide-y divide-sky-100 overflow-y-auto pr-1">
+                  {assignedPatients.slice(0, 4).map((p: any) => {
+                    const norm = normalizeDoctorPatient(p);
+                    const genderLabel = translatePatientGender(norm.gender, loc.locale);
+                    const age = norm.birthDate
+                      ? new Date().getFullYear() - new Date(norm.birthDate).getFullYear()
+                      : null;
+
+                    return (
+                      <a
+                        key={p.id}
+                        href={`/doctors/patients/${encodeURIComponent(p.id)}`}
+                        className="flex items-center justify-between rounded-xl px-2 py-2.5 transition-colors first:pt-1 last:pb-1 hover:bg-[#F8FBFF]"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-[11px] font-bold uppercase text-[#050505]">
+                            {norm.fullName.slice(0, 2)}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="break-words text-xs font-bold capitalize text-[#050505]">
+                              {norm.fullName}
+                            </p>
+                            <p className="mt-0.5 break-words text-[11px] text-slate-600">
+                              {[
+                                genderLabel,
+                                age ? `${age} ${isBrazilianDoctor ? "anos" : "años"}` : null,
+                                norm.careCountry,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || (isBrazilianDoctor ? "Paciente vinculado" : "Paciente asignado")}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-bold text-[#15803D]">
+                          {isBrazilianDoctor ? "Ativo" : "Activo"}
+                        </span>
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center justify-between border-t border-sky-100 pt-4">
+            <span className="text-xs font-medium text-slate-600">
+              {assignedPatients.length}{" "}
+              {isBrazilianDoctor ? "pacientes vinculados" : "pacientes asignados"}
+            </span>
+            <a
+              href="/doctors/patients"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7] transition-colors hover:text-[#050505]"
+            >
+              {isBrazilianDoctor ? "Ver pacientes" : "Ver pacientes"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
+
+        {/* Widget 3: Contexto clínico */}
+        <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]">
+                  <FileText className="h-5 w-5" strokeWidth={2} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold tracking-tight text-[#050505]">
+                    {isBrazilianDoctor ? "Contexto clínico" : "Contexto clínico"}
+                  </h3>
+                  <p className="text-xs text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Casos clínicos e triagens pendentes"
+                      : "Casos clínicos e intakes pendientes"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 min-h-[140px] space-y-2">
+              {statsLoading ? (
+                <div className="flex h-[140px] items-center justify-center">
+                  <span className="animate-pulse text-xs text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Carregando contexto clínico..."
+                      : "Cargando contexto clínico..."}
+                  </span>
+                </div>
+              ) : clinicalCases.length === 0 && intakes.length === 0 ? (
+                <div className="flex h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-sky-200 bg-[#F8FBFF] p-4 text-center">
+                  <p className="text-sm font-bold text-[#050505]">
+                    {isBrazilianDoctor ? "Sem novidades clínicas" : "Sin novedades clínicas"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {isBrazilianDoctor
+                      ? "Não há alertas ou relatórios pendentes."
+                      : "No hay alertas ni reportes pendientes."}
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[220px] divide-y divide-sky-100 overflow-y-auto pr-1">
+                  {clinicalCases.slice(0, 2).map((c: any) => {
+                    const patientName = c.state?.fields?.nombre_completo?.value || "Paciente";
+                    const mandate =
+                      c.triage_mandate ||
+                      (isBrazilianDoctor ? "Avaliação necessária" : "Evaluación requerida");
+
+                    return (
+                      <div
+                        key={c.id}
+                        className="mb-2 rounded-lg border-l-2 border-[#E5002B] py-2 pl-2.5 pr-1 transition-colors hover:bg-[#F8FBFF] last:mb-0"
+                      >
+                        <div className="flex min-w-0 items-center justify-between">
+                          <span className="break-words text-xs font-bold capitalize text-[#050505]">
+                            {patientName}
+                          </span>
+                          <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[9px] font-bold uppercase text-[#B91C1C]">
+                            {isBrazilianDoctor ? "Prioridade" : "Prioridad"}
+                          </span>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                          {mandate}
+                        </p>
+                      </div>
+                    );
+                  })}
+
+                  {intakes.slice(0, 2).map((i: any) => {
+                    const patientProf = i.patients?.profiles;
+                    const patientName = patientProf
+                      ? `${patientProf.first_name ?? ""} ${patientProf.last_name ?? ""}`.trim()
+                      : "Paciente";
+                    const contextLabel =
+                      i.treatment_context === "tdah_stimulants"
+                        ? "TDAH Estimulantes"
+                        : i.treatment_context ||
+                          (isBrazilianDoctor ? "Triagem Psiquiátrica" : "Intake Psiquiátrico");
+
+                    return (
+                      <div
+                        key={i.id}
+                        className="mb-2 rounded-lg border-l-2 border-[#0EA5E9] py-2 pl-2.5 pr-1 transition-colors hover:bg-[#F8FBFF] last:mb-0"
+                      >
+                        <div className="flex min-w-0 items-center justify-between">
+                          <span className="break-words text-xs font-bold capitalize text-[#050505]">
+                            {patientName}
+                          </span>
+                          <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[9px] font-bold uppercase text-[#050505]">
+                            {isBrazilianDoctor ? "Triagem" : "Intake"}
+                          </span>
+                        </div>
+                        <p className="mt-1 break-words text-xs text-slate-600">
+                          Contexto: {contextLabel}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-5 flex items-center justify-between border-t border-sky-100 pt-4">
+            <span className="text-xs font-medium text-slate-600">
+              {stats?.historyCount
+                ? `${stats.historyCount} ${isBrazilianDoctor ? "registros históricos" : "registros históricos"}`
+                : isBrazilianDoctor
+                  ? "Sem registros anteriores"
+                  : "Sin registros previos"}
+            </span>
+            <a
+              href="/doctors/consultations"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7] transition-colors hover:text-[#050505]"
+            >
+              {isBrazilianDoctor ? "Ver prontuários" : "Ver historiales"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </div>
 
       {/* ── INTELIGENCIA CLÍNICA Y ALERTAS DEL MOTOR ── */}
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
+        transition={{ duration: 0.4, delay: 0.15 }}
         className="mb-8"
       >
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-normal tracking-tight text-neutral-900">
+            <h2 className="text-xl font-bold tracking-tight text-[#050505]">
               {isBrazilianDoctor
                 ? "Inteligência clínica e alertas do sistema"
                 : "Inteligencia clínica y alertas del motor"}
             </h2>
-            <p className="text-[13px] text-neutral-400 mt-0.5">
+            <p className="mt-0.5 text-xs text-slate-600">
               {isBrazilianDoctor
                 ? "Eventos clínicos em tempo real e vencimentos gerados pelo nosso mecanismo de regras."
                 : "Eventos clínicos en tiempo real y vencimientos generados por nuestro motor de reglas."}
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-[11px] font-medium text-neutral-600">
-            <Activity className="h-3.5 w-3.5 text-cyan-500" />
+          <div className="flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-bold text-[#050505]">
+            <Activity className="h-3.5 w-3.5 text-[#0EA5E9]" />
             <span>{isBrazilianDoctor ? "Sistema ativo" : "Motor activo"}</span>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Col 1: Eventos del Motor Clínico */}
-          <div className="rounded-2xl border border-neutral-200/60 bg-white p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
             <div>
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600 border border-red-100">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-[#E60039]">
                     <Activity className="h-4 w-4" strokeWidth={2} />
                   </div>
                   <div>
-                    <h3 className="text-[13px] font-bold text-neutral-900">
+                    <h3 className="text-sm font-bold text-[#050505]">
                       {isBrazilianDoctor ? "Eventos do sistema" : "Eventos del Motor"}
                     </h3>
-                    <p className="text-[11px] text-neutral-400">
+                    <p className="text-[11px] text-slate-600">
                       {isBrazilianDoctor
-                        ? "Alertas de sintomas e ingestão"
+                        ? "Alertas de sintomas e adesão"
                         : "Alertas de síntomas e ingesta"}
                     </p>
                   </div>
                 </div>
-                <span className="rounded-full bg-red-50 border border-red-100 px-2 py-0.5 text-[9px] font-bold text-red-600 uppercase">
+                <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-bold uppercase text-[#B91C1C]">
                   {patientAlerts.length} alertas
                 </span>
               </div>
 
-              <div className="space-y-3 min-h-[180px]">
+              <div className="min-h-[180px] space-y-3">
                 {patientAlerts.length === 0 ? (
-                  <div className="flex h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-neutral-100 bg-neutral-50/50 p-4 text-center">
-                    <p className="text-[12px] font-medium text-neutral-600">
-                      {isBrazilianDoctor ? "Sem alertas abertas" : "Sin alertas abiertas"}
+                  <div className="flex h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-sky-200 bg-[#F8FBFF] p-4 text-center">
+                    <p className="text-xs font-bold text-[#050505]">
+                      {isBrazilianDoctor ? "Sem alertas abertos" : "Sin alertas abiertas"}
                     </p>
-                    <p className="text-[10px] text-neutral-400 mt-1">
+                    <p className="mt-1 text-[11px] text-slate-600">
                       {isBrazilianDoctor
                         ? "O sistema não detectou anomalias recentes."
                         : "El motor no detectó anomalías recientes."}
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1">
+                  <div className="max-h-[220px] space-y-3 overflow-y-auto pr-1">
                     {patientAlerts.map((alert: any) => {
                       const patientName = resolvePatientName(alert.patient_id);
                       const isCritical = alert.severity === "critical";
@@ -1151,31 +1177,29 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                           key={alert.id}
                           className={`rounded-xl border p-3 transition-colors ${
                             isCritical
-                              ? "border-red-200/65 bg-red-50/25 hover:bg-red-50/45"
-                              : "border-amber-200/65 bg-amber-50/25 hover:bg-amber-50/45"
+                              ? "border-red-200 bg-red-50/40"
+                              : "border-sky-200 bg-sky-50/50"
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-neutral-800 capitalize">
+                            <span className="text-xs font-bold capitalize text-[#050505]">
                               {patientName}
                             </span>
                             <span
-                              className={`rounded-full px-1.5 py-0.5 text-[8px] font-extrabold uppercase ${
+                              className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${
                                 isCritical
-                                  ? "bg-red-100 text-red-700"
-                                  : "bg-amber-100 text-amber-700"
+                                  ? "bg-red-100 text-[#B91C1C]"
+                                  : "bg-sky-100 text-[#050505]"
                               }`}
                             >
                               {alert.severity}
                             </span>
                           </div>
-                          <h4 className="mt-1 text-[12px] font-bold text-neutral-900">
-                            {alert.title}
-                          </h4>
-                          <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
+                          <h4 className="mt-1 text-xs font-bold text-[#050505]">{alert.title}</h4>
+                          <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
                             {alert.message}
                           </p>
-                          <div className="mt-2.5 flex items-center justify-between text-[10px] text-neutral-400">
+                          <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-600">
                             <span>
                               {isBrazilianDoctor ? "Origem" : "Origen"}:{" "}
                               {alert.source_table === "medication_logs"
@@ -1185,10 +1209,11 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                                 : "Chatbot"}
                             </span>
                             <span>
-                              {new Date(alert.created_at).toLocaleDateString(
-                                isBrazilianDoctor ? "pt-BR" : "es-AR",
-                                { day: "2-digit", month: "short" },
-                              )}
+                              {new Date(alert.created_at).toLocaleDateString(loc.intlLocale, {
+                                timeZone: loc.timeZone,
+                                day: "2-digit",
+                                month: "short",
+                              })}
                             </span>
                           </div>
                         </div>
@@ -1199,26 +1224,28 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
               </div>
             </div>
 
-            <div className="mt-4 border-t border-neutral-100 pt-3">
-              <p className="text-[10px] text-neutral-400 italic">
-                * Las alertas críticas requieren contacto directo inmediato con el paciente.
+            <div className="mt-4 border-t border-sky-100 pt-3">
+              <p className="text-[11px] italic text-slate-600">
+                {isBrazilianDoctor
+                  ? "* Alertas críticos exigem contato direto imediato com o paciente."
+                  : "* Las alertas críticas requieren contacto directo inmediato con el paciente."}
               </p>
             </div>
           </div>
 
           {/* Col 2: Recetas por Vencer */}
-          <div className="rounded-2xl border border-neutral-200/60 bg-white p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
             <div>
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-50 text-cyan-600 border border-cyan-100">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-[#0EA5E9]">
                     <Clock className="h-4 w-4" strokeWidth={2} />
                   </div>
                   <div>
-                    <h3 className="text-[13px] font-bold text-neutral-900">
+                    <h3 className="text-sm font-bold text-[#050505]">
                       {isBrazilianDoctor ? "Receitas próximas do vencimento" : "Recetas por Vencer"}
                     </h3>
-                    <p className="text-[11px] text-neutral-400">
+                    <p className="text-[11px] text-slate-600">
                       {isBrazilianDoctor
                         ? "Renovação antecipada rápida"
                         : "Renovación anticipada rápida"}
@@ -1227,22 +1254,22 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                 </div>
               </div>
 
-              <div className="space-y-3 min-h-[180px]">
+              <div className="min-h-[180px] space-y-3">
                 {expiringPrescriptions.length === 0 ? (
-                  <div className="flex h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-neutral-100 bg-neutral-50/50 p-4 text-center">
-                    <p className="text-[12px] font-medium text-neutral-600">
+                  <div className="flex h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-sky-200 bg-[#F8FBFF] p-4 text-center">
+                    <p className="text-xs font-bold text-[#050505]">
                       {isBrazilianDoctor
                         ? "Nenhuma receita próxima do vencimento"
                         : "Sin recetas por vencer"}
                     </p>
-                    <p className="text-[10px] text-neutral-400 mt-1">
+                    <p className="mt-1 text-[11px] text-slate-600">
                       {isBrazilianDoctor
                         ? "Nenhum paciente precisa de renovação urgente nos próximos 7 dias."
                         : "Ningún paciente requiere renovación urgente en los próximos 7 días."}
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1">
+                  <div className="max-h-[220px] space-y-3 overflow-y-auto pr-1">
                     {expiringPrescriptions.map((pres: any) => {
                       const patientName = resolvePatientName(pres.patient_id);
                       const medName = pres.clinical_data?.medication || "Medicamento";
@@ -1252,18 +1279,18 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                       return (
                         <div
                           key={pres.id}
-                          className="rounded-xl border border-neutral-150 bg-neutral-50/30 p-3 hover:bg-neutral-50 transition-colors"
+                          className="rounded-xl border border-sky-100 bg-[#F8FBFF] p-3 transition-colors hover:border-sky-200"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <p className="text-[9px] font-bold text-neutral-400 uppercase tracking-wider">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                                 PACIENTE
                               </p>
-                              <p className="text-[12px] font-bold text-neutral-800 capitalize mt-0.5">
+                              <p className="mt-0.5 text-xs font-bold capitalize text-[#050505]">
                                 {patientName}
                               </p>
                             </div>
-                            <span className="rounded-full bg-cyan-50 border border-cyan-100 px-2 py-0.5 text-[9px] font-extrabold text-cyan-600">
+                            <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#050505]">
                               {daysLeft === 0
                                 ? isBrazilianDoctor
                                   ? "Hoje"
@@ -1274,22 +1301,23 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                             </span>
                           </div>
 
-                          <div className="mt-2.5 rounded bg-white border border-neutral-200/50 p-2">
-                            <p className="text-[12px] font-bold text-neutral-800">{medName}</p>
-                            <p className="text-[10px] text-neutral-400 mt-0.5">
-                              Farmalink · ID: {pres.vendor_id || "FL-123"}
+                          <div className="mt-2.5 rounded-lg border border-sky-100 bg-white p-2">
+                            <p className="text-xs font-bold text-[#050505]">{medName}</p>
+                            <p className="mt-0.5 text-[10px] text-slate-600">
+                              Ref: {pres.vendor_id || pres.id.slice(0, 8)}
                             </p>
                           </div>
 
                           <div className="mt-3 flex items-center justify-end">
                             <button
+                              type="button"
                               onClick={() => handleAnticipatePrescription(pres)}
                               disabled={isAnticipating}
-                              className="inline-flex items-center gap-1 rounded-lg bg-neutral-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-cyan-600 hover:text-white transition-colors"
+                              className="inline-flex items-center gap-1 rounded-xl bg-[#0EA5E9] px-3 py-1.5 text-xs font-bold text-[#050505] transition-colors hover:bg-[#0284C7]"
                             >
                               {isAnticipating ? (
                                 <>
-                                  <div className="h-3 w-3 animate-spin rounded-full border border-white border-t-transparent" />
+                                  <div className="h-3 w-3 animate-spin rounded-full border border-[#050505] border-t-transparent" />
                                   <span>
                                     {isBrazilianDoctor ? "Antecipando..." : "Anticipando..."}
                                   </span>
@@ -1310,27 +1338,28 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
               </div>
             </div>
 
-            <div className="mt-4 border-t border-neutral-100 pt-3">
-              <p className="text-[10px] text-neutral-400 leading-normal">
-                Permite redactar y firmar la renovación antes de que el paciente se quede sin
-                medicación.
+            <div className="mt-4 border-t border-sky-100 pt-3">
+              <p className="text-[11px] leading-normal text-slate-600">
+                {isBrazilianDoctor
+                  ? "Permite redigir e assinar a renovação antes que o paciente fique sem medicação."
+                  : "Permite redactar y firmar la renovación antes de que el paciente se quede sin medicación."}
               </p>
             </div>
           </div>
 
           {/* Col 3: Exámenes Complementarios */}
-          <div className="rounded-2xl border border-neutral-200/60 bg-white p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex flex-col justify-between rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
             <div>
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E8F5FD] text-[#087FB9] border border-sky-100">
-                    <FileText className="h-4.5 w-4.5" strokeWidth={2} />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]">
+                    <FileText className="h-4 w-4" strokeWidth={2} />
                   </div>
                   <div>
-                    <h3 className="text-[13px] font-bold text-neutral-900">
+                    <h3 className="text-sm font-bold text-[#050505]">
                       {isBrazilianDoctor ? "Exames clínicos" : "Exámenes Clínicos"}
                     </h3>
-                    <p className="text-[11px] text-neutral-400">
+                    <p className="text-[11px] text-slate-600">
                       {isBrazilianDoctor
                         ? "Exames de diagnóstico e laudos"
                         : "Estudios de diagnóstico e informes"}
@@ -1339,20 +1368,20 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                 </div>
               </div>
 
-              <div className="space-y-3 min-h-[180px]">
+              <div className="min-h-[180px] space-y-3">
                 {labResults.length === 0 ? (
-                  <div className="flex h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-neutral-100 bg-neutral-50/50 p-4 text-center">
-                    <p className="text-[12px] font-medium text-neutral-600">
+                  <div className="flex h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-sky-200 bg-[#F8FBFF] p-4 text-center">
+                    <p className="text-xs font-bold text-[#050505]">
                       {isBrazilianDoctor ? "Nenhum exame carregado" : "Sin estudios cargados"}
                     </p>
-                    <p className="text-[10px] text-neutral-400 mt-1">
+                    <p className="mt-1 text-[11px] text-slate-600">
                       {isBrazilianDoctor
                         ? "Nenhum resultado laboratorial foi enviado recentemente."
                         : "No se han subido resultados de laboratorio recientemente."}
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1">
+                  <div className="max-h-[220px] space-y-3 overflow-y-auto pr-1">
                     {labResults.map((lab: any) => {
                       const patientName = resolvePatientName(lab.patient_id);
                       const isPending = lab.status === "pending";
@@ -1361,51 +1390,59 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
                       return (
                         <div
                           key={lab.id}
-                          className="rounded-xl border border-neutral-150 bg-neutral-50/30 p-3 hover:bg-neutral-50 transition-colors"
+                          className="rounded-xl border border-sky-100 bg-[#F8FBFF] p-3 transition-colors hover:border-sky-200"
                         >
                           <div className="flex items-start justify-between gap-1.5">
                             <div>
-                              <p className="text-[11px] font-bold text-neutral-800 capitalize">
+                              <p className="text-xs font-bold capitalize text-[#050505]">
                                 {patientName}
                               </p>
-                              <h4 className="mt-0.5 text-[12px] font-bold text-neutral-950">
+                              <h4 className="mt-0.5 text-xs font-bold text-[#050505]">
                                 {lab.test_type}
                               </h4>
                             </div>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-wide shrink-0 ${
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
                                 isPending
-                                  ? "bg-amber-50 border border-amber-200 text-amber-700"
-                                  : "bg-sky-50 border border-sky-200 text-sky-700"
+                                  ? "border border-sky-200 bg-sky-50 text-[#050505]"
+                                  : "border border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]"
                               }`}
                             >
-                              {isPending ? "Pendiente" : "Revisado"}
+                              {isPending
+                                ? isBrazilianDoctor ? "Pendente" : "Pendiente"
+                                : isBrazilianDoctor ? "Revisado" : "Revisado"}
                             </span>
                           </div>
 
                           <p
-                            className="mt-1 text-[11px] text-neutral-500 italic whitespace-normal break-words"
+                            className="mt-1 break-words text-[11px] italic text-slate-600"
                             title={lab.laboratory_name}
                           >
-                            Lugar: {lab.laboratory_name || "Laboratorio Externo"}
+                            {isBrazilianDoctor ? "Local:" : "Lugar:"}{" "}
+                            {lab.laboratory_name ||
+                              (isBrazilianDoctor ? "Laboratório Externo" : "Laboratorio Externo")}
                           </p>
 
-                          <div className="mt-2 rounded bg-white p-2 border border-neutral-200/40">
-                            <p className="text-[10px] leading-relaxed text-neutral-600 line-clamp-2">
-                              {lab.notes || "Sin observaciones adicionales."}
+                          <div className="mt-2 rounded-lg border border-sky-100 bg-white p-2">
+                            <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-700">
+                              {lab.notes ||
+                                (isBrazilianDoctor
+                                  ? "Sem observações adicionais."
+                                  : "Sin observaciones adicionales.")}
                             </p>
                           </div>
 
                           {isPending && (
                             <div className="mt-3 flex items-center justify-end">
                               <button
+                                type="button"
                                 onClick={() => handleApproveLab(lab.id)}
                                 disabled={isApproving}
-                                className="inline-flex items-center gap-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 text-[10px] font-bold transition-colors"
+                                className="inline-flex items-center gap-1 rounded-xl bg-[#0EA5E9] px-3 py-1.5 text-[11px] font-bold text-[#050505] transition-colors hover:bg-[#0284C7]"
                               >
                                 {isApproving ? (
                                   <>
-                                    <div className="h-3 w-3 animate-spin rounded-full border border-white border-t-transparent" />
+                                    <div className="h-3 w-3 animate-spin rounded-full border border-[#050505] border-t-transparent" />
                                     <span>
                                       {isBrazilianDoctor ? "Assinando..." : "Firmando..."}
                                     </span>
@@ -1429,13 +1466,15 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
               </div>
             </div>
 
-            <div className="mt-4 border-t border-neutral-100 pt-3 flex justify-between items-center">
-              <span className="text-[10px] text-neutral-400">TSH, ECG y recuentos</span>
+            <div className="mt-4 flex items-center justify-between border-t border-sky-100 pt-3">
+              <span className="text-[11px] text-slate-600">
+                {isBrazilianDoctor ? "TSH, ECG e hemogramas" : "TSH, ECG y recuentos"}
+              </span>
               <a
                 href="/doctors/patients"
-                className="text-[11px] font-bold text-neutral-900 hover:text-cyan-600 transition-colors"
+                className="text-xs font-bold text-[#0284C7] transition-colors hover:text-[#050505]"
               >
-                Ver todos
+                {isBrazilianDoctor ? "Ver todos" : "Ver todos"}
               </a>
             </div>
           </div>
@@ -1449,20 +1488,22 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
       ) : null}
 
       {statsLoading ? (
-        <p className="mt-4 text-[13px] text-neutral-400">Actualizando métricas...</p>
+        <p className="mt-4 text-xs text-slate-600">
+          {isBrazilianDoctor ? "Atualizando métricas..." : "Actualizando métricas..."}
+        </p>
       ) : null}
 
       {/* Floating Notification Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-neutral-200/80 bg-white/95 p-4 shadow-lg backdrop-blur-md transition-all duration-300 animate-slide-in">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-sky-200 bg-white/95 p-4 shadow-lg backdrop-blur-md transition-all duration-300">
           {toast.type === "success" ? (
-            <CheckCircle2 className="h-5 w-5 text-[#087FB9]" />
+            <CheckCircle2 className="h-5 w-5 text-[#00A846]" />
           ) : toast.type === "error" ? (
-            <AlertCircle className="h-5 w-5 text-red-500" />
+            <AlertCircle className="h-5 w-5 text-[#E5002B]" />
           ) : (
-            <Activity className="h-5 w-5 text-blue-500" />
+            <Activity className="h-5 w-5 text-[#0EA5E9]" />
           )}
-          <span className="text-[13px] font-medium text-neutral-800">{toast.message}</span>
+          <span className="text-xs font-semibold text-[#050505]">{toast.message}</span>
         </div>
       )}
 

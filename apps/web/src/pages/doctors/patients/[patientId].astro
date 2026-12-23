@@ -2,8 +2,8 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorsConsultationsPage } from '@/components/doctors/DoctorsConsultationsPage';
 
-const patientId = Astro.params.patientId ?? '';
 const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const patientId = Astro.params.patientId ?? '';
 const title = locale === 'pt' ? 'Prontuário Clínico | AutaMedica' : 'Workspace Clínico | AutaMedica';
 const description =
   locale === 'pt'

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { ADMIN_ROLES,isAuthed,withAuthRole } from '@/lib/api-auth';
 import { internalError,jsonOk } from '@/lib/api-helpers';
+import { evaluateCertificateVisibility } from '@/lib/documents/clinical-document-visibility';
 import { createAstroAdminClient } from '@/lib/supabase';
 export const prerender=false;
 export const GET:APIRoute=async({request,locals})=>{
@@ -20,7 +21,7 @@ export const GET:APIRoute=async({request,locals})=>{
   db.from('pharmacy_dispatch_requests').select('id,status,care_country,assigned_doctor_id,search_timeout_at,created_at,referral_partner_id').in('status',['searching','matched','in_call']).order('created_at',{ascending:false}).limit(200),
   db.from('patients').select('id,care_country,lgpd_consent,lgpd_consent_version').limit(1000),
   db.from('informed_consents').select('id,patient_id,consent_type,template_version,signed_at,revoked_at,revoked_reason,expires_at').order('created_at',{ascending:false}).limit(500),
-  db.from('medical_certificates').select('id,country_code,status,signed_pdf_url,signature_verified_at,signature_hash,signature_method,created_at').order('created_at',{ascending:false}).limit(300),
+  db.from('medical_certificates').select('id,doctor_id,patient_id,cuir,certificate_type,country_code,status,signed_pdf_url,signature_verified_at,signature_hash,signature_method,revoked_at,created_at').order('created_at',{ascending:false}).limit(300),
   db.from('doctor_earnings').select('id,doctor_id,dispatch_request_id,gross_amount,net_amount,currency,status,paid_at,created_at').order('created_at',{ascending:false}).limit(300),
   db.from('audit_logs').select('id,action,resource_type,metadata,created_at').or('action.ilike.%memed%,action.ilike.%prescription%,action.ilike.%certificate%,resource_type.ilike.%prescription%,resource_type.ilike.%certificate%').order('created_at',{ascending:false}).limit(100),
   db.from('patients').select('id',{count:'exact',head:true}).eq('care_country','BR').eq('lgpd_consent',true),
@@ -52,7 +53,7 @@ export const GET:APIRoute=async({request,locals})=>{
  });
  const patients=patres.data??[],patientMap=new Map(patients.map((p:any)=>[p.id,p]));
  const consents=(cres.data??[]).map((c:any)=>{const p:any=patientMap.get(c.patient_id);return {id:c.id,patient_reference:String(c.patient_id??'').slice(-8),country_code:p?.care_country??null,consent_type:c.consent_type,template_version:c.template_version,signed_at:c.signed_at,revoked_at:c.revoked_at,revoked_reason:c.revoked_reason,expires_at:c.expires_at}});
- const certificates=(mres.data??[]).map((c:any)=>({id:c.id,country_code:c.country_code,status:c.status,pdf_available:Boolean(c.signed_pdf_url),signature_verified:Boolean(c.signature_verified_at&&c.signature_hash),signature_method:c.signature_method,created_at:c.created_at}));
+ const certificates=(mres.data??[]).map((c:any)=>{const evaluated=evaluateCertificateVisibility(c);return {id:c.id,country_code:c.country_code,status:c.status,certificate_type:c.certificate_type??null,cuir:c.cuir??null,revoked_at:c.revoked_at??null,pdf_available:Boolean(c.signed_pdf_url),signature_verified:Boolean(c.signature_verified_at&&c.signature_hash),signature_method:c.signature_method,patient_visible:evaluated.steps.visibleToPatient,exclusion_reason:evaluated.exclusionReason,created_at:c.created_at};});
  const clinicalEvents=(logs.data??[]).map((e:any)=>({id:e.id,action:e.action,resource_type:e.resource_type,created_at:e.created_at,provider:e.metadata?.provider??null,error_code:e.metadata?.error_code??e.metadata?.error??null,country_code:e.metadata?.country_code??null}));
  const versions=patients.filter((p:any)=>p.lgpd_consent===true).reduce((a:Record<string,number>,p:any)=>{const v=String(p.lgpd_consent_version??'sin versión');a[v]=(a[v]??0)+1;return a},{});
  return jsonOk({scopes:scopes.data??[],doctors,online_doctors_count:onlineDoctorsCount,online_doctors_by_country:onlineDoctorsByCountry,consents,certificates,clinical_events:clinicalEvents,dispatches:qres.data??[],earnings:eres.data??[],consent_summary:{br_active:brActive.count??0,ar_active:arActive.count??0,br_total:brTotal.count??0,ar_total:arTotal.count??0,versions},generated_at:new Date().toISOString()});

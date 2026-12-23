@@ -58,7 +58,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (errCode === 'VALIDATION') {
       return conflict((err as Error).message)
     }
-    if (errCode === 'P0001' && String((err as { message?: string }).message ?? '').includes('SCHEDULING_CONFLICT')) {
+    if (
+      errCode === '23P01' ||
+      (errCode === 'P0001' && String((err as { message?: string }).message ?? '').includes('SCHEDULING_CONFLICT'))
+    ) {
       return conflict('El doctor ya tiene una cita en ese horario')
     }
     logger.error('[appointments/POST]', err)

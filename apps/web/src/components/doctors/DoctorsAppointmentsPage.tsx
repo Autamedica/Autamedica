@@ -18,14 +18,14 @@ export function DoctorsAppointmentsPage({ locale: propLocale }: { locale?: Local
       title={copy.title}
       description={copy.description}
       activeSection="appointments"
-      locale={locale}
       hideDefaultHeader
       hideRightSidebar
+      locale={locale}
     >
-      <div className="px-6 pt-4 pb-2">
-        <AvailabilityEditor />
+      <div className="space-y-6">
+        <AvailabilityEditor locale={locale} />
+        <AppointmentsPanel locale={locale} />
       </div>
-      <AppointmentsPanel />
     </DoctorsPortalFrame>
   );
 }

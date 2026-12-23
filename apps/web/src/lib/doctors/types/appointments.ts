@@ -11,6 +11,11 @@ export type DoctorAppointmentType = Extract<AppointmentType, 'telemedicine' | 'c
 
 export interface DoctorAppointmentRecord extends Appointment {
   patient?: Pick<PatientWithProfile, 'id' | 'profile'> | null
+  patient_timezone?: string | null
+  patient_care_country?: string | null
+  payment_status?: string | null
+  payment_amount?: number | null
+  payment_currency?: string | null
 }
 
 export interface DoctorAppointmentFormValues {
@@ -18,6 +23,7 @@ export interface DoctorAppointmentFormValues {
   guestName?: string
   date: string
   time: string
+  timeZone?: string
   durationMinutes: number
   type: DoctorAppointmentType
   notes: string

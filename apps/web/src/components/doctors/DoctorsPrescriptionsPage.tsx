@@ -45,6 +45,10 @@ import {
   getCertificateStatusLabel,
   getCertificateTypeLabel,
 } from "@/lib/doctors/services/certificate-catalog";
+import {
+  classifyDocumentStateBucket,
+  evaluateCertificateVisibility,
+} from "@/lib/documents/clinical-document-visibility";
 import { MemedPrescriptionWidget } from "@/components/doctors/medical/MemedPrescriptionWidget";
 import { BrazilEnablementPanel } from "@/components/doctors/medical/BrazilEnablementPanel";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
@@ -105,7 +109,14 @@ interface PrescriptionsUiCopy {
   docModeCertificates: string;
   archiveExternalPdf: string;
   recentHeading: string;
+  recentCertHeading: string;
   stats: { total: string; drafts: string; active: string; dispensed: string; expired: string };
+  certStats: { total: string; visible: string; drafts: string; revoked: string };
+  certTabs: { all: string; visible: string; draft: string; revoked: string };
+  certSearchPlaceholder: string;
+  certPatientVisible: string;
+  certPatientHiddenPrefix: string;
+  certExclusionReasons: Record<string, string>;
   tabs: { all: string; draft: string; active: string; dispensed: string; cancelled: string };
   rxSearchPlaceholder: string;
   emptyRxTitle: string;
@@ -213,12 +224,37 @@ const PRESCRIPTIONS_UI_COPY: Record<"es" | "pt", PrescriptionsUiCopy> = {
     docModeCertificates: "Certificados",
     archiveExternalPdf: "Archivar PDF externo",
     recentHeading: "Recetas recientes",
+    recentCertHeading: "Certificados recientes",
     stats: {
       total: "Total",
       drafts: "Borradores",
       active: "Activas",
       dispensed: "Dispensadas",
       expired: "Venc./Canc.",
+    },
+    certStats: {
+      total: "Total",
+      visible: "Visibles p/ paciente",
+      drafts: "Borradores / Pend.",
+      revoked: "Anul. / Sustituidos",
+    },
+    certTabs: {
+      all: "Todos",
+      visible: "Visibles para paciente",
+      draft: "Borradores / Pendientes",
+      revoked: "Anulados / Vencidos",
+    },
+    certSearchPlaceholder: "Buscar por tipo, paciente, diagnóstico o código...",
+    certPatientVisible: "Visible para el paciente",
+    certPatientHiddenPrefix: "No visible para el paciente:",
+    certExclusionReasons: {
+      draft_not_issued: "borrador sin emitir",
+      signature_unverified: "firma electrónica pendiente",
+      pdf_missing: "PDF firmado pendiente",
+      provider_pending_signature: "pendiente de firma en Memed",
+      provider_pending_delivery: "pendiente de entrega al paciente",
+      revoked_or_superseded: "anulado o sustituido",
+      expired: "vencido",
     },
     tabs: {
       all: "Todas",
@@ -350,12 +386,37 @@ const PRESCRIPTIONS_UI_COPY: Record<"es" | "pt", PrescriptionsUiCopy> = {
     docModeCertificates: "Atestados",
     archiveExternalPdf: "Arquivar PDF externo",
     recentHeading: "Receitas recentes",
+    recentCertHeading: "Atestados recentes",
     stats: {
       total: "Total",
       drafts: "Rascunhos",
       active: "Ativas",
       dispensed: "Dispensadas",
       expired: "Venc./Canc.",
+    },
+    certStats: {
+      total: "Total",
+      visible: "Visíveis p/ paciente",
+      drafts: "Rascunhos / Pend.",
+      revoked: "Anul. / Substituídos",
+    },
+    certTabs: {
+      all: "Todos",
+      visible: "Visíveis para o paciente",
+      draft: "Rascunhos / Pendentes",
+      revoked: "Anulados / Vencidos",
+    },
+    certSearchPlaceholder: "Buscar por tipo, paciente, diagnóstico ou código...",
+    certPatientVisible: "Visível para o paciente",
+    certPatientHiddenPrefix: "Não visível para o paciente:",
+    certExclusionReasons: {
+      draft_not_issued: "rascunho não emitido",
+      signature_unverified: "assinatura pendente",
+      pdf_missing: "PDF assinado pendente",
+      provider_pending_signature: "aguardando assinatura na Memed",
+      provider_pending_delivery: "aguardando entrega ao paciente",
+      revoked_or_superseded: "anulado ou substituído",
+      expired: "vencido",
     },
     tabs: {
       all: "Todas",
@@ -574,11 +635,64 @@ type CertificateItem = CreatedCertificate & {
   memed_unlock_code?: string | null;
   provider_reported_signed?: boolean;
   signature_verified?: boolean;
+  signature_hash?: string | null;
+  signature_verified_at?: string | null;
+  doctor_id?: string | null;
   patientName?: string;
   patientDni?: string;
   signed_pdf_url?: string | null;
   rest_hours?: number;
 };
+
+type CertFilterTab = "all" | "visible" | "draft" | "revoked";
+
+function assessDoctorCertificate(cert: CertificateItem): {
+  visible: boolean;
+  bucket: Exclude<CertFilterTab, "all">;
+  exclusionReason: string | null;
+} {
+  if (cert.source === "memed") {
+    const visible = cert.status === "patient_delivery_enabled";
+    const exclusionReason = visible
+      ? null
+      : cert.status === "provider_signed"
+        ? "provider_pending_delivery"
+        : "provider_pending_signature";
+    return {
+      visible,
+      bucket: visible ? "visible" : "draft",
+      exclusionReason,
+    };
+  }
+
+  const evaluated = evaluateCertificateVisibility({
+    id: cert.id,
+    doctor_id: cert.doctor_id ?? "",
+    patient_id: cert.patient_id,
+    cuir: cert.cuir,
+    status: cert.status,
+    certificate_type: cert.certificate_type,
+    country_code: cert.country_code ?? null,
+    signed_pdf_url: cert.signed_pdf_url ?? null,
+    signature_verified_at: cert.signature_verified_at ?? null,
+    signature_hash: cert.signature_hash ?? null,
+    signature_method: cert.signature_method ?? null,
+    revoked_at: cert.revoked_at ?? null,
+    created_at: cert.created_at,
+  });
+  const stateBucket = classifyDocumentStateBucket(evaluated);
+  const bucket: Exclude<CertFilterTab, "all"> =
+    stateBucket === "visible"
+      ? "visible"
+      : stateBucket === "revoked"
+        ? "revoked"
+        : "draft";
+  return {
+    visible: evaluated.steps.visibleToPatient,
+    bucket,
+    exclusionReason: evaluated.exclusionReason,
+  };
+}
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -810,6 +924,8 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [certLoading, setCertLoading] = useState(false);
   const [certError, setCertError] = useState<string | null>(null);
+  const [certFilterTab, setCertFilterTab] = useState<CertFilterTab>("all");
+  const [certSearch, setCertSearch] = useState("");
   const [firmarAvailable, setFirmarAvailable] = useState(false);
   const [firmarBusyId, setFirmarBusyId] = useState<string | null>(null);
   const [firmarError, setFirmarError] = useState<string | null>(null);
@@ -880,23 +996,21 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
   };
 
   const fetchCertificates = useCallback(async () => {
-    if (!selectedPatientId) {
-      setCertificates([]);
-      return;
-    }
     setCertLoading(true);
     setCertError(null);
     try {
-      const res = await fetch(
-        `/api/doctors/certificates?patientId=${encodeURIComponent(selectedPatientId)}`,
-        {
-          credentials: "include",
-        },
-      );
+      const endpoint = selectedPatientId
+        ? `/api/doctors/certificates?patientId=${encodeURIComponent(selectedPatientId)}`
+        : "/api/doctors/certificates";
+      const res = await fetch(endpoint, {
+        credentials: "include",
+      });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
         setCertificates(json.data);
+      } else {
+        setCertificates([]);
       }
     } catch {
       setCertError(copy.certLoadError);
@@ -906,12 +1020,8 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
   }, [selectedPatientId, copy.certLoadError]);
 
   useEffect(() => {
-    if (selectedPatientId) {
-      void fetchCertificates();
-    } else {
-      setCertificates([]);
-    }
-  }, [selectedPatientId, fetchCertificates]);
+    void fetchCertificates();
+  }, [fetchCertificates]);
 
   // FirmAR is hidden until the server reports BOTH release gates enabled.
   useEffect(() => {
@@ -1015,6 +1125,44 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
 
     return list;
   }, [prescriptions, activeTab, search]);
+
+  const certStats = useMemo(() => {
+    let visible = 0;
+    let drafts = 0;
+    let revoked = 0;
+    for (const cert of certificates) {
+      const assessed = assessDoctorCertificate(cert);
+      if (assessed.bucket === "visible") visible += 1;
+      else if (assessed.bucket === "revoked") revoked += 1;
+      else drafts += 1;
+    }
+    return {
+      total: certificates.length,
+      visible,
+      drafts,
+      revoked,
+    };
+  }, [certificates]);
+
+  const filteredCertificates = useMemo(() => {
+    const q = certSearch.trim().toLowerCase();
+    return certificates.filter((cert) => {
+      const assessed = assessDoctorCertificate(cert);
+      if (certFilterTab !== "all" && assessed.bucket !== certFilterTab) return false;
+      if (!q) return true;
+      const haystack = [
+        cert.certificate_type,
+        cert.patientName ?? "",
+        cert.patientDni ?? "",
+        cert.cuir ?? "",
+        cert.diagnosis ?? "",
+        cert.observations ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [certificates, certFilterTab, certSearch]);
 
   const viewPrescription = (rx: IssuedPrescription): void => {
     const url = getPrescriptionViewUrl(rx);
@@ -1265,8 +1413,78 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
           )}
         </motion.div>
 
-        {/* ── Content when no patient selected ── */}
-        {!selectedPatientId && (
+        {/* ── Document Mode Selector (always accessible for both prescriptions and certificates) ── */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setDocMode("prescriptions")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
+                docMode === "prescriptions"
+                  ? "bg-[#0EA5E9] text-white shadow-sm"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              <Pill className="h-4 w-4" />
+              {copy.docModePrescriptions}
+              <span
+                className={`ml-1 rounded-full px-2 py-0.5 text-xs ${
+                  docMode === "prescriptions"
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-200 text-slate-700"
+                }`}
+              >
+                {stats.total}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDocMode("certificates")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
+                docMode === "certificates"
+                  ? "bg-[#0EA5E9] text-white shadow-sm"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              <FileText className="h-4 w-4" />
+              {copy.docModeCertificates}
+              <span
+                className={`ml-1 rounded-full px-2 py-0.5 text-xs ${
+                  docMode === "certificates"
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-200 text-slate-700"
+                }`}
+              >
+                {certStats.total}
+              </span>
+            </button>
+          </div>
+
+          {docMode === "certificates" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/doctors/documentos/archivar"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                <FileCheck className="h-3.5 w-3.5" />
+                {copy.archiveExternalPdf}
+                <ExternalLink className="h-3 w-3" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowCertificateModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0EA5E9] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0284C7]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {copy.prepareCert}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* ── Content when no patient selected (prescriptions overview prompt) ── */}
+        {!selectedPatientId && docMode === "prescriptions" && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -1298,79 +1516,7 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
           </motion.div>
         )}
 
-        {/* ── Document Mode Selector when patient selected ── */}
-        {selectedPatientId && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setDocMode("prescriptions")}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
-                  docMode === "prescriptions"
-                    ? "bg-[#0EA5E9] text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                <Pill className="h-4 w-4" />
-                {copy.docModePrescriptions}
-                <span
-                  className={`ml-1 rounded-full px-2 py-0.5 text-xs ${
-                    docMode === "prescriptions"
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {stats.total}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setDocMode("certificates")}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all ${
-                  docMode === "certificates"
-                    ? "bg-[#0EA5E9] text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                <FileText className="h-4 w-4" />
-                {copy.docModeCertificates}
-                <span
-                  className={`ml-1 rounded-full px-2 py-0.5 text-xs ${
-                    docMode === "certificates"
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-200 text-slate-700"
-                  }`}
-                >
-                  {certificates.length}
-                </span>
-              </button>
-            </div>
-
-            {docMode === "certificates" && (
-              <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href="/doctors/documentos/archivar"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                  <FileCheck className="h-3.5 w-3.5" />
-                  {copy.archiveExternalPdf}
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setShowCertificateModal(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0EA5E9] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#0284C7]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {copy.prepareCert}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {(selectedPatientId ? docMode === "prescriptions" : (rxLoading || Boolean(rxError) || prescriptions.length > 0)) && (
+        {(selectedPatientId ? docMode === "prescriptions" : docMode === "prescriptions" && (rxLoading || Boolean(rxError) || prescriptions.length > 0)) && (
           <>
             {!selectedPatientId && (
               <div className="mt-6 mb-4 flex items-center justify-between">
@@ -1665,8 +1811,75 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
           </>
         )}
 
-        {selectedPatientId && docMode === "certificates" && (
+        {docMode === "certificates" && (
           <div className="space-y-4">
+            {!selectedPatientId && (
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+                  {copy.recentCertHeading}
+                </h2>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {(
+                [
+                  { label: copy.certStats.total, value: certStats.total, tone: "text-slate-900" },
+                  { label: copy.certStats.visible, value: certStats.visible, tone: "text-[#0284C7]" },
+                  { label: copy.certStats.drafts, value: certStats.drafts, tone: "text-slate-700" },
+                  { label: copy.certStats.revoked, value: certStats.revoked, tone: "text-red-700" },
+                ] as const
+              ).map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-slate-200 bg-white p-4"
+                >
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                    {item.label}
+                  </span>
+                  <p className={`mt-1 text-2xl font-light tracking-tight ${item.tone}`}>
+                    {item.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1">
+                {(
+                  [
+                    { key: "all" as CertFilterTab, label: copy.certTabs.all },
+                    { key: "visible" as CertFilterTab, label: copy.certTabs.visible },
+                    { key: "draft" as CertFilterTab, label: copy.certTabs.draft },
+                    { key: "revoked" as CertFilterTab, label: copy.certTabs.revoked },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setCertFilterTab(tab.key)}
+                    className={`rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+                      certFilterTab === tab.key
+                        ? "bg-white text-[#0284C7] shadow-sm"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={certSearch}
+                  onChange={(e) => setCertSearch(e.target.value)}
+                  placeholder={copy.certSearchPlaceholder}
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
+                />
+              </div>
+            </div>
+
             {certLoading && (
               <div className="flex items-center justify-center py-16">
                 <Loader2 className="h-8 w-8 animate-spin text-[#0EA5E9]" />
@@ -1679,7 +1892,7 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
               </div>
             )}
 
-            {!certLoading && certificates.length === 0 && (
+            {!certLoading && filteredCertificates.length === 0 && (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
                 <FileCheck className="mb-4 h-12 w-12 text-slate-300" />
                 <p className="text-lg font-medium text-slate-700">{copy.emptyCertTitle}</p>
@@ -1703,9 +1916,9 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
                 {firmarError}
               </div>
             )}
-            {!certLoading && certificates.length > 0 && (
+            {!certLoading && filteredCertificates.length > 0 && (
               <div className="space-y-3">
-                {certificates.map((cert) => {
+                {filteredCertificates.map((cert) => {
                   const isMemedAtestado = cert.source === "memed";
                   const certUrl = isMemedAtestado
                     ? cert.signed_pdf_url || undefined
@@ -1734,6 +1947,10 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
                     cert.status === "cancelled" ||
                     cert.status === "superseded" ||
                     Boolean(cert.revoked_at);
+                  const visibility = assessDoctorCertificate(cert);
+                  const visibilityReasonLabel = visibility.exclusionReason
+                    ? copy.certExclusionReasons[visibility.exclusionReason] ?? visibility.exclusionReason
+                    : "";
                   return (
                     <div
                       key={cert.id}
@@ -1751,7 +1968,7 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
                                 isRevokedOrSuperseded
                                   ? "border-red-200 bg-red-50 text-red-700"
                                   : cert.status === "draft"
-                                    ? "border-amber-200 bg-amber-50 text-amber-800"
+                                    ? "border-slate-300 bg-slate-50 text-slate-700"
                                     : "border-sky-200 bg-white text-[#0284C7]"
                               }`}
                             >
@@ -1762,6 +1979,28 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
                               )}
                               {statusLabel}
                             </span>
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                                visibility.visible
+                                  ? "border-sky-200 bg-sky-50 text-[#0284C7]"
+                                  : "border-slate-200 bg-slate-50 text-slate-700"
+                              }`}
+                            >
+                              {visibility.visible
+                                ? copy.certPatientVisible
+                                : `${copy.certPatientHiddenPrefix} ${visibilityReasonLabel}`}
+                            </span>
+                            {cert.patientName && (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedPatientId(cert.patient_id)}
+                                className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-[#0284C7] hover:bg-sky-100"
+                              >
+                                <User className="h-3 w-3" />
+                                {cert.patientName}
+                                {cert.patientDni ? ` · ${cert.patientDni}` : ""}
+                              </button>
+                            )}
                           </div>
 
                           <h3 className="text-base font-semibold text-slate-900">

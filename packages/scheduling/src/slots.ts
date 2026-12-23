@@ -83,7 +83,9 @@ export async function getAvailableSlots(
 
   if (overErr) throw new Error(`Error fetching overrides: ${overErr.message}`);
 
-  // 3. Fetch existing appointments (include patient_id for no-show prediction)
+  // 3. Fetch existing appointments across the full doctor-timezone window
+  //    (so late-evening slots crossing UTC midnight are never missed),
+  //    ignoring soft-deleted rows and including patient_id for no-show prediction.
   const startOffset = resolveOffset(timezone, parseYmdUtcNoon(date_from));
   const endOffset = resolveOffset(timezone, parseYmdUtcNoon(date_to));
   const rangeStartIso = new Date(`${date_from}T00:00:00${startOffset}`).toISOString();
@@ -93,6 +95,7 @@ export async function getAvailableSlots(
     .from('appointments')
     .select('start_time, end_time, duration_minutes, status, patient_id')
     .eq('doctor_id', doctor_id)
+    .is('deleted_at', null)
     .gte('start_time', rangeStartIso)
     .lte('start_time', rangeEndIso)
     .not('status', 'in', '("cancelled","no_show")');
@@ -112,6 +115,8 @@ export async function getAvailableSlots(
   );
 
   const slots: ScheduleSlot[] = [];
+  // Parse YYYY-MM-DD at noon UTC so date arithmetic & weekday calculation never shift
+  // across local server timezones.
   const startDate = parseYmdUtcNoon(date_from);
   const endDate = parseYmdUtcNoon(date_to);
 

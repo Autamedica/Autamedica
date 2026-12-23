@@ -1,67 +1,86 @@
-import type { Appointment } from '@autamedica/types'
 "use client"
 
 import { useEffect, useMemo, useState } from 'react'
-import { Calendar, Clock, Video, User, Plus, Filter, ChevronRight, Stethoscope, FileText, Pill, AlertTriangle } from 'lucide-react'
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  Calendar,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  CreditCard,
+  FileText,
+  Globe,
+  List,
+  Pill,
+  Plus,
+  Stethoscope,
+  User,
+  Video,
+  XCircle,
+} from 'lucide-react'
+import type { Appointment } from '@autamedica/types'
 import { useAuthenticatedUser } from '@/hooks/doctors/useAuthenticatedUser'
 import { useCurrentDoctor } from '@/hooks/doctors/useRealDoctors'
-import {
-  getDoctorPortalLocale,
-  type DoctorJurisdictionLike,
-} from '@/lib/doctors/lib/doctor-jurisdiction'
 import { useDoctorAppointments } from '@/hooks/doctors/useDoctorAppointments'
-
 import { resolvePatientNameMap } from '@/lib/doctors/services/appointment.service'
 import { getCallWindowStatus } from '@/lib/calls/lib/call-error-messages'
 import { CreateAppointmentModal } from './CreateAppointmentModal'
 import { AppointmentDetailsPanel } from './AppointmentDetailsPanel'
 import { usePatientContext, type PatientContextData } from '@/hooks/doctors/usePatientContext'
 import { StartCallButton } from '../calls/StartCallButton'
-import type { DoctorAppointmentFormValues } from '@/lib/doctors/types/appointments'
-
-const STATUS_LABELS: Record<string, string> = {
-  scheduled: 'Programado',
-  confirmed: 'Confirmado',
-  in_progress: 'En curso',
-  completed: 'Completado',
-  cancelled: 'Cancelado',
-  no_show: 'Ausente',
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  scheduled: 'bg-am-surface-100 text-am-surface-700',
-  confirmed: 'bg-emerald-100 text-emerald-700',
-  in_progress: 'bg-sky-100 text-sky-700',
-  completed: 'bg-slate-100 text-slate-700',
-  cancelled: 'bg-red-100 text-red-700',
-  no_show: 'bg-amber-100 text-amber-700',
-}
-
-const DEFAULT_STATUS = 'scheduled'
-
-function getStatusLabel(status: string | null | undefined): string {
-  if (!status) return STATUS_LABELS[DEFAULT_STATUS]
-  return STATUS_LABELS[status] ?? status.replace(/_/g, ' ')
-}
-
-function getStatusColor(status: string | null | undefined): string {
-  if (!status) return STATUS_COLORS[DEFAULT_STATUS]
-  return STATUS_COLORS[status] ?? STATUS_COLORS[DEFAULT_STATUS]
-}
-
-function getSoftStatusColor(status: string | null | undefined): string {
-  return getStatusColor(status).replace('100', '50')
-}
+import type {
+  DoctorAppointmentFormValues,
+  DoctorAppointmentRecord,
+} from '@/lib/doctors/types/appointments'
+import type { Locale } from '@/i18n/index'
+import { resolveClientLocale } from '@/i18n/index'
+import {
+  classifyAppointmentBucket,
+  computeDoctorAgendaCounters,
+  formatDoctorAppointmentSchedule,
+  formatDoctorHumanError,
+  getAppointmentStatusMeta,
+  getDateKeyInTimeZone,
+  getEffectiveAppointmentStatus,
+  resolveDoctorLocalization,
+  type AppointmentStatusMeta,
+} from '@/lib/doctors/services/doctor-coherence'
 
 function cleanAppointmentNotes(notes: string | null | undefined): string {
   return notes?.replace(/\[INVITADO:[^\]]+\]/, '').trim() ?? ''
 }
 
+function renderStatusIcon(iconName: AppointmentStatusMeta['iconName']) {
+  switch (iconName) {
+    case 'credit-card':
+      return <CreditCard className="h-3 w-3" aria-hidden="true" />
+    case 'check-circle':
+      return <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+    case 'video':
+      return <Activity className="h-3 w-3" aria-hidden="true" />
+    case 'check':
+      return <Check className="h-3 w-3" aria-hidden="true" />
+    case 'x-circle':
+      return <XCircle className="h-3 w-3" aria-hidden="true" />
+    case 'alert-circle':
+      return <AlertCircle className="h-3 w-3" aria-hidden="true" />
+    case 'clock':
+      return <Clock className="h-3 w-3" aria-hidden="true" />
+    case 'calendar':
+    default:
+      return <Calendar className="h-3 w-3" aria-hidden="true" />
+  }
+}
+
 const TERMINAL_APPOINTMENT_STATUSES = new Set(['cancelled', 'completed', 'no_show'])
-const ACTIVE_APPOINTMENT_STATUSES = new Set(['in_progress', 'scheduled', 'confirmed'])
+const ACTIVE_APPOINTMENT_STATUSES = new Set(['in_progress', 'scheduled', 'confirmed', 'payment_pending'])
 
 function getAppointmentSortBucket(appointment: Appointment, nowMs: number): number {
-  const status = appointment.status ?? DEFAULT_STATUS
+  const status = appointment.status ?? 'scheduled'
   const startMs = Date.parse(appointment.start_time)
   const isFutureOrRecent = !Number.isNaN(startMs) && startMs >= nowMs - 30 * 60 * 1000
 
@@ -93,24 +112,29 @@ function ClinicalContextSummary({
   appointment,
   context,
   loading,
+  locale,
   dense = false,
 }: {
   appointment: Appointment
   context: PatientContextData | null
   loading: boolean
+  locale: Locale
   dense?: boolean
 }) {
+  const isPt = locale === 'pt'
   const fallbackReason = cleanAppointmentNotes(appointment.notes)
   const hasPatient = Boolean(appointment.patient_id)
   const hasAnamnesis = context?.hasAnamnesis === true
   const canOpenAnamnesis = hasPatient && hasAnamnesis
 
-  const reasonLabel = context?.chiefComplaint ?? (fallbackReason || 'No especificado')
+  const reasonLabel =
+    context?.chiefComplaint ??
+    (fallbackReason || (isPt ? 'Não especificado' : 'No especificado'))
   const emptyClinicalText = !hasPatient
-    ? 'Invitado sin expediente vinculado'
+    ? isPt ? 'Convidado sem prontuário vinculado' : 'Invitado sin expediente vinculado'
     : hasAnamnesis
-      ? 'Sin dato registrado'
-      : 'Sin anamnesis compartida'
+      ? isPt ? 'Sem dado registrado' : 'Sin dato registrado'
+      : isPt ? 'Sem anamnese compartilhada' : 'Sin anamnesis compartida'
   const chronicDiseases = context?.chronicDiseases ?? []
   const allergies = context?.allergies ?? []
   const hasRelevantHistory = chronicDiseases.length > 0 || allergies.length > 0
@@ -118,71 +142,88 @@ function ClinicalContextSummary({
   return (
     <>
       {loading ? (
-        <div className={`flex items-center gap-3 justify-center bg-neutral-50/50 rounded-2xl ${dense ? 'py-4' : 'py-4'}`}>
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-am-doctor-500 border-t-transparent" />
-          <span className="text-xs font-medium text-neutral-400">Cargando contexto clínico...</span>
+        <div className="flex items-center justify-center gap-3 rounded-2xl bg-[#F8FBFF] py-4">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#0EA5E9] border-t-transparent" />
+          <span className="text-xs font-medium text-slate-600">
+            {isPt ? 'Carregando contexto clínico...' : 'Cargando contexto clínico...'}
+          </span>
         </div>
       ) : (
-        <div className={`grid ${dense ? 'gap-4 sm:grid-cols-3' : 'gap-8 sm:grid-cols-3'}`}>
-          <div className={dense ? '' : 'space-y-2'}>
-            <p className={`${dense ? 'text-xs' : 'text-[10px] uppercase tracking-widest'} font-bold text-am-doctor-600 flex items-center gap-2`}>
-              <Stethoscope className={dense ? 'h-3.5 w-3.5' : 'h-3 w-3'} /> Motivo de consulta
+        <div className={`grid ${dense ? 'gap-4 sm:grid-cols-3' : 'gap-6 sm:grid-cols-3'}`}>
+          <div className="space-y-1.5">
+            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#0284C7]">
+              <Stethoscope className="h-3.5 w-3.5 text-[#0EA5E9]" />
+              {isPt ? 'Motivo da consulta' : 'Motivo de consulta'}
             </p>
-            <p className={`${dense ? 'mt-1 text-sm' : 'text-sm font-semibold'} text-neutral-700 leading-relaxed`}>
+            <p className="text-sm font-medium leading-relaxed text-[#050505]">
               {reasonLabel}
             </p>
           </div>
 
-          <div className={dense ? '' : 'space-y-2'}>
-            <p className={`${dense ? 'text-xs' : 'text-[10px] uppercase tracking-widest'} font-bold text-am-doctor-600 flex items-center gap-2`}>
-              <AlertTriangle className={dense ? 'h-3.5 w-3.5' : 'h-3 w-3'} /> Antecedentes relevantes
+          <div className="space-y-1.5">
+            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#0284C7]">
+              <AlertTriangle className="h-3.5 w-3.5 text-[#E60039]" />
+              {isPt ? 'Antecedentes relevantes' : 'Antecedentes relevantes'}
             </p>
-            <div className={`flex flex-wrap ${dense ? 'mt-1 gap-1.5' : 'gap-2'}`}>
+            <div className="flex flex-wrap gap-1.5">
               {hasRelevantHistory ? (
                 <>
                   {chronicDiseases.map((d, i) => (
-                    <span key={`chronic-${i}`} className={`${dense ? 'rounded-full border border-amber-200' : 'rounded-lg border border-amber-100'} bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 capitalize`}>
-                    {d}
+                    <span
+                      key={`chronic-${i}`}
+                      className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#050505] capitalize"
+                    >
+                      {d}
                     </span>
                   ))}
                   {allergies.map((a, i) => (
-                    <span key={`allergy-${i}`} className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700">
-                    {a}
+                    <span
+                      key={`allergy-${i}`}
+                      className="rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#B91C1C]"
+                    >
+                      {a}
                     </span>
                   ))}
                 </>
               ) : (
-                <span className={`${dense ? 'rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-500' : 'text-sm font-semibold text-neutral-400 italic'}`}>
-                  {emptyClinicalText}
-                </span>
+                <span className="text-sm italic text-slate-500">{emptyClinicalText}</span>
               )}
             </div>
           </div>
 
-          <div className={dense ? '' : 'space-y-2'}>
-            <p className={`${dense ? 'text-xs' : 'text-[10px] uppercase tracking-widest'} font-bold text-am-doctor-600 flex items-center gap-2`}>
-              <Pill className={dense ? 'h-3.5 w-3.5' : 'h-3 w-3'} /> Medicación actual
+          <div className="space-y-1.5">
+            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#0284C7]">
+              <Pill className="h-3.5 w-3.5 text-[#6D28D9]" />
+              {isPt ? 'Medicação atual' : 'Medicación actual'}
             </p>
-            <p className={`${dense ? 'mt-1 text-sm' : 'text-sm font-semibold'} leading-relaxed ${context?.medications ? 'text-neutral-700' : 'text-neutral-400 italic'}`}>
+            <p
+              className={`text-sm leading-relaxed ${
+                context?.medications ? 'font-medium text-[#050505]' : 'italic text-slate-500'
+              }`}
+            >
               {context?.medications ?? emptyClinicalText}
             </p>
           </div>
         </div>
       )}
 
-      <div className={`${dense ? 'mt-4 border-t border-neutral-100 pt-3' : 'mt-8'} flex ${dense ? 'justify-center' : 'justify-end'}`}>
+      <div className="mt-5 flex justify-end border-t border-sky-100 pt-3">
         {canOpenAnamnesis ? (
           <a
             href={getAnamnesisUrl(appointment.patient_id as string)}
             target="_blank"
             rel="noreferrer"
-            className={`${dense ? 'text-xs' : 'text-[11px]'} inline-flex items-center gap-2 font-bold uppercase tracking-widest text-neutral-400 hover:text-am-doctor-600 transition-colors`}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0284C7] transition-colors hover:text-[#050505]"
           >
-            <FileText className="h-3.5 w-3.5" /> Ver anamnesis completa <ChevronRight className="h-3.5 w-3.5" />
+            <FileText className="h-3.5 w-3.5" />
+            {isPt ? 'Ver anamnese completa' : 'Ver anamnesis completa'}
+            <ChevronRight className="h-3.5 w-3.5" />
           </a>
         ) : (
-          <span className={`${dense ? 'text-xs' : 'text-[11px]'} inline-flex items-center gap-2 font-bold uppercase tracking-widest text-neutral-300`}>
-            {hasPatient ? 'Anamnesis no disponible' : 'Sin expediente vinculado'}
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            {hasPatient
+              ? isPt ? 'Anamnese não disponível' : 'Anamnesis no disponible'
+              : isPt ? 'Sem prontuário vinculado' : 'Sin expediente vinculado'}
           </span>
         )}
       </div>
@@ -190,34 +231,54 @@ function ClinicalContextSummary({
   )
 }
 
+type AgendaFilter = 'all' | 'today' | 'upcoming' | 'completed' | 'cancelled'
+type AgendaViewMode = 'daily' | 'weekly'
 
-
-function getLocalDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export function AppointmentsPanel() {
+export function AppointmentsPanel({ locale: propLocale }: { locale?: Locale } = {}) {
   const { user } = useAuthenticatedUser()
   const { doctor } = useCurrentDoctor(user?.id)
-  const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null)
+  const [clientLocale, setClientLocale] = useState<Locale>(propLocale ?? 'es')
+
+  useEffect(() => {
+    setClientLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+
+  const loc = useMemo(
+    () =>
+      resolveDoctorLocalization({
+        locale: clientLocale,
+        doctor: doctor as unknown as {
+          care_country?: string | null
+          careCountry?: string | null
+          license_type?: string | null
+          licenseType?: string | null
+          uf_brazil?: string | null
+          ufBrazil?: string | null
+          license_number?: string | null
+          licenseNumber?: string | null
+          timezone?: string | null
+        } | null,
+      }),
+    [clientLocale, doctor],
+  )
+  const isPt = loc.locale === 'pt'
 
   const doctorId = user?.doctorProfileId
   const {
     appointments,
     loading,
     error,
+    refetch,
     createAppointment,
     updateAppointment,
     transitionAppointment,
   } = useDoctorAppointments()
 
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<string | null>(null)
-  const [filter, setFilter] = useState<'all' | 'today' | 'upcoming'>('all')
+  const [filter, setFilter] = useState<AgendaFilter>('all')
+  const [viewMode, setViewMode] = useState<AgendaViewMode>('daily')
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
-  const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null)
+  const [editingAppointment, setEditingAppointment] = useState<DoctorAppointmentRecord | null>(null)
   const [patientNames, setPatientNames] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -226,51 +287,102 @@ export function AppointmentsPanel() {
     }
   }, [appointments])
 
+  const agendaCounters = useMemo(
+    () => computeDoctorAgendaCounters(appointments, loc.timeZone),
+    [appointments, loc.timeZone],
+  )
+
   const filteredAppointments = useMemo(() => {
     const now = new Date()
     const nowMs = now.getTime()
+    const todayKey = getDateKeyInTimeZone(now, loc.timeZone)
     let list = [...appointments]
+
     if (filter === 'today') {
-      const todayStr = getLocalDateKey(now)
-      list = list.filter(a => getLocalDateKey(new Date(a.start_time)) === todayStr)
+      list = list.filter(
+        (a) =>
+          getDateKeyInTimeZone(a.start_time, loc.timeZone) === todayKey &&
+          a.status !== 'cancelled' &&
+          a.status !== 'no_show',
+      )
     } else if (filter === 'upcoming') {
-      list = list.filter(a => new Date(a.start_time).getTime() >= nowMs - 30 * 60 * 1000)
+      list = list.filter((a) => {
+        const bucket = classifyAppointmentBucket(
+          {
+            status: (a.status ?? 'scheduled') as Parameters<typeof classifyAppointmentBucket>[0]['status'],
+            start_time: a.start_time,
+            end_time: a.end_time ?? null,
+            duration_minutes: a.duration_minutes ?? 30,
+          },
+          nowMs,
+        )
+        return bucket === 'live' || bucket === 'upcoming'
+      })
+    } else if (filter === 'completed') {
+      list = list.filter((a) => a.status === 'completed')
+    } else if (filter === 'cancelled') {
+      list = list.filter((a) => a.status === 'cancelled')
     }
+
     return list.sort((a, b) => sortAppointmentsForAgenda(a, b, nowMs))
-  }, [appointments, filter])
+  }, [appointments, filter, loc.timeZone])
 
-  const selectedAppointment = useMemo(() =>
-    appointments.find(a => a.id === selectedAppointmentId) ?? null
-  , [appointments, selectedAppointmentId])
+  const groupedByDay = useMemo(() => {
+    const groups = new Map<string, { label: string; items: DoctorAppointmentRecord[] }>()
+    for (const apt of filteredAppointments) {
+      const key = getDateKeyInTimeZone(apt.start_time, loc.timeZone)
+      if (!groups.has(key)) {
+        const sched = formatDoctorAppointmentSchedule(apt.start_time, {
+          locale: loc.locale,
+          doctorTimeZone: loc.timeZone,
+          weekday: 'long',
+          month: 'short',
+        })
+        groups.set(key, {
+          label: sched.relativeDay.label
+            ? `${sched.relativeDay.label} · ${sched.dateLabel}`
+            : sched.dateLabel,
+          items: [],
+        })
+      }
+      groups.get(key)!.items.push(apt)
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b))
+  }, [filteredAppointments, loc.locale, loc.timeZone])
 
-  // Fetch patient clinical context from anamnesis
+  const selectedAppointment = useMemo(
+    () => appointments.find((a) => a.id === selectedAppointmentId) ?? null,
+    [appointments, selectedAppointmentId],
+  )
+
   const selectedPatientId = selectedAppointment?.patient_id ?? null
   const { context: patientContext, loading: contextLoading } = usePatientContext(selectedPatientId)
 
-  // Find current/next appointment for hero card
   const currentTurno = useMemo(() => {
     const now = new Date()
-    const todayStr = getLocalDateKey(now)
+    const todayKey = getDateKeyInTimeZone(now, loc.timeZone)
     const todayAppointments = appointments
-      .filter(a => getLocalDateKey(new Date(a.start_time)) === todayStr && a.status !== 'cancelled' && a.status !== 'completed')
-      .sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
+      .filter(
+        (a) =>
+          getDateKeyInTimeZone(a.start_time, loc.timeZone) === todayKey &&
+          a.status !== 'cancelled' &&
+          a.status !== 'completed' &&
+          a.status !== 'no_show',
+      )
+      .sort((a, b) => Date.parse(a.start_time) - Date.parse(b.start_time))
 
-    // Find in_progress first, then next upcoming
-    const inProgress = todayAppointments.find(a => a.status === 'in_progress')
+    const inProgress = todayAppointments.find((a) => a.status === 'in_progress')
     if (inProgress) return inProgress
 
-    const upcoming = todayAppointments.find(a => new Date(a.start_time) >= new Date(now.getTime() - 30 * 60000))
+    const upcoming = todayAppointments.find(
+      (a) => Date.parse(a.start_time) >= now.getTime() - 30 * 60_000,
+    )
     return upcoming ?? todayAppointments[0] ?? null
-  }, [appointments])
+  }, [appointments, loc.timeZone])
 
   const currentPatientId = currentTurno?.patient_id ?? null
-  const { context: currentPatientContext, loading: currentContextLoading } = usePatientContext(currentPatientId)
-
-  // Next appointment after the current one
-  
-
-  // Today stats
-  
+  const { context: currentPatientContext, loading: currentContextLoading } =
+    usePatientContext(currentPatientId)
 
   const handleSaveAppointment = async (values: DoctorAppointmentFormValues) => {
     if (editingAppointment) {
@@ -287,228 +399,403 @@ export function AppointmentsPanel() {
       const match = appointment.notes.match(/\[INVITADO:\s*([^\]]+)\]/)
       if (match?.[1]) return match[1].trim()
     }
-    return patientNames[appointment.id] ?? (appointment.patient_id ? 'Cargando...' : 'Invitado Externo')
+    return (
+      patientNames[appointment.id] ??
+      (appointment.patient_id
+        ? isPt ? 'Carregando...' : 'Cargando...'
+        : isPt ? 'Convidado externo' : 'Invitado externo')
+    )
   }
 
-  
   const windowStatus = currentTurno ? getCallWindowStatus(currentTurno) : null
+  const currentTurnoSchedule = currentTurno
+    ? formatDoctorAppointmentSchedule(currentTurno.start_time, {
+        locale: loc.locale,
+        doctorTimeZone: loc.timeZone,
+        endIso: currentTurno.end_time,
+        patientTimeZone: currentTurno.patient_timezone,
+      })
+    : null
+  const currentTurnoStatusMeta = currentTurno
+    ? getAppointmentStatusMeta(
+        getEffectiveAppointmentStatus({
+          status: (currentTurno.status ?? 'scheduled') as Parameters<
+            typeof getEffectiveAppointmentStatus
+          >[0]['status'],
+          start_time: currentTurno.start_time,
+          end_time: currentTurno.end_time ?? null,
+          duration_minutes: currentTurno.duration_minutes ?? 30,
+        }),
+        loc.locale,
+      )
+    : null
+
+  const errorInfo = useMemo(
+    () => (error ? formatDoctorHumanError(error, loc.locale) : null),
+    [error, loc.locale],
+  )
+
+  const filterChips: Array<{ id: AgendaFilter; label: string; count: number }> = [
+    { id: 'all', label: isPt ? 'Todas' : 'Todas', count: agendaCounters.total },
+    { id: 'today', label: isPt ? 'Hoje' : 'Hoy', count: agendaCounters.todayTotal },
+    { id: 'upcoming', label: isPt ? 'Próximas' : 'Próximas', count: agendaCounters.active },
+    { id: 'completed', label: isPt ? 'Concluídas' : 'Completadas', count: agendaCounters.completed },
+    { id: 'cancelled', label: isPt ? 'Canceladas' : 'Canceladas', count: agendaCounters.cancelled },
+  ]
+
+  const renderAppointmentRow = (a: DoctorAppointmentRecord) => {
+    const isSelected = selectedAppointmentId === a.id
+    const isCurrent = currentTurno?.id === a.id
+    const isTelemedicine = a.type === 'telemedicine'
+    const sched = formatDoctorAppointmentSchedule(a.start_time, {
+      locale: loc.locale,
+      doctorTimeZone: loc.timeZone,
+      endIso: a.end_time,
+      patientTimeZone: a.patient_timezone,
+      weekday: 'short',
+      month: 'short',
+    })
+    const effective = getEffectiveAppointmentStatus({
+      status: (a.status ?? 'scheduled') as Parameters<typeof getEffectiveAppointmentStatus>[0]['status'],
+      start_time: a.start_time,
+      end_time: a.end_time ?? null,
+      duration_minutes: a.duration_minutes ?? 30,
+    })
+    const statusMeta = getAppointmentStatusMeta(effective, loc.locale)
+
+    return (
+      <button
+        key={a.id}
+        type="button"
+        onClick={() => setSelectedAppointmentId(a.id)}
+        className={`group relative flex w-full flex-col gap-2 rounded-xl border px-4 py-3.5 text-left transition-all sm:flex-row sm:items-center sm:gap-4 ${
+          isSelected
+            ? 'border-[#0EA5E9] bg-sky-50 shadow-sm'
+            : isCurrent
+              ? 'border-sky-200 bg-[#F8FBFF]'
+              : 'border-transparent hover:border-sky-200 hover:bg-[#F8FBFF]'
+        }`}
+      >
+        <div className="flex shrink-0 items-center gap-2.5 sm:w-40">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#0EA5E9]">
+            {isTelemedicine ? <Video className="h-4 w-4" /> : <User className="h-4 w-4 text-[#6D28D9]" />}
+          </div>
+          <div>
+            <p className="text-sm font-bold text-[#050505]">{sched.timeLabel}</p>
+            <p className="text-[11px] text-slate-600 capitalize">
+              {sched.relativeDay.label ?? sched.dateLabel}
+            </p>
+          </div>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-bold text-[#050505] capitalize">
+            {getAppointmentPatientName(a)}
+          </p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-600">
+            <span>{isTelemedicine ? (isPt ? 'Teleconsulta' : 'Videoconsulta') : 'Presencial'}</span>
+            {sched.patientTimeLabel && sched.patientTimeZoneLabel && (
+              <span className="font-medium text-[#0284C7]">
+                · {isPt ? 'Paciente' : 'Paciente'}: {sched.patientTimeLabel} ({sched.patientTimeZoneLabel})
+              </span>
+            )}
+            {a.notes && !a.notes.includes('[INVITADO:') && (
+              <span className="truncate">· {a.notes.slice(0, 48)}</span>
+            )}
+          </div>
+        </div>
+
+        <span
+          className={`inline-flex shrink-0 items-center gap-1 self-start rounded-full px-2.5 py-1 text-[11px] font-bold sm:self-center ${statusMeta.badgeClass}`}
+        >
+          {renderStatusIcon(statusMeta.iconName)}
+          {statusMeta.label}
+        </span>
+      </button>
+    )
+  }
 
   return (
-    <div className="flex h-full flex-col xl:flex-row gap-0 overflow-hidden bg-white -m-6 -mt-0">
-      {/* ── Main Content ── */}
-      <div className="flex-1 min-w-0 overflow-y-auto">
-
-        {/* Hero: TURNO ACTUAL (Redesign Premium) */}
-        {currentTurno && (
-          <div className="px-6 pt-4">
-            <div className="rounded-[28px] border border-neutral-200/70 bg-white p-6 shadow-xl shadow-neutral-900/5">
-              <div className="flex items-center justify-between mb-8">
-                <h2 className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-neutral-400">Turno actual</h2>
-                <button className="text-neutral-300 hover:text-neutral-500 transition-colors">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg>
-                </button>
+    <div className="flex flex-col gap-6 overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm xl:flex-row xl:gap-0">
+      {/* Main Content */}
+      <div className="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
+        {/* Hero: Current / Next Appointment */}
+        {currentTurno && currentTurnoSchedule && currentTurnoStatusMeta && (
+          <div className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#0284C7]">
+                  {isPt ? 'Próxima consulta' : 'Turno actual'}
+                </h2>
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#050505]">
+                  <Globe className="h-3 w-3 text-[#0EA5E9]" />
+                  {currentTurnoSchedule.timeZoneLabel}
+                </span>
               </div>
-              
-              <div className="grid gap-6 xl:grid-cols-[300px_minmax(0,1fr)_260px] xl:items-center">
-                {/* Left: Time Section */}
-                <div className="flex items-center gap-5 shrink-0 rounded-2xl bg-sky-50/70 p-5 ring-1 ring-sky-100">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-sky-50 text-sky-600">
-                    <Clock className="h-10 w-10" strokeWidth={1.5} />
-                  </div>
-                  <div>
-                    <p className="text-3xl font-black tracking-tight text-neutral-950">
-                      {new Date(currentTurno.start_time).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                    <p className="text-sm font-medium text-neutral-400 mt-1">
-                      Hoy, {new Date().toLocaleDateString(dateLocale, { day: 'numeric', month: 'long' })}
-                    </p>
-                  </div>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${currentTurnoStatusMeta.badgeClass}`}
+              >
+                {renderStatusIcon(currentTurnoStatusMeta.iconName)}
+                {currentTurnoStatusMeta.label}
+              </span>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)_220px] lg:items-center">
+              <div className="flex items-center gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-4">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#0EA5E9] shadow-sm">
+                  <Clock className="h-7 w-7" strokeWidth={2} />
                 </div>
-
-                {/* Vertical Divider (Desktop) */}
-                <div className="hidden" />
-
-                {/* Center: Patient Section */}
-                <div className="flex-1 min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-2">Paciente</p>
-                  <h3 className="text-2xl font-bold tracking-tight text-neutral-900 capitalize mb-1.5">
-                    {getAppointmentPatientName(currentTurno)}
-                  </h3>
-                  <p className="text-sm text-neutral-400 font-medium mb-4">
-                    {patientNames[currentTurno.id] ? 'Paciente registrado' : 'Cargando detalles...'}
+                <div>
+                  <p className="text-2xl font-black tracking-tight text-[#050505]">
+                    {currentTurnoSchedule.timeLabel}
                   </p>
-                  <div className="flex">
-                    <span className="inline-flex items-center rounded-lg bg-sky-50/70 px-3 py-1.5 text-sky-800 font-bold text-[11px] border border-sky-100">
-                      Motivo: {currentTurno.notes?.replace(/\[INVITADO:[^\]]+\]/, '').trim() || 'Consulta programada'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Right: Status & Actions */}
-                <div className="shrink-0 flex flex-col items-stretch gap-4 rounded-2xl border border-neutral-100 bg-neutral-50/70 p-4">
-                  <span className={`rounded-lg px-4 py-1.5 text-[11px] font-bold uppercase tracking-widest ${getSoftStatusColor(currentTurno.status)}`}>
-                    {getStatusLabel(currentTurno.status)}
-                  </span>
-                  
-                  <div className="flex flex-col items-center">
-                    {currentTurno.type === 'telemedicine' && windowStatus?.isOpen ? (
-                      <StartCallButton
-                        doctorId={currentTurno.doctor_id ?? ''}
-                        patientId={currentTurno.patient_id ?? ''}
-                        appointmentId={currentTurno.id}
-                        patientName={getAppointmentPatientName(currentTurno)}
-                        disabled={false}
-                      />
-                    ) : (
-                      <button
-                        onClick={() => setSelectedAppointmentId(currentTurno.id)}
-                        className="flex items-center gap-3 rounded-2xl bg-[#137a8c] px-8 py-4 text-sm font-bold text-white shadow-lg shadow-teal-900/10 transition hover:bg-[#0e6378] active:scale-[0.98] uppercase tracking-wider"
-                      >
-                        <Video className="h-5 w-5" />
-                        Iniciar consulta
-                      </button>
-                    )}
-                    <p className="mt-2 text-center text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                      {currentTurno.type === 'telemedicine' ? 'Videoconsulta' : 'Consulta Presencial'}
+                  <p className="mt-0.5 text-xs font-semibold capitalize text-slate-700">
+                    {currentTurnoSchedule.relativeDay.label
+                      ? `${currentTurnoSchedule.relativeDay.label}, `
+                      : ''}
+                    {currentTurnoSchedule.dateLabel}
+                  </p>
+                  {currentTurnoSchedule.patientTimeLabel && currentTurnoSchedule.patientTimeZoneLabel && (
+                    <p className="mt-1 text-[11px] font-semibold text-[#0284C7]">
+                      {isPt ? 'Paciente:' : 'Paciente:'} {currentTurnoSchedule.patientTimeLabel} (
+                      {currentTurnoSchedule.patientTimeZoneLabel})
                     </p>
-                  </div>
+                  )}
                 </div>
               </div>
 
-              {/* Clinical Context Integrated */}
-              <div className="mt-6 pt-6 border-t border-neutral-100">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-neutral-400 mb-6">Contexto del paciente</p>
-                <ClinicalContextSummary
-                  appointment={currentTurno}
-                  context={currentPatientContext}
-                  loading={currentContextLoading}
-                />
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  {isPt ? 'Paciente' : 'Paciente'}
+                </p>
+                <h3 className="mt-1 text-xl font-bold tracking-tight text-[#050505] capitalize">
+                  {getAppointmentPatientName(currentTurno)}
+                </h3>
+                <p className="mt-1 text-xs font-medium text-slate-600">
+                  {currentTurno.type === 'telemedicine'
+                    ? isPt ? 'Teleconsulta por vídeo' : 'Videoconsulta'
+                    : isPt ? 'Consulta presencial' : 'Consulta presencial'}
+                  {' · '}
+                  {currentTurno.duration_minutes} min
+                </p>
+                <div className="mt-3">
+                  <span className="inline-flex items-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-[#050505]">
+                    {isPt ? 'Motivo:' : 'Motivo:'}{' '}
+                    {cleanAppointmentNotes(currentTurno.notes) ||
+                      (isPt ? 'Consulta agendada' : 'Consulta programada')}
+                  </span>
+                </div>
               </div>
+
+              <div className="flex flex-col items-stretch gap-2.5">
+                {currentTurno.type === 'telemedicine' &&
+                currentTurno.status !== 'payment_pending' &&
+                windowStatus?.isOpen ? (
+                  <StartCallButton
+                    doctorId={currentTurno.doctor_id ?? ''}
+                    patientId={currentTurno.patient_id ?? ''}
+                    appointmentId={currentTurno.id}
+                    patientName={getAppointmentPatientName(currentTurno)}
+                    disabled={false}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAppointmentId(currentTurno.id)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#0EA5E9] px-5 py-3 text-sm font-bold text-[#050505] shadow-sm transition hover:bg-[#0284C7] active:scale-[0.98]"
+                  >
+                    <Video className="h-4 w-4" />
+                    {isPt ? 'Abrir detalhes' : 'Ver detalle del turno'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-sky-100 pt-5">
+              <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                {isPt ? 'Contexto do paciente' : 'Contexto del paciente'}
+              </p>
+              <ClinicalContextSummary
+                appointment={currentTurno}
+                context={currentPatientContext}
+                loading={currentContextLoading}
+                locale={loc.locale}
+              />
             </div>
           </div>
         )}
 
-        {/* AGENDA DEL DÍA */}
-        <div className="px-6 pt-6">
-          <div className="rounded-2xl border border-neutral-200/60 bg-white shadow-sm">
-            <div className="border-b border-neutral-100 px-5 py-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-400">Agenda del día</h2>
-                <button
-                  onClick={() => { setEditingAppointment(null); setIsCreateModalOpen(true) }}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-am-doctor-600 text-white transition hover:bg-am-doctor-700 shadow-sm active:scale-95"
-                  title="Nueva cita"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
+        {/* Agenda List / Weekly View */}
+        <div className="rounded-2xl border border-sky-200 bg-white">
+          <div className="space-y-4 border-b border-sky-100 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-bold text-[#050505]">
+                    {isPt ? 'Sua agenda' : 'Tu agenda'}
+                  </h2>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#050505]">
+                    <Globe className="h-3 w-3 text-[#0EA5E9]" />
+                    {loc.timeZoneTag}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {isPt
+                    ? `${agendaCounters.todayActive} ativa${agendaCounters.todayActive === 1 ? '' : 's'} hoje · ${agendaCounters.active} pendente${agendaCounters.active === 1 ? '' : 's'} no total`
+                    : `${agendaCounters.todayActive} activa${agendaCounters.todayActive === 1 ? '' : 's'} hoy · ${agendaCounters.active} vigente${agendaCounters.active === 1 ? '' : 's'} en total`}
+                </p>
               </div>
-              <div className="mt-3 flex items-center gap-2">
-                <Filter className="h-3.5 w-3.5 shrink-0 text-neutral-300" />
-                {(['all', 'today', 'upcoming'] as const).map(f => (
+
+              <div className="flex items-center gap-2">
+                <div className="inline-flex rounded-xl border border-sky-200 bg-[#F8FBFF] p-1">
                   <button
-                    key={f}
-                    onClick={() => setFilter(f)}
-                    className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                      filter === f
-                        ? 'bg-am-doctor-50 text-am-doctor-700 ring-1 ring-am-doctor-200'
-                        : 'text-neutral-400 hover:bg-neutral-50'
+                    type="button"
+                    onClick={() => setViewMode('daily')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      viewMode === 'daily'
+                        ? 'bg-[#0EA5E9] text-[#050505] shadow-sm'
+                        : 'text-slate-600 hover:text-[#050505]'
                     }`}
                   >
-                    {f === 'all' ? 'Todo' : f === 'today' ? 'Hoy' : 'Próximos'}
+                    <List className="h-3.5 w-3.5" />
+                    {isPt ? 'Lista' : 'Lista'}
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('weekly')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      viewMode === 'weekly'
+                        ? 'bg-[#0EA5E9] text-[#050505] shadow-sm'
+                        : 'text-slate-600 hover:text-[#050505]'
+                    }`}
+                  >
+                    <CalendarDays className="h-3.5 w-3.5" />
+                    {isPt ? 'Por dia' : 'Por día'}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAppointment(null)
+                    setIsCreateModalOpen(true)
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#0EA5E9] px-3.5 py-2 text-xs font-bold text-[#050505] shadow-sm transition hover:bg-[#0284C7] active:scale-[0.98]"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{isPt ? 'Nova consulta' : 'Nueva cita'}</span>
+                </button>
               </div>
             </div>
 
-            <div className="max-h-[400px] overflow-y-auto p-3 scrollbar-thin">
-              {loading && appointments.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 opacity-40">
-                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-am-doctor-500 border-t-transparent" />
-                  <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-neutral-400">Sincronizando...</p>
-                </div>
-              ) : error ? (
-                <div className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
-                  <p className="text-sm font-semibold text-red-700">Error al cargar la agenda</p>
-                  <button onClick={() => window.location.reload()} className="mt-2 text-xs font-bold text-red-600 underline">Reintentar</button>
-                </div>
-              ) : filteredAppointments.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16 text-center px-6">
-                  <Calendar className="h-8 w-8 text-neutral-200 mb-3" />
-                  <h3 className="text-sm font-bold text-neutral-400">Agenda vacía</h3>
-                  <p className="mt-1 text-xs text-neutral-400">No hay citas para este filtro.</p>
-                </div>
-              ) : (
-                <div className="divide-y divide-neutral-50">
-                  {filteredAppointments.map(a => {
-                    const isSelected = selectedAppointmentId === a.id
-                    const isCurrent = currentTurno?.id === a.id
-                    const start = new Date(a.start_time)
-                    const timeStr = start.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })
-                    const isTelemedicine = a.type === 'telemedicine'
-
-                    return (
-                      <button
-                        key={a.id}
-                        onClick={() => setSelectedAppointmentId(a.id)}
-                        className={`group relative flex w-full items-center gap-4 rounded-xl px-4 py-3 text-left transition-all ${
-                          isSelected
-                            ? 'bg-am-doctor-50 ring-1 ring-am-doctor-100'
-                            : isCurrent
-                            ? 'bg-sky-50/70'
-                            : 'hover:bg-neutral-50'
-                        }`}
-                      >
-                        {/* Time + icon */}
-                        <div className="flex items-center gap-2.5 shrink-0 w-28">
-                          {isTelemedicine ? (
-                            <Video className="h-4 w-4 text-am-doctor-500" />
-                          ) : (
-                            <User className="h-4 w-4 text-neutral-400" />
-                          )}
-                          <span className="text-sm font-bold text-neutral-700">{timeStr}</span>
-                          {isTelemedicine && (
-                            <span className="text-[9px] font-medium text-neutral-400">Video</span>
-                          )}
-                        </div>
-
-                        {/* Patient */}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-neutral-900 truncate capitalize">
-                            {getAppointmentPatientName(a)}
-                          </p>
-                          {a.notes && !a.notes.includes('[INVITADO:') && (
-                            <p className="text-[11px] text-neutral-400 truncate mt-0.5">
-                              {a.notes.slice(0, 50)}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Status */}
-                        <span className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getStatusColor(a.status)}`}>
-                          {getStatusLabel(a.status)}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
+            <div className="flex flex-wrap items-center gap-2">
+              {filterChips.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setFilter(chip.id)}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                    filter === chip.id
+                      ? 'border-[#0EA5E9] bg-[#0EA5E9] text-[#050505]'
+                      : 'border-sky-200 bg-white text-slate-700 hover:bg-sky-50'
+                  }`}
+                >
+                  <span>{chip.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                      filter === chip.id ? 'bg-white/80 text-[#050505]' : 'bg-sky-50 text-slate-700'
+                    }`}
+                  >
+                    {chip.count}
+                  </span>
+                </button>
+              ))}
             </div>
+          </div>
 
-            <button className="flex w-full items-center justify-center gap-2 border-t border-neutral-100 py-3 text-xs font-semibold text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50 transition">
-              Ver agenda completa <ChevronRight className="h-3.5 w-3.5" />
-            </button>
+          <div className="max-h-[520px] overflow-y-auto p-3">
+            {loading && appointments.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-14">
+                <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#0EA5E9] border-t-transparent" />
+                <p className="mt-3 text-xs font-semibold text-slate-600">
+                  {isPt ? 'Sincronizando agenda...' : 'Sincronizando agenda...'}
+                </p>
+              </div>
+            ) : errorInfo ? (
+              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-center">
+                <p className="text-sm font-bold text-[#B91C1C]">{errorInfo.message}</p>
+                <p className="mt-1 text-xs text-red-700">Ref: {errorInfo.correlationId}</p>
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  className="mt-3 rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-bold text-[#B91C1C] hover:bg-red-50"
+                >
+                  {isPt ? 'Tentar novamente' : 'Reintentar'}
+                </button>
+              </div>
+            ) : filteredAppointments.length === 0 ? (
+              <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                <Calendar className="mb-3 h-8 w-8 text-sky-300" />
+                <h3 className="text-sm font-bold text-[#050505]">
+                  {isPt ? 'Nenhuma consulta neste filtro' : 'Agenda sin turnos en este filtro'}
+                </h3>
+                <p className="mt-1 text-xs text-slate-600">
+                  {isPt
+                    ? 'Experimente trocar o filtro ou agendar uma nova consulta.'
+                    : 'Probá otro filtro o programá una nueva cita.'}
+                </p>
+              </div>
+            ) : viewMode === 'weekly' ? (
+              <div className="space-y-5 p-1">
+                {groupedByDay.map(([dateKey, group]) => (
+                  <div key={dateKey} className="space-y-2">
+                    <div className="flex items-center justify-between border-b border-sky-100 pb-1.5">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#0284C7] capitalize">
+                        {group.label}
+                      </h3>
+                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-[#050505]">
+                        {group.items.length}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">{group.items.map(renderAppointmentRow)}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-1.5">{filteredAppointments.map(renderAppointmentRow)}</div>
+            )}
           </div>
         </div>
 
-        {/* CONTEXTO DEL PACIENTE - mobile/tablet detail fallback */}
+        {/* Mobile / Tablet Detail Panel */}
         {selectedAppointment && (
-          <div className="px-6 pt-6 pb-6 xl:hidden">
-            <div className="rounded-2xl border border-neutral-200/60 bg-white p-5 shadow-sm">
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-400 mb-4">Contexto del paciente</p>
+          <div className="space-y-4 xl:hidden">
+            <div className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+              <AppointmentDetailsPanel
+                appointment={selectedAppointment}
+                patientName={getAppointmentPatientName(selectedAppointment)}
+                doctorId={doctorId ?? ''}
+                doctorTimeZone={loc.timeZone}
+                locale={loc.locale}
+                onEdit={() => {
+                  setEditingAppointment(selectedAppointment)
+                  setIsCreateModalOpen(true)
+                }}
+                onStatusChange={async (newStatus) => {
+                  await transitionAppointment(selectedAppointment.id, newStatus)
+                }}
+              />
+            </div>
+
+            <div className="rounded-2xl border border-sky-200 bg-white p-5 shadow-sm">
+              <p className="mb-4 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+                {isPt ? 'Contexto clínico do paciente' : 'Contexto del paciente'}
+              </p>
               <ClinicalContextSummary
                 appointment={selectedAppointment}
                 context={patientContext}
                 loading={contextLoading}
+                locale={loc.locale}
                 dense
               />
             </div>
@@ -516,13 +803,15 @@ export function AppointmentsPanel() {
         )}
       </div>
 
-      {/* ── Details View (right panel on desktop) ── */}
-      <section className="hidden xl:flex xl:w-[440px] 2xl:w-[480px] shrink-0 flex-col overflow-hidden border-l border-neutral-100">
+      {/* Desktop Details Panel */}
+      <section className="hidden shrink-0 flex-col overflow-hidden border-l border-sky-100 xl:flex xl:w-[440px] 2xl:w-[480px]">
         {selectedAppointment ? (
           <AppointmentDetailsPanel
             appointment={selectedAppointment}
             patientName={getAppointmentPatientName(selectedAppointment)}
             doctorId={doctorId ?? ''}
+            doctorTimeZone={loc.timeZone}
+            locale={loc.locale}
             onEdit={() => {
               setEditingAppointment(selectedAppointment)
               setIsCreateModalOpen(true)
@@ -532,20 +821,29 @@ export function AppointmentsPanel() {
             }}
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center bg-neutral-50/30 p-12 text-center">
-            <div className="h-16 w-16 rounded-3xl bg-white flex items-center justify-center text-neutral-100 mb-5 border border-neutral-100 shadow-sm">
-              <Calendar className="h-8 w-8 opacity-20" />
+          <div className="flex h-full flex-col items-center justify-center bg-[#F8FBFF]/60 p-12 text-center">
+            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl border border-sky-200 bg-white text-[#0EA5E9] shadow-sm">
+              <Calendar className="h-8 w-8" />
             </div>
-            <h3 className="text-sm font-bold text-neutral-300 uppercase tracking-[0.15em]">Seleccioná una cita</h3>
-            <p className="mt-2 text-xs text-neutral-400 max-w-xs leading-relaxed">Tocá un turno de la lista para ver el detalle.</p>
+            <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-[#050505]">
+              {isPt ? 'Selecione uma consulta' : 'Seleccioná una cita'}
+            </h3>
+            <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-600">
+              {isPt
+                ? 'Toque em uma consulta da lista para ver fuso horário, contexto clínico e ações disponíveis.'
+                : 'Tocá un turno de la lista para ver el huso horario, el contexto clínico y las acciones disponibles.'}
+            </p>
           </div>
         )}
       </section>
 
-      {/* Create/Edit Modal */}
       {isCreateModalOpen && (
         <CreateAppointmentModal
-          onClose={() => { setIsCreateModalOpen(false); setEditingAppointment(null) }}
+          locale={loc.locale}
+          onClose={() => {
+            setIsCreateModalOpen(false)
+            setEditingAppointment(null)
+          }}
           onSaved={handleSaveAppointment}
           appointment={editingAppointment ?? undefined}
         />
