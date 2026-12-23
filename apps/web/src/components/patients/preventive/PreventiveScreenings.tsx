@@ -1,5 +1,6 @@
 'use client';
 
+import { patientCatalogText, screeningFrequency } from '@/i18n/patient-catalog';
 import { AlertCircle, CheckCircle, Clock, Calendar } from 'lucide-react';
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
@@ -87,10 +88,10 @@ export function PreventiveScreenings({ screenings, locale }: PreventiveScreening
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-gray-900 leading-tight">
-                    {screening.title}
+                    {screening.title === copy.fallbackTitle ? copy.fallbackTitle : patientCatalogText(screening.title, effectiveLocale)}
                   </h3>
                   <p className="mt-1 text-sm text-gray-500 leading-relaxed max-w-[280px]">
-                    {screening.description}
+                    {patientCatalogText(screening.description, effectiveLocale)}
                   </p>
                 </div>
               </div>
@@ -103,7 +104,7 @@ export function PreventiveScreenings({ screenings, locale }: PreventiveScreening
             <div className="mt-6 flex flex-wrap gap-y-3 border-t border-gray-50 pt-5">
               <div className="w-1/2 pr-2">
                 <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">{copy.frequencyLabel}</p>
-                <p className="mt-0.5 text-xs font-medium text-gray-700">{screening.recommended_frequency}</p>
+                <p className="mt-0.5 text-xs font-medium text-gray-700">{screeningFrequency(screening.recommended_frequency, effectiveLocale)}</p>
               </div>
               
               <div className="w-1/2 pl-2">

@@ -1,3 +1,5 @@
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import type {
   MedicalHistorySummary,
   MedicalHistoryTimeline,
@@ -22,7 +24,9 @@ interface MedicalHistoryApiResponse {
   anamnesis: unknown[]
 }
 
-export function useMedicalHistory(patientId?: string) {
+export function useMedicalHistory(patientId?: string, localeProp?: Locale) {
+  const locale = resolveClientLocale(localeProp)
+  const copy = getClientI18n(locale).dict.patientPortal.errors
   const [summary, setSummary] = useState<MedicalHistorySummary | null>(null)
   const [timeline, setTimeline] = useState<MedicalHistoryTimeline | null>(null)
   const [prescriptions, setPrescriptions] = useState<PatientPrescription[]>([])
@@ -61,11 +65,11 @@ export function useMedicalHistory(patientId?: string) {
       applyMedicalHistoryResponse(data)
     } catch (err) {
       logger.error('Error fetching medical history:', err)
-      setError(err instanceof Error ? err.message : 'Error loading medical history')
+      setError(patientErrorMessage(err, locale, copy.history))
     } finally {
       setLoading(false)
     }
-  }, [applyMedicalHistoryResponse])
+  }, [applyMedicalHistoryResponse, copy, locale])
 
   useEffect(() => {
     let cancelled = false
@@ -81,14 +85,14 @@ export function useMedicalHistory(patientId?: string) {
       } catch (err) {
         if (cancelled) return
         logger.error('Error fetching medical history:', err)
-        setError(err instanceof Error ? err.message : 'Error loading medical history')
+        setError(patientErrorMessage(err, locale, copy.history))
       } finally {
         if (!cancelled) setLoading(false)
       }
     }
     void load()
     return () => { cancelled = true }
-  }, [applyMedicalHistoryResponse])
+  }, [applyMedicalHistoryResponse, copy, locale])
 
   useEffect(() => {
     const refreshWhenVisible = () => {
@@ -116,7 +120,7 @@ export function useMedicalHistory(patientId?: string) {
       await fetchMedicalHistory()
     } catch (err) {
       logger.error('Error adding condition:', err)
-      setError('Error adding medical condition')
+      setError(patientErrorMessage(err, locale, copy.addCondition))
     }
   }
 
@@ -140,7 +144,7 @@ export function useMedicalHistory(patientId?: string) {
       await fetchMedicalHistory()
     } catch (err) {
       logger.error('Error adding medication:', err)
-      setError('Error adding medication')
+      setError(patientErrorMessage(err, locale, copy.addMedication))
     }
   }
 
@@ -163,7 +167,7 @@ export function useMedicalHistory(patientId?: string) {
       await fetchMedicalHistory()
     } catch (err) {
       logger.error('Error adding allergy:', err)
-      setError('Error adding allergy')
+      setError(patientErrorMessage(err, locale, copy.addAllergy))
     }
   }
 

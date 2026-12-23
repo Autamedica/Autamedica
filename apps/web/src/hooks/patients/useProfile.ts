@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import { logger } from '@autamedica/shared';
 import { fetchApi } from '@/lib/api-client';
 import type { ProfileUpdateInput, Profile } from '@/lib/patients/lib/zod/profiles';
@@ -22,7 +24,9 @@ export interface UsePatientProfileReturn {
   resetStatus: () => void;
 }
 
-export function usePatientProfile(userId: string | null): UsePatientProfileReturn {
+export function usePatientProfile(userId: string | null, localeProp?: Locale): UsePatientProfileReturn {
+  const locale = resolveClientLocale(localeProp);
+  const errors = getClientI18n(locale).dict.patientPortal.errors;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -30,7 +34,7 @@ export function usePatientProfile(userId: string | null): UsePatientProfileRetur
   const updateProfile = useCallback<UsePatientProfileReturn['updateProfile']>(
     async ({ profile, patient }) => {
       if (!userId) {
-        setError('Sesión inválida. Iniciá sesión nuevamente.');
+        setError(errors.sessionExpired);
         return null;
       }
 
@@ -40,7 +44,7 @@ export function usePatientProfile(userId: string | null): UsePatientProfileRetur
         setSuccess(false);
 
         if (typeof window === 'undefined') {
-          setError('Las actualizaciones solo están disponibles desde el navegador.');
+          setError(errors.browserOnly);
           return null;
         }
 
@@ -52,13 +56,13 @@ export function usePatientProfile(userId: string | null): UsePatientProfileRetur
         return { profile: data?.profile ?? null, patient: data?.patient ?? null };
       } catch (updateError) {
         logger.error('[usePatientProfile] update failed', updateError);
-        setError('No pudimos guardar los cambios. Intentá nuevamente.');
+        setError(patientErrorMessage(updateError, locale, errors.profileSave));
         return null;
       } finally {
         setIsSaving(false);
       }
     },
-    [userId],
+    [errors.browserOnly, errors.profileSave, errors.sessionExpired, locale, userId],
   );
 
   const resetStatus = useCallback(() => {

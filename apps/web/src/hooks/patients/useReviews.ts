@@ -1,5 +1,7 @@
 'use client'
 
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useState, useCallback, useEffect } from 'react'
 import { logger } from '@autamedica/shared'
 import { fetchApi } from '@/lib/api-client'
@@ -24,7 +26,9 @@ interface UseReviewsResult {
   refreshReviewed: () => Promise<void>
 }
 
-export function useReviews(): UseReviewsResult {
+export function useReviews(localeProp?: Locale): UseReviewsResult {
+  const locale = resolveClientLocale(localeProp)
+  const copy = getClientI18n(locale).dict.patientPortal.errors
   const [reviewedAppointmentIds, setReviewedAppointmentIds] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -50,14 +54,13 @@ export function useReviews(): UseReviewsResult {
       setReviewedAppointmentIds(prev => new Set([...prev, data.appointment_id]))
       return true
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al enviar la evaluacion'
-      setError(message)
+      setError(patientErrorMessage(err, locale, copy.review))
       logger.error('[useReviews] Submit error:', err)
       return false
     } finally {
       setSubmitting(false)
     }
-  }, [])
+  }, [copy, locale])
 
   useEffect(() => {
     refreshReviewed()

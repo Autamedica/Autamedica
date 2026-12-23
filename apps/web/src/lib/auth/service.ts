@@ -12,6 +12,7 @@
 import { createBrowserClient, resetAuthCircuitBreaker } from '@autamedica/auth'
 import { logger } from '@autamedica/shared'
 import { markManualSignout } from './browser-storage'
+import type { Locale } from '@/i18n/index'
 
 export interface SignInResult {
   ok: boolean
@@ -414,6 +415,12 @@ export async function updatePassword(newPassword: string): Promise<SignInResult>
   }
 
   return { ok: true, errorMessage: null }
+}
+
+/** Supabase merges this single preference into the signed-in user's metadata. */
+export async function savePatientLocale(locale: Locale): Promise<void> {
+  const { error } = await createBrowserClient().auth.updateUser({ data: { patient_locale: locale } })
+  if (error) throw error
 }
 
 /**

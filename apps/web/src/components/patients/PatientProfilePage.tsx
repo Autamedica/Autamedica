@@ -1,5 +1,6 @@
 'use client';
 
+import { patientSpecialty } from '@/i18n/patient-catalog';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { usePatientProfilePage } from '@/hooks/patients/usePatientProfilePage';
@@ -26,6 +27,7 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { savePatientLocale } from '@/lib/auth/service';
 import { Field, SelectField } from '@/components/shared/FormFields';
 import { resolveClientLocale, type Locale } from '@/i18n/index';
 import { formatLocalDate, formatPlural } from '@/i18n/formatters';
@@ -354,7 +356,7 @@ function AuthenticatedPatientProfilePage({
                       {appointmentsLoading
                         ? (isPortuguese ? 'Sincronizando...' : 'Sincronizando...')
                         : upcomingAppointment?.specialty
-                          ? `${upcomingAppointment.specialty}. ${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`
+                          ? `${patientSpecialty(upcomingAppointment.specialty, effectiveLocale)}. ${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`
                           : `${activeAppointmentsSummary} · ${completedAppointmentsSummary}.`}
                     </p>
                   </div>
@@ -617,7 +619,7 @@ function AuthenticatedPatientProfilePage({
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">
                         {isPortuguese ? 'Idioma do portal' : 'Idioma del portal'}
                       </span>
-                      <LanguageSwitcher currentLocale={effectiveLocale} />
+                      <LanguageSwitcher currentLocale={effectiveLocale} onSave={savePatientLocale} />
                     </div>
                   </div>
 

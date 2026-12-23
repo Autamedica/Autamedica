@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import type { MediaState, ConnectionQuality, SessionParticipant, SessionEvent } from '@autamedica/types';
 import { logger } from '@autamedica/shared';
 import {
@@ -30,7 +32,9 @@ interface UseTelemedicineReturn {
   logEvent: (eventType: string, details?: string, sessionIdOverride?: string) => Promise<void>;
 }
 
-export function useTelemedicine(sessionId?: string): UseTelemedicineReturn {
+export function useTelemedicine(sessionId?: string, localeProp?: Locale): UseTelemedicineReturn {
+  const locale = resolveClientLocale(localeProp);
+  const errors = getClientI18n(locale).dict.patientPortal.errors;
   const [session, setSession] = useState<ApiSession | null>(null);
   const [participants, setParticipants] = useState<SessionParticipant[]>([]);
   const [events, setEvents] = useState<SessionEvent[]>([]);
@@ -57,11 +61,11 @@ export function useTelemedicine(sessionId?: string): UseTelemedicineReturn {
       setEvents(snapshot.events);
     } catch (err) {
       logger.error('[useTelemedicine] fetchSession error', err);
-      setError(err instanceof Error ? err.message : 'Error desconocido');
+      setError(patientErrorMessage(err, locale, errors.telemedicineLoad));
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [errors.telemedicineLoad, locale, sessionId]);
 
   const startSession = useCallback(async (appointmentId: string, doctorId: string): Promise<StartSessionResponse | null> => {
     setLoading(true);
@@ -74,12 +78,12 @@ export function useTelemedicine(sessionId?: string): UseTelemedicineReturn {
       return data;
     } catch (err) {
       logger.error('[useTelemedicine] startSession error', err);
-      setError(err instanceof Error ? err.message : 'Error al iniciar sesión');
+      setError(patientErrorMessage(err, locale, errors.telemedicineStart));
       return null;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [errors.telemedicineStart, locale]);
 
   const endSession = useCallback(async (): Promise<boolean> => {
     if (!session) return false;
@@ -95,12 +99,12 @@ export function useTelemedicine(sessionId?: string): UseTelemedicineReturn {
       return true;
     } catch (err) {
       logger.error('[useTelemedicine] endSession error', err);
-      setError(err instanceof Error ? err.message : 'Error al finalizar sesión');
+      setError(patientErrorMessage(err, locale, errors.telemedicineEnd));
       return false;
     } finally {
       setLoading(false);
     }
-  }, [session]);
+  }, [errors.telemedicineEnd, locale, session]);
 
   const toggleVideo = useCallback(async () => {
     if (!session) return false;
@@ -147,10 +151,10 @@ export function useTelemedicine(sessionId?: string): UseTelemedicineReturn {
       return true;
     } catch (err) {
       logger.error('[useTelemedicine] joinSession error', err);
-      setError(err instanceof Error ? err.message : 'Error al unir a la sesión');
+      setError(patientErrorMessage(err, locale, errors.telemedicineJoin));
       return false;
     }
-  }, [session, fetchSession]);
+  }, [errors.telemedicineJoin, fetchSession, locale, session]);
 
   const leaveSession = useCallback(async (sessionIdOverride?: string): Promise<boolean> => {
     const targetSession = sessionIdOverride ?? session?.session_id;
@@ -161,10 +165,10 @@ export function useTelemedicine(sessionId?: string): UseTelemedicineReturn {
       return true;
     } catch (err) {
       logger.error('[useTelemedicine] leaveSession error', err);
-      setError(err instanceof Error ? err.message : 'Error al abandonar la sesión');
+      setError(patientErrorMessage(err, locale, errors.telemedicineLeave));
       return false;
     }
-  }, [session, fetchSession]);
+  }, [errors.telemedicineLeave, fetchSession, locale, session]);
 
   const logEvent = useCallback(async (eventType: string, details?: string, sessionIdOverride?: string) => {
     const targetSession = sessionIdOverride ?? session?.session_id;
@@ -174,9 +178,9 @@ export function useTelemedicine(sessionId?: string): UseTelemedicineReturn {
       await fetchSession();
     } catch (err) {
       logger.error('[useTelemedicine] logEvent error', err);
-      setError(err instanceof Error ? err.message : 'Error al registrar evento');
+      setError(patientErrorMessage(err, locale, errors.telemedicineEvent));
     }
-  }, [session, fetchSession]);
+  }, [errors.telemedicineEvent, fetchSession, locale, session]);
 
   useEffect(() => {
     fetchSession();

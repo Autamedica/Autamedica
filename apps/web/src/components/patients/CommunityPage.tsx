@@ -1,5 +1,6 @@
 'use client';
 
+import { patientCatalogText, patientSpecialty } from '@/i18n/patient-catalog';
 import { usePatientCommunityPage } from '@/hooks/patients/usePatientCommunityPage';
 import { communityBrowserService } from '@/lib/patients/services/community.browser';
 import type { CommunityComment, CommunityGroup, CommunityPost } from '@/lib/patients/types/community';
@@ -124,6 +125,7 @@ function PostCard({
 /* ─── Post Detail View ─── */
 
 function PostDetailView({
+  locale,
   post,
   onBack,
   onReact,
@@ -131,6 +133,7 @@ function PostDetailView({
 }: {
   post: CommunityPost;
   copy: CommunityCopy;
+  locale: Locale;
   onBack: () => void;
   onReact: (postId: string) => Promise<void>;
 }) {
@@ -189,7 +192,7 @@ function PostDetailView({
           </button>
           <h1 className="text-sm font-bold text-stone-900">{copy.publication}</h1>
           <span className="ml-auto rounded-full bg-stone-100 px-2.5 py-1 text-[10px] font-semibold text-stone-500">
-            {post.group?.name ?? copy.general}
+            {patientCatalogText(post.group?.name, locale) || copy.general}
           </span>
         </div>
       </header>
@@ -287,7 +290,7 @@ function PostDetailView({
                           </span>
                           {comment.author_role === 'doctor' && (
                             <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-700">
-                              {copy.doctor}{comment.doctor_specialty ? ` · ${comment.doctor_specialty}` : ''}
+                              {copy.doctor}{comment.doctor_specialty ? ` · ${patientSpecialty(comment.doctor_specialty, locale)}` : ''}
                             </span>
                           )}
                           <span className="text-xs text-stone-300">{timeAgo(comment.created_at, copy)}</span>
@@ -413,6 +416,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
   if (selectedPost) {
     return (
       <PostDetailView
+        locale={effectiveLocale}
         copy={copy}
         post={selectedPost}
         onBack={() => setSelectedPost(null)}
@@ -446,6 +450,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
               </div>
               <h1 className="text-4xl lg:text-5xl text-white mb-4 leading-tight">{copy.title}</h1>
               <p className="text-lg text-white/60 max-w-lg">{copy.description}</p>
+              <p className="mt-2 text-sm text-white">{dict.patientPortal.communityOriginal}</p>
             </div>
             <button
               type="button"
@@ -500,7 +505,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
                     : 'bg-white text-stone-500 ring-1 ring-stone-200'
               }`}
             >
-              {group.name}
+              {patientCatalogText(group.name, effectiveLocale)}
             </button>
           ))}
         </div>
@@ -517,7 +522,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
                   onClick={() => setActiveGroupId(group.id)}
                   className="shrink-0 w-56 overflow-hidden rounded-2xl bg-white p-4 text-left shadow-am-sm ring-1 ring-stone-950/[0.03] transition-all hover:shadow-md active:scale-[0.98]"
                 >
-                  <p className="text-sm font-bold text-stone-900 line-clamp-2 h-10">{group.name}</p>
+                  <p className="text-sm font-bold text-stone-900 line-clamp-2 h-10">{patientCatalogText(group.name, effectiveLocale)}</p>
                   <div className="mt-2.5 flex items-center gap-2.5 text-xs text-stone-400">
                     <Users className="h-3 w-3" /> {group.member_count}
                     <MessageCircle className="h-3 w-3 ml-1" /> {group.post_count}
@@ -611,7 +616,7 @@ export default function CommunityPage({ locale }: { locale?: Locale }) {
               >
                 <option value="">{copy.chooseGroup}</option>
                 {groups.map((g: CommunityGroup) => (
-                  <option key={g.id} value={g.id}>{g.name}</option>
+                  <option key={g.id} value={g.id}>{patientCatalogText(g.name, effectiveLocale)}</option>
                 ))}
               </select>
 

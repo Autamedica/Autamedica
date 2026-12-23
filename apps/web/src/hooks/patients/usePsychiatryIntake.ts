@@ -1,5 +1,7 @@
 'use client'
 
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useCallback, useEffect, useState } from 'react'
 import { logger } from '@autamedica/shared'
 import { ApiError, fetchApi } from '@/lib/api-client'
@@ -37,7 +39,9 @@ interface UsePsychiatryIntakeReturn {
   refresh: () => Promise<void>
 }
 
-export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
+export function usePsychiatryIntake(localeProp?: Locale): UsePsychiatryIntakeReturn {
+  const locale = resolveClientLocale(localeProp)
+  const copy = getClientI18n(locale).dict.patientPortal.errors
   const [intake, setIntake] = useState<PsychiatryIntakeRecord | null>(null)
   const [sections, setSections] = useState<PsychiatryIntakeSectionRecord[]>([])
   const [progress, setProgress] = useState<PsychiatryIntakeProgress | null>(null)
@@ -53,10 +57,10 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       return 'unauthorized'
     }
 
-    const message = err instanceof ApiError ? err.message : fallbackMessage
+    const message = patientErrorMessage(err, locale, fallbackMessage)
     setError(message)
     return message
-  }, [])
+  }, [locale])
 
   const fetchIntake = useCallback(async (): Promise<ApiResponse | null> => {
     try {
@@ -71,12 +75,12 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       return data
     } catch (err) {
       logger.error('Error fetching psychiatry intake:', err)
-      handleApiError(err, 'Error desconocido')
+      handleApiError(err, copy.psychiatryLoad)
       return null
     } finally {
       setLoading(false)
     }
-  }, [handleApiError])
+  }, [copy, handleApiError])
 
   const updateIntake = useCallback(async (updates: Partial<PsychiatryIntakeRecord>): Promise<boolean> => {
     try {
@@ -88,10 +92,10 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       return true
     } catch (err) {
       logger.error('Error updating psychiatry intake:', err)
-      handleApiError(err, 'Error al actualizar evaluación psiquiátrica')
+      handleApiError(err, copy.psychiatryUpdate)
       return false
     }
-  }, [fetchIntake, handleApiError])
+  }, [fetchIntake, copy, handleApiError])
 
   const updateSection = useCallback(async (
     section: PsychiatryIntakeSection,
@@ -110,10 +114,10 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       return true
     } catch (err) {
       logger.error('Error updating psychiatry intake section:', err)
-      handleApiError(err, 'Error al guardar sección psiquiátrica')
+      handleApiError(err, copy.psychiatrySection)
       return false
     }
-  }, [fetchIntake, handleApiError])
+  }, [fetchIntake, copy, handleApiError])
 
   const resetIntake = useCallback(async (): Promise<boolean> => {
     try {
@@ -124,10 +128,10 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       return true
     } catch (err) {
       logger.error('Error resetting psychiatry intake:', err)
-      handleApiError(err, 'Error al reiniciar la evaluación psiquiátrica')
+      handleApiError(err, copy.psychiatryReset)
       return false
     }
-  }, [fetchIntake, handleApiError])
+  }, [fetchIntake, copy, handleApiError])
 
   const refresh = useCallback(async () => {
     await fetchIntake()

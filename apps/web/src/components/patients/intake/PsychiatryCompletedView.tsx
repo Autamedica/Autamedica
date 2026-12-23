@@ -8,6 +8,7 @@ import {
   ShieldAlert,
 } from 'lucide-react'
 import CompletedGreenView from '@/components/patients/CompletedGreenView'
+import { patientCareHref } from '@/lib/patients/navigation'
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 
 const fadeSlide = {
@@ -62,7 +63,7 @@ export function PsychiatryCompletedView({
           </div>
           <div className="flex flex-col items-center justify-center gap-3 px-8 pb-10 pt-6 sm:flex-row">
             <a
-              href="/patients/appointments?action=new&priority=urgent&source=psychiatry-triage"
+              href={patientCareHref({ urgentTriage: true })}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-red-200/40 transition-all hover:bg-red-700 hover:shadow-lg active:scale-[0.97]"
             >
               {copy.completedUrgentCta}

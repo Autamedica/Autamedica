@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Locale } from '@/i18n/index'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { usePsychiatryIntake } from '@/hooks/patients/usePsychiatryIntake'
 import { useClinicalState } from '@/hooks/patients/useClinicalState'
@@ -17,7 +18,7 @@ import {
 import type { AnamnesisField, AnamnesisFieldValue } from '@/lib/patients/types/anamnesis'
 import type { PsychiatryFormData } from '@/lib/patients/types/psychiatry-intake'
 
-export function usePsychiatryIntakeFlow() {
+export function usePsychiatryIntakeFlow(locale?: Locale) {
   const { loading: sessionLoading, patient } = usePatientSession()
   const {
     intake,
@@ -30,7 +31,7 @@ export function usePsychiatryIntakeFlow() {
     updateIntake,
     updateSection,
     resetIntake,
-  } = usePsychiatryIntake()
+  } = usePsychiatryIntake(locale)
 
   // Auth redirect
   useAuthRedirect(authRequired, '/patients/psychiatry')

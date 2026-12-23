@@ -1,5 +1,6 @@
 'use client';
 
+import { patientSpecialty } from '@/i18n/patient-catalog';
 import { Video, Stethoscope } from 'lucide-react';
 import { useReproductiveHealthSpecialists } from '@/hooks/patients/useReproductiveHealthSpecialists';
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
@@ -14,7 +15,10 @@ export function DoctorsTab({ onRequestCall, locale, jurisdiction = 'AR' }: Docto
   const effectiveLocale = resolveClientLocale(locale);
   const { dict } = getClientI18n(effectiveLocale);
   const copy = dict.patientPortal.reproductive.doctors;
-  const { specialists, isLoading, error } = useReproductiveHealthSpecialists({ availableOnly: false });
+  const { specialists, isLoading, error } = useReproductiveHealthSpecialists({
+    locale: effectiveLocale,
+    availableOnly: false,
+  });
 
   return (
     <div className="space-y-6">
@@ -61,7 +65,7 @@ export function DoctorsTab({ onRequestCall, locale, jurisdiction = 'AR' }: Docto
                     </div>
                     <div className="flex-1">
                       <h4 className="font-semibold text-[var(--au-text-primary)]">{displayName}</h4>
-                      <p className="text-sm text-[var(--au-text-secondary)] mb-2">{doctor.specialty || copy.noSpecialty}</p>
+                      <p className="text-sm text-[var(--au-text-secondary)] mb-2">{patientSpecialty(doctor.specialty, effectiveLocale) || copy.noSpecialty}</p>
                       <div className="flex items-center gap-3 text-xs text-[var(--au-text-primary)]/50">
                         {doctor.rating != null && doctor.rating > 0 && (
                           <>

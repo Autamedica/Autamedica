@@ -46,6 +46,9 @@ type TableChain = {
   then: (resolve: (value: unknown) => void) => void
   select: ReturnType<typeof vi.fn>
   eq: ReturnType<typeof vi.fn>
+  in: ReturnType<typeof vi.fn>
+  gte: ReturnType<typeof vi.fn>
+  limit: ReturnType<typeof vi.fn>
   maybeSingle: ReturnType<typeof vi.fn>
   single: ReturnType<typeof vi.fn>
   insert: ReturnType<typeof vi.fn>
@@ -66,6 +69,9 @@ function buildTableChain(data: unknown, error: unknown = null): TableChain {
     },
     select: vi.fn(),
     eq: vi.fn(),
+    in: vi.fn(),
+    gte: vi.fn(),
+    limit: vi.fn(),
     maybeSingle: vi.fn(),
     single: vi.fn(),
     insert: vi.fn(),
@@ -74,6 +80,9 @@ function buildTableChain(data: unknown, error: unknown = null): TableChain {
   }
   chain.select.mockReturnValue(chain)
   chain.eq.mockReturnValue(chain)
+  chain.in.mockReturnValue(chain)
+  chain.gte.mockReturnValue(chain)
+  chain.limit.mockReturnValue(chain)
   chain.maybeSingle.mockReturnValue(chain)
   chain.single.mockReturnValue(chain)
   chain.insert.mockReturnValue(chain)
@@ -568,6 +577,26 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(body.error.message).toBe('pharmacy_kiosks_not_supported')
   })
 
+  it('detecta una solicitud web activa del mismo paciente y país sin crear otra ni revelar sus datos', async () => {
+    const active = buildTableChain({ id: 'existing-request' })
+    supabaseMock.from.mockImplementation((table: string) => {
+      if (table === 'pharmacy_dispatch_pricing_configs') return buildTableChain(pricingRow('AR'))
+      if (table === 'pharmacy_dispatch_requests') return active
+      return buildTableChain(null)
+    })
+    const response = await POST(makeContext({ session: { user: { id: 'patient-auth-user-99' } } }))
+    expect(response.status).toBe(409)
+    const body = await response.json()
+    expect(body.error.message).toBe('pharmacy_dispatch_already_active')
+    expect(body.data).toBeUndefined()
+    expect(active.eq).toHaveBeenCalledWith('requested_by_user_id', 'patient-auth-user-99')
+    expect(active.eq).toHaveBeenCalledWith('patient_id', 'patient-row-99')
+    expect(active.eq).toHaveBeenCalledWith('care_country', 'AR')
+    expect(active.in).toHaveBeenCalledWith('status', ['pending_payment', 'searching', 'matched', 'in_call'])
+    expect(active.insert).not.toHaveBeenCalled()
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_guest_dispatch_sessions')
+  })
+
   it('crea exitosamente la solicitud Gen 2, genera accessToken firmado y cloudflare_room_id', async () => {
     const insertedRow = {
       id: 'dispatch-req-123',
@@ -579,11 +608,13 @@ describe('API: /api/pharmacy/dispatch/request', () => {
       status: 'searching',
     }
 
+    const dispatch = buildTableChain(insertedRow)
+    dispatch.maybeSingle.mockResolvedValueOnce({ data: null, error: null })
+    const recovery = buildTableChain(null)
     supabaseMock.from.mockImplementation((table: string) => {
       if (table === 'pharmacy_dispatch_pricing_configs') return buildTableChain(pricingRow('AR'))
-      if (table === 'pharmacy_dispatch_requests') {
-        return buildTableChain(insertedRow, null)
-      }
+      if (table === 'pharmacy_dispatch_requests') return dispatch
+      if (table === 'pharmacy_guest_dispatch_sessions') return recovery
       return buildTableChain(null, null)
     })
 
@@ -605,6 +636,11 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(body.success).toBe(true)
     expect(body.data.request.id).toBe('dispatch-req-123')
     expect(body.data.accessToken).toBeDefined()
+    expect(body.data.recoveryToken).toMatch(/^[0-9a-f]{64}$/)
+    expect(recovery.insert).toHaveBeenCalledWith({
+      request_id: body.data.request.id,
+      token_sha256: 'b'.repeat(64),
+    })
     expect(body.data.cloudflare_room_id).toBeDefined()
     const argentinaInsert = supabaseMock.from.mock.results
       .map((result) => result.value)

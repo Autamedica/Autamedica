@@ -1,6 +1,8 @@
 'use client';
 
+import { patientCatalogText, patientSpecialty } from '@/i18n/patient-catalog';
 import { computeAgeFromIso, normalizeGender } from '@/lib/patients/lib/demographics';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 import type { CommunityGroup, CommunitySortBy } from '@/lib/patients/types/community';
 import { resolveClientLocale, type Locale } from '@/i18n/index';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -140,10 +142,10 @@ export function usePatientCommunityPage(locale?: Locale) {
     refresh: refreshCommunity,
     createPost: createCommunityPost,
     addReaction: addCommunityReaction,
-  } = useCommunity();
-  const appointmentsState = useAppointments();
-  const reportsState = usePatientReports();
-  const medicalHistoryState = useMedicalHistory(session.patient?.id);
+  } = useCommunity(effectiveLocale);
+  const appointmentsState = useAppointments(effectiveLocale);
+  const reportsState = usePatientReports(effectiveLocale);
+  const medicalHistoryState = useMedicalHistory(session.patient?.id, effectiveLocale);
 
   const derivedAge = computeAgeFromIso(session.patient?.birthDate ?? null) ?? 52;
   const derivedGender = normalizeGender(session.patient?.gender ?? null) ?? 'male';
@@ -265,10 +267,11 @@ export function usePatientCommunityPage(locale?: Locale) {
     );
 
     if (upcomingAppointment) {
+      const specialtyLabel = patientSpecialty(upcomingAppointment.doctor?.specialty, effectiveLocale);
       areas.push({
         id: 'appointment-prep',
-        label: upcomingAppointment.doctor?.specialty
-          ? `Preparar ${upcomingAppointment.doctor.specialty}`
+        label: specialtyLabel
+          ? `Preparar ${specialtyLabel}`
           : (isPt ? 'Preparar sua próxima consulta' : 'Preparar tu próxima consulta'),
         description: isPt
           ? 'Use a comunidade para organizar perguntas e ouvir experiências semelhantes.'
@@ -322,6 +325,7 @@ export function usePatientCommunityPage(locale?: Locale) {
     return areas.slice(0, 4);
   }, [
     appointmentsState.appointments,
+    effectiveLocale,
     isPt,
     medicalHistoryState.summary?.chronic_conditions,
     reportsState.reports,
@@ -333,13 +337,14 @@ export function usePatientCommunityPage(locale?: Locale) {
     const nextAppointment = appointmentsState.appointments.find((appointment) =>
       appointment.status === 'scheduled' || appointment.status === 'confirmed',
     );
+    const nextSpecialty = patientSpecialty(nextAppointment?.doctor?.specialty, effectiveLocale);
 
     const signals: CommunitySignalCard[] = [
       {
         id: 'agenda',
         eyebrow: 'Agenda',
         title: nextAppointment
-          ? nextAppointment.doctor?.specialty ?? 'Próxima consulta'
+          ? nextSpecialty || 'Próxima consulta'
           : (isPt ? 'Sem próxima consulta' : 'Sin consulta próxima'),
         description: nextAppointment
           ? (isPt
@@ -348,7 +353,7 @@ export function usePatientCommunityPage(locale?: Locale) {
           : (isPt
               ? 'Você pode usar a comunidade para organizar dúvidas antes de agendar.'
               : 'Podés usar la comunidad para preparar dudas antes de agendar.'),
-        href: '/patients/appointments',
+        href: PATIENT_CANONICAL_ROUTES.appointments,
       },
       {
         id: 'reportes',
@@ -366,7 +371,7 @@ export function usePatientCommunityPage(locale?: Locale) {
             : (isPt
                 ? 'Quando chegarem novos relatórios, a comunidade pode ajudar a preparar sua conversa médica.'
                 : 'Cuando lleguen nuevos informes, la comunidad puede ayudarte a preparar la conversación médica.'),
-        href: '/patients/medical-history',
+        href: PATIENT_CANONICAL_ROUTES.prescriptions,
       },
       {
         id: 'prevencion',
@@ -390,13 +395,14 @@ export function usePatientCommunityPage(locale?: Locale) {
         description: isPt
           ? 'A comunidade acompanha sua jornada; o registro clínico continua salvo no seu histórico médico.'
           : 'La comunidad acompaña el recorrido; el registro clínico sigue viviendo en tu historia médica.',
-        href: '/patients/profile',
+        href: PATIENT_CANONICAL_ROUTES.profile,
       },
     ];
 
     return signals;
   }, [
     appointmentsState.appointments,
+    effectiveLocale,
     isPt,
     medicalHistoryState.summary?.active_conditions_count,
     medicalHistoryState.summary?.active_medications_count,
@@ -413,6 +419,7 @@ export function usePatientCommunityPage(locale?: Locale) {
     const nextAppointment = appointmentsState.appointments.find((appointment) =>
       appointment.status === 'scheduled' || appointment.status === 'confirmed',
     );
+    const nextSpecialty = patientSpecialty(nextAppointment?.doctor?.specialty, effectiveLocale);
 
     const prompts: CommunityPromptSuggestion[] = [];
 
@@ -421,8 +428,8 @@ export function usePatientCommunityPage(locale?: Locale) {
         id: 'appointment',
         title: 'Preparar consulta',
         content: isPt
-          ? `Tenho uma consulta${nextAppointment.doctor?.specialty ? ` de ${nextAppointment.doctor.specialty}` : ''} e gostaria de saber quais perguntas vale a pena levar.`
-          : `Tengo una consulta${nextAppointment.doctor?.specialty ? ` de ${nextAppointment.doctor.specialty}` : ''} y quiero saber qué preguntas vale la pena llevar.`,
+          ? `Tenho uma consulta${nextSpecialty ? ` de ${nextSpecialty}` : ''} e gostaria de saber quais perguntas vale a pena levar.`
+          : `Tengo una consulta${nextSpecialty ? ` de ${nextSpecialty}` : ''} y quiero saber qué preguntas vale la pena llevar.`,
         groupId: firstRecommended?.id,
       });
     }
@@ -439,12 +446,13 @@ export function usePatientCommunityPage(locale?: Locale) {
     }
 
     if (overdueScreening) {
+      const screeningTitle = patientCatalogText(overdueScreening.title, effectiveLocale) || overdueScreening.title;
       prompts.push({
         id: 'screening',
         title: isPt ? 'Adesão preventiva' : 'Adherencia preventiva',
         content: isPt
-          ? `Tenho dificuldade para manter ${overdueScreening.title} em dia. Quais hábitos ou lembretes funcionaram para vocês?`
-          : `Me cuesta sostener ${overdueScreening.title}. ¿Qué hábitos o recordatorios les funcionaron para no postergarlo?`,
+          ? `Tenho dificuldade para manter ${screeningTitle} em dia. Quais hábitos ou lembretes funcionaram para vocês?`
+          : `Me cuesta sostener ${screeningTitle}. ¿Qué hábitos o recordatorios les funcionaron para no postergarlo?`,
         groupId: firstRecommended?.id,
       });
     }
@@ -459,7 +467,7 @@ export function usePatientCommunityPage(locale?: Locale) {
     });
 
     return prompts.slice(0, 3);
-  }, [appointmentsState.appointments, isPt, recommendedGroups, reportsState.reports, screeningsState.screenings]);
+  }, [appointmentsState.appointments, effectiveLocale, isPt, recommendedGroups, reportsState.reports, screeningsState.screenings]);
 
   const highlightedPosts = useMemo(() => {
     const recommendedGroupIds = new Set(recommendedGroups.map((group) => group.id));

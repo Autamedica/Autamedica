@@ -1,4 +1,5 @@
 ---
+const offlineMessage = Astro.locals.locale === 'pt' ? 'Sem conexão com a internet' : 'Sin conexión a internet';
 ---
 
 <div
@@ -8,7 +9,7 @@
   aria-live="assertive"
 >
   <div class="bg-rose-600 px-4 py-2 text-center">
-    <p class="text-sm font-semibold text-white">Sin conexión a internet</p>
+    <p class="text-sm font-semibold text-white">{offlineMessage}</p>
   </div>
 </div>
 

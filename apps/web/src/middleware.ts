@@ -10,6 +10,8 @@ import { logger } from "@autamedica/shared";
 import type { AstroCookieSetOptions } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { detectLocale, LOCALE_COOKIE } from "./i18n/index";
+import { resolvePatientLocale } from "./i18n/patient-localization";
+import { patientLegacyDestination } from "./lib/patients/navigation";
 import { isProduction, validateRedirectUrl } from "./lib/auth-utils";
 import { initServerSentry } from "./lib/observability/sentry";
 import { getPasswordRecoveryRedirectUrl } from "./lib/auth/password-recovery";
@@ -721,17 +723,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // ── LOCALE DETECTION ────────────────────────────────────────────────────────
-  // Prioridad: cookie au-locale > CF-IPCountry (Cloudflare) > Accept-Language > 'es'
-  {
-    const rawCookies = context.request.headers.get("cookie");
-    const cfIpCountry = context.request.headers.get("CF-IPCountry");
-    const acceptLanguage = context.request.headers.get("Accept-Language");
-
-    const locale = detectLocale(rawCookies, cfIpCountry, acceptLanguage);
+  const patientSurface = isPatientHostRoot || pathname.startsWith("/patients/") ||
+    pathname.startsWith("/api/patients/") || pathname.startsWith("/farmacia/");
+  const rawCookies = context.request.headers.get("cookie");
+  const acceptLanguage = context.request.headers.get("Accept-Language");
+  const detectedLocale = detectLocale(rawCookies, context.request.headers.get("CF-IPCountry"), acceptLanguage);
+  function applyLocale(locale: App.Locals["locale"]) {
     context.locals.locale = locale;
 
     // Persistir en cookie solo si no coincide (evita escribir en cada request)
-    const savedLocale = rawCookies?.match(/au-locale=([^;]+)/)?.[1]?.trim();
+    const savedLocale = context.cookies.get(LOCALE_COOKIE)?.value;
     if (savedLocale !== locale) {
       const reqHostname = requestUrl.hostname;
       const domainOverride =
@@ -748,7 +749,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
       } as AstroCookieSetOptions);
     }
   }
+  applyLocale(patientSurface
+    ? resolvePatientLocale(null, requestUrl.searchParams, detectedLocale)
+    : detectedLocale);
   // ── FIN LOCALE DETECTION ────────────────────────────────────────────────────
+
+  if (pathname.startsWith("/patients/") && ["GET", "HEAD"].includes(context.request.method)) {
+    const destination = patientLegacyDestination(requestUrl);
+    if (destination) return context.redirect(destination, 302);
+  }
 
   // Check if this is an auth route (login/register) — these need special handling
   const isAuthRoute = AUTH_ROUTES.some((route) => pathname === route);
@@ -873,6 +882,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     } = await supabase.auth.getSession();
     context.locals.session = user && session ? { ...session, user } : null;
     context.locals.supabase = supabase;
+
+    if (user && patientSurface) {
+      // A patient may be travelling. IP country never determines their language.
+      const browserLocale = detectLocale(rawCookies, null, acceptLanguage);
+      applyLocale(resolvePatientLocale(user.user_metadata, requestUrl.searchParams, browserLocale));
+    }
 
     const isAuthenticated = !!user;
 

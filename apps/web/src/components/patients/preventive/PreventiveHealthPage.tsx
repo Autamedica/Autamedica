@@ -18,6 +18,7 @@ export default function PreventiveHealthPage({ locale: propLocale }: { locale?: 
 
   const { patient } = usePatientSession()
   const { myScreenings, recommendations, isLoading, error } = usePreventiveScreenings({
+    locale: activeLocale,
     patientId: patient?.id,
   })
 

@@ -1,8 +1,9 @@
 'use client';
 
-import { fetchApi, ApiError } from '@/lib/api-client';
+import { fetchApi } from '@/lib/api-client';
 import { logger } from '@autamedica/shared';
-import { getClientI18n, resolveClientLocale } from '@/i18n/index';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import type {
   PatientScreeningWithDetails,
   ScreeningRecommendation,
@@ -11,6 +12,7 @@ import type {
 import { useCallback, useEffect, useState } from 'react';
 
 interface UsePreventiveScreeningsOptions {
+  locale?: Locale;
   patientId?: string;
   status?: ScreeningStatusType[];
   categoryFilter?: string;
@@ -37,6 +39,8 @@ interface ScreeningsApiResponse {
 export function usePreventiveScreenings(
   options: UsePreventiveScreeningsOptions = {}
 ): UsePreventiveScreeningsResult {
+  const locale = resolveClientLocale(options.locale);
+  const copy = getClientI18n(locale).dict.patientPortal.preventive;
   const [myScreenings, setMyScreenings] = useState<PatientScreeningWithDetails[]>([]);
   const [recommendations, setRecommendations] = useState<ScreeningRecommendation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -76,14 +80,13 @@ export function usePreventiveScreenings(
       setRecommendations(data.recommendations);
     } catch (err) {
       logger.error('[usePreventiveScreenings] fetch failed:', err);
-      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
-      const message = err instanceof ApiError ? err.message : copy.loadError;
+      const message = patientErrorMessage(err, locale, copy.loadError);
       setError(message);
     } finally {
       setIsLoading(false);
       setIsLoadingRecommendations(false);
     }
-  }, [options.patientId, options.status, options.categoryFilter, options.includeCompleted]);
+  }, [options.patientId, options.status, options.categoryFilter, options.includeCompleted, copy, locale]);
 
   const scheduleScreening = useCallback(async (
     screeningId: string,
@@ -97,11 +100,10 @@ export function usePreventiveScreenings(
       return { success: true };
     } catch (err) {
       logger.error('[usePreventiveScreenings] schedule failed:', err);
-      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
-      const message = err instanceof ApiError ? err.message : copy.scheduleError;
+      const message = patientErrorMessage(err, locale, copy.scheduleError);
       return { success: false, error: message };
     }
-  }, [fetchScreenings]);
+  }, [fetchScreenings, copy, locale]);
 
   const markAsCompleted = useCallback(async (
     patientScreeningId: string,
@@ -116,11 +118,10 @@ export function usePreventiveScreenings(
       return { success: true };
     } catch (err) {
       logger.error('[usePreventiveScreenings] complete failed:', err);
-      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
-      const message = err instanceof ApiError ? err.message : copy.completeError;
+      const message = patientErrorMessage(err, locale, copy.completeError);
       return { success: false, error: message };
     }
-  }, [fetchScreenings]);
+  }, [fetchScreenings, copy, locale]);
 
   const cancelScreening = useCallback(async (
     patientScreeningId: string
@@ -134,11 +135,10 @@ export function usePreventiveScreenings(
       return { success: true };
     } catch (err) {
       logger.error('[usePreventiveScreenings] cancel failed:', err);
-      const copy = getClientI18n(resolveClientLocale()).dict.patientPortal.preventive;
-      const message = err instanceof ApiError ? err.message : copy.cancelError;
+      const message = patientErrorMessage(err, locale, copy.cancelError);
       return { success: false, error: message };
     }
-  }, [fetchScreenings]);
+  }, [fetchScreenings, copy, locale]);
 
   const refetch = useCallback(async () => {
     await fetchScreenings();

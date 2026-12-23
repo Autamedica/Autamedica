@@ -1,11 +1,14 @@
 ---
 import PatientAppLayout from '../../../layouts/PatientAppLayout.astro';
+import { getI18n } from '@/i18n/index';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 import { resolvePatientContext } from '@/lib/patients/api/patient-context';
 
 const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 const isPt = locale === 'pt';
 const patientContext = await resolvePatientContext(Astro.request, Astro.locals).catch(() => null);
-const isBr = patientContext?.careCountry === 'BR' || (patientContext?.careCountry !== 'AR' && isPt);
+const isBr = patientContext?.careCountry === 'BR';
+const countryError = getI18n(locale).dict.patientPortal.errors.careCountry;
 
 const copy = isPt
   ? {
@@ -44,8 +47,8 @@ const copy = isPt
         : 'Não aguarde resposta da plataforma. Ligue para o 107 (emergências na Argentina) ou procure o pronto-socorro mais próximo. Este formulário é para relatos não urgentes ao psiquiatra responsável.',
       sending: 'Enviando…',
       success: 'Relato enviado. Seu psiquiatra verá este registro no próximo acompanhamento.',
-      errorPrefix: 'Erro',
-      networkError: 'Erro de rede',
+      errorPrefix: 'Erro ao enviar. Confira os dados do formulário e tente novamente.',
+      networkError: 'Erro de rede. Verifique sua conexão e tente novamente.',
     }
   : {
       title: 'Reportar evento adverso — AutaMedica',
@@ -83,12 +86,15 @@ const copy = isPt
         : 'No esperes una respuesta de la plataforma. Llamá al 107 (emergencia) o andá a la guardia más cercana. Este formulario es para reportes no urgentes al psiquiatra tratante.',
       sending: 'Enviando…',
       success: 'Reporte enviado. Tu psiquiatra lo va a ver en el próximo control.',
-      errorPrefix: 'Error',
-      networkError: 'Error de red',
+      errorPrefix: 'Error al enviar. Revisá los datos del formulario y volvé a intentarlo.',
+      networkError: 'Error de red. Verificá tu conexión y volvé a intentarlo.',
     };
 ---
 
 <PatientAppLayout title={copy.title}>
+  {!patientContext?.careCountry ? (
+    <p role="status" class="p-6"><a href={PATIENT_CANONICAL_ROUTES.profile}>{countryError}</a></p>
+  ) : (
   <main class="adr-page">
     <header>
       <span class="pill">{copy.pill}</span>
@@ -168,6 +174,7 @@ const copy = isPt
       <div id="adr-status" role="status" aria-live="polite"></div>
     </form>
   </main>
+  )}
 </PatientAppLayout>
 
 <script>
@@ -196,7 +203,7 @@ const copy = isPt
       if (outcome) body.outcome = outcome;
       if (narrative) body.narrative = narrative;
 
-      status.textContent = form.dataset.sending ?? 'Enviando…';
+      status.textContent = form.dataset.sending ?? '';
       try {
         const res = await fetch('/api/patients/adverse-events/report', {
           method: 'POST',
@@ -204,16 +211,15 @@ const copy = isPt
           body: JSON.stringify(body),
         });
         if (!res.ok) {
-          const text = await res.text();
-          status.textContent = `${form.dataset.errorPrefix ?? 'Error'} (${res.status}): ${text}`;
+          status.textContent = `${form.dataset.errorPrefix} (${res.status})`;
           status.className = 'adr-status-error';
           return;
         }
         status.textContent = form.dataset.success ?? '';
         status.className = 'adr-status-ok';
         form.reset();
-      } catch (err) {
-        status.textContent = `${form.dataset.networkError ?? 'Error'}: ${err instanceof Error ? err.message : String(err)}`;
+      } catch {
+        status.textContent = form.dataset.networkError ?? '';
         status.className = 'adr-status-error';
       }
     });

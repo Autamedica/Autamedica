@@ -1,5 +1,7 @@
 'use client'
 
+import { patientCatalogText } from '@/i18n/patient-catalog'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
@@ -110,7 +112,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
   const [vouchers, setVouchers] = useState<BenefitVoucher[]>([])
   const [catalog, setCatalog] = useState<CatalogItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [_error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   
   // Redeem state
   const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null)
@@ -131,7 +133,8 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
       ])
 
       if (!reserveRes.ok || !catalogRes.ok) {
-        throw new Error(copy.loadError)
+        setError(copy.loadError)
+        return
       }
 
       const reserveJson = await reserveRes.json()
@@ -142,11 +145,11 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
       setVouchers(reserveJson.vouchers || [])
       setCatalog(catalogJson.catalog || [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : copy.unknownError)
+      setError(patientErrorMessage(err, activeLocale, copy.unknownError))
     } finally {
       setLoading(false)
     }
-  }, [copy.loadError, copy.unknownError])
+  }, [activeLocale, copy.loadError, copy.unknownError])
 
   useEffect(() => {
     fetchData()
@@ -173,7 +176,8 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
 
       const data = await res.json()
       if (!res.ok) {
-        throw new Error(data.message || copy.redeemError)
+        setRedeemError(patientErrorMessage(data.error?.message ?? data.message, activeLocale, copy.redeemError))
+        return
       }
 
       setRedeemSuccessVoucher({
@@ -183,7 +187,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
       
       await fetchData()
     } catch (err) {
-      setRedeemError(err instanceof Error ? err.message : copy.redeemProcessError)
+      setRedeemError(patientErrorMessage(err, activeLocale, copy.redeemProcessError))
     } finally {
       setRedeeming(false)
     }
@@ -250,6 +254,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
   return (
     <MotionProvider>
       <div className="mx-auto max-w-5xl space-y-8 px-4 py-8">
+        {error && <StateFeedback kind="error" locale={activeLocale} description={error} />}
         {/* ── HEADER CARD ──────────────────────────────────────────────────────── */}
         <CardAM
           variant="elevated"
@@ -420,9 +425,9 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                         {copy.voucherTag}
                       </span>
                       <h4 className="mt-0.5 text-base font-semibold text-[var(--au-text-primary)]">
-                        {v.metadata.item_name || copy.voucherDefaultService}
+                        {patientCatalogText(v.metadata.item_name, activeLocale) || copy.voucherDefaultService}
                       </h4>
-                      <p className="text-xs text-[var(--au-text-muted)]">{v.metadata.partner_name}</p>
+                      <p className="text-xs text-[var(--au-text-muted)]">{patientCatalogText(v.metadata.partner_name, activeLocale)}</p>
                     </div>
                     <BadgeAM variant="success" size="sm" dot>
                       {v.status === 'issued' ? copy.voucherReady : v.status}
@@ -511,12 +516,12 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                     </div>
 
                     <div>
-                      <h3 className="text-base font-semibold leading-snug text-[var(--au-text-primary)]">{item.name}</h3>
+                      <h3 className="text-base font-semibold leading-snug text-[var(--au-text-primary)]">{patientCatalogText(item.name, activeLocale)}</h3>
                       {item.description && (
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--au-text-muted)]">{item.description}</p>
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--au-text-muted)]">{patientCatalogText(item.description, activeLocale)}</p>
                       )}
                     </div>
-                    <p className="text-xs font-medium text-[var(--au-text-secondary)]">📍 {item.partner_name}</p>
+                    <p className="text-xs font-medium text-[var(--au-text-secondary)]">📍 {patientCatalogText(item.partner_name, activeLocale)}</p>
                   </div>
 
                   <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--au-border)] pt-4">
@@ -610,7 +615,7 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                             <p className="text-sm font-semibold text-[var(--au-text-primary)]">
                               {m.kind === 'monthly_benefit_accrual' && `${copy.kindAccrualPrefix}${RESERVA_SAUDE.monthlyCredits})`}
                               {m.kind === 'benefit_consumed' && copy.kindConsumed}
-                              {m.kind === 'redeem_specialist' && `${copy.kindRedeemSpecialistPrefix}${m.metadata.item_name || copy.kindRedeemDefaultConsult})`}
+                              {m.kind === 'redeem_specialist' && `${copy.kindRedeemSpecialistPrefix}${patientCatalogText(m.metadata.item_name, activeLocale) || copy.kindRedeemDefaultConsult})`}
                               {m.kind === 'redeem_laboratory' && copy.kindRedeemLab}
                               {m.kind === 'redeem_pharmacy' && copy.kindRedeemPharmacy}
                               {!['monthly_benefit_accrual', 'benefit_consumed', 'redeem_specialist', 'redeem_laboratory', 'redeem_pharmacy'].includes(m.kind) && m.kind}
@@ -672,8 +677,8 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <BadgeAM variant="primary" size="sm">{copy.confirmRedeemBadge}</BadgeAM>
-                        <h3 className="mt-2 text-xl font-semibold text-[var(--au-text-primary)]">{selectedItem.name}</h3>
-                        <p className="text-xs text-[var(--au-text-muted)]">{selectedItem.partner_name}</p>
+                        <h3 className="mt-2 text-xl font-semibold text-[var(--au-text-primary)]">{patientCatalogText(selectedItem.name, activeLocale)}</h3>
+                        <p className="text-xs text-[var(--au-text-muted)]">{patientCatalogText(selectedItem.partner_name, activeLocale)}</p>
                       </div>
                       <button
                         type="button"

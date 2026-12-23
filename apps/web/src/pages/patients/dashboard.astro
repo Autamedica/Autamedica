@@ -1,8 +1,10 @@
 ---
-import PatientAppLayout from '@/layouts/PatientAppLayout.astro';
+import Layout from '@/layouts/Layout.astro';
 import PatientsHomePage from '@/components/patients/PatientsHomePage';
+import { getPharmacyIntakeConfig } from '@/lib/pharmacy/intake-config';
 
 const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
+const { availableCountries } = await getPharmacyIntakeConfig(Astro.locals.runtime?.env);
 const title = locale === 'pt' ? 'Painel do Paciente | AutaMedica' : 'Panel de Paciente | AutaMedica';
 const description =
   locale === 'pt'
@@ -10,6 +12,6 @@ const description =
     : 'Portal de videoconsultas y gestión de salud para pacientes';
 ---
 
-<PatientAppLayout title={title} description={description} activeTab="inicio">
-  <PatientsHomePage client:load locale={locale} />
-</PatientAppLayout>
+<Layout title={title} description={description}>
+  <PatientsHomePage client:load locale={locale} pharmacyCountries={availableCountries} />
+</Layout>

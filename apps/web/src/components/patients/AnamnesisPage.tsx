@@ -232,7 +232,7 @@ export default function AnamnesisPage({ locale }: { locale?: Locale }) {
     handleAcceptPrivacy, handleAnalysisContinue, handleGeneratePdf,
     handleClarificationComplete, handleVoiceDataExtracted,
     handleVoiceSwitchToText, selectUpdateSection, handleExitWizard,
-  } = useAnamnesisFlow()
+  } = useAnamnesisFlow(activeLocale)
 
   const [showPdfPreview, setShowPdfPreview] = useState(false)
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1)

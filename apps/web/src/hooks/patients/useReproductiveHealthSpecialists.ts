@@ -1,6 +1,8 @@
 'use client';
 
-import { fetchApi, ApiError } from '@/lib/api-client';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
+import { fetchApi } from '@/lib/api-client';
 import { logger } from '@autamedica/shared';
 import type {
   ReproductiveHealthSpecialistWithProfile,
@@ -10,6 +12,7 @@ import type {
 import { useCallback, useEffect, useState } from 'react';
 
 interface UseSpecialistsOptions {
+  locale?: Locale;
   specialty?: ReproductiveHealthSpecialtyType;
   availableOnly?: boolean;
   certifiedOnly?: boolean;
@@ -25,6 +28,8 @@ interface UseSpecialistsResult {
 export function useReproductiveHealthSpecialists(
   options: UseSpecialistsOptions = {}
 ): UseSpecialistsResult {
+  const locale = resolveClientLocale(options.locale);
+  const errors = getClientI18n(locale).dict.patientPortal.errors;
   const [specialists, setSpecialists] = useState<ReproductiveHealthSpecialistWithProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,12 +51,12 @@ export function useReproductiveHealthSpecialists(
       setSpecialists(data);
     } catch (err) {
       logger.error('[useReproductiveHealthSpecialists] fetch failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al cargar especialistas';
+      const message = patientErrorMessage(err, locale, errors.specialistsLoad);
       setError(message);
     } finally {
       setIsLoading(false);
     }
-  }, [options.specialty, options.availableOnly, options.certifiedOnly]);
+  }, [errors.specialistsLoad, locale, options.specialty, options.availableOnly, options.certifiedOnly]);
 
   useEffect(() => {
     fetchSpecialists();
@@ -65,7 +70,9 @@ export function useReproductiveHealthSpecialists(
   };
 }
 
-export function useSpecialistById(specialistId: string | null) {
+export function useSpecialistById(specialistId: string | null, localeProp?: Locale) {
+  const locale = resolveClientLocale(localeProp);
+  const errors = getClientI18n(locale).dict.patientPortal.errors;
   const [specialist, setSpecialist] = useState<ReproductiveHealthSpecialistWithProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +95,7 @@ export function useSpecialistById(specialistId: string | null) {
         setSpecialist(data);
       } catch (err) {
         logger.error('[useSpecialistById] fetch failed:', err);
-        const message = err instanceof ApiError ? err.message : 'Error al cargar especialista';
+        const message = patientErrorMessage(err, locale, errors.specialistLoad);
         setError(message);
       } finally {
         setIsLoading(false);
@@ -96,12 +103,14 @@ export function useSpecialistById(specialistId: string | null) {
     };
 
     fetchSpecialist();
-  }, [specialistId]);
+  }, [errors.specialistLoad, locale, specialistId]);
 
   return { specialist, isLoading, error };
 }
 
-export function useUpdateSpecialistAvailability() {
+export function useUpdateSpecialistAvailability(localeProp?: Locale) {
+  const locale = resolveClientLocale(localeProp);
+  const errors = getClientI18n(locale).dict.patientPortal.errors;
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -121,13 +130,13 @@ export function useUpdateSpecialistAvailability() {
       return { success: true };
     } catch (err) {
       logger.error('[useUpdateSpecialistAvailability] update failed:', err);
-      const message = err instanceof ApiError ? err.message : 'Error al actualizar disponibilidad';
+      const message = patientErrorMessage(err, locale, errors.availabilityUpdate);
       setError(message);
       return { success: false, error: message };
     } finally {
       setIsUpdating(false);
     }
-  }, []);
+  }, [errors.availabilityUpdate, locale]);
 
   return {
     updateAvailability,

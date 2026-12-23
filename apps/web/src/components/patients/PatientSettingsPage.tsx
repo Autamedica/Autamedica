@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
-import { updatePassword } from '@/lib/auth/service';
+import { savePatientLocale, updatePassword } from '@/lib/auth/service';
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import {
   getClientBrowserTimeZone,
@@ -59,14 +59,14 @@ function ChangePasswordSection({ copy }: { copy: PatientSettingsCopy }) {
     try {
       const result = await updatePassword(newPassword);
       if (!result.ok) {
-        setError(result.errorMessage ?? copy.passwordUpdateError);
+        setError(copy.passwordUpdateError);
         return;
       }
       setSuccess(copy.passwordUpdated);
       setNewPassword('');
       setConfirmPassword('');
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : copy.unexpectedError);
+    } catch {
+      setError(copy.unexpectedError);
     } finally {
       setLoading(false);
     }
@@ -420,7 +420,7 @@ export default function PatientSettingsPage({ locale: localeProp }: { locale?: L
                   </p>
                 </div>
               </div>
-              <LanguageSwitcher currentLocale={locale} />
+              <LanguageSwitcher currentLocale={locale} onSave={savePatientLocale} />
             </div>
             <div className="mt-4">
               <a

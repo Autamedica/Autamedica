@@ -1,3 +1,4 @@
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { QrCode, Copy, Check, Clock, ShieldCheck, CheckCircle2, Loader2, AlertCircle, RefreshCw } from 'lucide-react'
 import { createBrowserClient } from '@autamedica/auth'
@@ -61,18 +62,18 @@ export const PixCheckoutModal: React.FC<PixCheckoutModalProps> = ({
 
       const resJson = await res.json()
       if (!res.ok) {
-        throw new Error(resJson.error?.message || resJson.message || copy.generateErrorFallback)
+        setError(patientErrorMessage(resJson.error?.message ?? resJson.message, effectiveLocale, copy.generateErrorFallback))
+        return
       }
 
       const payload = resJson.data ?? resJson
       setPixData(payload)
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : copy.unexpectedError
-      setError(msg)
+      setError(patientErrorMessage(err, effectiveLocale, copy.unexpectedError))
     } finally {
       setLoading(false)
     }
-  }, [type, appointmentId, patientCpf, amountCents, copy.generateErrorFallback, copy.unexpectedError])
+  }, [type, appointmentId, patientCpf, amountCents, effectiveLocale, copy.generateErrorFallback, copy.unexpectedError])
 
   useEffect(() => {
     if (isOpen) {

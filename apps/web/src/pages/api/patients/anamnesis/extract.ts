@@ -101,6 +101,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       setTimeout(() => reject(new Error('extraction_timeout')), 60_000),
     )
     const result = await Promise.race([extractionTimeout, anamnesisExtractionService.execute(admin, {
+      patientLocale: locals.locale,
       patientId: context.patientId,
       patientLabel,
       anamnesisId: anamnesis.id,

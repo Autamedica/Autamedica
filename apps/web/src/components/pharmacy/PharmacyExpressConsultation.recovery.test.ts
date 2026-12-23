@@ -72,6 +72,42 @@ describe('PharmacyExpressConsultation paid return recovery coordination', () => 
     document.body.removeChild(container)
   })
 
+  it.each([
+    ['BR', 'es', 'Nombre y apellido', 'CPF', 'BRL', 'Precio de la consulta'],
+    ['AR', 'pt', 'Nome completo', 'DNI', 'ARS', 'Valor da consulta'],
+  ] as const)('uses %s documents and prices in the %s interface', async (country, locale, name, documentLabel, currency, label) => {
+    await act(async () => {
+      root.render(React.createElement(PharmacyExpressConsultation, {
+        initialCareCountry: country,
+        uiLocale: locale,
+        pharmacyPaymentsEnabled: true,
+        pricingByCountry: PRICING,
+        availableCountries: ['BR', 'AR'],
+      }))
+    })
+    expect(container.textContent).toContain(name)
+    expect(container.textContent).toContain(documentLabel)
+    expect(container.textContent).toContain(currency)
+    expect(container.textContent).toContain(label)
+    expect(container.querySelector('input[name="careCountry"]')).toBeNull()
+  })
+
+  it('explains unavailable service in the selected language and leaves recovery accessible', async () => {
+    await act(async () => {
+      root.render(React.createElement(PharmacyExpressConsultation, {
+        initialCareCountry: 'AR',
+        uiLocale: 'pt',
+        pharmacyPaymentsEnabled: true,
+        pricingByCountry: PRICING,
+        availableCountries: ['BR'],
+      }))
+    })
+    expect(container.textContent).toContain('não está disponível no seu país')
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true)
+    await act(async () => container.querySelector<HTMLButtonElement>('button[type="button"]')?.click())
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('Entrar na fila')
+  })
+
   it('opens manual recovery modal without approving payment when recoverPaidReturn is true and no local session exists', async () => {
     await act(async () => {
       root.render(
@@ -137,6 +173,11 @@ describe('PharmacyExpressConsultation paid return recovery coordination', () => 
 
     // While local session restore is still in flight, the manual recovery modal must NOT open.
     expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true)
+    await act(async () => {
+      container.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(mockFetchApi).not.toHaveBeenCalledWith('/api/pharmacy/dispatch/request', expect.anything())
 
     await act(async () => {
       resolveResume({
