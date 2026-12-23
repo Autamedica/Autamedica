@@ -82,17 +82,17 @@ export function DoctorOnDutyWidget({
     >
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F5FD] text-[#087FB9]">
-            <Pill className="h-4 w-4" aria-hidden="true" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-[#0EA5E9]">
+            <Pill className="h-4.5 w-4.5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="text-sm font-semibold text-[#0F2537]">
+              <h3 className="text-sm font-bold text-[#050505]">
                 {careCountry === "BR" ? "Plantão de Farmácia" : "Guardia de farmacia"}
               </h3>
               {onDuty && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#050505]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#00A846]" />
                   {careCountry === "BR" ? "Em plantão" : "En guardia"}
                   {sinceLabel ? <> · {sinceLabel}</> : null}
                 </span>
@@ -125,10 +125,10 @@ export function DoctorOnDutyWidget({
             type="button"
             disabled={toggling || !canToggleDuty}
             onClick={() => void toggleDuty(!onDuty)}
-            className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-50 ${
+            className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-50 ${
               onDuty
-                ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                : "bg-[#087FB9] text-white hover:bg-[#066FA5]"
+                ? "border border-sky-200 bg-white text-[#050505] hover:bg-sky-50"
+                : "bg-[#0EA5E9] text-[#050505] hover:bg-[#0284C7]"
             }`}
           >
             {toggling ? (
@@ -227,7 +227,7 @@ export function DoctorOnDutyWidget({
                       type="button"
                       disabled={claimingId === item.id}
                       onClick={() => void handleClaim(item.id)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-sky-700 active:scale-[0.98] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0EA5E9] px-3 py-2 text-xs font-bold text-[#050505] transition hover:bg-[#0284C7] active:scale-[0.98] disabled:opacity-50"
                     >
                       {claimingId === item.id ? (
                         <>

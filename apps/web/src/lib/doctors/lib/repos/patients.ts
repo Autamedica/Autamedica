@@ -139,28 +139,50 @@ export const patientsRepo = {
       return []
     }
 
-    // 2. Get patient IDs from care team
-    const { data: assignments } = await client
-      .from('patient_care_team')
-      .select('patient_id')
-      .eq('doctor_id', doctor.id)
-      .eq('active', true)
+    // 2. Get patient IDs across all canonical care relationships (matching server access guards)
+    const [
+      { data: assignments },
+      { data: appointmentPatients },
+      { data: doctorPatientRows },
+      { data: dispatchRows },
+    ] = await Promise.all([
+      client
+        .from('patient_care_team')
+        .select('patient_id')
+        .eq('doctor_id', doctor.id)
+        .eq('active', true),
+      client
+        .from('appointments')
+        .select('patient_id')
+        .eq('doctor_id', doctor.id)
+        .neq('status', 'cancelled')
+        .is('deleted_at', null),
+      client
+        .from('doctor_patient')
+        .select('patient_id')
+        .eq('doctor_id', doctor.id)
+        .eq('status', 'active')
+        .is('ended_at', null),
+      (client as unknown as SupabaseClient)
+        .from('pharmacy_dispatch_requests')
+        .select('patient_id')
+        .eq('assigned_doctor_id', doctor.id)
+        .in('status', ['matched', 'in_call', 'transferring', 'transferred', 'completed']),
+    ])
 
     const careTeamIds = (assignments ?? []).map(a => a.patient_id)
-
-    // 3. Get patient IDs from appointments (doctors also see patients they have appointments with)
-    const { data: appointmentPatients } = await client
-      .from('appointments')
-      .select('patient_id')
-      .eq('doctor_id', doctor.id)
-      .neq('status', 'cancelled')
-
     const appointmentIds = (appointmentPatients ?? [])
+      .map(a => a.patient_id)
+      .filter((id): id is string => typeof id === 'string')
+    const doctorPatientIds = (doctorPatientRows ?? [])
+      .map(a => a.patient_id)
+      .filter((id): id is string => typeof id === 'string')
+    const dispatchIds = ((dispatchRows ?? []) as Array<{ patient_id?: string | null }>)
       .map(a => a.patient_id)
       .filter((id): id is string => typeof id === 'string')
 
     // 4. Merge and deduplicate patient IDs
-    const allPatientIds = [...new Set([...careTeamIds, ...appointmentIds])]
+    const allPatientIds = [...new Set([...careTeamIds, ...appointmentIds, ...doctorPatientIds, ...dispatchIds])]
 
     if (allPatientIds.length === 0) {
       return []

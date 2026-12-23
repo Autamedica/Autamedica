@@ -1,12 +1,21 @@
 /**
  * Frontend Service: Doctor Dashboard Statistics
- * Business logic for aggregating appointments and medical records stats.
+ * Business logic for aggregating appointments, care-linked patients, and ledger earnings.
  * Layer 3 of 7-layer architecture.
  * Pure functions, no React imports.
  */
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@autamedica/shared';
+import {
+  DEFAULT_TIMEZONE_BY_COUNTRY,
+  getDateKeyInTimeZone,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization';
+import {
+  reconcileDoctorEarningsLedger,
+  type DoctorEarningLedgerRow,
+} from '@/lib/doctors/services/doctor-coherence';
 
 export interface DoctorStats {
   activeCount: number;
@@ -37,7 +46,7 @@ interface AppointmentRow {
   start_time: string;
   end_time: string | null;
   status: string;
-  patient_id: string;
+  patient_id: string | null;
 }
 
 interface ProfileRow {
@@ -45,10 +54,6 @@ interface ProfileRow {
   last_name: string | null;
 }
 
-/**
- * Resolve patient display name from patient ID.
- * Queries patients → profiles join.
- */
 async function resolvePatientName(patientId: string): Promise<string> {
   const supabase = getBrowserSupabaseClient();
 
@@ -82,29 +87,59 @@ async function resolvePatientName(patientId: string): Promise<string> {
   return `${prof.first_name ?? ''} ${prof.last_name ?? ''}`.trim() || 'Paciente';
 }
 
-/**
- * Helper to determine the quality message based on the score.
- */
-function getQualityMessage(score: number | null | undefined): string {
-  if (score == null) return 'Aún no tienes suficientes calificaciones para calcular tu puntuación de calidad.';
+function getQualityMessage(score: number | null | undefined, isPt = false): string {
+  if (score == null) {
+    return isPt
+      ? 'Ainda não há avaliações suficientes para calcular sua pontuação de qualidade.'
+      : 'Aún no tienes suficientes calificaciones para calcular tu puntuación de calidad.';
+  }
   const normalizedScore = score > 10 ? score / 10 : score;
-  if (normalizedScore >= 9.0) return 'Excelente desempeño. Mantén la calidad de atención y el tiempo de respuesta.';
-  if (normalizedScore >= 8.0) return 'Muy buen desempeño. Estás entre los mejores especialistas de la plataforma.';
-  if (normalizedScore >= 7.0) return 'Buen desempeño. Considera reducir los tiempos de espera para mejorar tu puntuación.';
-  return 'Oportunidad de mejora. Revisa los comentarios de los pacientes y tus tiempos de respuesta.';
+  if (normalizedScore >= 9.0) {
+    return isPt
+      ? 'Desempenho excelente. Mantenha a qualidade do cuidado e o tempo de resposta.'
+      : 'Excelente desempeño. Mantén la calidad de atención y el tiempo de respuesta.';
+  }
+  if (normalizedScore >= 8.0) {
+    return isPt
+      ? 'Ótimo desempenho. Você está entre os melhores especialistas da plataforma.'
+      : 'Muy buen desempeño. Estás entre los mejores especialistas de la plataforma.';
+  }
+  if (normalizedScore >= 7.0) {
+    return isPt
+      ? 'Bom desempenho. Reduzir tempos de espera ajuda a elevar sua pontuação.'
+      : 'Buen desempeño. Considera reducir los tiempos de espera para mejorar tu puntuación.';
+  }
+  return isPt
+    ? 'Oportunidade de melhoria. Revise os comentários dos pacientes e tempos de resposta.'
+    : 'Oportunidad de mejora. Revisa los comentarios de los pacientes y tus tiempos de respuesta.';
 }
 
 /**
- * Get doctor stats: active appointments, today's appointments, unique patients, medical records count.
- * Returns next upcoming appointment with patient name resolved.
+ * Get doctor stats reconciled with the canonical agenda, care-linked patients,
+ * and earnings ledger (excluding cancelled/refunded entries).
  */
 export async function getDoctorStats(doctorId: string, userId?: string): Promise<DoctorStats> {
   const supabase = getBrowserSupabaseClient();
 
   const now = new Date();
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).toISOString();
   const nowIso = now.toISOString();
+  // Query a ±36h window around today so timezone offsets never clip today's appointments
+  const queryStartIso = new Date(now.getTime() - 36 * 60 * 60 * 1000).toISOString();
+
+  const { data: doctorMeta } = await (supabase as unknown as SupabaseClient)
+    .from('doctors')
+    .select('care_country, timezone')
+    .eq('id', doctorId)
+    .maybeSingle();
+
+  const docMeta = doctorMeta as { care_country?: string | null; timezone?: string | null } | null;
+  const isBr = docMeta?.care_country === 'BR';
+  const doctorTimeZone = isValidIanaTimeZone(docMeta?.timezone)
+    ? docMeta.timezone
+    : isBr
+      ? DEFAULT_TIMEZONE_BY_COUNTRY.BR
+      : DEFAULT_TIMEZONE_BY_COUNTRY.AR;
+  const todayKey = getDateKeyInTimeZone(now, doctorTimeZone);
 
   const [
     apptResult,
@@ -114,16 +149,17 @@ export async function getDoctorStats(doctorId: string, userId?: string): Promise
     notificationsResult,
     clarificationsResult,
     triageMandatesResult,
-    pharmacyEarningsResult,
+    earningsResult,
     pharmacyDispatchesResult,
   ] = await Promise.all([
     supabase
       .from('appointments')
       .select('id, start_time, end_time, status, patient_id')
       .eq('doctor_id', doctorId)
-      .gte('start_time', startOfDay)
+      .is('deleted_at', null)
+      .gte('start_time', queryStartIso)
       .order('start_time', { ascending: true }),
-    // Count unique patients from both care team and appointments
+    // Count unique patients across all canonical care relationships
     Promise.all([
       supabase
         .from('patient_care_team')
@@ -133,14 +169,36 @@ export async function getDoctorStats(doctorId: string, userId?: string): Promise
       supabase
         .from('appointments')
         .select('patient_id')
+        .eq('doctor_id', doctorId)
+        .neq('status', 'cancelled')
+        .is('deleted_at', null),
+      supabase
+        .from('doctor_patient')
+        .select('patient_id')
+        .eq('doctor_id', doctorId)
+        .eq('status', 'active')
+        .is('ended_at', null),
+      (supabase as unknown as SupabaseClient)
+        .from('pharmacy_dispatch_requests')
+        .select('patient_id')
+        .eq('assigned_doctor_id', doctorId)
+        .in('status', ['matched', 'in_call', 'transferring', 'transferred', 'completed']),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase as any)
+        .from('patient_private_identities')
+        .select('patient_id')
         .eq('doctor_id', doctorId),
-    ]).then(([careResult, apptResult]) => {
-      const careIds = (careResult.data ?? []).map((r: { patient_id: string }) => r.patient_id);
-      const apptIds = (apptResult.data ?? [])
-        .map((r: { patient_id: string }) => r.patient_id)
-        .filter(Boolean);
-      const uniqueCount = new Set([...careIds, ...apptIds]).size;
-      return { count: uniqueCount, error: careResult.error || apptResult.error };
+    ]).then(([careResult, apptRes, docPatRes, dispatchRes, privateRes]) => {
+      const ids = [
+        ...(careResult.data ?? []),
+        ...(apptRes.data ?? []),
+        ...(docPatRes.data ?? []),
+        ...(dispatchRes.data ?? []),
+        ...(privateRes.data ?? []),
+      ]
+        .map((r: { patient_id?: string | null }) => r.patient_id)
+        .filter((id): id is string => Boolean(id));
+      return { count: new Set(ids).size, error: careResult.error || apptRes.error };
     }),
     supabase
       .from('medical_records')
@@ -161,13 +219,11 @@ export async function getDoctorStats(doctorId: string, userId?: string): Promise
           .eq('category', 'community')
           .is('read_at', null)
       : Promise.resolve({ data: null, error: null, count: 0 }),
-    // Pending clarifications: dispensation orders waiting for doctor response
     supabase
       .from('dispensation_orders')
       .select('id', { count: 'exact', head: true })
       .eq('doctor_id', doctorId)
       .eq('status', 'clarification_requested'),
-    // Pending clinical triage mandates: non-routine cases awaiting resolution
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('clinical_case_states')
@@ -175,58 +231,73 @@ export async function getDoctorStats(doctorId: string, userId?: string): Promise
       .eq('assigned_doctor_id', doctorId)
       .neq('triage_priority', 'routine')
       .in('triage_status', ['pending', 'acknowledged', 'in_progress']),
-    // Pharmacy dispatch earnings are already recorded idempotently by the settlement trigger.
+    // Read all earnings from the same ledger as Financeiro/Contabilidad
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from('doctor_earnings')
-      .select('net_amount, currency, dispatch_request_id')
-      .eq('doctor_id', doctorId)
-      .not('dispatch_request_id', 'is', null),
+      .select('id, gross_amount, platform_fee_amount, processor_fee_amount, net_amount, currency, status, created_at, paid_at, dispatch_request_id, appointment_id')
+      .eq('doctor_id', doctorId),
     (supabase as unknown as SupabaseClient)
       .from('pharmacy_dispatch_requests')
-      .select('id', { count: 'exact', head: true })
+      .select('id, call_ended_at')
       .eq('assigned_doctor_id', doctorId)
       .eq('status', 'completed')
-      .gte('call_ended_at', startOfDay)
-      .lte('call_ended_at', endOfDay),
+      .gte('call_ended_at', queryStartIso),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ]) as any[];
 
   if (apptResult.error) {
-    logger.error('[doctor-stats] getDoctorStats failed', apptResult.error)
-    throw apptResult.error
+    logger.error('[doctor-stats] getDoctorStats failed', apptResult.error);
+    throw apptResult.error;
   }
 
   const appointments = (apptResult.data ?? []) as AppointmentRow[];
 
-  const activeAppointments = appointments.filter(apt => apt.status === 'scheduled' || apt.status === 'confirmed' || apt.status === 'in_progress');
+  const activeAppointments = appointments.filter(
+    (apt) => apt.status === 'scheduled' || apt.status === 'confirmed' || apt.status === 'in_progress',
+  );
 
-  const todayAppointments = appointments.filter(apt => apt.start_time >= startOfDay && apt.start_time <= endOfDay);
+  const todayAppointments = appointments.filter(
+    (apt) =>
+      apt.status !== 'cancelled' &&
+      apt.status !== 'no_show' &&
+      getDateKeyInTimeZone(apt.start_time, doctorTimeZone) === todayKey,
+  );
 
-  const nextAppt = appointments.find(apt => apt.start_time >= nowIso && (apt.status === 'scheduled' || apt.status === 'confirmed')) as AppointmentRow | undefined;
+  const nextAppt = appointments.find(
+    (apt) =>
+      apt.start_time >= nowIso &&
+      (apt.status === 'scheduled' || apt.status === 'confirmed' || apt.status === 'in_progress'),
+  ) as AppointmentRow | undefined;
 
   const patientName = nextAppt?.patient_id ? await resolvePatientName(nextAppt.patient_id) : 'Paciente';
 
   const qualityScoreRaw = rankingResult?.data?.overall_score;
-  const qualityScore = qualityScoreRaw != null ? (qualityScoreRaw > 10 ? qualityScoreRaw / 10 : qualityScoreRaw) : null;
+  const qualityScore =
+    qualityScoreRaw != null ? (qualityScoreRaw > 10 ? qualityScoreRaw / 10 : qualityScoreRaw) : null;
 
-  const pharmacyEarningsRows = pharmacyEarningsResult?.data ?? [];
-  const pharmacyEarningsByCurrency = pharmacyEarningsRows.reduce(
-    (totals: { BRL: number; ARS: number }, row: { net_amount?: number | string | null; currency?: string | null }) => {
-      const amount = Number(row.net_amount ?? 0);
-      if (Number.isFinite(amount) && row.currency === 'BRL') totals.BRL += amount;
-      if (Number.isFinite(amount) && row.currency === 'ARS') totals.ARS += amount;
-      return totals;
-    },
-    { BRL: 0, ARS: 0 },
+  const earningsRows = (earningsResult?.data ?? []) as DoctorEarningLedgerRow[];
+  const reconciled = reconcileDoctorEarningsLedger(earningsRows);
+  const pharmacyEarningsByCurrency = {
+    BRL: reconciled.byCurrency.BRL.accrued,
+    ARS: reconciled.byCurrency.ARS.accrued,
+  };
+
+  const todayPharmacyDispatches = ((pharmacyDispatchesResult?.data ?? []) as Array<{ call_ended_at?: string | null }>).filter(
+    (d) => d.call_ended_at && getDateKeyInTimeZone(d.call_ended_at, doctorTimeZone) === todayKey,
   );
 
   const avgRatingRaw = rankingResult?.data?.avg_rating;
   const avgRating = avgRatingRaw != null ? (avgRatingRaw > 5 ? avgRatingRaw / 20 : avgRatingRaw) : null;
   const satisfactionRate = avgRating != null ? Math.round((avgRating / 5) * 100) : null;
 
-  // Calculate average consultation time based on completed appointments
-  const completedAppointments = appointments.filter(apt => apt.status === 'ended' || apt.status === 'completed');
-  const todayCompletedAppointments = completedAppointments.filter(apt => apt.start_time >= startOfDay && apt.start_time <= endOfDay);
+  const completedAppointments = appointments.filter(
+    (apt) => apt.status === 'ended' || apt.status === 'completed',
+  );
+  const todayCompletedAppointments = completedAppointments.filter(
+    (apt) => getDateKeyInTimeZone(apt.start_time, doctorTimeZone) === todayKey,
+  );
+
   let avgConsultationTimeMins: number | null = null;
   if (completedAppointments.length > 0) {
     let totalMinutes = 0;
@@ -236,7 +307,7 @@ export async function getDoctorStats(doctorId: string, userId?: string): Promise
         const startMs = new Date(apt.start_time).getTime();
         const endMs = new Date(apt.end_time).getTime();
         const mins = (endMs - startMs) / 1000 / 60;
-        if (mins > 0 && mins < 180) { // filter out absurd outliers
+        if (mins > 0 && mins < 180) {
           totalMinutes += mins;
           validCount++;
         }
@@ -249,25 +320,26 @@ export async function getDoctorStats(doctorId: string, userId?: string): Promise
 
   return {
     activeCount: activeAppointments.length,
-    todayCount: todayAppointments.length + (pharmacyDispatchesResult?.count ?? 0),
-    todayCompletedCount: todayCompletedAppointments.length + (pharmacyDispatchesResult?.count ?? 0),
-    todayPharmacyCount: pharmacyDispatchesResult?.count ?? 0,
+    todayCount: todayAppointments.length,
+    todayCompletedCount: todayCompletedAppointments.length + todayPharmacyDispatches.length,
+    todayPharmacyCount: todayPharmacyDispatches.length,
     patientsCount: patientsResult.count ?? 0,
     historyCount: recordsResult.count ?? 0,
     pendingClarifications: clarificationsResult?.count ?? 0,
     pendingTriageMandates: triageMandatesResult?.count ?? 0,
     qualityScore,
-    qualityMessage: getQualityMessage(qualityScoreRaw),
+    qualityMessage: getQualityMessage(qualityScoreRaw, isBr),
     rankingPosition: rankingResult?.data?.rank_position ?? null,
     unreadCommunityCount: notificationsResult?.count ?? 0,
     satisfactionRate,
     avgRating,
     avgConsultationTimeMins,
-    pharmacyDispatchCount: pharmacyEarningsRows.length,
+    pharmacyDispatchCount: reconciled.completedDispatchCount,
     pharmacyEarningsByCurrency,
     nextAppointment: nextAppt
       ? {
-          time: new Date(nextAppt.start_time).toLocaleTimeString('es-AR', {
+          time: new Date(nextAppt.start_time).toLocaleTimeString(isBr ? 'pt-BR' : 'es-AR', {
+            timeZone: doctorTimeZone,
             hour: '2-digit',
             minute: '2-digit',
           }),

@@ -163,6 +163,7 @@ describe('getAvailableSlots', () => {
 
     // 14:00-16:00 with 30min = 4 slots
     expect(slots.length).toBe(4);
+    // Verify first slot matches 14:00 ART (-03:00)
     const expected14 = new Date(`${REF_DATE}T14:00:00-03:00`).toISOString();
     expect(slots[0].start_time).toBe(expected14);
   });
@@ -258,5 +259,50 @@ describe('getOpenSlots', () => {
     // 6 total - 1 booked = 5 open
     expect(openSlots.length).toBe(5);
     expect(openSlots.every(s => s.is_available)).toBe(true);
+  });
+
+  it('uses doctor timezone window so late-evening bookings crossing UTC midnight block the slot', async () => {
+    // 22:00-22:30 America/Manaus (-04:00) is 02:00-02:30Z the next UTC day.
+    const lateBookedStart = new Date(`${REF_DATE}T22:00:00-04:00`).toISOString();
+    const lateBookedEnd = new Date(`${REF_DATE}T22:30:00-04:00`).toISOString();
+
+    const sb = createMockSupabase({
+      doctor_availability: {
+        data: [makeAvailability({ start_time: '21:30', end_time: '23:00', slot_duration: 30 })],
+        error: null,
+      },
+      doctor_availability_overrides: { data: [], error: null },
+      appointments: {
+        data: [
+          {
+            start_time: lateBookedStart,
+            end_time: lateBookedEnd,
+            duration_minutes: 30,
+            status: 'confirmed',
+          },
+        ],
+        error: null,
+      },
+    });
+
+    const openSlots = await getOpenSlots(sb, {
+      doctor_id: DOCTOR_ID as import('@autamedica/types').UUID,
+      date_from: REF_DATE,
+      date_to: REF_DATE,
+      timezone: 'America/Manaus',
+    });
+
+    // 21:30, 22:00 (booked), 22:30 -> 2 open slots
+    expect(openSlots).toHaveLength(2);
+    expect(openSlots.map((s) => s.start_time)).toEqual([
+      new Date(`${REF_DATE}T21:30:00-04:00`).toISOString(),
+      new Date(`${REF_DATE}T22:30:00-04:00`).toISOString(),
+    ]);
+    // Verify deleted_at filter and timezone-adjusted range were sent to appointments query
+    expect(
+      sb.calls.some(
+        (c) => c.table === 'appointments' && c.method === 'is' && c.args[0] === 'deleted_at' && c.args[1] === null,
+      ),
+    ).toBe(true);
   });
 });

@@ -2,14 +2,18 @@
 import Layout from '@/layouts/Layout.astro';
 import { DoctorsConsultationsPage } from '@/components/doctors/DoctorsConsultationsPage';
 
+const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 const patientId = Astro.params.patientId ?? '';
-const title = 'Workspace Clínico | AutaMedica';
-const description = 'Workspace clínico del paciente dentro del portal médico';
+const title = locale === 'pt' ? 'Prontuário Clínico | AutaMedica' : 'Workspace Clínico | AutaMedica';
+const description =
+  locale === 'pt'
+    ? 'Prontuário clínico do paciente no portal médico'
+    : 'Workspace clínico del paciente dentro del portal médico';
 const canonical = patientId
   ? `https://www.autamedica.com/doctors/patients/${patientId}`
   : 'https://www.autamedica.com/doctors/dashboard';
 ---
 
 <Layout title={title} description={description} canonical={canonical} robots="noindex, nofollow, noarchive">
-  <DoctorsConsultationsPage client:load patientId={patientId} />
+  <DoctorsConsultationsPage client:load patientId={patientId} locale={locale} />
 </Layout>

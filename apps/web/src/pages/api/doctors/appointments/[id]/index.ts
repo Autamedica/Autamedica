@@ -39,13 +39,22 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
         location: body.location,
       },
       locals.runtime?.env,
+      context.userId,
     )
 
     return jsonOk(updated)
   } catch (error) {
     const pgCode = (error as { code?: string }).code
+    const message = error instanceof Error ? error.message : String(error)
     if (pgCode === 'PGRST116') return badRequest('Appointment not found or not owned by this doctor')
-    if (pgCode === 'VALIDATION') return conflict((error as Error).message)
+    if (pgCode === 'VALIDATION') return conflict(message)
+    if (
+      pgCode === 'CONFLICT' ||
+      pgCode === '23P01' ||
+      (pgCode === 'P0001' && message.includes('SCHEDULING_CONFLICT'))
+    ) {
+      return conflict('SCHEDULING_CONFLICT')
+    }
 
     logger.error('[api/doctors/appointments/[id]] PATCH failed', error)
     return internalError()

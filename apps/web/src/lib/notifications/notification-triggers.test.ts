@@ -207,4 +207,58 @@ describe('appointment.cancelled notification trigger', () => {
     expect((callNotif?.context_data as Record<string, unknown>).actor_user_id).toBe('doctor-user-1');
     insertCallsRow.appointment_id = null;
   });
+
+  it('notifica al paciente cuando el médico agenda una cita en su nombre', async () => {
+    await fakeBus.emit('appointment.scheduled', {
+      appointmentId: 'appt-doc-sched-1',
+      doctorId: 'doc-1',
+      patientId: 'pat-1',
+      startTime: '2026-04-20T15:00:00Z',
+      actorUserId: 'doctor-user-1',
+    });
+
+    const notifs = insertedRows.filter((row) => row._table === 'portal_notifications');
+    const patientNotif = notifs.find((row) => row.audience === 'patient');
+    const doctorNotif = notifs.find((row) => row.audience === 'doctor');
+    expect(doctorNotif).toBeUndefined();
+    expect(patientNotif).toBeDefined();
+    expect(patientNotif?.user_id).toBe('patient-user-1');
+    expect(patientNotif?.dedupe_key).toBe('event:appointment.scheduled:appt-doc-sched-1:patient');
+  });
+
+  it('notifica a la contraparte cuando se reprograma una cita', async () => {
+    await fakeBus.emit('appointment.rescheduled', {
+      appointmentId: 'appt-resched-1',
+      doctorId: 'doc-1',
+      patientId: 'pat-1',
+      previousStartTime: '2026-04-20T15:00:00Z',
+      newStartTime: '2026-04-21T16:00:00Z',
+      rescheduledBy: 'patient',
+      actorUserId: 'patient-user-1',
+    });
+
+    const notifs = insertedRows.filter((row) => row._table === 'portal_notifications');
+    const doctorNotif = notifs.find((row) => row.audience === 'doctor');
+    const patientNotif = notifs.find((row) => row.audience === 'patient');
+    expect(patientNotif).toBeUndefined();
+    expect(doctorNotif).toBeDefined();
+    expect(doctorNotif?.user_id).toBe('doctor-user-1');
+    expect(String(doctorNotif?.title)).toMatch(/reprogramada/i);
+  });
+
+  it('notifica al paciente cuando el médico confirma la cita', async () => {
+    await fakeBus.emit('appointment.confirmed', {
+      appointmentId: 'appt-conf-1',
+      doctorId: 'doc-1',
+      patientId: 'pat-1',
+      startTime: '2026-04-20T15:00:00Z',
+      actorUserId: 'doctor-user-1',
+    });
+
+    const notifs = insertedRows.filter((row) => row._table === 'portal_notifications');
+    const patientNotif = notifs.find((row) => row.audience === 'patient');
+    expect(patientNotif).toBeDefined();
+    expect(patientNotif?.user_id).toBe('patient-user-1');
+    expect(patientNotif?.dedupe_key).toBe('event:appointment.confirmed:appt-conf-1:patient');
+  });
 });
