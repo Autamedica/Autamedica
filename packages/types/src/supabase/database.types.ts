@@ -8167,6 +8167,7 @@ export type Database = {
           bank_name: string | null
           bio: string | null
           care_country: string | null
+          care_country_source: string | null
           care_guide_template: string | null
           certifications: Json | null
           clinic_id: string | null
@@ -8226,6 +8227,7 @@ export type Database = {
           bank_name?: string | null
           bio?: string | null
           care_country?: string | null
+          care_country_source?: string | null
           care_guide_template?: string | null
           certifications?: Json | null
           clinic_id?: string | null
@@ -8285,6 +8287,7 @@ export type Database = {
           bank_name?: string | null
           bio?: string | null
           care_country?: string | null
+          care_country_source?: string | null
           care_guide_template?: string | null
           certifications?: Json | null
           clinic_id?: string | null
@@ -11229,6 +11232,7 @@ export type Database = {
           birth_date: string | null
           blood_type: string | null
           care_country: string | null
+          care_country_source: string | null
           cns: string | null
           cpf: string | null
           created_at: string | null
@@ -11272,6 +11276,7 @@ export type Database = {
           birth_date?: string | null
           blood_type?: string | null
           care_country?: string | null
+          care_country_source?: string | null
           cns?: string | null
           cpf?: string | null
           created_at?: string | null
@@ -11315,6 +11320,7 @@ export type Database = {
           birth_date?: string | null
           blood_type?: string | null
           care_country?: string | null
+          care_country_source?: string | null
           cns?: string | null
           cpf?: string | null
           created_at?: string | null
@@ -12620,6 +12626,8 @@ export type Database = {
         Row: {
           active: boolean | null
           avatar_url: string | null
+          base_country_code: string | null
+          base_country_source: string | null
           cpf: string | null
           created_at: string | null
           deleted_at: string | null
@@ -12629,6 +12637,7 @@ export type Database = {
           external_id: string | null
           fcm_token: string | null
           first_name: string | null
+          is_qa: boolean
           last_name: string | null
           matricula_nacional: string | null
           nationality_country_code: string | null
@@ -12637,6 +12646,11 @@ export type Database = {
           onboarding_completed_at: string | null
           onboarding_started_at: string | null
           phone: string | null
+          preferred_locale: string | null
+          qa_expires_at: string | null
+          qa_marked_at: string | null
+          qa_marked_by: string | null
+          qa_reason: string | null
           residence_country_code: string | null
           role: string | null
           sss_last_checked_at: string | null
@@ -12648,6 +12662,8 @@ export type Database = {
         Insert: {
           active?: boolean | null
           avatar_url?: string | null
+          base_country_code?: string | null
+          base_country_source?: string | null
           cpf?: string | null
           created_at?: string | null
           deleted_at?: string | null
@@ -12657,6 +12673,7 @@ export type Database = {
           external_id?: string | null
           fcm_token?: string | null
           first_name?: string | null
+          is_qa?: boolean
           last_name?: string | null
           matricula_nacional?: string | null
           nationality_country_code?: string | null
@@ -12665,6 +12682,11 @@ export type Database = {
           onboarding_completed_at?: string | null
           onboarding_started_at?: string | null
           phone?: string | null
+          preferred_locale?: string | null
+          qa_expires_at?: string | null
+          qa_marked_at?: string | null
+          qa_marked_by?: string | null
+          qa_reason?: string | null
           residence_country_code?: string | null
           role?: string | null
           sss_last_checked_at?: string | null
@@ -12676,6 +12698,8 @@ export type Database = {
         Update: {
           active?: boolean | null
           avatar_url?: string | null
+          base_country_code?: string | null
+          base_country_source?: string | null
           cpf?: string | null
           created_at?: string | null
           deleted_at?: string | null
@@ -12685,6 +12709,7 @@ export type Database = {
           external_id?: string | null
           fcm_token?: string | null
           first_name?: string | null
+          is_qa?: boolean
           last_name?: string | null
           matricula_nacional?: string | null
           nationality_country_code?: string | null
@@ -12693,6 +12718,11 @@ export type Database = {
           onboarding_completed_at?: string | null
           onboarding_started_at?: string | null
           phone?: string | null
+          preferred_locale?: string | null
+          qa_expires_at?: string | null
+          qa_marked_at?: string | null
+          qa_marked_by?: string | null
+          qa_reason?: string | null
           residence_country_code?: string | null
           role?: string | null
           sss_last_checked_at?: string | null
@@ -14891,6 +14921,19 @@ export type Database = {
       get_duty_doctors_summary: { Args: never; Returns: Json }
       get_my_doctor_id: { Args: never; Returns: string }
       admin_refeps_blocks: { Args: { p_doctor_ids: string[] }; Returns: string[] }
+      admin_update_account_country_qa: {
+        Args: {
+          p_target_user_id: string
+          p_actor_user_id: string
+          p_reason: string
+          p_base_country_code?: string | null
+          p_care_country?: string | null
+          p_is_qa?: boolean | null
+          p_qa_expires_at?: string | null
+          p_preferred_locale?: string | null
+        }
+        Returns: Json
+      }
       license_evidence_status: {
         Args: { p_doctor_id?: string }
         Returns: 'verified' | 'legacy_transition' | 'missing' | 'expired' | 'changed' | 'irregular' | 'br' | null

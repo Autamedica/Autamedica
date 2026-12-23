@@ -6,6 +6,7 @@ import {
   buildCanonicalVerifyUrl,
   drawCanonicalQrCode,
   drawClinicalComplianceFooter,
+  drawQaDemoWatermark,
   drawClinicalSignatureAndStampSection,
   drawCode128Barcode,
   ensureClinicalSpace,
@@ -50,6 +51,8 @@ export interface MedicalOrderPdfInput {
   existingCuir?: string;
   requireVisualSignatureAssets?: boolean;
   signatureMethodLabel?: string;
+  /** True ONLY for QA/test accounts; real accounts never render DEMO markings. */
+  isQaDocument?: boolean;
 }
 
 export interface MedicalOrderArtifacts {
@@ -401,6 +404,11 @@ export async function generateMedicalOrderPdf(
       'Esta orden médica de prácticas tiene validez de documento público electrónico según Ley 27.553.',
     renapdisPrefix:
       'Orden emitida por sistema de registros médicos habilitado por el Ministerio de Salud de la Nación - Legajo',
+  });
+
+  drawQaDemoWatermark(doc, {
+    isQaAccount: input.isQaDocument === true,
+    countryCode: 'AR',
   });
 
   return {

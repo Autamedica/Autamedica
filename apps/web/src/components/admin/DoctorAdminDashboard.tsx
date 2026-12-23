@@ -1,10 +1,20 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import type { Database } from '@autamedica/types';
 import { DoctorCredentialReview } from './DoctorCredentialReview';
 import { createLicenseVerificationLock } from '@/lib/admin/license-verification-lock';
 import { ApiError, fetchApi } from '@/lib/api-client';
 import { getDoctorCountry, type DoctorCountry } from '@/lib/admin/doctor-country';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { getCountrySelectOptions } from '@/lib/identity/country-identity';
+import {
+  formatCountryDisplay,
+  type AuditHistoryEntry,
+  type BaseCountrySource,
+  type DoctorHabilitationEntry,
+  type QaScopeFilter,
+  type SanitationSummary,
+} from '@/lib/admin/country-qa-governance';
 
 type Profile = {
   user_id: string;
@@ -77,6 +87,31 @@ type Doctor = {
   last_check_error_at?: string | null;
   has_availability?: boolean;
   has_active_plan?: boolean;
+  base_country?: string | null;
+  base_country_source?: BaseCountrySource;
+  preferred_locale?: 'es' | 'pt' | null;
+  currency?: 'ARS' | 'BRL' | null;
+  timezone?: string | null;
+  is_qa?: boolean;
+  qa_source?: 'db_flag' | 'signal' | 'none';
+  qa_signal?: string | null;
+  qa_reason?: string | null;
+  qa_marked_at?: string | null;
+  qa_expires_at?: string | null;
+  qa_expired?: boolean;
+  sanitation_status?: 'ok' | 'missing_country' | 'qa_account' | 'qa_expired';
+  habilitations?: DoctorHabilitationEntry[];
+  audit_history?: AuditHistoryEntry[];
+};
+
+type DoctorsMetaResponse = {
+  items: Doctor[];
+  qaScope: QaScopeFilter;
+  qaIncluded: boolean;
+  qaExcludedCount: number;
+  sanitation: SanitationSummary;
+  actorRole: string | null;
+  canMutateCountryQa: boolean;
 };
 
 function hasOfficialEvidence(doctor: Doctor): boolean {
@@ -155,9 +190,12 @@ type DoctorCountryListProps = {
   doctors: Doctor[];
   selectedDoctorId: string | null;
   onSelect: (doctor: Doctor) => void;
+  locale: Locale;
 };
 
-function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: DoctorCountryListProps) {
+function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect, locale }: DoctorCountryListProps) {
+  const { dict } = getClientI18n(locale);
+  const qaCopy = dict.admin.countryQa;
   const heading = country === 'AR'
     ? '🇦🇷 Médicos argentinos'
     : country === 'BR'
@@ -284,8 +322,27 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                             {doctor.has_active_plan && (
                               <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700" title="Médico con plan premium activo">★ Destacado</span>
                             )}
+                            {doctor.is_qa ? (
+                              <span className="rounded-md border border-sky-300 bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-900" title={doctor.qa_reason || doctor.qa_signal || ''}>
+                                {doctor.qa_expired ? qaCopy.badgeQaExpired : qaCopy.badgeQa}
+                              </span>
+                            ) : (
+                              <span className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                {qaCopy.badgeReal}
+                              </span>
+                            )}
+                            {doctor.sanitation_status === 'missing_country' && (
+                              <span className="rounded-md border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800">
+                                {qaCopy.badgeMissingCountry}
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-slate-500">{profile.email}</div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                            <span>{qaCopy.filterCountryLabel}: <strong>{doctor.base_country ?? '—'}</strong></span>
+                            <span>{qaCopy.filterLocaleLabel}: <strong className="uppercase">{doctor.preferred_locale ?? qaCopy.filterLocaleUnset}</strong></span>
+                            {doctor.currency && <span>{doctor.currency}</span>}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -336,9 +393,17 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
   );
 }
 
-export function DoctorAdminDashboard() {
+export interface DoctorAdminDashboardProps {
+  initialLocale?: Locale;
+}
+
+export function DoctorAdminDashboard({ initialLocale }: DoctorAdminDashboardProps = {}) {
+  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
   const licenseVerificationLock = useRef(createLicenseVerificationLock());
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [sanitation, setSanitation] = useState<SanitationSummary | null>(null);
+  const [qaExcludedCount, setQaExcludedCount] = useState(0);
+  const [canMutateCountryQa, setCanMutateCountryQa] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -346,6 +411,25 @@ export function DoctorAdminDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sisaFilter, setSisaFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [qaScope, setQaScope] = useState<QaScopeFilter>('real_only');
+  const [countryFilter, setCountryFilter] = useState<string>('all');
+  const [localeFilter, setLocaleFilter] = useState<string>('all');
+
+  useEffect(() => {
+    setLocale(resolveClientLocale(initialLocale));
+  }, [initialLocale]);
+
+  const { dict } = getClientI18n(locale);
+  const qaCopy = dict.admin.countryQa;
+  const isoOptions = useMemo(() => getCountrySelectOptions(locale), [locale]);
+
+  const sourceLabel = (source: BaseCountrySource | undefined): string => {
+    if (source === 'declared') return qaCopy.sourceDeclared;
+    if (source === 'document') return qaCopy.sourceDocument;
+    if (source === 'admin') return qaCopy.sourceAdmin;
+    if (source === 'legacy_inferred') return qaCopy.sourceLegacyInferred;
+    return qaCopy.sourceUnknown;
+  };
 
   // Modal / Side-over state
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
@@ -366,6 +450,13 @@ export function DoctorAdminDashboard() {
     matriculaNacional: string;
     especialidadRegistrada: string;
     sssValidationStatus: string;
+    baseCountry: string;
+    careCountry: string;
+    preferredLocale: string;
+    isQa: boolean;
+    qaExpiresAt: string;
+    changeReason: string;
+    confirmImpact: boolean;
   }>>({});
   const [newForm, setNewForm] = useState({
     email: '',
@@ -388,19 +479,37 @@ export function DoctorAdminDashboard() {
     matriculaNacional: '',
     especialidadRegistrada: '',
     active: true,
+    baseCountry: 'AR',
+    careCountry: 'AR',
+    preferredLocale: 'es',
+    isQa: false,
+    qaReason: '',
+    qaExpiresAt: '',
+    confirmImpact: false,
   });
 
-  // Load doctors on init
-  async function fetchDoctors(refreshId?: string) {
+  // Load doctors on init and when QA scope changes
+  const fetchDoctors = useCallback(async (refreshId?: string) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchApi<Doctor[]>('/api/admin/doctors');
-      if (!Array.isArray(data)) {
+      const params = new URLSearchParams();
+      params.set('qaScope', qaScope);
+      params.set('withMeta', '1');
+      const data = await fetchApi<DoctorsMetaResponse | Doctor[]>(`/api/admin/doctors?${params.toString()}`);
+      let items: Doctor[];
+      if (Array.isArray(data)) {
+        items = data;
+      } else if (data && Array.isArray(data.items)) {
+        items = data.items;
+        setSanitation(data.sanitation);
+        setQaExcludedCount(data.qaExcludedCount);
+        setCanMutateCountryQa(data.canMutateCountryQa);
+      } else {
         throw new Error('La respuesta del servidor no tiene el formato esperado.');
       }
-      setDoctors(data);
-      if (refreshId) setSelectedDoctor(data.find((doctor) => doctor.id === refreshId) ?? null);
+      setDoctors(items);
+      if (refreshId) setSelectedDoctor(items.find((doctor) => doctor.id === refreshId) ?? null);
     } catch (err) {
       if (refreshId) {
         setDoctors((prev) => prev.map((doctor) => doctor.id === refreshId
@@ -417,11 +526,20 @@ export function DoctorAdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [qaScope]);
 
   useEffect(() => {
     void fetchDoctors();
-  }, []);
+  }, [fetchDoctors]);
+
+  const handleExportDoctorsCsv = () => {
+    const params = new URLSearchParams();
+    params.set('qaScope', qaScope);
+    if (countryFilter !== 'all') params.set('country', countryFilter);
+    if (localeFilter !== 'all') params.set('locale', localeFilter);
+    params.set('format', 'csv');
+    window.open(`/api/admin/doctors?${params.toString()}`, '_blank', 'noopener');
+  };
 
   // Filtered doctors list
   const filteredDoctors = useMemo(() => {
@@ -455,11 +573,24 @@ export function DoctorAdminDashboard() {
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'active' && doc.active) ||
-        (statusFilter === 'inactive' && !doc.active);
+        (statusFilter === 'inactive' && !doc.active) ||
+        (statusFilter === 'missing_country' && doc.sanitation_status === 'missing_country');
 
-      return matchesSearch && matchesSisa && matchesStatus;
+      // Country matches
+      const doctorCountry = getDoctorCountry(doc);
+      const matchesCountry =
+        countryFilter === 'all' ||
+        doctorCountry === countryFilter ||
+        doc.base_country === countryFilter;
+
+      // Locale matches
+      const matchesLocale =
+        localeFilter === 'all' ||
+        (localeFilter === 'unset' ? !doc.preferred_locale : doc.preferred_locale === localeFilter);
+
+      return matchesSearch && matchesSisa && matchesStatus && matchesCountry && matchesLocale;
     });
-  }, [doctors, searchQuery, sisaFilter, statusFilter]);
+  }, [doctors, searchQuery, sisaFilter, statusFilter, countryFilter, localeFilter]);
 
   const countryGroups = useMemo(() => ({
     AR: filteredDoctors.filter((doctor) => getDoctorCountry(doctor) === 'AR'),
@@ -467,18 +598,16 @@ export function DoctorAdminDashboard() {
     UNKNOWN: filteredDoctors.filter((doctor) => getDoctorCountry(doctor) === 'UNKNOWN'),
   }), [filteredDoctors]);
 
-  // Statistics calculated in real-time
+  // Statistics calculated in real-time matching the active filtered list
   const stats = useMemo(() => {
-    if (!Array.isArray(doctors)) {
-      return { total: 0, active: 0, pendingSisa: 0, validSisa: 0 };
-    }
-    const total = doctors.length;
-    const active = doctors.filter((d) => d.active).length;
-    const argentineDoctors = doctors.filter((doctor) => getDoctorCountry(doctor) === 'AR');
+    const source = filteredDoctors;
+    const total = source.length;
+    const active = source.filter((d) => d.active).length;
+    const argentineDoctors = source.filter((doctor) => getDoctorCountry(doctor) === 'AR');
     const pendingSisa = argentineDoctors.filter((doctor) => !doctor.refeps_blocked && doctor.profile?.sss_validation_status === 'pending_review').length;
     const validSisa = argentineDoctors.filter((doctor) => hasOfficialEvidence(doctor) && doctor.profile?.sss_validation_status === 'valid').length;
     return { total, active, pendingSisa, validSisa };
-  }, [doctors]);
+  }, [filteredDoctors]);
 
   // Open Edit Side-Over
   function handleEditClick(doctor: Doctor) {
@@ -494,6 +623,13 @@ export function DoctorAdminDashboard() {
       sssValidationStatus: p.sss_validation_status || 'pending_review',
       matriculaNacional: p.matricula_nacional || '',
       especialidadRegistrada: p.especialidad_registrada || '',
+      baseCountry: doctor.base_country || '',
+      careCountry: doctor.care_country || '',
+      preferredLocale: doctor.preferred_locale || '',
+      isQa: Boolean(doctor.is_qa),
+      qaExpiresAt: doctor.qa_expires_at ? doctor.qa_expires_at.slice(0, 10) : '',
+      changeReason: '',
+      confirmImpact: false,
     });
     setSuccessMessage(null);
   }
@@ -504,10 +640,25 @@ export function DoctorAdminDashboard() {
     setEditForm((prev) => ({ ...prev, [key]: value }));
   }
 
+  const editCountryOrQaChanged = Boolean(
+    selectedDoctor &&
+      ((editForm.baseCountry ?? '') !== (selectedDoctor.base_country ?? '') ||
+        (editForm.careCountry ?? '') !== (selectedDoctor.care_country ?? '') ||
+        Boolean(editForm.isQa) !== Boolean(selectedDoctor.is_qa)),
+  );
+
   // Submit Edit Doctor
   async function handleEditSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedDoctor || licenseVerificationLock.current.isRunning()) return;
+
+    if (
+      editCountryOrQaChanged &&
+      ((editForm.changeReason ?? '').trim().length < 8 || !editForm.confirmImpact)
+    ) {
+      setError(qaCopy.reasonRequiredError);
+      return;
+    }
 
     setIsSaving(true);
     setError(null);
@@ -516,11 +667,22 @@ export function DoctorAdminDashboard() {
     try {
       await fetchApi<Doctor>(`/api/admin/doctors/${selectedDoctor.id}`, {
         method: 'PUT',
-        body: editForm,
+        body: {
+          ...editForm,
+          baseCountry: editForm.baseCountry || null,
+          careCountry: editForm.careCountry || null,
+          preferredLocale: editForm.preferredLocale || null,
+          isQa: Boolean(editForm.isQa),
+          qaExpiresAt:
+            editForm.isQa && editForm.qaExpiresAt
+              ? new Date(`${editForm.qaExpiresAt}T23:59:59Z`).toISOString()
+              : null,
+          changeReason: editForm.changeReason?.trim() || undefined,
+        },
       });
 
       setSuccessMessage('Información médica actualizada con éxito.');
-      
+
       await fetchDoctors(selectedDoctor.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al guardar los cambios.');
@@ -701,20 +863,30 @@ export function DoctorAdminDashboard() {
       alert('El email es obligatorio');
       return;
     }
+    if (newForm.isQa && (newForm.qaReason.trim().length < 8 || !newForm.confirmImpact)) {
+      setError(qaCopy.reasonRequiredError);
+      return;
+    }
 
     setIsSaving(true);
     setError(null);
     setSuccessMessage(null);
 
     try {
-      const data = await fetchApi<Doctor>('/api/admin/doctors', {
+      await fetchApi<Doctor>('/api/admin/doctors', {
         method: 'POST',
-        body: newForm,
+        body: {
+          ...newForm,
+          qaExpiresAt:
+            newForm.isQa && newForm.qaExpiresAt
+              ? new Date(`${newForm.qaExpiresAt}T23:59:59Z`).toISOString()
+              : undefined,
+        },
       });
 
-      setDoctors((prev) => [data, ...prev]);
       setIsNewModalOpen(false);
-      
+      await fetchDoctors();
+
       // Reset Form
       setNewForm({
         email: '',
@@ -737,6 +909,13 @@ export function DoctorAdminDashboard() {
         matriculaNacional: '',
         especialidadRegistrada: '',
         active: true,
+        baseCountry: 'AR',
+        careCountry: 'AR',
+        preferredLocale: locale,
+        isQa: false,
+        qaReason: '',
+        qaExpiresAt: '',
+        confirmImpact: false,
       });
 
       alert('Médico registrado y dado de alta con éxito.');
@@ -786,6 +965,42 @@ export function DoctorAdminDashboard() {
         </div>
       </section>
 
+      {qaScope !== 'real_only' && (
+        <div role="status" className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <p className="font-semibold text-sky-900">{qaCopy.qaIncludedBannerTitle}</p>
+          <p className="mt-0.5 text-xs text-sky-800">{qaCopy.qaIncludedBannerBody}</p>
+        </div>
+      )}
+
+      {/* Sanitation & Scope Bar */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-white px-4 py-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 font-semibold text-sky-800">
+            {qaCopy.scopeDeclarationLabel}: {qaScope === 'real_only' ? qaCopy.qaScopeRealOnly : qaScope === 'qa_only' ? qaCopy.qaScopeQaOnly : qaCopy.qaScopeAll}
+          </span>
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700">
+            {qaCopy.realTotalSummary}: {sanitation?.realTotal ?? doctors.filter((d) => !d.is_qa).length}
+          </span>
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700">
+            {qaCopy.qaExcludedSummary}: {qaExcludedCount}
+          </span>
+          <button
+            type="button"
+            onClick={() => { setQaScope('real_only'); setCountryFilter('UNKNOWN'); setStatusFilter('missing_country'); }}
+            className="rounded-full border border-sky-300 bg-sky-50 px-2.5 py-1 font-semibold text-sky-900 hover:bg-sky-100"
+          >
+            {qaCopy.missingCountrySummary}: {sanitation?.realMissingCountry ?? 0}
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={handleExportDoctorsCsv}
+          className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+        >
+          {qaCopy.exportCsvButton}
+        </button>
+      </section>
+
       {/* 🔍 Search & Filters Bar */}
       <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between">
         <div className="flex-1 max-w-md">
@@ -829,6 +1044,50 @@ export function DoctorAdminDashboard() {
           </div>
 
           <div className="flex items-center gap-2">
+            <label htmlFor="doctor-qa-scope" className="text-xs font-bold uppercase text-slate-500">{qaCopy.qaScopeLabel}</label>
+            <select
+              id="doctor-qa-scope"
+              value={qaScope}
+              onChange={(e) => setQaScope(e.target.value as QaScopeFilter)}
+              className="h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+            >
+              <option value="real_only">{qaCopy.qaScopeRealOnly}</option>
+              <option value="all">{qaCopy.qaScopeAll}</option>
+              <option value="qa_only">{qaCopy.qaScopeQaOnly}</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="doctor-country-filter" className="text-xs font-bold uppercase text-slate-500">{qaCopy.filterCountryLabel}</label>
+            <select
+              id="doctor-country-filter"
+              value={countryFilter}
+              onChange={(e) => setCountryFilter(e.target.value)}
+              className="h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+            >
+              <option value="all">{qaCopy.filterCountryAll}</option>
+              <option value="AR">{dict.admin.countries.AR} (AR)</option>
+              <option value="BR">{dict.admin.countries.BR} (BR)</option>
+              <option value="UNKNOWN">{qaCopy.filterCountryUnknown}</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="doctor-locale-filter" className="text-xs font-bold uppercase text-slate-500">{qaCopy.filterLocaleLabel}</label>
+            <select
+              id="doctor-locale-filter"
+              value={localeFilter}
+              onChange={(e) => setLocaleFilter(e.target.value)}
+              className="h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none transition focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
+            >
+              <option value="all">{qaCopy.filterLocaleAll}</option>
+              <option value="es">{qaCopy.filterLocaleEs}</option>
+              <option value="pt">{qaCopy.filterLocalePt}</option>
+              <option value="unset">{qaCopy.filterLocaleUnset}</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
             <label htmlFor="status-filter" className="text-xs font-bold uppercase text-slate-500">Estado</label>
             <select
               id="status-filter"
@@ -839,6 +1098,7 @@ export function DoctorAdminDashboard() {
               <option value="all">Todos</option>
               <option value="active">Activos</option>
               <option value="inactive">Inactivos</option>
+              <option value="missing_country">{qaCopy.filterStatusMissingCountry}</option>
             </select>
           </div>
 
@@ -916,12 +1176,14 @@ export function DoctorAdminDashboard() {
                 doctors={countryGroups.AR}
                 selectedDoctorId={selectedDoctor?.id ?? null}
                 onSelect={handleEditClick}
+                locale={locale}
               />
               <DoctorCountryList
                 country="BR"
                 doctors={countryGroups.BR}
                 selectedDoctorId={selectedDoctor?.id ?? null}
                 onSelect={handleEditClick}
+                locale={locale}
               />
               {countryGroups.UNKNOWN.length > 0 && (
                 <div className="xl:col-span-2">
@@ -930,6 +1192,7 @@ export function DoctorAdminDashboard() {
                     doctors={countryGroups.UNKNOWN}
                     selectedDoctorId={selectedDoctor?.id ?? null}
                     onSelect={handleEditClick}
+                    locale={locale}
                   />
                 </div>
               )}
@@ -1349,6 +1612,172 @@ export function DoctorAdminDashboard() {
                   </div>
                 </fieldset>
 
+                {/* 🌍 País base, Habilitaciones, Idioma y QA */}
+                <fieldset disabled={isVerifyingSisa} className="space-y-3 pt-2 border-t border-sky-100">
+                  <legend className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    {qaCopy.baseCountryLabel} & {qaCopy.qaScopeLabel}
+                  </legend>
+                  <p className="text-[11px] text-slate-500">{qaCopy.dimensionsNote}</p>
+
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs space-y-1">
+                    <div>
+                      <strong>{qaCopy.colBaseCountry}:</strong>{' '}
+                      {formatCountryDisplay(selectedDoctor.base_country, locale)} · {sourceLabel(selectedDoctor.base_country_source)}
+                    </div>
+                    <div>
+                      <strong>{qaCopy.colLocale}:</strong>{' '}
+                      {(selectedDoctor.preferred_locale ?? qaCopy.filterLocaleUnset).toUpperCase()} · {selectedDoctor.currency ?? '—'} · {selectedDoctor.timezone ?? '—'}
+                    </div>
+                  </div>
+
+                  {/* Structured Habilitations (distinct from base country) */}
+                  <div className="rounded-lg border border-sky-100 bg-sky-50/40 p-2.5 space-y-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-sky-800">
+                      {qaCopy.habilitationsHeading}
+                    </p>
+                    {(selectedDoctor.habilitations ?? []).length === 0 ? (
+                      <p className="text-xs text-slate-500">{qaCopy.habilitationsEmpty}</p>
+                    ) : (
+                      <ul className="space-y-1 text-xs">
+                        {(selectedDoctor.habilitations ?? []).map((hab, idx) => (
+                          <li key={`${hab.country}-${hab.licenseNumber}-${idx}`} className="flex flex-wrap items-center justify-between gap-1 rounded border border-sky-100 bg-white px-2 py-1">
+                            <span className="font-semibold text-slate-800">
+                              {hab.country} · {hab.licenseType} {hab.licenseNumber}
+                              {hab.jurisdiction ? ` (${hab.jurisdiction})` : ''}
+                            </span>
+                            <span className="text-[10px] font-medium text-slate-500">
+                              {hab.status} · {hab.validationStatus ?? '—'}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  {!canMutateCountryQa && (
+                    <p className="text-[11px] text-slate-500">{qaCopy.roleRestrictedHint}</p>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label htmlFor="edit-baseCountry" className="block text-xs font-semibold text-slate-600">{qaCopy.baseCountryLabel}</label>
+                      <select
+                        id="edit-baseCountry"
+                        disabled={!canMutateCountryQa}
+                        value={editForm.baseCountry || ''}
+                        onChange={(e) => handleEditChange('baseCountry', e.target.value)}
+                        className="mt-1 w-full h-9 rounded-lg border border-slate-300 px-2 text-xs focus:border-sky-500 outline-none disabled:opacity-60"
+                      >
+                        {isoOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="edit-careCountry" className="block text-xs font-semibold text-slate-600">{qaCopy.careCountryLabel}</label>
+                      <select
+                        id="edit-careCountry"
+                        disabled={!canMutateCountryQa}
+                        value={editForm.careCountry || ''}
+                        onChange={(e) => handleEditChange('careCountry', e.target.value)}
+                        className="mt-1 w-full h-9 rounded-lg border border-slate-300 px-2 text-xs focus:border-sky-500 outline-none disabled:opacity-60"
+                      >
+                        <option value="">{qaCopy.filterCountryUnknown}</option>
+                        <option value="AR">{dict.admin.countries.AR} (AR · ARS)</option>
+                        <option value="BR">{dict.admin.countries.BR} (BR · BRL)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="edit-preferredLocale" className="block text-xs font-semibold text-slate-600">{qaCopy.preferredLocaleLabel}</label>
+                    <select
+                      id="edit-preferredLocale"
+                      value={editForm.preferredLocale || ''}
+                      onChange={(e) => handleEditChange('preferredLocale', e.target.value)}
+                      className="mt-1 w-full h-9 rounded-lg border border-slate-300 px-2 text-xs focus:border-sky-500 outline-none"
+                    >
+                      <option value="">{qaCopy.filterLocaleUnset}</option>
+                      <option value="es">{qaCopy.filterLocaleEs}</option>
+                      <option value="pt">{qaCopy.filterLocalePt}</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50/50 p-2.5">
+                    <label className="flex items-center gap-2 text-xs font-bold text-sky-950">
+                      <input
+                        type="checkbox"
+                        disabled={!canMutateCountryQa}
+                        checked={Boolean(editForm.isQa)}
+                        onChange={(e) => handleEditChange('isQa', e.target.checked)}
+                        className="h-4 w-4 rounded border-sky-300 text-sky-600"
+                      />
+                      {qaCopy.qaToggleLabel}
+                    </label>
+                    {editForm.isQa && (
+                      <div>
+                        <label htmlFor="edit-qaExpiresAt" className="block text-[11px] font-semibold text-sky-900">{qaCopy.qaExpiresAtLabel}</label>
+                        <input
+                          id="edit-qaExpiresAt"
+                          type="date"
+                          disabled={!canMutateCountryQa}
+                          value={editForm.qaExpiresAt || ''}
+                          onChange={(e) => handleEditChange('qaExpiresAt', e.target.value)}
+                          className="mt-1 w-full h-8 rounded-lg border border-sky-200 bg-white px-2 text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {editCountryOrQaChanged && (
+                    <div className="space-y-2 rounded-lg border border-sky-300 bg-sky-50 p-2.5">
+                      <div>
+                        <label htmlFor="edit-changeReason" className="block text-xs font-bold text-sky-950">{qaCopy.changeReasonLabel} *</label>
+                        <textarea
+                          id="edit-changeReason"
+                          rows={2}
+                          required
+                          minLength={8}
+                          value={editForm.changeReason || ''}
+                          onChange={(e) => handleEditChange('changeReason', e.target.value)}
+                          placeholder={qaCopy.changeReasonPlaceholder}
+                          className="mt-1 w-full rounded-lg border border-sky-300 bg-white p-2 text-xs text-slate-900"
+                        />
+                      </div>
+                      <label className="flex items-start gap-2 text-[11px] text-sky-950">
+                        <input
+                          type="checkbox"
+                          required
+                          checked={Boolean(editForm.confirmImpact)}
+                          onChange={(e) => handleEditChange('confirmImpact', e.target.checked)}
+                          className="mt-0.5 h-4 w-4 rounded border-sky-300 text-sky-600"
+                        />
+                        <span>{qaCopy.impactConfirmLabel}</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {/* Audit History */}
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-1.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">{qaCopy.auditHistoryHeading}</p>
+                    {(selectedDoctor.audit_history ?? []).length === 0 ? (
+                      <p className="text-xs text-slate-500">{qaCopy.auditHistoryEmpty}</p>
+                    ) : (
+                      <ul className="space-y-1 text-xs">
+                        {(selectedDoctor.audit_history ?? []).map((entry) => (
+                          <li key={entry.id} className="rounded border border-slate-200 bg-white px-2 py-1">
+                            <div className="font-semibold text-slate-800">{entry.summary}</div>
+                            {entry.reason && <div className="text-[11px] text-slate-600">{entry.reason}</div>}
+                            <div className="text-[10px] text-slate-400">
+                              {new Date(entry.createdAt).toLocaleString(locale === 'pt' ? 'pt-BR' : 'es-AR')}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </fieldset>
+
                 {/* ⚙️ Estado de Cuenta */}
                 <fieldset disabled={isVerifyingSisa} className="pt-2 border-t border-slate-100 flex items-center justify-between">
                   <div>
@@ -1608,6 +2037,105 @@ export function DoctorAdminDashboard() {
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* 🌍 Base Country, Locale & QA Scope */}
+              <div className="space-y-4">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-sky-700 border-b border-sky-100 pb-1">
+                  {qaCopy.baseCountryLabel} & {qaCopy.qaScopeLabel}
+                </h4>
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label htmlFor="new-baseCountry" className="block text-xs font-semibold text-slate-600">{qaCopy.baseCountryLabel} *</label>
+                    <select
+                      id="new-baseCountry"
+                      required
+                      value={newForm.baseCountry}
+                      onChange={(e) => handleNewChange('baseCountry', e.target.value)}
+                      className="mt-1 w-full h-9 rounded-lg border border-slate-300 px-2 text-xs focus:border-sky-500 outline-none"
+                    >
+                      {isoOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="new-careCountry" className="block text-xs font-semibold text-slate-600">{qaCopy.careCountryLabel}</label>
+                    <select
+                      id="new-careCountry"
+                      value={newForm.careCountry}
+                      onChange={(e) => handleNewChange('careCountry', e.target.value)}
+                      className="mt-1 w-full h-9 rounded-lg border border-slate-300 px-2 text-xs focus:border-sky-500 outline-none"
+                    >
+                      <option value="">{qaCopy.filterCountryUnknown}</option>
+                      <option value="AR">{dict.admin.countries.AR} (AR · ARS)</option>
+                      <option value="BR">{dict.admin.countries.BR} (BR · BRL)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="new-preferredLocale" className="block text-xs font-semibold text-slate-600">{qaCopy.preferredLocaleLabel}</label>
+                    <select
+                      id="new-preferredLocale"
+                      value={newForm.preferredLocale}
+                      onChange={(e) => handleNewChange('preferredLocale', e.target.value)}
+                      className="mt-1 w-full h-9 rounded-lg border border-slate-300 px-2 text-xs focus:border-sky-500 outline-none"
+                    >
+                      <option value="es">{qaCopy.filterLocaleEs}</option>
+                      <option value="pt">{qaCopy.filterLocalePt}</option>
+                    </select>
+                  </div>
+                </div>
+
+                {canMutateCountryQa && (
+                  <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50/50 p-3">
+                    <label className="flex items-center gap-2 text-xs font-bold text-sky-950">
+                      <input
+                        type="checkbox"
+                        checked={newForm.isQa}
+                        onChange={(e) => handleNewChange('isQa', e.target.checked)}
+                        className="h-4 w-4 rounded border-sky-300 text-sky-600"
+                      />
+                      {qaCopy.qaToggleLabel}
+                    </label>
+                    {newForm.isQa && (
+                      <div className="space-y-2">
+                        <div>
+                          <label htmlFor="new-qaExpiresAt" className="block text-xs font-semibold text-sky-900">{qaCopy.qaExpiresAtLabel}</label>
+                          <input
+                            id="new-qaExpiresAt"
+                            type="date"
+                            value={newForm.qaExpiresAt}
+                            onChange={(e) => handleNewChange('qaExpiresAt', e.target.value)}
+                            className="mt-1 w-full h-9 rounded-lg border border-sky-200 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor="new-qaReason" className="block text-xs font-bold text-sky-950">{qaCopy.changeReasonLabel} *</label>
+                          <input
+                            id="new-qaReason"
+                            type="text"
+                            required
+                            minLength={8}
+                            value={newForm.qaReason}
+                            onChange={(e) => handleNewChange('qaReason', e.target.value)}
+                            placeholder={qaCopy.changeReasonPlaceholder}
+                            className="mt-1 w-full h-9 rounded-lg border border-sky-300 bg-white px-3 text-xs"
+                          />
+                        </div>
+                        <label className="flex items-start gap-2 text-xs text-sky-950">
+                          <input
+                            type="checkbox"
+                            required
+                            checked={newForm.confirmImpact}
+                            onChange={(e) => handleNewChange('confirmImpact', e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-sky-300 text-sky-600"
+                          />
+                          <span>{qaCopy.impactConfirmLabel}</span>
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* 💳 Banking details & active state */}

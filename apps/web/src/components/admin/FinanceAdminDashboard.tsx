@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import type { QaScopeFilter } from '@/lib/admin/country-qa-governance';
 import { ManualReceiptsIntake } from '@/components/admin/ManualReceiptsIntake';
 import { PspAuditCard } from '@/components/admin/PspAuditCard';
 import { AttendanceQualityCard } from '@/components/admin/AttendanceQualityCard';
@@ -20,6 +22,10 @@ type CurrencySummary = {
 };
 type SummaryData = {
   byCurrency: Record<string, CurrencySummary>;
+  qaScope?: QaScopeFilter;
+  qaIncluded?: boolean;
+  qaExcludedPayments?: number;
+  countryFilter?: string;
   amountsReconciledWithProvider: false;
   source: string;
 };
@@ -29,6 +35,9 @@ type Transaction = {
   appointmentId: string;
   grossAmount: number;
   currency: string;
+  country?: string;
+  isQa?: boolean;
+  qaSignal?: string | null;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'refunded';
   provider: string;
   providerPaymentId: string;
@@ -58,13 +67,27 @@ type Transaction = {
   } | null;
 };
 
-export function FinanceAdminDashboard() {
+export interface FinanceAdminDashboardProps {
+  initialLocale?: Locale;
+}
+
+export function FinanceAdminDashboard({ initialLocale }: FinanceAdminDashboardProps = {}) {
+  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
   const [activeTab, setActiveTab] = useState<'reconcile' | 'payouts' | 'disputes'>('reconcile');
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [qaScope, setQaScope] = useState<QaScopeFilter>('real_only');
+  const [countryFilter, setCountryFilter] = useState<'all' | 'AR' | 'BR' | 'UNKNOWN'>('all');
+
+  useEffect(() => {
+    setLocale(resolveClientLocale(initialLocale));
+  }, [initialLocale]);
+
+  const { dict } = getClientI18n(locale);
+  const qaCopy = dict.admin.countryQa;
 
   // Payout action state
   const [selectedPayout, setSelectedPayout] = useState<Transaction | null>(null);
@@ -110,15 +133,22 @@ export function FinanceAdminDashboard() {
     setLoading(true);
     setFetchError(null);
     try {
+      const commonParams = new URLSearchParams();
+      commonParams.set('qaScope', qaScope);
+      if (countryFilter !== 'all') commonParams.set('country', countryFilter);
+      if (isDev) commonParams.set('dev_admin', '1');
+
       // 1. Fetch summary
-      const sumRes = await fetchApi<{ success: boolean; summary: SummaryData }>(`/api/admin/finance/summary${bypassParam}`);
+      const sumRes = await fetchApi<{ success: boolean; summary: SummaryData }>(`/api/admin/finance/summary?${commonParams.toString()}`);
       if (sumRes?.summary) {
         setSummary(sumRes.summary);
       }
 
       // 2. Fetch transactions
-      const filter = statusFilter ? `&status=${statusFilter}` : '';
-      const txData = await fetchApi<Transaction[]>(`/api/admin/finance/transactions?q=${encodeURIComponent(searchQuery)}${filter}${isDev ? '&dev_admin=1' : ''}`);
+      const txParams = new URLSearchParams(commonParams);
+      if (searchQuery) txParams.set('q', searchQuery);
+      if (statusFilter) txParams.set('status', statusFilter);
+      const txData = await fetchApi<Transaction[]>(`/api/admin/finance/transactions?${txParams.toString()}`);
       if (Array.isArray(txData)) {
         setTransactions(txData);
       }
@@ -132,7 +162,18 @@ export function FinanceAdminDashboard() {
 
   useEffect(() => {
     void fetchData();
-  }, [searchQuery, statusFilter]);
+  }, [searchQuery, statusFilter, qaScope, countryFilter]);
+
+  const handleExportCsv = () => {
+    const params = new URLSearchParams();
+    params.set('qaScope', qaScope);
+    if (countryFilter !== 'all') params.set('country', countryFilter);
+    if (statusFilter) params.set('status', statusFilter);
+    if (searchQuery) params.set('q', searchQuery);
+    params.set('format', 'csv');
+    if (isDev) params.set('dev_admin', '1');
+    window.open(`/api/admin/finance/transactions?${params.toString()}`, '_blank', 'noopener');
+  };
 
   const handleCopy = async (text: string, id: string) => {
     try {
@@ -240,6 +281,63 @@ export function FinanceAdminDashboard() {
       <JordanReconciliationPanel />
       <ReferralCommissionPayouts />
       <AIGovernanceWorkbench />
+
+      {/* Scope Bar: Country + QA Isolation + Export */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-white px-4 py-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label htmlFor="finance-country-filter" className="text-xs font-semibold text-slate-600">
+              {qaCopy.filterCountryLabel}
+            </label>
+            <select
+              id="finance-country-filter"
+              value={countryFilter}
+              onChange={(e) => setCountryFilter(e.target.value as 'all' | 'AR' | 'BR' | 'UNKNOWN')}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+            >
+              <option value="all">{qaCopy.filterCountryAll}</option>
+              <option value="AR">{dict.admin.countries.AR} (AR)</option>
+              <option value="BR">{dict.admin.countries.BR} (BR)</option>
+              <option value="UNKNOWN">{qaCopy.filterCountryUnknown}</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="finance-qa-scope" className="text-xs font-semibold text-slate-600">
+              {qaCopy.qaScopeLabel}
+            </label>
+            <select
+              id="finance-qa-scope"
+              value={qaScope}
+              onChange={(e) => setQaScope(e.target.value as QaScopeFilter)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+            >
+              <option value="real_only">{qaCopy.qaScopeRealOnly}</option>
+              <option value="all">{qaCopy.qaScopeAll}</option>
+              <option value="qa_only">{qaCopy.qaScopeQaOnly}</option>
+            </select>
+          </div>
+          {summary && qaScope === 'real_only' && (
+            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800">
+              {qaCopy.qaExcludedSummary}: {summary.qaExcludedPayments ?? 0}
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+        >
+          {qaCopy.exportCsvButton}
+        </button>
+      </div>
+
+      {qaScope !== 'real_only' && (
+        <div role="status" className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <p className="font-semibold text-sky-900">{qaCopy.qaIncludedBannerTitle}</p>
+          <p className="mt-0.5 text-xs text-sky-800">{qaCopy.qaIncludedBannerBody}</p>
+        </div>
+      )}
+
       {/* Visual Metric KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
         <div className="bg-stone-900 text-stone-100 rounded-xl p-5 border border-stone-850 shadow-md">

@@ -6,6 +6,7 @@ import {
   buildCanonicalVerifyUrl,
   drawCanonicalQrCode,
   drawClinicalComplianceFooter,
+  drawQaDemoWatermark,
   drawClinicalSignatureAndStampSection,
   drawCode128Barcode,
   ensureClinicalSpace,
@@ -84,6 +85,8 @@ export interface PrescriptionPdfInput {
     lifestyle?: string | null;
   };
   template?: 'neutral' | 'female' | 'empathetic';
+  /** True ONLY for QA/test accounts; real accounts never render DEMO markings. */
+  isQaDocument?: boolean;
 }
 
 export interface PrescriptionArtifacts {
@@ -575,6 +578,12 @@ export async function generatePrescriptionPdf(
   if (!isHomologationTest) {
     renderPatientCareGuidePage(doc, input, palette, qrContent, marginLeft, contentWidth);
   }
+
+  // Enforce #1069/#1038 PDF DEMO policy: real accounts NEVER show DEMO; QA accounts ALWAYS show QA/DEMO banner.
+  drawQaDemoWatermark(doc, {
+    isQaAccount: input.isQaDocument === true,
+    countryCode: 'AR',
+  });
 
   const pdfBuffer = new Uint8Array(doc.output('arraybuffer'));
   const pdfFilename =

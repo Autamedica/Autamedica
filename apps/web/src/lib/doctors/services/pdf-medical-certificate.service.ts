@@ -7,6 +7,7 @@ import { jsPDF } from 'jspdf';
 import {
   buildCanonicalVerifyUrl,
   drawCanonicalQrCode,
+  drawQaDemoWatermark,
   embedPdfVisualAsset,
   ensureClinicalSpace,
   formatClinicalDate,
@@ -44,6 +45,8 @@ export interface MedicalCertificatePdfInput {
     stamp: Uint8Array;
     confirmedAt: string;
   };
+  /** True ONLY for QA/test accounts; real accounts never render DEMO markings. */
+  isQaDocument?: boolean;
 }
 
 const TYPES_BR: Record<string, string> = {
@@ -207,6 +210,10 @@ export function generateMedicalCertificatePdf(
       doc.text('La verificación QR acredita el registro de emisión en AutaMedica. No es firma digital certificada.', left, 278);
     }
   }
+  drawQaDemoWatermark(doc, {
+    isQaAccount: input.isQaDocument === true,
+    countryCode: input.countryCode === 'BR' ? 'BR' : 'AR',
+  });
   return new Uint8Array(doc.output('arraybuffer'));
 }
 

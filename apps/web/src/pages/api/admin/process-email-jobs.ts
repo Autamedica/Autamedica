@@ -5,6 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@autamedica/types';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
+import { isUndefinedColumnError, resolveQaEmailRouting } from '@/lib/admin/country-qa-governance';
 import {
   AUTAMEDICA_FROM,
   buildNurturingEmail,
@@ -823,23 +824,73 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
   }
   const jobs = await loadPendingJobs(admin, limit);
   const results: Array<Record<string, unknown>> = [];
+  const qaSinkEmail = readEnv(runtimeEnv, 'QA_EMAIL_SINK') || null;
+
+  // Lookup explicit DB is_qa flags for recipient emails in one batch (gracefully falls back if not migrated yet).
+  const qaProfileByEmail = new Map<string, { is_qa?: boolean | null; qa_marked_at?: string | null }>();
+  const recipientEmails = [...new Set(jobs.map((j) => j.recipient_email?.trim().toLowerCase()).filter(Boolean))];
+  if (recipientEmails.length > 0) {
+    const qaLookup = await (admin as any)
+      .from('profiles')
+      .select('email, is_qa, qa_marked_at')
+      .in('email', recipientEmails);
+    if (!qaLookup.error && Array.isArray(qaLookup.data)) {
+      for (const row of qaLookup.data) {
+        if (typeof row.email === 'string') {
+          qaProfileByEmail.set(row.email.trim().toLowerCase(), row);
+        }
+      }
+    } else if (qaLookup.error && !isUndefinedColumnError(qaLookup.error)) {
+      logger.warn('[email-jobs] QA profile lookup failed, falling back to email signal detection', { error: qaLookup.error });
+    }
+  }
 
   for (const job of jobs) {
     try {
       const claimed = await claimJob(admin, job);
       if (!claimed) continue;
 
+      const profileQa = qaProfileByEmail.get(job.recipient_email.trim().toLowerCase());
+      const qaRouting = resolveQaEmailRouting({
+        recipientEmail: job.recipient_email,
+        isQaFlag: profileQa?.is_qa,
+        qaMarkedAt: profileQa?.qa_marked_at,
+        qaSinkEmail,
+      });
+
+      if (qaRouting.action === 'suppress_qa') {
+        await (admin as any)
+          .schema('growth_os')
+          .from('email_jobs')
+          .update({
+            status: 'cancelled',
+            last_error: `qa_email_suppressed:${qaRouting.signal ?? 'qa_account'}`,
+          })
+          .eq('id', job.id);
+        results.push({ id: job.id, job_type: job.job_type, status: 'qa_suppressed' });
+        continue;
+      }
+
+      const routedJob: EmailJob =
+        qaRouting.action === 'reroute_qa_sink' && qaRouting.effectiveRecipient
+          ? { ...job, recipient_email: qaRouting.effectiveRecipient }
+          : job;
+
       const apiKey = readEnv(runtimeEnv, 'BREVO_API_KEY');
       if (apiKey) {
-        const params = getBrevoParamsForJob(job);
-        const providerMessageId = await sendViaBrevo(runtimeEnv, job, params.subject, params);
+        const params = getBrevoParamsForJob(routedJob);
+        const subject = `${qaRouting.subjectPrefix}${params.subject}`;
+        const providerMessageId = await sendViaBrevo(runtimeEnv, routedJob, subject, { ...params, subject });
         await markSent(admin, job.id, providerMessageId, 'brevo');
-        results.push({ id: job.id, job_type: job.job_type, status: 'sent' });
+        results.push({ id: job.id, job_type: job.job_type, status: qaRouting.action === 'reroute_qa_sink' ? 'qa_rerouted' : 'sent' });
       } else {
-        const rendered = renderJob(job);
-        const providerMessageId = await sendViaResend(runtimeEnv, job, rendered);
+        const rendered = renderJob(routedJob);
+        const prefixedRendered = qaRouting.subjectPrefix
+          ? { ...rendered, subject: `${qaRouting.subjectPrefix}${rendered.subject}` }
+          : rendered;
+        const providerMessageId = await sendViaResend(runtimeEnv, routedJob, prefixedRendered);
         await markSent(admin, job.id, providerMessageId, 'resend');
-        results.push({ id: job.id, job_type: job.job_type, status: 'sent' });
+        results.push({ id: job.id, job_type: job.job_type, status: qaRouting.action === 'reroute_qa_sink' ? 'qa_rerouted' : 'sent' });
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

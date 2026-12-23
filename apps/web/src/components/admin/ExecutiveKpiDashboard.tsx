@@ -8,11 +8,14 @@ import {
 import { formatDateTime } from '../../lib/date-utils';
 
 type Country = 'BR' | 'AR' | 'UNKNOWN';
+type QaScope = 'real_only' | 'all' | 'qa_only';
 type Group = { count: number; amount: number };
 type Data = {
   generated_at: string;
   days: number;
   country: Country;
+  qa_scope?: QaScope;
+  qa_included?: boolean;
   operational: {
     requests: number; completed_requests: number; expired_requests: number; cancelled_requests: number;
     started_calls_with_timestamp: number; started_within_five_minutes: number;
@@ -36,6 +39,10 @@ type Data = {
     unattributed_country_requests: number;
     unattributed_country_appointments: number;
     unattributed_country_appointment_payments: number;
+    qa_excluded_requests?: number;
+    qa_excluded_appointments?: number;
+    qa_excluded_payments?: number;
+    qa_excluded_documents?: number;
     qr_scan_events_available: boolean;
     clinical_completion_verified: boolean;
   };
@@ -73,6 +80,7 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
   const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
   const [country, setCountry] = useState<Country>('BR');
   const [days, setDays] = useState(30);
+  const [qaScope, setQaScope] = useState<QaScope>('real_only');
   const [refresh, setRefresh] = useState(0);
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,12 +92,13 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
 
   const { dict } = getClientI18n(locale);
   const copy = dict.admin.executive;
+  const qaCopy = dict.admin.countryQa;
 
   const load = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     setErrorCode(null);
     try {
-      const result = await fetch(`/api/admin/executive-kpis?country=${country}&days=${days}`, {
+      const result = await fetch(`/api/admin/executive-kpis?country=${country}&days=${days}&qaScope=${qaScope}`, {
         signal,
         headers: { Accept: 'application/json' },
         cache: 'no-store',
@@ -111,7 +120,7 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [country, days]);
+  }, [country, days, qaScope]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -174,10 +183,33 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
             <option value={90}>{copy.days90}</option>
           </select>
         </div>
-        <p className="pb-2 text-xs text-slate-500">
-          {data && !loading ? `${copy.updatedAt}: ${formatDateTime(data.generated_at, { locale: 'es-AR' })}` : ' '}
-        </p>
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="kpi-qa-scope">{qaCopy.qaScopeLabel}</label>
+          <select id="kpi-qa-scope" value={qaScope} onChange={e => setQaScope(e.target.value as QaScope)}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900">
+            <option value="real_only">{qaCopy.qaScopeRealOnly}</option>
+            <option value="all">{qaCopy.qaScopeAll}</option>
+            <option value="qa_only">{qaCopy.qaScopeQaOnly}</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pb-1 text-xs text-slate-600">
+          <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 font-semibold text-sky-800">
+            {qaCopy.scopeDeclarationLabel}: {dict.admin.countries[country]} · {days}d · {qaScope === 'real_only' ? qaCopy.qaScopeRealOnly : qaScope === 'qa_only' ? qaCopy.qaScopeQaOnly : qaCopy.qaScopeAll}
+          </span>
+          {data && !loading && (
+            <span className="text-slate-500">
+              {copy.updatedAt}: {formatDateTime(data.generated_at, { locale: locale === 'pt' ? 'pt-BR' : 'es-AR' })}
+            </span>
+          )}
+        </div>
       </div>
+
+      {qaScope !== 'real_only' && (
+        <div role="status" className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <p className="font-semibold text-sky-900">{qaCopy.qaIncludedBannerTitle}</p>
+          <p className="mt-0.5 text-xs text-sky-800">{qaCopy.qaIncludedBannerBody}</p>
+        </div>
+      )}
 
       {loading && <p role="status" className="text-sm text-slate-600">{copy.loading}</p>}
       {errorMessage && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{errorMessage}</p>}
@@ -270,10 +302,19 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
 
           <section aria-label={copy.qualityAria} className="space-y-4">
             <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><AlertTriangle size={20} /> {copy.qualityHeading}</h3>
-            <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-slate-900">
-              {copy.qualityPrefix} {value(data.quality.unattributed_country_requests)} {copy.qualityRequests}
-              {' '}{value(data.quality.unattributed_country_appointments)} {copy.qualityAppts}
-              {' '}{value(data.quality.unattributed_country_appointment_payments)} {copy.qualityPayments}
+            <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-slate-900 space-y-1">
+              <p>
+                {copy.qualityPrefix} {value(data.quality.unattributed_country_requests)} {copy.qualityRequests}
+                {' '}{value(data.quality.unattributed_country_appointments)} {copy.qualityAppts}
+                {' '}{value(data.quality.unattributed_country_appointment_payments)} {copy.qualityPayments}
+              </p>
+              {qaScope === 'real_only' && (
+                <p className="text-xs text-sky-900">
+                  {qaCopy.qaExcludedSummary}: {value(data.quality.qa_excluded_requests ?? 0)} {copy.qualityRequests}{' '}
+                  {value(data.quality.qa_excluded_appointments ?? 0)} {copy.qualityAppts}{' '}
+                  {value(data.quality.qa_excluded_payments ?? 0)} {copy.qualityPayments}
+                </p>
+              )}
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               {data.unavailable.map(item => (

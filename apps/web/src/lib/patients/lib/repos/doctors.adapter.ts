@@ -18,6 +18,7 @@ import {
   DEFAULT_TIMEZONE_BY_COUNTRY,
   isValidIanaTimeZone,
 } from '@/i18n/patient-localization'
+import { classifyAccountQa } from '@/lib/admin/country-qa-governance'
 
 type Db = SupabaseClient<Database>
 
@@ -61,7 +62,11 @@ interface DoctorRow {
     first_name: string | null
     last_name: string | null
     avatar_url: string | null
+    email?: string | null
+    is_qa?: boolean | null
+    qa_marked_at?: string | null
   } | null
+  refeps_id?: string | null
   doctor_ranking_metrics: {
     overall_score: number | null
     rank_position: number | null
@@ -120,7 +125,8 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
           uf_brazil,
           signature_image_url, 
           stamp_image_url, 
-          profile:profiles!doctors_user_id_fkey(first_name, last_name, avatar_url), 
+          refeps_id,
+          profile:profiles!doctors_user_id_fkey(first_name, last_name, avatar_url, email), 
           doctor_ranking_metrics(overall_score, rank_position),
           doctor_licenses(license_number, license_type, province, uf_brazil, status)
         `)
@@ -133,7 +139,17 @@ export function createDoctorsAdapter(supabase: Db): IDoctorsRepository {
       }
 
       const approved = await approvedDoctorIds(supabase, country)
-      const doctorRows = ((data ?? []) as unknown as DoctorRow[]).filter(row => approved.has(row.id))
+      const doctorRows = ((data ?? []) as unknown as DoctorRow[]).filter((row) => {
+        if (!approved.has(row.id)) return false
+        const qa = classifyAccountQa({
+          isQaFlag: row.profile?.is_qa,
+          qaMarkedAt: row.profile?.qa_marked_at,
+          email: row.profile?.email,
+          refepsId: row.refeps_id,
+          licenseNumber: row.license_number,
+        })
+        return !qa.isQa
+      })
       const doctorIds = doctorRows.map((doctor) => doctor.id)
 
       let doctorsWithAvailability = new Set<string>()

@@ -1,15 +1,30 @@
 import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
-import { badRequest, internalError, jsonOk, unauthorized } from '@/lib/api-helpers';
+import { badRequest, forbidden, internalError, jsonOk, unauthorized } from '@/lib/api-helpers';
+import {
+  canMutateCountryOrQa,
+  isUndefinedColumnError,
+  normalizeCareCountry,
+  normalizePreferredLocale,
+  validateAdminCountryInput,
+  validateAdminMutationReason,
+} from '@/lib/admin/country-qa-governance';
+
+export const prerender = false;
+
+interface AdminAuthResult {
+  ok: boolean;
+  userId?: string;
+  role?: string;
+}
 
 async function assertAdmin(
   request: Request,
   admin: ReturnType<typeof createAstroAdminClient>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   locals?: any,
-): Promise<{ ok: boolean; userId?: string }> {
-  // 1. Try Astro's server-side verified locals session
+): Promise<AdminAuthResult> {
   if (locals?.session?.user) {
     const userId = locals.session.user.id;
     const { data: profile } = await admin
@@ -19,11 +34,10 @@ async function assertAdmin(
       .maybeSingle();
 
     if (profile?.role && ['admin', 'platform_admin', 'organization_admin'].includes(profile.role)) {
-      return { ok: true, userId };
+      return { ok: true, userId, role: profile.role };
     }
   }
 
-  // 2. Fallback to Authorization Header token
   const authHeader = request.headers.get('authorization') ?? '';
   const token = authHeader.replace(/^Bearer\s+/i, '');
   if (!token) return { ok: false };
@@ -41,7 +55,7 @@ async function assertAdmin(
     return { ok: false };
   }
 
-  return { ok: true, userId: data.user.id };
+  return { ok: true, userId: data.user.id, role: profile.role };
 }
 
 export const PUT: APIRoute = async ({ params, request, locals }) => {
@@ -73,6 +87,13 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     matriculaNacional?: string | null;
     especialidadRegistrada?: string | null;
     active?: boolean | string;
+    baseCountry?: string | null;
+    careCountry?: string | null;
+    care_country?: string | null;
+    preferredLocale?: string | null;
+    isQa?: boolean;
+    qaExpiresAt?: string | null;
+    changeReason?: string;
   }
 
   let body: UpdateDoctorBody;
@@ -103,20 +124,171 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     matriculaNacional,
     especialidadRegistrada,
     active,
+    baseCountry,
+    careCountry,
+    care_country,
+    preferredLocale,
+    isQa,
+    qaExpiresAt,
+    changeReason,
   } = body;
 
   try {
-    // 1. Fetch current doctor record to get user_id
     const { data: doctor, error: fetchErr } = await admin
       .from('doctors')
-      .select('user_id')
+      .select('user_id, care_country')
       .eq('id', doctorId)
       .maybeSingle();
 
     if (fetchErr) throw fetchErr;
-    if (!doctor) return badRequest('doctor not found');
+    if (!doctor || !doctor.user_id) return badRequest('doctor not found');
 
     const userId = doctor.user_id;
+
+    // Fetch current profile country/QA state for diff detection
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let currentProfileRes = await (admin as any)
+      .from('profiles')
+      .select('base_country_code, residence_country_code, is_qa, preferred_locale')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (currentProfileRes.error && isUndefinedColumnError(currentProfileRes.error)) {
+      currentProfileRes = await admin
+        .from('profiles')
+        .select('residence_country_code')
+        .eq('user_id', userId)
+        .maybeSingle();
+    }
+
+    const currentProfile = (currentProfileRes.data ?? {}) as {
+      base_country_code?: string | null;
+      residence_country_code?: string | null;
+      is_qa?: boolean | null;
+      preferred_locale?: string | null;
+    };
+
+    const requestedCareCountry = careCountry !== undefined ? careCountry : care_country;
+    const validatedBase = baseCountry !== undefined
+      ? validateAdminCountryInput(baseCountry)
+      : { ok: true, value: undefined as string | null | undefined };
+    if (!validatedBase.ok) {
+      return badRequest(validatedBase.error ?? 'invalid_iso_country_code');
+    }
+
+    const nextCareCountry = requestedCareCountry !== undefined
+      ? normalizeCareCountry(requestedCareCountry)
+      : undefined;
+    if (
+      requestedCareCountry !== undefined &&
+      requestedCareCountry !== null &&
+      requestedCareCountry !== '' &&
+      !nextCareCountry
+    ) {
+      return badRequest('care_country_must_be_AR_or_BR');
+    }
+
+    const nextBaseCountry =
+      validatedBase.value !== undefined
+        ? validatedBase.value
+        : nextCareCountry !== undefined && nextCareCountry !== null
+          ? nextCareCountry
+          : undefined;
+
+    const currentBaseCountry = currentProfile.base_country_code ?? currentProfile.residence_country_code ?? null;
+    const countryChanged =
+      (nextBaseCountry !== undefined && nextBaseCountry !== currentBaseCountry) ||
+      (nextCareCountry !== undefined && nextCareCountry !== (doctor.care_country ?? null));
+    const qaChanged = typeof isQa === 'boolean' && isQa !== Boolean(currentProfile.is_qa);
+
+    let validatedReason: string | null = null;
+    if (countryChanged || qaChanged) {
+      if (!canMutateCountryOrQa(auth.role)) {
+        return forbidden('forbidden_country_qa_mutation');
+      }
+      const reasonCheck = validateAdminMutationReason(changeReason);
+      if (!reasonCheck.ok) {
+        return badRequest(reasonCheck.error ?? 'audit_reason_required_min_8_chars');
+      }
+      validatedReason = reasonCheck.value ?? null;
+    }
+
+    const normalizedLocale =
+      preferredLocale !== undefined ? normalizePreferredLocale(preferredLocale) : undefined;
+
+    // Apply audited country/QA mutation via RPC first, with graceful fallback
+    if ((countryChanged || qaChanged) && validatedReason && auth.userId) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rpcRes = await (admin as any).rpc('admin_update_account_country_qa', {
+        p_target_user_id: userId,
+        p_actor_user_id: auth.userId,
+        p_reason: validatedReason,
+        p_base_country_code: nextBaseCountry ?? null,
+        p_care_country: nextCareCountry ?? null,
+        p_is_qa: qaChanged ? isQa : null,
+        p_qa_expires_at: qaChanged && isQa === true ? (qaExpiresAt || null) : null,
+        p_preferred_locale: normalizedLocale ?? null,
+      });
+
+      if (rpcRes.error) {
+        const isMissingFn =
+          rpcRes.error.code === '42883' ||
+          rpcRes.error.code === 'PGRST202' ||
+          /admin_update_account_country_qa/i.test(String(rpcRes.error.message ?? ''));
+        if (!isMissingFn) {
+          throw rpcRes.error;
+        }
+        const fallbackProfilePatch: Record<string, unknown> = {};
+        if (nextBaseCountry !== undefined) {
+          fallbackProfilePatch.residence_country_code = nextBaseCountry;
+          fallbackProfilePatch.base_country_code = nextBaseCountry;
+          fallbackProfilePatch.base_country_source = 'admin';
+        }
+        if (normalizedLocale !== undefined) {
+          fallbackProfilePatch.preferred_locale = normalizedLocale;
+        }
+        if (qaChanged) {
+          fallbackProfilePatch.is_qa = isQa;
+          fallbackProfilePatch.qa_marked_at = new Date().toISOString();
+          fallbackProfilePatch.qa_marked_by = auth.userId;
+          fallbackProfilePatch.qa_reason = validatedReason;
+          fallbackProfilePatch.qa_expires_at = isQa ? (qaExpiresAt || null) : null;
+        }
+        if (Object.keys(fallbackProfilePatch).length > 0) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const fpRes = await (admin as any).from('profiles').update(fallbackProfilePatch).eq('user_id', userId);
+          if (fpRes.error && isUndefinedColumnError(fpRes.error) && nextBaseCountry !== undefined) {
+            await admin.from('profiles').update({ residence_country_code: nextBaseCountry }).eq('user_id', userId);
+          } else if (fpRes.error) {
+            throw fpRes.error;
+          }
+        }
+        if (nextCareCountry !== undefined && nextCareCountry !== null) {
+          const { error: careErr } = await admin
+            .from('doctors')
+            .update({ care_country: nextCareCountry })
+            .eq('id', doctorId);
+          if (careErr) throw careErr;
+        }
+        await admin.from('audit_logs').insert({
+          user_id: auth.userId,
+          action: 'admin_account_country_qa_updated',
+          resource_type: 'profile',
+          resource_id: userId,
+          metadata: {
+            actor_role: auth.role ?? 'admin',
+            reason: validatedReason,
+            old_base_country_code: currentBaseCountry,
+            new_base_country_code: nextBaseCountry ?? currentBaseCountry,
+            old_care_country: doctor.care_country ?? null,
+            new_care_country: nextCareCountry ?? doctor.care_country ?? null,
+            old_is_qa: Boolean(currentProfile.is_qa),
+            new_is_qa: qaChanged ? isQa : Boolean(currentProfile.is_qa),
+            qa_expires_at: qaChanged && isQa ? (qaExpiresAt || null) : null,
+          },
+        });
+      }
+    }
 
     // 2. Update profiles table
     const profileUpdates: Record<string, string | null | undefined> = {};
@@ -127,12 +299,26 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     if (sssValidationStatus !== undefined) profileUpdates.sss_validation_status = sssValidationStatus;
     if (matriculaNacional !== undefined) profileUpdates.matricula_nacional = matriculaNacional;
     if (especialidadRegistrada !== undefined) profileUpdates.especialidad_registrada = especialidadRegistrada;
+    if (normalizedLocale !== undefined && !countryChanged && !qaChanged) {
+      profileUpdates.preferred_locale = normalizedLocale;
+    }
 
     if (Object.keys(profileUpdates).length > 0) {
-      const { error: profileErr } = await admin
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let { error: profileErr } = await (admin as any)
         .from('profiles')
         .update(profileUpdates)
         .eq('user_id', userId);
+
+      if (profileErr && isUndefinedColumnError(profileErr)) {
+        const { preferred_locale: _omit, ...legacyUpdates } = profileUpdates;
+        if (Object.keys(legacyUpdates).length > 0) {
+          const legacyRes = await admin.from('profiles').update(legacyUpdates as never).eq('user_id', userId);
+          profileErr = legacyRes.error;
+        } else {
+          profileErr = null;
+        }
+      }
 
       if (profileErr) {
         logger.error('[api/admin/doctors/[id]] Profile update failed', profileErr);
@@ -163,7 +349,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     if (Object.keys(doctorUpdates).length > 0) {
       const { error: doctorErr } = await admin
         .from('doctors')
-        .update(doctorUpdates)
+        .update(doctorUpdates as never)
         .eq('id', doctorId);
 
       if (doctorErr) {
@@ -220,10 +406,16 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
 
     if (finalFetchErr) throw finalFetchErr;
 
-    return jsonOk(finalDoctor);
+    return jsonOk({
+      ...finalDoctor,
+      base_country: nextBaseCountry ?? currentBaseCountry,
+      preferred_locale: normalizedLocale ?? currentProfile.preferred_locale ?? null,
+      is_qa: qaChanged ? isQa : Boolean(currentProfile.is_qa),
+    });
   } catch (err) {
-    logger.error(`[api/admin/doctors/[id]] PUT failed for doctorId ${doctorId}`, err);
-    return internalError(err instanceof Error ? err.message : 'failed to update doctor');
+    const details = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    logger.error(`[api/admin/doctors/[id]] PUT failed for doctorId ${doctorId}`, { details });
+    return internalError('failed to update doctor', details);
   }
 };
 
@@ -239,7 +431,6 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
   const mode = url.searchParams.get('mode') || 'soft';
 
   try {
-    // Check if the doctor exists first
     const { data: doctor, error: fetchErr } = await admin
       .from('doctors')
       .select('user_id')
@@ -254,7 +445,6 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     if (mode === 'hard') {
       logger.info(`[api/admin/doctors/[id]] Attempting hard delete for doctorId ${doctorId}`);
 
-      // Try physical deletion
       const { error: deleteErr } = await admin
         .from('doctors')
         .delete()
@@ -262,8 +452,7 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
 
       if (deleteErr) {
         logger.warn(`[api/admin/doctors/[id]] Hard delete failed due to constraints. Falling back to soft delete.`, deleteErr);
-        
-        // Fallback to Soft Delete if constraints block physical delete
+
         const { error: softErr } = await admin
           .from('doctors')
           .update({ active: false })
@@ -278,7 +467,6 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
         });
       }
 
-      // Optional: Demote the profile role to user/patient so they cannot access doctor areas anymore
       await admin
         .from('profiles')
         .update({ role: 'patient' })
@@ -290,9 +478,8 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
         message: 'Doctor record permanently deleted and role demoted successfully.',
       });
     } else {
-      // Soft Delete: simply deactivate
       logger.info(`[api/admin/doctors/[id]] Performing soft delete for doctorId ${doctorId}`);
-      
+
       const { error: softErr } = await admin
         .from('doctors')
         .update({ active: false })
@@ -307,7 +494,8 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
       });
     }
   } catch (err) {
-    logger.error(`[api/admin/doctors/[id]] DELETE failed for doctorId ${doctorId}`, err);
-    return internalError(err instanceof Error ? err.message : 'failed to deactivate/delete doctor');
+    const details = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    logger.error(`[api/admin/doctors/[id]] DELETE failed for doctorId ${doctorId}`, { details });
+    return internalError('failed to deactivate/delete doctor', details);
   }
 };

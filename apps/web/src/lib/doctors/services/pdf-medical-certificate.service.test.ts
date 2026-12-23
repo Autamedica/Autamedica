@@ -127,5 +127,30 @@ describe('medical certificate PDF', () => {
     expect(text).not.toContain('PRIVATE-DIAGNOSIS');
   });
 
+  it('never stamps DEMO on real account certificates and always stamps QA/DEMO on QA certificates (Ref #1069)', () => {
+    const realPdf = generateMedicalCertificatePdf({
+      ...caseFile,
+      doctorName: 'Dra. Real Clinica',
+      refeps: 'DEMO-REFEPS-9999',
+      isQaDocument: false,
+    }, 'signing-source');
+    const realText = Buffer.from(realPdf).toString('latin1');
+    expect(realText).not.toContain('DEMO');
+
+    const qaPdfAr = generateMedicalCertificatePdf({
+      ...caseFile,
+      countryCode: 'AR',
+      isQaDocument: true,
+    }, 'signing-source');
+    expect(Buffer.from(qaPdfAr).toString('latin1')).toContain('CUENTA QA / DEMO - SIN VALIDEZ CLINICA');
+
+    const qaPdfBr = generateMedicalCertificatePdf({
+      ...caseFile,
+      countryCode: 'BR',
+      isQaDocument: true,
+    }, 'signing-source');
+    expect(Buffer.from(qaPdfBr).toString('latin1')).toContain('CONTA QA / DEMO - SEM VALIDADE CLINICA');
+  });
+
 });
 

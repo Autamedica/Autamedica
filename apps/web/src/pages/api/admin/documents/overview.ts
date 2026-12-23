@@ -6,7 +6,6 @@ import { internalError, jsonOk } from '@/lib/api-helpers';
 import { createAstroAdminClient } from '@/lib/supabase';
 import {
   buildDocumentOperationalAlerts,
-  detectQaSignal,
   evaluateArchiveVisibility,
   evaluateCertificateVisibility,
   evaluateMedicalOrderVisibility,
@@ -25,6 +24,10 @@ import {
   isMemedAtestadoRow,
   type MemedAtestadoRow,
 } from '@/lib/doctors/services/certificate-memed-handoff';
+import {
+  classifyAccountQa,
+  isUndefinedColumnError,
+} from '@/lib/admin/country-qa-governance';
 
 export const prerender = false;
 
@@ -50,6 +53,8 @@ interface ProfileLookup {
   last_name: string | null;
   email: string | null;
   role: string | null;
+  is_qa?: boolean | null;
+  qa_marked_at?: string | null;
 }
 
 interface ScopeRow {
@@ -173,8 +178,17 @@ export const GET: APIRoute = async ({ request, locals }) => {
         .limit(1000),
       db
         .from('profiles')
-        .select('user_id,first_name,last_name,email,role')
-        .limit(1000),
+        .select('user_id,first_name,last_name,email,role,is_qa,qa_marked_at')
+        .limit(1000)
+        .then(async (res) => {
+          if (res.error && isUndefinedColumnError(res.error)) {
+            return await db
+              .from('profiles')
+              .select('user_id,first_name,last_name,email,role')
+              .limit(1000);
+          }
+          return res;
+        }),
       db
         .from('platform_operational_domains')
         .select('scope_key,clinical_status,updated_at'),
@@ -238,13 +252,20 @@ export const GET: APIRoute = async ({ request, locals }) => {
       const patient = patientId ? patientMap.get(patientId) : undefined;
       const patientProfile = patient?.user_id ? profileMap.get(patient.user_id) : undefined;
 
-      const doctorQa = detectQaSignal({
+      const doctorQa = classifyAccountQa({
+        isQaFlag: doctorProfile?.is_qa,
+        qaMarkedAt: doctorProfile?.qa_marked_at,
         email: doctorProfile?.email,
         refepsId: doctor?.refeps_id,
+        licenseNumber: doctor?.license_number,
         cuir: extra?.cuir,
         vendorId: extra?.vendorId,
       });
-      const patientQa = detectQaSignal({ email: patientProfile?.email });
+      const patientQa = classifyAccountQa({
+        isQaFlag: patientProfile?.is_qa,
+        qaMarkedAt: patientProfile?.qa_marked_at,
+        email: patientProfile?.email,
+      });
       const isQa = doctorQa.isQa || patientQa.isQa;
       const qaSignal = doctorQa.signal ?? patientQa.signal;
 
