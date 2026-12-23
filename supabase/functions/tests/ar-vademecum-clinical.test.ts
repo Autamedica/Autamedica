@@ -193,6 +193,104 @@ Deno.test("ar-vademecum-clinical - search filters unapproved rows and clinical_s
   }
 });
 
+Deno.test("AR search resolves misspelled brands by published ID and pages unique ingredients first", async () => {
+  DUMMY_ENV();
+  const originalFetch = globalThis.fetch;
+  const ingredient = (id: string, inn_es: string) => ({
+    id, inn_es, monograph_status: "validated_monograph", publication_status: "approved_published",
+  });
+  const paracetamol = ingredient("DRG-PARACETAMOL", "Paracetamol");
+  let auditor = false;
+  const combo = ingredient("DRG-AMOXICILINA-CLAVULANATO", "Amoxicilina/clavulanato");
+  const mono = ingredient("DRG-AMOXICILINA", "Amoxicilina");
+  let primary: unknown[] = [];
+  let extra: unknown[] | null = [paracetamol];
+  const lookups: URL[] = [];
+  const search = (query: string, cursor?: string) => handler(new Request("http://localhost/ar-vademecum-clinical", {
+    method: "POST",
+    headers: { Authorization: "Bearer doctor-user-jwt", "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "search", countryCode: "AR", query, cursor, pageSize: 1 }),
+  }));
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.pathname === "/auth/v1/user") return Response.json({
+      id: "ar-doc-uid", app_metadata: { role: auditor ? "farmalink_auditor" : "doctor" },
+    });
+    if (url.pathname === "/rest/v1/profiles") return Response.json({ role: "doctor", active: true });
+    if (url.pathname === "/rest/v1/doctors") return Response.json({ id: "doc-ar", active: true, care_country: "AR" });
+    assertEquals(new Headers(init?.headers).get("Authorization"), "Bearer doctor-user-jwt");
+    if (url.pathname.endsWith("/rpc/search_vademecum_ingredients")) {
+      assertEquals(JSON.parse(String(init?.body)).p_include_unapproved, false);
+      return Response.json(primary);
+    }
+    assertEquals(url.pathname, "/rest/v1/vademecum_active_ingredients");
+    assertEquals(url.searchParams.get("publication_status"), "eq.approved_published");
+    assertEquals(url.searchParams.get("monograph_status"), "eq.validated_monograph");
+    lookups.push(url);
+    return extra === null ? Response.json({ message: "unavailable" }, { status: 403 }) : Response.json(extra);
+  };
+
+  try {
+    auditor = true;
+    assertEquals((await search("Tafirol")).status, 403);
+    assertEquals(lookups.length, 0);
+    auditor = false;
+    for (const query of ["TAFÍ", "tafriol", "paracetmol"]) {
+      const response = await search(query);
+      assertEquals(response.status, 200);
+      const { items, hasMore } = await response.json();
+      assertEquals(items.length, 1);
+      assertEquals(items[0].displayName, "Paracetamol");
+      assertEquals(items[0].activeIngredients, ["Paracetamol"]);
+      assertEquals(items[0].medicationId, paracetamol.id);
+      assertEquals(items[0].matchedBrand, query === "paracetmol" ? undefined : "Tafirol");
+      assertEquals(items[0].strengthText, null);
+      assertEquals(hasMore, false);
+      assertEquals(lookups.at(-1)?.searchParams.get("id"), "in.(DRG-PARACETAMOL)");
+    }
+    primary = [combo, combo];
+    extra = [mono, paracetamol]; // A stray unrequested row must never enter the result.
+    const first = await (await search("amox")).json();
+    assertEquals(first.items[0].medicationId, mono.id);
+    assertEquals(first.hasMore, true);
+    assertEquals(lookups.at(-1)?.searchParams.get("id"), "in.(DRG-AMOXICILINA)");
+    const second = await (await search("amox", first.nextCursor)).json();
+    assertEquals(second.items[0].medicationId, combo.id);
+    assertEquals(second.nextCursor, null);
+    assertEquals((await search("tafí", first.nextCursor)).status, 400);
+    const before = lookups.length;
+    const exactCombo = await (await search("Optmaox Dúo")).json();
+    assertEquals(exactCombo.items[0].activeIngredients, ["Amoxicilina", "clavulanato"]);
+    assertEquals(exactCombo.items[0].matchedBrand, "Optamox Duo");
+    assertEquals(lookups.length, before);
+
+    primary = [mono];
+    assertEquals((await (await search("Amoxicilina desconocida")).json()).items, []);
+    primary = [combo, { ...mono, publication_status: "pending_clinical_approval" }];
+    assertEquals((await (await search("Amoxicilina")).json()).items, []);
+    primary = [{ ...paracetamol, publication_status: "pending_clinical_approval" }];
+    assertEquals((await (await search("Tafirol")).json()).items, []);
+    assertEquals(lookups.length, before);
+
+    primary = [];
+    for (const row of [
+      { ...paracetamol, publication_status: "pending_clinical_approval" },
+      { ...paracetamol, monograph_status: "interaction_trigger" },
+      { ...paracetamol, inn_es: "Otro medicamento" },
+      mono,
+    ]) {
+      extra = [row];
+      const response = await search("Tafirol");
+      assertEquals(response.status, 200);
+      assertEquals((await response.json()).items, []);
+    }
+    extra = null;
+    assertEquals((await search("Tafirol")).status, 502);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 Deno.test("ar-vademecum-clinical - evaluate_candidate wires all 4 RPCs with userClient and approves only approved clear regimens", async () => {
   DUMMY_ENV();
   const originalFetch = globalThis.fetch;

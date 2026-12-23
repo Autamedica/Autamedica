@@ -1,4 +1,4 @@
-import { guardExternalIssuance, mfaRequired, sessionId } from '@/lib/mfa/session'
+import { allowsAuditorRequest, AUDITOR_ROLE, guardExternalIssuance, mfaRequired, sessionId } from '@/lib/mfa/session'
 import type { SupabaseClient, User, Session } from '@supabase/supabase-js'
 import type { Database } from '@autamedica/types'
 import { unauthorized, forbidden, jsonFail } from '@/lib/api-helpers'
@@ -73,6 +73,7 @@ export async function withAuth(
 
     const { data: { user }, error } = await bearerClient.auth.getUser(bearerToken)
     if (error || !user) return unauthorized()
+    if (user.app_metadata?.role === AUDITOR_ROLE && !allowsAuditorRequest(request)) return forbidden()
 
     return { user, supabase: bearerClient }
   }
@@ -86,6 +87,7 @@ export async function withAuth(
 
   const { data: { user }, error } = await supabase.auth.getUser()
   if (error || !user) return unauthorized()
+  if (user.app_metadata?.role === AUDITOR_ROLE && !allowsAuditorRequest(request)) return forbidden()
 
   return { user, supabase }
 }

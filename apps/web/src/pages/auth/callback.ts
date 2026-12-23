@@ -22,6 +22,7 @@ import { validateRedirectUrl, isProduction } from '../../lib/auth-utils';
 import { getEnvironment, getDomainConfig } from '@autamedica/auth';
 import { resolvePublicSupabaseEnv } from '../../lib/runtime-env';
 import { createSupabaseCookieClient, type CookieMethodsServer } from '../../lib/supabase';
+import { AUDITOR_PATH, AUDITOR_ROLE } from '../../lib/mfa/session';
 
 /** Roles that users can self-assign during registration/login. Admin roles require backend assignment. */
 const SELF_ASSIGNABLE_ROLES = new Set<string>(['patient', 'doctor', 'company_admin', 'company']);
@@ -261,6 +262,8 @@ export const GET: APIRoute = async ({ request, cookies, redirect, locals }) => {
         return redirect(`/auth/login?${loginParams.toString()}`);
       }
 
+      if (data.user?.app_metadata?.role === AUDITOR_ROLE) return redirect(AUDITOR_PATH);
+
       // Only assign self-assignable role on first login if user does not already have a role
       if (roleHint && SELF_ASSIGNABLE_ROLES.has(roleHint) && isValidRole(roleHint) && data.user) {
         const existingRole = data.user.user_metadata?.role;
@@ -287,6 +290,7 @@ export const GET: APIRoute = async ({ request, cookies, redirect, locals }) => {
     return redirect('/auth/login');
   }
 
+  if (user.app_metadata?.role === AUDITOR_ROLE) return redirect(AUDITOR_PATH);
   const userMeta = (user.user_metadata ?? {}) as Record<string, unknown>;
   const appMeta = (user.app_metadata ?? {}) as Record<string, unknown>;
   const resolvedRole = resolveRole(roleHint, userMeta, appMeta);

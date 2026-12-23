@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { motionDistance } from "@autamedica/ui";
 import { Check, Plus, Search, X } from "lucide-react";
@@ -16,9 +16,10 @@ import {
   RECOMMENDATION_PRESETS,
   formatPosologySummary,
   hasRecommendation,
-  searchDrugMatches,
+  drugSearchState,
+  selectionDosage,
   toggleRecommendation,
-  type DrugCatalogOption,
+  type DrugSearchMatch,
   type DrugChipItem,
 } from "./drug-selector-fuzzy";
 
@@ -27,6 +28,8 @@ interface DrugSelectorBuilderProps {
   onChange: (items: DrugChipItem[]) => void;
   locale?: "es" | "pt";
   allowMultiple?: boolean;
+  contraindications?: readonly unknown[] | null;
+  loadingHistory?: boolean;
 }
 
 const COPY = {
@@ -36,6 +39,10 @@ const COPY = {
     clearSearchAria: "Limpiar búsqueda",
     genericBadge: "Principio activo",
     brandPrefix: "Marca",
+    chooseMatch: "Elegí el principio activo de la lista.",
+    approximate: "Coincidencia aproximada",
+    blocked: "Revisá las alergias y contraindicaciones registradas.",
+    checkingHistory: "Consultando antecedentes…",
     addCustom: "Agregar",
     selectedTitle: "Fármacos",
     dosage: "Dosis",
@@ -54,6 +61,10 @@ const COPY = {
     clearSearchAria: "Limpar busca",
     genericBadge: "Princípio ativo",
     brandPrefix: "Marca",
+    chooseMatch: "Selecione o princípio ativo na lista.",
+    approximate: "Correspondência aproximada",
+    blocked: "Verifique as alergias e contraindicações registradas.",
+    checkingHistory: "Consultando histórico…",
     addCustom: "Adicionar",
     selectedTitle: "Fármacos",
     dosage: "Dose",
@@ -84,14 +95,20 @@ export function DrugSelectorBuilder({
   onChange,
   locale = "es",
   allowMultiple = true,
+  contraindications,
+  loadingHistory = false,
 }: DrugSelectorBuilderProps) {
   const copy = COPY[locale];
+  const inputId = useId();
   const reducedMotion = useEffectiveReducedMotion();
   const [query, setQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(items[0]?.id ?? null);
 
-  const suggestions = useMemo(() => searchDrugMatches(query, undefined, 6), [query]);
+  const { matches: suggestions, exact, blocked, canAddCustom } = useMemo(
+    () => drugSearchState(query, undefined, 6, contraindications ?? []),
+    [query, contraindications],
+  );
 
   const effectiveActiveItem =
     items.find((item) => item.id === activeId) ?? items[0] ?? null;
@@ -123,7 +140,7 @@ export function DrugSelectorBuilder({
       const updated: DrugChipItem = {
         id: firstItem?.id ?? makeChipId(),
         name: cleanName,
-        dosage: defaultDosage || firstItem?.dosage || "",
+        dosage: defaultDosage,
         frequency: firstItem?.frequency ?? "",
         duration: firstItem?.duration ?? "",
         instructions: firstItem?.instructions ?? "",
@@ -146,8 +163,8 @@ export function DrugSelectorBuilder({
     setDropdownOpen(false);
   };
 
-  const handleSelectOption = (option: DrugCatalogOption) => {
-    upsertDrugChip(option.name, option.defaultDosage);
+  const handleSelectOption = (match: DrugSearchMatch) => {
+    upsertDrugChip(match.option.name, selectionDosage(match));
   };
 
   const handleRemoveChip = (id: string) => {
@@ -232,14 +249,19 @@ export function DrugSelectorBuilder({
 
       {/* Live fuzzy autocomplete input */}
       <div className="relative">
-        <label className="mb-1.5 block text-xs font-semibold text-[var(--au-text-secondary)]">
+        <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold text-[var(--au-text-secondary)]">
           {copy.searchLabel} <span className="text-[var(--au-danger-text)]">*</span>
         </label>
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--au-accent)]" />
             <input
+              id={inputId}
               type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={160}
+              disabled={loadingHistory}
               value={query}
               onFocus={(e) => {
                 setDropdownOpen(true);
@@ -250,14 +272,11 @@ export function DrugSelectorBuilder({
                 setDropdownOpen(true);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && query.trim()) {
+                if (e.key === "Escape") setDropdownOpen(false);
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  const topSuggestion = suggestions[0];
-                  if (topSuggestion) {
-                    handleSelectOption(topSuggestion.option);
-                  } else {
-                    upsertDrugChip(query);
-                  }
+                  if (exact) handleSelectOption(exact);
+                  else setDropdownOpen(true);
                 }
               }}
               placeholder={copy.searchPlaceholder}
@@ -277,10 +296,10 @@ export function DrugSelectorBuilder({
               </button>
             )}
           </div>
-          {query.trim().length >= 2 && (
+          {!loadingHistory && (canAddCustom || exact) && (
             <button
               type="button"
-              onClick={() => upsertDrugChip(query)}
+              onClick={() => exact ? handleSelectOption(exact) : upsertDrugChip(query)}
               className="au-press inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[var(--au-accent)] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors motion-reduce:transition-none hover:bg-[#0284C7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2"
             >
               <Plus className="h-4 w-4" />
@@ -289,7 +308,11 @@ export function DrugSelectorBuilder({
           )}
         </div>
 
-        {dropdownOpen && suggestions.length > 0 && (
+        {loadingHistory ? (
+          <p role="status" className="mt-2 text-xs text-sky-700">{copy.checkingHistory}</p>
+        ) : dropdownOpen && blocked ? (
+          <p role="alert" className="mt-2 text-xs text-[var(--au-danger-text)]">{copy.blocked}</p>
+        ) : dropdownOpen && suggestions.length > 0 && (
           <motion.div
             initial={reducedMotion ? false : { opacity: 0, y: -motionDistance.subtle }}
             animate={{ opacity: 1, y: 0 }}
@@ -297,15 +320,18 @@ export function DrugSelectorBuilder({
             data-motion-reduced={reducedMotion ? "true" : "false"}
             className="mt-1.5 overflow-hidden rounded-xl border border-[var(--au-info-border)] bg-[var(--au-bg)] shadow-[var(--shadow-glow)]"
           >
+            {!exact && (
+              <p role="status" className="bg-sky-50 px-3 py-2 text-xs text-sky-700">{copy.chooseMatch}</p>
+            )}
             {suggestions.map((match) => (
               <button
                 key={match.option.name}
                 type="button"
-                onClick={() => handleSelectOption(match.option)}
+                onClick={() => handleSelectOption(match)}
                 className="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-[var(--au-border)] px-3 py-2.5 text-left text-sm transition-colors motion-reduce:transition-none last:border-b-0 hover:bg-[var(--au-surface-hover)] focus-visible:bg-[var(--au-surface-hover)] focus-visible:outline-none"
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold text-[var(--au-text-primary)]">
+                  <span className="block break-words font-semibold text-[var(--au-text-primary)]">
                     {match.option.name}
                   </span>
                   <span
@@ -318,11 +344,14 @@ export function DrugSelectorBuilder({
                     {match.matchKind === "brand" && match.matchedBrand
                       ? `${copy.brandPrefix}: ${match.matchedBrand}`
                       : copy.genericBadge}
+                    {match.quality === "fuzzy" && ` · ${copy.approximate}`}
                   </span>
                 </span>
-                <span className="shrink-0 rounded-full border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--au-accent-text)]">
-                  {match.option.defaultDosage}
-                </span>
+                {selectionDosage(match) && (
+                  <span className="shrink-0 rounded-full border border-[var(--au-info-border)] bg-[var(--au-info-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--au-accent-text)]">
+                    {selectionDosage(match)}
+                  </span>
+                )}
               </button>
             ))}
           </motion.div>

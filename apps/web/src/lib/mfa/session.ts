@@ -4,6 +4,17 @@ import { bodyDigest, issueScopePattern } from './issuance'
 import type { AuthedRequest } from '@/lib/api-auth'
 
 export const MFA_PATH = '/auth/2fa'
+export const AUDITOR_PATH = '/farmalink-auditor'
+export const AUDITOR_ROLE = 'farmalink_auditor'
+
+// Only the existing second factor ceremony may POST. The sandbox has no API.
+export function allowsAuditorRequest(request: Request): boolean {
+  const path = new URL(request.url).pathname.replace(/\/$/, '')
+  if (path === '/api/auth/2fa') return request.method === 'POST'
+  return (request.method === 'GET' || request.method === 'HEAD')
+    && [AUDITOR_PATH, MFA_PATH, '/auth/logout'].includes(path)
+}
+
 export const sessionPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // Call with the user's PostgREST client, never the service client. Only the
