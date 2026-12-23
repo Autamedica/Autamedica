@@ -10,6 +10,7 @@ DECLARE
   care_country text;
   operation text;
   budget integer;
+  claim_role text;
 BEGIN
   PERFORM set_config('request.jwt.claim.sub','',true);
   PERFORM set_config('request.jwt.claims','{"role":"anon"}',true);
@@ -122,15 +123,30 @@ BEGIN
   END LOOP;
   EXECUTE 'RESET ROLE';
 
-  -- A malformed authenticated session must not fall back to guest privileges.
+  -- Exercise each entry point with valid arguments so payload validation
+  -- cannot mask a missing role or subject check. The SQL role has EXECUTE.
   EXECUTE 'SET LOCAL ROLE authenticated';
-  PERFORM set_config('request.jwt.claim.role','authenticated',true);
-  PERFORM set_config('request.jwt.claims','{"role":"authenticated"}',true);
-  BEGIN
-    PERFORM public.get_pharmacy_consultation_request_status(request_id);
-    RAISE EXCEPTION 'Guest status accepted authenticated role without a subject';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
+  FOREACH claim_role IN ARRAY ARRAY['authenticated', 'unknown', NULL::text] LOOP
+    PERFORM set_config('request.jwt.claim.role',coalesce(claim_role,''),true);
+    PERFORM set_config('request.jwt.claims',
+      jsonb_strip_nulls(jsonb_build_object('role',claim_role))::text,true);
+    IF auth.uid() IS NOT NULL OR nullif(auth.role(),'') IS DISTINCT FROM claim_role THEN
+      RAISE EXCEPTION 'Invalid guest test context';
+    END IF;
+    FOREACH operation IN ARRAY ARRAY['create','status','cancel','capacity'] LOOP
+      BEGIN
+        CASE operation
+          WHEN 'create' THEN
+            PERFORM public.create_pharmacy_consultation_request(NULL,'test','test','test','550000','test');
+          WHEN 'status' THEN PERFORM public.get_pharmacy_consultation_request_status(request_id);
+          WHEN 'cancel' THEN PERFORM public.cancel_pharmacy_consultation_request(request_id);
+          WHEN 'capacity' THEN PERFORM public.get_country_on_duty_capacity('AR');
+        END CASE;
+        RAISE EXCEPTION 'Guest % accepted role % without a subject', operation, claim_role;
+      EXCEPTION WHEN insufficient_privilege THEN NULL;
+      END;
+    END LOOP;
+  END LOOP;
   EXECUTE 'RESET ROLE';
 END
 $security_test$;

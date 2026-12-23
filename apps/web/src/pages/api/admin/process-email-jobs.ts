@@ -1,4 +1,3 @@
-// @ts-nocheck
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { APIRoute } from 'astro';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -6,14 +5,26 @@ import type { Database } from '@autamedica/types';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { isUndefinedColumnError, resolveQaEmailRouting } from '@/lib/admin/country-qa-governance';
+import { AUTAMEDICA_FROM, type RenderedEmail } from '@/lib/email/autamedica-template';
 import {
-  AUTAMEDICA_FROM,
-  buildNurturingEmail,
-  buildReminderEmail,
-  buildWelcomeEmail,
-  renderAutamedicaEmail,
-  type RenderedEmail,
-} from '@/lib/email/autamedica-template';
+  buildSuppressionMap,
+  deduplicateEmailEvents,
+  isEssentialTransactionalType,
+  isQaAllowedRecipient,
+  resolveEmailCountry,
+  resolveEmailLocale,
+  resolveEnvSnapshot,
+  resolveProviderRoute,
+  sanitizeProviderError,
+  type EmailEventSourceRow,
+  type EmailProviderId,
+  type EmailSuppressionRecord,
+  type ProfileEmailPreferenceRow,
+} from '@/lib/email/email-observability';
+import {
+  renderEmailTemplateByType,
+  type BrevoTemplateParams,
+} from '@/lib/email/email-templates-catalog';
 
 export const prerender = false;
 
@@ -24,26 +35,15 @@ const MAX_LIMIT = 100;
 type RuntimeEnv = Record<string, unknown> | null | undefined;
 type AdminClient = SupabaseClient<Database>;
 
-type EmailJobType =
-  | 'welcome'
-  | 'anamnesis_reminder'
-  | 'appointment_reminder'
-  | 'newsletter'
-  | 'doctor_new_appointment'
-  | 'doctor_appointment_cancelled'
-  | 'doctor_anamnesis_ready'
-  | 'patient_appointment_cancelled'
-  | 'patient_prescription_ready'
-  | 'patient_medical_order_ready'
-  | 'nurturing'
-  | 'community_new_topic'
-  | 'community_new_comment';
-
 type EmailJob = {
   id: string;
-  job_type: EmailJobType;
+  job_type: string;
   recipient_email: string;
   recipient_name: string | null;
+  user_id?: string | null;
+  patient_id?: string | null;
+  appointment_id?: string | null;
+  dedupe_key?: string | null;
   template_data: Record<string, unknown> | null;
   attempts: number;
   max_attempts: number;
@@ -57,8 +57,15 @@ function readEnv(runtimeEnv: RuntimeEnv, key: string): string {
   const runtimeValue = runtimeEnv?.[key];
   if (typeof runtimeValue === 'string' && runtimeValue.length > 0) return runtimeValue;
 
-  const importValue = import.meta.env[key];
+  const importValue = (import.meta.env as Record<string, unknown>)[key];
   return typeof importValue === 'string' ? importValue : '';
+}
+
+function mergedEnv(runtimeEnv: RuntimeEnv): Record<string, unknown> {
+  return {
+    ...(import.meta.env as unknown as Record<string, unknown>),
+    ...(runtimeEnv ?? {}),
+  };
 }
 
 function isAuthorized(request: Request, runtimeEnv: RuntimeEnv): boolean {
@@ -82,556 +89,6 @@ function numberParam(url: URL, name: string, fallback: number): number {
   return Math.min(Math.max(Math.trunc(parsed), 1), MAX_LIMIT);
 }
 
-function stringFromData(data: Record<string, unknown> | null, key: string): string {
-  const value = data?.[key];
-  return typeof value === 'string' ? value : '';
-}
-
-function firstName(job: EmailJob): string {
-  return job.recipient_name || 'como estas';
-}
-
-function renderAppointmentReminder(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const appointmentTime = stringFromData(data, 'appointment_time');
-  const actionUrl =
-    stringFromData(data, 'action_url') || 'https://www.autamedica.com/patients/appointments';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  return renderAutamedicaEmail('AutaMedica · recordatorio de consulta', {
-    variant: 'reminder',
-    title: `Hola, ${job.recipient_name || 'como estas'}`,
-    preheader: 'Te dejamos los datos de tu proxima consulta en AutaMedica.',
-    paragraphs: [
-      appointmentTime
-        ? `Tu consulta esta agendada para el ${appointmentTime} hs.`
-        : 'Tenes una consulta agendada en AutaMedica.',
-      'Te dejamos el acceso a tu agenda para revisar el horario y entrar a la videoconsulta cuando corresponda.',
-    ],
-    action: { label: 'Ver consulta', url: actionUrl },
-    unsubscribeUrl,
-  });
-}
-
-function renderDoctorNewAppointment(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const appointmentTime = stringFromData(data, 'appointment_time');
-  const patientName = stringFromData(data, 'patient_name') || 'Un paciente';
-  const actionUrl = stringFromData(data, 'action_url') || 'https://doctor.autamedica.com/doctors/appointments';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  return renderAutamedicaEmail('AutaMedica · consulta pagada y confirmada', {
-    variant: 'transactional',
-    title: 'Consulta pagada y confirmada',
-    preheader: 'Tenes una consulta confirmada en tu agenda de AutaMedica.',
-    paragraphs: [
-      appointmentTime
-        ? `${patientName} confirmo el pago de una consulta para el ${appointmentTime}.`
-        : `${patientName} confirmo el pago de una consulta.`,
-      'Ya podes revisar los detalles desde tu agenda medica.',
-    ],
-    action: { label: 'Ver agenda', url: actionUrl },
-    footerText: 'Salud digital, continuidad de cuidado y tecnologia clinica.',
-    showPersonalSignature: false,
-    unsubscribeUrl,
-  });
-}
-
-function renderDoctorAppointmentCancelled(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const appointmentTime = stringFromData(data, 'appointment_time');
-  const patientName = stringFromData(data, 'patient_name') || 'Un paciente';
-  const actionUrl = stringFromData(data, 'action_url') || 'https://www.autamedica.com/doctors/agenda';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  return renderAutamedicaEmail('AutaMedica · cita cancelada', {
-    variant: 'transactional',
-    title: `Hola, ${firstName(job)}`,
-    preheader: 'Una cita fue cancelada en AutaMedica.',
-    paragraphs: [
-      appointmentTime
-        ? `${patientName} cancelo la consulta del ${appointmentTime} hs.`
-        : `${patientName} cancelo una consulta.`,
-      'Tu agenda ya refleja el cambio.',
-    ],
-    action: { label: 'Ver agenda', url: actionUrl },
-    unsubscribeUrl,
-  });
-}
-
-function renderPatientAppointmentCancelled(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const appointmentTime = stringFromData(data, 'appointment_time');
-  const doctorName = stringFromData(data, 'doctor_name') || 'Tu medico';
-  const actionUrl = stringFromData(data, 'action_url') || 'https://www.autamedica.com/patients/appointments';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  return renderAutamedicaEmail('AutaMedica · cita cancelada', {
-    variant: 'transactional',
-    title: `Hola, ${firstName(job)}`,
-    preheader: 'Tu cita fue cancelada en AutaMedica.',
-    paragraphs: [
-      appointmentTime
-        ? `${doctorName} cancelo la consulta del ${appointmentTime} hs.`
-        : `${doctorName} cancelo una consulta.`,
-      'Podes revisar tus turnos y agendar uno nuevo desde tu portal.',
-    ],
-    action: { label: 'Ver turnos', url: actionUrl },
-    unsubscribeUrl,
-  });
-}
-
-function renderDoctorAnamnesisReady(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const patientName = stringFromData(data, 'patient_name') || 'Un paciente';
-  const actionUrl = stringFromData(data, 'action_url') || 'https://www.autamedica.com/doctors/patients';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  return renderAutamedicaEmail('AutaMedica · anamnesis disponible', {
-    variant: 'transactional',
-    title: `Hola, ${firstName(job)}`,
-    preheader: 'Hay una anamnesis lista para revisar.',
-    paragraphs: [
-      `${patientName} completo su anamnesis preconsulta.`,
-      'Ya podes revisarla desde el panel medico.',
-    ],
-    action: { label: 'Ver paciente', url: actionUrl },
-    unsubscribeUrl,
-  });
-}
-
-function renderPatientPrescriptionReady(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const doctorName = stringFromData(data, 'doctor_name') || 'Tu medico';
-  const pdfUrl = stringFromData(data, 'pdf_url');
-  const medicationName = stringFromData(data, 'medication_name');
-  const cuir = stringFromData(data, 'cuir');
-  const actionUrl =
-    pdfUrl ||
-    stringFromData(data, 'action_url') ||
-    'https://www.autamedica.com/patients/prescriptions';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  return renderAutamedicaEmail('AutaMedica Recetas · receta digital enviada con éxito', {
-    variant: 'transactional',
-    title: 'Receta digital enviada con éxito',
-    preheader: 'Tu receta digital de AutaMedica ya está disponible para descargar.',
-    intro: `Hola, ${firstName(job)}.`,
-    paragraphs: [
-      `${doctorName} emitió una receta digital para vos.`,
-      medicationName ? `Medicamento o indicación: ${medicationName}.` : 'La receta ya fue emitida digitalmente.',
-      cuir ? `Código de receta: ${cuir}.` : 'Podés descargar el documento desde el enlace seguro.',
-      'Presentá la receta en la farmacia o guardala para tu seguimiento médico.',
-    ],
-    note: 'Seguí la indicación médica recibida. Si tenés dudas sobre el uso del medicamento, síntomas nuevos o una urgencia, consultá con un profesional de salud.',
-    action: { label: pdfUrl ? 'Descargar receta' : 'Ver receta', url: actionUrl },
-    footerText: 'AutaMedica Recetas · Documentación médica digital.',
-    showPersonalSignature: false,
-    unsubscribeUrl,
-  });
-}
-
-function renderPatientMedicalOrderReady(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const doctorName = stringFromData(data, 'doctor_name') || 'Tu medico';
-  const pdfUrl = stringFromData(data, 'pdf_url');
-  const practicesName = stringFromData(data, 'practices_name') || 'Orden de estudios médicos';
-  const cuir = stringFromData(data, 'cuir');
-  const actionUrl =
-    pdfUrl ||
-    stringFromData(data, 'action_url') ||
-    'https://www.autamedica.com/patients/medical-orders';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  return renderAutamedicaEmail('AutaMedica · orden de estudios disponible', {
-    variant: 'transactional',
-    title: `Hola, ${firstName(job)}`,
-    preheader: 'Tenes una orden de estudios médicos disponible en AutaMedica.',
-    paragraphs: [
-      `${doctorName} dejo una orden de estudios disponible para vos.`,
-      practicesName ? `Estudios solicitados: ${practicesName}.` : 'La orden de estudios ya fue emitida digitalmente.',
-      cuir ? `Codigo de verificacion: ${cuir}.` : 'Podes descargar el documento desde el enlace seguro.',
-    ],
-    action: { label: pdfUrl ? 'Descargar PDF' : 'Ver orden', url: actionUrl },
-    unsubscribeUrl,
-  });
-}
-
-function renderJob(job: EmailJob): RenderedEmail {
-  const data = job.template_data ?? {};
-  const actionUrl = stringFromData(data, 'action_url') || 'https://www.autamedica.com';
-  const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-  if (job.job_type === 'welcome') {
-    const recipientRole = stringFromData(data, 'recipient_role') === 'doctor' ? 'doctor' : 'patient';
-    return buildWelcomeEmail(firstName(job), actionUrl, unsubscribeUrl, recipientRole);
-  }
-
-  if (job.job_type === 'anamnesis_reminder') {
-    return buildReminderEmail(firstName(job), actionUrl, unsubscribeUrl);
-  }
-
-  if (job.job_type === 'appointment_reminder') {
-    return renderAppointmentReminder(job);
-  }
-
-  if (job.job_type === 'doctor_new_appointment') {
-    return renderDoctorNewAppointment(job);
-  }
-
-  if (job.job_type === 'doctor_appointment_cancelled') {
-    return renderDoctorAppointmentCancelled(job);
-  }
-
-  if (job.job_type === 'patient_appointment_cancelled') {
-    return renderPatientAppointmentCancelled(job);
-  }
-
-  if (job.job_type === 'doctor_anamnesis_ready') {
-    return renderDoctorAnamnesisReady(job);
-  }
-
-  if (job.job_type === 'patient_prescription_ready') {
-    return renderPatientPrescriptionReady(job);
-  }
-
-  if (job.job_type === 'patient_medical_order_ready') {
-    return renderPatientMedicalOrderReady(job);
-  }
-
-  if (job.job_type === 'nurturing') {
-    const data = job.template_data ?? {};
-    const templateKey = stringFromData(data, 'template_key');
-    const actionUrl = stringFromData(data, 'action_url') || 'https://www.autamedica.com/patients/anamnesis';
-    const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-    return buildNurturingEmail(templateKey, firstName(job), actionUrl, unsubscribeUrl);
-  }
-
-  if (job.job_type === 'community_new_topic') {
-    const data = job.template_data ?? {};
-    const topicTitle = stringFromData(data, 'topic_title');
-    const topicExcerpt = stringFromData(data, 'topic_excerpt');
-    const authorName = stringFromData(data, 'author_name');
-    const groupName = stringFromData(data, 'group_name');
-    const actionUrl = stringFromData(data, 'action_url');
-    const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-    return renderAutamedicaEmail(`Nuevo tema en la comunidad: ${topicTitle}`, {
-      variant: 'transactional',
-      title: 'Nuevo tema en la comunidad',
-      preheader: `${authorName} creó un nuevo tema en el grupo ${groupName}.`,
-      paragraphs: [
-        `Hola, ${firstName(job)}.`,
-        `**${authorName}** creó un nuevo tema en el grupo **${groupName}**:`,
-        `**"${topicTitle}"**`,
-        `_"${topicExcerpt}"_`,
-        'Ingresá a la plataforma para leer la publicación completa y participar de la conversación.'
-      ],
-      action: { label: 'Ver publicación', url: actionUrl },
-      unsubscribeUrl,
-    });
-  }
-
-  if (job.job_type === 'community_new_comment') {
-    const data = job.template_data ?? {};
-    const topicTitle = stringFromData(data, 'topic_title');
-    const commentExcerpt = stringFromData(data, 'comment_excerpt');
-    const authorName = stringFromData(data, 'author_name');
-    const groupName = stringFromData(data, 'group_name');
-    const actionUrl = stringFromData(data, 'action_url');
-    const unsubscribeUrl = stringFromData(data, 'unsubscribe_url') || undefined;
-
-    return renderAutamedicaEmail(`Nuevo comentario en: ${topicTitle}`, {
-      variant: 'transactional',
-      title: 'Nuevo comentario en la comunidad',
-      preheader: `${authorName} comentó en el tema "${topicTitle}".`,
-      paragraphs: [
-        `Hola, ${firstName(job)}.`,
-        `**${authorName}** comentó en el tema **"${topicTitle}"** del grupo **${groupName}**:`,
-        `_"${commentExcerpt}"_`,
-        'Ingresá a la plataforma para leer el comentario completo y responder en el hilo.'
-      ],
-      action: { label: 'Ver comentario', url: actionUrl },
-      unsubscribeUrl,
-    });
-  }
-
-
-  if (job.job_type === 'newsletter') {
-    const rawParagraphs = data.paragraphs;
-    let paragraphs: string[] = [];
-    if (Array.isArray(rawParagraphs)) {
-      paragraphs = rawParagraphs.map((p) => String(p));
-    } else {
-      paragraphs = ['Te compartimos una actualizacion de AutaMedica.'];
-    }
-    return renderAutamedicaEmail(stringFromData(data, 'subject') || 'Novedades de AutaMedica', {
-      variant: 'newsletter',
-      title: stringFromData(data, 'title') || 'Estimado/a Colega,',
-      paragraphs,
-      action: {
-        label: stringFromData(data, 'action_label') || 'Ver mas',
-        url: stringFromData(data, 'action_url') || 'https://www.autamedica.com',
-      },
-      closingName: 'Equipo AutaMedica',
-      closingRole: 'AutaMedica',
-      unsubscribeUrl,
-    });
-  }
-
-  return renderAutamedicaEmail('AutaMedica', {
-    variant: 'transactional',
-    title: 'AutaMedica',
-    paragraphs: ['Te compartimos una actualizacion de AutaMedica.'],
-    action: { label: 'Abrir AutaMedica', url: actionUrl },
-    unsubscribeUrl,
-  });
-}
-
-function getBrevoParamsForJob(job: EmailJob): {
-  subject: string;
-  title: string;
-  subtitle: string;
-  body_html: string;
-  cta_url?: string;
-  cta_label?: string;
-  secondary_url?: string;
-  secondary_label?: string;
-  signature_name: string;
-} {
-  const data = job.template_data ?? {};
-  const actionUrl = stringFromData(data, 'action_url');
-  const recipientName = firstName(job);
-
-  let subject = 'AutaMedica';
-  let title = `Hola, ${recipientName}`;
-  let subtitle = '';
-  let paragraphs: string[] = [];
-  let ctaLabel = '';
-  let ctaUrl = actionUrl;
-
-  if (job.job_type === 'welcome') {
-    const isDoctor = stringFromData(data, 'recipient_role') === 'doctor';
-    subject = 'Bienvenido a AutaMedica';
-    title = `Hola, ${recipientName}`;
-    paragraphs = isDoctor
-      ? [
-          'Tu cuenta profesional en AutaMedica ya esta lista.',
-          'Completa tu perfil y validacion profesional para preparar tu agenda, atender pacientes y emitir documentacion clinica desde un mismo lugar.',
-        ]
-      : [
-          'Tu cuenta en AutaMedica ya esta lista.',
-          'Completa tu anamnesis, ordena tu informacion clinica y prepara una consulta con mas contexto para el profesional.',
-        ];
-    ctaLabel = isDoctor ? 'Completar perfil profesional' : 'Completar anamnesis';
-    ctaUrl = actionUrl || (isDoctor
-      ? 'https://doctor.autamedica.com/doctors/perfil'
-      : 'https://patients.autamedica.com/patients/anamnesis');
-  } else if (job.job_type === 'anamnesis_reminder') {
-    subject = 'AutaMedica · recordatorio';
-    title = `Hola, ${recipientName}`;
-    paragraphs = [
-      'Te escribo para que puedas continuar el proceso que quedo pendiente.',
-      'Completar tus datos antes de la consulta ayuda a que el medico entre con contexto, sin empezar desde cero.',
-    ];
-    ctaLabel = 'Continuar';
-    ctaUrl = actionUrl || 'https://www.autamedica.com/patients/anamnesis';
-  } else if (job.job_type === 'appointment_reminder') {
-    const appointmentTime = stringFromData(data, 'appointment_time');
-    subject = 'AutaMedica · recordatorio de consulta';
-    title = `Hola, ${recipientName}`;
-    paragraphs = [
-      appointmentTime
-        ? `Tu consulta esta agendada para el ${appointmentTime} hs.`
-        : 'Tenes una consulta agendada en AutaMedica.',
-      'Te dejamos el acceso a tu agenda para revisar el horario y entrar a la videoconsulta cuando corresponda.',
-    ];
-    ctaLabel = 'Ver consulta';
-    ctaUrl = actionUrl || 'https://www.autamedica.com/patients/appointments';
-  } else if (job.job_type === 'doctor_new_appointment') {
-    const appointmentTime = stringFromData(data, 'appointment_time');
-    const patientName = stringFromData(data, 'patient_name') || 'Un paciente';
-    subject = 'AutaMedica · consulta pagada y confirmada';
-    title = 'Consulta pagada y confirmada';
-    paragraphs = [
-      appointmentTime
-        ? `${patientName} confirmo el pago de una consulta para el ${appointmentTime}.`
-        : `${patientName} confirmo el pago de una consulta.`,
-      'Ya podes revisar los detalles desde tu agenda medica.',
-    ];
-    ctaLabel = 'Ver agenda';
-    ctaUrl = actionUrl || 'https://doctor.autamedica.com/doctors/appointments';
-  } else if (job.job_type === 'doctor_appointment_cancelled') {
-    const appointmentTime = stringFromData(data, 'appointment_time');
-    const patientName = stringFromData(data, 'patient_name') || 'Un paciente';
-    subject = 'AutaMedica · cita cancelada';
-    title = `Hola, ${recipientName}`;
-    paragraphs = [
-      appointmentTime
-        ? `${patientName} cancelo la consulta del ${appointmentTime} hs.`
-        : `${patientName} cancelo una consulta.`,
-      'Tu agenda ya refleja el cambio.',
-    ];
-    ctaLabel = 'Ver agenda';
-    ctaUrl = actionUrl || 'https://doctor.autamedica.com/doctors/appointments';
-  } else if (job.job_type === 'patient_appointment_cancelled') {
-    const appointmentTime = stringFromData(data, 'appointment_time');
-    const doctorName = stringFromData(data, 'doctor_name') || 'Tu medico';
-    subject = 'AutaMedica · cita cancelada';
-    title = `Hola, ${recipientName}`;
-    paragraphs = [
-      appointmentTime
-        ? `${doctorName} cancelo la consulta del ${appointmentTime} hs.`
-        : `${doctorName} cancelo una consulta.`,
-      'Podes revisar tus turnos y agendar uno nuevo desde tu portal.',
-    ];
-    ctaLabel = 'Ver turnos';
-    ctaUrl = actionUrl || 'https://www.autamedica.com/patients/appointments';
-  } else if (job.job_type === 'doctor_anamnesis_ready') {
-    const patientName = stringFromData(data, 'patient_name') || 'Un paciente';
-    subject = 'AutaMedica · anamnesis disponible';
-    title = `Hola, ${recipientName}`;
-    paragraphs = [
-      `${patientName} completo su anamnesis preconsulta.`,
-      'Ya podes revisarla desde el panel medico.',
-    ];
-    ctaLabel = 'Ver paciente';
-    ctaUrl = actionUrl || 'https://doctor.autamedica.com/doctors/patients';
-  } else if (job.job_type === 'patient_prescription_ready') {
-    const doctorName = stringFromData(data, 'doctor_name') || 'Tu medico';
-    const pdfUrl = stringFromData(data, 'pdf_url');
-    const medicationName = stringFromData(data, 'medication_name');
-    const cuir = stringFromData(data, 'cuir');
-
-    subject = 'AutaMedica Recetas · receta digital enviada con éxito';
-    title = 'Receta digital enviada con éxito';
-    subtitle = `Hola, ${recipientName}. Tu receta digital de AutaMedica ya está disponible para descargar.`;
-    paragraphs = [
-      `${doctorName} emitió una receta digital para vos.`,
-    ];
-    if (medicationName) {
-      paragraphs.push(`<strong>Medicamento o indicación:</strong> ${medicationName}.`);
-    }
-    if (cuir) {
-      paragraphs.push(`<strong>Código de receta:</strong> ${cuir}.`);
-    }
-    paragraphs.push('Presentá la receta en la farmacia o guardala para tu seguimiento médico.');
-    paragraphs.push('Seguí la indicación médica recibida. Si tenés dudas sobre el uso del medicamento, síntomas nuevos o una urgencia, consultá con un profesional de salud.');
-    ctaLabel = pdfUrl ? 'Descargar receta' : 'Ver receta';
-    ctaUrl = pdfUrl || actionUrl || 'https://www.autamedica.com/patients/prescriptions';
-  } else if (job.job_type === 'patient_medical_order_ready') {
-    const doctorName = stringFromData(data, 'doctor_name') || 'Tu medico';
-    const pdfUrl = stringFromData(data, 'pdf_url');
-    const practicesName = stringFromData(data, 'practices_name') || 'Orden de estudios médicos';
-    const cuir = stringFromData(data, 'cuir');
-
-    subject = 'AutaMedica · orden de estudios disponible';
-    title = `Hola, ${recipientName}`;
-    paragraphs = [
-      `Dr. <strong>${doctorName}</strong> emitió una nueva orden de estudios complementarios para vos.`,
-      'Ya está disponible en tu perfil para que puedas descargarla o utilizarla.',
-    ];
-    if (practicesName) {
-      paragraphs.push(`<strong>Estudios solicitados:</strong> ${practicesName}.`);
-    }
-    if (cuir) {
-      paragraphs.push(`<strong>Código de verificación:</strong> ${cuir}.`);
-    }
-    ctaLabel = pdfUrl ? 'Descargar PDF' : 'Ver orden';
-    ctaUrl = pdfUrl || actionUrl || 'https://www.autamedica.com/patients/medical-orders';
-  } else if (job.job_type === 'nurturing') {
-    const templateKey = stringFromData(data, 'template_key');
-    const actionUrl = stringFromData(data, 'action_url') || 'https://www.autamedica.com/patients/anamnesis';
-    subject = 'AutaMedica';
-    title = `Hola, ${recipientName}`;
-    if (templateKey === 'science_backed') {
-      subject = 'AutaMedica · la evidencia detras de tu salud';
-      paragraphs = [
-        'En AutaMedica nos basamos en la mejor evidencia cientifica disponible.',
-        'Completar tu anamnesis nos ayuda a entender mejor tu historial y ofrecerte recomendaciones personalizadas.',
-      ];
-    } else if (templateKey === 'time_efficiency') {
-      subject = 'AutaMedica · optimiza tu tiempo de consulta';
-      paragraphs = [
-        'Sabemos que tu tiempo es valioso.',
-        'Al completar tu anamnesis con anticipacion, tu consulta medica es mucho mas eficiente y enfocada.',
-      ];
-    } else {
-      paragraphs = [
-        'Te invitamos a continuar con tu proceso en AutaMedica.',
-        'Tus respuestas estan seguras y encriptadas bajo los mas altos estandares de privacidad.',
-      ];
-    }
-    ctaLabel = 'Completar anamnesis';
-    ctaUrl = actionUrl;
-  } else if (job.job_type === 'community_new_topic') {
-    const topicTitle = stringFromData(data, 'topic_title');
-    const topicExcerpt = stringFromData(data, 'topic_excerpt');
-    const authorName = stringFromData(data, 'author_name');
-    const groupName = stringFromData(data, 'group_name');
-    subject = `Nuevo tema en la comunidad: ${topicTitle}`;
-    title = 'Nuevo tema en la comunidad';
-    subtitle = `${authorName} creó un nuevo tema en el grupo ${groupName}.`;
-    paragraphs = [
-      `<strong>${authorName}</strong> creó un nuevo tema en el grupo <strong>${groupName}</strong>:`,
-      `<strong>"${topicTitle}"</strong>`,
-      `<em>"${topicExcerpt}"</em>`,
-      'Ingresá a la plataforma para leer la publicación completa y participar de la conversación.'
-    ];
-    ctaLabel = 'Ver publicación';
-    ctaUrl = actionUrl || 'https://www.autamedica.com';
-  } else if (job.job_type === 'community_new_comment') {
-    const topicTitle = stringFromData(data, 'topic_title');
-    const commentExcerpt = stringFromData(data, 'comment_excerpt');
-    const authorName = stringFromData(data, 'author_name');
-    const groupName = stringFromData(data, 'group_name');
-    subject = `Nuevo comentario en: ${topicTitle}`;
-    title = 'Nuevo comentario en la comunidad';
-    subtitle = `${authorName} comentó en el tema "${topicTitle}".`;
-    paragraphs = [
-      `<strong>${authorName}</strong> comentó en el tema <strong>"${topicTitle}"</strong> del grupo <strong>${groupName}</strong>:`,
-      `<em>"${commentExcerpt}"</em>`,
-      'Ingresá a la plataforma para leer el comentario completo y responder en el hilo.'
-    ];
-    ctaLabel = 'Ver comentario';
-    ctaUrl = actionUrl || 'https://www.autamedica.com';
-  } else if (job.job_type === 'newsletter') {
-    subject = stringFromData(data, 'subject') || 'Novedades de AutaMedica';
-    title = stringFromData(data, 'title') || 'Estimado/a Colega,';
-    subtitle = stringFromData(data, 'subtitle') || '';
-    const rawParagraphs = data.paragraphs;
-    if (Array.isArray(rawParagraphs)) {
-      paragraphs = rawParagraphs.map((p) => String(p));
-    } else {
-      paragraphs = ['Te compartimos novedades de AutaMedica.'];
-    }
-    ctaLabel = stringFromData(data, 'action_label') || 'Ver mas';
-    ctaUrl = actionUrl || 'https://www.autamedica.com';
-  } else {
-    subject = stringFromData(data, 'subject') || 'AutaMedica';
-    title = stringFromData(data, 'title') || `Hola, ${recipientName}`;
-    paragraphs = ['Te compartimos una actualizacion de AutaMedica.'];
-    ctaLabel = 'Abrir AutaMedica';
-    ctaUrl = actionUrl || 'https://www.autamedica.com';
-  }
-
-  const bodyHtml = paragraphs
-    .map((p) => `<p style="font-size: 16px; line-height: 1.6; color: #475569; margin: 0 0 16px;">${p}</p>`)
-    .join('');
-
-  return {
-    subject,
-    title,
-    subtitle,
-    body_html: bodyHtml,
-    cta_url: ctaUrl,
-    cta_label: ctaLabel,
-    secondary_url: ctaUrl,
-    secondary_label: 'Si el boton no abre, copia este enlace:',
-    signature_name: 'AutaMedica',
-  };
-}
-
 async function sendViaResend(
   runtimeEnv: RuntimeEnv,
   job: EmailJob,
@@ -640,6 +97,9 @@ async function sendViaResend(
   const apiKey = readEnv(runtimeEnv, 'RESEND_API_KEY');
   if (!apiKey) throw new Error('RESEND_API_KEY no configurada');
 
+  const fromEmail = readEnv(runtimeEnv, 'FROM_EMAIL') || AUTAMEDICA_FROM.email;
+  const fromName = readEnv(runtimeEnv, 'FROM_NAME') || AUTAMEDICA_FROM.name;
+
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -647,7 +107,7 @@ async function sendViaResend(
       'content-type': 'application/json',
     },
     body: JSON.stringify({
-      from: `${AUTAMEDICA_FROM.name} <${AUTAMEDICA_FROM.email}>`,
+      from: `${fromName} <${fromEmail}>`,
       to: [job.recipient_email],
       subject: email.subject,
       html: email.html,
@@ -671,8 +131,8 @@ async function sendViaResend(
 async function sendViaBrevo(
   runtimeEnv: RuntimeEnv,
   job: EmailJob,
-  subject: string,
-  params: Record<string, string>,
+  rendered: RenderedEmail,
+  params: BrevoTemplateParams,
 ): Promise<string> {
   const apiKey = readEnv(runtimeEnv, 'BREVO_API_KEY');
   if (!apiKey) throw new Error('BREVO_API_KEY no configurada');
@@ -689,8 +149,9 @@ async function sendViaBrevo(
     body: JSON.stringify({
       sender: { name: fromName, email: fromEmail },
       to: [{ email: job.recipient_email, name: job.recipient_name || job.recipient_email }],
-      templateId: 8,
-      subject,
+      subject: rendered.subject,
+      htmlContent: rendered.html,
+      textContent: rendered.text,
       params,
       tags: ['transactional', 'autamedica', job.job_type],
     }),
@@ -722,7 +183,9 @@ async function loadPendingJobs(admin: AdminClient, limit: number): Promise<Email
   const { data, error } = await (admin as any)
     .schema('growth_os')
     .from('email_jobs')
-    .select('id, job_type, recipient_email, recipient_name, template_data, attempts, max_attempts')
+    .select(
+      'id, job_type, recipient_email, recipient_name, user_id, patient_id, appointment_id, dedupe_key, template_data, attempts, max_attempts',
+    )
     .eq('status', 'pending')
     .lte('scheduled_for', new Date().toISOString())
     .order('scheduled_for', { ascending: true })
@@ -732,7 +195,81 @@ async function loadPendingJobs(admin: AdminClient, limit: number): Promise<Email
   return (data ?? []) as EmailJob[];
 }
 
-async function claimJob(admin: AdminClient, job: EmailJob): Promise<boolean> {
+async function loadSuppressionContext(
+  admin: AdminClient,
+  emails: string[],
+): Promise<{
+  suppressions: Map<string, EmailSuppressionRecord>;
+  profilesByEmail: Map<string, ProfileEmailPreferenceRow>;
+}> {
+  const uniqueEmails = Array.from(new Set(emails.map((email) => email.trim().toLowerCase()).filter(Boolean)));
+  if (uniqueEmails.length === 0) {
+    return { suppressions: new Map(), profilesByEmail: new Map() };
+  }
+
+  const [growthEventsRes, logEventsRes, profilesRes] = await Promise.all([
+    (admin as any)
+      .schema('growth_os')
+      .from('email_events')
+      .select('id, provider, provider_event_id, event_type, message_id, recipient_email, subject, occurred_at, received_at, payload')
+      .in('recipient_email', uniqueEmails)
+      .limit(500),
+    (admin as any)
+      .from('email_events_log')
+      .select('id, provider, event_type, provider_message_id, email, subject, metadata, created_at')
+      .in('email', uniqueEmails)
+      .limit(500),
+    (admin as any)
+      .from('profiles')
+      .select('user_id, email, newsletter_subscribed, country_code:residence_country_code')
+      .in('email', uniqueEmails)
+      .limit(200),
+  ]);
+
+  const rawEvents: EmailEventSourceRow[] = [
+    ...((growthEventsRes?.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+      id: String(row.id ?? ''),
+      provider: String(row.provider ?? 'unknown'),
+      provider_event_id: typeof row.provider_event_id === 'string' ? row.provider_event_id : null,
+      event_type: String(row.event_type ?? 'unknown'),
+      message_id: typeof row.message_id === 'string' ? row.message_id : null,
+      recipient_email: typeof row.recipient_email === 'string' ? row.recipient_email : null,
+      subject: typeof row.subject === 'string' ? row.subject : null,
+      occurred_at: typeof row.occurred_at === 'string' ? row.occurred_at : null,
+      received_at: typeof row.received_at === 'string' ? row.received_at : null,
+      payload: (row.payload as Record<string, unknown> | null) ?? null,
+      source_table: 'growth_os.email_events' as const,
+    })),
+    ...((logEventsRes?.data ?? []) as Array<Record<string, unknown>>).map((row) => ({
+      id: String(row.id ?? ''),
+      provider: String(row.provider ?? 'unknown'),
+      event_type: String(row.event_type ?? 'unknown'),
+      message_id: typeof row.provider_message_id === 'string' ? row.provider_message_id : null,
+      recipient_email: typeof row.email === 'string' ? row.email : null,
+      subject: typeof row.subject === 'string' ? row.subject : null,
+      created_at: typeof row.created_at === 'string' ? row.created_at : null,
+      metadata: (row.metadata as Record<string, unknown> | null) ?? null,
+      source_table: 'public.email_events_log' as const,
+    })),
+  ];
+
+  const profiles = (profilesRes?.data ?? []) as ProfileEmailPreferenceRow[];
+  const profilesByEmail = new Map<string, ProfileEmailPreferenceRow>();
+  for (const profile of profiles) {
+    const email = (profile.email ?? '').trim().toLowerCase();
+    if (email) profilesByEmail.set(email, profile);
+  }
+
+  const normalizedEvents = deduplicateEmailEvents(rawEvents);
+  const suppressions = buildSuppressionMap(normalizedEvents, profiles);
+  return { suppressions, profilesByEmail };
+}
+
+async function claimJob(
+  admin: AdminClient,
+  job: EmailJob,
+  provider: EmailProviderId,
+): Promise<boolean> {
   const { data, error } = await (admin as any)
     .schema('growth_os')
     .from('email_jobs')
@@ -740,7 +277,7 @@ async function claimJob(admin: AdminClient, job: EmailJob): Promise<boolean> {
       status: 'processing',
       attempts: job.attempts + 1,
       last_error: null,
-      provider: 'resend',
+      provider,
     })
     .eq('id', job.id)
     .eq('status', 'pending')
@@ -748,15 +285,18 @@ async function claimJob(admin: AdminClient, job: EmailJob): Promise<boolean> {
     .maybeSingle();
 
   if (error) throw new Error(error.message);
-  return Boolean((data as any)?.id);
+  return Boolean((data as { id?: string } | null)?.id);
 }
 
 async function markSent(
   admin: AdminClient,
-  jobId: string,
+  job: EmailJob,
   providerMessageId: string,
-  provider: 'resend' | 'brevo' = 'resend',
+  provider: EmailProviderId,
+  subject: string,
+  fromEmail: string,
 ): Promise<void> {
+  const sentAt = new Date().toISOString();
   const { error } = await (admin as any)
     .schema('growth_os')
     .from('email_jobs')
@@ -764,26 +304,124 @@ async function markSent(
       status: 'sent',
       provider,
       provider_message_id: providerMessageId || null,
-      sent_at: new Date().toISOString(),
+      sent_at: sentAt,
       last_error: null,
+    })
+    .eq('id', job.id);
+
+  if (error) throw new Error(error.message);
+
+  // Immediately record canonical `sent` observability event so admin never sees 0 events after sending.
+  const providerEventId = `job:${job.id}:sent:${job.attempts + 1}`;
+  try {
+    await (admin as any)
+      .schema('growth_os')
+      .from('email_events')
+      .upsert(
+        {
+          provider,
+          provider_event_id: providerEventId,
+          event_type: provider === 'resend' ? 'email.sent' : 'sent',
+          message_id: providerMessageId || null,
+          subject,
+          from_email: fromEmail,
+          recipient_email: job.recipient_email.trim().toLowerCase(),
+          recipient_emails: [job.recipient_email.trim().toLowerCase()],
+          tags: { source: 'autamedica_email_jobs', job_type: job.job_type },
+          occurred_at: sentAt,
+          payload: {
+            source: 'outbox_dispatch',
+            job_id: job.id,
+            job_type: job.job_type,
+            dedupe_key: job.dedupe_key ?? null,
+          },
+          processed_at: sentAt,
+          processing_error: null,
+        },
+        { onConflict: 'provider,provider_event_id', ignoreDuplicates: true },
+      );
+
+    await (admin as any).from('email_events_log').insert({
+      email: job.recipient_email.trim().toLowerCase(),
+      event_type: 'sent',
+      provider,
+      provider_message_id: providerMessageId || null,
+      subject,
+      metadata: {
+        source: 'outbox_dispatch',
+        job_id: job.id,
+        job_type: job.job_type,
+        provider_event_id: providerEventId,
+      },
+    });
+  } catch (telemetryErr) {
+    logger.warn('[email-jobs] Sent telemetry mirror failed (non-blocking)', {
+      jobId: job.id,
+      telemetryErr,
+    });
+  }
+}
+
+async function markCancelled(admin: AdminClient, jobId: string, reason: string): Promise<void> {
+  const { error } = await (admin as any)
+    .schema('growth_os')
+    .from('email_jobs')
+    .update({
+      status: 'cancelled',
+      last_error: sanitizeProviderError(reason),
     })
     .eq('id', jobId);
 
   if (error) throw new Error(error.message);
 }
 
-async function markFailed(admin: AdminClient, job: EmailJob, errorMessage: string): Promise<void> {
-  const nextStatus = job.attempts + 1 >= job.max_attempts ? 'failed' : 'pending';
+async function markFailed(
+  admin: AdminClient,
+  job: EmailJob,
+  errorMessage: string,
+  forceTerminal = false,
+): Promise<void> {
+  const nextStatus = forceTerminal || job.attempts + 1 >= job.max_attempts ? 'failed' : 'pending';
   const { error } = await (admin as any)
     .schema('growth_os')
     .from('email_jobs')
     .update({
       status: nextStatus,
-      last_error: errorMessage.slice(0, 2000),
+      last_error: sanitizeProviderError(errorMessage) ?? errorMessage.slice(0, 2000),
     })
     .eq('id', job.id);
 
   if (error) throw new Error(error.message);
+}
+
+async function dispatchWithFallback(
+  runtimeEnv: RuntimeEnv,
+  job: EmailJob,
+  rendered: RenderedEmail & { brevoParams: BrevoTemplateParams },
+  route: { primary: EmailProviderId; fallback: EmailProviderId | null },
+): Promise<{ provider: EmailProviderId; messageId: string; usedFallback: boolean }> {
+  const sendWith = async (provider: EmailProviderId): Promise<string> => {
+    if (provider === 'brevo') {
+      return sendViaBrevo(runtimeEnv, job, rendered, rendered.brevoParams);
+    }
+    return sendViaResend(runtimeEnv, job, rendered);
+  };
+
+  try {
+    const messageId = await sendWith(route.primary);
+    return { provider: route.primary, messageId, usedFallback: false };
+  } catch (primaryError) {
+    if (!route.fallback) throw primaryError;
+    const primaryMsg = primaryError instanceof Error ? primaryError.message : String(primaryError);
+    logger.warn('[email-jobs] Primary provider failed; attempting fallback provider', {
+      jobId: job.id,
+      primary: route.primary,
+      fallback: route.fallback,
+      primaryMsg: sanitizeProviderError(primaryMsg),
+    });
+    const messageId = await sendWith(route.fallback);
+    return { provider: route.fallback, messageId, usedFallback: true };
+  }
 }
 
 async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?: boolean): Promise<Response> {
@@ -795,24 +433,46 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
   const limit = numberParam(url, 'limit', DEFAULT_LIMIT);
   const dryRun = dryRunOverride ?? url.searchParams.get('dry_run') === 'true';
   const admin = createAstroAdminClient(runtimeEnv);
+  const envSnapshot = resolveEnvSnapshot(mergedEnv(runtimeEnv));
+  const qaAllowlist = readEnv(runtimeEnv, 'EMAIL_QA_ALLOWLIST');
 
   if (dryRun) {
     const jobs = await loadPendingJobs(admin, limit);
     return json({
       dry_run: true,
+      environment: envSnapshot.environment,
+      safe_mode: envSnapshot.safeMode,
       pending: jobs.length,
-      jobs: jobs.map((job) => ({
-        id: job.id,
-        job_type: job.job_type,
-        recipient_email: job.recipient_email,
-        subject: renderJob(job).subject,
-      })),
+      jobs: jobs.map((job) => {
+        const locale = resolveEmailLocale({ templateData: job.template_data });
+        const country = resolveEmailCountry({ templateData: job.template_data, locale });
+        const route = resolveProviderRoute(job.job_type, {
+          brevo: envSnapshot.brevoApiKeyConfigured,
+          resend: envSnapshot.resendApiKeyConfigured,
+        });
+        const rendered = renderEmailTemplateByType({
+          jobType: job.job_type,
+          locale,
+          country,
+          recipientName: job.recipient_name,
+          templateData: job.template_data,
+        });
+        return {
+          id: job.id,
+          job_type: job.job_type,
+          locale,
+          country,
+          primary_provider: route.primary,
+          fallback_provider: route.fallback,
+          recipient_email: job.recipient_email,
+          subject: rendered.subject,
+        };
+      }),
     });
   }
 
   const enqueued = await enqueueDueReminders(admin, limit);
 
-  // Enqueue nurturing sequence emails
   let nurturingEnqueued = 0;
   try {
     const { data: nData } = await (admin as any)
@@ -822,7 +482,12 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
   } catch (nErr) {
     logger.error('[email-jobs] Failed to enqueue nurturing emails', { error: nErr });
   }
+
   const jobs = await loadPendingJobs(admin, limit);
+  const { suppressions, profilesByEmail } = await loadSuppressionContext(
+    admin,
+    jobs.map((job) => job.recipient_email),
+  );
   const results: Array<Record<string, unknown>> = [];
   const qaSinkEmail = readEnv(runtimeEnv, 'QA_EMAIL_SINK') || null;
 
@@ -833,7 +498,8 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     const qaLookup = await (admin as any)
       .from('profiles')
       .select('email, is_qa, qa_marked_at')
-      .in('email', recipientEmails);
+      .in('email', recipientEmails)
+      .limit(Math.max(recipientEmails.length, 200));
     if (!qaLookup.error && Array.isArray(qaLookup.data)) {
       for (const row of qaLookup.data) {
         if (typeof row.email === 'string') {
@@ -846,11 +512,88 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
   }
 
   for (const job of jobs) {
+    const recipient = job.recipient_email.trim().toLowerCase();
+    const profile = profilesByEmail.get(recipient);
+    const locale = resolveEmailLocale({
+      templateData: job.template_data,
+      profileCountry: profile?.care_country ?? profile?.country_code ?? null,
+    });
+    const country = resolveEmailCountry({
+      templateData: job.template_data,
+      profileCountry: profile?.care_country ?? profile?.country_code ?? null,
+      locale,
+    });
+    const essential = isEssentialTransactionalType(job.job_type);
+    const suppression = suppressions.get(recipient) ?? null;
+
+    // 1. QA / safe mode protection: never send to real external inboxes in QA mode
+    const jobIsQa = job.template_data?.qa_mode === true;
+    if ((envSnapshot.safeMode || jobIsQa) && !isQaAllowedRecipient(recipient, qaAllowlist)) {
+      await markCancelled(admin, job.id, 'qa_guard_blocked_real_recipient');
+      results.push({
+        id: job.id,
+        job_type: job.job_type,
+        status: 'cancelled',
+        reason: 'qa_guard_blocked_real_recipient',
+      });
+      continue;
+    }
+
+    // 2. Suppression & opt-out enforcement
+    if (suppression?.severity === 'permanent_suppression') {
+      if (essential) {
+        await markFailed(
+          admin,
+          job,
+          `suppressed_${suppression.reason}: recipient_address_requires_correction`,
+          true,
+        );
+        results.push({
+          id: job.id,
+          job_type: job.job_type,
+          status: 'suppressed',
+          reason: `suppressed_${suppression.reason}`,
+        });
+      } else {
+        await markCancelled(admin, job.id, `suppressed_${suppression.reason}_marketing_blocked`);
+        results.push({
+          id: job.id,
+          job_type: job.job_type,
+          status: 'cancelled',
+          reason: `suppressed_${suppression.reason}_marketing_blocked`,
+        });
+      }
+      continue;
+    }
+
+    if (!essential && suppression?.blocksMarketing) {
+      await markCancelled(admin, job.id, 'unsubscribed_marketing_opt_out');
+      results.push({
+        id: job.id,
+        job_type: job.job_type,
+        status: 'cancelled',
+        reason: 'unsubscribed_marketing_opt_out',
+      });
+      continue;
+    }
+
+    // 3. Provider routing + fallback resolution
+    const route = resolveProviderRoute(job.job_type, {
+      brevo: envSnapshot.brevoApiKeyConfigured,
+      resend: envSnapshot.resendApiKeyConfigured,
+    });
+    if (!route.primary) {
+      const errorMsg = 'no_email_provider_configured';
+      await markFailed(admin, job, errorMsg);
+      results.push({ id: job.id, job_type: job.job_type, status: 'error', error: errorMsg });
+      continue;
+    }
+
     try {
-      const claimed = await claimJob(admin, job);
+      const claimed = await claimJob(admin, job, route.primary);
       if (!claimed) continue;
 
-      const profileQa = qaProfileByEmail.get(job.recipient_email.trim().toLowerCase());
+      const profileQa = qaProfileByEmail.get(recipient);
       const qaRouting = resolveQaEmailRouting({
         recipientEmail: job.recipient_email,
         isQaFlag: profileQa?.is_qa,
@@ -859,15 +602,9 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
       });
 
       if (qaRouting.action === 'suppress_qa') {
-        await (admin as any)
-          .schema('growth_os')
-          .from('email_jobs')
-          .update({
-            status: 'cancelled',
-            last_error: `qa_email_suppressed:${qaRouting.signal ?? 'qa_account'}`,
-          })
-          .eq('id', job.id);
-        results.push({ id: job.id, job_type: job.job_type, status: 'qa_suppressed' });
+        const reason = `qa_email_suppressed:${qaRouting.signal ?? 'qa_account'}`;
+        await markCancelled(admin, job.id, reason);
+        results.push({ id: job.id, job_type: job.job_type, status: 'qa_suppressed', reason });
         continue;
       }
 
@@ -876,35 +613,78 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
           ? { ...job, recipient_email: qaRouting.effectiveRecipient }
           : job;
 
-      const apiKey = readEnv(runtimeEnv, 'BREVO_API_KEY');
-      if (apiKey) {
-        const params = getBrevoParamsForJob(routedJob);
-        const subject = `${qaRouting.subjectPrefix}${params.subject}`;
-        const providerMessageId = await sendViaBrevo(runtimeEnv, routedJob, subject, { ...params, subject });
-        await markSent(admin, job.id, providerMessageId, 'brevo');
-        results.push({ id: job.id, job_type: job.job_type, status: qaRouting.action === 'reroute_qa_sink' ? 'qa_rerouted' : 'sent' });
-      } else {
-        const rendered = renderJob(routedJob);
-        const prefixedRendered = qaRouting.subjectPrefix
-          ? { ...rendered, subject: `${qaRouting.subjectPrefix}${rendered.subject}` }
-          : rendered;
-        const providerMessageId = await sendViaResend(runtimeEnv, routedJob, prefixedRendered);
-        await markSent(admin, job.id, providerMessageId, 'resend');
-        results.push({ id: job.id, job_type: job.job_type, status: qaRouting.action === 'reroute_qa_sink' ? 'qa_rerouted' : 'sent' });
-      }
+      const rendered = renderEmailTemplateByType({
+        jobType: routedJob.job_type,
+        locale,
+        country,
+        recipientName: routedJob.recipient_name,
+        templateData: routedJob.template_data,
+      });
+
+      const effectiveRendered = qaRouting.subjectPrefix
+        ? {
+            ...rendered,
+            subject: `${qaRouting.subjectPrefix}${rendered.subject}`,
+            brevoParams: {
+              ...rendered.brevoParams,
+              subject: `${qaRouting.subjectPrefix}${rendered.brevoParams.subject}`,
+            },
+          }
+        : rendered;
+
+      const dispatch = await dispatchWithFallback(runtimeEnv, routedJob, effectiveRendered, {
+        primary: route.primary,
+        fallback: route.fallback,
+      });
+
+      await markSent(
+        admin,
+        routedJob,
+        dispatch.messageId,
+        dispatch.provider,
+        effectiveRendered.subject,
+        envSnapshot.fromEmail,
+      );
+
+      results.push({
+        id: job.id,
+        job_type: job.job_type,
+        status: qaRouting.action === 'reroute_qa_sink' ? 'qa_rerouted' : 'sent',
+        provider: dispatch.provider,
+        used_fallback: dispatch.usedFallback,
+        locale,
+        country,
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      logger.error('[email-jobs] Failed job', { jobId: job.id, jobType: job.job_type, message });
+      logger.error('[email-jobs] Failed job', {
+        jobId: job.id,
+        jobType: job.job_type,
+        message: sanitizeProviderError(message),
+      });
       await markFailed(admin, job, message);
-      results.push({ id: job.id, job_type: job.job_type, status: 'error', error: message });
+      results.push({
+        id: job.id,
+        job_type: job.job_type,
+        status: 'error',
+        error: sanitizeProviderError(message),
+      });
     }
   }
 
   return json({
+    environment: envSnapshot.environment,
+    safe_mode: envSnapshot.safeMode,
     enqueued,
     nurturing_enqueued: nurturingEnqueued,
     processed: results.length,
-    sent: results.filter((result) => result.status === 'sent').length,
+    sent: results.filter((result) => result.status === 'sent' || result.status === 'qa_rerouted').length,
+    suppressed: results.filter(
+      (result) =>
+        result.status === 'suppressed' ||
+        result.status === 'cancelled' ||
+        result.status === 'qa_suppressed',
+    ).length,
     errors: results.filter((result) => result.status === 'error').length,
     results,
   });

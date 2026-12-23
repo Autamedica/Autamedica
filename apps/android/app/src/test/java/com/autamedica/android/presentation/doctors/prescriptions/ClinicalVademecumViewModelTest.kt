@@ -208,6 +208,34 @@ class ClinicalVademecumViewModelTest {
         assertThat(viewModel.uiState.value.correctedQuery).isNull()
     }
 
+    @Test
+    fun brandQueryResolvesToOfficialGenericCatalogPreservingFailClosedGate() = runTest(testDispatcher) {
+        val paracetamol = approvedCatalogItem("DRG-PARA", "Paracetamol 500 mg")
+        fakeRepository.searchResultsByQuery["paracetamol"] = listOf(paracetamol)
+
+        viewModel.onQueryChanged("tafi")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.resolvedBrandName).isEqualTo("Tafirol")
+        assertThat(state.resolvedGenericName).isEqualTo("Paracetamol")
+        assertThat(state.correctedQuery).isNull()
+        assertThat(state.searchResults).containsExactly(paracetamol)
+        assertThat(viewModel.canAddCurrentSelection("patient-1")).isFalse()
+    }
+
+    @Test
+    fun unmappedArBrandReturnsEmptyHonestlyWithoutFabricatingResults() = runTest(testDispatcher) {
+        viewModel.onQueryChanged("buscapina")
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertThat(state.searchResults).isEmpty()
+        assertThat(state.resolvedBrandName).isNull()
+        assertThat(state.correctedQuery).isNull()
+        assertThat(state.searchMessage).contains("buscapina")
+    }
+
     private fun approvedClinicalSheet() = ClinicalDrugSheet(
         populationScope = "ADULT",
         indications = listOf("Hipertensión arterial"),

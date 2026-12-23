@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { buildAdminContextHeaders } from '@/lib/admin/admin-fetch';
+import type { Locale } from '@/i18n/index';
 
 type GovernanceAssessment = {
   id: string;
@@ -20,7 +23,8 @@ const DOMAINS = [
   { value: 'comms', label: 'Comunicaciones' },
 ] as const;
 
-export function AIGovernanceWorkbench() {
+export function AIGovernanceWorkbench({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, timeZone, dict, isPt } = useAdminPreferences({ initialLocale });
   const [domain, setDomain] = useState<(typeof DOMAINS)[number]['value']>('operations');
   const [request, setRequest] = useState('');
   const [assessment, setAssessment] = useState<GovernanceAssessment | null>(null);
@@ -39,7 +43,7 @@ export function AIGovernanceWorkbench() {
     try {
       const response = await fetch('/api/admin/ai/governance', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...buildAdminContextHeaders({ locale, timeZone }) },
         body: JSON.stringify({ domain, request: request.trim() }),
       });
       const contentType = response.headers.get('content-type') || '';
@@ -88,12 +92,13 @@ export function AIGovernanceWorkbench() {
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-slate-900">Autamedica AI Governance</h2>
-          <span className="rounded-full bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">OpenAI API</span>
+          <h2 className="text-lg font-semibold text-slate-900">{dict.admin.finance.aiGovernanceTitle}</h2>
+          <span className="rounded-full bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-700">OpenAI API</span>
         </div>
         <p className="mt-1 text-sm text-slate-600">
-          Analiza una solicitud operativa, clasifica el riesgo y crea una autorización pendiente en la bandeja Admin.
-          No ejecuta pagos, cambios de configuración ni acciones clínicas.
+          {isPt
+            ? 'Analisa uma solicitação operacional, classifica o risco e cria uma autorização pendente na bandeja Admin. Não executa pagamentos, alterações de configuração nem ações clínicas.'
+            : 'Analiza una solicitud operativa, clasifica el riesgo y crea una autorización pendiente en la bandeja Admin. No ejecuta pagos, cambios de configuración ni acciones clínicas.'}
         </p>
       </div>
 

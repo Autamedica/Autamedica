@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import type { FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { coverageLabel } from '@/lib/admin/patient-intelligence-metrics';
-import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import { getCountrySelectOptions } from '@/lib/identity/country-identity';
 import {
   formatCountryDisplay,
@@ -11,6 +10,9 @@ import {
   type QaScopeFilter,
   type SanitationSummary,
 } from '@/lib/admin/country-qa-governance';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { syncAdminUrlParams } from '@/lib/admin/operator-context';
+import type { Locale } from '@/i18n/index';
 
 type DemographicsData = {
   success: boolean;
@@ -129,8 +131,12 @@ export interface PatientPopulationDashboardProps {
 }
 
 export function PatientPopulationDashboard({ initialLocale }: PatientPopulationDashboardProps = {}) {
-  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
-  const [activeTab, setActiveTab] = useState<'demographics' | 'clinical' | 'list'>('demographics');
+  const { locale, timeZone, dict } = useAdminPreferences({ initialLocale });
+  const [activeTab, setActiveTab] = useState<'demographics' | 'clinical' | 'list'>(() => {
+    if (typeof window === 'undefined') return 'demographics';
+    const raw = new URLSearchParams(window.location.search).get('tab');
+    return raw === 'clinical' || raw === 'list' ? raw : 'demographics';
+  });
   const [demoData, setDemoData] = useState<DemographicsData | null>(null);
   const [clinicalData, setClinicalData] = useState<ClinicalIntelligenceData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,9 +148,17 @@ export function PatientPopulationDashboard({ initialLocale }: PatientPopulationD
   const [patientsSanitation, setPatientsSanitation] = useState<SanitationSummary | null>(null);
   const [qaExcludedCount, setQaExcludedCount] = useState(0);
   const [canMutateCountryQa, setCanMutateCountryQa] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [qaScope, setQaScope] = useState<QaScopeFilter>('real_only');
-  const [countryFilter, setCountryFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
+  const [qaScope, setQaScope] = useState<QaScopeFilter>(() => {
+    if (typeof window === 'undefined') return 'real_only';
+    const raw = new URLSearchParams(window.location.search).get('qaScope');
+    return raw === 'all' || raw === 'qa_only' ? raw : 'real_only';
+  });
+  const [countryFilter, setCountryFilter] = useState<string>(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('country') ?? 'all' : 'all',
+  );
   const [localeFilter, setLocaleFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [loadingPatients, setLoadingPatients] = useState(false);
@@ -152,6 +166,29 @@ export function PatientPopulationDashboard({ initialLocale }: PatientPopulationD
   const [isEditing, setIsEditing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        tab: activeTab === 'demographics' ? null : activeTab,
+        q: searchQuery.trim() || null,
+        record: selectedPatient?.id ?? null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [activeTab, searchQuery, selectedPatient?.id, timeZone]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      setActiveTab(tab === 'clinical' || tab === 'list' ? tab : 'demographics');
+      setSearchQuery(params.get('q') ?? '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Form states
   const [formFirstName, setFormFirstName] = useState('');
@@ -181,11 +218,6 @@ export function PatientPopulationDashboard({ initialLocale }: PatientPopulationD
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    setLocale(resolveClientLocale(initialLocale));
-  }, [initialLocale]);
-
-  const { dict } = getClientI18n(locale);
   const qaCopy = dict.admin.countryQa;
   const isoOptions = getCountrySelectOptions(locale);
 

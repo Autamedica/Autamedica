@@ -49,7 +49,10 @@
     <string name="rx_vademecum_title">Vademécum clínico</string>
     <string name="rx_vademecum_subtitle">Indicações, posologia e segurança farmacológica</string>
     <string name="rx_vademecum_search_label">Medicamento ou princípio ativo</string>
-    <string name="rx_vademecum_search_placeholder">Ex: amoxicilina, ibuprofeno…</string>
+    <string name="rx_vademecum_search_placeholder">Ex: amoxicilina, ibuprofeno, tylenol…</string>
+    <string name="rx_vademecum_match_generic">Princípio ativo</string>
+    <string name="rx_vademecum_match_brand">Marca: %1$s</string>
+    <string name="rx_vademecum_brand_resolved_hint">Marca %1$s · Princípio ativo: %2$s</string>
     <string name="rx_vademecum_search_cd">Pesquisar</string>
     <string name="rx_vademecum_clear_cd">Limpar</string>
     <string name="rx_vademecum_typo_hint">Mostrando: %1$s</string>

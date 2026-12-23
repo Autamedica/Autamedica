@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -204,5 +204,36 @@ describe('Admin shell wiring and branding contract (Ref #1072)', () => {
       expect(source).toContain('#0ea5e9');
       expect(source).not.toMatch(/\b(bg|text|border)-(cyan|amber|indigo|violet|navy)-/);
     }
+  });
+
+  it('enforces single formatting contract: zero raw toLocale date/time or raw Intl.NumberFormat in admin components', () => {
+    const adminComponentsDir = resolve(WEB_SRC_DIR, 'components/admin');
+    const files = readdirSync(adminComponentsDir).filter((file) => file.endsWith('.tsx'));
+
+    expect(files.length).toBeGreaterThan(15);
+    for (const file of files) {
+      const source = readFileSync(resolve(adminComponentsDir, file), 'utf8');
+      expect(source, `${file} must use AdminTimestamp/operator-context instead of raw toLocale*`).not.toMatch(
+        /\.toLocale(String|DateString|TimeString)\(/,
+      );
+      expect(source, `${file} must use formatAdminCurrency/formatAdminNumber instead of raw Intl.NumberFormat`).not.toContain(
+        'new Intl.NumberFormat(',
+      );
+    }
+  });
+
+  it('passes initialLocale and preserves query string in auth redirect on every authenticated admin page', () => {
+    for (const page of authenticatedPages) {
+      const source = readFileSync(resolve(WEB_SRC_DIR, 'pages/admin', page), 'utf8');
+      expect(source, `${page} must pass initialLocale={locale}`).toContain('initialLocale={locale}');
+      expect(source, `${page} must preserve Astro.url.search in returnTo`).toContain('Astro.url.search');
+    }
+  });
+
+  it('exposes IANA timezone selector, operating country selector, and context-preserving links in AdminPreferencesBar', () => {
+    const barSource = readFileSync(resolve(WEB_SRC_DIR, 'components/admin/AdminPreferencesBar.tsx'), 'utf8');
+    expect(barSource).toContain('ADMIN_TIMEZONE_OPTIONS');
+    expect(barSource).toContain('buildAdminModuleHref');
+    expect(barSource).toContain('admin-mobile-nav-drawer');
   });
 });

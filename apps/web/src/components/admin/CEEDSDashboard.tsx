@@ -9,6 +9,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { ApiError, fetchApi } from '@/lib/api-client';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { AdminTimestamp } from './AdminTimestamp';
+import type { Locale } from '@/i18n/index';
 
 interface ClinicalIncidentRow {
   id: string;
@@ -65,22 +68,13 @@ interface EquipmentActionDraft {
   calibrationCertificateUrl: string;
 }
 
-const EQUIPMENT_STATUS_OPTIONS: Array<{ value: EquipmentTargetStatus; label: string }> = [
-  { value: 'review_required', label: 'Revisar' },
-  { value: 'under_maintenance', label: 'Mantenimiento' },
-  { value: 'validation_pending', label: 'Validar' },
-  { value: 'active', label: 'Activar' },
-  { value: 'decommissioned', label: 'Retirar' },
+const EQUIPMENT_STATUS_VALUES: readonly EquipmentTargetStatus[] = [
+  'review_required',
+  'under_maintenance',
+  'validation_pending',
+  'active',
+  'decommissioned',
 ];
-
-function dateTime(value: string): string {
-  return new Date(value).toLocaleString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function StatCard({
   label,
@@ -106,7 +100,13 @@ function StatCard({
   );
 }
 
-export function CEEDSDashboard() {
+export function CEEDSDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, dict, isPt, formatDateTime, translateStatus } = useAdminPreferences({ initialLocale });
+  const dateTime = (value: string) => formatDateTime(value);
+  const EQUIPMENT_STATUS_OPTIONS = EQUIPMENT_STATUS_VALUES.map((value) => ({
+    value,
+    label: translateStatus(value),
+  }));
   const [data, setData] = useState<CEEDSSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -234,10 +234,13 @@ export function CEEDSDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-700" />
-            <h3 className="text-lg font-semibold text-slate-950">CEEDS operativo</h3>
+            <h3 className="text-lg font-semibold text-slate-950">{dict.admin.clinical.ceedsHeading}</h3>
           </div>
           <p className="mt-1 text-sm text-slate-600">
-            Seguridad clínica, outbox e inventario biomédico. Última lectura: {dateTime(data.generatedAt)}.
+            {isPt
+              ? 'Segurança clínica, outbox e inventário biomédico. Última leitura: '
+              : 'Seguridad clínica, outbox e inventario biomédico. Última lectura: '}
+            <AdminTimestamp value={data.generatedAt} initialLocale={locale} />.
           </p>
         </div>
         <button

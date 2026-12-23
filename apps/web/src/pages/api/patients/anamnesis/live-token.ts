@@ -6,7 +6,9 @@
  * POST /api/patients/anamnesis/live-token
  */
 import type { APIRoute } from 'astro'
-import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { resolvePatientContext, resolvePrivatePatientContext } from '@/lib/patients/api/patient-context'
+import { patientPermitted } from '@/lib/patients/services/portal-privacy.service'
+import { createAstroAdminClient } from '@/lib/supabase'
 import {
   buildGeminiLiveSessionConfig,
   type GeminiLiveCheckpoint,
@@ -132,12 +134,21 @@ async function issueLiveTokenInner(request: Request, locals?: AstroLocals) {
     body = await request.json().catch(() => ({})) as LiveTokenRequestBody
   }
 
+  const caseId = typeof body.caseId === 'string' && body.caseId.trim() ? body.caseId.trim() : undefined
+  if (caseId) {
+    const privateCtx = await resolvePrivatePatientContext(request, locals)
+    if (!privateCtx) return json({ success: false, error: 'unauthorized' }, 401)
+    const admin = createAstroAdminClient(locals?.runtime?.env)
+    const allowed = await patientPermitted(admin, privateCtx.patientId, 'voice').catch(() => false)
+    if (!allowed) return json({ success: false, error: 'voice_consent_required' }, 403)
+  }
+
   let sessionConfig: Awaited<ReturnType<typeof buildGeminiLiveSessionConfig>>
   try {
     sessionConfig = await buildGeminiLiveSessionConfig({
       userId: context.userId,
       patientId: context.patientId,
-      caseId: typeof body.caseId === 'string' ? body.caseId : undefined,
+      caseId,
       checkpoint:
         body.checkpoint === 'partial' || body.checkpoint === 'final'
           ? body.checkpoint

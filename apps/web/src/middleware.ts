@@ -231,7 +231,9 @@ const CSP_DIRECTIVES = [
 function applySecurityHeaders(response: Response): void {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (response.headers.get("Referrer-Policy") !== "no-referrer") {
+    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  }
   response.headers.set(
     "Permissions-Policy",
     "camera=(self), microphone=(self), geolocation=()",
@@ -873,6 +875,23 @@ export const onRequest = defineMiddleware(async (context, next) => {
     } = await supabase.auth.getSession();
     context.locals.session = user && session ? { ...session, user } : null;
     context.locals.supabase = supabase;
+
+    // A saved language can differ from the patient's care country. It has no
+    // authorization or billing meaning. Keep SSR, islands and API errors in sync.
+    const patientLocale = user?.user_metadata?.patient_locale;
+    if ((pathname.startsWith("/patients/") || pathname.startsWith("/api/patients/") || portal === "patient") &&
+        (patientLocale === "pt" || patientLocale === "es")) {
+      context.locals.locale = patientLocale;
+      if (context.cookies.get(LOCALE_COOKIE)?.value !== patientLocale) {
+        const host = requestUrl.hostname;
+        context.cookies.set(LOCALE_COOKIE, patientLocale, {
+          domain: isProduction() && (host === "autamedica.com" || host.endsWith(".autamedica.com"))
+            ? ".autamedica.com" : undefined,
+          path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", secure: import.meta.env.PROD,
+          httpOnly: false,
+        } as AstroCookieSetOptions);
+      }
+    }
 
     const isAuthenticated = !!user;
 

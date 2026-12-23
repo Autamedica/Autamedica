@@ -11,7 +11,8 @@ const copy = dict.admin.patients;
 
 const session = Astro.locals.session;
 if (!session) {
-  return Astro.redirect('/auth/login?returnTo=/admin/patients&portal=admin');
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
 }
 
 const role = await resolveAdminRole(session, Astro.locals.supabase);

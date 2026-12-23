@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { logger } from '@autamedica/shared'
+import { resolveClientLocale } from '@/i18n'
 import { ApiError, fetchApi } from '@/lib/api-client'
 import type {
   PsychiatryIntakePhase,
@@ -53,7 +53,9 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       return 'unauthorized'
     }
 
-    const message = err instanceof ApiError ? err.message : fallbackMessage
+    const message = resolveClientLocale() === 'pt'
+      ? 'Não foi possível atualizar a avaliação. Tente novamente.'
+      : fallbackMessage
     setError(message)
     return message
   }, [])
@@ -70,7 +72,6 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       setPatientBirthDate(data.patientBirthDate ?? null)
       return data
     } catch (err) {
-      logger.error('Error fetching psychiatry intake:', err)
       handleApiError(err, 'Error desconocido')
       return null
     } finally {
@@ -87,7 +88,6 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       await fetchIntake()
       return true
     } catch (err) {
-      logger.error('Error updating psychiatry intake:', err)
       handleApiError(err, 'Error al actualizar evaluación psiquiátrica')
       return false
     }
@@ -109,7 +109,6 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       await fetchIntake()
       return true
     } catch (err) {
-      logger.error('Error updating psychiatry intake section:', err)
       handleApiError(err, 'Error al guardar sección psiquiátrica')
       return false
     }
@@ -123,7 +122,6 @@ export function usePsychiatryIntake(): UsePsychiatryIntakeReturn {
       await fetchIntake()
       return true
     } catch (err) {
-      logger.error('Error resetting psychiatry intake:', err)
       handleApiError(err, 'Error al reiniciar la evaluación psiquiátrica')
       return false
     }

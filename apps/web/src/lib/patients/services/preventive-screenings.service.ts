@@ -5,18 +5,23 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, ScreeningRecommendation, ScreeningFrequencyType, PreventiveScreening, ISODateString } from '@autamedica/types'
 import { isScreeningApplicable, calculateNextDueDate, calculateAge } from '@autamedica/types'
-import { logger } from '@autamedica/shared'
+import type { Locale } from '@/i18n'
 import { preventiveScreeningsRepo } from '@/lib/patients/lib/repos/preventive-screenings.repo'
 
 type AdminClient = SupabaseClient<Database>
 
 const MAX_RECOMMENDATIONS = 8
 
+function computeNextDueIso(completedAt: Date, frequency: ScreeningFrequencyType): string | null {
+  const nextDue = calculateNextDueDate(completedAt, frequency)
+  return nextDue.getTime() === 0 ? null : nextDue.toISOString()
+}
+
 export const preventiveScreeningsService = {
-  async getOverview(admin: AdminClient, patientId: string) {
+  async getOverview(admin: AdminClient, patientId: string, locale: Locale = 'es') {
     const [screenings, recommendations] = await Promise.all([
       preventiveScreeningsRepo.listByPatient(admin, patientId),
-      preventiveScreeningsService.getRecommendations(admin, patientId),
+      preventiveScreeningsService.getRecommendations(admin, patientId, locale),
     ])
 
     return { screenings, recommendations }
@@ -25,6 +30,7 @@ export const preventiveScreeningsService = {
   async getRecommendations(
     admin: AdminClient,
     patientId: string,
+    locale: Locale = 'es',
   ): Promise<ScreeningRecommendation[]> {
     const [catalog, patientData, existing] = await Promise.all([
       preventiveScreeningsRepo.listCatalog(admin),
@@ -33,10 +39,10 @@ export const preventiveScreeningsService = {
     ])
 
     if (!patientData.birth_date || !patientData.gender) {
-      logger.info('[preventiveScreeningsService] missing patient birth_date or gender, skipping recommendations')
       return []
     }
 
+    const isPt = locale === 'pt'
     const age = calculateAge(patientData.birth_date as ISODateString)
     const gender = patientData.gender as 'male' | 'female'
     const assignedIds = new Set(existing.map((s: { screening_id: string }) => s.screening_id))
@@ -52,9 +58,13 @@ export const preventiveScreeningsService = {
         screening,
         is_due: true,
         urgency: screening.is_mandatory ? 'high' : 'medium',
-        reason: screening.is_mandatory
-          ? `Screening obligatorio para ${gender === 'female' ? 'mujeres' : 'hombres'} de ${age} años`
-          : `Recomendado según guías de prevención`,
+        reason: isPt
+          ? screening.is_mandatory
+            ? `Recomendação geral prioritária para ${gender === 'female' ? 'mulheres' : 'homens'} de ${age} anos (confirmar com profissional).`
+            : 'Recomendação geral conforme diretrizes de prevenção (não substitui indicação médica individual).'
+          : screening.is_mandatory
+            ? `Recomendación general prioritaria para ${gender === 'female' ? 'mujeres' : 'hombres'} de ${age} años (confirmar con profesional).`
+            : 'Recomendación general según guías de prevención (no reemplaza una orden médica individual).',
         next_due_date: null,
       })
 
@@ -69,46 +79,108 @@ export const preventiveScreeningsService = {
     patientId: string,
     screeningId: string,
     scheduledDate: string,
+    notes?: string,
   ) {
-    logger.info(`[preventiveScreeningsService] scheduling screening=${screeningId} for patient=${patientId}`)
-
     return preventiveScreeningsRepo.upsertPatientScreening(admin, patientId, {
       screening_id: screeningId,
       status: 'scheduled',
       scheduled_date: scheduledDate,
+      notes: notes?.trim() || null,
+    })
+  },
+
+  async recordCompletedCatalogScreening(
+    admin: AdminClient,
+    patientId: string,
+    screeningId: string,
+    options?: { completedDate?: string; notes?: string; resultSummary?: string },
+  ) {
+    const screeningDef = await preventiveScreeningsRepo.getScreeningById(admin, screeningId)
+    const frequency = screeningDef.recommended_frequency as ScreeningFrequencyType
+    const completedAt = options?.completedDate ? new Date(options.completedDate) : new Date()
+    const validCompletedAt = Number.isNaN(completedAt.getTime()) ? new Date() : completedAt
+
+    return preventiveScreeningsRepo.upsertPatientScreening(admin, patientId, {
+      screening_id: screeningId,
+      status: 'completed',
+      scheduled_date: null,
+      completed_date: validCompletedAt.toISOString(),
+      next_due_date: computeNextDueIso(validCompletedAt, frequency),
+      notes: options?.notes?.trim() || null,
+      result_summary: options?.resultSummary?.trim() || null,
+    })
+  },
+
+  async dismissCatalogScreening(
+    admin: AdminClient,
+    patientId: string,
+    screeningId: string,
+    reason: string,
+  ) {
+    return preventiveScreeningsRepo.upsertPatientScreening(admin, patientId, {
+      screening_id: screeningId,
+      status: 'not_applicable',
+      scheduled_date: null,
+      completed_date: null,
+      next_due_date: null,
+      result_summary: null,
+      notes: reason.trim(),
     })
   },
 
   async completeScreening(
     admin: AdminClient,
-    id: string,
-    screeningId: string,
-    resultSummary?: string,
+    patientId: string,
+    patientScreeningId: string,
+    options?: { completedDate?: string; notes?: string; resultSummary?: string },
   ) {
-    const screeningDef = await preventiveScreeningsRepo.getScreeningById(admin, screeningId)
+    const existing = await preventiveScreeningsRepo.findByIdForPatient(admin, patientId, patientScreeningId)
+    if (!existing) return null
+
+    const screeningDef = await preventiveScreeningsRepo.getScreeningById(admin, existing.screening_id)
     const frequency = screeningDef.recommended_frequency as ScreeningFrequencyType
-    const now = new Date()
-    const nextDue = calculateNextDueDate(now, frequency)
-    const nextDueDate = nextDue.getTime() === 0 ? null : nextDue.toISOString()
+    const completedAt = options?.completedDate ? new Date(options.completedDate) : new Date()
+    const validCompletedAt = Number.isNaN(completedAt.getTime()) ? new Date() : completedAt
 
-    logger.info(`[preventiveScreeningsService] completing screening id=${id}, next_due=${nextDueDate}`)
-
-    return preventiveScreeningsRepo.updateStatus(admin, id, {
+    return preventiveScreeningsRepo.updateStatus(admin, patientId, patientScreeningId, {
       status: 'completed',
-      completed_date: now.toISOString(),
-      next_due_date: nextDueDate,
-      result_summary: resultSummary ?? null,
+      completed_date: validCompletedAt.toISOString(),
+      next_due_date: computeNextDueIso(validCompletedAt, frequency),
+      result_summary: options?.resultSummary?.trim() || null,
+      notes: options?.notes !== undefined ? (options.notes.trim() || null) : undefined,
     })
   },
 
-  async cancelScreening(admin: AdminClient, id: string) {
-    logger.info(`[preventiveScreeningsService] cancelling screening id=${id}`)
+  async markNotApplicable(
+    admin: AdminClient,
+    patientId: string,
+    patientScreeningId: string,
+    reason: string,
+  ) {
+    const existing = await preventiveScreeningsRepo.findByIdForPatient(admin, patientId, patientScreeningId)
+    if (!existing) return null
 
-    return preventiveScreeningsRepo.updateStatus(admin, id, {
-      status: 'not_started',
+    return preventiveScreeningsRepo.updateStatus(admin, patientId, patientScreeningId, {
+      status: 'not_applicable',
+      scheduled_date: null,
       completed_date: null,
       next_due_date: null,
       result_summary: null,
+      notes: reason.trim(),
+    })
+  },
+
+  async cancelScreening(admin: AdminClient, patientId: string, patientScreeningId: string) {
+    const existing = await preventiveScreeningsRepo.findByIdForPatient(admin, patientId, patientScreeningId)
+    if (!existing) return null
+
+    return preventiveScreeningsRepo.updateStatus(admin, patientId, patientScreeningId, {
+      status: 'not_started',
+      scheduled_date: null,
+      completed_date: null,
+      next_due_date: null,
+      result_summary: null,
+      notes: null,
     })
   },
 }

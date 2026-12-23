@@ -82,7 +82,10 @@
     <string name="rx_vademecum_sheet_query_error">Não foi possível consultar a ficha clínica.</string>
     <string name="rx_vademecum_sheet_not_found">Não existe uma ficha clínica validada para este medicamento.</string>
     <string name="rx_vademecum_sheet_empty">A ficha clínica não contém dados utilizáveis.</string>
-    <string name="rx_vademecum_search_placeholder">Ex: amoxicilina, ibuprofeno…</string>
+    <string name="rx_vademecum_search_placeholder">Ex: amoxicilina, ibuprofeno, tylenol…</string>
+    <string name="rx_vademecum_match_generic">Princípio ativo</string>
+    <string name="rx_vademecum_match_brand">Marca: %1$s</string>
+    <string name="rx_vademecum_brand_resolved_hint">Marca %1$s · Princípio ativo: %2$s</string>
     <string name="rx_vademecum_clear_cd">Limpar</string>
     <string name="rx_vademecum_typo_hint">Mostrando: %1$s</string>
     <string name="rx_vademecum_live_suggestions">Sugestões</string>

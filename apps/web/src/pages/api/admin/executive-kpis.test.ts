@@ -149,4 +149,29 @@ describe('executive admin KPIs', () => {
     expect(allScope.appointments.total).toBe(2);
     expect(allScope.payments.approved_amount_by_currency).toEqual({ BRL: { count: 2, amount: 1099 } });
   });
+
+  it('calculates explicit custom periods strictly in the requested IANA timezone and returns period_window', async () => {
+    // 2026-12-23T01:30:00Z is 2026-12-22 22:30 in America/Sao_Paulo, and 2026-12-23 01:30 in UTC.
+    state.tables.pharmacy_dispatch_requests = [
+      { id: 'br-midnight', care_country: 'BR', status: 'completed', created_at: '2026-12-23T01:30:00.000Z', call_started_at: '2026-12-23T01:32:00.000Z', referral_partner_id: null },
+    ];
+
+    const spRes = await GET({
+      request: new Request('https://admin.autamedica.com/api/admin/executive-kpis?country=BR&period=custom&from=2026-12-23&to=2026-12-23&tz=America/Sao_Paulo'),
+      locals: { session: { user: { id: 'admin-id' } } },
+    } as unknown as Parameters<APIRoute>[0]);
+    expect(spRes.status).toBe(200);
+    const spJson = await spRes.json();
+    expect(spJson.period_window.time_zone).toBe('America/Sao_Paulo');
+    expect(spJson.operational.requests).toBe(0);
+
+    const utcRes = await GET({
+      request: new Request('https://admin.autamedica.com/api/admin/executive-kpis?country=BR&period=custom&from=2026-12-23&to=2026-12-23&tz=UTC'),
+      locals: { session: { user: { id: 'admin-id' } } },
+    } as unknown as Parameters<APIRoute>[0]);
+    expect(utcRes.status).toBe(200);
+    const utcJson = await utcRes.json();
+    expect(utcJson.period_window.time_zone).toBe('UTC');
+    expect(utcJson.operational.requests).toBe(1);
+  });
 });

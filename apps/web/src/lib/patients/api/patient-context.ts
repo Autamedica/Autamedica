@@ -61,6 +61,7 @@ function getRequestAuthDebug(request: Request): {
 export async function resolvePatientContext(
   request: Request,
   locals?: AstroLocals,
+  patientOnly = false,
 ): Promise<PatientContext | null> {
   try {
     const authDebug = getRequestAuthDebug(request)
@@ -130,7 +131,7 @@ export async function resolvePatientContext(
     if (profileError || !profile?.active) return null
     userRole = profile.role ?? undefined
 
-    if (!userRole || !PATIENT_ALLOWED_ROLES.has(userRole)) {
+    if (!userRole || !PATIENT_ALLOWED_ROLES.has(userRole) || (patientOnly && userRole !== 'patient')) {
       logger.info('[resolvePatientContext] User role does not grant patient access', {
         userId,
         role: userRole ?? 'none',
@@ -188,4 +189,7 @@ export async function resolvePatientContext(
   }
 }
 
-
+/** Broad portal access (e.g. an operator) does not grant access to a private record. */
+export function resolvePrivatePatientContext(request: Request, locals?: AstroLocals) {
+  return resolvePatientContext(request, locals, true)
+}

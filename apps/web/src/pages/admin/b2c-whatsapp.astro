@@ -10,7 +10,10 @@ const { dict } = getI18n(locale);
 const copy = dict.admin.b2cWhatsapp;
 
 const session = Astro.locals.session;
-if (!session) return Astro.redirect('/auth/login?returnTo=/admin/b2c-whatsapp&portal=admin');
+if (!session) {
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
+}
 const role = await resolveAdminRole(session, Astro.locals.supabase);
 if (!role) return Astro.redirect('/admin/unauthorized');
 ---

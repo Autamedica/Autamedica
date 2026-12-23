@@ -8,6 +8,12 @@ import {
   matchesQaScope,
   normalizeQaScope,
 } from '@/lib/admin/country-qa-governance';
+import {
+  computeAdminPeriodRange,
+  resolveAdminOperatorPreferences,
+  type AdminPeriodPreset,
+} from '@/lib/admin/operator-context';
+import { isValidIanaTimeZone } from '@/i18n/patient-localization';
 
 export const prerender = false;
 
@@ -105,6 +111,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
   const url = new URL(request.url);
   const countryParam = url.searchParams.get('country') ?? 'BR';
+  const periodParam = url.searchParams.get('period');
+  const fromParam = url.searchParams.get('from');
+  const toParam = url.searchParams.get('to');
+  const tzParam = url.searchParams.get('tz') ?? request.headers.get('x-admin-timezone');
   const daysParam = Number(url.searchParams.get('days') ?? 30);
   const qaScopeParam = url.searchParams.get('qaScope');
   if (qaScopeParam !== null && !['real_only', 'all', 'qa_only'].includes(qaScopeParam)) {
@@ -112,12 +122,64 @@ export const GET: APIRoute = async ({ request, locals }) => {
   }
   const qaScope = normalizeQaScope(qaScopeParam);
 
-  if (!['AR', 'BR', 'UNKNOWN'].includes(countryParam) || ![7, 30, 90].includes(daysParam)) {
+  if (!['AR', 'BR', 'UNKNOWN'].includes(countryParam)) {
     return fail(400, 'invalid_filters');
   }
+  if (tzParam && !isValidIanaTimeZone(tzParam)) {
+    return fail(400, 'invalid_timezone');
+  }
+
+  const allowedPeriods = new Set<AdminPeriodPreset>(['today', 'yesterday', 'this_week', '7d', '30d', '90d', 'custom']);
+  if (periodParam) {
+    if (!allowedPeriods.has(periodParam as AdminPeriodPreset)) {
+      return fail(400, 'invalid_filters');
+    }
+  } else if (![7, 30, 90].includes(daysParam)) {
+    return fail(400, 'invalid_filters');
+  }
+
+  const operatorPrefs = resolveAdminOperatorPreferences({
+    locale: locals.locale,
+    timeZone: tzParam,
+    cookieHeader: request.headers.get('cookie'),
+    savedMetadata: (locals.session?.user?.user_metadata ?? null) as Record<string, unknown> | null,
+  });
+
   const country = countryParam as Country;
-  const since = new Date(Date.now() - daysParam * 86_400_000).toISOString();
-  const currentTimestamp = new Date().toISOString();
+  const now = new Date();
+  const currentTimestamp = now.toISOString();
+  const resolvedPreset: AdminPeriodPreset = periodParam
+    ? (periodParam as AdminPeriodPreset)
+    : daysParam === 7
+      ? '7d'
+      : daysParam === 90
+        ? '90d'
+        : '30d';
+
+  const periodRange = periodParam
+    ? computeAdminPeriodRange({
+        preset: resolvedPreset,
+        timeZone: operatorPrefs.timeZone,
+        fromDate: fromParam,
+        toDate: toParam,
+        now,
+      })
+    : tzParam
+      ? computeAdminPeriodRange({
+          preset: resolvedPreset,
+          timeZone: operatorPrefs.timeZone,
+          now,
+        })
+      : null;
+
+  const since = periodRange?.startUtcIso ?? new Date(now.getTime() - daysParam * 86_400_000).toISOString();
+  const until = periodRange?.endUtcIso ?? null;
+  const inWindow = (timestamp: string | null | undefined): boolean => {
+    if (!timestamp) return false;
+    if (timestamp < since) return false;
+    if (until && timestamp >= until) return false;
+    return true;
+  };
 
   try {
     const db = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient;
@@ -218,12 +280,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const dispatchPaymentCountry = (row: Pay): Country =>
       countryOf(dispatchMap.get(row.dispatch_request_id ?? '')?.care_country);
 
-    const countryAppointments = [...appointmentMap.values()].filter((a) => a.created_at >= since && appointmentCountry(a) === country);
-    const countryDispatches = dispatches.filter((d) => d.created_at >= since && countryOf(d.care_country) === country);
-    const countryPrescriptions = prescriptions.filter((r) => countryOf(r.country_code) === country);
-    const countryCertificates = certificates.filter((r) => countryOf(r.country_code) === country);
-    const countryAppointmentPays = appointmentPayments.filter((p) => (p.created_at >= since || (p.paid_at !== null && p.paid_at >= since)) && appointmentPaymentCountry(p) === country);
-    const countryDispatchPays = dispatchPayments.filter((p) => (p.created_at >= since || (p.paid_at !== null && p.paid_at >= since)) && dispatchPaymentCountry(p) === country);
+    const countryAppointments = [...appointmentMap.values()].filter((a) => inWindow(a.created_at) && appointmentCountry(a) === country);
+    const countryDispatches = dispatches.filter((d) => inWindow(d.created_at) && countryOf(d.care_country) === country);
+    const countryPrescriptions = prescriptions.filter((r) => inWindow(r.created_at) && countryOf(r.country_code) === country);
+    const countryCertificates = certificates.filter((c) => inWindow(c.created_at) && countryOf(c.country_code) === country);
+    const countryAppointmentPays = appointmentPayments.filter((p) => (inWindow(p.created_at) || inWindow(p.paid_at)) && appointmentPaymentCountry(p) === country);
+    const countryDispatchPays = dispatchPayments.filter((p) => (inWindow(p.created_at) || inWindow(p.paid_at)) && dispatchPaymentCountry(p) === country);
 
     const visibleAppointments = countryAppointments.filter((a) => matchesQaScope(isAppointmentQa(a), qaScope));
     const visibleDispatches = countryDispatches.filter((d) => matchesQaScope(isDispatchQa(d), qaScope));
@@ -254,7 +316,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const startedUnderFive = waitMinutes.filter((value) => value <= 5).length;
     const approvedPays = [...visibleAppointmentPays, ...visibleDispatchPays].filter(
-      (p) => APPROVED.has(p.status) && p.paid_at && ms(p.paid_at)! >= ms(since)!,
+      (p) => APPROVED.has(p.status) && p.paid_at && inWindow(p.paid_at),
     );
     const paymentsWithIncompleteDate = [...visibleAppointmentPays, ...visibleDispatchPays]
       .filter((p) => APPROVED.has(p.status) && !p.paid_at).length;
@@ -281,9 +343,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
       };
     });
 
-    const unknownCountryDispatches = dispatches.filter((d) => d.created_at >= since && countryOf(d.care_country) === 'UNKNOWN' && matchesQaScope(isDispatchQa(d), qaScope)).length;
-    const unknownCountryAppointments = [...appointmentMap.values()].filter((a) => a.created_at >= since && appointmentCountry(a) === 'UNKNOWN' && matchesQaScope(isAppointmentQa(a), qaScope)).length;
-    const unknownCountryAppointmentPayments = appointmentPayments.filter((p) => (p.created_at >= since || (p.paid_at !== null && p.paid_at >= since)) && appointmentPaymentCountry(p) === 'UNKNOWN' && matchesQaScope(isAppointmentPaymentQa(p), qaScope)).length;
+    const unknownCountryDispatches = dispatches.filter((d) => inWindow(d.created_at) && countryOf(d.care_country) === 'UNKNOWN' && matchesQaScope(isDispatchQa(d), qaScope)).length;
+    const unknownCountryAppointments = [...appointmentMap.values()].filter((a) => inWindow(a.created_at) && appointmentCountry(a) === 'UNKNOWN' && matchesQaScope(isAppointmentQa(a), qaScope)).length;
+    const unknownCountryAppointmentPayments = appointmentPayments.filter((p) => (inWindow(p.created_at) || inWindow(p.paid_at)) && appointmentPaymentCountry(p) === 'UNKNOWN' && matchesQaScope(isAppointmentPaymentQa(p), qaScope)).length;
     const allPaid = [...visibleAppointmentPays, ...visibleDispatchPays];
 
     return new Response(JSON.stringify({
@@ -292,6 +354,15 @@ export const GET: APIRoute = async ({ request, locals }) => {
       country,
       qa_scope: qaScope,
       qa_included: qaScope !== 'real_only',
+      period_window: {
+        preset: resolvedPreset,
+        time_zone: periodRange?.timeZone ?? operatorPrefs.timeZone,
+        time_zone_tag: periodRange?.timeZoneTag ?? operatorPrefs.timeZone,
+        from_date: periodRange?.fromDate ?? null,
+        to_date: periodRange?.toDate ?? null,
+        start_utc: since,
+        end_utc: until ?? currentTimestamp,
+      },
       operational: {
         requests: visibleDispatches.length,
         completed_requests: completedDispatch.length,

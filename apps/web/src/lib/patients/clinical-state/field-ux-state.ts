@@ -143,10 +143,10 @@ export function sourceLabel(source?: string, locale: Locale = 'es'): string {
 // ─── Status badge helper ───────────────────────────────────────────────
 
 const STATUS_BADGE_CLASSES: Record<FieldUXState['statusColor'], string> = {
-  green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  amber: 'bg-amber-50 text-amber-700 border-amber-200',
+  green: 'bg-sky-50 text-neutral-900 border-sky-200',
+  amber: 'bg-white text-neutral-900 border-sky-200',
   red: 'bg-red-50 text-red-700 border-red-200',
-  slate: 'bg-slate-50 text-slate-500 border-slate-200',
+  slate: 'bg-white text-neutral-700 border-sky-100',
 }
 
 export function getStatusBadgeClasses(color: FieldUXState['statusColor']): string {

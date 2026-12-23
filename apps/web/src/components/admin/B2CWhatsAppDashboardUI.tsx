@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  getClientI18n,
-  resolveClientLocale,
-  type Locale,
-} from '../../i18n/index';
+import { type Locale } from '../../i18n/index';
+import { useAdminPreferences } from '../../hooks/admin/useAdminPreferences';
+import { AdminTimestamp } from './AdminTimestamp';
+import { AdminConfirmDialog } from './AdminConfirmDialog';
+import { syncAdminUrlParams } from '../../lib/admin/operator-context';
+import { buildAdminContextHeaders } from '../../lib/admin/admin-fetch';
 
 type Contact = {
   id: string; source_key: string; display_name: string; phone_e164: string | null;
@@ -62,26 +63,64 @@ export interface B2CWhatsAppDashboardUIProps {
 }
 
 export function B2CWhatsAppDashboardUI({ initialLocale }: B2CWhatsAppDashboardUIProps = {}) {
-  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
+  const { locale, timeZone, dict, formatCurrencyMinor, formatNumber, translateStatus } =
+    useAdminPreferences({ initialLocale });
   const [data, setData] = useState<ResponseData | null>(null);
-  const [status, setStatus] = useState<(typeof statusKeys)[number]>('all');
-  const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState<(typeof statusKeys)[number]>(() => {
+    if (typeof window === 'undefined') return 'all';
+    const raw = new URLSearchParams(window.location.search).get('status');
+    return statusKeys.includes(raw as (typeof statusKeys)[number])
+      ? (raw as (typeof statusKeys)[number])
+      : 'all';
+  });
+  const [query, setQuery] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
+  const [page, setPage] = useState(() => {
+    if (typeof window === 'undefined') return 1;
+    const parsed = Number(new URLSearchParams(window.location.search).get('page') ?? '1');
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>('');
   const [notice, setNotice] = useState<string>('');
+  const [pendingExclusion, setPendingExclusion] = useState<{
+    contact: Contact;
+    outcome: OutcomeKey;
+  } | null>(null);
 
-  useEffect(() => {
-    setLocale(resolveClientLocale(initialLocale));
-  }, [initialLocale]);
-
-  const { dict } = getClientI18n(locale);
   const copy = dict.admin.b2cWhatsapp;
 
-  const statusLabel = (key: string): string => {
-    const map = dict.admin.statuses as Record<string, string>;
-    return map[key] ?? key;
-  };
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        status: status === 'all' ? null : status,
+        q: query.trim() || null,
+        page: page > 1 ? page : null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [status, query, page, timeZone]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const rawStatus = params.get('status');
+      setStatus(
+        statusKeys.includes(rawStatus as (typeof statusKeys)[number])
+          ? (rawStatus as (typeof statusKeys)[number])
+          : 'all',
+      );
+      setQuery(params.get('q') ?? '');
+      const parsedPage = Number(params.get('page') ?? '1');
+      setPage(Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const statusLabel = (key: string): string => translateStatus(key);
 
   const outcomeLabel = (key: OutcomeKey): string => copy.outcomes[key];
 
@@ -103,7 +142,8 @@ export function B2CWhatsAppDashboardUI({ initialLocale }: B2CWhatsAppDashboardUI
     try {
       const response = await fetch('/api/admin/b2c-whatsapp', {
         method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+        headers: { 'Content-Type': 'application/json', ...buildAdminContextHeaders({ locale, timeZone }) },
+        body: JSON.stringify(input),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || copy.errorWrite);
@@ -129,8 +169,10 @@ export function B2CWhatsAppDashboardUI({ initialLocale }: B2CWhatsAppDashboardUI
   }
 
   async function record(contact: Contact, outcome: OutcomeKey) {
-    if (['no_response', 'not_interested', 'opt_out'].includes(outcome) &&
-        !window.confirm(copy.confirmExclude)) return;
+    if (['no_response', 'not_interested', 'opt_out'].includes(outcome)) {
+      setPendingExclusion({ contact, outcome });
+      return;
+    }
     await mutate({ action: 'outcome', id: contact.id, outcome });
   }
 
@@ -212,13 +254,18 @@ export function B2CWhatsAppDashboardUI({ initialLocale }: B2CWhatsAppDashboardUI
               <p className="text-sm text-slate-700">{contact.phone_e164 || copy.noPhone} · {statusLabel(contact.contact_status)}</p>
               <p className="text-xs text-slate-600">{copy.consentLabel}: {statusLabel(contact.consent_status)} · {copy.phoneLabel}: {statusLabel(contact.phone_status)}</p>
               {contact.exclusion_reason && <p className="text-xs font-medium text-red-700">{copy.excludedLabel}: {contact.exclusion_reason}</p>}
-              {contact.last_inbound_at && <p className="text-xs text-slate-600">{copy.lastInboundLabel}: {new Date(contact.last_inbound_at).toLocaleString('es-AR')}</p>}
+              {contact.last_inbound_at && (
+                <p className="text-xs text-slate-600">
+                  {copy.lastInboundLabel}:{' '}
+                  <AdminTimestamp value={contact.last_inbound_at} recordCountry="AR" initialLocale={locale} />
+                </p>
+              )}
             </div>
             <div className="text-xs text-slate-700 md:text-right">
-              <p>{copy.approvedPayments}: <strong>{contact.approved_payments}</strong></p>
-              <p>{copy.recordedAmount}: <strong>{(contact.approved_amount_ars_minor / 100).toLocaleString('es-AR')}</strong></p>
-              <p>{copy.completedConsultations}: <strong>{contact.completed_consultations}</strong></p>
-              <p>{copy.reconsultations}: <strong>{contact.reconsultations}</strong></p>
+              <p>{copy.approvedPayments}: <strong>{formatNumber(contact.approved_payments)}</strong></p>
+              <p>{copy.recordedAmount}: <strong>{formatCurrencyMinor(contact.approved_amount_ars_minor, 'ARS')}</strong></p>
+              <p>{copy.completedConsultations}: <strong>{formatNumber(contact.completed_consultations)}</strong></p>
+              <p>{copy.reconsultations}: <strong>{formatNumber(contact.reconsultations)}</strong></p>
               <button className="mt-2 text-sky-700 underline disabled:opacity-50" disabled={busy}
                 onClick={() => void linkPatient(contact)}>{copy.linkPatient}</button>
             </div>
@@ -250,6 +297,25 @@ export function B2CWhatsAppDashboardUI({ initialLocale }: B2CWhatsAppDashboardUI
             onClick={() => setPage(p => p + 1)}>{dict.admin.common.next}</button>
         </div>
       </footer>}
+      <AdminConfirmDialog
+        open={pendingExclusion !== null}
+        title={copy.outcomes[pendingExclusion?.outcome ?? 'opt_out']}
+        recordLabel={pendingExclusion?.contact.display_name ?? ''}
+        recordId={pendingExclusion?.contact.id ?? null}
+        country="AR"
+        impact={copy.confirmExclude}
+        requireReason={false}
+        destructive={true}
+        busy={busy}
+        initialLocale={locale}
+        onCancel={() => setPendingExclusion(null)}
+        onConfirm={async () => {
+          if (!pendingExclusion) return;
+          const target = pendingExclusion;
+          setPendingExclusion(null);
+          await mutate({ action: 'outcome', id: target.contact.id, outcome: target.outcome });
+        }}
+      />
     </div>
   );
 }

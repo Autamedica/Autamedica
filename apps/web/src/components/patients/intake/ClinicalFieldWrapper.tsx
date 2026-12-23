@@ -159,31 +159,31 @@ function LockedFieldDisplay({
 }) {
   return (
     <motion.div
-      className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4"
+      className="rounded-xl border border-sky-200 bg-sky-50 p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
+            <CheckCircle2 className="h-4 w-4 text-[#0EA5E9] shrink-0" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-900">
               {copy.confirmed}
             </span>
             {source && (
-              <span className="text-[10px] text-emerald-500/70">
+              <span className="text-[10px] text-neutral-600">
                 {copy.via} {sourceLabel(source, locale)}
               </span>
             )}
           </div>
-          <p className="text-sm font-medium text-slate-800 leading-relaxed">
+          <p className="text-sm font-medium text-neutral-900 leading-relaxed">
             {formatDisplayValue(value, copy)}
           </p>
         </div>
         <button
           type="button"
           onClick={onEdit}
-          className="shrink-0 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:text-slate-600 hover:border-slate-300 transition-all"
+          className="shrink-0 rounded-lg border border-sky-200 bg-white p-1.5 text-neutral-700 hover:text-neutral-900 hover:border-[#0EA5E9] transition-all"
           title={copy.edit}
         >
           <PenLine className="h-3.5 w-3.5" />
@@ -214,31 +214,31 @@ function ConfirmFieldDisplay({
 }) {
   return (
     <motion.div
-      className="rounded-xl border border-amber-100 bg-amber-50/40 p-4 space-y-3"
+      className="rounded-xl border border-sky-200 bg-sky-50 p-4 space-y-3"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
       <div className="flex items-center gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-700">
+        <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-900">
           {copy.toConfirm}
         </span>
         {source && (
-          <span className="text-[10px] text-amber-500/70">
+          <span className="text-[10px] text-neutral-600">
             {copy.recordedVia} {sourceLabel(source, locale)}
           </span>
         )}
       </div>
 
-      <p className="text-sm text-slate-700 leading-relaxed">
-        {copy.weHaveRecorded} <strong className="text-slate-900">{formatDisplayValue(value, copy)}</strong>
+      <p className="text-sm text-neutral-800 leading-relaxed">
+        {copy.weHaveRecorded} <strong className="text-neutral-900">{formatDisplayValue(value, copy)}</strong>
       </p>
-      <p className="text-xs text-slate-500">{copy.stillCorrect}</p>
+      <p className="text-xs text-neutral-600">{copy.stillCorrect}</p>
 
       <div className="flex gap-2">
         <button
           type="button"
           onClick={onConfirm}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-sky-600 transition-all active:scale-[0.97]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0EA5E9] px-4 py-2 text-xs font-semibold text-[#050505] shadow-sm hover:bg-[#38BDF8] transition-all active:scale-[0.97]"
         >
           <CheckCircle2 className="h-3.5 w-3.5" />
           {copy.confirm}
@@ -246,7 +246,7 @@ function ConfirmFieldDisplay({
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 hover:border-slate-300 hover:shadow-sm transition-all active:scale-[0.97]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-4 py-2 text-xs font-medium text-neutral-900 hover:border-[#0EA5E9] hover:shadow-sm transition-all active:scale-[0.97]"
         >
           <PenLine className="h-3.5 w-3.5" />
           {copy.edit}

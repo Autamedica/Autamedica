@@ -6,14 +6,14 @@ import {
   notFound,
   unauthorized,
 } from '@/lib/api-helpers';
-import { resolvePatientContext } from '@/lib/patients/api/patient-context';
+import { resolvePrivatePatientContext } from '@/lib/patients/api/patient-context';
 import { communityService } from '@/lib/patients/services/community.service';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { logger } from '@autamedica/shared';
 import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ request, params, locals }) => {
-  const context = await resolvePatientContext(request, locals);
+  const context = await resolvePrivatePatientContext(request, locals);
   if (!context) {
     return unauthorized();
   }

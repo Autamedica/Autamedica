@@ -37,6 +37,7 @@ import {
   resolvePatientLocalization,
   type CareCountryCode,
 } from '@/i18n/patient-localization';
+import { PatientPrivacy } from './PatientPrivacy';
 import { maskOfficialAddress } from '@/lib/patients/services/renaper-display-privacy';
 import { getCountryLabel, getCountrySelectOptions } from '@/lib/identity/country-identity';
 import { MetricCard } from '@/components/shared/MetricCard';
@@ -447,7 +448,7 @@ function AuthenticatedPatientProfilePage({
           ) : null}
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(340px,1fr)]">
-            <section className="space-y-6">
+            <section id="profile-contact" className="space-y-6">
               <CardAM variant="default" padding="lg" className="rounded-[2rem]">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -617,7 +618,7 @@ function AuthenticatedPatientProfilePage({
                       <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--au-text-muted)]">
                         {isPortuguese ? 'Idioma do portal' : 'Idioma del portal'}
                       </span>
-                      <LanguageSwitcher currentLocale={effectiveLocale} />
+                      <LanguageSwitcher currentLocale={effectiveLocale} saveToProfile />
                     </div>
                   </div>
 
@@ -855,6 +856,7 @@ function AuthenticatedPatientProfilePage({
           </section>
 
           <aside className="space-y-6">
+            <PatientPrivacy locale={effectiveLocale} />
             <CrossModuleCard
               title={isPortuguese ? "Anamnese" : "Anamnesis"}
               description={isPortuguese ? "Histórico inicial." : "Historia inicial."}
