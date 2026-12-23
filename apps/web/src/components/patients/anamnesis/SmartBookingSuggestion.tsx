@@ -1,14 +1,17 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CalendarCheck, Clock, Globe, MapPin, Stethoscope, AlertTriangle, X } from 'lucide-react'
 import { useSmartBooking, type SlotSuggestion } from '@/hooks/patients/useSmartBooking'
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
 import {
   formatAppointmentSchedule,
+  getClientBrowserTimeZone,
   resolvePatientLocalization,
+  type BillingCurrencyCode,
 } from '@/i18n/patient-localization'
+import { formatMoneyFromCents } from '@/lib/payments/money'
 import {
   BadgeAM,
   ButtonAM,
@@ -34,24 +37,42 @@ function SlotCard({
   suggestion,
   locale,
   timeZone,
+  patientCurrency,
   onBook,
   booking,
 }: {
   suggestion: SlotSuggestion
   locale: Locale
   timeZone: string
+  patientCurrency: BillingCurrencyCode | null
   onBook: () => void
   booking: boolean
 }) {
   const schedule = formatAppointmentSchedule(suggestion.startTime, {
     locale,
     timeZone,
+    doctorTimeZone: suggestion.doctorTimeZone ?? null,
     alwaysShowTimeZone: true,
   })
+  const priceLabel =
+    suggestion.consultationFeeCents != null
+      ? formatMoneyFromCents(
+          suggestion.consultationFeeCents,
+          suggestion.currency ?? patientCurrency,
+          locale,
+        )
+      : null
   return (
     <CardAM variant="default" padding="sm" className="flex items-center justify-between gap-3">
       <div className="space-y-1">
-        <p className="text-sm font-semibold text-[var(--au-text-primary)]">{suggestion.doctorName}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-semibold text-[var(--au-text-primary)]">{suggestion.doctorName}</p>
+          {priceLabel && (
+            <BadgeAM variant="primary" size="sm" className="tabular-nums">
+              {priceLabel}
+            </BadgeAM>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--au-text-secondary)]">
           <span className="flex items-center gap-1 capitalize">
             <CalendarCheck className="h-3.5 w-3.5 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
@@ -68,6 +89,12 @@ function SlotCard({
             {schedule.timeZoneLabel}
           </span>
         </div>
+        {schedule.doctorTimeLabel && (
+          <p className="text-xs text-[var(--au-text-muted)]">
+            Médico: {schedule.doctorTimeLabel}
+            {schedule.doctorTimeZoneLabel ? ` · ${schedule.doctorTimeZoneLabel}` : ''}
+          </p>
+        )}
         {suggestion.location && (
           <p className="flex items-center gap-1 text-xs text-[var(--au-text-muted)]">
             <MapPin className="h-3 w-3 text-[var(--au-icon-rx,#0ea5e9)]" aria-hidden="true" />
@@ -99,14 +126,19 @@ export function SmartBookingSuggestion({
   const effectiveLocale = resolveClientLocale(propLocale)
   const isPt = effectiveLocale === 'pt'
   const { patient } = usePatientSession()
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
+  useEffect(() => {
+    setBrowserTimeZone(getClientBrowserTimeZone())
+  }, [])
   const localization = useMemo(
     () =>
       resolvePatientLocalization({
         locale: effectiveLocale,
         careCountry: patient?.careCountry ?? null,
         patientTimeZone: patient?.timezone ?? null,
+        browserTimeZone,
       }),
-    [effectiveLocale, patient?.careCountry, patient?.timezone],
+    [effectiveLocale, patient?.careCountry, patient?.timezone, browserTimeZone],
   )
   const {
     loading,
@@ -223,6 +255,7 @@ export function SmartBookingSuggestion({
                       suggestion={s}
                       locale={effectiveLocale}
                       timeZone={localization.timeZone}
+                      patientCurrency={localization.currency}
                       onBook={() => void bookSuggestion(s.doctorId, s.startTime, s.durationMinutes)}
                       booking={booking}
                     />

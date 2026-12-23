@@ -183,6 +183,109 @@ export function createNotificationsAdapter(supabase: Db): INotificationsReposito
       }
     },
 
+    async updateUnreadByDedupeKey(
+      userId: string,
+      candidates: PortalNotificationCandidate[],
+    ): Promise<void> {
+      if (candidates.length === 0) {
+        return;
+      }
+
+      const dedupeKeys = candidates.map((candidate) => candidate.dedupeKey);
+      const { data, error } = await db
+        .from('portal_notifications')
+        .select('id, dedupe_key, title, body, action_label')
+        .eq('user_id', userId)
+        .is('archived_at', null)
+        .is('read_at', null)
+        .in('dedupe_key', dedupeKeys);
+
+      if (error) {
+        logger.warn('[notificationsRepo] updateUnreadByDedupeKey lookup degraded', error);
+        return;
+      }
+
+      const candidateByKey = new Map(
+        candidates.map((candidate) => [candidate.dedupeKey, candidate]),
+      );
+
+      for (const row of Array.isArray(data) ? (data as DbRow[]) : []) {
+        const rowId = asText(row.id);
+        const key = asText(row.dedupe_key);
+        if (!rowId || !key) continue;
+        const candidate = candidateByKey.get(key);
+        if (!candidate) continue;
+
+        const titleChanged = asText(row.title) !== candidate.title;
+        const bodyChanged = asText(row.body) !== candidate.body;
+        const labelChanged = asText(row.action_label) !== (candidate.actionLabel ?? null);
+        if (!titleChanged && !bodyChanged && !labelChanged) continue;
+
+        const { error: updateError } = await db
+          .from('portal_notifications')
+          .update({
+            title: candidate.title,
+            body: candidate.body,
+            action_label: candidate.actionLabel ?? null,
+            context_data: candidate.contextData ?? {},
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', rowId)
+          .eq('user_id', userId)
+          .is('read_at', null);
+
+        if (updateError) {
+          logger.warn('[notificationsRepo] updateUnreadByDedupeKey update degraded', updateError);
+        }
+      }
+    },
+
+    async archiveStaleAppointmentNotifications(
+      userId: string,
+      activeDedupeKeys: string[],
+    ): Promise<void> {
+      const { data, error } = await db
+        .from('portal_notifications')
+        .select('id, dedupe_key')
+        .eq('user_id', userId)
+        .eq('category', 'appointment')
+        .in('type', ['appointment_upcoming', 'appointment_live'])
+        .is('archived_at', null);
+
+      if (error) {
+        logger.warn('[notificationsRepo] archiveStaleAppointmentNotifications lookup degraded', error);
+        return;
+      }
+
+      const activeSet = new Set(activeDedupeKeys);
+      const staleIds = Array.isArray(data)
+        ? (data as DbRow[])
+            .filter((row) => {
+              const key = asText(row.dedupe_key);
+              return Boolean(key && !activeSet.has(key));
+            })
+            .map((row) => asText(row.id))
+            .filter((id): id is string => Boolean(id))
+        : [];
+
+      if (staleIds.length === 0) {
+        return;
+      }
+
+      const { error: archiveError } = await db
+        .from('portal_notifications')
+        .update({
+          archived_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', userId)
+        .in('id', staleIds);
+
+      if (archiveError) {
+        logger.warn('[notificationsRepo] archiveStaleAppointmentNotifications update degraded', archiveError);
+      }
+    },
+
     async markRead(
       userId: string,
       notificationId: string,

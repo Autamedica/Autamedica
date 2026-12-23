@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   WEB_DRUG_CATALOG,
+  drugSearchState,
   formatPosologySummary,
   hasRecommendation,
   normalizeDrugText,
   searchDrugMatches,
   searchDrugSuggestions,
+  selectionDosage,
   toggleRecommendation,
 } from "./drug-selector-fuzzy";
 
@@ -145,11 +147,10 @@ describe("drug-selector-fuzzy", () => {
         matchedBrand: match.matchedBrand,
       })),
     ).toEqual([
-      { name: "Amoxicilina", matchKind: "brand", matchedBrand: "Optamox" },
       {
         name: "Amoxicilina + Ácido Clavulánico",
         matchKind: "brand",
-        matchedBrand: "Optamox Duo",
+        matchedBrand: "Optamox",
       },
     ]);
 
@@ -176,5 +177,109 @@ describe("drug-selector-fuzzy", () => {
     // Honest non-totality proof: AR commercial brands outside the 28-drug UI subset return empty.
     expect(searchDrugMatches("buscapina")).toEqual([]);
     expect(searchDrugMatches("alplax")).toEqual([]);
+  });
+});
+
+describe("búsqueda de la receta #1122", () => {
+  it.each([
+    ["Tafriol", "Tafirol", "Paracetamol"],
+    ["ACTORN", "Actron", "Ibuprofeno"],
+    ["amoxidla", "Amoxidal", "Amoxicilina"],
+    ["rivtoril", "Rivotril", "Clonazepam"],
+    ["táif", "Tafirol", "Paracetamol"],
+    ["optmaox dúo", "Optamox Duo", "Amoxicilina + Ácido Clavulánico"],
+  ])("corrige %s sin incorporarlo automáticamente", (query, brand, generic) => {
+    const state = drugSearchState(query);
+    expect(state.matches[0]).toMatchObject({
+      option: { name: generic }, matchedBrand: brand, matchKind: "brand", quality: "fuzzy",
+    });
+    expect(state.exact).toBeNull();
+    expect(state.canAddCustom).toBe(false);
+  });
+
+  it("resuelve cada marca al mismo principio, sin duplicarlo ni inferir su dosis", () => {
+    for (const option of WEB_DRUG_CATALOG) {
+      for (const brand of option.brandNames ?? []) {
+        const matches = searchDrugMatches(brand);
+        const same = matches.filter((match) => match.option === option);
+        expect(same, brand).toHaveLength(1);
+        expect(same[0], brand).toMatchObject({ matchedBrand: brand, quality: "exact", matchKind: "brand" });
+        expect(selectionDosage(same[0]!), brand).toBe("");
+      }
+    }
+  });
+
+  it("exige todos los términos y distingue una combinación de una monodroga", () => {
+    for (const query of ["Optamox", "OPTAMOX-DÚO", "amoxiclina clavulanico", "ácido clavulánico"]) {
+      expect(searchDrugSuggestions(query).map((row) => row.name)).toEqual(["Amoxicilina + Ácido Clavulánico"]);
+    }
+    expect(searchDrugMatches("Optamox respiratorio")).toEqual([]);
+    expect(searchDrugMatches("Amoxicilina desconocida")).toEqual([]);
+    expect(searchDrugMatches("T5 Montpellier")).toEqual([]);
+    expect(searchDrugMatches("Ciprofloxacina")[0]?.matchKind).toBe("generic");
+    expect(drugSearchState("Tafirol 500 mg").exact).toBeNull();
+    expect(drugSearchState("Tafirol 500 mg").matches[0]?.option.name).toBe("Paracetamol");
+  });
+
+  it("solo conserva asociaciones identificadas en las correcciones de marcas AR", () => {
+    // https://elea.com/uploads/PROSPECTOS/Prospecto_Geniol.pdf
+    expect(searchDrugMatches("Geniol")[0]?.option.name).toBe("Paracetamol");
+    // https://boletin.anmat.gob.ar/septiembre_2016/Dispo_10805-16.pdf
+    expect(searchDrugMatches("Pantus")[0]?.option.name).toBe("Pantoprazol");
+    // https://boletin.anmat.gob.ar/septiembre_2015/Dispo_7167-15.pdf
+    expect(searchDrugMatches("Aerotina")[0]?.option.name).toBe("Loratadina");
+    expect(searchDrugMatches("Deltisona B")).toEqual([]);
+    expect(searchDrugMatches("Lertamine")).toEqual([]);
+    expect(searchDrugMatches("Prazolem")).toEqual([]);
+  });
+
+  it("prioriza el genérico, desempata en español y limita después de filtrar", () => {
+    const catalog = [
+      { name: "Beta", defaultDosage: "", brandNames: ["Gamma", "Gaia"] },
+      { name: "Gato", defaultDosage: "" },
+      { name: "Gálica", defaultDosage: "" },
+    ];
+    expect(searchDrugSuggestions("ga", catalog).map((option) => option.name)).toEqual(["Gálica", "Gato", "Beta"]);
+    expect(searchDrugMatches("ga", catalog)[2]?.matchedBrand).toBe("Gaia");
+    expect(searchDrugSuggestions("ga", catalog, 1, ["galica"]).map((option) => option.name)).toEqual(["Gato"]);
+    expect(drugSearchState("ga", catalog, 1).exact).toBeNull();
+    expect(searchDrugMatches("ga", catalog, 0)).toEqual([]);
+    expect(searchDrugMatches(" ? ")).toEqual([]);
+    expect(searchDrugMatches("a".repeat(161))).toEqual([]);
+  });
+
+  it.each([
+    ["Tafirol", "Paracetamol"],
+    ["Tafriol", "ACETAMINOFENO"],
+    ["Tafirol 500 mg", "paracetamol"],
+    ["Ibuprofeno", "Actron"],
+    ["ibuprofeon", "DRG-IBUPROFENO"],
+    ["Ibupirac", "alergia a ibuprofeno"],
+    ["Optamox", "Amoxidal"],
+    ["OPTAMOX DUO", "Ácido clavulánico"],
+    ["Optmaox dúo", "Alergia a clavulanato"],
+    ["Amoxicilina / clavulanato", "Clavulanato"],
+    ["Augmentin", "Alergia a ácido clavulánico"],
+    ["amoxiclina", "Amoxicilina"],
+  ])("oculta %s si figura %s, sin permitir alta manual ni sugerir un sustituto", (query, allergen) => {
+    expect(drugSearchState(query, undefined, 6, [{ allergen }])).toEqual({
+      matches: [], blocked: true, exact: null, canAddCustom: false,
+    });
+    expect(searchDrugSuggestions(query, undefined, 6, [allergen])).toEqual([]);
+  });
+
+  it("no reemplaza una coincidencia exacta excluida por un nombre similar", () => {
+    const catalog = [
+      { name: "Alfa", brandNames: ["Marca"], defaultDosage: "" },
+      { name: "Beta", brandNames: ["Marca Duo"], defaultDosage: "" },
+    ];
+    expect(searchDrugMatches("Marca", catalog, 6, ["Alfa"])).toEqual([]);
+    expect(searchDrugSuggestions("amox", undefined, 6, ["Ácido clavulánico"]).map((row) => row.name))
+      .toEqual(["Amoxicilina"]);
+    expect(searchDrugSuggestions("amox", undefined, 6, ["Clavulanato"]).map((row) => row.name))
+      .toEqual(["Amoxicilina"]);
+    expect(drugSearchState("Medicamento QA").canAddCustom).toBe(true);
+    expect(drugSearchState("x").canAddCustom).toBe(false);
+    expect(drugSearchState("  TÁFIROL ").exact?.option.name).toBe("Paracetamol");
   });
 });

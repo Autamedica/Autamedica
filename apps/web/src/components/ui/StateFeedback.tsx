@@ -76,9 +76,9 @@ const TONE_STYLES: Record<
     ariaLive: 'polite',
   },
   offline: {
-    container: 'border-[var(--au-warning-border)] bg-[var(--au-warning-surface)]',
-    iconWrap: 'bg-[var(--au-bg)] border border-[var(--au-warning-border)]',
-    iconColor: 'text-[var(--au-warning-text)]',
+    container: 'border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)]',
+    iconWrap: 'bg-[var(--au-bg)] border border-[var(--au-sky-border,#bae6fd)]',
+    iconColor: 'text-[var(--au-brand-primary,#0ea5e9)]',
     role: 'alert',
     ariaLive: 'assertive',
   },

@@ -55,4 +55,29 @@ describe('sensitive access', () => {
       supabase: { rpc: async () => ({ data: proof }) } })
     expect((await guardAccess(request('/api/admin/finance'), locals))?.status).toBe(403)
   })
+
+  it.each(['doctor', 'patient', 'admin', 'platform_admin', undefined])(
+    'does not allow %s to claim the sandbox via user metadata or query params', async role => {
+      auth.mockResolvedValue({
+        user: { app_metadata: { role }, user_metadata: { role: 'farmalink_auditor' } },
+        supabase: { rpc: async () => ({ data: proof }) },
+      })
+      const response = await guardAccess(request('/farmalink-auditor?role=farmalink_auditor'), locals)
+      expect(response?.status).toBe(403)
+    })
+
+  it('restricts browser audit sessions to the read-only view, verification and sign-out', async () => {
+    const user = { id: 'audit-qa', app_metadata: { role: 'farmalink_auditor' } }
+    const supabase = { rpc: async () => ({ data: proof }) }
+    const browser = { session: { user }, supabase } as unknown as App.Locals
+    auth.mockResolvedValue({ user, supabase })
+    for (const path of ['/farmalink-auditor', '/auth/2fa', '/auth/logout']) {
+      expect(await guardAccess(request(path), browser)).toBeNull()
+    }
+    for (const path of ['/profile', '/settings', '/admin', '/doctors/prescriptions', '/api/export', '/api/payments']) {
+      expect((await guardAccess(request(path), browser))?.status).toBe(403)
+    }
+    const write = new Request('https://example.test/farmalink-auditor', { method: 'POST' })
+    expect((await guardAccess(write, browser))?.status).toBe(403)
+  })
 })

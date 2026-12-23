@@ -1713,6 +1713,8 @@ export function PrescriptionCreateModal({
               <DrugSelectorBuilder
                 items={drugItems}
                 onChange={handleDrugItemsChange}
+                contraindications={platformPatients.find((patient) => patient.id === activePatientId)?.allergies}
+                loadingHistory={Boolean(activePatientId && availablePatientsLoading)}
                 locale={isPt ? "pt" : "es"}
                 allowMultiple
               />

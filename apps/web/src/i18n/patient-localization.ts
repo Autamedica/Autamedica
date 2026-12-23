@@ -150,6 +150,36 @@ export function isValidIanaTimeZone(value: string | null | undefined): value is 
   }
 }
 
+export function getClientBrowserTimeZone(): string | null {
+  if (typeof Intl === 'undefined') return null;
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return isValidIanaTimeZone(resolved) ? resolved.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getAppointmentTypeLabel(
+  type: string | null | undefined,
+  locale: Locale,
+): string {
+  const isPt = locale === 'pt';
+  switch (type) {
+    case 'telemedicine':
+      return 'Telemedicina';
+    case 'follow_up':
+      return isPt ? 'Acompanhamento' : 'Seguimiento';
+    case 'emergency':
+      return isPt ? 'Emergência' : 'Urgencia';
+    case 'lab_test':
+      return isPt ? 'Laboratório' : 'Laboratorio';
+    case 'consultation':
+    default:
+      return 'Consulta';
+  }
+}
+
 export function normalizeCareCountry(value: string | null | undefined): CareCountryCode | null {
   const normalized = value?.trim().toUpperCase();
   if (normalized === 'AR' || normalized === 'BR') return normalized;

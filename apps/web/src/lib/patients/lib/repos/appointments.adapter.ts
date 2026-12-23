@@ -71,6 +71,27 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
     return map
   }
 
+  function mapAppointmentWithPayment(
+    row: DbAppointmentRow,
+    payment: PaymentRow | undefined,
+  ): AppointmentWithDoctor {
+    return mapAppointment({
+      ...row,
+      ...(payment
+        ? {
+            payment: {
+              id: payment.id,
+              amount_cents: payment.gross_amount,
+              currency: payment.currency,
+              status: payment.status,
+              provider: payment.provider,
+              paid_at: payment.paid_at,
+            },
+          }
+        : {}),
+    })
+  }
+
   return {
   async listByPatient(patientId: string): Promise<AppointmentWithDoctor[]> {
     const { data, error } = await supabase
@@ -87,24 +108,7 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
 
     const rows = (data as unknown as DbAppointmentRow[]) ?? []
     const payments = await fetchPaymentsMap(rows.map((r) => r.id))
-    return rows.map((row) => {
-      const payment = payments.get(row.id)
-      return mapAppointment({
-        ...row,
-        ...(payment
-          ? {
-              payment: {
-                id: payment.id,
-                amount_cents: payment.gross_amount,
-                currency: payment.currency,
-                status: payment.status,
-                provider: payment.provider,
-                paid_at: payment.paid_at,
-              },
-            }
-          : {}),
-      })
-    })
+    return rows.map((row) => mapAppointmentWithPayment(row, payments.get(row.id)))
   },
 
   async findById(
@@ -126,22 +130,7 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
 
     if (!data) return null
     const payments = await fetchPaymentsMap([id])
-    const payment = payments.get(id)
-    return mapAppointment({
-      ...(data as unknown as DbAppointmentRow),
-      ...(payment
-        ? {
-            payment: {
-              id: payment.id,
-              amount_cents: payment.gross_amount,
-              currency: payment.currency,
-              status: payment.status,
-              provider: payment.provider,
-              paid_at: payment.paid_at,
-            },
-          }
-        : {}),
-    })
+    return mapAppointmentWithPayment(data as unknown as DbAppointmentRow, payments.get(id))
   },
 
   async doctorExists(doctorId: string): Promise<boolean> {
@@ -284,7 +273,8 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
       throw error
     }
 
-    return mapAppointment(data as unknown as DbAppointmentRow)
+    const payments = await fetchPaymentsMap([id])
+    return mapAppointmentWithPayment(data as unknown as DbAppointmentRow, payments.get(id))
   },
 
   async cancel(id: string, patientId: string): Promise<AppointmentWithDoctor | null> {
@@ -301,7 +291,9 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
       throw error
     }
 
-    return data ? mapAppointment(data as unknown as DbAppointmentRow) : null
+    if (!data) return null
+    const payments = await fetchPaymentsMap([id])
+    return mapAppointmentWithPayment(data as unknown as DbAppointmentRow, payments.get(id))
   },
 }
 
