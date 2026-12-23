@@ -1,7 +1,7 @@
 const BLOCKED_FIELD_NAMES = new Set([
   'authorization', 'cookie', 'cookies', 'setcookie', 'proxyauthorization',
   'body', 'payload', 'headers', 'state', 'clinicaldata', 'notes', 'details',
-  'metadata', 'anamnesis', 'chat', 'patientname', 'firstname', 'lastname',
+  'metadata', 'anamnesis', 'chat', 'username', 'patientname', 'firstname', 'lastname',
   'fullname', 'email', 'phone', 'telephone', 'whatsapp', 'document', 'dni', 'cpf', 'cuil', 'address',
   'birthdate', 'dateofbirth', 'datanascimento', 'pdf', 'qr', 'qrtoken', 'signedpdfurl',
   'fileurl', 'patientid', 'doctorid', 'userid', 'prescriptionid', 'dispatchid',
@@ -9,6 +9,24 @@ const BLOCKED_FIELD_NAMES = new Set([
   'recoverytoken', 'otp', 'otphash', 'password', 'apikey', 'secretkey', 'secret',
   'sha256', 'reference', 'verificationcode', 'accesscode',
 ]);
+
+const DISPATCHED_ERRORS_KEY = Symbol.for('autamedica.sentry.dispatchedErrors');
+
+function markErrorDispatched(error) {
+  if (error === null || typeof error !== 'object') {
+    return true;
+  }
+  const registry = globalThis;
+  if (!(registry[DISPATCHED_ERRORS_KEY] instanceof WeakSet)) {
+    registry[DISPATCHED_ERRORS_KEY] = new WeakSet();
+  }
+  const dispatched = registry[DISPATCHED_ERRORS_KEY];
+  if (dispatched.has(error)) {
+    return false;
+  }
+  dispatched.add(error);
+  return true;
+}
 
 function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -20,13 +38,57 @@ function isBlockedFieldName(key) {
     /^(?:patient|doctor|user|prescription|dispatch|order)id$/.test(normalized);
 }
 
+const SENSITIVE_QUERY_PARAM =
+  /^(?:code|token|token_hash|access_token|refresh_token|id_token|otp|otp_hash|recovery_token|password|secret|api[_-]?key|secret[_-]?key|cpf|dni|cuil|email|phone|telephone|whatsapp|name|patient_name|qr_token|qrtoken|sha256|reference|verification_code|access_code|(?:patient|doctor|user|prescription|dispatch|order)[_-]?id)$/i;
+const SENSITIVE_AUTH_PATH = /\/auth\/reset-password\/?$/i;
+const IDENTIFIER_PATH_SEGMENT =
+  /^(?:\d{3,15}|\d{3}\.\d{3}\.\d{3}-\d{2}|[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}|DOC-[A-Fa-f0-9]{16,}|(?:AR|BR)-CERT-[A-F0-9-]+)$/i;
+
+function sanitizeUrlString(rawUrl) {
+  if (/^https?:\/\/(?:[a-z0-9-]+\.)*memed\.com\.br/i.test(rawUrl)) {
+    return '[Memed URL redacted]';
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.pathname = parsed.pathname
+      .split('/')
+      .map((segment) => (IDENTIFIER_PATH_SEGMENT.test(segment) ? '[Redacted]' : segment))
+      .join('/');
+
+    if (SENSITIVE_AUTH_PATH.test(parsed.pathname)) {
+      return parsed.origin + parsed.pathname;
+    }
+
+    for (const key of Array.from(parsed.searchParams.keys())) {
+      if (SENSITIVE_QUERY_PARAM.test(key) || /(?:token|secret|password|email|phone|dni|cpf|cuil)/i.test(key)) {
+        parsed.searchParams.set(key, '[Redacted]');
+      }
+    }
+
+    const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+    if (
+      Array.from(hashParams.keys()).some(
+        (key) => SENSITIVE_QUERY_PARAM.test(key) || /(?:token|secret|password|email|phone|dni|cpf|cuil)/i.test(key),
+      )
+    ) {
+      parsed.hash = '';
+    }
+
+    return parsed.toString().replace(/%5BRedacted%5D/gi, '[Redacted]');
+  } catch {
+    return rawUrl;
+  }
+}
+
 function redactSensitiveText(value) {
   return value
     .replace(/https?:\/\/(?:[a-z0-9-]+\.)*memed\.com\.br[^\s"'<>]*/gi, '[Memed URL redacted]')
+    .replace(/https?:\/\/[^\s"'<>]+/gi, (match) => sanitizeUrlString(match))
     .replace(/(Bearer\s+)[A-Za-z0-9._~+/-]+=*/gi, '$1[Redacted]')
-    .replace(/((?:api[-_]?key|secret[-_]?key|access_token|refresh_token|id_token|token_hash|recovery_token|otp_hash|otp|token|password|email|phone|dni|cpf|cuil|qr_token|qrtoken|sha256|reference|code)=)[^&#\s"'<>]+/gi, '$1[Redacted]')
+    .replace(/(?<![a-z0-9_])((?:api[-_]?key|secret[-_]?key|access_token|refresh_token|id_token|token_hash|recovery_token|otp_hash|otp|token|password|secret|email|phone|dni|cpf|cuil|qr_token|qrtoken|sha256|reference|code)=)[^&#\s"'<>]+/gi, '$1[Redacted]')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[Email redacted]')
-    .replace(/(?<!\d)(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{7,15})(?!\d)/g, '[Identifier redacted]');
+    .replace(/(?<!\d)(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{7,15})(?!\d)/g, '[Identifier redacted]')
+    .replace(/\b(?:[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}|DOC-[A-Fa-f0-9]{16,}|(?:AR|BR)-CERT-[A-F0-9-]+)\b/gi, '[Identifier redacted]');
 }
 
 function truncate(value, max = 240) {
@@ -131,6 +193,11 @@ export function getBaseSentryConfig(runtime) {
     beforeSendSpan(span) { return sanitizeValue(span); },
     beforeSendTransaction(event) { return sanitizeSentryEvent(event); },
     beforeSendLog(log) { return sanitizeValue(log); },
-    beforeSend(event) { return sanitizeSentryEvent(event); },
+    beforeSend(event, hint) {
+      if (hint && hint.originalException && !markErrorDispatched(hint.originalException)) {
+        return null;
+      }
+      return sanitizeSentryEvent(event);
+    },
   };
 }

@@ -40,6 +40,7 @@ import {
   captureSentryException,
   initClientSentry,
   initServerSentry,
+  installClientErrorListeners,
   normalizeSentryRoute,
   resolveGenericRole,
   sanitizeEvent as sanitizeRuntimeEvent,
@@ -53,6 +54,7 @@ function clearSentryGlobals() {
   delete g.__AUTAMEDICA_SENTRY_LOGGER_BRIDGE__;
   delete g.__autamedica_sentry_client_listeners__;
   delete g[Symbol.for('autamedica.sentry.reportedErrors')];
+  delete g[Symbol.for('autamedica.sentry.dispatchedErrors')];
   mocks.reporters.length = 0;
   mocks.sentryInit.mockReset();
   mocks.sentryCaptureException.mockReset().mockReturnValue('evt-test-1');
@@ -124,13 +126,20 @@ describe('Sentry telemetry sanitization', () => {
   it('sanitizes the event path used by the Astro client/server runtime', () => {
     const event = sanitizeRuntimeEvent({
       request: {
-        url: 'https://api.example.test/patient/12345678?access_token=synthetic-secret',
+        url: 'https://api.example.test/patient/12345678?access_token=synthetic-secret&patient_name=Jane',
         headers: { Authorization: 'Bearer synthetic-token', 'X-Issuance-Proof': 'synthetic-proof', 'x-issuer-grant': 'synthetic-grant', 'X-Api-Key': 'synthetic-api-key' },
         data: { cpf: '52998224725', email: 'test@example.com' },
       },
-      user: { id: 'patient-123', email: 'test@example.com', ip_address: '203.0.113.10' },
-      message: 'Patient 52998224725 test@example.com failed',
-      tags: { patient_id: 'patient-123', runtime: 'web' },
+      user: { id: 'patient-123', email: 'test@example.com', ip_address: '203.0.113.10', cpf: '52998224725' },
+      message: 'Patient 52998224725 test@example.com failed with token=inline-secret',
+      extra: {
+        patientName: 'Synthetic Person',
+        accessToken: 'camel-secret-token',
+        clinicalData: 'sensitive diagnosis note',
+        birthDate: '1990-01-01',
+        secret: 'top-secret-value',
+      },
+      tags: { patient_id: 'patient-123', patientName: 'Synthetic Person', runtime: 'web' },
       exception: { values: [{ type: 'Error', value: 'DNI 12345678 test@example.com' }] },
     });
 
@@ -140,9 +149,11 @@ describe('Sentry telemetry sanitization', () => {
     for (const secret of [
       '12345678', '52998224725', 'synthetic-secret', 'synthetic-token',
       'synthetic-api-key', 'test@example.com', 'patient-123', '203.0.113.10',
+      'inline-secret', 'Synthetic Person', 'camel-secret-token',
+      'sensitive diagnosis note', '1990-01-01', 'top-secret-value', 'Jane',
     ]) expect(json).not.toContain(secret);
     expect(event.request.data).toBeUndefined();
-    expect(event.user.id).toBeUndefined();
+    expect(event.user).toBeUndefined();
     expect(event.tags.runtime).toBe('web');
   });
 
@@ -201,6 +212,8 @@ describe('Sentry route/role context, idempotency and single-report guarantees', 
 
   it('maps generic roles without exposing identifiers or arbitrary strings', () => {
     expect(resolveGenericRole({ role: 'organization_admin' })).toBe('admin');
+    expect(resolveGenericRole({ role: 'farmalink_auditor' })).toBe('auditor');
+    expect(resolveGenericRole({ pathname: '/farmalink-auditor' })).toBe('auditor');
     expect(resolveGenericRole({ session: { user: { app_metadata: { role: 'doctor' } } } })).toBe('doctor');
     expect(resolveGenericRole({ role: 'test@example.com', pathname: '/patients/test-camera' })).toBe('patient');
     expect(resolveGenericRole({ pathname: '/verify/documentos' })).toBe('anonymous');
@@ -278,5 +291,177 @@ describe('Sentry route/role context, idempotency and single-report guarantees', 
       extraArgs: [err],
     });
     expect(mocks.sentryCaptureException).toHaveBeenCalledTimes(1);
+  });
+
+  it('deduplicates events in beforeSend across GlobalHandlers and listeners and attaches route/release/environment', () => {
+    const listeners = new Map<string, Array<(event: any) => void>>();
+    const appendedNodes: Array<{ id?: string; attrs: Record<string, string>; text: string }> = [];
+
+    const createFakeElement = (tag: string) => {
+      const attrs: Record<string, string> = {};
+      const children: any[] = [];
+      return {
+        tagName: tag.toUpperCase(),
+        id: '',
+        hidden: false,
+        type: '',
+        href: '',
+        textContent: '',
+        style: { cssText: '' },
+        setAttribute: (k: string, v: string) => {
+          attrs[k] = v;
+        },
+        getAttribute: (k: string) => attrs[k],
+        addEventListener: vi.fn(),
+        remove: vi.fn(),
+        append: (...nodes: any[]) => {
+          children.push(...nodes);
+        },
+        _attrs: attrs,
+        _children: children,
+      };
+    };
+
+    vi.stubGlobal('document', {
+      documentElement: { lang: 'pt-BR' },
+      getElementById: vi.fn(() => null),
+      createElement: vi.fn((tag: string) => createFakeElement(tag)),
+      body: {
+        append: vi.fn((node: any) => {
+          appendedNodes.push({ id: node.id, attrs: node._attrs, text: JSON.stringify(node) });
+        }),
+      },
+    });
+
+    vi.stubGlobal('window', {
+      location: { pathname: '/verify/documentos/DOC-0123456789ABCDEF0123456789ABCDEF', reload: vi.fn() },
+      sessionStorage: { removeItem: vi.fn(), getItem: vi.fn(), setItem: vi.fn() },
+      addEventListener: vi.fn((type: string, cb: (event: any) => void) => {
+        const list = listeners.get(type) ?? [];
+        list.push(cb);
+        listeners.set(type, list);
+      }),
+      __ENV: {
+        PUBLIC_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
+        PUBLIC_SENTRY_ENVIRONMENT: 'test',
+        PUBLIC_SENTRY_RELEASE: 'sha-test-1050',
+      },
+      __SENTRY_CONTEXT: {
+        route: '/verify/documentos/:id',
+        role: 'anonymous',
+        environment: 'test',
+        release: 'sha-test-1050',
+        layout: 'standalone',
+      },
+    });
+
+    initClientSentry(window.__ENV, window.__SENTRY_CONTEXT);
+    installClientErrorListeners(window.__SENTRY_CONTEXT);
+
+    expect(mocks.sentryInit).toHaveBeenCalledTimes(1);
+    const initOptions = mocks.sentryInit.mock.calls[0]?.[0];
+    expect(initOptions.environment).toBe('client-test');
+    expect(initOptions.release).toBe('sha-test-1050');
+
+    const forcedError = new Error('Standalone page crash for test@example.com');
+    const errorListeners = listeners.get('error') ?? [];
+    expect(errorListeners.length).toBe(1);
+
+    // 1. Trigger window.error on standalone page -> captured once + renders friendly fallback
+    errorListeners[0]?.({ error: forcedError, message: forcedError.message });
+    expect(mocks.sentryCaptureException).toHaveBeenCalledTimes(1);
+    expect(appendedNodes.length).toBe(1);
+    expect(appendedNodes[0]?.id).toBe('autamedica-standalone-error-fallback');
+    expect(appendedNodes[0]?.attrs.role).toBe('alert');
+
+    // 2. Simulate beforeSend receiving the event once (kept & sanitized with route/role/layout)
+    // and then receiving a second dispatch of the same error from Sentry GlobalHandlers (discarded)
+    const firstPayload = initOptions.beforeSend(
+      {
+        message: 'Crash for test@example.com',
+        request: { url: 'https://www.autamedica.com/verify/documentos/DOC-0123456789ABCDEF0123456789ABCDEF?sha256=deadbeef' },
+      },
+      { originalException: forcedError },
+    );
+    expect(firstPayload).not.toBeNull();
+    expect(firstPayload.tags).toEqual(
+      expect.objectContaining({
+        route: '/verify/documentos/:id',
+        role: 'anonymous',
+        layout: 'standalone',
+      }),
+    );
+    expect(JSON.stringify(firstPayload)).not.toContain('test@example.com');
+    expect(JSON.stringify(firstPayload)).not.toContain('deadbeef');
+
+    const duplicatePayload = initOptions.beforeSend(
+      { message: 'Duplicate from GlobalHandlers' },
+      { originalException: forcedError },
+    );
+    expect(duplicatePayload).toBeNull();
+  });
+
+  it('uses live window.__SENTRY_CONTEXT after navigation and does not mount standalone fallback on layout pages', () => {
+    const listeners = new Map<string, Array<(event: any) => void>>();
+    const bodyAppend = vi.fn();
+
+    vi.stubGlobal('document', {
+      documentElement: { lang: 'es-AR' },
+      getElementById: vi.fn(() => null),
+      createElement: vi.fn(),
+      body: { append: bodyAppend },
+    });
+
+    const win: any = {
+      location: { pathname: '/contato', reload: vi.fn() },
+      sessionStorage: { removeItem: vi.fn(), getItem: vi.fn(), setItem: vi.fn() },
+      addEventListener: vi.fn((type: string, cb: (event: any) => void) => {
+        const list = listeners.get(type) ?? [];
+        list.push(cb);
+        listeners.set(type, list);
+      }),
+      __ENV: {
+        PUBLIC_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1',
+        PUBLIC_SENTRY_ENVIRONMENT: 'test',
+        PUBLIC_SENTRY_RELEASE: 'sha-layout-1050',
+      },
+      __SENTRY_CONTEXT: {
+        route: '/contato',
+        role: 'anonymous',
+        layout: 'standalone',
+      },
+    };
+    vi.stubGlobal('window', win);
+
+    initClientSentry(win.__ENV, win.__SENTRY_CONTEXT);
+    installClientErrorListeners(win.__SENTRY_CONTEXT);
+
+    // Navigate to a main-layout page (updating window.__SENTRY_CONTEXT)
+    win.location.pathname = '/patients/dashboard';
+    win.__SENTRY_CONTEXT = {
+      route: '/patients/dashboard',
+      role: 'patient',
+      layout: 'main',
+    };
+    initClientSentry(win.__ENV, win.__SENTRY_CONTEXT);
+    installClientErrorListeners(win.__SENTRY_CONTEXT);
+
+    const layoutError = new Error('Layout page runtime error');
+    listeners.get('error')?.[0]?.({ error: layoutError, message: layoutError.message });
+
+    expect(mocks.sentryInit).toHaveBeenCalledTimes(1);
+    expect(mocks.sentryCaptureException).toHaveBeenCalledTimes(1);
+    expect(bodyAppend).not.toHaveBeenCalled();
+
+    const initOptions = mocks.sentryInit.mock.calls[0]?.[0];
+    const emitted = initOptions.beforeSend({ tags: {} }, { originalException: layoutError });
+    expect(emitted.tags).toEqual(
+      expect.objectContaining({
+        route: '/patients/dashboard',
+        role: 'patient',
+        layout: 'main',
+      }),
+    );
+    expect(initOptions.beforeSend({ tags: {} }, { originalException: layoutError })).toBeNull();
   });
 });
