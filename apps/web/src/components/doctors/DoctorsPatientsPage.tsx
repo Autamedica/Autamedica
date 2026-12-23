@@ -1,10 +1,17 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { PatientsPanel } from "@/components/doctors/patients/PatientsPanel";
 import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
-import { useCallback } from "react";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 
-export function DoctorsPatientsPage() {
+export function DoctorsPatientsPage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [locale, setLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const copy = getI18n(locale).dict.doctorPortal.pages.patients;
+
   const handleSelectPatient = useCallback(
     (patientId: string, tab?: "patient-info" | "medical-history") => {
       const nextTab = tab ?? "patient-info";
@@ -16,9 +23,10 @@ export function DoctorsPatientsPage() {
 
   return (
     <DoctorsPortalFrame
-      title="Pacientes asignados"
-      description="Explora la base clínica, abre expedientes y arranca acciones médicas desde el mismo workspace."
+      title={copy.title}
+      description={copy.description}
       activeSection="patients"
+      locale={locale}
     >
       <PatientsPanel onSelectPatient={handleSelectPatient} />
     </DoctorsPortalFrame>

@@ -15,9 +15,14 @@ import {
   Clock
 } from "lucide-react";
 
+import {
+  DOCTOR_HELP_ARTICLES,
+  type DoctorHelpArticleCategory,
+} from "@/lib/doctors/help-catalog";
+
 export interface FAQItem {
   id: string;
-  category: "patients" | "prescriptions" | "calls" | "agenda" | "billing";
+  category: DoctorHelpArticleCategory;
   question: string;
   answer: React.ReactNode;
   tags: string[];
@@ -178,38 +183,38 @@ export const faqItems: FAQItem[] = [
     answer: (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-am-surface-600">
-          La emisión está homologada con la red nacional de validación farmacéutica **Farmalink (IMED)**. Al firmar el documento, la receta se registra en tiempo real en los sistemas nacionales para que el paciente pueda retirarla en cualquier farmacia física del país brindando únicamente su DNI o mostrando el código QR desde su celular.
+          La emisión en Argentina se integra con la red nacional de validación farmacéutica <strong>Farmalink (IMED)</strong> y el circuito oficial de firma digital, mientras que en Brasil la emisión oficial opera mediante <strong>Memed con firma ICP-Brasil</strong>. Al confirmar la emisión oficial, la receta queda verificable por código QR y accesible para el paciente.
         </p>
 
         <div className="rounded-xl border border-am-surface-200 bg-am-surface-50 p-5 space-y-4">
-          <h5 className="text-xs font-bold uppercase tracking-wider text-am-doctor-600 flex items-center gap-1.5">
-            <Compass className="h-4 w-4 text-am-doctor-500" strokeWidth={1.5} />
+          <h5 className="text-xs font-bold uppercase tracking-wider text-[#0284C7] flex items-center gap-1.5">
+            <Compass className="h-4 w-4 text-[#0EA5E9]" strokeWidth={1.5} />
             DATOS REQUERIDOS Y UBICACIÓN EN LA INTERFAZ
           </h5>
           <ol className="list-decimal list-inside text-xs text-am-surface-600 space-y-3.5 pl-1">
             <li>
-              <span className="font-semibold text-am-surface-900">Acceso al formulario:</span> En la barra lateral izquierda, hacé clic en la opción <span className="font-semibold text-am-doctor-600">"Recetas"</span> y presioná el botón <span className="font-semibold text-am-surface-900">"Nueva Receta"</span> (arriba a la derecha). *Nota: Si estás dentro de una consulta por videollamada, podés emitir la receta sin salir del video, usando la pestaña de recetas en el panel lateral derecho.*
+              <span className="font-semibold text-am-surface-900">Acceso al formulario:</span> En la barra lateral izquierda, hacé clic en la opción <span className="font-semibold text-[#0284C7]">&quot;Recetas / Certificados&quot;</span> y presioná el botón <span className="font-semibold text-am-surface-900">&quot;Nueva Receta&quot;</span> (arriba a la derecha). <em>Nota: Si estás dentro de una consulta por videollamada, podés emitir la receta sin salir del video desde el panel clínico lateral.</em>
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Buscador de vademécum:</span> En el campo **"Fármaco / Principio Activo"**, escribí el nombre del medicamento y seleccioná la opción correspondiente sugerida automáticamente por el listado oficial de Farmalink.
+              <span className="font-semibold text-am-surface-900">Buscador de vademécum por país:</span> En el campo <strong>&quot;Fármaco&quot;</strong>, escribí el principio activo o marca local del país de emisión; el catálogo muestra país, presentación comercial y condición de expendio antes de seleccionar.
             </li>
             <li>
               <span className="font-semibold text-am-surface-900">Campos obligatorios de dosificación:</span>
               <ul className="list-disc list-inside ml-5 mt-1 space-y-1 text-am-surface-500">
-                <li><span className="font-medium text-am-surface-700">Dosis / Concentración:</span> ej. "500 mg".</li>
-                <li><span className="font-medium text-am-surface-700">Frecuencia de toma:</span> ej. "cada 8 horas".</li>
-                <li><span className="font-medium text-am-surface-700">Duración del tratamiento:</span> ej. "7 días".</li>
-                <li><span className="font-medium text-am-surface-700">Cantidad de unidades/cajas:</span> ej. "1 caja".</li>
+                <li><span className="font-medium text-am-surface-700">Dosis / Concentración:</span> ej. &quot;500 mg&quot;.</li>
+                <li><span className="font-medium text-am-surface-700">Frecuencia de toma:</span> ej. &quot;cada 8 horas&quot;.</li>
+                <li><span className="font-medium text-am-surface-700">Duración del tratamiento:</span> ej. &quot;7 días&quot;.</li>
+                <li><span className="font-medium text-am-surface-700">Presentación / cantidad:</span> seleccionada desde el catálogo vigente del país.</li>
               </ul>
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Asociación diagnóstica (CIE-10):</span> Buscá y vinculá el diagnóstico o patología en el campo correspondiente. Es un requisito obligatorio para asegurar la aprobación de la cobertura médica del paciente.
+              <span className="font-semibold text-am-surface-900">Asociación diagnóstica (CIE-10):</span> Buscá y vinculá el diagnóstico o patología en el campo correspondiente. Es obligatorio para medicamentos controlados o con validación reforzada.
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Asistencia en la Redacción de Indicaciones (Opcional):</span> Completá las indicaciones de toma de forma manual, o hacé clic en **"Sugerir Pautas de Autocuidado"** para pre-llenar de forma inmediata indicaciones de alarma y consejos clínicos estandarizados basados en el diagnóstico.
+              <span className="font-semibold text-am-surface-900">Asistencia en la Redacción de Indicaciones (Opcional):</span> Completá las indicaciones de toma de forma manual, o generá pautas de autocuidado estandarizadas revisándolas siempre antes de emitir.
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Firma y Emisión:</span> Hacé clic en **"Firmar y Emitir"**. El sistema validará tu matrícula vigente en REFEPS/SISA, aplicará tu firma digital certificada y despachará la receta al instante.
+              <span className="font-semibold text-am-surface-900">Firma y Emisión:</span> Confirmá la emisión oficial. El sistema verifica tu matrícula habilitada (REFEPS/SSS en AR o CRM/CFM + Memed en BR) antes de despachar el documento.
             </li>
           </ol>
         </div>
@@ -224,7 +229,7 @@ export const faqItems: FAQItem[] = [
     answer: (
       <div className="space-y-3 text-sm leading-relaxed text-am-surface-600">
         <p>
-          Un **borrador** es una indicación pre-cargada y guardada temporalmente en tu historial médico personal que **todavía no ha sido firmada digitalmente ni despachada al sistema de farmacias**.
+          Un <strong>borrador</strong> es una indicación pre-cargada y guardada temporalmente en tu historial médico personal que <strong>todavía no ha sido firmada digitalmente ni despachada al sistema de farmacias</strong>.
         </p>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2">
@@ -312,7 +317,7 @@ export const faqItems: FAQItem[] = [
               Para Turnos de tu Agenda (Programados):
             </h5>
             <p className="text-xs text-am-surface-600 leading-relaxed mt-1.5">
-              <span className="font-semibold text-am-surface-900">Ubicación:</span> En tu pantalla de inicio (Dashboard), ubicá la sección **"Turnos de Hoy"**. Al llegar la hora del turno, se habilitará un botón verde que dice **"Entrar a Consulta"**. Al pulsarlo, ingresás a la sala virtual de atención y el sistema le envía automáticamente un mensaje de WhatsApp al paciente con el link de acceso para que se conecte.
+              <span className="font-semibold text-am-surface-900">Ubicación:</span> En tu pantalla de inicio (Inicio), ubicá la sección <strong>&quot;Turnos de Hoy&quot;</strong>. Al llegar la hora del turno, se habilitará el botón <strong>&quot;Entrar a Consulta&quot;</strong>. Al pulsarlo, ingresás a la sala virtual de atención y podés compartir el acceso seguro con el paciente.
             </p>
           </div>
 
@@ -322,7 +327,7 @@ export const faqItems: FAQItem[] = [
               Videollamada Instantánea (Ad-Hoc - Sin Turno Previo):
             </h5>
             <p className="text-xs text-am-surface-600 leading-relaxed mt-1.5">
-              <span className="font-semibold text-am-surface-900">Ubicación:</span> Arriba a la derecha en tu Dashboard, ubicá el panel **"Consulta Instantánea / Iniciar Videollamada Ad-Hoc"**. Seleccioná al paciente de tu listado y presioná el botón **"Iniciar videollamada"**. El sistema abrirá la sala y le enviará un WhatsApp inmediato al paciente con el enlace para conectarse al instante.
+              <span className="font-semibold text-am-surface-900">Ubicación:</span> En tu pantalla de Inicio, ubicá el panel <strong>&quot;Consulta Instantánea / Iniciar Videollamada Ad-Hoc&quot;</strong>. Seleccioná al paciente de tu listado y presioná <strong>&quot;Iniciar videollamada&quot;</strong> para abrir la sala y enviarle el enlace al instante.
             </p>
           </div>
         </div>
@@ -358,7 +363,7 @@ export const faqItems: FAQItem[] = [
     answer: (
       <div className="space-y-3 text-sm leading-relaxed text-am-surface-600">
         <p>
-          AutaMedica funciona bajo un **modelo híbrido flexible** diseñado para potenciar tu consultorio:
+          AutaMedica funciona bajo un <strong>modelo híbrido flexible</strong> diseñado para potenciar tu consultorio:
         </p>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
@@ -374,7 +379,7 @@ export const faqItems: FAQItem[] = [
             <span className="h-2 w-12 rounded-full bg-am-doctor-500 block" />
             <h5 className="font-bold text-am-doctor-800 text-xs uppercase tracking-wide">2. Nuevos pacientes de la Cartilla</h5>
             <p className="text-xs text-am-surface-600 leading-relaxed">
-              Todos los días, miles de personas buscan especialistas en AutaMedica. Si configurás tus horarios de disponibilidad pública en la sección **"Citas" y luego "Configurar Horarios"**, aparecerás automáticamente en la cartilla pública para que nuevos pacientes agenden consultas y abonen tus honorarios particulares de forma directa.
+              Todos los días, personas buscan especialistas en AutaMedica. Si configurás tus horarios de disponibilidad pública en la sección <strong>&quot;Agenda&quot;</strong>, aparecerás automáticamente en la cartilla pública para que nuevos pacientes agenden consultas.
             </p>
           </div>
         </div>
@@ -410,7 +415,7 @@ export const faqItems: FAQItem[] = [
           </div>
           
           <div className="rounded-xl border border-am-surface-200 p-4 bg-am-surface-50 flex items-start gap-3">
-            <Clock className="h-5 w-5 text-am-warning shrink-0 mt-0.5" strokeWidth={1.5} />
+            <Clock className="h-5 w-5 text-[#0284C7] shrink-0 mt-0.5" strokeWidth={1.5} />
             <div>
               <span className="font-bold text-am-surface-800">Puntualidad en videollamadas</span>
               <p className="text-am-surface-500 mt-1 leading-relaxed">Estar a tiempo en la sala virtual. Iniciar la consulta en el horario acordado es clave para mantener tu perfil en los primeros puestos.</p>
@@ -436,29 +441,29 @@ export const faqItems: FAQItem[] = [
     answer: (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-am-surface-600">
-          **Sí.** Podés prescribir solicitudes de estudios y exámenes complementarios (laboratorios, imágenes, cardiología, etc.) con firma digital. Tienen validez legal completa para presentarse ante cualquier obra social, prepaga o centro de diagnóstico del país.
+          <strong>Sí.</strong> Podés prescribir solicitudes de estudios y exámenes complementarios (laboratorios, imágenes, cardiología, etc.) con firma digital desde el módulo Exámenes.
         </p>
 
         <div className="rounded-xl border border-am-surface-200 bg-am-surface-50 p-5 space-y-4">
-          <h5 className="text-xs font-bold uppercase tracking-wider text-am-doctor-600 flex items-center gap-1.5">
-            <Compass className="h-4 w-4 text-am-doctor-500" strokeWidth={1.5} />
+          <h5 className="text-xs font-bold uppercase tracking-wider text-[#0284C7] flex items-center gap-1.5">
+            <Compass className="h-4 w-4 text-[#0EA5E9]" strokeWidth={1.5} />
             PASO A PASO EN LA INTERFAZ PARA EMITIR UNA SOLICITUD DE ESTUDIO
           </h5>
           <ol className="list-decimal list-inside text-xs text-am-surface-600 space-y-3 pl-1">
             <li>
-              <span className="font-semibold text-am-surface-900">Ubicación del Botón:</span> Durante la videollamada con el paciente, en el panel clínico lateral derecho, hacé clic en la pestaña <span className="font-semibold text-am-doctor-600">"Estudios"</span> y presioná el botón <span className="font-semibold text-am-surface-900">"Nueva Solicitud"</span> (o desde el Dashboard, en el menú del paciente hacé clic en **"Solicitar Estudio"**). Esto abrirá una ventana emergente.
+              <span className="font-semibold text-am-surface-900">Ubicación del Botón:</span> En el menú lateral izquierdo abrí <span className="font-semibold text-[#0284C7]">&quot;Exámenes&quot;</span>, seleccioná al paciente y presioná <span className="font-semibold text-am-surface-900">&quot;Nueva solicitud&quot;</span> (también accesible desde la sala de videoconsulta).
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Selección de Categoría:</span> Hacé clic en la categoría adecuada: **Laboratorio**, **Imágenes**, **Cardiología** u **Otros**.
+              <span className="font-semibold text-am-surface-900">Selección de Categoría:</span> Elegí <strong>Laboratorio</strong>, <strong>Imágenes</strong>, <strong>Cardiología</strong> u <strong>Otros</strong>.
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Carga de prácticas:</span> Escribí el examen deseado (ej. *"Ecografía abdominal"* o *"Hemograma completo"*) y hacé clic en **"Agregar"**. Podés sumar múltiples prácticas en una sola orden.
+              <span className="font-semibold text-am-surface-900">Carga de prácticas:</span> Escribí el examen deseado (ej. <em>&quot;Ecografía abdominal&quot;</em> o <em>&quot;Hemograma completo&quot;</em>) y agregá las prácticas necesarias.
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Diagnóstico Presuntivo (Requisito Obligatorio):</span> Completá el campo de Diagnóstico presuntivo (buscando el código o diagnóstico libre) para que las coberturas médicas aprueben la práctica del paciente.
+              <span className="font-semibold text-am-surface-900">Diagnóstico Presuntivo (Obligatorio):</span> Completá el diagnóstico presuntivo para que las coberturas médicas aprueben la práctica.
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Firma y Envío:</span> Presioná **"Emitir orden"**. El sistema estampa tu firma digital y envía el PDF al instante por WhatsApp y Email al paciente en tiempo real.
+              <span className="font-semibold text-am-surface-900">Firma y Envío:</span> Confirmá la emisión para registrar la solicitud con firma digital verificada.
             </li>
           </ol>
         </div>
@@ -473,7 +478,7 @@ export const faqItems: FAQItem[] = [
     answer: (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-am-surface-600">
-          El registro de la evolución clínica en AutaMedica utiliza el formato estándar **SOAP** (Subjetivo, Objetivo, Análisis, Plan), que es el estándar internacional para documentar historias clínicas. El sistema te permite redactarlo de forma prolija sin perder contacto visual con el paciente:
+          El registro de la evolución clínica en AutaMedica utiliza el formato estándar <strong>SOAP</strong> (Subjetivo, Objetivo, Análisis, Plan) para documentar historias clínicas con claridad sin perder contacto visual con el paciente:
         </p>
 
         <div className="rounded-xl border border-am-surface-200 bg-am-surface-50/50 p-4 space-y-3">
@@ -483,44 +488,41 @@ export const faqItems: FAQItem[] = [
           </h6>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3 bg-white border border-am-surface-200 rounded-xl">
-              <span className="font-bold text-am-info uppercase text-[10px]">S - Subjetivo (Lo que refiere tu paciente)</span>
-              <p className="text-am-surface-50 mt-1 leading-relaxed">Su motivo de consulta, síntomas expresados, antecedentes y malestares referidos.</p>
+              <span className="font-bold text-[#0284C7] uppercase text-[10px]">S - Subjetivo (Lo que refiere tu paciente)</span>
+              <p className="text-slate-600 mt-1 leading-relaxed">Su motivo de consulta, síntomas expresados, antecedentes y malestares referidos.</p>
             </div>
             <div className="p-3 bg-white border border-am-surface-200 rounded-xl">
-              <span className="font-bold text-am-success uppercase text-[10px]">O - Objetivo (Lo que observás)</span>
-              <p className="text-am-surface-50 mt-1 leading-relaxed">Tus observaciones visuales clínicas, signos vitales informados o estudios previos.</p>
+              <span className="font-bold text-[#0284C7] uppercase text-[10px]">O - Objetivo (Lo que observás)</span>
+              <p className="text-slate-600 mt-1 leading-relaxed">Tus observaciones visuales clínicas, signos vitales informados o estudios previos.</p>
             </div>
             <div className="p-3 bg-white border border-am-surface-200 rounded-xl">
-              <span className="font-bold text-am-doctor-500 uppercase text-[10px]">A - Análisis (Tu diagnóstico)</span>
-              <p className="text-am-surface-50 mt-1 leading-relaxed">Tu criterio profesional y la asociación diagnóstica oficial (CIE-10).</p>
+              <span className="font-bold text-[#0284C7] uppercase text-[10px]">A - Análisis (Tu diagnóstico)</span>
+              <p className="text-slate-600 mt-1 leading-relaxed">Tu criterio profesional y la asociación diagnóstica oficial (CIE-10).</p>
             </div>
             <div className="p-3 bg-white border border-am-surface-200 rounded-xl">
-              <span className="font-bold text-am-warning uppercase text-[10px]">P - Plan Clínico (El tratamiento)</span>
-              <p className="text-am-surface-50 mt-1 leading-relaxed">La indicación médica: medicamentos, dosis, estudios solicitados y pautas de alarma.</p>
+              <span className="font-bold text-[#0284C7] uppercase text-[10px]">P - Plan Clínico (El tratamiento)</span>
+              <p className="text-slate-600 mt-1 leading-relaxed">La indicación médica: medicamentos, dosis, estudios solicitados y pautas de alarma.</p>
             </div>
           </div>
         </div>
 
         <div className="rounded-xl border border-am-surface-200 bg-am-surface-50 p-5 space-y-4">
-          <h5 className="text-xs font-bold uppercase tracking-wider text-am-doctor-600 flex items-center gap-1.5">
-            <Brain className="h-4 w-4 text-am-doctor-500" strokeWidth={1.5} />
+          <h5 className="text-xs font-bold uppercase tracking-wider text-[#0284C7] flex items-center gap-1.5">
+            <Brain className="h-4 w-4 text-[#0EA5E9]" strokeWidth={1.5} />
             HERRAMIENTAS DE FORMATEO Y REDACCIÓN RÁPIDA
           </h5>
           <p className="text-xs text-am-surface-600 leading-relaxed">
-            El sistema incluye una función de autocompletado y estructuración que te permite ordenar tus anotaciones crudas en formato clínico formal en pocos segundos:
+            El sistema incluye asistencia opcional de estructuración que ordena tus anotaciones en formato SOAP para que siempre las revises antes de guardar:
           </p>
           <ol className="list-decimal list-inside text-xs text-am-surface-600 space-y-2.5 pl-1">
             <li>
-              <span className="font-semibold text-am-surface-900">Anotaciones rápidas:</span> Durante la videollamada, podés usar el bloque **"Notas rápidas del doctor"** en el panel derecho para anotar palabras sueltas, abreviaciones o datos crudos (ej: *"pcte 40a, cefalea, TA 140/90, indico reposo"*).
+              <span className="font-semibold text-am-surface-900">Anotaciones rápidas:</span> Durante la videollamada, podés anotar palabras clave o datos clínicos breves (ej.: <em>&quot;pcte 40a, cefalea, TA 140/90, indico reposo&quot;</em>).
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Estructuración con un clic:</span> Al finalizar la videoconsulta, presioná el botón **"Estructurar Notas SOAP"** ubicado justo debajo del cuadro de notas.
+              <span className="font-semibold text-am-surface-900">Estructuración asistida:</span> Al finalizar la consulta, ordená las notas en los 4 campos (S, O, A, P).
             </li>
             <li>
-              <span className="font-semibold text-am-surface-900">Pre-llenado de campos:</span> El sistema analiza tus palabras clave y las organiza de forma prolija en los 4 campos de la historia clínica (S, O, A, P) con la terminología médica formal correspondiente.
-            </li>
-            <li>
-              <span className="font-semibold text-am-surface-900">Edición y guardado:</span> Podés corregir o complementar el texto pre-llenado de cada área de forma manual antes de presionar **"Guardar Historia Clínica"**.
+              <span className="font-semibold text-am-surface-900">Revisión y guardado:</span> Editá o completá cada sección bajo tu criterio médico antes de guardar la historia clínica.
             </li>
           </ol>
         </div>
@@ -535,28 +537,27 @@ export const faqItems: FAQItem[] = [
     answer: (
       <div className="space-y-3 text-sm leading-relaxed text-am-surface-600">
         <p>
-          **Sí, la sincronización es inmediata.** Tu tiempo y tu agenda son fundamentales: si bloqueás un horario en tu calendario, ese espacio desaparece automáticamente de tu disponibilidad pública para que ningún paciente reserve por error.
+          <strong>Sí, la sincronización es inmediata.</strong> Tu tiempo y tu agenda son fundamentales: si bloqueás un horario en tu calendario, ese espacio desaparece automáticamente de tu disponibilidad pública para que ningún paciente reserve por error.
         </p>
         
         <div className="rounded-xl border border-am-surface-200 p-4 bg-am-surface-50 space-y-3">
           <h5 className="text-xs font-bold text-am-surface-800 uppercase flex items-center gap-1.5">
-            <Calendar className="h-4 w-4 text-am-doctor-600" strokeWidth={1.5} />
+            <Calendar className="h-4 w-4 text-[#0284C7]" strokeWidth={1.5} />
             ¿Qué es un bloqueo de horario (Evento)?
           </h5>
           <p className="text-xs text-am-surface-600 leading-relaxed">
-            Un **evento** es un bloqueo de tiempo personal o profesional externo a AutaMedica que registrás en tu calendario (ej. *"Guardia hospitalaria"*, *"Congreso"*, *"Descanso"* o *"Trámite personal"*). Al guardarlo, prevenís reservas en horarios comprometidos.
+            Un <strong>evento</strong> es un bloqueo de tiempo personal o profesional externo a AutaMedica que registrás en tu calendario (ej. <em>&quot;Guardia hospitalaria&quot;</em>, <em>&quot;Congreso&quot;</em>, <em>&quot;Descanso&quot;</em> o <em>&quot;Trámite personal&quot;</em>). Al guardarlo, prevenís reservas en horarios comprometidos.
           </p>
           
           <span className="font-bold text-am-surface-800 text-xs block uppercase tracking-wider">Cómo se crea en tu agenda:</span>
           <ol className="list-decimal list-inside text-xs text-am-surface-600 space-y-2 pl-1">
-            <li>Dirigite a la sección <span className="font-semibold text-am-surface-900">"Citas"</span> (calendario) en la barra lateral izquierda.</li>
-            <li>Hacé clic y arrastrá el cursor sobre el bloque de horas que querés bloquear en la grilla horaria.</li>
-            <li>En la ventana emergente que aparece, elegí la opción <span className="font-semibold text-am-surface-900">"Crear Evento / Bloquear Horario"</span>.</li>
-            <li>Escribí una referencia descriptiva rápida y presioná <span className="font-semibold text-am-surface-900">"Guardar"</span>.</li>
+            <li>Dirigite a la sección <span className="font-semibold text-am-surface-900">&quot;Agenda&quot;</span> (calendario) en la barra lateral izquierda.</li>
+            <li>Configurá tus franjas disponibles o seleccioná el bloque horario que querés bloquear.</li>
+            <li>Elegí la opción de bloqueo / evento, escribí una referencia descriptiva y guardá.</li>
           </ol>
           
-          <p className="text-xs text-am-warning-dark bg-am-warning-light p-3 rounded-xl border border-am-warning-light leading-relaxed font-semibold">
-            Sincronización automática de cartilla: Al guardar este bloqueo personal, el sistema elimina instantáneamente la disponibilidad de esos turnos de tu perfil de cartilla pública. Esto evita que los pacientes agenden consultas virtuales en momentos donde estarás comprometido, previniendo la molestia de tener que cancelar turnos manualmente.
+          <p className="text-xs text-slate-800 bg-sky-50 p-3 rounded-xl border border-sky-200 leading-relaxed font-semibold">
+            Sincronización automática de cartilla: Al guardar este bloqueo personal, el sistema actualiza instantáneamente la disponibilidad de tu perfil público para evitar reservas superpuestas.
           </p>
         </div>
       </div>
@@ -627,7 +628,7 @@ export const faqItems: FAQItem[] = [
     answer: (
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-am-surface-600">
-          El uso básico de AutaMedica para atender a tus pacientes privados de siempre y emitir recetas digitales es **100% gratuito**. Sin embargo, si querés incorporar funciones operativas avanzadas, podés suscribirte a nuestros planes mensuales adicionales:
+          El uso básico de AutaMedica para atender a tus pacientes privados de siempre y emitir recetas digitales es <strong>100% gratuito</strong>. Si querés incorporar funciones operativas avanzadas, podés suscribirte a nuestros planes mensuales adicionales:
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -649,7 +650,71 @@ export const faqItems: FAQItem[] = [
         </div>
       </div>
     )
-  }
+  },
+  {
+    id: "certificados-medicos",
+    category: "certificates",
+    question: "¿Cómo emito, firmo y anulo certificados médicos o atestados con validez verificable?",
+    tags: ["certificado", "certificados", "firmar", "reposo", "aptitud", "constancia", "anular", "qr", "pades"],
+    answer: (
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-slate-600">
+          Los certificados médicos (AR) y atestados médicos (BR) se gestionan desde <strong>Recetas / Certificados</strong> en la pestaña <strong>Certificados</strong>. Un documento solo tiene validez oficial cuando cuenta con firma digital verificada.
+        </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#0284C7]">Argentina (FirmAR PAdES)</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Creá el borrador, iniciá la firma remota FirmAR y aguardá la verificación criptográfica del PDF recibido. No entregues borradores sin firma confirmada.
+            </p>
+          </div>
+          <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#0284C7]">Brasil (Memed ICP-Brasil)</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+              Atestados emitidos vía Memed con firma digital ICP-Brasil, código de acceso y enlace verificable para el paciente.
+            </p>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "vademecum-catalogo",
+    category: "vademecum",
+    question: "¿Cómo funciona el Vademécum por país, la búsqueda de medicamentos y la validación entre pares?",
+    tags: ["vademecum", "interacciones", "medicamentos", "catalogo", "controlados", "marcas", "texto libre", "goodman"],
+    answer: (
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-slate-600">
+          El buscador de prescripción trabaja exclusivamente sobre el catálogo vigente del país de emisión (<strong>AR</strong> o <strong>BR</strong>), mostrando principio activo local, marca comercial del país, presentaciones disponibles y condición de expendio antes de seleccionar.
+        </p>
+        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 text-xs leading-relaxed text-slate-700 space-y-2">
+          <p>
+            <strong>Búsqueda tolerante y segura:</strong> admite búsqueda por principio activo, sinónimos y marcas locales con o sin acentos. Los medicamentos controlados muestran señalización específica del país y el texto libre queda registrado como excepción explícita.
+          </p>
+          <p>
+            <strong>Validación entre pares:</strong> en el módulo Vademécum, médicos con matrícula verificada revisan interacciones publicadas (curaduría de Eduardo Marques sobre Goodman &amp; Gilman 14e) con consenso y matices visibles.
+          </p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "verificacion-matricula",
+    category: "verification",
+    question: "¿Cómo funciona la verificación de matrícula / CRM y cómo se separa del idioma de la interfaz?",
+    tags: ["verificacion", "matricula", "crm", "cfm", "refeps", "sisa", "idioma", "jurisdiccion", "perfil"],
+    answer: (
+      <div className="space-y-4">
+        <p className="text-sm leading-relaxed text-slate-600">
+          Tu habilitación profesional depende del país y registro médico verificado (<strong>MN/MP + SSS/REFEPS</strong> en Argentina; <strong>CRM + UF + CFM</strong> en Brasil). El idioma de la interfaz (<strong>ES / PT</strong>) es una preferencia personal independiente.
+        </p>
+        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 text-xs leading-relaxed text-slate-700">
+          Podés alternar entre Español y Português desde la barra superior del portal médico en cualquier momento: la preferencia se guarda en tu sesión sin cambiar tu jurisdicción clínica ni el catálogo de medicamentos del país de emisión.
+        </div>
+      </div>
+    ),
+  },
 ];
 
 export interface FAQItemLocaleMeta {
@@ -660,110 +725,15 @@ export interface FAQItemLocaleMeta {
   relatedLabel: { es: string; pt: string };
 }
 
-export const faqMetaById: Record<string, FAQItemLocaleMeta> = {
-  "atender-externo": {
-    questionPt: "Como faço para atender um paciente do meu consultório particular? (Paciente Externo)",
-    tagsPt: ["paciente externo", "sem conta", "novo paciente", "cadastro", "manual", "formulário"],
-    summaryPt: "Você pode cadastrar um paciente particular diretamente em Receitas → Nova Receita → \"+ Atender Paciente Externo / Registrar Novo Paciente\", informando nome completo, documento, endereço e contato (WhatsApp ou e-mail) para enviar a receita.",
-    relatedHref: "/doctors/prescriptions",
-    relatedLabel: { es: "Ir a Recetas", pt: "Ir para Receitas" },
-  },
-  "paciente-otros-medicos": {
-    questionPt: "Esse paciente externo ficará visível para outros médicos?",
-    tagsPt: ["privacidade", "prontuário", "histórico clínico", "sigilo", "lgpd", "lei 13.709", "lei 13.787", "ley 25.326"],
-    summaryPt: "Não. Pacientes externos e suas evoluções clínicas ficam vinculados exclusivamente ao seu perfil profissional, respeitando LGPD / Lei 13.787 (Brasil) e Ley 25.326 / Ley 26.529 (Argentina). Notas SOAP privadas permanecem restritas ao médico responsável.",
-    relatedHref: "/doctors/patients",
-    relatedLabel: { es: "Ir a Pacientes", pt: "Ir para Pacientes" },
-  },
-  "paciente-decidir-otro": {
-    questionPt: "O paciente que eu trouxe para a plataforma pode se consultar com outro médico?",
-    tagsPt: ["paciente", "autonomia", "portabilidade", "privacidade", "outro médico"],
-    summaryPt: "Sim, o paciente tem autonomia para escolher outros profissionais se criar conta própria. Mesmo assim, suas notas SOAP, evoluções e registros privados de atendimento continuam inacessíveis para outros médicos.",
-    relatedHref: "/doctors/patients",
-    relatedLabel: { es: "Ver Pacientes", pt: "Ver Pacientes" },
-  },
-  "emitir-receta": {
-    questionPt: "Como emito uma receita digital oficial passo a passo e quais dados são exigidos?",
-    tagsPt: ["receita digital", "prescrição", "assinatura", "vademécum", "medicamento", "emitir"],
-    summaryPt: "Acesse Receitas, selecione o paciente, busque o medicamento no catálogo vigente, revise posologia e dados obrigatórios e finalize a emissão conforme o fluxo de assinatura habilitado para sua jurisdição.",
-    relatedHref: "/doctors/prescriptions",
-    relatedLabel: { es: "Abrir Receitas / Recetas", pt: "Abrir Receitas / Atestados" },
-  },
-  "que-son-borradores": {
-    questionPt: "O que são os rascunhos (Drafts) de receitas e para que servem?",
-    tagsPt: ["rascunho", "draft", "receita", "salvar", "editar"],
-    summaryPt: "Rascunhos permitem salvar prescrições em preparo antes da assinatura final, para revisar depois sem emitir documento oficial. Não entregue um rascunho ao paciente como receita válida.",
-    relatedHref: "/doctors/prescriptions",
-    relatedLabel: { es: "Gestionar borradores en Recetas", pt: "Gerenciar rascunhos em Receitas" },
-  },
-  "donde-llega-paciente": {
-    questionPt: "Onde e como o paciente recebe a receita emitida?",
-    tagsPt: ["receita", "envio", "whatsapp", "email", "portal do paciente", "pdf"],
-    summaryPt: "Após emitida e assinada, a receita fica disponível no portal do paciente e pode ser compartilhada pelo canal de contato cadastrado (WhatsApp ou e-mail).",
-    relatedHref: "/doctors/prescriptions",
-    relatedLabel: { es: "Ver emisiones", pt: "Ver emissões" },
-  },
-  "llamada-telemedicina": {
-    questionPt: "Como faço uma videochamada de teleconsulta? (Uso da sala virtual e controles)",
-    tagsPt: ["videochamada", "teleconsulta", "telemedicina", "câmera", "microfone", "sala"],
-    summaryPt: "Abra a consulta agendada em Agenda ou Consultas para entrar na sala virtual. Verifique permissões de câmera e microfone no navegador antes de iniciar o atendimento.",
-    relatedHref: "/doctors/consultations",
-    relatedLabel: { es: "Ir a Historiales / Consultas", pt: "Ir para Prontuários / Consultas" },
-  },
-  "plataforma-da-pacientes": {
-    questionPt: "A plataforma envia pacientes ou preciso trazer os meus? (Modelo Híbrido)",
-    tagsPt: ["pacientes", "modelo híbrido", "demanda", "agenda", "marketplace"],
-    summaryPt: "A AutaMedica funciona em modelo híbrido: você pode atender seus pacientes particulares e também receber solicitações de pacientes da plataforma conforme disponibilidade e perfil.",
-    relatedHref: "/doctors/agenda",
-    relatedLabel: { es: "Configurar Agenda", pt: "Configurar Agenda" },
-  },
-  "recomendar-medico": {
-    questionPt: "Como faço para a AutaMedica recomendar meu perfil no diretório público?",
-    tagsPt: ["perfil público", "diretório", "verificação", "registro", "crm", "matrícula"],
-    summaryPt: "Mantenha seu perfil completo, foto profissional, especialidade, agenda atualizada e registro profissional verificado para melhorar a visibilidade na busca pública.",
-    relatedHref: "/doctors/perfil",
-    relatedLabel: { es: "Completar Perfil", pt: "Completar Perfil" },
-  },
-  "solicitar-examenes": {
-    questionPt: "Posso solicitar exames e estudos complementares? Como faço?",
-    tagsPt: ["exames", "estudos", "pedidos médicos", "laboratório", "imagem", "solicitar"],
-    summaryPt: "Sim. Acesse o módulo Exames no menu lateral para criar e acompanhar pedidos de exames laboratoriais e de imagem vinculados ao paciente.",
-    relatedHref: "/doctors/medical-orders",
-    relatedLabel: { es: "Ir a Exámenes", pt: "Ir para Exames" },
-  },
-  "que-escribir-soap": {
-    questionPt: "O que devo registrar no SOAP? Como funciona o apoio à redação de notas?",
-    tagsPt: ["soap", "prontuário", "evolução", "notas clínicas", "subjetivo", "objetivo", "plano"],
-    summaryPt: "Estruture o atendimento em Subjetivo (queixa e história), Objetivo (exame/sinais), Avaliação (hipótese/diagnóstico) e Plano (conduta, prescrição e seguimento). O apoio de redação é opcional e deve sempre ser revisado pelo médico.",
-    relatedHref: "/doctors/consultations",
-    relatedLabel: { es: "Ir a Historiales", pt: "Ir para Prontuários" },
-  },
-  "agenda-eventos": {
-    questionPt: "A plataforma agenda eventos automaticamente? O que são os eventos?",
-    tagsPt: ["agenda", "eventos", "horários", "disponibilidade", "bloqueio"],
-    summaryPt: "Sua agenda organiza consultas e bloqueios de horário em um só lugar. Mantenha sua disponibilidade atualizada para evitar conflitos de agendamento.",
-    relatedHref: "/doctors/agenda",
-    relatedLabel: { es: "Abrir Agenda", pt: "Abrir Agenda" },
-  },
-  "vincular-mercadopago": {
-    questionPt: "Como cobro minhas consultas particulares e como vinculo o MercadoPago?",
-    tagsPt: ["pagamentos", "mercadopago", "honorários", "cobrança", "financeiro"],
-    summaryPt: "Acesse Financeiro para configurar e acompanhar seus recebimentos, repasses e status de pagamento das consultas.",
-    relatedHref: "/doctors/accounting",
-    relatedLabel: { es: "Ir a Contabilidad", pt: "Ir para Financeiro" },
-  },
-  "comisiones-plataforma": {
-    questionPt: "A AutaMedica cobra comissões sobre minhas consultas particulares?",
-    tagsPt: ["comissões", "taxas", "consultas particulares", "financeiro", "honorários"],
-    summaryPt: "Consulte os detalhes de valores, repasses e condições comerciais vigentes diretamente no módulo Financeiro e na página de Planos.",
-    relatedHref: "/doctors/accounting",
-    relatedLabel: { es: "Ver Contabilidad", pt: "Ver Financeiro" },
-  },
-  "suscripciones-planes": {
-    questionPt: "Como funcionam as assinaturas de planos (Pro e Premium)?",
-    tagsPt: ["assinatura", "planos", "pro", "premium", "mensalidade", "upgrade", "cancelar"],
-    summaryPt: "Os planos mensais adicionam recursos operacionais avançados. Você pode consultar o plano atual, fazer upgrade ou cancelar diretamente em Assinatura, sem fidelidade obrigatória.",
-    relatedHref: "/doctors/subscription",
-    relatedLabel: { es: "Gestionar Suscripción", pt: "Gerenciar Assinatura" },
-  },
-};
+export const faqMetaById: Record<string, FAQItemLocaleMeta> = Object.fromEntries(
+  DOCTOR_HELP_ARTICLES.map((article) => [
+    article.id,
+    {
+      questionPt: article.question.pt,
+      tagsPt: article.tags.pt,
+      summaryPt: article.summary.pt,
+      relatedHref: article.relatedHref,
+      relatedLabel: article.relatedLabel,
+    },
+  ]),
+);

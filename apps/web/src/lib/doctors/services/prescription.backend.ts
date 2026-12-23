@@ -129,6 +129,7 @@ export interface DoctorPrescriptionWritePayload {
   care_guide_forgotten?: string | null;
   care_guide_warnings?: string | null;
   care_guide_lifestyle?: string | null;
+  vademecum_ref?: Prescription["vademecum_ref"];
 }
 
 export interface ExternalPrescriptionPatient {
@@ -540,6 +541,8 @@ export function mapCoreRowToPrescription(row: CorePrescriptionRow): Prescription
     care_guide_forgotten: content.care_guide_forgotten ?? null,
     care_guide_warnings: content.care_guide_warnings ?? null,
     care_guide_lifestyle: content.care_guide_lifestyle ?? null,
+    vademecum_ref:
+      (content.vademecum_ref as Prescription["vademecum_ref"] | undefined) ?? null,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -590,18 +593,36 @@ function buildClinicalDataFromPayload(
       }
     : null;
 
+  const resolvedVademecumRef = payload.vademecum_ref ?? (current?.vademecum_ref as Prescription["vademecum_ref"] | undefined) ?? null;
+
   const clinicalData = {
     ...current,
     medication_name: payload.medication_name,
     items: [
       {
-        generic_name: payload.medication_name,
+        generic_name: resolvedVademecumRef?.active_ingredient ?? payload.medication_name,
         dosage: payload.dosage ?? "",
-        presentation: payload.duration ?? payload.dosage ?? "No especificada",
+        presentation:
+          resolvedVademecumRef?.presentation ??
+          payload.duration ??
+          payload.dosage ??
+          "No especificada",
         quantity: 1,
         instructions: payload.instructions ?? "",
+        ...(resolvedVademecumRef
+          ? {
+              catalog_item_id: resolvedVademecumRef.catalog_item_id,
+              catalog_country: resolvedVademecumRef.country,
+              catalog_version: resolvedVademecumRef.catalog_version,
+              sale_condition: resolvedVademecumRef.sale_condition,
+              atc_code: resolvedVademecumRef.atc_code,
+              display_text: resolvedVademecumRef.display_text,
+              free_text_exception: resolvedVademecumRef.free_text_exception,
+            }
+          : {}),
       },
     ],
+    ...(resolvedVademecumRef ? { vademecum_ref: resolvedVademecumRef } : {}),
     dosage: payload.dosage ?? "",
     frequency: payload.frequency ?? "",
     duration: payload.duration ?? "",

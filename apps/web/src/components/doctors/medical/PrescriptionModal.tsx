@@ -1,25 +1,85 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { JSX } from "react";
 import { X, Save, Clock, Pill } from "lucide-react";
 import { useMedicalHistoryStore } from "@/lib/doctors/stores/medicalHistoryStore";
 import { usePrescriptions } from "@/hooks/doctors/usePrescriptions";
 import { requiresStrictPrescriptionValidation } from "@/lib/prescriptions/strict-validation";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 import { DrugSelectorBuilder } from "./DrugSelectorBuilder";
-import type { DrugChipItem } from "./drug-selector-fuzzy";
+import {
+  buildVademecumReference,
+  type DrugChipItem,
+  type VademecumCountry,
+} from "./drug-selector-fuzzy";
 
 interface PrescriptionModalProps {
   patientName: string;
   patientId: string;
+  locale?: Locale;
+  doctorCareCountry?: VademecumCountry;
   onClose: () => void;
 }
+
+const COPY = {
+  es: {
+    title: "Prescripción",
+    closeAria: "Cerrar",
+    diagnosisLabel: "Diagnóstico",
+    diagnosisPlaceholder: "Diagnóstico",
+    suggestAction: "Sugerir",
+    suggestionsHeading: "Sugerencias:",
+    strictValidationNotice: "Validación reforzada: diagnóstico y dosis son obligatorios.",
+    generalInstructionsLabel: "Indicaciones generales",
+    generalInstructionsPlaceholder: "Reposo, hidratación, dieta...",
+    generalInstructionsPrefix: "Indicaciones generales: ",
+    cancel: "Cancelar",
+    saving: "Guardando...",
+    save: "Guardar",
+    defaultFrequency: "Cada 8 horas",
+    defaultDuration: "7 días",
+    errorMissingDrug: "Agregá al menos un medicamento.",
+    errorStrictRequired: "Validación reforzada: diagnóstico y dosis son obligatorios.",
+    errorFallback: "No se pudo guardar la prescripción.",
+    dateLocale: "es-AR",
+  },
+  pt: {
+    title: "Prescrição",
+    closeAria: "Fechar",
+    diagnosisLabel: "Diagnóstico",
+    diagnosisPlaceholder: "Diagnóstico",
+    suggestAction: "Sugerir",
+    suggestionsHeading: "Sugestões:",
+    strictValidationNotice: "Validação reforçada: diagnóstico e dose são obrigatórios.",
+    generalInstructionsLabel: "Orientações gerais",
+    generalInstructionsPlaceholder: "Repouso, hidratação, alimentação...",
+    generalInstructionsPrefix: "Orientações gerais: ",
+    cancel: "Cancelar",
+    saving: "Salvando...",
+    save: "Salvar",
+    defaultFrequency: "A cada 8 horas",
+    defaultDuration: "7 dias",
+    errorMissingDrug: "Adicione pelo menos um medicamento.",
+    errorStrictRequired: "Validação reforçada: diagnóstico e dose são obrigatórios.",
+    errorFallback: "Não foi possível salvar a prescrição.",
+    dateLocale: "pt-BR",
+  },
+} as const;
 
 export function PrescriptionModal({
   patientName,
   patientId,
+  locale: propLocale,
+  doctorCareCountry = "AR",
   onClose,
 }: PrescriptionModalProps): JSX.Element {
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const copy = COPY[uiLocale];
+
   const { suggestPrescriptions } = useMedicalHistoryStore();
   const { addPrescription } = usePrescriptions(patientId as never);
   const [medications, setMedications] = useState<DrugChipItem[]>([
@@ -27,8 +87,8 @@ export function PrescriptionModal({
       id: crypto.randomUUID(),
       name: "",
       dosage: "",
-      frequency: "Cada 8 horas",
-      duration: "7 días",
+      frequency: copy.defaultFrequency,
+      duration: copy.defaultDuration,
       instructions: "",
     },
   ]);
@@ -54,7 +114,7 @@ export function PrescriptionModal({
     const normalizedMedications = medications.filter((med) => med.name.trim());
 
     if (normalizedMedications.length === 0) {
-      setSaveError("Agregá al menos un medicamento.");
+      setSaveError(copy.errorMissingDrug);
       return;
     }
 
@@ -62,7 +122,7 @@ export function PrescriptionModal({
       const missingDiagnosis = !diagnosis.trim();
       const missingDosage = normalizedMedications.some((med) => !med.dosage.trim());
       if (missingDiagnosis || missingDosage) {
-        setSaveError("Validación reforzada: diagnóstico y dosis son obligatorios.");
+        setSaveError(copy.errorStrictRequired);
         return;
       }
     }
@@ -72,6 +132,7 @@ export function PrescriptionModal({
 
     try {
       const primaryMedication = normalizedMedications[0] ?? {
+        id: "primary",
         name: "",
         dosage: "",
         frequency: "",
@@ -93,6 +154,7 @@ export function PrescriptionModal({
               .join("\n")
           : primaryMedication.instructions.trim();
       const now = new Date().toISOString();
+      const vademecumRef = buildVademecumReference(primaryMedication, doctorCareCountry) ?? null;
 
       await addPrescription({
         patient_id: patientId as never,
@@ -104,7 +166,9 @@ export function PrescriptionModal({
         duration: primaryMedication.duration,
         instructions: [
           extraMedsSummary,
-          generalInstructions.trim() ? `Indicaciones generales: ${generalInstructions.trim()}` : "",
+          generalInstructions.trim()
+            ? `${copy.generalInstructionsPrefix}${generalInstructions.trim()}`
+            : "",
         ]
           .filter(Boolean)
           .join("\n"),
@@ -115,12 +179,12 @@ export function PrescriptionModal({
         end_date: null,
         notes: generalInstructions.trim() || null,
         side_effects_warning: null,
+        vademecum_ref: vademecumRef,
       });
 
       onClose();
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "No se pudo guardar la prescripción.";
+      const message = error instanceof Error ? error.message : copy.errorFallback;
       setSaveError(message);
     } finally {
       setSaving(false);
@@ -137,14 +201,14 @@ export function PrescriptionModal({
               <Pill className="h-5 w-5 text-[#0EA5E9]" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">Prescripción</h2>
+              <h2 className="text-lg font-semibold text-slate-900">{copy.title}</h2>
               <p className="text-xs text-slate-500">{patientName}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={copy.closeAria}
             className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
           >
             <X className="h-5 w-5" />
@@ -161,20 +225,20 @@ export function PrescriptionModal({
 
           {/* Diagnóstico */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-slate-600">Diagnóstico</label>
+            <label className="text-xs font-medium text-slate-600">{copy.diagnosisLabel}</label>
             <div className="flex gap-2">
               <input
                 value={diagnosis}
                 onChange={(e) => setDiagnosis(e.target.value)}
-                placeholder="Diagnóstico"
+                placeholder={copy.diagnosisPlaceholder}
                 className="flex-1 rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
               />
               <button
                 type="button"
                 onClick={handleGetSuggestions}
-                className="rounded-xl bg-sky-50 px-3 py-2 text-xs font-semibold text-[#0369A1] transition hover:bg-sky-100"
+                className="rounded-xl bg-sky-50 px-3 py-2 text-xs font-semibold text-[#0284C7] transition hover:bg-sky-100"
               >
-                Sugerir
+                {copy.suggestAction}
               </button>
             </div>
           </div>
@@ -182,8 +246,8 @@ export function PrescriptionModal({
           {/* Sugerencias clínicas */}
           {showSuggestions && aiSuggestions.length > 0 && (
             <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
-              <p className="text-xs font-semibold text-[#0369A1] mb-2">
-                Sugerencias:
+              <p className="text-xs font-semibold text-[#0284C7] mb-2">
+                {copy.suggestionsHeading}
               </p>
               <div className="space-y-1">
                 {aiSuggestions.map((suggestion, idx) => (
@@ -199,25 +263,26 @@ export function PrescriptionModal({
           <DrugSelectorBuilder
             items={medications}
             onChange={setMedications}
-            locale="es"
+            locale={uiLocale}
+            country={doctorCareCountry}
             allowMultiple
           />
 
           {requiresStrictValidation && (
             <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-slate-900">
-              Validación reforzada: diagnóstico y dosis son obligatorios.
+              {copy.strictValidationNotice}
             </div>
           )}
 
           {/* Instrucciones generales */}
           <div className="space-y-2">
             <label className="text-xs font-medium text-slate-600">
-              Indicaciones generales
+              {copy.generalInstructionsLabel}
             </label>
             <textarea
               value={generalInstructions}
               onChange={(e) => setGeneralInstructions(e.target.value)}
-              placeholder="Reposo, hidratación, dieta..."
+              placeholder={copy.generalInstructionsPlaceholder}
               className="min-h-[80px] w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0EA5E9] focus:outline-none focus:ring-2 focus:ring-sky-100"
             />
           </div>
@@ -225,7 +290,7 @@ export function PrescriptionModal({
           {/* Timestamp */}
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Clock className="h-3 w-3" />
-            <span>{new Date().toLocaleString("es-ES")}</span>
+            <span>{new Date().toLocaleString(copy.dateLocale)}</span>
           </div>
         </div>
 
@@ -236,7 +301,7 @@ export function PrescriptionModal({
             onClick={onClose}
             className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-50"
           >
-            Cancelar
+            {copy.cancel}
           </button>
           <button
             type="button"
@@ -245,7 +310,7 @@ export function PrescriptionModal({
             className="flex items-center gap-2 rounded-xl bg-[#0EA5E9] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0284C7] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Save className="h-4 w-4" />
-            {saving ? "Guardando..." : "Guardar"}
+            {saving ? copy.saving : copy.save}
           </button>
         </footer>
       </div>

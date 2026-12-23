@@ -19,7 +19,7 @@ import { useDoctorAppointments } from "@/hooks/doctors/useDoctorAppointments";
 import { useDoctorPatients } from "@/hooks/doctors/useRealPatients";
 import { getBrowserSupabaseClient } from "@/lib/supabase-browser";
 import { resolvePatientNameMap } from "@/lib/doctors/services/appointment.service";
-import type { Locale } from "@/i18n/index";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 import { getOnboardingStatus } from "@/lib/onboarding-grace";
 import { canStartTelemedicineCall } from "@/lib/doctors/queries/doctor-appointments.selectors";
 import {
@@ -79,7 +79,11 @@ function getLocalDateKey(date: Date): string {
 
 const EDITORIAL_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 
-export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPageProps): JSX.Element {
+export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPageProps): JSX.Element {
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
   const { stats, loading: statsLoading } = useDoctorStats(doctor?.id, user?.id);
@@ -373,7 +377,7 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
 
   const doctorName = getDoctorDisplayName(doctor, user);
   const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null);
-  const isBrazilianDoctor = doctorCountry === "BR";
+  const isBrazilianDoctor = uiLocale === "pt";
   const pendingMandates = (stats?.pendingClarifications ?? 0) + (stats?.pendingTriageMandates ?? 0);
   const todayCount = stats?.todayCount ?? 0;
   const activeCount = stats?.activeCount ?? 0;
@@ -401,13 +405,14 @@ export function DoctorsDashboardPage({ locale: _locale }: DoctorsDashboardPagePr
 
   return (
     <DoctorsPortalFrame
-      title={isBrazilianDoctor ? "Painel" : "Dashboard"}
+      title={isBrazilianDoctor ? "Início" : "Inicio"}
       description={
         isBrazilianDoctor
           ? "Seu resumo clínico e agenda diária."
           : "Tu resumen clínico y agenda diaria."
       }
       activeSection="dashboard"
+      locale={uiLocale}
       hideDefaultHeader={true}
     >
       {/* ── CLINICAL COMMAND COCKPIT (Sala de Telemedicina y Monitoreo) ── */}

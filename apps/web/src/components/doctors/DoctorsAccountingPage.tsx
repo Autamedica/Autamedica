@@ -5,6 +5,7 @@ import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
 import { fetchApi } from "@/lib/api-client";
 import { DoctorsPortalFrame } from "./DoctorsPortalFrame";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 import { Card, Button, Badge } from "@autamedica/ui";
 import {
   TrendingUp,
@@ -174,7 +175,13 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
   const isBrazilDoctor = resolveIsBrazilDoctor(doctorWithCountry);
   const isDoctorCountryResolved = !userLoading && !doctorLoading && doctor !== null;
   const showArgentinaFiscalTools = isDoctorCountryResolved && !isBrazilDoctor;
-  const isPortuguese = (_locale?.toLowerCase().startsWith('pt') ?? false) || isBrazilDoctor;
+  const normalizedPropLocale: Locale | undefined = _locale
+    ? _locale.toLowerCase().startsWith('pt')
+      ? 'pt'
+      : 'es'
+    : undefined;
+  const effectiveLocale = resolveClientLocale(normalizedPropLocale);
+  const isPortuguese = normalizedPropLocale ? normalizedPropLocale === 'pt' : effectiveLocale === 'pt';
 
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -353,7 +360,7 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
   // ── SETUP VIEW ──
   if (showArgentinaFiscalTools && view === "setup") {
     return (
-      <DoctorsPortalFrame activeSection="accounting" title="Configurar perfil fiscal" description="Configurá tu régimen tributario para empezar a registrar ingresos y gastos.">
+      <DoctorsPortalFrame activeSection="accounting" locale={effectiveLocale} title="Configurar perfil fiscal" description="Configurá tu régimen tributario para empezar a registrar ingresos y gastos.">
         <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
           <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-2 text-[13px] text-neutral-400 hover:text-neutral-900 transition-colors">
             <ArrowLeft className="size-3.5" /> Volver
@@ -467,7 +474,7 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
     };
 
     return (
-      <DoctorsPortalFrame activeSection="accounting" title="Registrar ingreso" description="Agregá un nuevo ingreso a tu contabilidad mensual.">
+      <DoctorsPortalFrame activeSection="accounting" locale={effectiveLocale} title="Registrar ingreso" description="Agregá un nuevo ingreso a tu contabilidad mensual.">
         <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
           <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-2 text-[13px] text-neutral-400 hover:text-neutral-900 transition-colors">
             <ArrowLeft className="size-3.5" /> Volver
@@ -550,7 +557,7 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
     };
 
     return (
-      <DoctorsPortalFrame activeSection="accounting" title="Registrar gasto" description="Agregá un gasto deducible a tu contabilidad.">
+      <DoctorsPortalFrame activeSection="accounting" locale={effectiveLocale} title="Registrar gasto" description="Agregá un gasto deducible a tu contabilidad.">
         <div className="mx-auto max-w-lg space-y-6 p-4 md:p-6">
           <button type="button" onClick={() => setView("dashboard")} className="inline-flex items-center gap-2 text-[13px] text-neutral-400 hover:text-neutral-900 transition-colors">
             <ArrowLeft className="size-3.5" /> Volver
@@ -626,6 +633,7 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
   return (
     <DoctorsPortalFrame
       activeSection="accounting"
+      locale={effectiveLocale}
       title={isPortuguese ? "Contabilidade" : "Contabilidad"}
       description={
         isBrazilDoctor

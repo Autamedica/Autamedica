@@ -16,7 +16,10 @@ import {
 import { signOutLocal } from "@/lib/auth/service";
 import { getOnboardingStatus } from "@/lib/onboarding-grace";
 import DoctorNotificationsBell from "@/components/doctors/DoctorNotificationsBell";
-import { resolveClientLocale, type Locale } from "@/i18n/index";
+import { DoctorContextualHelpDrawer } from "@/components/doctors/DoctorContextualHelpDrawer";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { getFaqHrefForSection } from "@/lib/doctors/help-catalog";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 import {
   Activity,
   ArrowRight,
@@ -72,28 +75,6 @@ interface DoctorsPortalFrameProps {
   hideRightSidebar?: boolean;
   locale?: Locale;
   children: ReactNode;
-}
-
-function getFaqHrefForSection(section: ActiveSection): string {
-  switch (section) {
-    case "patients":
-      return "/doctors/faq?category=patients";
-    case "prescriptions":
-    case "vademecum":
-      return "/doctors/faq?category=prescriptions";
-    case "consultations":
-      return "/doctors/faq?category=calls";
-    case "appointments":
-    case "medical-orders":
-      return "/doctors/faq?category=agenda";
-    case "accounting":
-    case "subscription":
-      return "/doctors/faq?category=billing";
-    case "profile":
-      return "/doctors/faq?item=recomendar-medico";
-    default:
-      return "/doctors/faq";
-  }
 }
 
 function getDoctorDisplayName(
@@ -198,9 +179,11 @@ export function DoctorsPortalFrame({
   locale: propLocale,
   children,
 }: DoctorsPortalFrameProps): JSX.Element {
-  const [uiLocale, setUiLocale] = useState<Locale>(propLocale ?? "es");
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
   const isPt = uiLocale === "pt";
+  const doctorCopy = getI18n(uiLocale).dict.doctorPortal;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [helpDrawerOpen, setHelpDrawerOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -474,86 +457,86 @@ export function DoctorsPortalFrame({
     () => [
       {
         href: "/doctors/dashboard",
-        label: isPt ? "Início" : "Inicio",
+        label: doctorCopy.nav.dashboard,
         icon: Home,
         key: "dashboard",
       },
       {
         href: "/doctors/patients",
-        label: "Pacientes",
+        label: doctorCopy.nav.patients,
         icon: Users,
         key: "patients",
       },
       {
         href: "/doctors/agenda",
-        label: "Agenda",
+        label: doctorCopy.nav.appointments,
         icon: Calendar,
         key: "appointments",
         badge: stats?.todayCount ? String(stats.todayCount) : undefined,
       },
       {
         href: "/doctors/consultations",
-        label: isPt ? "Prontuários" : "Historiales",
+        label: doctorCopy.nav.consultations,
         icon: FileText,
         key: "consultations",
       },
       {
         href: "/doctors/prescriptions",
-        label: isPt ? "Receitas / Atestados" : "Recetas / Certificados",
+        label: doctorCopy.nav.prescriptions,
         icon: Pill,
         key: "prescriptions",
       },
       {
         href: "/doctors/medical-orders",
-        label: isPt ? "Exames" : "Exámenes",
+        label: doctorCopy.nav.medicalOrders,
         icon: ClipboardList,
         key: "medical-orders",
       },
       {
         href: "/doctors/vademecum",
-        label: "Vademécum",
+        label: doctorCopy.nav.vademecum,
         icon: BookOpen,
         key: "vademecum",
       },
     ],
-    [stats?.todayCount, isPt],
+    [stats?.todayCount, doctorCopy],
   );
 
   const platformLinks = useMemo<NavigationItem[]>(
     () => [
       {
         href: "/doctors/community",
-        label: isPt ? "Comunidade" : "Comunidad",
+        label: doctorCopy.nav.community,
         icon: Trophy,
         key: "community",
         badge: stats?.unreadCommunityCount ? String(stats.unreadCommunityCount) : undefined,
       },
       {
         href: "/doctors/accounting",
-        label: isPt ? "Financeiro" : "Contabilidad",
+        label: doctorCopy.nav.accounting,
         icon: Calculator,
         key: "accounting",
       },
       {
         href: "/doctors/subscription",
-        label: isPt ? "Assinatura" : "Suscripción",
+        label: doctorCopy.nav.subscription,
         icon: CreditCard,
         key: "subscription",
       },
       {
         href: "/doctors/perfil",
-        label: "Perfil",
+        label: doctorCopy.nav.profile,
         icon: Settings,
         key: "profile",
       },
       {
         href: getFaqHrefForSection(activeSection),
-        label: isPt ? "Ajuda" : "Ayuda",
+        label: doctorCopy.nav.faq,
         icon: HelpCircle,
         key: "faq",
       },
     ],
-    [stats?.unreadCommunityCount, isPt, activeSection],
+    [stats?.unreadCommunityCount, doctorCopy, activeSection],
   );
 
   useEffect(() => {
@@ -763,6 +746,33 @@ export function DoctorsPortalFrame({
           </a>
 
           <div className="flex items-center gap-2 md:gap-3">
+            {doctorCountry && (
+              <span
+                title={doctorCopy.header.languageIndependentHint}
+                className="hidden items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#0284C7] lg:inline-flex"
+              >
+                {doctorCountry === "BR"
+                  ? doctorCopy.header.jurisdictionBr
+                  : doctorCopy.header.jurisdictionAr}
+              </span>
+            )}
+
+            <div title={doctorCopy.header.languageIndependentHint}>
+              <LanguageSwitcher currentLocale={uiLocale} />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setHelpDrawerOpen(true)}
+              aria-label={doctorCopy.header.helpButton}
+              title={doctorCopy.header.helpButton}
+              data-testid="doctor-contextual-help-trigger"
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-2.5 text-[12px] font-semibold text-[#0284C7] transition-colors hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9]"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span className="hidden lg:inline">{doctorCopy.header.helpButtonShort}</span>
+            </button>
+
             <DoctorNotificationsBell locale={uiLocale} />
 
             <button
@@ -855,7 +865,7 @@ export function DoctorsPortalFrame({
                         <span className="transition duration-300 group-hover/avatar:scale-110">
                           {doctorInitials}
                         </span>
-                        <span className="absolute inset-x-0 bottom-0 bg-amber-400 py-0.5 text-center text-[8px] font-black uppercase tracking-wide text-neutral-950">
+                        <span className="absolute inset-x-0 bottom-0 bg-[#0EA5E9] py-0.5 text-center text-[8px] font-black uppercase tracking-wide text-white">
                           Foto
                         </span>
                       </>
@@ -881,11 +891,11 @@ export function DoctorsPortalFrame({
                   </label>
                   {isValidOrExempt && (
                     <div
-                      className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-gradient-to-tr from-amber-600 via-amber-500 to-yellow-400 text-white ring-2 ring-white shadow-sm animate-fade-in"
+                      className="absolute -bottom-1 -right-1 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#0284C7] text-white ring-2 ring-white shadow-sm animate-fade-in"
                       title={
                         isBrazilianPortal
-                          ? "CRM validado pelo CFM"
-                          : "Matrícula validada en SSS / REFEPS"
+                          ? doctorCopy.header.validatedBrTitle
+                          : doctorCopy.header.validatedArTitle
                       }
                     >
                       <Check className="h-2.5 w-2.5 text-white" strokeWidth={3.5} />
@@ -1036,11 +1046,14 @@ export function DoctorsPortalFrame({
                     <p className="mt-1 text-sm text-neutral-500">{description}</p>
                   </div>
                   {onboardingStatus.state !== "completed" && (
-                    <div className="flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-medium text-amber-800">
+                    <a
+                      href="/doctors/perfil"
+                      className="flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-[#0284C7] transition-colors hover:bg-sky-100"
+                    >
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>{isPt ? "Completar perfil profissional" : "Completar perfil profesional"}</span>
+                      <span>{doctorCopy.header.completeProfileCta}</span>
                       <ArrowRight className="h-3 w-3" />
-                    </div>
+                    </a>
                   )}
                 </div>
               </div>
@@ -1069,6 +1082,15 @@ export function DoctorsPortalFrame({
         activeSection={activeSection}
         primaryLinks={primaryLinks}
         platformLinks={platformLinks}
+      />
+
+      {/* Contextual In-Flow Help Drawer (preserves active form/draft state) */}
+      <DoctorContextualHelpDrawer
+        open={helpDrawerOpen}
+        onClose={() => setHelpDrawerOpen(false)}
+        section={activeSection}
+        locale={uiLocale}
+        doctorCountry={doctorCountry}
       />
     </div>
   );

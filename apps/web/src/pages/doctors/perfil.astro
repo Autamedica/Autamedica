@@ -11,5 +11,5 @@ const description =
 ---
 
 <Layout title={title} description={description}>
-  <DoctorsProfilePage pt={locale === "pt"} client:load />
+  <DoctorsProfilePage pt={locale === "pt"} locale={locale} client:load />
 </Layout>

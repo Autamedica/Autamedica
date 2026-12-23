@@ -35,7 +35,8 @@ import {
   Users,
   Video,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 
 type PatientWorkspaceTab = "patient-info" | "medical-history";
 
@@ -160,7 +161,14 @@ function ClinicalList({
 
 export function DoctorsConsultationsPage({
   patientId: routePatientId,
-}: { patientId?: string } = {}) {
+  locale: propLocale,
+}: { patientId?: string; locale?: Locale } = {}) {
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const isPt = uiLocale === "pt";
+  const pageCopy = getI18n(uiLocale).dict.doctorPortal.pages.consultations;
   const { user } = useAuthenticatedUser();
   const { patients, loading: patientsLoading } = useRealPatients();
   const { appointments } = useDoctorAppointments();
@@ -196,18 +204,19 @@ export function DoctorsConsultationsPage({
     ? getDisplayName(selectedPatient.profile).name
     : "Paciente";
   const isBrazilianDoctor = isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
-  const dateLocale = isBrazilianDoctor ? "pt-BR" : "es-AR";
+  const dateLocale = isPt ? "pt-BR" : "es-AR";
 
   if (selectedPatientId && (selectedPatient || patientsLoading)) {
     if (patientsLoading && !selectedPatient) {
       return (
         <DoctorsPortalFrame
-          title="Ficha del paciente"
-          description="Cargando datos del paciente."
+          title={isPt ? "Ficha do paciente" : "Ficha del paciente"}
+          description={isPt ? "Carregando dados do paciente." : "Cargando datos del paciente."}
           activeSection="patients"
+          locale={uiLocale}
         >
           <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 shadow-sm">
-            Cargando ficha clínica…
+            {isPt ? "Carregando prontuário…" : "Cargando ficha clínica…"}
           </div>
         </DoctorsPortalFrame>
       );
@@ -216,15 +225,21 @@ export function DoctorsConsultationsPage({
     if (!selectedPatient) {
       return (
         <DoctorsPortalFrame
-          title="Paciente no encontrado"
-          description="El paciente no está disponible en tu lista asignada."
+          title={isPt ? "Paciente não encontrado" : "Paciente no encontrado"}
+          description={
+            isPt
+              ? "O paciente não está disponível na sua lista vinculada."
+              : "El paciente no está disponible en tu lista asignada."
+          }
           activeSection="patients"
+          locale={uiLocale}
         >
           <a
             href="/doctors/patients"
             className="inline-flex items-center gap-2 text-sm font-semibold text-[#0284C7]"
           >
-            <ArrowLeft className="h-4 w-4" /> Volver a pacientes
+            <ArrowLeft className="h-4 w-4" />{" "}
+            {isPt ? "Voltar para pacientes" : "Volver a pacientes"}
           </a>
         </DoctorsPortalFrame>
       );
@@ -264,11 +279,12 @@ export function DoctorsConsultationsPage({
       <DoctorsPortalFrame
         title={selectedPatientName}
         description={
-          isBrazilianDoctor
+          isPt
             ? "Ficha do paciente, dados de contato e histórico clínico."
             : "Ficha del paciente, datos de contacto e historial clínico."
         }
         activeSection="patients"
+        locale={uiLocale}
       >
         <div className="space-y-4 sm:space-y-5">
           <a
@@ -682,47 +698,56 @@ export function DoctorsConsultationsPage({
 
   return (
     <DoctorsPortalFrame
-      title="Consultas y registros"
-      description="Hub para abrir historiales, revisar agenda clínica y saltar a teleconsulta."
+      title={pageCopy.title}
+      description={pageCopy.description}
       activeSection="consultations"
+      locale={uiLocale}
     >
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-am-primary-50 text-[#0284C7]">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
             <Users className="h-5 w-5" />
           </div>
-          <h2 className="text-base font-bold text-[#0F2537]">Historiales clínicos</h2>
+          <h2 className="text-base font-bold text-[#0F2537]">
+            {isPt ? "Prontuários clínicos" : "Historiales clínicos"}
+          </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-            Abrí la ficha de un paciente para revisar datos, antecedentes y registros clínicos.
+            {isPt
+              ? "Abra a ficha de um paciente para revisar dados, antecedentes e registros clínicos."
+              : "Abrí la ficha de un paciente para revisar datos, antecedentes y registros clínicos."}
           </p>
           <a
             href="/doctors/patients"
             className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0284C7] px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#0369A1]"
           >
-            Abrir pacientes <ArrowRight className="h-3.5 w-3.5" />
+            {isPt ? "Abrir pacientes" : "Abrir pacientes"} <ArrowRight className="h-3.5 w-3.5" />
           </a>
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
             <Video className="h-5 w-5" />
           </div>
-          <h2 className="text-base font-bold text-[#0F2537]">Teleconsulta</h2>
+          <h2 className="text-base font-bold text-[#0F2537]">
+            {isPt ? "Teleconsulta" : "Teleconsulta"}
+          </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-            Entrá a una consulta desde la agenda o abrí la sala de llamadas.
+            {isPt
+              ? "Entre em uma consulta pela agenda ou abra a sala de chamadas."
+              : "Entrá a una consulta desde la agenda o abrí la sala de llamadas."}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <a
               href="/doctors/agenda"
               className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"
             >
-              Ver agenda
+              {isPt ? "Ver agenda" : "Ver agenda"}
             </a>
             <a
               href="/doctors/call/index"
               className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#0284C7] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-sky-700"
             >
-              Ir a llamadas
+              {isPt ? "Ir para chamadas" : "Ir a llamadas"}
             </a>
           </div>
         </section>
