@@ -11,7 +11,8 @@ const copy = dict.admin.investors;
 
 const session = Astro.locals.session;
 if (!session) {
-  return Astro.redirect('/auth/login?returnTo=/admin/investors&portal=admin');
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
 }
 
 const role = await resolveAdminRole(session, Astro.locals.supabase);
@@ -29,7 +30,7 @@ if (!role) {
     />
     <main class="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <h1 class="text-2xl font-semibold text-slate-950">{copy.heading}</h1>
-      <InvestorWorkspace client:load />
+      <InvestorWorkspace initialLocale={locale} client:load />
     </main>
   </div>
 </Layout>

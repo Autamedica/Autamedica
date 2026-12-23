@@ -16,7 +16,9 @@ import {
 } from 'lucide-react';
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser';
 import { fetchAdminJson } from '@/lib/admin/admin-fetch';
-import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { syncAdminUrlParams } from '@/lib/admin/operator-context';
+import type { Locale } from '@/i18n/index';
 import type {
   DeliveryLifecycleState,
   EmailCountry,
@@ -28,6 +30,7 @@ import type {
   NormalizedEmailEventRecord,
 } from '@/lib/email/email-observability';
 import type { EmailTemplateCatalogEntry } from '@/lib/email/email-templates-catalog';
+import { AdminTimestamp } from './AdminTimestamp';
 
 interface EmailOverviewPayload extends EmailObservabilitySnapshot {
   templates: EmailTemplateCatalogEntry[];
@@ -78,7 +81,8 @@ export function EmailRealtimeDashboard({
   initialLocale,
   canResend = false,
 }: EmailRealtimeDashboardProps = {}) {
-  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
+  const { locale, timeZone, dict, formatTime, formatDateTime } = useAdminPreferences({ initialLocale });
+  const copy = dict.admin.emailObservability;
   const [activeTab, setActiveTab] = useState<ActiveTab>('deliveries');
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -92,8 +96,12 @@ export function EmailRealtimeDashboard({
   const [country, setCountry] = useState<'all' | EmailCountry>('all');
   const [localeFilter, setLocaleFilter] = useState<'all' | Locale>('all');
   const [qaScope, setQaScope] = useState<EmailQaScope>('real_only');
-  const [selectedSubject, setSelectedSubject] = useState('');
-  const [searchEmail, setSearchEmail] = useState('');
+  const [selectedSubject, setSelectedSubject] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('subject') ?? '' : '',
+  );
+  const [searchEmail, setSearchEmail] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
 
   // Delivery detail modal + audited resend
   const [selectedDelivery, setSelectedDelivery] = useState<EmailDeliveryRecord | null>(null);
@@ -102,19 +110,24 @@ export function EmailRealtimeDashboard({
   const [resendFeedback, setResendFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
 
   // Template catalog previewer
-  const [previewLocale, setPreviewLocale] = useState<Locale>(initialLocale ?? 'es');
+  const [previewLocale, setPreviewLocale] = useState<Locale>(locale);
   const [selectedTemplateType, setSelectedTemplateType] = useState<string>('patient_prescription_ready');
   const [previewFormat, setPreviewFormat] = useState<'html' | 'text'>('html');
 
   useEffect(() => {
-    const resolved = resolveClientLocale(initialLocale);
-    setLocale(resolved);
-    setPreviewLocale(resolved);
-  }, [initialLocale]);
+    setPreviewLocale(locale);
+  }, [locale]);
 
-  const { dict } = getClientI18n(locale);
-  const copy = dict.admin.emailObservability;
-  const dateLocale = locale === 'pt' ? 'pt-BR' : 'es-AR';
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        q: searchEmail.trim() || null,
+        subject: selectedSubject || null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [searchEmail, selectedSubject, timeZone]);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -197,14 +210,14 @@ export function EmailRealtimeDashboard({
     for (const event of [...recentEvents].reverse()) {
       const date = new Date(event.at);
       if (Number.isNaN(date.getTime())) continue;
-      const min = date.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
+      const min = formatTime(date);
       if (!grouped[min]) grouped[min] = { time: min, entregados: 0, abiertos: 0, clics: 0 };
       if (event.eventType === 'delivered') grouped[min].entregados += 1;
       if (event.eventType === 'opened') grouped[min].abiertos += 1;
       if (event.eventType === 'clicked') grouped[min].clics += 1;
     }
     return Object.values(grouped);
-  }, [dateLocale, recentEvents]);
+  }, [recentEvents, formatTime]);
 
   const chartMax = Math.max(
     1,
@@ -425,13 +438,13 @@ export function EmailRealtimeDashboard({
                   <div>
                     <div className="text-[11px] text-slate-400">{copy.providers.lastSend}</div>
                     <div className="font-medium text-slate-800">
-                      {card.lastSentAt ? formatDateTime(card.lastSentAt, dateLocale) : copy.providers.none}
+                      {card.lastSentAt ? formatDateTime(card.lastSentAt) : copy.providers.none}
                     </div>
                   </div>
                   <div>
                     <div className="text-[11px] text-slate-400">{copy.providers.lastEvent}</div>
                     <div className="font-medium text-slate-800">
-                      {card.lastEventAt ? formatDateTime(card.lastEventAt, dateLocale) : copy.providers.none}
+                      {card.lastEventAt ? formatDateTime(card.lastEventAt) : copy.providers.none}
                     </div>
                   </div>
                   <div>
@@ -717,7 +730,7 @@ export function EmailRealtimeDashboard({
                       {item.correlationId ?? '-'}
                     </td>
                     <td className="px-4 py-3 text-slate-500">
-                      {formatDateTime(item.lastEventAt ?? item.createdAt, dateLocale)}
+                      {formatDateTime(item.lastEventAt ?? item.createdAt)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
@@ -751,6 +764,10 @@ export function EmailRealtimeDashboard({
       {/* TAB 2: Events Chart, Top Leads & Unified Event Stream */}
       {activeTab === 'events' && (
         <div className="space-y-6">
+          <div>
+            <h3 className="text-lg font-bold text-slate-900">{dict.admin.emailRealtime.heading}</h3>
+            <p className="text-sm text-slate-500">{dict.admin.emailRealtime.subtitle}</p>
+          </div>
           <div>
             <h3 className="mb-3 text-sm font-semibold text-slate-800">{copy.events.chartTitle}</h3>
             <div className="h-64">
@@ -823,7 +840,7 @@ export function EmailRealtimeDashboard({
                       <td className="px-4 py-3 text-right font-semibold text-sky-800">{lead.clicks}</td>
                       <td className="px-4 py-3 text-right font-semibold text-slate-900">{lead.score}</td>
                       <td className="px-4 py-3 text-xs text-slate-500">
-                        {formatDateTime(lead.lastEventAt, dateLocale)}
+                        {formatDateTime(lead.lastEventAt)}
                       </td>
                       <td className="max-w-xs truncate px-4 py-3 text-xs text-slate-600">
                         {lead.lastSubject || '-'}
@@ -852,7 +869,7 @@ export function EmailRealtimeDashboard({
                   key={ev.id}
                   className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 text-xs"
                 >
-                  <span className="font-mono text-slate-500">{formatDateTime(ev.at, dateLocale)}</span>
+                  <AdminTimestamp value={ev.at} includeSeconds initialLocale={locale} className="font-mono text-slate-500" />
                   <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-sky-700">
                     {ev.provider}
                   </span>
@@ -915,7 +932,7 @@ export function EmailRealtimeDashboard({
                     </td>
                     <td className="px-4 py-3 uppercase text-slate-500">{item.provider ?? '-'}</td>
                     <td className="px-4 py-3 text-slate-500">
-                      {formatDateTime(item.detectedAt, dateLocale)}
+                      {formatDateTime(item.detectedAt)}
                     </td>
                   </tr>
                 ))}
@@ -1140,7 +1157,7 @@ export function EmailRealtimeDashboard({
                     </span>
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-500">
                       <Clock className="h-3 w-3" />
-                      {formatDateTime(step.at, dateLocale)}
+                      {formatDateTime(step.at)}
                     </span>
                   </div>
                   {step.detail && <p className="mt-0.5 text-slate-600">{step.detail}</p>}
@@ -1241,17 +1258,6 @@ function calculateTopLeads(events: NormalizedEmailEventRecord[]): TopLead[] {
       return right.lastEventAt.localeCompare(left.lastEventAt);
     })
     .slice(0, 10);
-}
-
-function formatDateTime(value: string, dateLocale: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return date.toLocaleString(dateLocale, {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 function StatBox({ label, value, color }: { label: string; value: number; color: string }) {

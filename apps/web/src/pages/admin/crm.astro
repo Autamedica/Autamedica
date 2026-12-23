@@ -15,7 +15,8 @@ const isLocalDevBypass =
   ['localhost', '127.0.0.1'].includes(Astro.url.hostname);
 
 if (!session && !isLocalDevBypass) {
-  return Astro.redirect('/auth/login?returnTo=/admin/crm&portal=admin');
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
 }
 
 const role = await resolveAdminRole(session, Astro.locals.supabase);

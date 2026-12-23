@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro'
+import { extractAdminAuditContext } from '@/lib/admin/audit-context'
 import { withAuthRole, isAuthed } from '@/lib/api-auth'
 import { badRequest, internalError, jsonOk } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
@@ -150,9 +151,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }).eq('id', body.id).eq('status', 'PENDING_HUMAN_APPROVAL').select('*').maybeSingle()
   if (error) return internalError('approval_decision_update_failed')
   if (!data) return badRequest('approval_already_reviewed_or_not_found')
+  const auditContext = extractAdminAuditContext(request, locals)
   const { error: auditError } = await db.from('audit_logs').insert({
     user_id: auth.user.id, action: 'admin_approval_decision_reviewed', resource_type: 'admin_approval_decisions',
-    resource_id: data.id, metadata: { decision: body.decision, notes: notes.slice(0, 2000), domain: data.domain },
+    resource_id: data.id, metadata: { ...auditContext, decision: body.decision, notes: notes.slice(0, 2000), domain: data.domain },
   })
   if (auditError) return internalError('approval_audit_log_failed')
   return jsonOk(data)

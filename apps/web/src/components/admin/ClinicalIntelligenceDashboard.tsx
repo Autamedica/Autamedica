@@ -1,5 +1,8 @@
 import { useEffect, useState, useMemo } from 'react';
 import { ApiError, fetchApi } from '@/lib/api-client';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { syncAdminUrlParams } from '@/lib/admin/operator-context';
+import type { Locale } from '@/i18n/index';
 import {
   ShieldAlert,
   Activity,
@@ -44,15 +47,25 @@ interface ClinicalIntelligenceData {
   historical_anomalies: AnomalyDetectionRow[];
 }
 
-export function ClinicalIntelligenceDashboard() {
+export function ClinicalIntelligenceDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { timeZone } = useAdminPreferences({ initialLocale });
   const [data, setData] = useState<ClinicalIntelligenceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
   const [selectedSeason, setSelectedSeason] = useState<'Verano' | 'Otoño' | 'Invierno' | 'Primavera'>('Invierno');
   const [selectedAnomaly, setSelectedAnomaly] = useState<AnomalyDetectionRow | null>(null);
   const [redFlagsView, setRedFlagsView] = useState<'list' | 'waffle'>('waffle');
   const [hoveredRedFlag, setHoveredRedFlag] = useState<string | null>(null);
+
+  useEffect(() => {
+    syncAdminUrlParams(
+      { q: searchQuery.trim() || null, tz: timeZone },
+      { replace: true },
+    );
+  }, [searchQuery, timeZone]);
 
   async function fetchClinicalData() {
     setLoading(true);

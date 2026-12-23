@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { AdminTimestamp } from './AdminTimestamp';
+import type { Locale } from '@/i18n/index';
 
 type Currency = 'BRL' | 'ARS';
 type Country = 'BR' | 'AR';
@@ -17,13 +20,8 @@ interface ReportedReceipt {
   reconciliation_status: 'reported';
 }
 
-function displayAmount(cents: number, currency: string) {
-  return new Intl.NumberFormat(currency === 'BRL' ? 'pt-BR' : 'es-AR', {
-    style: 'currency', currency,
-  }).format(cents / 100);
-}
-
-export function ManualReceiptsIntake() {
+export function ManualReceiptsIntake({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, dict, isPt, formatCurrencyMinor, translateError } = useAdminPreferences({ initialLocale });
   const [country, setCountry] = useState<Country>('BR');
   const [amount, setAmount] = useState('');
   const [channel, setChannel] = useState<Channel>('whatsapp');
@@ -81,7 +79,7 @@ export function ManualReceiptsIntake() {
       setReference('');
       await refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No fue posible registrar la operación.');
+      setError(translateError(e, isPt ? 'Não foi possível registrar a operação.' : 'No fue posible registrar la operación.'));
     } finally {
       setPending(false);
     }
@@ -90,11 +88,11 @@ export function ManualReceiptsIntake() {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
       <div>
-        <h3 className="text-lg font-semibold text-slate-900">Registrar venta directa B2C</h3>
+        <h3 className="text-lg font-semibold text-slate-900">{dict.admin.finance.manualReceiptsTitle}</h3>
         <p className="text-sm text-slate-600 mt-1">
-          Para ventas fuera del checkout (PIX directo, transferencia, efectivo).
-          Cada registro queda pendiente de conciliación y no incrementa la facturación verificada.
-          No incluya nombres de pacientes, diagnósticos ni documentos clínicos.
+          {isPt
+            ? 'Para vendas fora do checkout (PIX direto, transferência, dinheiro). Cada registro fica pendente de conciliação e não aumenta o faturamento verificado. Não inclua nomes de pacientes, diagnósticos nem documentos clínicos.'
+            : 'Para ventas fuera del checkout (PIX directo, transferencia, efectivo). Cada registro queda pendiente de conciliación y no incrementa la facturación verificada. No incluya nombres de pacientes, diagnósticos ni documentos clínicos.'}
         </p>
       </div>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -139,13 +137,28 @@ export function ManualReceiptsIntake() {
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="text-sm text-emerald-800">{message}</p>}
       <div className="border-t border-slate-100 pt-3">
-        <h4 className="text-sm font-semibold text-slate-700 mb-2">Últimas ventas reportadas (no verificadas)</h4>
-        {records.length === 0 ? <p className="text-sm text-slate-500">No existen ventas registradas en este libro.</p> : (
+        <h4 className="text-sm font-semibold text-slate-700 mb-2">
+          {isPt ? 'Últimas vendas reportadas (não verificadas)' : 'Últimas ventas reportadas (no verificadas)'}
+        </h4>
+        {records.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            {isPt ? 'Não existem vendas registradas neste livro.' : 'No existen ventas registradas en este libro.'}
+          </p>
+        ) : (
           <ul className="space-y-1 text-sm text-slate-700">
             {records.slice(0, 10).map(item => (
               <li key={item.id} className="flex flex-wrap gap-3 justify-between border-b border-slate-100 py-1">
-                <span>{new Date(item.occurred_at).toLocaleDateString('es-AR')} · {item.channel}</span>
-                <span className="font-medium">{displayAmount(item.amount_minor, item.currency)} · No conciliado</span>
+                <span>
+                  <AdminTimestamp
+                    value={item.occurred_at}
+                    recordCountry={item.currency === 'BRL' ? 'BR' : 'AR'}
+                    initialLocale={locale}
+                  />{' '}
+                  · {item.channel}
+                </span>
+                <span className="font-medium">
+                  {formatCurrencyMinor(item.amount_minor, item.currency)} · {isPt ? 'Não conciliado' : 'No conciliado'}
+                </span>
               </li>
             ))}
           </ul>

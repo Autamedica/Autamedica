@@ -14,6 +14,10 @@ import {
   BarChart3,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useAdminPreferences } from "@/hooks/admin/useAdminPreferences";
+import { AdminTimestamp } from "./AdminTimestamp";
+import { syncAdminUrlParams } from "@/lib/admin/operator-context";
+import type { Locale } from "@/i18n/index";
 
 interface GrowthData {
   summary: {
@@ -139,17 +143,28 @@ interface GrowthData {
 
 interface GrowthDashboardUIProps {
   devBypass?: boolean;
+  initialLocale?: Locale;
 }
 
 export const GrowthDashboardUI: React.FC<GrowthDashboardUIProps> = ({
   devBypass = false,
+  initialLocale,
 }) => {
+  const { locale, timeZone, formatDateTime } = useAdminPreferences({ initialLocale });
   const [data, setData] = useState<GrowthData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState(() => {
+    if (typeof window === 'undefined') return 30;
+    const raw = Number(new URLSearchParams(window.location.search).get('days') ?? '30');
+    return [7, 30, 90].includes(raw) ? raw : 30;
+  });
   const [refreshTick, setRefreshTick] = useState(0);
   const [autoRefresh, setAutoRefresh] = useState(true);
+
+  useEffect(() => {
+    syncAdminUrlParams({ days, tz: timeZone }, { replace: true });
+  }, [days, timeZone]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -157,8 +172,9 @@ export const GrowthDashboardUI: React.FC<GrowthDashboardUIProps> = ({
       setError(null);
       try {
         const devParam = devBypass ? "&dev_admin=1" : "";
+        const tzParam = `&tz=${encodeURIComponent(timeZone)}`;
         const [dashRes, cacRes] = await Promise.all([
-          fetch(`/api/admin/growth-dashboard?days=${days}${devParam}`),
+          fetch(`/api/admin/growth-dashboard?days=${days}${tzParam}${devParam}`),
           fetch(`/api/admin/growth-cac?days=${days}${devParam}`),
         ]);
 
@@ -180,7 +196,7 @@ export const GrowthDashboardUI: React.FC<GrowthDashboardUIProps> = ({
     };
 
     fetchData();
-  }, [days, devBypass, refreshTick]);
+  }, [days, devBypass, refreshTick, timeZone]);
 
   useEffect(() => {
     if (!autoRefresh) return;
@@ -538,7 +554,7 @@ export const GrowthDashboardUI: React.FC<GrowthDashboardUIProps> = ({
                 <div className="mt-0.5 flex items-center justify-between gap-2 text-xs text-amber-800">
                   <span>{profile.role || "unknown"}</span>
                   <span>
-                    {new Date(profile.created_at).toLocaleDateString("es-AR")}
+                    <AdminTimestamp value={profile.created_at} mode="date" initialLocale={locale} />
                   </span>
                 </div>
               </div>
@@ -755,7 +771,7 @@ export const GrowthDashboardUI: React.FC<GrowthDashboardUIProps> = ({
                     </span>
                   </td>
                   <td className="px-6 py-4 text-gray-500 text-xs">
-                    {new Date(lead.created_at).toLocaleDateString("es-AR")}
+                    <AdminTimestamp value={lead.created_at} mode="date" initialLocale={locale} />
                   </td>
                 </tr>
               ))}
@@ -1109,15 +1125,6 @@ function countBy<T>(
 function percentage(value: number, total: number): number {
   if (!total) return 0;
   return Math.min(100, Math.round((value / total) * 100));
-}
-
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 function humanize(value: string): string {

@@ -16,7 +16,8 @@ const isLocalDevBypass =
   Astro.url.searchParams.get('dev_admin') === '1';
 
 if (!session && !isLocalDevBypass) {
-  return Astro.redirect('/auth/login?returnTo=/admin/growth&portal=admin');
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
 }
 
 const role = await resolveAdminRole(session, Astro.locals.supabase);
@@ -35,7 +36,7 @@ if (!isLocalDevBypass && !role) {
 
     <main class="max-w-7xl mx-auto space-y-6 py-8 px-4 sm:px-6 lg:px-8">
       <h1 class="text-2xl font-semibold text-slate-950">{copy.heading}</h1>
-      <GrowthDashboardUI devBypass={isLocalDevBypass} client:load />
+      <GrowthDashboardUI devBypass={isLocalDevBypass} initialLocale={locale} client:load />
     </main>
   </div>
 </Layout>
