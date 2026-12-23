@@ -84,12 +84,17 @@ export async function getAvailableSlots(
   if (overErr) throw new Error(`Error fetching overrides: ${overErr.message}`);
 
   // 3. Fetch existing appointments (include patient_id for no-show prediction)
+  const startOffset = resolveOffset(timezone, parseYmdUtcNoon(date_from));
+  const endOffset = resolveOffset(timezone, parseYmdUtcNoon(date_to));
+  const rangeStartIso = new Date(`${date_from}T00:00:00${startOffset}`).toISOString();
+  const rangeEndIso = new Date(`${date_to}T23:59:59${endOffset}`).toISOString();
+
   const { data: appointments, error: apptErr } = await supabase
     .from('appointments')
     .select('start_time, end_time, duration_minutes, status, patient_id')
     .eq('doctor_id', doctor_id)
-    .gte('start_time', `${date_from}T00:00:00`)
-    .lte('start_time', `${date_to}T23:59:59`)
+    .gte('start_time', rangeStartIso)
+    .lte('start_time', rangeEndIso)
     .not('status', 'in', '("cancelled","no_show")');
 
   if (apptErr) throw new Error(`Error fetching appointments: ${apptErr.message}`);
@@ -107,12 +112,12 @@ export async function getAvailableSlots(
   );
 
   const slots: ScheduleSlot[] = [];
-  const startDate = new Date(date_from);
-  const endDate = new Date(date_to);
+  const startDate = parseYmdUtcNoon(date_from);
+  const endDate = parseYmdUtcNoon(date_to);
 
-  for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-    const dateStr = formatDate(d);
-    const dayOfWeek = d.getDay(); // 0=sunday
+  for (let d = new Date(startDate); d <= endDate; d.setUTCDate(d.getUTCDate() + 1)) {
+    const dateStr = formatUtcYmd(d);
+    const dayOfWeek = d.getUTCDay(); // 0=sunday
     const dayOffset = resolveOffset(timezone, new Date(`${dateStr}T12:00:00Z`));
 
     // Check override first
@@ -222,7 +227,7 @@ async function computeOverbookableRanges(
       if (!appt) return;
       const dt = new Date(appt.start_time);
       const prediction = await predictNoShowProbability(
-        supabase, patientId, doctorId, dt.getDay(), dt.getHours(),
+        supabase, patientId, doctorId, dt.getUTCDay(), dt.getUTCHours(),
       );
       predictionCache.set(patientId, prediction.probability);
     }),
@@ -302,8 +307,13 @@ function generateSlotsForTimeRange(
   return slots;
 }
 
-function formatDate(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function parseYmdUtcNoon(dateStr: string): Date {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y || 1970, (m || 1) - 1, d || 1, 12, 0, 0));
+}
+
+function formatUtcYmd(d: Date): string {
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 function pad(n: number): string {

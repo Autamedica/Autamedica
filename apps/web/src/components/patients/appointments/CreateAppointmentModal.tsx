@@ -30,6 +30,7 @@ import {
   getTimeZoneDisplayTag,
   isValidIanaTimeZone,
 } from '@/i18n/patient-localization';
+import { classifyAppointmentBucket } from '@/lib/patients/services/patient-counters';
 import type { CreateAppointmentModalProps, DoctorOption, SlotData } from './appointment-modal.types';
 import {
   APPOINTMENT_TYPES,
@@ -66,6 +67,7 @@ export function CreateAppointmentModal({
   patientTimeZone,
   patientCurrency = null,
   locale: propLocale,
+  existingAppointments = [],
 }: CreateAppointmentModalProps) {
   const [locale, setLocale] = useState<Locale>(propLocale ?? 'es');
   useEffect(() => {
@@ -303,6 +305,26 @@ export function CreateAppointmentModal({
       (s) => s.is_available && Date.parse(s.start_time) > nowMs,
     );
   }, [selectedDay, slotsByDay]);
+
+  const unavailableDaySlots = useMemo(() => {
+    if (!selectedDay) return [];
+    const nowMs = Date.now();
+    return (slotsByDay.get(selectedDay) ?? []).filter(
+      (s) => !s.is_available || Date.parse(s.start_time) <= nowMs,
+    );
+  }, [selectedDay, slotsByDay]);
+
+  const appointmentDaysSet = useMemo(() => {
+    const keys = new Set<string>();
+    for (const apt of existingAppointments) {
+      const bucket = classifyAppointmentBucket(apt);
+      if (bucket === 'upcoming' || bucket === 'live') {
+        const key = getDateKeyInTimeZone(apt.start_time, activeTimeZone);
+        if (key) keys.add(key);
+      }
+    }
+    return keys;
+  }, [existingAppointments, activeTimeZone]);
 
   const firstAvailableDay = useMemo(() => {
     const nowMs = Date.now();
@@ -779,6 +801,7 @@ export function CreateAppointmentModal({
                         const isUnavailable = past || !hasSlots;
                         const isActive = selectedDay === day;
                         const today = isToday(day);
+                        const hasBookedAppointment = appointmentDaysSet.has(day);
 
                         return (
                           <button
@@ -802,6 +825,12 @@ export function CreateAppointmentModal({
                                       ? { one: '{n} horário disponível', other: '{n} horários disponíveis' }
                                       : { one: '{n} horario disponible', other: '{n} horarios disponibles' },
                                   )
+                            }${
+                              hasBookedAppointment
+                                ? isPt
+                                  ? ', você já tem consulta neste dia'
+                                  : ', ya tenés turno agendado este día'
+                                : ''
                             }`}
                             onKeyDown={(event) => handleDayKeyDown(event, idx)}
                             onClick={() => {
@@ -853,6 +882,25 @@ export function CreateAppointmentModal({
                                 {daySlots.length}
                               </span>
                             )}
+                            {hasBookedAppointment && (
+                              <span
+                                className={`mt-0.5 inline-flex items-center gap-1 text-[9px] font-bold ${
+                                  isActive
+                                    ? 'text-[var(--au-brand-on-primary,#050505)]'
+                                    : 'text-[var(--au-text-primary)]'
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    isActive
+                                      ? 'bg-[var(--au-brand-on-primary,#050505)]'
+                                      : 'bg-[var(--au-brand-primary,#0ea5e9)]'
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                                <span>{isPt ? 'Consulta' : 'Turno'}</span>
+                              </span>
+                            )}
                           </button>
                         );
                       })}
@@ -860,7 +908,7 @@ export function CreateAppointmentModal({
                     </div>
 
                     {/* Time slots for selected day */}
-                    {selectedDay && activeDaySlots.length > 0 && (
+                    {selectedDay && (activeDaySlots.length > 0 || unavailableDaySlots.length > 0) && (
                       <div className="mt-3">
                         <p className="mb-2 text-xs font-semibold text-[var(--au-text-secondary)]">
                           {formatPlural(
@@ -899,6 +947,19 @@ export function CreateAppointmentModal({
                               </button>
                             );
                           })}
+                          {unavailableDaySlots.map((slot) => (
+                            <button
+                              key={`unavailable-${slot.start_time}`}
+                              type="button"
+                              disabled
+                              className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-1.5 rounded-xl border border-dashed border-[var(--au-border-strong)] bg-[var(--au-disabled-surface)] px-3.5 py-2 text-sm font-semibold text-[var(--au-disabled-text)] line-through"
+                            >
+                              {formatTime(slot.start_time, intlLocale, activeTimeZone)}
+                              <span className="sr-only">
+                                {isPt ? ' (Indisponível)' : ' (No disponible)'}
+                              </span>
+                            </button>
+                          ))}
                         </div>
                       </div>
                     )}
@@ -995,6 +1056,39 @@ export function CreateAppointmentModal({
                           {isPt
                             ? 'Você confirma a consulta ao concluir o pagamento. A revisão de encerramento já está incluída.'
                             : 'Confirmás el turno al completar el pago. La revisión de cierre ya está incluida.'}
+                        </p>
+                        <div className="mt-2.5 space-y-1 rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-surface)] px-3 py-2 text-xs">
+                          <div className="flex items-center justify-between gap-2 text-[var(--au-text-secondary)]">
+                            <span>{isPt ? 'Valor da consulta' : 'Valor de la consulta'}</span>
+                            <span className="font-semibold tabular-nums text-[var(--au-text-primary)]">
+                              {formatMoneyFromCents(
+                                selectedDoctor.consultation_fee,
+                                selectedDoctorCurrency,
+                                locale,
+                              )}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[var(--au-text-secondary)]">
+                            <span>{isPt ? 'Revisão de encerramento' : 'Revisión de cierre'}</span>
+                            <span className="font-semibold text-[var(--au-text-primary)]">
+                              {isPt ? 'Incluída' : 'Incluida'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 border-t border-[var(--au-sky-border,#bae6fd)] pt-1 font-bold text-[var(--au-text-primary)]">
+                            <span>{isPt ? 'Total a pagar' : 'Total a pagar'}</span>
+                            <span className="tabular-nums">
+                              {formatMoneyFromCents(
+                                selectedDoctor.consultation_fee,
+                                selectedDoctorCurrency,
+                                locale,
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-2 text-xs font-medium text-[var(--au-text-secondary)]">
+                          {isPt
+                            ? 'Mesmo valor e moeda na cobrança, sem conversão automática.'
+                            : 'Mismo valor y moneda en el cobro, sin conversión automática.'}
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-medium text-[var(--au-text-secondary)]">
                           <BadgeAM variant="success" size="sm">

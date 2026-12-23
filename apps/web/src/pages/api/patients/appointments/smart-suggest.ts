@@ -19,6 +19,12 @@ import type { AnamnesisExtractionResult } from '@/lib/patients/types/anamnesis-e
 import { validateBody } from '@/lib/validation'
 import { jsonOk, unauthorized, badRequest, notFound, internalError } from '@/lib/api-helpers'
 import { captureSentryException } from '@/lib/observability/sentry'
+import {
+  CURRENCY_BY_COUNTRY,
+  DEFAULT_TIMEZONE_BY_COUNTRY,
+  getDateKeyInTimeZone,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization'
 
 const SmartSuggestSchema = z.object({
   anamnesisId: z.string().uuid('anamnesisId must be a valid UUID').optional(),
@@ -33,6 +39,9 @@ interface SlotSuggestion {
   endTime: string
   durationMinutes: number
   location: string | null
+  doctorTimeZone: string | null
+  consultationFeeCents: number | null
+  currency: 'ARS' | 'BRL'
 }
 
 interface SmartSuggestResponse {
@@ -125,7 +134,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // 3. Find doctors matching any of the recommended specialties
     const { data: doctors, error: docErr } = await admin
       .from('doctors')
-      .select('id, specialty, user_id, profile:profiles!doctors_user_id_fkey(first_name, last_name)')
+      .select('id, specialty, consultation_fee, care_country, timezone, user_id, profile:profiles!doctors_user_id_fkey(first_name, last_name)')
       .eq('active', true)
       .eq('care_country', context.careCountry)
       .in('specialty', triage.specialties)
@@ -160,20 +169,33 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     // 4. Get open slots for each doctor in the next SEARCH_DAYS days
+    const patientTimeZone = isValidIanaTimeZone(context.timezone)
+      ? context.timezone
+      : DEFAULT_TIMEZONE_BY_COUNTRY[context.careCountry]
     const today = new Date()
-    const dateFrom = formatDate(today)
-    const futureDate = new Date(today)
-    futureDate.setDate(futureDate.getDate() + SEARCH_DAYS)
-    const dateTo = formatDate(futureDate)
+    const dateFrom = getDateKeyInTimeZone(today, patientTimeZone)
+    const futureDate = new Date(today.getTime() + SEARCH_DAYS * 86_400_000)
+    const dateTo = getDateKeyInTimeZone(futureDate, patientTimeZone)
 
     type DoctorRow = {
       id: string
       specialty: string | null
+      consultation_fee: number | null
+      care_country: string | null
+      timezone: string | null
       user_id: string
       profile: { first_name: string | null; last_name: string | null } | null
     }
 
-    const allSlots: Array<ScheduleSlot & { doctorName: string; specialty: string }> = []
+    const allSlots: Array<
+      ScheduleSlot & {
+        doctorName: string
+        specialty: string
+        doctorTimeZone: string
+        consultationFeeCents: number | null
+        currency: 'ARS' | 'BRL'
+      }
+    > = []
 
     const approved = await approvedDoctorIds(admin, context.careCountry)
     for (const doc of (doctors as unknown as DoctorRow[])) {
@@ -182,11 +204,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const lastName = doc.profile?.last_name ?? ''
       const doctorName = [firstName, lastName].filter(Boolean).join(' ')
       const label = doctorName || (context.careCountry === 'BR' ? 'Profissional disponível' : 'Profesional disponible')
+      const doctorCountry = doc.care_country === 'BR' ? 'BR' : 'AR'
+      const doctorTimeZone = isValidIanaTimeZone(doc.timezone)
+        ? doc.timezone.trim()
+        : DEFAULT_TIMEZONE_BY_COUNTRY[doctorCountry]
 
       const slots = await getOpenSlots(admin, {
         doctor_id: doc.id as UUID,
         date_from: dateFrom,
         date_to: dateTo,
+        timezone: doctorTimeZone,
       })
 
       // Take only the first few from each doctor to limit total work
@@ -195,6 +222,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
           ...slot,
           doctorName: label,
           specialty: doc.specialty ?? 'clínica médica',
+          doctorTimeZone,
+          consultationFeeCents: doc.consultation_fee ?? null,
+          currency: CURRENCY_BY_COUNTRY[doctorCountry],
         })
       }
     }
@@ -213,6 +243,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
         endTime: s.end_time,
         durationMinutes: s.duration_minutes,
         location: s.location,
+        doctorTimeZone: s.doctorTimeZone,
+        consultationFeeCents: s.consultationFeeCents,
+        currency: s.currency,
       }))
 
     const primarySpecialty = triage.specialties[0] ?? 'clínica médica'
@@ -241,11 +274,4 @@ export const POST: APIRoute = async ({ request, locals }) => {
     logger.error('[smart-suggest] Unexpected error', err)
     return internalError()
   }
-}
-
-function formatDate(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
 }

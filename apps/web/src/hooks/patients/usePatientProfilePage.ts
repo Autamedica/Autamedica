@@ -83,6 +83,9 @@ export interface UsePatientProfilePageReturn {
   completedConsultations: number;
   reportsLoading: boolean;
   reportsCount: number;
+  certificatesCount: number;
+  prescriptionsCount: number;
+  ordersCount: number;
   aiGeneratedReportsCount: number;
   latestReport: {
     id: string;
@@ -622,6 +625,9 @@ export function usePatientProfilePage(
     completedConsultations,
     reportsLoading: reports.loading,
     reportsCount: reports.reports.length,
+    certificatesCount: medicalHistory.certificates.length,
+    prescriptionsCount: medicalHistory.prescriptions.length,
+    ordersCount: medicalHistory.orders.length,
     aiGeneratedReportsCount,
     latestReport,
     screeningsStats,

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { QrCode, Copy, Check, Clock, ShieldCheck, CheckCircle2, Loader2, AlertCircle, RefreshCw } from 'lucide-react'
 import { createBrowserClient } from '@autamedica/auth'
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { formatMoneyFromCents } from '@/lib/payments/money'
 
 export interface PixCheckoutModalProps {
   isOpen: boolean
@@ -199,30 +200,24 @@ export const PixCheckoutModal: React.FC<PixCheckoutModalProps> = ({
 
   if (!isOpen) return null
 
-  const formatBrl = (cents: number) => {
-    return new Intl.NumberFormat(effectiveLocale === 'pt' ? 'pt-BR' : 'es-AR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(cents / 100)
-  }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md rounded-3xl bg-white p-6 md:p-7 shadow-2xl border border-stone-200/80 overflow-hidden text-stone-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-md rounded-3xl bg-[var(--au-bg)] p-6 md:p-7 shadow-2xl border border-[var(--au-sky-border,#bae6fd)] overflow-hidden text-[var(--au-text-primary)]">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-stone-100">
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--au-sky-border,#bae6fd)]">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-stone-100 text-stone-900 border border-stone-200">
+            <div className="p-2.5 rounded-2xl bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-icon-rx,#0ea5e9)] border border-[var(--au-sky-border,#bae6fd)]">
               <QrCode className="w-5 h-5" strokeWidth={2} />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-stone-950">{copy.title}</h3>
-              <p className="text-xs text-stone-500 font-medium">{copy.subtitle}</p>
+              <h3 className="text-base font-semibold text-[var(--au-text-primary)]">{copy.title}</h3>
+              <p className="text-xs text-[var(--au-text-muted)] font-medium">{copy.subtitle}</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-stone-400 hover:text-stone-700 text-sm font-bold p-2 rounded-full hover:bg-stone-100 transition-colors"
+            className="text-[var(--au-text-secondary)] hover:text-[var(--au-text-primary)] text-sm font-bold p-2 rounded-full hover:bg-[var(--au-sky-subtle,#f0f9ff)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
             aria-label={copy.closeAria}
           >
             ✕
@@ -233,21 +228,22 @@ export const PixCheckoutModal: React.FC<PixCheckoutModalProps> = ({
         <div className="py-4">
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <Loader2 className="w-8 h-8 text-stone-900 animate-spin" />
-              <p className="text-sm font-medium text-stone-700">{copy.generating}</p>
+              <Loader2 className="w-8 h-8 text-[var(--au-brand-primary,#0ea5e9)] animate-spin" />
+              <p className="text-sm font-medium text-[var(--au-text-secondary)]">{copy.generating}</p>
             </div>
           )}
 
           {error && (
-            <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 space-y-3">
+            <div className="p-4 rounded-2xl bg-[var(--au-danger-surface)] border border-[var(--au-danger-border)] text-[var(--au-danger-text)] space-y-3">
               <div className="flex items-center gap-2 font-semibold text-sm">
                 <AlertCircle className="w-5 h-5 shrink-0" />
                 <span>{copy.errorTitle}</span>
               </div>
               <p className="text-xs leading-relaxed">{error}</p>
               <button
+                type="button"
                 onClick={generatePix}
-                className="w-full py-2.5 bg-stone-950 hover:bg-stone-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition"
+                className="w-full py-2.5 bg-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] text-[var(--au-brand-on-primary,#050505)] rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {copy.retryBtn}
@@ -257,39 +253,39 @@ export const PixCheckoutModal: React.FC<PixCheckoutModalProps> = ({
 
           {isApproved && (
             <div className="flex flex-col items-center justify-center py-8 gap-3 text-center animate-in zoom-in-95">
-              <div className="w-16 h-16 rounded-full bg-stone-100 text-stone-900 flex items-center justify-center border border-stone-200 shadow-xs">
+              <div className="w-16 h-16 rounded-full bg-[var(--au-success-surface)] text-[var(--au-success-text)] flex items-center justify-center border border-[var(--au-success-border)] shadow-xs">
                 <CheckCircle2 className="w-9 h-9" />
               </div>
-              <h4 className="text-xl font-bold text-stone-950">{copy.approvedTitle}</h4>
-              <p className="text-xs text-stone-600 max-w-xs leading-relaxed">
+              <h4 className="text-xl font-bold text-[var(--au-text-primary)]">{copy.approvedTitle}</h4>
+              <p className="text-xs text-[var(--au-text-secondary)] max-w-xs leading-relaxed">
                 {type === 'subscription'
                   ? copy.approvedSubscriptionDesc
                   : copy.approvedAppointmentDesc}
               </p>
-              <span className="text-xs text-stone-800 font-semibold mt-1">{copy.updatingAccount}</span>
+              <span className="text-xs text-[var(--au-text-primary)] font-semibold mt-1">{copy.updatingAccount}</span>
             </div>
           )}
 
           {!loading && !error && !isApproved && pixData && (
             <div className="space-y-4">
               {/* Valor e Timer */}
-              <div className="flex items-center justify-between bg-stone-50 px-4 py-3 rounded-2xl border border-stone-200">
+              <div className="flex items-center justify-between bg-[var(--au-surface)] px-4 py-3 rounded-2xl border border-[var(--au-sky-border,#bae6fd)]">
                 <div>
-                  <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">
+                  <span className="text-[10px] font-bold text-[var(--au-text-muted)] uppercase tracking-wider block">
                     {type === 'subscription' ? copy.subscriptionLabel : copy.appointmentLabel}
                   </span>
-                  <p className="text-xl font-bold text-stone-950">
-                    {formatBrl(pixData.amountCents)}
+                  <p className="text-xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                    {formatMoneyFromCents(pixData.amountCents, pixData.currency || 'BRL', effectiveLocale)}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 bg-white px-3 py-1.5 rounded-xl border border-stone-200 shadow-xs">
-                  <Clock className="w-3.5 h-3.5 text-stone-600" />
-                  <span>{copy.expiresIn} <strong className="text-stone-950">{timeLeft}</strong></span>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--au-text-secondary)] bg-[var(--au-bg)] px-3 py-1.5 rounded-xl border border-[var(--au-sky-border,#bae6fd)] shadow-xs">
+                  <Clock className="w-3.5 h-3.5 text-[var(--au-icon-rx,#0ea5e9)]" />
+                  <span>{copy.expiresIn} <strong className="text-[var(--au-text-primary)]">{timeLeft}</strong></span>
                 </div>
               </div>
 
               {/* QR Code Container */}
-              <div className="flex flex-col items-center justify-center p-4 bg-stone-50/50 rounded-2xl border border-stone-200 shadow-2xs">
+              <div className="flex flex-col items-center justify-center p-4 bg-[var(--au-surface)] rounded-2xl border border-[var(--au-sky-border,#bae6fd)] shadow-2xs">
                 {pixData.qrCodeBase64 ? (
                   <img
                     src={`data:image/png;base64,${pixData.qrCodeBase64}`}
@@ -297,31 +293,32 @@ export const PixCheckoutModal: React.FC<PixCheckoutModalProps> = ({
                     className="w-44 h-44 object-contain rounded-lg bg-white p-1 shadow-2xs"
                   />
                 ) : (
-                  <div className="w-44 h-44 flex items-center justify-center bg-stone-100 rounded-lg text-stone-400">
+                  <div className="w-44 h-44 flex items-center justify-center bg-[var(--au-sky-subtle,#f0f9ff)] rounded-lg text-[var(--au-text-muted)]">
                     <QrCode className="w-16 h-16" />
                   </div>
                 )}
-                <span className="text-[11px] text-stone-500 mt-2.5 font-medium">
+                <span className="text-[11px] text-[var(--au-text-secondary)] mt-2.5 font-medium">
                   {copy.scanInstruction}
                 </span>
               </div>
 
               {/* Pix Copia e Cola */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-stone-800">{copy.copyPasteLabel}</label>
+                <label className="text-xs font-semibold text-[var(--au-text-primary)]">{copy.copyPasteLabel}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
                     readOnly
                     value={pixData.qrCode}
-                    className="w-full text-xs font-mono bg-stone-50 border border-stone-200 rounded-xl px-3 py-2.5 text-stone-700 select-all truncate focus:outline-none focus:border-stone-400"
+                    className="w-full text-xs font-mono bg-[var(--au-surface)] border border-[var(--au-sky-border,#bae6fd)] rounded-xl px-3 py-2.5 text-[var(--au-text-primary)] select-all truncate focus:outline-none focus:border-[var(--au-focus-ring)]"
                   />
                   <button
+                    type="button"
                     onClick={copyToClipboard}
-                    className={`shrink-0 px-4 py-2.5 rounded-xl font-semibold text-xs transition flex items-center gap-1.5 shadow-xs ${
+                    className={`shrink-0 px-4 py-2.5 rounded-xl font-semibold text-xs transition flex items-center gap-1.5 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] ${
                       copied
-                        ? 'bg-stone-800 text-white'
-                        : 'bg-stone-950 hover:bg-stone-800 text-white active:scale-[0.98]'
+                        ? 'bg-[var(--au-success-surface)] border border-[var(--au-success-border)] text-[var(--au-success-text)]'
+                        : 'bg-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] text-[var(--au-brand-on-primary,#050505)] active:scale-[0.98]'
                     }`}
                   >
                     {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -331,8 +328,8 @@ export const PixCheckoutModal: React.FC<PixCheckoutModalProps> = ({
               </div>
 
               {/* Status de aguardo em tempo real */}
-              <div className="flex items-center justify-center gap-2 text-xs font-medium text-stone-500 pt-1">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-stone-700" />
+              <div className="flex items-center justify-center gap-2 text-xs font-medium text-[var(--au-text-secondary)] pt-1">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--au-brand-primary,#0ea5e9)]" />
                 <span>{copy.waitingStatus}</span>
               </div>
             </div>
@@ -340,8 +337,8 @@ export const PixCheckoutModal: React.FC<PixCheckoutModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-stone-400 border-t border-stone-100 pt-3">
-          <ShieldCheck className="w-4 h-4 text-stone-600" />
+        <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-[var(--au-text-muted)] border-t border-[var(--au-sky-border,#bae6fd)] pt-3">
+          <ShieldCheck className="w-4 h-4 text-[var(--au-icon-rx,#0ea5e9)]" />
           <span>{copy.footerSecure}</span>
         </div>
       </div>
