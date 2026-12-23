@@ -1,5 +1,6 @@
 import { type AuthContext, getCorsHeaders, jsonResponse, requireAuth } from '../_shared/auth-helpers.ts';
 import { withEdgeSentry } from '../_shared/sentry.ts';
+import { CATALOG_CODE_QUERY_RE, searchClinicalCatalog } from './search.ts';
 import {
   type ActiveIngredientRow,
   type AdverseReactionRow,
@@ -17,7 +18,6 @@ import {
   extractPatientRegimenContext,
   hasReplacementHistory,
   isApprovedValidatedIngredient,
-  isPublishedInteractionSubstance,
   isValidUuid,
   mapTreatmentGuardiaToCandidateResponse,
   mapTreatmentGuardiaToPrescriptionSafety,
@@ -38,7 +38,6 @@ const ALLOWED_OVERALL_DECISIONS = new Set([
   'pending_clinical_approval',
 ]);
 const SAFE_ID_RE = /^[A-Z0-9_-]{2,80}$/i;
-const CATALOG_CODE_QUERY_RE = /^(?:DRG-[A-Z0-9_-]{2,80}|[A-Z][0-9]{2}[A-Z]{2}[0-9]{2})$/i;
 const MAX_BODY_BYTES = 32_768;
 const NO_STORE = {
   'Cache-Control': 'private, no-store',
@@ -216,6 +215,9 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
   try {
     const auth = await requireAuth(req, cors);
     const { user, userClient, serviceClient } = auth;
+    if (user.app_metadata?.role === 'farmalink_auditor') {
+      return errorResponse('FORBIDDEN_ROLE', 403, cors);
+    }
 
     const rawText = await req.text();
     if (!rawText || rawText.length > MAX_BODY_BYTES) {
@@ -297,27 +299,11 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         offset = decodedOffset;
       }
 
-      const { data, error } = includeInteractionTriggers
-        ? await userClient.rpc('search_vademecum_interaction_substances', {
-            search_query: query,
-            max_results: 100,
-          })
-        : await userClient.rpc('search_vademecum_ingredients', {
-            search_query: query,
-            max_results: 100,
-            p_include_unapproved: false,
-          });
-
-      if (error) {
-        return errorResponse('VADEMECUM_SEARCH_FAILED', 502, cors, error.message);
+      const approvedRows = await searchClinicalCatalog(userClient, query, includeInteractionTriggers);
+      if (!approvedRows) {
+        return errorResponse('VADEMECUM_SEARCH_FAILED', 502, cors);
       }
 
-      // Fail-closed: only approved_published validated monographs (or published triggers when opted in for interactions) enter.
-      const rows = (Array.isArray(data) ? data : []) as ActiveIngredientRow[];
-      const approvedRows = rows.filter((row) =>
-        includeInteractionTriggers
-          ? isPublishedInteractionSubstance(row)
-          : isApprovedValidatedIngredient(row));
       const slice = approvedRows.slice(offset, offset + pageSize);
       const hasMore = approvedRows.length > offset + pageSize && offset + pageSize < 100;
       const nextCursor = hasMore
@@ -328,7 +314,10 @@ export async function arVademecumClinicalHandler(req: Request): Promise<Response
         {
           queryEcho: rawQuery,
           normalizedQuery: query,
-          items: slice.map((row) => buildCatalogItemFromIngredient(row, populationScope)),
+          items: slice.map(({ row, matchedBrand }) => ({
+            ...buildCatalogItemFromIngredient(row, populationScope),
+            ...(matchedBrand ? { matchedBrand } : {}),
+          })),
           nextCursor,
           hasMore,
         },

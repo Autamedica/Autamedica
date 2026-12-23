@@ -18,7 +18,7 @@ import { formatPatientDocumentDate } from '@/lib/patients/format-patient-documen
 import { computeDocumentsCounters } from '@/lib/patients/services/patient-counters'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatPlural } from '@/i18n/formatters'
-import { resolvePatientLocalization } from '@/i18n/patient-localization'
+import { getClientBrowserTimeZone, resolvePatientLocalization } from '@/i18n/patient-localization'
 import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 import { getCertificateTypeLabel } from '@/lib/doctors/services/certificate-catalog'
 
@@ -40,8 +40,10 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
   const [archivesError, setArchivesError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'reports' | 'certificates' | 'archives'>('reports')
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
+    setBrowserTimeZone(getClientBrowserTimeZone())
   }, [propLocale])
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get('tab')
@@ -55,6 +57,7 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
     locale: activeLocale,
     careCountry: patient?.careCountry ?? null,
     patientTimeZone: patient?.timezone ?? null,
+    browserTimeZone,
   })
   const documentCounters = computeDocumentsCounters({
     reportsCount: reports.length,

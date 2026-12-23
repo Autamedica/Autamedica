@@ -19,7 +19,8 @@ import { PrescriptionModal } from '@/components/patients/medical/PrescriptionMod
 import type { PatientPrescription } from '@/lib/patients/types/medical-history'
 import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatLocalDate, formatPlural } from '@/i18n/formatters'
-import { resolvePatientLocalization } from '@/i18n/patient-localization'
+import { getClientBrowserTimeZone, resolvePatientLocalization } from '@/i18n/patient-localization'
+import { computeMedicalHistoryTabCounters } from '@/lib/patients/services/patient-counters'
 import { getCertificateTypeLabel } from '@/lib/doctors/services/certificate-catalog'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -187,8 +188,10 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
   const { prescriptions, certificates, orders, loading, error } = useMedicalHistory(patient?.id)
   const [activeTab, setActiveTab] = useState<'prescriptions' | 'certificates' | 'orders'>('prescriptions')
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
+    setBrowserTimeZone(getClientBrowserTimeZone())
   }, [propLocale])
   useEffect(() => {
     const tab = new URLSearchParams(window.location.search).get('tab')
@@ -201,32 +204,38 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
     locale: activeLocale,
     careCountry: patient?.careCountry ?? null,
     patientTimeZone: patient?.timezone ?? null,
+    browserTimeZone,
   })
   const [selectedPrescription, setSelectedPrescription] = useState<PatientPrescription | null>(null)
+  const tabCounters = computeMedicalHistoryTabCounters({
+    prescriptionsCount: prescriptions.length,
+    certificatesCount: certificates.length,
+    ordersCount: orders.length,
+  })
 
   const heroCountBadge =
     activeTab === 'prescriptions'
       ? formatPlural(
           activeLocale,
-          prescriptions.length,
+          tabCounters.prescriptions,
           isPortuguese
-            ? { one: '{n} receita', other: '{n} receitas' }
-            : { one: '{n} receta', other: '{n} recetas' },
+            ? { zero: 'Sem receitas', one: '{n} receita', other: '{n} receitas' }
+            : { zero: 'Sin recetas', one: '{n} receta', other: '{n} recetas' },
         )
       : activeTab === 'certificates'
         ? formatPlural(
             activeLocale,
-            certificates.length,
+            tabCounters.certificates,
             isPortuguese
-              ? { one: '{n} atestado', other: '{n} atestados' }
-              : { one: '{n} certificado', other: '{n} certificados' },
+              ? { zero: 'Sem atestados', one: '{n} atestado', other: '{n} atestados' }
+              : { zero: 'Sin certificados', one: '{n} certificado', other: '{n} certificados' },
           )
         : formatPlural(
             activeLocale,
-            orders.length,
+            tabCounters.orders,
             isPortuguese
-              ? { one: '{n} ordem', other: '{n} ordens' }
-              : { one: '{n} orden', other: '{n} órdenes' },
+              ? { zero: 'Sem ordens', one: '{n} ordem', other: '{n} ordens' }
+              : { zero: 'Sin órdenes', one: '{n} orden', other: '{n} órdenes' },
           )
 
   return (
@@ -283,7 +292,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
               }`}
             >
               <Pill className={`size-3.5 shrink-0 ${activeTab === 'prescriptions' ? 'text-current' : 'text-[var(--au-icon-rx,#0ea5e9)]'}`} />
-              <span>{isPortuguese ? 'Receitas digitais' : 'Recetas digitales'} ({prescriptions.length})</span>
+              <span>{isPortuguese ? 'Receitas digitais' : 'Recetas digitales'} ({tabCounters.prescriptions})</span>
             </button>
             <button
               type="button"
@@ -297,7 +306,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
               }`}
             >
               <FileCheck2 className={`size-3.5 shrink-0 ${activeTab === 'certificates' ? 'text-current' : 'text-[var(--au-icon-success,#00a846)]'}`} />
-              <span>{isPortuguese ? 'Atestados' : 'Certificados / Atestados'} ({certificates.length})</span>
+              <span>{isPortuguese ? 'Atestados' : 'Certificados / Atestados'} ({tabCounters.certificates})</span>
             </button>
             <button
               type="button"
@@ -311,7 +320,7 @@ export default function MedicalHistoryPage({ locale: propLocale }: { locale?: Lo
               }`}
             >
               <FlaskConical className={`size-3.5 shrink-0 ${activeTab === 'orders' ? 'text-current' : 'text-[var(--au-icon-orders,#6d28d9)]'}`} />
-              <span>{isPortuguese ? 'Exames e ordens' : 'Órdenes y estudios'} ({orders.length})</span>
+              <span>{isPortuguese ? 'Exames e ordens' : 'Órdenes y estudios'} ({tabCounters.orders})</span>
             </button>
           </div>
 

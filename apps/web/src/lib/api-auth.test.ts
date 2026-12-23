@@ -92,4 +92,31 @@ describe('withAuth', () => {
     expect(mockCreateAstroServerClientFromRequest).toHaveBeenCalledTimes(1);
     expect(mockCreateAstroBearerClient).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['/api/doctors/patients', 'GET'],
+    ['/api/patients/prescriptions', 'GET'],
+    ['/api/admin/finance', 'GET'],
+    ['/api/pharmacy/orders', 'POST'],
+    ['/api/payments', 'POST'],
+    ['/api/export', 'GET'],
+    ['/api/settings', 'PATCH'],
+    ['/farmalink-auditor', 'POST'],
+  ])('isolates the audit account from %s with both cookie and Bearer authentication', async (path, method) => {
+    const user = { id: 'audit-qa', app_metadata: { role: 'farmalink_auditor' }, user_metadata: { role: 'admin' } };
+    mockBearerGetUser.mockResolvedValue({ data: { user }, error: null });
+    mockCookieGetUser.mockResolvedValue({ data: { user }, error: null });
+    for (const headers of [new Headers(), new Headers({ Authorization: 'Bearer synthetic' })]) {
+      const result = await withAuth(new Request('https://example.test' + path, { method, headers }));
+      expect(result).toBeInstanceOf(Response);
+      expect((result as Response).status).toBe(403);
+    }
+  });
+
+  it('keeps the auditor second-factor ceremony available', async () => {
+    const user = { id: 'audit-qa', app_metadata: { role: 'farmalink_auditor' } };
+    mockCookieGetUser.mockResolvedValue({ data: { user }, error: null });
+    const result = await withAuth(new Request('https://example.test/api/auth/2fa', { method: 'POST' }));
+    expect(isAuthed(result)).toBe(true);
+  });
 });

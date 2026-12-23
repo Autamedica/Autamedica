@@ -445,6 +445,8 @@ function regimen(drug, ...conditions) {
     },
     resolved_regimen: [drug, 'DRG-OTHER'].map((drug_id, index) => ({
       drug_id, regimen_role: index ? 'comedication' : 'candidate', slot_index: 1,
+      inn_es: alternatives.find((item) => item.alternative_drug_id === drug_id)?.alternative_inn_es
+        ?? (drug_id === enalapril ? 'Enalapril' : 'Other'),
       publication_status: 'approved_published', monograph_status: 'validated_monograph',
       resolution_state: 'resolved_validated',
     })),
@@ -567,6 +569,33 @@ test('no presume datos ausentes del contexto de seguridad', async () => {
   for (const key of ['is_pregnant', 'is_lactating', 'age_years', 'egfr_ml_min', 'allergy_classes']) {
     const patient = { ...context, [key]: undefined };
     assert.deepEqual(await probe(regimen(enalapril, hepatic), async () => regimen('DRG-LISINOPRIL'), patient), []);
+  }
+});
+
+test('no ofrece un reemplazo de nombre distinto o con una alerta grave aunque el resumen diga clear', async () => {
+  const original = regimen(enalapril, hepatic);
+  const clear = regimen('DRG-LISINOPRIL');
+  for (const inn_es of [undefined, 'Enalapril', 'Lisinopirl']) {
+    const resolved_regimen = [{ ...clear.resolved_regimen[0], inn_es }, clear.resolved_regimen[1]];
+    assert.deepEqual(await probe(original, async () => ({ ...clear, resolved_regimen })), []);
+  }
+  for (const alert of [
+    { guardia_alert_tier: 'red_flag_stop_immediately' },
+    { guardia_alert_tier: 'serious_monitor', severity_tier: 'contraindicated' },
+    { guardia_alert_tier: 'unknown' },
+    {},
+  ]) {
+    const checked = {
+      ...clear,
+      guardia_red_flag_adrs: [alert],
+      summary: { ...clear.summary, red_flag_adrs_count: 1 },
+    };
+    const verified = await probe(original, async () => checked);
+    assert.deepEqual(verified, []);
+    for (const summary of summaries(original, verified)) {
+      assert.deepEqual(summary.justifiedAlternatives, []);
+      assert.equal(summary.summary.alternatives_count, 0);
+    }
   }
 });
 

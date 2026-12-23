@@ -11,12 +11,29 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   if (!params.id?.trim()) return notFound('appointment_not_found')
 
   try {
+    const rawBody = (await request.json().catch(() => null)) as {
+      expectedAmountCents?: unknown
+      expectedCurrency?: unknown
+    } | null
+    const expectedAmountCents =
+      typeof rawBody?.expectedAmountCents === 'number' &&
+      Number.isSafeInteger(rawBody.expectedAmountCents) &&
+      rawBody.expectedAmountCents > 0
+        ? rawBody.expectedAmountCents
+        : undefined
+    const expectedCurrency =
+      typeof rawBody?.expectedCurrency === 'string' && rawBody.expectedCurrency.trim().length > 0
+        ? rawBody.expectedCurrency.trim().toUpperCase()
+        : undefined
+
     const admin = createAstroAdminClient(locals.runtime?.env)
     const payment = await appointmentPaymentsService.createCheckoutPreference(admin, {
       appointmentId: params.id,
       patientId: context.patientId,
       runtimeEnv: locals.runtime?.env as Record<string, unknown> | undefined,
       returnBaseUrl: new URL(request.url).origin,
+      ...(expectedAmountCents !== undefined ? { expectedAmountCents } : {}),
+      ...(expectedCurrency !== undefined ? { expectedCurrency } : {}),
     })
 
     return jsonOk(payment, 201)
@@ -31,7 +48,9 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       message === 'care_country_mismatch_or_unset' ||
       message === 'billing_currency_unresolved' ||
       message === 'billing_currency_conflict' ||
-      message === 'billing_currency_unsupported'
+      message === 'billing_currency_unsupported' ||
+      message === 'payment_offer_amount_mismatch' ||
+      message === 'payment_offer_currency_mismatch'
     ) {
       return conflict(message)
     }

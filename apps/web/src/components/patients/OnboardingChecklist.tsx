@@ -75,7 +75,7 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
 
   return (
     <section className="mb-6">
-      <div className="au-onboarding-card border border-sky-100 bg-white">
+      <div className="au-onboarding-card border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)]">
         {/* Header */}
         <button
           type="button"
@@ -84,13 +84,13 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
           onClick={() => setExpanded(prev => !prev)}
           className="au-onboarding-header"
         >
-          <span className="au-onboarding-title text-sky-900">
+          <span className="au-onboarding-title text-[var(--au-text-primary)]">
             {copy.heading}
           </span>
           {expanded ? (
-            <ChevronUp aria-hidden="true" className="au-onboarding-chevron h-4 w-4 text-[#0ea5e9]" />
+            <ChevronUp aria-hidden="true" className="au-onboarding-chevron h-4 w-4 text-[var(--au-brand-primary,#0ea5e9)]" />
           ) : (
-            <ChevronDown aria-hidden="true" className="au-onboarding-chevron h-4 w-4 text-[#0ea5e9]" />
+            <ChevronDown aria-hidden="true" className="au-onboarding-chevron h-4 w-4 text-[var(--au-brand-primary,#0ea5e9)]" />
           )}
         </button>
 
@@ -111,18 +111,18 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
                     >
                       <span className="au-onboarding-item-main">
                         {item.completed ? (
-                          <span className="au-onboarding-check au-onboarding-check--done bg-[#0ea5e9] text-white">
+                          <span className="au-onboarding-check au-onboarding-check--done bg-[var(--au-brand-primary,#0ea5e9)] text-[var(--au-brand-on-primary,#050505)]">
                             <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
                           </span>
                         ) : (
-                          <span className="au-onboarding-check au-onboarding-check--pending border-sky-300" />
+                          <span className="au-onboarding-check au-onboarding-check--pending border-[var(--au-sky-border,#bae6fd)]" />
                         )}
                         <span className={`au-onboarding-item-label ${item.completed ? 'au-onboarding-item-label--done' : ''}`}>
                           {item.label}
                         </span>
                       </span>
                       {!item.completed && (
-                        <span className="au-onboarding-item-cta text-[#0ea5e9]">
+                        <span className="au-onboarding-item-cta font-semibold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2">
                           {copy.complete} &rarr;
                         </span>
                       )}
@@ -134,7 +134,7 @@ export default function OnboardingChecklist({ items, completedCount, totalCount 
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="au-onboarding-dismiss text-sky-700 hover:text-[#0ea5e9]"
+                className="au-onboarding-dismiss text-[var(--au-text-secondary)] hover:text-[var(--au-text-primary)]"
               >
                 {copy.dismiss}
               </button>
