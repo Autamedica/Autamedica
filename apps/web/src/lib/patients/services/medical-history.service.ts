@@ -416,7 +416,7 @@ async function listPatientCertificatesAndOrders(
 
   if (certDoctorIds.length > 0) {
     try {
-      const { data: certDoctors, error: certDoctorsError } = await loose
+      const { data: certDoctors, error: certDoctorsError } = await supabase
         .from("doctors")
         .select("id, specialty, license_type, license_number, uf_brazil, profile:profiles!doctors_user_id_fkey(first_name, last_name)")
         .in("id", certDoctorIds);
