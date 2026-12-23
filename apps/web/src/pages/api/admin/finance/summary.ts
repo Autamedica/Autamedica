@@ -1,110 +1,143 @@
-import type { APIRoute } from 'astro';
-import { logger } from '@autamedica/shared';
-import { createAstroAdminClient } from '@/lib/supabase';
-import { internalError, jsonOk, unauthorized } from '@/lib/api-helpers';
+import type { APIRoute } from 'astro'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { logger } from '@autamedica/shared'
+import { createAstroAdminClient } from '@/lib/supabase'
+import { internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
+import {
+  getMetricDefinitions,
+  resolveActiveCommissionRule,
+} from '@/lib/admin/finance-coherence'
+import {
+  loadUnifiedFinanceDataset,
+  parseFinanceQueryParams,
+} from '@/lib/admin/finance-queries'
 
-export const prerender = false;
+export const prerender = false
 
 async function assertAdmin(
   request: Request,
   admin: ReturnType<typeof createAstroAdminClient>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   locals?: any,
-): Promise<{ ok: boolean; userId?: string }> {
+): Promise<{ ok: boolean; userId?: string; role?: string }> {
   if (locals?.session?.user) {
-    const userId = locals.session.user.id;
+    const userId = locals.session.user.id
     const { data: profile } = await admin
       .from('profiles')
-      .select('role')
+      .select('role, active')
       .eq('user_id', userId)
-      .maybeSingle();
+      .maybeSingle()
 
-    if (profile?.role && ['admin', 'platform_admin', 'organization_admin'].includes(profile.role)) {
-      return { ok: true, userId };
+    if (
+      profile?.active !== false &&
+      profile?.role &&
+      ['admin', 'platform_admin', 'organization_admin'].includes(profile.role)
+    ) {
+      return { ok: true, userId, role: profile.role }
     }
   }
 
-  const authHeader = request.headers.get('authorization') ?? '';
-  const token = authHeader.replace(/^Bearer\s+/i, '');
-  if (!token) return { ok: false };
+  const authHeader = request.headers.get('authorization') ?? ''
+  const token = authHeader.replace(/^Bearer\s+/i, '')
+  if (!token) return { ok: false }
 
-  const { data, error } = await admin.auth.getUser(token);
-  if (error || !data.user) return { ok: false };
+  const { data, error } = await admin.auth.getUser(token)
+  if (error || !data.user) return { ok: false }
 
   const { data: profile } = await admin
     .from('profiles')
-    .select('role')
+    .select('role, active')
     .eq('user_id', data.user.id)
-    .maybeSingle();
+    .maybeSingle()
 
-  if (!profile?.role || !['admin', 'platform_admin', 'organization_admin'].includes(profile.role)) {
-    return { ok: false };
+  if (
+    profile?.active === false ||
+    !profile?.role ||
+    !['admin', 'platform_admin', 'organization_admin'].includes(profile.role)
+  ) {
+    return { ok: false }
   }
 
-  return { ok: true, userId: data.user.id };
+  return { ok: true, userId: data.user.id, role: profile.role }
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
-  const admin = createAstroAdminClient(locals.runtime?.env);
-  const auth = await assertAdmin(request, admin, locals);
-  if (!auth.ok) return unauthorized('admin role required');
+  const admin = createAstroAdminClient(locals.runtime?.env)
+  const auth = await assertAdmin(request, admin, locals)
+  if (!auth.ok) return unauthorized('admin role required')
 
   try {
-    // Financial totals MUST be partitioned by currency.
-    // These are recorded statuses, NOT amounts reconciled with the bank/PSP.
-    const [{ data: payments, error: paymentsErr }, { data: earnings, error: earningsErr }] = await Promise.all([
-      admin.from('appointment_payments').select('gross_amount, currency, status'),
-      admin.from('doctor_earnings').select('currency, platform_fee_amount, processor_fee_amount, net_amount, status'),
-    ]);
-    if (paymentsErr) throw paymentsErr;
-    if (earningsErr) throw earningsErr;
+    const url = new URL(request.url)
+    const parsed = parseFinanceQueryParams(url)
+    const locale = locals.locale === 'pt' ? 'pt' : 'es'
 
-    type CurrencyTotals = {
-      grossApproved: number;
-      grossRefunded: number;
-      grossPending: number;
-      platformFees: number;
-      processorFees: number;
-      pendingPayouts: number;
-      paidPayouts: number;
-    };
-    const byCurrency: Record<string, CurrencyTotals> = {};
-    const emptyTotals = (): CurrencyTotals => ({
-      grossApproved: 0, grossRefunded: 0, grossPending: 0,
-      platformFees: 0, processorFees: 0, pendingPayouts: 0, paidPayouts: 0,
-    });
-    const totalsFor = (currency: string | null | undefined): CurrencyTotals => {
-      const normalized = String(currency ?? '').trim().toUpperCase() || 'UNKNOWN';
-      return byCurrency[normalized] ?? (byCurrency[normalized] = emptyTotals());
-    };
+    const { summary, commissionRules, commissionRulesSource } =
+      await loadUnifiedFinanceDataset(admin as unknown as SupabaseClient, {
+        period: parsed.period,
+        fromDate: parsed.fromDate,
+        toDate: parsed.toDate,
+        timeZone: parsed.timeZone,
+        country: parsed.country,
+        currency: parsed.currency,
+        status: parsed.status,
+        recordType: parsed.recordType,
+        doctorId: parsed.doctorId,
+        search: parsed.search,
+        dataScope: parsed.dataScope,
+      })
 
-    for (const payment of payments ?? []) {
-      const totals = totalsFor(payment.currency);
-      if (payment.status === 'approved') totals.grossApproved += payment.gross_amount;
-      else if (payment.status === 'refunded') totals.grossRefunded += payment.gross_amount;
-      else if (payment.status === 'pending') totals.grossPending += payment.gross_amount;
-    }
-    for (const earning of earnings ?? []) {
-      const totals = totalsFor(earning.currency);
-      if (earning.status !== 'cancelled' && earning.status !== 'refunded') {
-        totals.platformFees += earning.platform_fee_amount;
-        totals.processorFees += earning.processor_fee_amount;
-      }
-      if (earning.status === 'pending') totals.pendingPayouts += earning.net_amount;
-      else if (earning.status === 'paid') totals.paidPayouts += earning.net_amount;
-    }
+    const activeRulesSummary = [
+      resolveActiveCommissionRule(commissionRules, { paymentDomain: 'appointment', countryCode: 'AR' }),
+      resolveActiveCommissionRule(commissionRules, { paymentDomain: 'appointment', countryCode: 'BR' }),
+      resolveActiveCommissionRule(commissionRules, { paymentDomain: 'pharmacy_dispatch', countryCode: 'AR' }),
+      resolveActiveCommissionRule(commissionRules, { paymentDomain: 'pharmacy_dispatch', countryCode: 'BR' }),
+    ].filter((r): r is NonNullable<typeof r> => r !== null)
 
-    return jsonOk({
+    const totalPlatformAndPartnerFees = Object.values(summary.byCurrency).reduce(
+      (sum, row) => sum + row.platformFees + row.partnerCommissions,
+      0,
+    )
+
+    const zeroCommissionExplanation =
+      totalPlatformAndPartnerFees === 0
+        ? {
+            isZero: true,
+            es:
+              summary.counts.byDomain.appointment === 0 && summary.counts.byDomain.pharmacy_dispatch > 0
+                ? 'Las comisiones de plataforma están en 0 porque los registros visibles pertenecen a Farmacia Express, donde la comisión porcentual de plataforma está desactivada por decisión comercial (tarifario fijo por país; solo devenga comisión de canal en primera adquisición referida).'
+                : 'Sin comisiones devengadas en el filtro/período seleccionado (pagos pendientes, reembolsados o excluidos como QA/pruebas).',
+            pt:
+              summary.counts.byDomain.appointment === 0 && summary.counts.byDomain.pharmacy_dispatch > 0
+                ? 'As comissões da plataforma estão em 0 porque os registros visíveis pertencem à Farmácia Express, onde a comissão percentual da plataforma está desativada por decisão comercial (tarifário fixo por país; gera comissão de canal apenas na primeira aquisição indicada).'
+                : 'Sem comissões reconhecidas no filtro/período selecionado (pagamentos pendentes, estornados ou excluídos como QA/teste).',
+          }
+        : { isZero: false, es: null, pt: null }
+
+    const response = jsonOk({
       success: true,
       summary: {
-        byCurrency,
+        byCurrency: summary.byCurrency,
+        counts: summary.counts,
+        periodWindow: summary.periodWindow,
+        dataScope: summary.dataScope,
+        ledgerReconciled: summary.ledgerReconciled,
+        ledgerUnreconciledCount: summary.ledgerUnreconciledCount,
         amountsReconciledWithProvider: false,
-        // Pending/payout/approved are database states, never bank confirmations.
-        source: 'appointment_payments_and_doctor_earnings',
+        source: 'unified_appointment_pharmacy_ledger',
+        filtersApplied: parsed,
+        metricDefinitions: getMetricDefinitions(locale),
+        commissionPolicy: {
+          source: commissionRulesSource,
+          activeRules: activeRulesSummary,
+          zeroCommissionExplanation,
+        },
       },
-    });
+    })
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
   } catch (err) {
-    logger.error('[api/admin/finance/summary] GET failed', err);
-    return internalError('failed to load financial summary');
+    const details = err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+    logger.error('[api/admin/finance/summary] GET failed', { err, details })
+    return internalError('failed to load financial summary', { details })
   }
-};
+}
