@@ -1,11 +1,16 @@
 import type { APIRoute } from 'astro'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@autamedica/shared'
 import { badRequest, internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { isProduction } from '@/lib/auth-utils'
 import { appointmentPaymentsService } from '@/lib/payments/services/appointment-payments.service'
+import { paymentReconciliationService } from '@/lib/payments/reconciliation.service'
 
 export const POST: APIRoute = async ({ request, locals }) => {
+  let webhookEventId: string | null = null
+  let adminClient: SupabaseClient | null = null
+
   try {
     const url = new URL(request.url)
     const signature = request.headers.get('x-signature')
@@ -14,6 +19,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     let payload: {
       type?: string
+      action?: string
+      live_mode?: boolean
       data?: { id?: string }
     }
 
@@ -21,6 +28,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       payload = rawBody.trim()
         ? JSON.parse(rawBody) as {
           type?: string
+          action?: string
+          live_mode?: boolean
           data?: { id?: string }
         }
         : {}
@@ -28,7 +37,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('invalid_json')
     }
     const type = payload.type ?? url.searchParams.get('type') ?? undefined
-    const dataId = payload.data?.id ?? url.searchParams.get('data.id') ?? undefined
+    const dataId = payload.data?.id != null
+      ? String(payload.data.id)
+      : url.searchParams.get('data.id') ?? undefined
 
     if (!dataId || !type) {
       return badRequest('missing_type_or_data_id')
@@ -52,6 +63,28 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const supabase = createAstroAdminClient(locals.runtime?.env)
+    adminClient = supabase as unknown as SupabaseClient
+
+    // Deduplicate and store a PII-minimized webhook receipt before processing.
+    const recorded = await paymentReconciliationService.recordWebhookEvent(adminClient, {
+      provider: 'mercadopago',
+      requestId,
+      eventType: type,
+      dataId,
+      action: payload.action ?? null,
+      paymentDomain: 'unknown',
+      rawPayload: payload as Record<string, unknown>,
+    })
+    webhookEventId = recorded.eventId
+
+    if (recorded.isDuplicate && recorded.processingStatus === 'processed') {
+      logger.info('[payments/webhook] Duplicate webhook delivery ignored idempotently', {
+        eventId: recorded.eventId,
+        dataId,
+        duplicateCount: recorded.duplicateCount,
+      })
+      return jsonOk({ received: true, ignored: true, reason: 'duplicate_webhook_event' })
+    }
 
     const result = await appointmentPaymentsService.handleWebhookNotification(
       supabase,
@@ -59,13 +92,31 @@ export const POST: APIRoute = async ({ request, locals }) => {
       dataId,
     )
 
+    if (webhookEventId) {
+      const outcome =
+        result?.ignored && result.reason?.includes('out_of_order')
+          ? 'ignored_out_of_order'
+          : result?.ignored && result.reason?.includes('disallowed_regression')
+            ? 'ignored_out_of_order'
+            : result?.ignored && result.reason?.includes('terminal_state')
+              ? 'ignored_out_of_order'
+              : result?.ignored && result.reason?.includes('already_in_target_status')
+                ? 'ignored_duplicate'
+                : 'processed'
+      await paymentReconciliationService.completeWebhookEvent(adminClient, webhookEventId, outcome)
+    }
+
     if (result?.ignored) {
       return jsonOk({ received: true, ignored: true, reason: result.reason })
     }
 
     return jsonOk({ received: true })
   } catch (error) {
-    logger.error('[payments/webhook] POST error', error)
-    return internalError('webhook_processing_failed')
+    const details = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    if (webhookEventId && adminClient) {
+      await paymentReconciliationService.completeWebhookEvent(adminClient, webhookEventId, 'failed', details)
+    }
+    logger.error('[payments/webhook] POST error', { error, details })
+    return internalError('webhook_processing_failed', { details })
   }
 }

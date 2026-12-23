@@ -233,7 +233,9 @@ const CSP_DIRECTIVES = [
 function applySecurityHeaders(response: Response): void {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  if (response.headers.get("Referrer-Policy") !== "no-referrer") {
+    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  }
   response.headers.set(
     "Permissions-Policy",
     "camera=(self), microphone=(self), geolocation=()",
@@ -723,7 +725,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // ── LOCALE DETECTION ────────────────────────────────────────────────────────
-  const patientSurface = isPatientHostRoot || pathname.startsWith("/patients/") ||
+  const patientSurface = isPatientHost || pathname.startsWith("/patients/") ||
     pathname.startsWith("/api/patients/") || pathname.startsWith("/farmacia/");
   const rawCookies = context.request.headers.get("cookie");
   const acceptLanguage = context.request.headers.get("Accept-Language");
@@ -883,6 +885,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     context.locals.session = user && session ? { ...session, user } : null;
     context.locals.supabase = supabase;
 
+    // A saved language can differ from the patient's care country. It has no
+    // authorization or billing meaning. Keep SSR, islands and API errors in sync.
     if (user && patientSurface) {
       // A patient may be travelling. IP country never determines their language.
       const browserLocale = detectLocale(rawCookies, null, acceptLanguage);

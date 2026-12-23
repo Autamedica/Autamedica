@@ -3,37 +3,27 @@
 import { CheckCircle, Shield, Clock, Heart, BookOpen } from 'lucide-react';
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 
-const bgMap: Record<string, string> = {
-  green: 'bg-emerald-50 border-emerald-200',
-  blue: 'bg-am-primary-50 border-am-primary-200',
-  yellow: 'bg-amber-50 border-amber-200',
-  rose: 'bg-rose-50 border-rose-200',
-};
-
 const cardStyles = [
-  { color: 'green', icon: <CheckCircle className="h-5 w-5 text-green-400" /> },
-  { color: 'blue', icon: <Shield className="h-5 w-5 text-blue-400" /> },
-  { color: 'yellow', icon: <Clock className="h-5 w-5 text-yellow-400" /> },
-  { color: 'rose', icon: <Heart className="h-5 w-5 text-rose-600" /> },
+  { icon: <CheckCircle className="h-5 w-5 text-[#0EA5E9]" /> },
+  { icon: <Shield className="h-5 w-5 text-[#0284C7]" /> },
+  { icon: <Clock className="h-5 w-5 text-[#0EA5E9]" /> },
+  { icon: <Heart className="h-5 w-5 text-[#0284C7]" /> },
 ] as const;
 
 interface InfoCardProps {
   icon: React.ReactNode;
   title: string;
   description: string;
-  color: string;
 }
 
-function InfoCard({ icon, title, description, color }: InfoCardProps) {
-  const colorClasses = bgMap[color] ?? 'bg-[var(--au-surface)] border-[var(--au-border)]';
-
+function InfoCard({ icon, title, description }: InfoCardProps) {
   return (
-    <div className={`${colorClasses} border rounded-xl p-4`}>
+    <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4">
       <div className="flex items-start gap-3">
         {icon}
         <div>
-          <h3 className="font-semibold text-[var(--au-text-primary)] mb-1">{title}</h3>
-          <p className="text-[var(--au-text-secondary)] text-sm">{description}</p>
+          <h3 className="mb-1 font-semibold text-neutral-900">{title}</h3>
+          <p className="text-sm text-neutral-700">{description}</p>
         </div>
       </div>
     </div>
@@ -52,18 +42,18 @@ export function OverviewTab({ locale, jurisdiction = 'AR' }: OverviewTabProps) {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-md">
-        <div className="flex items-start gap-3 mb-4">
-          <BookOpen className="h-6 w-6 text-[var(--au-text-secondary)]" />
+      <div className="rounded-xl border border-sky-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-start gap-3">
+          <BookOpen className="h-6 w-6 text-[#0EA5E9]" />
           <div>
-            <h2 className="heading-2 mb-2">{copy.overviewTitle}</h2>
-            <p className="text-body leading-relaxed">{copy.overviewParagraph1}</p>
-            <p className="text-body leading-relaxed mt-2">{copy.overviewParagraph2}</p>
+            <h2 className="heading-2 mb-2 text-neutral-900">{copy.overviewTitle}</h2>
+            <p className="text-body leading-relaxed text-neutral-700">{copy.overviewParagraph1}</p>
+            <p className="text-body mt-2 leading-relaxed text-neutral-700">{copy.overviewParagraph2}</p>
           </div>
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         {copy.overviewCards.map((card, index) => {
           const style = cardStyles[index % cardStyles.length];
           return (
@@ -72,7 +62,6 @@ export function OverviewTab({ locale, jurisdiction = 'AR' }: OverviewTabProps) {
               icon={style.icon}
               title={card.title}
               description={card.description}
-              color={style.color}
             />
           );
         })}

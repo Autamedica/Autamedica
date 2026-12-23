@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { fetchApi } from '@/lib/api-client';
 import { getClientI18n, LOCALE_COOKIE, type Locale } from '../i18n/index';
 
 interface Props {
   currentLocale: Locale;
   onSave?: (locale: Locale) => Promise<void>;
+  saveToProfile?: boolean;
 }
 
 const LANG_LABELS: Record<Locale, string> = {
@@ -31,16 +33,26 @@ function hasDuplicateLocaleCookie(): boolean {
   return (matches?.length ?? 0) > 1;
 }
 
-export function LanguageSwitcher({ currentLocale, onSave }: Props) {
+export function LanguageSwitcher({ currentLocale, onSave, saveToProfile = false }: Props) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const shouldPersist = Boolean(onSave || saveToProfile);
+
   const handleSwitch = async (newLocale: Locale) => {
-    if (saving || (!onSave && newLocale === currentLocale && !hasDuplicateLocaleCookie())) return;
-    if (onSave) {
+    if (saving || (!shouldPersist && newLocale === currentLocale && !hasDuplicateLocaleCookie())) return;
+
+    if (shouldPersist) {
       setSaving(true);
       setFailed(false);
       try {
-        await onSave(newLocale);
+        if (onSave) {
+          await onSave(newLocale);
+        } else if (saveToProfile) {
+          await fetchApi('/api/patients/profile/privacy', {
+            method: 'PATCH',
+            body: { language: newLocale },
+          });
+        }
       } catch {
         setSaving(false);
         setFailed(true);
@@ -60,7 +72,7 @@ export function LanguageSwitcher({ currentLocale, onSave }: Props) {
       document.cookie = `${LOCALE_COOKIE}=${newLocale}; path=/; max-age=${maxAge}; samesite=lax${secure}`;
     }
 
-    if (newLocale === currentLocale && onSave) {
+    if (newLocale === currentLocale && shouldPersist) {
       setSaving(false);
       return;
     }

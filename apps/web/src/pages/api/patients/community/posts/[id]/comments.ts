@@ -6,16 +6,17 @@ import {
   notFound,
   unauthorized,
 } from '@/lib/api-helpers';
-import { resolvePatientContext } from '@/lib/patients/api/patient-context';
+import { resolvePrivatePatientContext } from '@/lib/patients/api/patient-context';
+import { auditPatientAccess } from '@/lib/patients/api/private-access';
 import { createCommunityAdapter } from '@/lib/patients/lib/repos/community.adapter';
 import { communityService } from '@/lib/patients/services/community.service';
+import { patientPermitted } from '@/lib/patients/services/portal-privacy.service';
 import type { CreateCommunityCommentInput } from '@/lib/patients/types/community';
 import { createAstroAdminClient, createAstroServerClientFromRequest } from '@/lib/supabase';
-import { logger } from '@autamedica/shared';
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = async ({ request, params, locals }) => {
-  const context = await resolvePatientContext(request, locals);
+  const context = await resolvePrivatePatientContext(request, locals);
   if (!context) return unauthorized();
 
   const postId = params.id;
@@ -26,14 +27,13 @@ export const GET: APIRoute = async ({ request, params, locals }) => {
     const communityRepo = createCommunityAdapter(client);
     const comments = await communityRepo.listCommentsByPostId(postId);
     return jsonOk(comments);
-  } catch (error) {
-    logger.error('[patients/community/posts/:id/comments/GET]', error);
+  } catch {
     return internalError();
   }
 };
 
 export const POST: APIRoute = async ({ request, params, locals }) => {
-  const context = await resolvePatientContext(request, locals);
+  const context = await resolvePrivatePatientContext(request, locals);
   if (!context) {
     return unauthorized();
   }
@@ -49,10 +49,26 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   }
 
   try {
-    const comment = await communityService.createComment(createAstroAdminClient(locals.runtime?.env), context, {
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    const [canParticipate, canShowIdentity] = await Promise.all([
+      patientPermitted(admin, context.patientId, 'community'),
+      patientPermitted(admin, context.patientId, 'identity'),
+    ]);
+
+    if (!canParticipate) {
+      return forbidden('community_consent_required');
+    }
+
+    const anonymous = body.anonymous ?? !canShowIdentity;
+    if (!anonymous && !canShowIdentity) {
+      return forbidden('identity_consent_required');
+    }
+
+    await auditPatientAccess(admin, context, 'community', 'self_update');
+    const comment = await communityService.createComment(admin, context, {
       postId,
       content: body.content ?? '',
-      anonymous: body.anonymous,
+      anonymous,
     });
     return jsonOk(comment, 201);
   } catch (error) {
@@ -70,7 +86,6 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       return notFound((error as Error).message);
     }
 
-    logger.error('[patients/community/posts/:id/comments/POST]', error);
     return internalError();
   }
 };

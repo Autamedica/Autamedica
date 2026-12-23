@@ -6,8 +6,8 @@
  * GET:  Returns the current continuity request status.
  */
 import type { APIRoute } from 'astro'
-import { logger } from '@autamedica/shared'
-import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { auditPatientAccess } from '@/lib/patients/api/private-access'
+import { resolvePrivatePatientContext } from '@/lib/patients/api/patient-context'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { jsonOk, unauthorized, badRequest, internalError } from '@/lib/api-helpers'
 
@@ -38,7 +38,7 @@ function untypedAdmin(locals: App.Locals): { from: (table: string) => any } {
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const context = await resolvePatientContext(request, locals)
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
 
   const admin = untypedAdmin(locals)
@@ -53,7 +53,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .maybeSingle() as { data: Pick<ClinicalCaseRow, 'id' | 'case_intent' | 'triage_status' | 'triage_priority_rank'> | null; error: { message: string } | null }
 
     if (findError) {
-      logger.error('[continuity-request/POST] Find failed', { error: findError.message })
       return internalError()
     }
 
@@ -67,24 +66,23 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .eq('patient_id', context.patientId)
 
     if (updateError) {
-      logger.error('[continuity-request/POST] Update failed', { error: updateError.message })
       return internalError()
     }
 
     return jsonOk({ caseStateId: caseState.id, status: 'fast_track_requested' })
-  } catch (err) {
-    logger.error('[continuity-request/POST]', err)
+  } catch {
     return internalError()
   }
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
-  const context = await resolvePatientContext(request, locals)
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
 
   const admin = untypedAdmin(locals)
 
   try {
+    await auditPatientAccess(createAstroAdminClient(locals.runtime?.env), context, 'clinical_state', 'self_access')
     const { data, error } = await admin
       .from('clinical_case_states')
       .select('id, case_intent, triage_status, triage_priority_rank, clinical_vertical, risk_of_interruption, medication_snapshot_name, medication_snapshot_dose, medication_snapshot_days_remaining, assigned_doctor_id, acknowledged_at, resolved_at, resolution_deadline_at, created_at, updated_at')
@@ -95,7 +93,6 @@ export const GET: APIRoute = async ({ request, locals }) => {
       .maybeSingle() as { data: ClinicalCaseRow | null; error: { message: string } | null }
 
     if (error) {
-      logger.error('[continuity-request/GET] Query failed', { error: error.message })
       return internalError()
     }
 
@@ -121,8 +118,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
         updatedAt: data.updated_at,
       },
     })
-  } catch (err) {
-    logger.error('[continuity-request/GET]', err)
+  } catch {
     return internalError()
   }
 }

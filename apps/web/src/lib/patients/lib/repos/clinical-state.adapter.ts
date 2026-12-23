@@ -14,10 +14,10 @@ import { logger } from '@autamedica/shared'
 import type { ClinicalCaseState } from '@/lib/patients/clinical-state/types'
 
 export interface IClinicalStateRepository {
-  loadByCaseId(caseId: string): Promise<ClinicalCaseState | null>
+  loadByCaseId(caseId: string, patientId: string): Promise<ClinicalCaseState | null>
   loadByPatientId(patientId: string): Promise<ClinicalCaseState | null>
   save(state: ClinicalCaseState): Promise<void>
-  deleteByCaseId(caseId: string): Promise<void>
+  deleteByCaseId(caseId: string, patientId: string): Promise<void>
 }
 
 type ClinicalCaseStateRow = {
@@ -75,15 +75,16 @@ type Db = SupabaseClient<ClinicalStateDatabase>
  */
 export function createClinicalStateAdapter(supabase: Db): IClinicalStateRepository {
   return {
-    async loadByCaseId(caseId: string): Promise<ClinicalCaseState | null> {
+    async loadByCaseId(caseId: string, patientId: string): Promise<ClinicalCaseState | null> {
       const { data, error } = await supabase
         .from('clinical_case_states')
         .select('state')
         .eq('case_id', caseId)
+        .eq('patient_id', patientId)
         .maybeSingle()
 
       if (error) {
-        logger.error('[ClinicalStateAdapter] loadByCaseId failed', { caseId, error })
+        logger.error('[ClinicalStateAdapter] loadByCaseId failed')
         return null
       }
 
@@ -104,7 +105,7 @@ export function createClinicalStateAdapter(supabase: Db): IClinicalStateReposito
         .maybeSingle()
 
       if (error) {
-        logger.error('[ClinicalStateAdapter] loadByPatientId failed', { patientId, error })
+        logger.error('[ClinicalStateAdapter] loadByPatientId failed')
         return null
       }
 
@@ -165,32 +166,21 @@ export function createClinicalStateAdapter(supabase: Db): IClinicalStateReposito
         .upsert(row, { onConflict: 'case_id' })
 
       if (error) {
-        logger.error('[ClinicalStateAdapter] save failed', {
-          caseId: state.caseId,
-          error,
-        })
-        throw new Error(`Failed to save clinical state: ${error.message}`)
+        logger.error('[ClinicalStateAdapter] save failed')
+        throw new Error('Failed to save clinical state')
       }
-
-      logger.info('[ClinicalStateAdapter] Saved', {
-        caseId: state.caseId,
-        integrityScore: state.integrity.intakeIntegrityScore,
-        missingFields: state.planner.missingFieldKeys.length,
-      })
     },
 
-    async deleteByCaseId(caseId: string): Promise<void> {
+    async deleteByCaseId(caseId: string, patientId: string): Promise<void> {
       const { error } = await supabase
         .from('clinical_case_states')
         .delete()
         .eq('case_id', caseId)
+        .eq('patient_id', patientId)
 
       if (error) {
-        logger.error('[ClinicalStateAdapter] deleteByCaseId failed', {
-          caseId,
-          error,
-        })
-        throw new Error(`Failed to delete clinical state: ${error.message}`)
+        logger.error('[ClinicalStateAdapter] deleteByCaseId failed')
+        throw new Error('Failed to delete clinical state')
       }
     },
   }

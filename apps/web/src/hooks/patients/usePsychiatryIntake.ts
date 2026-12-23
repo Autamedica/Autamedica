@@ -3,7 +3,6 @@
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useCallback, useEffect, useState } from 'react'
-import { logger } from '@autamedica/shared'
 import { ApiError, fetchApi } from '@/lib/api-client'
 import type {
   PsychiatryIntakePhase,
@@ -74,7 +73,6 @@ export function usePsychiatryIntake(localeProp?: Locale): UsePsychiatryIntakeRet
       setPatientBirthDate(data.patientBirthDate ?? null)
       return data
     } catch (err) {
-      logger.error('Error fetching psychiatry intake:', err)
       handleApiError(err, copy.psychiatryLoad)
       return null
     } finally {
@@ -91,7 +89,6 @@ export function usePsychiatryIntake(localeProp?: Locale): UsePsychiatryIntakeRet
       await fetchIntake()
       return true
     } catch (err) {
-      logger.error('Error updating psychiatry intake:', err)
       handleApiError(err, copy.psychiatryUpdate)
       return false
     }
@@ -113,7 +110,6 @@ export function usePsychiatryIntake(localeProp?: Locale): UsePsychiatryIntakeRet
       await fetchIntake()
       return true
     } catch (err) {
-      logger.error('Error updating psychiatry intake section:', err)
       handleApiError(err, copy.psychiatrySection)
       return false
     }
@@ -127,7 +123,6 @@ export function usePsychiatryIntake(localeProp?: Locale): UsePsychiatryIntakeRet
       await fetchIntake()
       return true
     } catch (err) {
-      logger.error('Error resetting psychiatry intake:', err)
       handleApiError(err, copy.psychiatryReset)
       return false
     }

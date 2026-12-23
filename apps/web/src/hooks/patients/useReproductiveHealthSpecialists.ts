@@ -3,7 +3,6 @@
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import { patientErrorMessage } from '@/i18n/patient-errors';
 import { fetchApi } from '@/lib/api-client';
-import { logger } from '@autamedica/shared';
 import type {
   ReproductiveHealthSpecialistWithProfile,
   ReproductiveHealthSpecialtyType,
@@ -50,7 +49,6 @@ export function useReproductiveHealthSpecialists(
 
       setSpecialists(data);
     } catch (err) {
-      logger.error('[useReproductiveHealthSpecialists] fetch failed:', err);
       const message = patientErrorMessage(err, locale, errors.specialistsLoad);
       setError(message);
     } finally {
@@ -94,7 +92,6 @@ export function useSpecialistById(specialistId: string | null, localeProp?: Loca
         );
         setSpecialist(data);
       } catch (err) {
-        logger.error('[useSpecialistById] fetch failed:', err);
         const message = patientErrorMessage(err, locale, errors.specialistLoad);
         setError(message);
       } finally {
@@ -129,7 +126,6 @@ export function useUpdateSpecialistAvailability(localeProp?: Locale) {
 
       return { success: true };
     } catch (err) {
-      logger.error('[useUpdateSpecialistAvailability] update failed:', err);
       const message = patientErrorMessage(err, locale, errors.availabilityUpdate);
       setError(message);
       return { success: false, error: message };

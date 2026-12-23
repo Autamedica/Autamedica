@@ -77,32 +77,31 @@ export function PsychiatryCompletedView({
 
   if (triagePriority === 'priority') {
     return (
-      <motion.div className="border-t border-amber-100/40 px-6 py-10 sm:px-8" {...fadeSlide}>
-        <div className="mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-amber-200 bg-gradient-to-b from-amber-50/50 via-white to-white shadow-lg shadow-amber-900/[0.03]">
+      <motion.div className="border-t border-sky-200 px-6 py-10 sm:px-8" {...fadeSlide}>
+        <div className="mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-sky-200 bg-white shadow-sm">
           <div className="px-8 pt-10 pb-2 text-center">
             <div className="relative mx-auto h-16 w-16">
-              <div className="absolute inset-0 animate-ping rounded-full bg-amber-100/60 [animation-duration:2s]" />
-              <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
-                <ShieldAlert className="h-8 w-8 text-amber-600" />
+              <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-sky-200 bg-sky-50">
+                <ShieldAlert className="h-8 w-8 text-[#0EA5E9]" />
               </div>
             </div>
-            <h2 className="mt-6 font-heading text-2xl font-semibold tracking-tight text-slate-950 uppercase">
+            <h2 className="mt-6 font-heading text-2xl font-semibold tracking-tight text-neutral-900 uppercase">
               {copy.completedPriorityTitle}
             </h2>
-            <div className="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-slate-700 bg-amber-50/50 p-6 rounded-2xl border border-amber-100/50 text-left">
-              <p className="mb-4 font-medium text-amber-800">
+            <div className="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-neutral-800 bg-sky-50 p-6 rounded-2xl border border-sky-200 text-left">
+              <p className="mb-4 font-medium text-neutral-900">
                 {copy.completedPriorityBody}
               </p>
-              <ReasonsList reasons={triageReasons} dotColor="bg-amber-400" />
+              <ReasonsList reasons={triageReasons} dotColor="bg-[#0EA5E9]" />
             </div>
-            <p className="mx-auto mt-4 max-w-md text-sm text-slate-500">
+            <p className="mx-auto mt-4 max-w-md text-sm text-neutral-600">
               {copy.completedPriorityNote}
             </p>
           </div>
           <div className="flex flex-col items-center justify-center gap-3 px-8 pb-10 pt-6 sm:flex-row">
             <a
               href="/patients/continuity/status"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-amber-200/40 transition-all hover:bg-amber-600 hover:shadow-lg active:scale-[0.97]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0EA5E9] px-5 py-3 text-sm font-semibold text-[#050505] shadow-sm transition-all hover:bg-[#38BDF8] active:scale-[0.97]"
             >
               {copy.viewCaseStatus}
             </a>

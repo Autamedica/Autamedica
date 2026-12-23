@@ -17,7 +17,8 @@
  * Returns: { text: string, history: Turn[], isComplete: boolean, extractedFields?: Record }
  */
 import type { APIRoute } from 'astro'
-import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { resolvePatientContext, resolvePrivatePatientContext } from '@/lib/patients/api/patient-context'
+import { patientPermitted } from '@/lib/patients/services/portal-privacy.service'
 import { resolveServerEnv, getQuestionsModelName } from '@/lib/patients/server/ai-provider'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { logger } from '@autamedica/shared'
@@ -195,7 +196,14 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const userText = typeof raw.text === 'string' ? raw.text.trim() : ''
   const history = Array.isArray(raw.history) ? (raw.history as Turn[]).slice(-30) : []
   const wantsContext = raw.patientContext !== false // default true
-  const caseId = typeof raw.caseId === 'string' ? raw.caseId : undefined
+  const caseId = typeof raw.caseId === 'string' && raw.caseId.trim() ? raw.caseId.trim() : undefined
+  if (caseId) {
+    const privateCtx = await resolvePrivatePatientContext(request, locals)
+    if (!privateCtx) return json({ success: false, error: 'unauthorized' }, 401)
+    const admin = createAstroAdminClient(locals.runtime?.env)
+    const allowed = await patientPermitted(admin, privateCtx.patientId, 'voice').catch(() => false)
+    if (!allowed) return json({ success: false, error: 'voice_consent_required' }, 403)
+  }
   const transientData = raw.transientData && typeof raw.transientData === 'object'
     ? raw.transientData as Record<string, unknown>
     : undefined
@@ -316,7 +324,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           const { buildPromptText } = await import('@/lib/patients/clinical-state')
           const stateRepo = createClinicalStateAdapter(admin)
           const canonicalState = caseId
-            ? (await stateRepo.loadByCaseId(caseId)) ?? (await stateRepo.loadByPatientId(context.patientId))
+            ? await stateRepo.loadByCaseId(caseId, context.patientId)
             : await stateRepo.loadByPatientId(context.patientId)
           if (canonicalState) {
             clinicalSnapshot = buildPromptText(canonicalState)

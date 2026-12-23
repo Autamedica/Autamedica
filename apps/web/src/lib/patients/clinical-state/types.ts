@@ -166,6 +166,7 @@ export interface SymptomSection {
   panicEpisodes: CanonicalField<boolean>;
   chestPain: CanonicalField<boolean>;
   selfHarmIdeation: CanonicalField<boolean>;
+  continuityWarning?: CanonicalField<boolean>;
   residualSymptoms: CanonicalField<string>;
 
   // Insomnia v1 Specifics

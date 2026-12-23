@@ -48,7 +48,7 @@ export const psychiatryIntakeService = {
 
     if (intake.completionPercentage !== progress.completionPercentage) {
       repo.updateProgress(intake.id, progress.completionPercentage, progress.completedSections)
-        .catch((error) => logger.warn('[psychiatryIntakeService] progress sync failed', error))
+        .catch(() => logger.warn('[psychiatryIntakeService] progress sync failed'))
     }
 
     return {
@@ -141,7 +141,7 @@ export const psychiatryIntakeService = {
     )
 
     repo.updateProgress(intake.id, progress.completionPercentage, progress.completedSections)
-      .catch((error) => logger.warn('[psychiatryIntakeService] saveSection progress sync failed', error))
+      .catch(() => logger.warn('[psychiatryIntakeService] saveSection progress sync failed'))
 
     return { section: savedSection, progress }
   },
@@ -155,7 +155,7 @@ export const psychiatryIntakeService = {
     const intake = await repo.ensure(patientId)
 
     await repo.clearSections(intake.id)
-    await clinicalStateRepo.deleteByCaseId(intake.id)
+    await clinicalStateRepo.deleteByCaseId(intake.id, patientId)
     await repo.updateMeta(intake.id, {
       status: 'in_progress',
       lastPhase: 'wizard_intake',
