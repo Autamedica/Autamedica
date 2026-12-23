@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { FileText, FileCheck2, ShieldCheck, Download, Loader2, Sparkles, ArrowRight } from 'lucide-react'
 import {
@@ -20,6 +20,7 @@ import { resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatPlural } from '@/i18n/formatters'
 import { resolvePatientLocalization } from '@/i18n/patient-localization'
 import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
+import { getCertificateTypeLabel } from '@/lib/doctors/services/certificate-catalog'
 
 type Certificate = Record<string, unknown>
 type ArchivedDocument = { reference: string; status: 'registered' | 'revoked'; documentDate: string; registeredAt: string; pdfSha256: string; signatureType: 'scanned_signature'; issuer: { name: string | null; profession: string | null; license: string | null; jurisdiction: string | null } }
@@ -33,13 +34,21 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
   const { patient } = usePatientSession()
   const [certificates, setCertificates] = useState<Certificate[]>([])
   const [certificatesLoading, setCertificatesLoading] = useState(true)
+  const [certificatesError, setCertificatesError] = useState<string | null>(null)
   const [archivedDocuments, setArchivedDocuments] = useState<ArchivedDocument[]>([])
   const [archivesLoading, setArchivesLoading] = useState(true)
+  const [archivesError, setArchivesError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'reports' | 'certificates' | 'archives'>('reports')
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
   }, [propLocale])
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab')
+    if (tab === 'certificates' || tab === 'archives' || tab === 'reports') {
+      setActiveTab(tab)
+    }
+  }, [])
   const isPortuguese = activeLocale === 'pt'
   const locale = isPortuguese ? 'pt-BR' : 'es-AR'
   const localization = resolvePatientLocalization({
@@ -53,21 +62,43 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
     archivedCount: archivedDocuments.length,
   })
 
-  useEffect(() => {
-    let active = true
-    const load = async () => {
-      try {
-        const [history, archiveResult] = await Promise.all([fetchApi<{ certificates?: Certificate[] }>('/api/patients/medical-history'), fetchApi<ArchivedDocument[] | { data?: ArchivedDocument[] }>('/api/patients/archived-documents')])
-        if (active) { setCertificates(history.certificates ?? []); setArchivedDocuments(Array.isArray(archiveResult) ? archiveResult : archiveResult.data ?? []) }
-      } catch {
-        if (active) { setCertificates([]); setArchivedDocuments([]) }
-      } finally {
-        if (active) { setCertificatesLoading(false); setArchivesLoading(false) }
-      }
+  const loadDocuments = useCallback(async () => {
+    setCertificatesLoading(true)
+    setArchivesLoading(true)
+    setCertificatesError(null)
+    setArchivesError(null)
+    const [historyResult, archiveResult] = await Promise.allSettled([
+      fetchApi<{ certificates?: Certificate[] }>('/api/patients/medical-history'),
+      fetchApi<ArchivedDocument[] | { data?: ArchivedDocument[] }>('/api/patients/archived-documents'),
+    ])
+    if (historyResult.status === 'fulfilled') {
+      setCertificates(historyResult.value.certificates ?? [])
+    } else {
+      setCertificates([])
+      setCertificatesError(
+        historyResult.reason instanceof Error
+          ? historyResult.reason.message
+          : (isPortuguese ? 'Não foi possível carregar os atestados médicos.' : 'No pudimos cargar tus certificados médicos.'),
+      )
     }
-    void load()
-    return () => { active = false }
-  }, [])
+    if (archiveResult.status === 'fulfilled') {
+      const value = archiveResult.value
+      setArchivedDocuments(Array.isArray(value) ? value : value.data ?? [])
+    } else {
+      setArchivedDocuments([])
+      setArchivesError(
+        archiveResult.reason instanceof Error
+          ? archiveResult.reason.message
+          : (isPortuguese ? 'Não foi possível carregar os documentos arquivados.' : 'No pudimos cargar los documentos archivados.'),
+      )
+    }
+    setCertificatesLoading(false)
+    setArchivesLoading(false)
+  }, [isPortuguese])
+
+  useEffect(() => {
+    void loadDocuments()
+  }, [loadDocuments])
 
   if (loading && activeTab === 'reports') {
     return (
@@ -254,16 +285,48 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
                     compact
                     title={isPortuguese ? 'Carregando atestados...' : 'Cargando certificados...'}
                   />
+                ) : certificatesError ? (
+                  <StateFeedback
+                    kind="error"
+                    locale={activeLocale}
+                    description={certificatesError}
+                    action={{
+                      label: isPortuguese ? 'Tentar novamente' : 'Reintentar',
+                      onClick: () => void loadDocuments(),
+                    }}
+                  />
                 ) : certificates.length === 0 ? (
                   <EmptyState
                     icon={FileCheck2}
                     title={isPortuguese ? 'Nenhum atestado foi emitido.' : 'Todavía no hay certificados ni atestados emitidos.'}
+                    description={
+                      isPortuguese
+                        ? 'Quando seu médico emitir e assinar um atestado na consulta, ele aparecerá aqui com PDF e código de verificação.'
+                        : 'Cuando tu médico emita y firme un certificado en tu consulta, aparecerá acá con PDF y código de verificación.'
+                    }
                   />
                 ) : certificates.map((certificate) => {
                   const id = String(certificate.id ?? '')
                   const status = String(certificate.status ?? 'draft')
                   const code = String(certificate.cuir ?? '')
-                  const type = String(certificate.certificate_type ?? (isPortuguese ? 'outro' : 'otro')).replace(/_/g, ' ')
+                  const certCountry = certificate.country_code === 'BR' || certificate.source === 'memed_br' ? 'BR' : 'AR'
+                  const type =
+                    certificate.source === 'memed_br' && typeof certificate.title === 'string' && certificate.title.trim()
+                      ? certificate.title.trim()
+                      : getCertificateTypeLabel(
+                          String(certificate.certificate_type ?? 'otro'),
+                          isPortuguese ? 'BR' : certCountry,
+                        )
+                  const doctorName = typeof certificate.doctor_name === 'string' && certificate.doctor_name.trim()
+                    ? certificate.doctor_name.trim()
+                    : null
+                  const doctorLicense = typeof certificate.doctor_license === 'string' && certificate.doctor_license.trim()
+                    ? certificate.doctor_license.trim()
+                    : null
+                  const restDays = Number(certificate.days_of_rest ?? 0)
+                  const restHours = Number(certificate.rest_hours ?? 0)
+                  const startDate = typeof certificate.start_date === 'string' ? certificate.start_date : null
+                  const endDate = typeof certificate.end_date === 'string' ? certificate.end_date : null
                   const pdfUrl = certificate.source === 'memed_br' && typeof certificate.signed_pdf_url === 'string'
                     ? certificate.signed_pdf_url
                     : '/api/doctors/certificates/' + encodeURIComponent(id) + '/pdf'
@@ -285,10 +348,39 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold capitalize text-[var(--au-text-primary)]">{type}</h3>
+                            <h3 className="font-semibold text-[var(--au-text-primary)]">{type}</h3>
+                            <BadgeAM variant="info" size="sm">{certCountry}</BadgeAM>
                             <BadgeAM variant={badgeVariant} size="sm" dot>{statusLabel}</BadgeAM>
                           </div>
-                          <p className="mt-1 text-sm text-[var(--au-text-muted)]">{formatDate(String(certificate.created_at ?? ''), locale, localization.timeZone)}</p>
+                          <p className="mt-1 text-sm text-[var(--au-text-muted)]">
+                            {formatDate(String(certificate.created_at ?? ''), locale, localization.timeZone)}
+                            {doctorName ? ` · Dr/a. ${doctorName}` : ''}
+                            {doctorLicense ? ` (${doctorLicense})` : ''}
+                          </p>
+                          {(restDays > 0 || restHours > 0 || startDate) && (
+                            <p className="mt-1 text-xs text-[var(--au-text-secondary)]">
+                              {restDays > 0
+                                ? formatPlural(
+                                    activeLocale,
+                                    restDays,
+                                    isPortuguese
+                                      ? { one: '{n} dia de afastamento', other: '{n} dias de afastamento' }
+                                      : { one: '{n} día de reposo', other: '{n} días de reposo' },
+                                  )
+                                : restHours > 0
+                                  ? formatPlural(
+                                      activeLocale,
+                                      restHours,
+                                      isPortuguese
+                                        ? { one: '{n} hora de dispensa', other: '{n} horas de dispensa' }
+                                        : { one: '{n} hora de reposo', other: '{n} horas de reposo' },
+                                    )
+                                  : ''}
+                              {startDate
+                                ? `${restDays > 0 || restHours > 0 ? ' · ' : ''}${formatDate(startDate, locale, localization.timeZone)}${endDate ? ` → ${formatDate(endDate, locale, localization.timeZone)}` : ''}`
+                                : ''}
+                            </p>
+                          )}
                           {code && <p className="mt-1 text-xs text-[var(--au-text-muted)]">{isPortuguese ? 'Código de verificação' : 'Código de verificación'}: <span className="font-mono font-semibold text-[var(--au-text-primary)]">{code}</span></p>}
                         </div>
                       </div>
@@ -326,6 +418,16 @@ export default function MedicalReportsPage({ locale: propLocale }: { locale?: Lo
                     locale={activeLocale}
                     compact
                     title={isPortuguese ? 'Carregando documentos...' : 'Cargando documentos...'}
+                  />
+                ) : archivesError ? (
+                  <StateFeedback
+                    kind="error"
+                    locale={activeLocale}
+                    description={archivesError}
+                    action={{
+                      label: isPortuguese ? 'Tentar novamente' : 'Reintentar',
+                      onClick: () => void loadDocuments(),
+                    }}
                   />
                 ) : archivedDocuments.length === 0 ? (
                   <EmptyState

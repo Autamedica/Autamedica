@@ -57,7 +57,7 @@ function Stat({ label, primary, detail, tone = 'normal' }: {
   label: string; primary: string; detail: string; tone?: 'normal' | 'warning';
 }) {
   return (
-    <article className={`rounded-xl border bg-white p-5 shadow-sm ${tone === 'warning' ? 'border-amber-200' : 'border-slate-200'}`}>
+    <article className={`rounded-xl border bg-white p-5 shadow-sm ${tone === 'warning' ? 'border-sky-200' : 'border-slate-200'}`}>
       <p className="text-sm font-medium text-slate-600">{label}</p>
       <p className="mt-2 text-3xl font-semibold tabular-nums text-slate-950">{primary}</p>
       <p className="mt-2 text-xs leading-5 text-slate-500">{detail}</p>
@@ -270,7 +270,7 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
 
           <section aria-label={copy.qualityAria} className="space-y-4">
             <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><AlertTriangle size={20} /> {copy.qualityHeading}</h3>
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-slate-900">
               {copy.qualityPrefix} {value(data.quality.unattributed_country_requests)} {copy.qualityRequests}
               {' '}{value(data.quality.unattributed_country_appointments)} {copy.qualityAppts}
               {' '}{value(data.quality.unattributed_country_appointment_payments)} {copy.qualityPayments}
@@ -280,7 +280,7 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
                 <article key={item.metric} className="rounded-lg border border-dashed border-slate-300 bg-white p-4">
                   <p className="flex items-center gap-2 text-sm font-semibold text-slate-900"><TrendingUp size={16} /> {item.metric}</p>
                   <p className="mt-1 text-sm text-slate-600">{item.reason}</p>
-                  <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-amber-700">{copy.qualityPending}</p>
+                  <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#0284C7]">{copy.qualityPending}</p>
                 </article>
               ))}
             </div>
