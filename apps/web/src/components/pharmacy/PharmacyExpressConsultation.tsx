@@ -11,6 +11,9 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { fetchApi } from '@/lib/api-client'
+import { getClientI18n, type Locale } from '@/i18n/index'
+import type { PharmacyPricing } from '@/lib/pharmacy/intake-config'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 import type { DispatchRequest } from '@/lib/pharmacy/pharmacy-on-demand.service'
 import {
   parsePharmacyQueueStatus,
@@ -30,19 +33,15 @@ interface PharmacyExpressConsultationProps {
   initialDni?: string
   initialCareCountry?: 'AR' | 'BR' | null
   recoverPaidReturn?: boolean
-  uiLocale?: 'es' | 'pt'
+  uiLocale?: Locale
+  guestCountryLanguage?: boolean
+  availableCountries?: readonly ('AR' | 'BR')[]
   referralCode?: string | null
   qrToken?: string | null
   referralPartnerName?: string | null
   jordanPaymentsEnabled?: boolean
   pharmacyPaymentsEnabled?: boolean
-  pricingByCountry?: Partial<Record<'AR' | 'BR', {
-    currency: 'ARS' | 'BRL'
-    consultation_price_minor: number
-    doctor_fee_minor: number
-    partner_commission_minor: number
-    require_payment_before_dispatch: boolean
-  }>>
+  pricingByCountry?: PharmacyPricing
 }
 
 type Step = 'FORM' | 'WAITING' | 'CALL' | 'ENDED' | 'CANCELLED'
@@ -91,12 +90,14 @@ const QUICK_REASONS = [
 
 function PharmacyExpressConsultationContent({
   pharmacyId = null,
-  pharmacyName = 'Punto de Farmacia',
+  pharmacyName,
   referralPartnerName = null,
   initialDni = '',
   initialCareCountry = null,
   recoverPaidReturn = false,
-  uiLocale = 'es',
+  uiLocale,
+  guestCountryLanguage = uiLocale === undefined,
+  availableCountries,
   referralCode = null,
   qrToken = null,
   jordanPaymentsEnabled = false,
@@ -123,6 +124,7 @@ function PharmacyExpressConsultationContent({
   const [waitingSeconds, setWaitingSeconds] = useState(0)
   const [waitingStartedAt, setWaitingStartedAt] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const creatingRequest = useRef(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [lgpdConsent, setLgpdConsent] = useState(false)
   const [recoveryModalOpen, setRecoveryModalOpen] = useState(false)
@@ -211,11 +213,14 @@ function PharmacyExpressConsultationContent({
     return () => { active = false }
   }, [isJordanReferral, initialCareCountry])
 
-  // Care jurisdiction owns clinical/payment rules; before a country is chosen
-  // (or when the patient explicitly selected PT UI), render Portuguese so PT
-  // users never land on an unexpected Spanish screen.
-  const isPortuguese = formData.careCountry === 'BR' || (formData.careCountry === '' && uiLocale === 'pt')
-  const isPtUi = uiLocale === 'pt' || isPortuguese
+  // Only anonymous visitors without a language choice follow the QR market.
+  const isPtUi = guestCountryLanguage && formData.careCountry
+    ? formData.careCountry === 'BR'
+    : uiLocale === 'pt'
+  const locale = isPtUi ? 'pt' : 'es'
+  const careCopy = getClientI18n(locale).dict.patientPortal.immediateCare
+  const unavailable = !!formData.careCountry && availableCountries &&
+    !availableCountries.includes(formData.careCountry)
   const expectedCurrency = formData.careCountry === 'BR' ? 'BRL' : 'ARS'
   const pricing = formData.careCountry ? pricingByCountry[formData.careCountry] : undefined
   const currentPricing = pricing?.currency === expectedCurrency ? pricing : undefined
@@ -227,6 +232,11 @@ function PharmacyExpressConsultationContent({
     : (isPtUi ? 'no Brasil' : 'en Brasil')
   const copy = {
     ...baseCopy,
+    phoneExample: formData.careCountry === 'BR'
+      ? (isPtUi ? COPY.BR.phoneExample : 'Ej. (51) 99999-9999')
+      : formData.careCountry === 'AR'
+        ? (isPtUi ? 'Ex.: 11 2345-6789' : COPY.AR.phoneExample)
+        : baseCopy.phoneExample,
     availabilityChecking: isPtUi
       ? `Verificando médicos disponíveis ${countryInPhrase}…`
       : `Comprobando médicos disponibles ${countryInPhrase}…`,
@@ -254,7 +264,7 @@ function PharmacyExpressConsultationContent({
   // Verify capacity before creating a request or opening any checkout.
   useEffect(() => {
     const validCountry = formData.careCountry === 'AR' || formData.careCountry === 'BR'
-    const shouldCheck = requiresAvailabilityPreflight && (step === 'FORM' || (step === 'WAITING' &&
+    const shouldCheck = requiresAvailabilityPreflight && ((step === 'FORM' && !unavailable) || (step === 'WAITING' &&
       (!pricingByCountry[formData.careCountry as 'AR' | 'BR']?.require_payment_before_dispatch || countryPaymentApproved)))
       && validCountry
 
@@ -297,7 +307,7 @@ function PharmacyExpressConsultationContent({
       current = false
       window.clearInterval(timer)
     }
-  }, [step, formData.careCountry, countryPaymentApproved, pricingByCountry, availabilityRefreshKey, requiresAvailabilityPreflight])
+  }, [step, formData.careCountry, countryPaymentApproved, pricingByCountry, availabilityRefreshKey, requiresAvailabilityPreflight, unavailable])
 
   useEffect(() => {
     if (step !== 'WAITING' || (requiresCountryPayment && !countryPaymentApproved) || waitingStartedAt === null) {
@@ -512,6 +522,7 @@ function PharmacyExpressConsultationContent({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (!sessionRestoreFinished || creatingRequest.current || requestId || recoveringQueue || recoveryModalOpen) return
     setFormError(null)
 
     if (!pharmacyPaymentsEnabled) {
@@ -524,6 +535,10 @@ function PharmacyExpressConsultationContent({
     }
     if (!currentPricing) {
       setFormError(isPtUi ? 'A tarifa deste país ainda não está configurada.' : 'La tarifa de este país todavía no está configurada.')
+      return
+    }
+    if (unavailable) {
+      setFormError(careCopy.pharmacyUnavailable)
       return
     }
     if (requiresAvailabilityPreflight && (!availabilityChecked || onDutyDoctorCount === null)) {
@@ -563,6 +578,7 @@ function PharmacyExpressConsultationContent({
     }
 
     try {
+      creatingRequest.current = true
       setSubmitting(true)
       setCountryPaymentApproved(false)
 
@@ -605,12 +621,15 @@ function PharmacyExpressConsultationContent({
       setQueueStatusError(false)
       setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : null)
       const activeSession = { requestId: reqId, guestToken: token, recoveryToken: res.recoveryToken ?? null, country: formData.careCountry, referralCode, partnerName: referralPartnerName, savedAt: Date.now() }
-      window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession))
-      window.localStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession))
       setStep('WAITING')
+      // A storage failure cannot be reported as a failed POST: the request already exists.
+      try { window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* In-memory session */ }
+      try { window.localStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* Private browsing */ }
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
-      if (message.includes('no_doctors_available_now')) {
+      if (message.includes('pharmacy_dispatch_already_active')) {
+        setFormError(careCopy.activeRequest)
+      } else if (message.includes('no_doctors_available_now')) {
         setOnDutyDoctorCount(0)
         setAvailabilityChecked(true)
         setFormError(copy.noDoctorsAvailable)
@@ -626,6 +645,7 @@ function PharmacyExpressConsultationContent({
         setFormError(isPtUi ? 'Não foi possível iniciar a consulta. Tente novamente.' : 'No pudimos iniciar la consulta. Volvé a intentar.')
       }
     } finally {
+      creatingRequest.current = false
       setSubmitting(false)
     }
   }
@@ -676,13 +696,14 @@ function PharmacyExpressConsultationContent({
             roomId={callRoomId}
             dispatchId={requestId ?? undefined}
             guestToken={accessToken ?? undefined}
-            language={isPtUi ? 'pt' : 'es'}
+            language={locale}
             onConnectionChange={setIsCallMediaConnected}
             onBackToQueue={() => setStep('WAITING')}
           />
         )}
         {requiresCountryPayment && requestId && accessToken && currentPricing && (
           <JordanPaymentWidget
+            locale={locale}
             dispatchId={requestId}
             guestToken={accessToken}
             currency={currentPricing.currency}
@@ -717,7 +738,7 @@ function PharmacyExpressConsultationContent({
             )}
 
             <div className="mb-4">
-              <button type="button" onClick={() => {
+              <button type="button" disabled={!sessionRestoreFinished || submitting} onClick={() => {
                   if (!formData.careCountry) {
                     setFormError(isPtUi ? 'Selecione o pa\u00EDs no formul\u00E1rio primeiro.' : 'Seleccion\u00E1 el pa\u00EDs en el formulario primero.')
                     return
@@ -887,7 +908,11 @@ function PharmacyExpressConsultationContent({
                 </label>
               )}
               {formData.careCountry && currentPricing && amountLabel && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>}
-              {requiresAvailabilityPreflight && formData.careCountry && (
+              {unavailable ? (
+                <p role="status" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
+                  {careCopy.pharmacyUnavailable}
+                </p>
+              ) : requiresAvailabilityPreflight && formData.careCountry && (
                 <div role="status" aria-live="polite" className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 text-sm text-sky-900">
                   <p className="font-medium">
                     {!availabilityChecked && availabilityLoading
@@ -909,7 +934,7 @@ function PharmacyExpressConsultationContent({
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={submitting || (requiresAvailabilityPreflight && Boolean(formData.careCountry) && (!availabilityChecked || onDutyDoctorCount === null || onDutyDoctorCount < 1))}
+                  disabled={!sessionRestoreFinished || submitting || recoveringQueue || recoveryModalOpen || unavailable || (requiresAvailabilityPreflight && Boolean(formData.careCountry) && (!availabilityChecked || onDutyDoctorCount === null || onDutyDoctorCount < 1))}
                   className="min-h-12 w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-white bg-[#0EA5E9] hover:bg-[#0284C7] active:scale-[0.99] transition shadow-md shadow-sky-200 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {submitting ? (
@@ -971,7 +996,19 @@ function PharmacyExpressConsultationContent({
               />
             )}
             <div className="mb-4 rounded-xl bg-slate-50 px-3 py-2.5 text-left text-xs"><p className="font-semibold text-slate-900">{copy.patient}: {formData.name}</p>{reasonSummary && <p className="mt-1 text-slate-600">{copy.reasonLabel}: {reasonSummary}</p>}</div>
-            {requiresCountryPayment && requestId && accessToken && currentPricing && <div className="mb-4 w-full"><JordanPaymentWidget dispatchId={requestId} guestToken={accessToken} currency={currentPricing.currency} amountMinor={currentPricing.consultation_price_minor} countryCode={formData.careCountry as 'AR' | 'BR'} onStatusChange={(status) => setCountryPaymentApproved(status === 'approved')} /></div>}
+            {requiresCountryPayment && requestId && accessToken && currentPricing && (
+              <div className="mb-4 w-full">
+                <JordanPaymentWidget
+                  locale={locale}
+                  dispatchId={requestId}
+                  guestToken={accessToken}
+                  currency={currentPricing.currency}
+                  amountMinor={currentPricing.consultation_price_minor}
+                  countryCode={formData.careCountry as 'AR' | 'BR'}
+                  onStatusChange={(status) => setCountryPaymentApproved(status === 'approved')}
+                />
+              </div>
+            )}
             {(!requiresCountryPayment || countryPaymentApproved) && waitingSeconds >= 15 * 60 && (
               <div className="space-y-3">
                 <p className="text-xs font-medium text-slate-600" role="status">{copy.cancelReady}</p>
@@ -1082,5 +1119,5 @@ function PharmacyExpressConsultationContent({
 export const PharmacyExpressConsultation = withErrorBoundary(PharmacyExpressConsultationContent, {
   surface: 'farmacia/express',
   variant: 'light',
-  homeHref: '/farmacia/solicitar',
+  homeHref: PATIENT_CANONICAL_ROUTES.pharmacyCare,
 })

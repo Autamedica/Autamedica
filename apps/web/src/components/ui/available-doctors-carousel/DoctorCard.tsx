@@ -1,7 +1,9 @@
+import { patientSpecialty } from '@/i18n/patient-catalog';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, MapPin, CheckCircle2, Stethoscope } from 'lucide-react';
 import { formatMoneyFromCents } from '@/lib/payments/money';
+import { patientCareHref, PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 import type { BillingCurrencyCode } from '@/i18n/patient-localization';
 import { BadgeAM, useEffectiveReducedMotion } from '@/components/ui';
 import type { Doctor } from './types';
@@ -43,6 +45,7 @@ interface DoctorCardProps {
 }
 
 export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: DoctorCardProps) {
+  const specialty = patientSpecialty(doctor.specialty, locale);
   const [imgError, setImgError] = useState(false);
   const reducedMotion = useEffectiveReducedMotion();
   const hasPhoto = Boolean(doctor.photoUrl && !imgError);
@@ -107,7 +110,7 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
               )}
             </div>
             <p className="text-xs font-semibold text-[var(--au-text-secondary)] truncate">
-              {doctor.specialty}
+              {specialty}
             </p>
             {compactSubtitle ? (
               <p className="text-[11px] text-[var(--au-text-muted)] truncate mt-0.5">
@@ -128,7 +131,7 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
               </span>
             </div>
             <a
-              href={`/patients/appointments?openModal=true&doctor=${doctor.id}`}
+              href={patientCareHref({ doctor: doctor.id })}
               className="au-press inline-flex min-h-[36px] items-center px-3.5 py-1.5 bg-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] text-[var(--au-brand-on-primary,#050505)] text-xs font-bold rounded-full transition-all duration-200 motion-reduce:transition-none shadow-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-1"
             >
               {locale === 'pt' ? 'Agendar' : 'Agendar'}
@@ -168,7 +171,7 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
               </span>
             </div>
             <span className="text-xs font-semibold tracking-wider text-[var(--au-text-secondary)] uppercase text-center">
-              {doctor.specialty || (locale === 'pt' ? 'Profissional da Saúde' : 'Profesional Médico')}
+              {specialty || (locale === 'pt' ? 'Profissional da Saúde' : 'Profesional Médico')}
             </span>
             <span className="text-[11px] font-medium text-[var(--au-text-muted)] mt-1">AutaMédica</span>
           </div>
@@ -200,7 +203,7 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
             {doctor.name}
           </h3>
           <p className="text-[var(--au-text-secondary)] font-semibold text-sm">
-            {doctor.specialty}
+            {specialty}
           </p>
         </div>
 
@@ -271,13 +274,13 @@ export function DoctorCard({ doctor, index, compact = false, locale = 'es' }: Do
         {/* Action Buttons */}
         <div className="mt-5 space-y-2 lg:opacity-0 lg:h-0 lg:overflow-hidden group-hover:opacity-100 group-hover:h-[96px] transition-all duration-300 motion-reduce:transition-none">
           <a
-            href={`/patients/appointments?openModal=true&doctor=${doctor.id}`}
+            href={patientCareHref({ doctor: doctor.id })}
             className="au-press flex min-h-[44px] w-full items-center justify-center bg-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-brand-primary-pressed,#0284c7)] text-[var(--au-brand-on-primary,#050505)] font-semibold py-2.5 rounded-xl transition-colors motion-reduce:transition-none text-sm shadow-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-1"
           >
             {locale === 'pt' ? 'Agendar consulta' : 'Agendar consulta'}
           </a>
           <a
-            href={`/patients/appointments?type=telemedicine`}
+            href={PATIENT_CANONICAL_ROUTES.requestCare}
             className="flex min-h-[44px] w-full items-center justify-center border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)] text-[var(--au-text-primary)] font-semibold py-2.5 rounded-xl transition-colors motion-reduce:transition-none text-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)]"
           >
             {locale === 'pt' ? 'Ver perfil' : 'Ver perfil'}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ShieldCheck, Lock, Activity, HeartPulse } from 'lucide-react';
 import { DoctorCard } from './DoctorCard';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 import type { Doctor } from './types';
 
 interface CarouselProps {
@@ -167,7 +168,7 @@ export function AvailableDoctorsCarousel({
             </div>
 
             <a
-              href="/patients/appointments?type=telemedicine"
+              href={PATIENT_CANONICAL_ROUTES.requestCare}
               className="inline-flex items-center gap-1 text-xs md:text-sm font-bold text-[var(--au-text-primary)] underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2 hover:text-[var(--au-brand-primary-pressed,#0284c7)] transition-colors"
             >
               <span>{locale === 'pt' ? 'Ver todos' : 'Ver todos'}</span>
@@ -193,7 +194,7 @@ export function AvailableDoctorsCarousel({
             </motion.div>
             
             <a 
-              href="/patients/appointments?type=telemedicine"
+              href={PATIENT_CANONICAL_ROUTES.requestCare}
               className="text-[var(--au-text-primary)] font-semibold underline decoration-[var(--au-brand-primary,#0ea5e9)] decoration-2 underline-offset-2 hover:text-[var(--au-brand-primary-pressed,#0284c7)] transition-colors flex items-center gap-1 group"
             >
               {locale === 'pt' ? 'Ver todos os médicos' : 'Ver todos los médicos'}

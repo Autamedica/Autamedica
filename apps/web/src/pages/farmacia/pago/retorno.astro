@@ -1,14 +1,17 @@
 ---
 import CallLayout from '@/layouts/CallLayout.astro';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 export const prerender = false;
 
 const requestedCareCountry = Astro.url.searchParams.get('careCountry')?.trim().toUpperCase();
 const careCountry: 'AR' | 'BR' | null =
   requestedCareCountry === 'AR' || requestedCareCountry === 'BR' ? requestedCareCountry : null;
-const isPortugueseUI = careCountry === 'BR' || (careCountry === null && Astro.locals.locale === 'pt');
+const isPortugueseUI = Astro.locals.locale === 'pt';
 
-const webRecoveryUrl = new URL('/farmacia/solicitar', Astro.url);
+const pharmacyPath = PATIENT_CANONICAL_ROUTES.pharmacyCare;
+const webRecoveryUrl = new URL(pharmacyPath, Astro.url);
 webRecoveryUrl.searchParams.set('recover', '1');
+webRecoveryUrl.searchParams.set('lang', Astro.locals.locale);
 if (careCountry) {
   webRecoveryUrl.searchParams.set('careCountry', careCountry);
 }
@@ -26,7 +29,7 @@ const copy = isPortugueseUI
       statusHint: 'A confirmação será atualizada na consulta assim que o pagamento for identificado.',
       openAppCta: 'Abrir AutaMedica',
       webRecoveryCta: 'Recuperar consulta na web',
-      fallbackHint: 'Se o navegador perdeu a sessão, recupere o pagamento com CPF e WhatsApp. Não inicie uma nova consulta.',
+      fallbackHint: 'Se o navegador perdeu a sessão, recupere o pagamento com CPF ou DNI e WhatsApp. Não inicie uma nova consulta.',
     }
   : {
       pageTitle: 'Pago de la consulta • AutaMedica',
@@ -36,7 +39,7 @@ const copy = isPortugueseUI
       statusHint: 'La confirmación se actualizará en la consulta apenas se identifique el pago.',
       openAppCta: 'Abrir AutaMedica',
       webRecoveryCta: 'Recuperar consulta en la web',
-      fallbackHint: 'Si el navegador perdió la sesión, recuperá el pago con DNI y WhatsApp. No inicies una consulta nueva.',
+      fallbackHint: 'Si el navegador perdió la sesión, recuperá el pago con DNI o CPF y WhatsApp. No inicies una consulta nueva.',
     };
 ---
 <CallLayout title={copy.pageTitle} description={copy.pageDescription}>
@@ -63,7 +66,7 @@ const copy = isPortugueseUI
     </section>
   </main>
 </CallLayout>
-<script is:inline>
+<script is:inline define:vars={{ pharmacyPath, locale: Astro.locals.locale }}>
   (() => {
     try {
       const key = 'autamedica:pharmacy-express:active-session';
@@ -74,6 +77,7 @@ const copy = isPortugueseUI
 
       const params = new URLSearchParams();
       params.set('recover', '1');
+      params.set('lang', locale);
       const country = saved.country || saved.careCountry;
       if (country === 'AR' || country === 'BR') params.set('careCountry', country);
       if (typeof saved.referralCode === 'string' && /^[A-Z0-9_-]{3,32}$/.test(saved.referralCode)) {
@@ -83,10 +87,7 @@ const copy = isPortugueseUI
         params.set('qr', saved.qrToken);
       }
 
-      const destination = params.size
-        ? '/farmacia/solicitar?' + params.toString()
-        : '/farmacia/solicitar';
-      window.location.replace(destination);
+      window.location.replace(pharmacyPath + '?' + params.toString());
     } catch {
       // The CTA remains available when the browser cannot restore local session state.
     }

@@ -1,3 +1,5 @@
 ---
-return Astro.redirect('/patients/psychiatry', 301)
+import { PATIENT_CANONICAL_ROUTES, withRegionalParams } from '@/lib/patients/navigation';
+
+return Astro.redirect(withRegionalParams(PATIENT_CANONICAL_ROUTES.psychiatry, Astro.url.searchParams), 301);
 ---

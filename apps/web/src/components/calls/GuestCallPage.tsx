@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { fetchApi } from '@/lib/api-client'
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation'
 import {
   CheckCircle2,
   MessageCircle,
@@ -251,7 +252,7 @@ export function ErrorScreen({
             </button>
           ) : (
             <a
-              href="/farmacia/solicitar"
+              href={PATIENT_CANONICAL_ROUTES.pharmacyCare}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
             >
               {isPt ? 'Voltar para a fila' : 'Volver a la fila'}

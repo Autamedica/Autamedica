@@ -263,13 +263,30 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return serviceUnavailable('pharmacy_checkout_guest_security_not_configured')
     }
 
-     const secret = resolveGuestSecret(locals.runtime?.env)
+    const secret = resolveGuestSecret(locals.runtime?.env)
     if (!secret) {
       logger.error('[api/pharmacy/dispatch/request] GUEST_TOKEN_SECRET not configured')
       return serviceUnavailable('guest_token_not_configured')
     }
 
     const dispatchStartedAt = new Date().toISOString()
+    // An authenticated browser may arrive from another shortcut or device
+    // without the original recovery token. Detect an ongoing request within
+    // the same window as recover-queue, without returning its data or tokens.
+    if (context && sessionUser?.id && !mobileUserId) {
+      const { data: active, error: lookupError } = await supabase
+        .from('pharmacy_dispatch_requests')
+        .select('id')
+        .eq('requested_by_user_id', context.userId)
+        .eq('patient_id', context.patientId)
+        .eq('care_country', context.careCountry)
+        .in('status', ['pending_payment', 'searching', 'matched', 'in_call'])
+        .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+        .limit(1)
+        .maybeSingle()
+      if (lookupError) return serviceUnavailable('pharmacy_dispatch_lookup_unavailable')
+      if (active) return conflict('pharmacy_dispatch_already_active')
+    }
     const insertPayload = {
       care_country: context?.careCountry ?? careCountry,
       payment_started_at: countryPricing.require_payment_before_dispatch ? dispatchStartedAt : null,
@@ -377,35 +394,30 @@ export const POST: APIRoute = async ({ request, locals }) => {
       secret,
     )
 
-    // Browser guests and authenticated native patients require a stable
-    // recovery secret to survive app process death. The resume endpoint must
-    // check both bearer user and scoped secret for authenticated native users.
-    let recoveryToken: string | null = null
-    if (!requestedByUserId || mobileUserId) {
-      recoveryToken = createGuestQueueRecoveryToken()
-      const digest = await hashGuestQueueRecoveryToken(recoveryToken)
-      const { error: recoveryError } = await (supabase as unknown as SupabaseClient)
-        .from('pharmacy_guest_dispatch_sessions')
-        .insert({ request_id: data.id, token_sha256: digest })
+    // Web patients also need the per-request recovery secret when returning
+    // from checkout or another portal shortcut. Resume checks ownership too.
+    const recoveryToken = createGuestQueueRecoveryToken()
+    const digest = await hashGuestQueueRecoveryToken(recoveryToken)
+    const { error: recoveryError } = await (supabase as unknown as SupabaseClient)
+      .from('pharmacy_guest_dispatch_sessions')
+      .insert({ request_id: data.id, token_sha256: digest })
 
-      if (recoveryError) {
-        logger.error('[api/pharmacy/dispatch/request] recovery_session_creation_failed', {
-          code: recoveryError.code ?? 'INTERNAL',
-        })
-        // Never strand an anonymous request without a way to recover it.
-        await supabase.from('pharmacy_dispatch_requests')
-          .update({ status: 'cancelled' })
-          .eq('id', data.id)
-          .eq('status', 'searching')
-        return serviceUnavailable('guest_queue_recovery_unavailable')
-      }
+    if (recoveryError) {
+      logger.error('[api/pharmacy/dispatch/request] recovery_session_creation_failed', {
+        code: recoveryError.code ?? 'INTERNAL',
+      })
+      await supabase.from('pharmacy_dispatch_requests')
+        .update({ status: 'cancelled' })
+        .eq('id', data.id)
+        .eq('status', insertPayload.status)
+      return serviceUnavailable('guest_queue_recovery_unavailable')
     }
 
     return jsonOk({
       request: data,
       cloudflare_room_id: cloudflareRoomId,
       accessToken,
-      ...(recoveryToken ? { recoveryToken } : {}),
+      recoveryToken,
     })
   } catch (error) {
     // Keep clinical payloads out of logs while preserving a safe stack hint

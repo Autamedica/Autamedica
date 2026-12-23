@@ -1,12 +1,15 @@
 ---
 import PatientAppLayout from '../../../layouts/PatientAppLayout.astro';
+import { getI18n } from '@/i18n/index';
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 import { resolvePatientContext } from '@/lib/patients/api/patient-context';
 
 const TEMPLATE_VERSION = '2026-04-v1';
 const locale = Astro.locals.locale === 'pt' ? 'pt' : 'es';
 const isPt = locale === 'pt';
 const patientContext = await resolvePatientContext(Astro.request, Astro.locals).catch(() => null);
-const isBr = patientContext?.careCountry === 'BR' || (patientContext?.careCountry !== 'AR' && isPt);
+const isBr = patientContext?.careCountry === 'BR';
+const countryError = getI18n(locale).dict.patientPortal.errors.careCountry;
 
 const pageTitle = isPt
   ? 'Termo de consentimento informado — Tratamento psiquiátrico com medicação controlada'
@@ -48,8 +51,8 @@ const copy = isPt
         : 'Ao assinar, sua identidade será registrada com endereço IP, carimbo de data/hora e hash criptográfico do conteúdo aceito (Lei argentina nº 25.506, art. 6).',
       signing: 'Assinando...',
       success: 'Consentimento assinado com sucesso. Você já pode fechar esta página.',
-      errorPrefix: 'Erro',
-      networkError: 'Erro de rede',
+      errorPrefix: 'Erro ao assinar. Confira as seções aceitas e tente novamente.',
+      networkError: 'Erro de rede. Verifique sua conexão e tente novamente.',
     }
   : {
       pill: 'Consentimiento informado',
@@ -86,12 +89,15 @@ const copy = isPt
         : 'Al firmar, tu identidad quedará registrada con dirección IP, timestamp y hash criptográfico del contenido aceptado (Ley 25.506, art. 6).',
       signing: 'Firmando...',
       success: 'Consentimiento firmado correctamente. Podés cerrar esta página.',
-      errorPrefix: 'Error',
-      networkError: 'Error de red',
+      errorPrefix: 'Error al firmar. Revisá las secciones aceptadas y volvé a intentarlo.',
+      networkError: 'Error de red. Verificá tu conexión y volvé a intentarlo.',
     };
 ---
 
 <PatientAppLayout title={pageTitle}>
+  {!patientContext?.careCountry ? (
+    <p role="status" class="p-6"><a href={PATIENT_CANONICAL_ROUTES.profile}>{countryError}</a></p>
+  ) : (
   <main class="consent-page">
     <header>
       <span class="pill">{copy.pill}</span>
@@ -180,6 +186,7 @@ const copy = isPt
       <div id="consent-status" role="status" aria-live="polite"></div>
     </form>
   </main>
+  )}
 </PatientAppLayout>
 
 <script>
@@ -193,7 +200,7 @@ const copy = isPt
       const consentType = String(data.get('consentType') ?? 'psychiatry_controlled');
       const templateVersion = String(data.get('templateVersion') ?? '');
 
-      status.textContent = form.dataset.signing ?? 'Firmando...';
+      status.textContent = form.dataset.signing ?? '';
 
       try {
         const res = await fetch('/api/patients/consent/sign', {
@@ -206,16 +213,15 @@ const copy = isPt
           }),
         });
         if (!res.ok) {
-          const text = await res.text();
-          status.textContent = `${form.dataset.errorPrefix ?? 'Error'} (${res.status}): ${text}`;
+          status.textContent = `${form.dataset.errorPrefix} (${res.status})`;
           status.className = 'consent-status-error';
           return;
         }
         await res.json();
         status.textContent = form.dataset.success ?? '';
         status.className = 'consent-status-ok';
-      } catch (err) {
-        status.textContent = `${form.dataset.networkError ?? 'Error'}: ${err instanceof Error ? err.message : String(err)}`;
+      } catch {
+        status.textContent = form.dataset.networkError ?? '';
         status.className = 'consent-status-error';
       }
     });

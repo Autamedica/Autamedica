@@ -3,6 +3,8 @@
  *
  * Architecture: Capa 2 (Hook/Controller) — manages state, delegates to services.
  */
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { patientErrorMessage } from '@/i18n/patient-errors'
 import { useState, useEffect, useCallback } from 'react'
 import { fetchApi } from '@/lib/api-client'
 import { logger } from '@autamedica/shared'
@@ -27,7 +29,9 @@ interface UsePatientReportsReturn {
   refresh: () => Promise<void>
 }
 
-export function usePatientReports(): UsePatientReportsReturn {
+export function usePatientReports(localeProp?: Locale): UsePatientReportsReturn {
+  const locale = resolveClientLocale(localeProp)
+  const copy = getClientI18n(locale).dict.patientPortal.errors
   const [reports, setReports] = useState<PatientReport[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -41,11 +45,11 @@ export function usePatientReports(): UsePatientReportsReturn {
       setReports(result ?? [])
     } catch (err) {
       logger.error('[usePatientReports] fetch failed', err)
-      setError('No se pudieron cargar los informes')
+      setError(patientErrorMessage(err, locale, copy.reports))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [copy, locale])
 
   useEffect(() => {
     fetchReports()
@@ -57,11 +61,11 @@ export function usePatientReports(): UsePatientReportsReturn {
       await patientReportsService.downloadPdf(reportId)
     } catch (err) {
       logger.error('[usePatientReports] PDF download failed', err)
-      setError('No se pudo descargar el PDF')
+      setError(patientErrorMessage(err, locale, copy.download))
     } finally {
       setDownloading(null)
     }
-  }, [])
+  }, [copy, locale])
 
   return {
     reports,

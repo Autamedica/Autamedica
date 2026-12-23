@@ -43,7 +43,7 @@ function chain(data: unknown, error: unknown = null) {
   return self
 }
 
-function context(recoveryToken: string, authorization?: string): Parameters<typeof POST>[0] {
+function context(recoveryToken: string, authorization?: string, owner?: string): Parameters<typeof POST>[0] {
   return {
     request: new Request('https://example.invalid/api/pharmacy/dispatch/resume', {
       method: 'POST',
@@ -53,7 +53,7 @@ function context(recoveryToken: string, authorization?: string): Parameters<type
       },
       body: JSON.stringify({ requestId: REQUEST_ID, recoveryToken }),
     }),
-    locals: { runtime: { env: { GUEST_TOKEN_SECRET: SECRET } } },
+    locals: { session: owner ? { user: { id: owner } } : null, runtime: { env: { GUEST_TOKEN_SECRET: SECRET } } },
   } as unknown as Parameters<typeof POST>[0]
 }
 
@@ -160,7 +160,7 @@ describe('anonymous pharmacy queue recovery', () => {
     expect(response.status).toBe(401)
   })
 
-  it('requires both owner bearer and device secret to restore an authenticated BR queue', async () => {
+  it('requires the device secret and the verified web or native owner to restore an authenticated BR queue', async () => {
     const digest = await hashGuestQueueRecoveryToken(RECOVERY_TOKEN)
     const ownerId = '22222222-2222-4222-8222-222222222222'
     const reqRow = {
@@ -182,9 +182,17 @@ describe('anonymous pharmacy queue recovery', () => {
     let response = await POST(context(RECOVERY_TOKEN))
     expect(response.status).toBe(401)
 
+    expect((await POST(context('', undefined, ownerId))).status).toBe(401)
+    expect((await POST(context('b'.repeat(64), undefined, ownerId))).status).toBe(401)
+    expect((await POST(context(RECOVERY_TOKEN, undefined, 'another-user'))).status).toBe(401)
+    const web = await POST(context(RECOVERY_TOKEN, undefined, ownerId))
+    expect(web.status).toBe(200)
+    expect((await web.json()).data.request.id).toBe(REQUEST_ID)
+
     supabaseMock.auth.getUser.mockResolvedValue({
       data: { user: { id: '44444444-4444-4444-8444-444444444444' } }, error: null,
     })
+    expect((await POST(context(RECOVERY_TOKEN, 'Bearer wrong-owner-jwt', ownerId))).status).toBe(401)
     response = await POST(context(RECOVERY_TOKEN, 'Bearer wrong-owner-jwt'))
     expect(response.status).toBe(401)
 

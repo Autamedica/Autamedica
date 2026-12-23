@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/index';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getQuestionsModelName, resolveServerEnv } from '@/lib/patients/server/ai-provider';
 
@@ -7,6 +8,7 @@ export interface ChatMessage {
 }
 
 export interface AnamnesisChatContext {
+  locale?: Locale;
   guidanceQuestions?: string[];
   coverageGaps?: string[];
   coverageSummary?: string;
@@ -68,6 +70,7 @@ export async function processAnamnesisChat(
   const coverageGaps = context.coverageGaps?.filter(Boolean) ?? [];
 
   const prompt = `Actúa como un médico empático realizando un triage breve para completar una anamnesis clínica.
+  Escribe al paciente exclusivamente en ${context.locale === 'pt' ? 'portugués de Brasil' : 'español argentino'}, incluso si los datos de contexto usan otro idioma. Mantén el marcador FINALIZAR_INTERVENCION sin traducir.
   Checkpoint actual: ${checkpoint}.
   Responde al mensaje del paciente: "${message}".
   ${context.coverageSummary ? `Resumen de cobertura: ${context.coverageSummary}.` : ''}

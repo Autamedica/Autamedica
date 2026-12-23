@@ -1,4 +1,6 @@
 import type { Locale } from '@/i18n/index';
+import { normalizeCareCountry, normalizePatientLocale } from '@/i18n/patient-localization';
+import { parsePharmacyQrAttribution } from '@/lib/pharmacy/qr-attribution';
 
 /**
  * Canonical routes for the logged-in patient portal (Issue #1059).
@@ -36,6 +38,85 @@ export const PATIENT_CANONICAL_ROUTES = {
   /** Configurações / Configuración */
   settings: '/patients/settings',
 } as const;
+
+/** Shortcuts open the same telemedicine view, optionally focused on a
+ * professional or a pre-existing appointment. Navigation never creates one. */
+export function patientCareHref(options: {
+  doctor?: string;
+  appointmentId?: string;
+  urgentTriage?: boolean;
+} = {}): string {
+  const params = new URLSearchParams();
+  if (options.appointmentId) params.set('appointmentId', options.appointmentId);
+  if (options.doctor || options.urgentTriage) params.set('openModal', 'true');
+  if (options.doctor) params.set('doctor', options.doctor);
+  if (options.urgentTriage) {
+    params.set('action', 'new');
+    params.set('priority', 'urgent');
+    params.set('source', 'psychiatry-triage');
+  }
+  return PATIENT_CANONICAL_ROUTES.requestCare + (params.size ? '&' + params.toString() : '');
+}
+
+function copyRegionalParams(from: URLSearchParams, to: URLSearchParams): void {
+  const country = normalizeCareCountry(from.get('careCountry'));
+  if (country) to.set('careCountry', country);
+  for (const key of ['lang', 'locale']) {
+    const locale = normalizePatientLocale(from.get(key));
+    if (locale) to.set(key, locale);
+  }
+}
+
+/** Preserves safe language and care-country query parameters across canonical redirects. */
+export function withRegionalParams(target: string, params: URLSearchParams): string {
+  const next = new URLSearchParams();
+  copyRegionalParams(params, next);
+  if (!next.size) return target;
+  const separator = target.includes('?') ? '&' : '?';
+  return `${target}${separator}${next.toString()}`;
+}
+
+const SAFE_ID = /^[\w-]{1,128}$/;
+
+/** Preserve only the intake's public QR attribution and regional parameters.
+ * A session token, personal data or arbitrary return URL must not travel here. */
+export function legacyPharmacyHref(params: URLSearchParams, pharmacyId?: string): string {
+  const next = new URLSearchParams();
+  const id = pharmacyId ?? params.get('pharmacyId');
+  if (id && SAFE_ID.test(id)) next.set('pharmacyId', id);
+  copyRegionalParams(params, next);
+  if (params.get('recover') === '1') next.set('recover', '1');
+  const { referralCode, qrToken } = parsePharmacyQrAttribution(params);
+  if (referralCode) next.set('ref', referralCode);
+  // Keep malformed QR credentials invalid instead of downgrading to direct access.
+  if (qrToken) next.set('qr', /^[0-9a-f]{64}$/.test(qrToken) ? qrToken : 'invalid');
+  return PATIENT_CANONICAL_ROUTES.pharmacyCare + (next.size ? '?' + next.toString() : '');
+}
+
+/** Old notification links and saved booking shortcuts. Leave the general
+ * agenda, payment returns and native on-demand app launchers untouched. */
+export function patientLegacyDestination(url: URL): string | null {
+  const path = url.pathname.replace(/\/$/, '');
+  const params = url.searchParams;
+  if (path === '/patients/farmacia') return legacyPharmacyHref(params);
+  const booking = path === PATIENT_CANONICAL_ROUTES.appointments &&
+    !params.has('type') && !params.has('payment') &&
+    (params.get('action') === 'new' || params.get('openModal') === 'true');
+  if (!booking && !['/patients/videoconsulta', '/patients/telemedicine', '/patients/solicitar'].includes(path)) {
+    return null;
+  }
+  const next = new URL(PATIENT_CANONICAL_ROUTES.requestCare, url);
+  copyRegionalParams(params, next.searchParams);
+  for (const key of ['doctor', 'appointmentId', 'priority', 'source']) {
+    const value = params.get(key);
+    if (value && SAFE_ID.test(value)) next.searchParams.set(key, value);
+  }
+  if (params.get('action') === 'new') next.searchParams.set('action', 'new');
+  if (params.get('openModal') === 'true' || params.get('action') === 'new') {
+    next.searchParams.set('openModal', 'true');
+  }
+  return next.pathname + next.search;
+}
 
 export type PatientCanonicalIntent =
   | 'requestCare'

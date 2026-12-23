@@ -1,5 +1,6 @@
 'use client';
 
+import { patientSpecialty } from '@/i18n/patient-catalog';
 import { useEffect, useState } from 'react';
 import type { AppointmentWithDoctor } from '@/lib/patients/types/appointment';
 import {
@@ -243,7 +244,7 @@ export function AppointmentsTable({
                     {doctorName && (
                       <p className="text-sm text-[var(--au-text-muted)]">
                         {doctorName}
-                        {appointment.doctor?.specialty ? ` · ${appointment.doctor.specialty}` : ''}
+                        {appointment.doctor?.specialty ? ` · ${patientSpecialty(appointment.doctor.specialty, resolvedLocale)}` : ''}
                       </p>
                     )}
                   </div>

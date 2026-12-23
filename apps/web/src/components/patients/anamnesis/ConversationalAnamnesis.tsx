@@ -90,7 +90,7 @@ export function ConversationalAnamnesis({
     triggerExtraction,
     addClarification,
     dismissGuidance,
-  } = useAnamnesisGuidance()
+  } = useAnamnesisGuidance(effectiveLocale)
 
   const {
     askAi,

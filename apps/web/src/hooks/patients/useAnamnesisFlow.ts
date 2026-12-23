@@ -3,7 +3,7 @@
 import { logger } from '@autamedica/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AnamnesisSection } from '@autamedica/types';
-import { getClientI18n, resolveClientLocale } from '@/i18n/index';
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import { usePatientSession } from '@/hooks/patients/usePatientSession';
 import { useAnamnesis } from '@/hooks/patients/useAnamnesis';
 import { useAnamnesisGuidance } from '@/hooks/patients/useAnamnesisGuidance';
@@ -102,7 +102,8 @@ const VOICE_FIELD_MAP: Record<string, { section: string; field: string }> = {
   enfermedades_previas: { section: 'enfermedades_previas', field: 'enfermedades_cronicas' },
 };
 
-export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
+export function useAnamnesisFlow(localeProp?: Locale): UseAnamnesisFlowReturn {
+  const effectiveLocale = resolveClientLocale(localeProp);
   const { user, loading: sessionLoading } = usePatientSession();
   const {
     anamnesis,
@@ -114,7 +115,7 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
     authRequired: anamnesisAuthRequired,
     updateAnamnesis,
     updateSection,
-  } = useAnamnesis();
+  } = useAnamnesis(effectiveLocale);
   const {
     guidance,
     isExtracting,
@@ -122,7 +123,7 @@ export function useAnamnesisFlow(): UseAnamnesisFlowReturn {
     addClarification,
     dismissGuidance,
     authRequired: extractionAuthRequired,
-  } = useAnamnesisGuidance();
+  } = useAnamnesisGuidance(effectiveLocale);
 
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [formData, setFormData] = useState<FormDataMap>({});

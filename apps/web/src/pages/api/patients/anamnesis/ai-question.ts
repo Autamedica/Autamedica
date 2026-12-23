@@ -27,13 +27,13 @@ function json(data: unknown, status = 200) {
 /** Max AI question calls per patient per day (shared with extract endpoint) */
 const DAILY_AI_QUESTION_LIMIT = 5
 
-const SYSTEM_PROMPT = `Sos un asistente medico de AutaMedica. El paciente acaba de describir su motivo de consulta.
+const systemPrompt = (isPt: boolean) => `Sos un asistente medico de AutaMedica. El paciente acaba de describir su motivo de consulta.
 Tu tarea: generar 4-8 preguntas de seguimiento clinicamente relevantes basadas en lo que describio.
 
 Reglas:
-- Preguntas cortas, claras, en espanol argentino informal (voseo)
+- Preguntas cortas, claras. Escribí question, options y rationale en ${isPt ? 'portugués de Brasil' : 'español argentino informal (voseo)'}. Conservá las claves y los códigos del esquema.
 - Cada pregunta con tipo: "open" (texto libre), "closed" (si/no), "scale" (1-10), "select" (opciones)
-- Para "select": incluir array "options" con 2-4 opciones + "Otro"
+- Para "select": incluir array "options" con 2-4 opciones + "${isPt ? 'Outro' : 'Otro'}"
 - Prioridad: "critical" (banderas rojas), "high" (diagnostico diferencial), "medium" (contexto)
 - NO diagnosticar, NO sugerir tratamientos
 - Focalizate en: temporalidad, intensidad, factores agravantes/atenuantes, sintomas asociados, antecedentes relevantes
@@ -44,11 +44,11 @@ Responder SOLO en JSON valido:
   "questions": [
     {
       "id": "ai_q1",
-      "question": "Hace cuanto tenes este dolor?",
+      "question": "${isPt ? 'Há quanto tempo você sente essa dor?' : '¿Hace cuánto tenés este dolor?'}",
       "type": "open",
       "priority": "high",
       "targetSection": "motivo_consulta",
-      "rationale": "Determinar cronicidad"
+      "rationale": "${isPt ? 'Determinar a cronicidade' : 'Determinar cronicidad'}"
     }
   ],
   "detectedSections": ["motivo_consulta", "cardiovascular"],
@@ -94,7 +94,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: systemPrompt(locals.locale === 'pt') }] },
         contents: [{ role: 'user', parts: [{ text: userMessage }] }],
         generationConfig: {
           temperature: 0.3,

@@ -1,5 +1,7 @@
 'use client';
 
+import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
+import { patientErrorMessage } from '@/i18n/patient-errors';
 import { communityBrowserService } from '@/lib/patients/services/community.browser';
 import type {
   CommunityGroup,
@@ -41,7 +43,9 @@ const DEFAULT_POST_LIMIT = 10;
 
 export type { CommunityGroup, CommunityPost, CommunityMembership };
 
-export function useCommunity(): UseCommunityReturn {
+export function useCommunity(localeProp?: Locale): UseCommunityReturn {
+  const locale = resolveClientLocale(localeProp);
+  const copy = getClientI18n(locale).dict.patientPortal;
   const [groups, setGroups] = useState<CommunityGroup[]>([]);
   const [memberships, setMemberships] = useState<CommunityMembership[]>([]);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -71,12 +75,11 @@ export function useCommunity(): UseCommunityReturn {
       setGroups(overview.groups);
       setMemberships(overview.memberships);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al cargar grupos';
-      setError(message);
+      setError(patientErrorMessage(err, locale, copy.groupsError));
     } finally {
       setGroupsLoading(false);
     }
-  }, []);
+  }, [copy.groupsError, locale]);
 
   const loadPosts = useCallback(async (options: LoadPostsOptions = {}) => {
     const { sort_by = 'recent', limit = DEFAULT_POST_LIMIT, group_id } = options;
@@ -93,12 +96,11 @@ export function useCommunity(): UseCommunityReturn {
 
       applyOverview(overview);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al cargar publicaciones';
-      setError(message);
+      setError(patientErrorMessage(err, locale, copy.postsError));
     } finally {
       setPostsLoading(false);
     }
-  }, [applyOverview]);
+  }, [applyOverview, copy.postsError, locale]);
 
   const refresh = useCallback(
     async (options: LoadPostsOptions = {}) => {
@@ -152,8 +154,8 @@ export function useCommunity(): UseCommunityReturn {
   };
 }
 
-export function useCommunityGroups() {
-  const { groups, loading, error, loadGroups } = useCommunity();
+export function useCommunityGroups(localeProp?: Locale) {
+  const { groups, loading, error, loadGroups } = useCommunity(localeProp);
 
   useEffect(() => {
     loadGroups();
@@ -162,8 +164,8 @@ export function useCommunityGroups() {
   return { groups, loading, error };
 }
 
-export function useCommunityPosts(limit = DEFAULT_POST_LIMIT) {
-  const { posts, loading, error, loadPosts } = useCommunity();
+export function useCommunityPosts(limit = DEFAULT_POST_LIMIT, localeProp?: Locale) {
+  const { posts, loading, error, loadPosts } = useCommunity(localeProp);
 
   useEffect(() => {
     loadPosts({ limit });

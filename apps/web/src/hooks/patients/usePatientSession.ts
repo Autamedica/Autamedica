@@ -1,11 +1,11 @@
 'use client';
 
+import { getClientI18n, resolveClientLocale } from '@/i18n/index';
 import type { Patient } from '@/lib/patients/lib/zod/patients';
 import type { Profile } from '@/lib/patients/lib/zod/profiles';
 import { patientSessionService } from '@/lib/patients/services/patient-session.service';
 import { useSupabase } from '@autamedica/auth/react';
 import { logger } from '@autamedica/shared';
-import { resolveClientLocale } from '@/i18n/index';
 import { clearManualSignout, markManualSignout, wasManualSignout } from '@/lib/auth/browser-storage';
 import type { User } from '@supabase/supabase-js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -98,15 +98,13 @@ export function usePatientSession(): UsePatientSessionResult {
       const profile = await fetchOrCreateProfile(user);
 
       if (profile.role && profile.role !== 'patient') {
-        const isPt = resolveClientLocale() === 'pt';
+        const errors = getClientI18n(resolveClientLocale()).dict.patientPortal.errors;
         safeSetState(() => ({
           user,
           profile,
           patient: null,
           loading: false,
-          error: isPt
-            ? 'Esta conta corresponde a outro portal. Troque de acesso ou fale com o suporte.'
-            : 'Esta cuenta corresponde a otro portal. Cambiá de acceso o contactá soporte.',
+          error: errors.wrongPortal,
         }));
         return;
       }
@@ -122,13 +120,11 @@ export function usePatientSession(): UsePatientSessionResult {
       }));
     } catch (error) {
       logger.error('[usePatientSession] Failed to sync session', error);
-      const isPt = resolveClientLocale() === 'pt';
+      const errors = getClientI18n(resolveClientLocale()).dict.patientPortal.errors;
       safeSetState(prev => ({
         ...prev,
         loading: false,
-        error: isPt
-          ? 'Não foi possível carregar sua sessão. Tente novamente.'
-          : 'No pudimos cargar tu sesión. Intentá nuevamente.',
+        error: errors.sessionLoad,
       }));
     }
   }, [fetchOrCreatePatient, fetchOrCreateProfile, safeSetState, supabase]);

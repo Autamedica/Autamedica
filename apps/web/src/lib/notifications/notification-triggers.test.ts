@@ -99,6 +99,7 @@ function makeTableQuery(table: string) {
 }
 
 const fakeAdminClient = {
+  auth: { admin: { getUserById: vi.fn().mockResolvedValue({ data: { user: null } }) } },
   from(table: string) {
     return makeTableQuery(table);
   },
@@ -202,10 +203,27 @@ describe('appointment.cancelled notification trigger', () => {
     expect(callNotif).toBeDefined();
     expect(callNotif?.user_id).toBe('patient-user-1');
     expect(callNotif?.title).toBe('Consulta entrante');
+    expect(callNotif?.action_url).toBe('/patients/appointments?type=telemedicine&appointmentId=appt-call-1');
     expect(callNotif?.body).toBe('Tu médico inició una videollamada.');
     expect(callNotif?.dedupe_key).toBe('event:call.started:call-started-1');
     expect((callNotif?.context_data as Record<string, unknown>).actor_user_id).toBe('doctor-user-1');
     insertCallsRow.appointment_id = null;
+  });
+
+  it('usa el idioma guardado del paciente también para eventos sin navegador', async () => {
+    fakeAdminClient.auth.admin.getUserById.mockResolvedValueOnce({
+      data: { user: { user_metadata: { patient_locale: 'pt' } } },
+    });
+    await fakeBus.emit('appointment.confirmed', {
+      appointmentId: 'appt-pt',
+      patientId: 'pat-1',
+      doctorId: 'doc-1',
+      actorUserId: 'doctor-user-1',
+    });
+    expect(insertedRows.find((row) => row.audience === 'patient')).toMatchObject({
+      title: 'Consulta confirmada',
+      action_label: 'Ver consultas',
+    });
   });
 
   it('notifica al paciente cuando el médico agenda una cita en su nombre', async () => {

@@ -107,4 +107,49 @@ describe('POST /api/admin/finance/pharmacy-payments manual_approve', () => {
     expect(response.status).toBe(400)
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
+
+  it('queues dual approval (202) instead of direct RPC when amount exceeds currency threshold', async () => {
+    mocks.payment = {
+      ...mocks.payment,
+      amount_minor: 25_000,
+      currency: 'BRL',
+    }
+    const approvalInsert = vi.fn(() => ({
+      select: vi.fn(() => ({
+        single: vi.fn(async () => ({
+          data: { id: '33333333-3333-4333-8333-333333333333' },
+          error: null,
+        })),
+      })),
+    }))
+    mocks.admin.mockReturnValue({
+      from(table: string) {
+        const query = {
+          select: vi.fn(() => query),
+          eq: vi.fn(() => query),
+          maybeSingle: vi.fn(async () => ({
+            data:
+              table === 'pharmacy_dispatch_payments'
+                ? mocks.payment
+                : { status: mocks.requestStatus, care_country: 'BR' },
+            error: null,
+          })),
+          insert: table === 'admin_approval_decisions' ? approvalInsert : vi.fn(() => ({
+            select: vi.fn(() => ({ maybeSingle: vi.fn(async () => ({ data: { id: 'ov-1' }, error: null })) })),
+          })),
+          update: vi.fn(() => ({ eq: vi.fn(async () => ({ error: null })) })),
+        }
+        return query
+      },
+      rpc: mocks.rpc,
+    })
+
+    const response = await POST(makeRequest())
+    expect(response.status).toBe(202)
+    const body = await response.json()
+    expect(body.data.dualApprovalRequired).toBe(true)
+    expect(body.data.beforeState.status).toBe('pending')
+    expect(body.data.afterState.status).toBe('approved')
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
 })

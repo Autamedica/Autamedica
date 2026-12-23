@@ -85,7 +85,7 @@ function resolveVoiceStepValue(params: {
 export default function PsychiatryIntakePage({ locale: propLocale }: PsychiatryIntakePageProps = {}) {
   const activeLocale = resolveClientLocale(propLocale)
   const copy = getClientI18n(activeLocale).dict.patientPortal.psychiatry
-  const flow = usePsychiatryIntakeFlow()
+  const flow = usePsychiatryIntakeFlow(activeLocale)
   const privacy = usePortalPrivacy(activeLocale)
 
   if (flow.authRequired) return null

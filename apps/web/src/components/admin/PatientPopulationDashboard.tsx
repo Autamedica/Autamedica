@@ -10,6 +10,7 @@ import {
   type QaScopeFilter,
   type SanitationSummary,
 } from '@/lib/admin/country-qa-governance';
+import { AdminTimestamp } from './AdminTimestamp';
 import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
 import { syncAdminUrlParams } from '@/lib/admin/operator-context';
 import type { Locale } from '@/i18n/index';
@@ -1553,7 +1554,11 @@ export function PatientPopulationDashboard({ initialLocale }: PatientPopulationD
                             <div className="font-semibold text-slate-800">{entry.summary}</div>
                             {entry.reason && <div className="text-[11px] text-slate-600">{entry.reason}</div>}
                             <div className="text-[10px] text-slate-400">
-                              {new Date(entry.createdAt).toLocaleString(locale === 'pt' ? 'pt-BR' : 'es-AR')}
+                              <AdminTimestamp
+                                value={entry.createdAt}
+                                recordCountry={selectedPatient.careCountry}
+                                initialLocale={locale}
+                              />
                             </div>
                           </li>
                         ))}

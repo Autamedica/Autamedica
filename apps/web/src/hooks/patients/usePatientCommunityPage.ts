@@ -1,5 +1,6 @@
 'use client';
 
+import { PATIENT_CANONICAL_ROUTES } from '@/lib/patients/navigation';
 import type { CommunityGroup, CommunitySortBy } from '@/lib/patients/types/community';
 import { resolveClientLocale, type Locale } from '@/i18n/index';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -68,7 +69,7 @@ export function usePatientCommunityPage(locale?: Locale) {
     refresh: refreshCommunity,
     createPost: createCommunityPost,
     addReaction: addCommunityReaction,
-  } = useCommunity();
+  } = useCommunity(effectiveLocale);
 
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<CommunitySortBy>('recent');
@@ -150,7 +151,7 @@ export function usePatientCommunityPage(locale?: Locale) {
       description: isPt
         ? 'Seus dados clínicos nunca são publicados automaticamente na comunidade.'
         : 'Tus datos clínicos nunca se publican automáticamente en la comunidad.',
-      href: '/patients/profile#privacy',
+      href: `${PATIENT_CANONICAL_ROUTES.profile}#privacy`,
     },
   ], [isPt]);
 
