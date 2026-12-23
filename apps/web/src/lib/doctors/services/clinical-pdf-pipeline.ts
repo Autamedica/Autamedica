@@ -2,6 +2,7 @@ import { getServerEnvOrDefault } from '@autamedica/shared';
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { getRuntimeEnvValue, resolvePublicSupabaseEnv } from '@/lib/runtime-env';
+import { resolveDocumentDemoPolicy } from '@/lib/admin/country-qa-governance';
 import {
   assertCertificateImage,
   certificateAssetPath,
@@ -583,4 +584,29 @@ export function drawClinicalComplianceFooter(
     footerY + 9,
     { maxWidth },
   );
+}
+
+/**
+ * Stamps an unmistakable QA/DEMO banner on every page ONLY when the document
+ * belongs to a QA/test account. Real account documents never receive DEMO text.
+ */
+export function drawQaDemoWatermark(
+  doc: jsPDF,
+  options: { isQaAccount: boolean; countryCode?: 'AR' | 'BR' },
+): void {
+  const policy = resolveDocumentDemoPolicy(options);
+  if (!policy.allowDemoWatermark || !policy.watermarkText) return;
+
+  const totalPages = doc.getNumberOfPages();
+  for (let pageNumber = 1; pageNumber <= totalPages; pageNumber++) {
+    doc.setPage(pageNumber);
+    doc.setFillColor(240, 249, 255);
+    doc.setDrawColor(2, 132, 199);
+    doc.setLineWidth(0.4);
+    doc.rect(A4_MARGIN_X, 3.5, A4_CONTENT_WIDTH, 7.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(2, 132, 199);
+    doc.text(policy.watermarkText, A4_PAGE_WIDTH / 2, 8.5, { align: 'center' });
+  }
 }

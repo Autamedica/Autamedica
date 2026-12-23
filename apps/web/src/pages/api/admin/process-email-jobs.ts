@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@autamedica/types';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
+import { isUndefinedColumnError, resolveQaEmailRouting } from '@/lib/admin/country-qa-governance';
 import { AUTAMEDICA_FROM, type RenderedEmail } from '@/lib/email/autamedica-template';
 import {
   buildSuppressionMap,
@@ -488,6 +489,27 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     jobs.map((job) => job.recipient_email),
   );
   const results: Array<Record<string, unknown>> = [];
+  const qaSinkEmail = readEnv(runtimeEnv, 'QA_EMAIL_SINK') || null;
+
+  // Lookup explicit DB is_qa flags for recipient emails in one batch (gracefully falls back if not migrated yet).
+  const qaProfileByEmail = new Map<string, { is_qa?: boolean | null; qa_marked_at?: string | null }>();
+  const recipientEmails = [...new Set(jobs.map((j) => j.recipient_email?.trim().toLowerCase()).filter(Boolean))];
+  if (recipientEmails.length > 0) {
+    const qaLookup = await (admin as any)
+      .from('profiles')
+      .select('email, is_qa, qa_marked_at')
+      .in('email', recipientEmails)
+      .limit(Math.max(recipientEmails.length, 200));
+    if (!qaLookup.error && Array.isArray(qaLookup.data)) {
+      for (const row of qaLookup.data) {
+        if (typeof row.email === 'string') {
+          qaProfileByEmail.set(row.email.trim().toLowerCase(), row);
+        }
+      }
+    } else if (qaLookup.error && !isUndefinedColumnError(qaLookup.error)) {
+      logger.warn('[email-jobs] QA profile lookup failed, falling back to email signal detection', { error: qaLookup.error });
+    }
+  }
 
   for (const job of jobs) {
     const recipient = job.recipient_email.trim().toLowerCase();
@@ -571,32 +593,63 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
       const claimed = await claimJob(admin, job, route.primary);
       if (!claimed) continue;
 
-      const rendered = renderEmailTemplateByType({
-        jobType: job.job_type,
-        locale,
-        country,
-        recipientName: job.recipient_name,
-        templateData: job.template_data,
+      const profileQa = qaProfileByEmail.get(recipient);
+      const qaRouting = resolveQaEmailRouting({
+        recipientEmail: job.recipient_email,
+        isQaFlag: profileQa?.is_qa,
+        qaMarkedAt: profileQa?.qa_marked_at,
+        qaSinkEmail,
       });
 
-      const dispatch = await dispatchWithFallback(runtimeEnv, job, rendered, {
+      if (qaRouting.action === 'suppress_qa') {
+        const reason = `qa_email_suppressed:${qaRouting.signal ?? 'qa_account'}`;
+        await markCancelled(admin, job.id, reason);
+        results.push({ id: job.id, job_type: job.job_type, status: 'qa_suppressed', reason });
+        continue;
+      }
+
+      const routedJob: EmailJob =
+        qaRouting.action === 'reroute_qa_sink' && qaRouting.effectiveRecipient
+          ? { ...job, recipient_email: qaRouting.effectiveRecipient }
+          : job;
+
+      const rendered = renderEmailTemplateByType({
+        jobType: routedJob.job_type,
+        locale,
+        country,
+        recipientName: routedJob.recipient_name,
+        templateData: routedJob.template_data,
+      });
+
+      const effectiveRendered = qaRouting.subjectPrefix
+        ? {
+            ...rendered,
+            subject: `${qaRouting.subjectPrefix}${rendered.subject}`,
+            brevoParams: {
+              ...rendered.brevoParams,
+              subject: `${qaRouting.subjectPrefix}${rendered.brevoParams.subject}`,
+            },
+          }
+        : rendered;
+
+      const dispatch = await dispatchWithFallback(runtimeEnv, routedJob, effectiveRendered, {
         primary: route.primary,
         fallback: route.fallback,
       });
 
       await markSent(
         admin,
-        job,
+        routedJob,
         dispatch.messageId,
         dispatch.provider,
-        rendered.subject,
+        effectiveRendered.subject,
         envSnapshot.fromEmail,
       );
 
       results.push({
         id: job.id,
         job_type: job.job_type,
-        status: 'sent',
+        status: qaRouting.action === 'reroute_qa_sink' ? 'qa_rerouted' : 'sent',
         provider: dispatch.provider,
         used_fallback: dispatch.usedFallback,
         locale,
@@ -625,8 +678,13 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     enqueued,
     nurturing_enqueued: nurturingEnqueued,
     processed: results.length,
-    sent: results.filter((result) => result.status === 'sent').length,
-    suppressed: results.filter((result) => result.status === 'suppressed' || result.status === 'cancelled').length,
+    sent: results.filter((result) => result.status === 'sent' || result.status === 'qa_rerouted').length,
+    suppressed: results.filter(
+      (result) =>
+        result.status === 'suppressed' ||
+        result.status === 'cancelled' ||
+        result.status === 'qa_suppressed',
+    ).length,
     errors: results.filter((result) => result.status === 'error').length,
     results,
   });

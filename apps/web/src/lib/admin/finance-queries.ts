@@ -26,6 +26,10 @@ import {
   type UnifiedFinanceRecord,
 } from './finance-coherence'
 import { normalizeAdminPeriodPreset, type AdminPeriodPreset } from './operator-context'
+import {
+  classifyAccountQa,
+  isUndefinedColumnError,
+} from './country-qa-governance'
 
 export interface ParsedFinanceQuery {
   period: AdminPeriodPreset
@@ -75,9 +79,16 @@ export function parseFinanceQueryParams(
   const doctorId = (url.searchParams.get('doctorId') ?? '').trim()
   const search = (url.searchParams.get('q') ?? '').trim()
 
-  const rawScope = (url.searchParams.get('dataScope') ?? 'production').trim().toLowerCase()
-  const dataScope: FinanceDataScope =
-    rawScope === 'qa_only' || rawScope === 'all' ? rawScope : 'production'
+  const rawScope = (url.searchParams.get('dataScope') ?? '').trim().toLowerCase()
+  const rawQaScope = (url.searchParams.get('qaScope') ?? '').trim().toLowerCase()
+  let dataScope: FinanceDataScope = 'production'
+  if (rawScope === 'qa_only' || rawScope === 'all' || rawScope === 'production') {
+    dataScope = rawScope
+  } else if (rawQaScope === 'qa_only' || rawQaScope === 'all') {
+    dataScope = rawQaScope
+  } else if (rawQaScope === 'real_only') {
+    dataScope = 'production'
+  }
 
   return {
     period,
@@ -461,7 +472,7 @@ export async function loadUnifiedFinanceDataset(
     doctorIds.length
       ? untyped
           .from('doctors')
-          .select('id, user_id, care_country, payout_cbu, payout_alias')
+          .select('id, user_id, care_country, refeps_id, license_number, payout_cbu, payout_alias')
           .in('id', doctorIds)
       : Promise.resolve({ data: [] }),
   ])
@@ -484,12 +495,25 @@ export async function loadUnifiedFinanceDataset(
     ]),
   ]
 
-  const { data: profilesRows } = userIds.length
-    ? await untyped.from('profiles').select('user_id, first_name, last_name, email').in('user_id', userIds)
-    : { data: [] }
+  let profilesRows: Array<Record<string, unknown>> = []
+  if (userIds.length) {
+    const withQa = await untyped
+      .from('profiles')
+      .select('user_id, first_name, last_name, email, is_qa, qa_marked_at')
+      .in('user_id', userIds)
+    if (withQa.error && isUndefinedColumnError(withQa.error)) {
+      const legacyProfiles = await untyped
+        .from('profiles')
+        .select('user_id, first_name, last_name, email')
+        .in('user_id', userIds)
+      profilesRows = (legacyProfiles.data ?? []) as Array<Record<string, unknown>>
+    } else {
+      profilesRows = (withQa.data ?? []) as Array<Record<string, unknown>>
+    }
+  }
 
   const profileByUserId = new Map<string, Record<string, unknown>>(
-    ((profilesRows ?? []) as Array<Record<string, unknown>>).map((row) => [String(row.user_id), row]),
+    profilesRows.map((row) => [String(row.user_id), row]),
   )
 
   const earningByAppointmentPaymentId = new Map<string, Record<string, unknown>>()
@@ -543,13 +567,33 @@ export async function loadUnifiedFinanceDataset(
       ? `${docProfile.first_name ?? ''} ${docProfile.last_name ?? ''}`.trim() || 'Médico'
       : 'Médico'
 
+    const patAccountQa = classifyAccountQa({
+      isQaFlag: typeof patProfile?.is_qa === 'boolean' ? patProfile.is_qa : null,
+      qaMarkedAt: typeof patProfile?.qa_marked_at === 'string' ? patProfile.qa_marked_at : null,
+      email: typeof patProfile?.email === 'string' ? patProfile.email : null,
+    })
+    const docAccountQa = classifyAccountQa({
+      isQaFlag: typeof docProfile?.is_qa === 'boolean' ? docProfile.is_qa : null,
+      qaMarkedAt: typeof docProfile?.qa_marked_at === 'string' ? docProfile.qa_marked_at : null,
+      email: typeof docProfile?.email === 'string' ? docProfile.email : null,
+      refepsId: typeof doc?.refeps_id === 'string' ? doc.refeps_id : null,
+      licenseNumber: typeof doc?.license_number === 'string' ? doc.license_number : null,
+    })
+
     const qa = classifyFinanceTestRecord({
-      isTestDataFlag: p.is_test_data === true,
+      isTestDataFlag: p.is_test_data === true || patAccountQa.isQa || docAccountQa.isQa,
       metadata: meta,
       emails: [String(patProfile?.email ?? ''), String(docProfile?.email ?? '')],
       references: [String(p.provider_payment_id ?? '')],
       names: [patientName, doctorName],
     })
+    const combinedQaReasons = [
+      ...new Set([
+        ...qa.reasons,
+        ...(patAccountQa.signal ? [patAccountQa.signal] : []),
+        ...(docAccountQa.signal ? [docAccountQa.signal] : []),
+      ]),
+    ]
 
     const activeRule = resolveActiveCommissionRule(rulesBundle.rules, {
       paymentDomain: 'appointment',
@@ -631,7 +675,7 @@ export async function loadUnifiedFinanceDataset(
       commissionExplanationEs: breakdown.explanationEs,
       commissionExplanationPt: breakdown.explanationPt,
       isTestData: qa.isTestData,
-      testDataReasons: qa.reasons,
+      testDataReasons: combinedQaReasons,
       reconciledWithLedger: status !== 'approved' || ledgerCount > 0 || ledgerEntries.length === 0,
       ledgerEntryCount: ledgerCount,
       metadata: meta,
@@ -667,13 +711,33 @@ export async function loadUnifiedFinanceDataset(
         ? 'Médico asignado'
         : 'Sin asignar'
 
+    const patAccountQa = classifyAccountQa({
+      isQaFlag: typeof patProfile?.is_qa === 'boolean' ? patProfile.is_qa : null,
+      qaMarkedAt: typeof patProfile?.qa_marked_at === 'string' ? patProfile.qa_marked_at : null,
+      email: typeof patProfile?.email === 'string' ? patProfile.email : null,
+    })
+    const docAccountQa = classifyAccountQa({
+      isQaFlag: typeof docProfile?.is_qa === 'boolean' ? docProfile.is_qa : null,
+      qaMarkedAt: typeof docProfile?.qa_marked_at === 'string' ? docProfile.qa_marked_at : null,
+      email: typeof docProfile?.email === 'string' ? docProfile.email : null,
+      refepsId: typeof doc?.refeps_id === 'string' ? doc.refeps_id : null,
+      licenseNumber: typeof doc?.license_number === 'string' ? doc.license_number : null,
+    })
+
     const qa = classifyFinanceTestRecord({
-      isTestDataFlag: p.is_test_data === true,
+      isTestDataFlag: p.is_test_data === true || patAccountQa.isQa || docAccountQa.isQa,
       metadata: meta,
       emails: [String(patProfile?.email ?? ''), String(docProfile?.email ?? '')],
       references: [String(p.provider_payment_id ?? ''), String(meta.manual_override_evidence_reference ?? '')],
       names: [patientName, doctorName],
     })
+    const combinedQaReasons = [
+      ...new Set([
+        ...qa.reasons,
+        ...(patAccountQa.signal ? [patAccountQa.signal] : []),
+        ...(docAccountQa.signal ? [docAccountQa.signal] : []),
+      ]),
+    ]
 
     const partnerCommMinor =
       refComm && (refComm.status === 'eligible' || refComm.status === 'paid')
@@ -766,7 +830,7 @@ export async function loadUnifiedFinanceDataset(
       commissionExplanationEs: breakdown.explanationEs,
       commissionExplanationPt: breakdown.explanationPt,
       isTestData: qa.isTestData,
-      testDataReasons: qa.reasons,
+      testDataReasons: combinedQaReasons,
       reconciledWithLedger: true,
       ledgerEntryCount: ledgerCount,
       metadata: meta,

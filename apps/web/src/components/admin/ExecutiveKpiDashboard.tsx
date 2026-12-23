@@ -16,6 +16,7 @@ import { buildAdminContextHeaders } from '../../lib/admin/admin-fetch';
 import { getDateKeyInTimeZone } from '../../i18n/patient-localization';
 
 type Country = 'BR' | 'AR' | 'UNKNOWN';
+type QaScope = 'real_only' | 'all' | 'qa_only';
 type Group = { count: number; amount: number };
 type PeriodWindow = {
   preset: AdminPeriodPreset;
@@ -30,6 +31,8 @@ type Data = {
   generated_at: string;
   days: number;
   country: Country;
+  qa_scope?: QaScope;
+  qa_included?: boolean;
   period_window?: PeriodWindow;
   operational: {
     requests: number; completed_requests: number; expired_requests: number; cancelled_requests: number;
@@ -54,6 +57,10 @@ type Data = {
     unattributed_country_requests: number;
     unattributed_country_appointments: number;
     unattributed_country_appointment_payments: number;
+    qa_excluded_requests?: number;
+    qa_excluded_appointments?: number;
+    qa_excluded_payments?: number;
+    qa_excluded_documents?: number;
     qr_scan_events_available: boolean;
     clinical_completion_verified: boolean;
   };
@@ -96,6 +103,14 @@ function readInitialPeriod(): AdminPeriodPreset {
   return '30d';
 }
 
+function readInitialQaScope(): QaScope {
+  if (typeof window !== 'undefined') {
+    const raw = new URLSearchParams(window.location.search).get('qaScope');
+    if (raw === 'real_only' || raw === 'all' || raw === 'qa_only') return raw;
+  }
+  return 'real_only';
+}
+
 export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardProps = {}) {
   const {
     prefs,
@@ -108,11 +123,13 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
   } = useAdminPreferences({ initialLocale });
   const copy = dict.admin.executive;
   const periodCopy = dict.admin.periods;
+  const qaCopy = dict.admin.countryQa;
 
   const todayYmd = useMemo(() => getDateKeyInTimeZone(new Date(), timeZone), [timeZone]);
 
   const [country, setCountry] = useState<Country>(() => readInitialCountry(defaultCountry));
   const [period, setPeriod] = useState<AdminPeriodPreset>(() => readInitialPeriod());
+  const [qaScope, setQaScope] = useState<QaScope>(() => readInitialQaScope());
   const [fromDate, setFromDate] = useState<string>(() =>
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search).get('from') ?? ''
@@ -135,6 +152,8 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
       if (c === 'BR' || c === 'AR' || c === 'UNKNOWN') setCountry(c);
       const p = normalizeAdminPeriodPreset(params.get('period') ?? params.get('days'), '30d');
       if (p !== 'all') setPeriod(p);
+      const q = params.get('qaScope');
+      setQaScope(q === 'all' || q === 'qa_only' ? q : 'real_only');
       setFromDate(params.get('from') ?? '');
       setToDate(params.get('to') ?? '');
     };
@@ -147,13 +166,14 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
       {
         country,
         period,
+        qaScope: qaScope === 'real_only' ? null : qaScope,
         from: period === 'custom' ? (fromDate || todayYmd) : null,
         to: period === 'custom' ? (toDate || fromDate || todayYmd) : null,
         tz: timeZone,
       },
       { replace: true },
     );
-  }, [country, period, fromDate, toDate, timeZone, todayYmd]);
+  }, [country, period, qaScope, fromDate, toDate, timeZone, todayYmd]);
 
   const effectiveRange = useMemo(
     () =>
@@ -173,6 +193,7 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
       const qs = new URLSearchParams({
         country,
         period,
+        qaScope,
         tz: timeZone,
       });
       if (period === '7d') qs.set('days', '7');
@@ -209,7 +230,7 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [country, period, fromDate, toDate, timeZone, locale, todayYmd]);
+  }, [country, period, qaScope, fromDate, toDate, timeZone, locale, todayYmd]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -362,7 +383,39 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
             </div>
           </>
         )}
-        <div className="space-y-0.5 pb-1 text-xs text-slate-500">
+        <div>
+          <label className="mb-1 block text-xs font-semibold text-slate-600" htmlFor="kpi-qa-scope">{qaCopy.qaScopeLabel}</label>
+          <select
+            id="kpi-qa-scope"
+            value={qaScope}
+            onChange={(e) => setQaScope(e.target.value as QaScope)}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900"
+          >
+            <option value="real_only">{qaCopy.qaScopeRealOnly}</option>
+            <option value="all">{qaCopy.qaScopeAll}</option>
+            <option value="qa_only">{qaCopy.qaScopeQaOnly}</option>
+          </select>
+        </div>
+        <div className="space-y-1 pb-1 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-800">
+              {qaCopy.scopeDeclarationLabel}: {dict.admin.countries[country]} ·{' '}
+              {period === 'today'
+                ? periodCopy.today
+                : period === 'yesterday'
+                  ? periodCopy.yesterday
+                  : period === 'this_week'
+                    ? periodCopy.this_week
+                    : period === '7d'
+                      ? copy.days7
+                      : period === '90d'
+                        ? copy.days90
+                        : period === 'custom'
+                          ? periodCopy.custom
+                          : copy.days30}{' '}
+              · {qaScope === 'real_only' ? qaCopy.qaScopeRealOnly : qaScope === 'qa_only' ? qaCopy.qaScopeQaOnly : qaCopy.qaScopeAll}
+            </span>
+          </div>
           <p>
             {periodCopy.calculatedInTz}:{' '}
             <strong className="text-slate-700">{effectiveRange.timeZoneTag}</strong>
@@ -382,6 +435,13 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
           )}
         </div>
       </div>
+
+      {qaScope !== 'real_only' && (
+        <div role="status" className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <p className="font-semibold text-sky-900">{qaCopy.qaIncludedBannerTitle}</p>
+          <p className="mt-0.5 text-xs text-sky-800">{qaCopy.qaIncludedBannerBody}</p>
+        </div>
+      )}
 
       {loading && <p role="status" className="text-sm text-slate-600">{copy.loading}</p>}
       {errorMessage && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{errorMessage}</p>}
@@ -474,10 +534,19 @@ export function ExecutiveKpiDashboard({ initialLocale }: ExecutiveKpiDashboardPr
 
           <section aria-label={copy.qualityAria} className="space-y-4">
             <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900"><AlertTriangle size={20} /> {copy.qualityHeading}</h3>
-            <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-slate-900">
-              {copy.qualityPrefix} {value(data.quality.unattributed_country_requests)} {copy.qualityRequests}
-              {' '}{value(data.quality.unattributed_country_appointments)} {copy.qualityAppts}
-              {' '}{value(data.quality.unattributed_country_appointment_payments)} {copy.qualityPayments}
+            <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-slate-900 space-y-1">
+              <p>
+                {copy.qualityPrefix} {value(data.quality.unattributed_country_requests)} {copy.qualityRequests}
+                {' '}{value(data.quality.unattributed_country_appointments)} {copy.qualityAppts}
+                {' '}{value(data.quality.unattributed_country_appointment_payments)} {copy.qualityPayments}
+              </p>
+              {qaScope === 'real_only' && (
+                <p className="text-xs text-sky-900">
+                  {qaCopy.qaExcludedSummary}: {value(data.quality.qa_excluded_requests ?? 0)} {copy.qualityRequests}{' '}
+                  {value(data.quality.qa_excluded_appointments ?? 0)} {copy.qualityAppts}{' '}
+                  {value(data.quality.qa_excluded_payments ?? 0)} {copy.qualityPayments}
+                </p>
+              )}
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               {data.unavailable.map((item) => (

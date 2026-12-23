@@ -4,6 +4,7 @@ import { resolvePublicSupabaseEnv } from '@/lib/runtime-env';
 import { generateMedicalCertificatePdf } from './pdf-medical-certificate.service';
 import { certificateSha256, assertCertificateImage } from './certificate-electronic-assets';
 import { isDemoCredentialValue, resolveOwnedDoctorAssetPath } from './clinical-pdf-pipeline';
+import { classifyAccountQa } from '@/lib/admin/country-qa-governance';
 
 export function formatCertificateCareModality(appointmentType: unknown): string | null {
   if (typeof appointmentType !== 'string' || !appointmentType.trim()) return null;
@@ -149,6 +150,18 @@ export async function issueElectronicCertificate(
   };
   const [signature, stamp] = await Promise.all([loadAsset('signature'), loadAsset('stamp')]);
   const confirmedAt = new Date().toISOString();
+  const doctorQa = classifyAccountQa({
+    isQaFlag: typeof profile.is_qa === 'boolean' ? profile.is_qa : null,
+    qaMarkedAt: typeof profile.qa_marked_at === 'string' ? profile.qa_marked_at : null,
+    email: typeof profile.email === 'string' ? profile.email : null,
+    refepsId: typeof doctor.refeps_id === 'string' ? doctor.refeps_id : null,
+    licenseNumber: typeof doctor.license_number === 'string' ? doctor.license_number : null,
+  });
+  const patientQa = classifyAccountQa({
+    isQaFlag: typeof patientProfile.is_qa === 'boolean' ? patientProfile.is_qa : null,
+    qaMarkedAt: typeof patientProfile.qa_marked_at === 'string' ? patientProfile.qa_marked_at : null,
+    email: typeof patientProfile.email === 'string' ? patientProfile.email : null,
+  });
   const pdf = generateMedicalCertificatePdf({
     reference: String(cert.cuir), type: String(cert.certificate_type),
     patientName: name(patientProfile), patientDni: String(patient.dni),
@@ -164,6 +177,7 @@ export async function issueElectronicCertificate(
     restHours: Number(cert.rest_hours ?? 0),
     endDate: cert.end_date as string | null, createdAt: String(cert.created_at),
     electronicSignature: { signature, stamp, confirmedAt },
+    isQaDocument: doctorQa.isQa || patientQa.isQa,
   }, 'electronic');
   const hash = await certificateSha256(pdf);
   const path = `certificates/electronic/${cert.id}/${hash}.pdf`;

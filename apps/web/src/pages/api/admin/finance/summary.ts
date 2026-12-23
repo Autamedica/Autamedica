@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { logger } from '@autamedica/shared'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
+import type { QaScopeFilter } from '@/lib/admin/country-qa-governance'
 import {
   getMetricDefinitions,
   resolveActiveCommissionRule,
@@ -69,6 +70,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
   try {
     const url = new URL(request.url)
     const parsed = parseFinanceQueryParams(url)
+    const qaScope: QaScopeFilter =
+      parsed.dataScope === 'production' ? 'real_only' : parsed.dataScope
     const locale = locals.locale === 'pt' ? 'pt' : 'es'
 
     const { summary, commissionRules, commissionRulesSource } =
@@ -120,6 +123,10 @@ export const GET: APIRoute = async ({ request, locals }) => {
         counts: summary.counts,
         periodWindow: summary.periodWindow,
         dataScope: summary.dataScope,
+        qaScope,
+        qaIncluded: qaScope !== 'real_only',
+        qaExcludedPayments: summary.counts.qaExcludedRecords,
+        countryFilter: parsed.country,
         ledgerReconciled: summary.ledgerReconciled,
         ledgerUnreconciledCount: summary.ledgerUnreconciledCount,
         amountsReconciledWithProvider: false,
@@ -134,6 +141,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
       },
     })
     response.headers.set('Cache-Control', 'private, no-store')
+    response.headers.set('X-Autamedica-Qa-Scope', qaScope)
+    response.headers.set('X-Autamedica-Qa-Excluded', String(summary.counts.qaExcludedRecords))
     return response
   } catch (err) {
     const details = err instanceof Error ? `${err.name}: ${err.message}` : String(err)

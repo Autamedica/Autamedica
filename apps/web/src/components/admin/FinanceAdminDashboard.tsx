@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { fetchApi } from '@/lib/api-client'
+import type { QaScopeFilter } from '@/lib/admin/country-qa-governance'
 import { ManualReceiptsIntake } from '@/components/admin/ManualReceiptsIntake'
 import { PspAuditCard } from '@/components/admin/PspAuditCard'
 import { AttendanceQualityCard } from '@/components/admin/AttendanceQualityCard'
@@ -46,6 +47,10 @@ type SummaryData = {
     byStatus: Record<string, number>
     byCountry: Record<'AR' | 'BR' | 'UNKNOWN', number>
   }
+  qaScope?: QaScopeFilter
+  qaIncluded?: boolean
+  qaExcludedPayments?: number
+  countryFilter?: string
   ledgerReconciled?: boolean
   ledgerUnreconciledCount?: number
   amountsReconciledWithProvider: false
@@ -74,6 +79,8 @@ type Transaction = {
   domain?: 'appointment' | 'pharmacy_dispatch'
   recordType?: FinanceRecordType
   country?: 'AR' | 'BR' | 'UNKNOWN'
+  isQa?: boolean
+  qaSignal?: string | null
   grossAmount: number
   currency: string
   status: string
@@ -174,7 +181,11 @@ function readInitialTab(): FinanceTab {
   return 'reconcile'
 }
 
-export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+export interface FinanceAdminDashboardProps {
+  initialLocale?: Locale;
+}
+
+export function FinanceAdminDashboard({ initialLocale }: FinanceAdminDashboardProps = {}) {
   const {
     prefs,
     locale,
@@ -189,6 +200,7 @@ export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Local
     translateError,
   } = useAdminPreferences({ initialLocale })
   const copy = dict.admin.finance
+  const qaCopy = dict.admin.countryQa
 
   const [activeTab, setActiveTab] = useState<FinanceTab>(() => readInitialTab())
   const [summary, setSummary] = useState<SummaryData | null>(null)
@@ -229,8 +241,10 @@ export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Local
   )
   const [dataScope, setDataScope] = useState<FinanceDataScope>(() => {
     if (typeof window === 'undefined') return 'production'
-    const raw = (new URLSearchParams(window.location.search).get('dataScope') ?? '').toLowerCase()
-    return raw === 'qa_only' || raw === 'all' ? raw : 'production'
+    const params = new URLSearchParams(window.location.search)
+    const raw = (params.get('dataScope') ?? params.get('qaScope') ?? '').toLowerCase()
+    if (raw === 'qa_only' || raw === 'all') return raw
+    return 'production'
   })
 
   // Payout action state
@@ -292,12 +306,24 @@ export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Local
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search)
       setActiveTab(readInitialTab())
+      setPeriod(normalizeAdminPeriodPreset(params.get('period'), 'all'))
+      const rawCountry = (params.get('country') ?? '').toUpperCase()
+      setCountryFilter(
+        rawCountry === 'AR' || rawCountry === 'BR' || rawCountry === 'UNKNOWN'
+          ? rawCountry
+          : 'ALL',
+      )
+      setCurrencyFilter((params.get('currency') ?? 'ALL').toUpperCase())
+      const rawScope = (params.get('dataScope') ?? params.get('qaScope') ?? '').toLowerCase()
+      setDataScope(rawScope === 'qa_only' || rawScope === 'all' ? rawScope : 'production')
       setStatusFilter(params.get('status') ?? '')
       setSearchQuery(params.get('q') ?? '')
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
+
+  const qaScope: QaScopeFilter = dataScope === 'production' ? 'real_only' : dataScope
 
   const buildFilterQueryString = useCallback(() => {
     const qs = new URLSearchParams()
@@ -307,11 +333,12 @@ export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Local
     qs.set('currency', currencyFilter)
     qs.set('type', typeFilter)
     qs.set('dataScope', dataScope)
+    qs.set('qaScope', qaScope)
     if (statusFilter) qs.set('status', statusFilter)
     if (searchQuery.trim()) qs.set('q', searchQuery.trim())
     if (isDev) qs.set('dev_admin', '1')
     return qs.toString()
-  }, [period, timeZone, countryFilter, currencyFilter, typeFilter, dataScope, statusFilter, searchQuery, isDev])
+  }, [period, timeZone, countryFilter, currencyFilter, typeFilter, dataScope, qaScope, statusFilter, searchQuery, isDev])
 
   const fetchData = useCallback(async () => {
     setLoading(true)
@@ -376,6 +403,12 @@ export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Local
     if (recordType === 'adjustment') return isPt ? 'Ajuste / Override' : 'Ajuste / Override'
     if (recordType === 'commission') return isPt ? 'Comissão' : 'Comisión'
     return isPt ? 'Registro' : 'Registro'
+  }
+
+  const handleExportServerCsv = () => {
+    const params = new URLSearchParams(buildFilterQueryString())
+    params.set('format', 'csv')
+    window.open(`/api/admin/finance/transactions?${params.toString()}`, '_blank', 'noopener')
   }
 
   const handleCopy = async (text: string, id: string) => {
@@ -705,6 +738,13 @@ export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Local
             >
               {copy.exportCsv}
             </button>
+            <button
+              type="button"
+              onClick={handleExportServerCsv}
+              className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+            >
+              {qaCopy.exportCsvButton}
+            </button>
           </div>
         </div>
 
@@ -797,6 +837,13 @@ export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Local
                 {counts.qaExcludedRecords} {copy.qaExcludedBanner}
               </span>
             )}
+          </div>
+        )}
+
+        {dataScope !== 'production' && (
+          <div role="status" className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+            <p className="font-semibold text-sky-900">{qaCopy.qaIncludedBannerTitle}</p>
+            <p className="mt-0.5 text-xs text-sky-800">{qaCopy.qaIncludedBannerBody}</p>
           </div>
         )}
 

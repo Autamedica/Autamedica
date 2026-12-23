@@ -38,9 +38,10 @@ vi.mock('@/lib/supabase', () => ({
 import { GET } from './executive-kpis';
 
 const iso = new Date(Date.now() - 1000).toISOString();
-async function run(country = 'BR', days = 30) {
+async function run(country = 'BR', days = 30, qaScope?: string) {
+  const qs = qaScope ? `&qaScope=${qaScope}` : '';
   return GET({
-    request: new Request(`https://admin.autamedica.com/api/admin/executive-kpis?country=${country}&days=${days}`),
+    request: new Request(`https://admin.autamedica.com/api/admin/executive-kpis?country=${country}&days=${days}${qs}`),
     locals: { session: { user: { id: 'admin-id' } } },
   } as unknown as Parameters<APIRoute>[0]);
 }
@@ -111,6 +112,42 @@ describe('executive admin KPIs', () => {
     expect(response.status).toBe(200);
     state.failed = 'patients';
     expect((await run()).status).toBe(500);
+  });
+  it('excludes QA accounts and their derived records by default and includes them only with explicit qaScope (Ref #1069)', async () => {
+    state.tables.profiles = [
+      { user_id: 'u-real', email: 'real@autamedica.org', is_qa: false },
+      { user_id: 'u-qa', email: 'patient+qa@autamedica.test', is_qa: true },
+    ];
+    state.tables.patients = [
+      { id: 'p-real', user_id: 'u-real', care_country: 'BR' },
+      { id: 'p-qa', user_id: 'u-qa', care_country: 'BR' },
+    ];
+    state.tables.appointments = [
+      { id: 'a-real', patient_id: 'p-real', status: 'completed', created_at: iso, deleted_at: null },
+      { id: 'a-qa', patient_id: 'p-qa', status: 'completed', created_at: iso, deleted_at: null },
+    ];
+    state.tables.appointment_payments = [
+      { id: 'pay-real', patient_id: 'p-real', status: 'approved', currency: 'BRL', gross_amount: 10000, paid_at: iso, created_at: iso },
+      { id: 'pay-qa', patient_id: 'p-qa', status: 'approved', currency: 'BRL', gross_amount: 99900, paid_at: iso, created_at: iso },
+    ];
+
+    const prodOnly = await (await run('BR', 30)).json();
+    expect(prodOnly.qa_scope).toBe('real_only');
+    expect(prodOnly.qa_included).toBe(false);
+    expect(prodOnly.appointments.total).toBe(1);
+    expect(prodOnly.payments.approved_amount_by_currency).toEqual({ BRL: { count: 1, amount: 100 } });
+    expect(prodOnly.quality.qa_excluded_appointments).toBe(1);
+    expect(prodOnly.quality.qa_excluded_payments).toBe(1);
+
+    const qaOnly = await (await run('BR', 30, 'qa_only')).json();
+    expect(qaOnly.qa_scope).toBe('qa_only');
+    expect(qaOnly.qa_included).toBe(true);
+    expect(qaOnly.appointments.total).toBe(1);
+    expect(qaOnly.payments.approved_amount_by_currency).toEqual({ BRL: { count: 1, amount: 999 } });
+
+    const allScope = await (await run('BR', 30, 'all')).json();
+    expect(allScope.appointments.total).toBe(2);
+    expect(allScope.payments.approved_amount_by_currency).toEqual({ BRL: { count: 2, amount: 1099 } });
   });
 
   it('calculates explicit custom periods strictly in the requested IANA timezone and returns period_window', async () => {

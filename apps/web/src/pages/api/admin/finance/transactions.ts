@@ -4,6 +4,10 @@ import { logger } from '@autamedica/shared'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
 import {
+  buildScopedCsvExport,
+  type QaScopeFilter,
+} from '@/lib/admin/country-qa-governance'
+import {
   loadUnifiedFinanceDataset,
   parseFinanceQueryParams,
 } from '@/lib/admin/finance-queries'
@@ -65,7 +69,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
   try {
     const url = new URL(request.url)
     const parsed = parseFinanceQueryParams(url)
-    const format = url.searchParams.get('format')
+    const qaScope: QaScopeFilter =
+      parsed.dataScope === 'production' ? 'real_only' : parsed.dataScope
+    const format = (url.searchParams.get('format') ?? 'json').trim().toLowerCase()
 
     const { records, summary } = await loadUnifiedFinanceDataset(
       admin as unknown as SupabaseClient,
@@ -128,10 +134,73 @@ export const GET: APIRoute = async ({ request, locals }) => {
       commissionExplanationPt: rec.commissionExplanationPt,
       isTestData: rec.isTestData,
       testDataReasons: rec.testDataReasons,
+      isQa: rec.isTestData,
+      qaSignal: rec.testDataReasons[0] ?? null,
       reconciledWithLedger: rec.reconciledWithLedger,
       ledgerEntryCount: rec.ledgerEntryCount,
       metadata: rec.metadata ?? null,
     }))
+
+    const qaExcludedCount = summary.counts.qaExcludedRecords
+
+    if (format === 'csv') {
+      const csv = buildScopedCsvExport({
+        dataset: 'finance_transactions',
+        countryFilter: parsed.country,
+        qaScope,
+        statusFilter: parsed.status || 'all',
+        periodLabel: parsed.period,
+        headers: [
+          'payment_id',
+          'domain',
+          'record_type',
+          'appointment_id',
+          'dispatch_request_id',
+          'country',
+          'account_environment',
+          'currency',
+          'gross_amount_minor',
+          'platform_commission_minor',
+          'partner_commission_minor',
+          'doctor_net_minor',
+          'status',
+          'provider',
+          'manual_override',
+          'paid_at',
+          'created_at',
+        ],
+        rows: formatted.map((tx) => [
+          tx.id,
+          tx.domain,
+          tx.recordType,
+          tx.appointmentId ?? '',
+          tx.dispatchRequestId ?? '',
+          tx.country,
+          tx.isQa ? 'QA' : 'PRODUCTION',
+          tx.currency,
+          tx.grossAmount,
+          tx.earning?.platformFee ?? 0,
+          tx.earning?.partnerCommission ?? 0,
+          tx.earning?.netAmount ?? 0,
+          tx.status,
+          tx.provider ?? '',
+          tx.hasManualOverride ? 'YES' : 'NO',
+          tx.paidAt ?? '',
+          tx.createdAt ?? '',
+        ]),
+      })
+
+      return new Response(csv, {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="autamedica-finance-${parsed.country.toLowerCase()}-${qaScope}.csv"`,
+          'Cache-Control': 'private, no-store',
+          'X-Autamedica-Qa-Scope': qaScope,
+          'X-Autamedica-Qa-Excluded': String(qaExcludedCount),
+        },
+      })
+    }
 
     if (format === 'unified') {
       const response = jsonOk({
@@ -140,13 +209,20 @@ export const GET: APIRoute = async ({ request, locals }) => {
         byCurrency: summary.byCurrency,
         periodWindow: summary.periodWindow,
         dataScope: summary.dataScope,
+        qaScope,
+        qaIncluded: qaScope !== 'real_only',
+        qaExcludedCount,
       })
       response.headers.set('Cache-Control', 'private, no-store')
+      response.headers.set('X-Autamedica-Qa-Scope', qaScope)
+      response.headers.set('X-Autamedica-Qa-Excluded', String(qaExcludedCount))
       return response
     }
 
     const response = jsonOk(formatted)
     response.headers.set('Cache-Control', 'private, no-store')
+    response.headers.set('X-Autamedica-Qa-Scope', qaScope)
+    response.headers.set('X-Autamedica-Qa-Excluded', String(qaExcludedCount))
     return response
   } catch (err) {
     const details = err instanceof Error ? `${err.name}: ${err.message}` : String(err)

@@ -1,14 +1,28 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { FormEvent } from 'react';
 import { fetchApi } from '@/lib/api-client';
 import { coverageLabel } from '@/lib/admin/patient-intelligence-metrics';
+import { getCountrySelectOptions } from '@/lib/identity/country-identity';
+import {
+  formatCountryDisplay,
+  type AuditHistoryEntry,
+  type BaseCountrySource,
+  type QaScopeFilter,
+  type SanitationSummary,
+} from '@/lib/admin/country-qa-governance';
+import { AdminTimestamp } from './AdminTimestamp';
 import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
 import { syncAdminUrlParams } from '@/lib/admin/operator-context';
 import type { Locale } from '@/i18n/index';
 
 type DemographicsData = {
   success: boolean;
+  qa_scope?: QaScopeFilter;
+  qa_included?: boolean;
+  qa_excluded_count?: number;
+  missing_base_country_count?: number;
   total_patients: number;
+  by_base_country?: Record<string, number>;
   data_quality?: {
     active_records: number;
     linked_records: number;
@@ -72,6 +86,7 @@ type Patient = {
   sssValidationStatus: 'pending' | 'pending_review' | 'valid' | 'exempt' | 'rejected' | null;
   dni: string;
   cuil: string;
+  cpf?: string;
   address: string;
   birthDate: string;
   gender: string;
@@ -83,10 +98,41 @@ type Patient = {
   } | null;
   active: boolean;
   createdAt: string;
+  baseCountry: string | null;
+  careCountry: 'AR' | 'BR' | null;
+  baseCountrySource: BaseCountrySource;
+  nationalityCountryCode?: string | null;
+  residenceCountryCode?: string | null;
+  preferredLocale: 'es' | 'pt' | null;
+  currency: 'ARS' | 'BRL' | null;
+  timezone: string | null;
+  isQa: boolean;
+  qaSource?: 'db_flag' | 'signal' | 'none';
+  qaSignal?: string | null;
+  qaReason?: string | null;
+  qaMarkedAt?: string | null;
+  qaExpiresAt?: string | null;
+  qaExpired?: boolean;
+  sanitationStatus: 'ok' | 'missing_country' | 'qa_account' | 'qa_expired';
+  auditHistory?: AuditHistoryEntry[];
 };
 
-export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
-  const { timeZone } = useAdminPreferences({ initialLocale });
+type PatientsMetaResponse = {
+  items: Patient[];
+  qaScope: QaScopeFilter;
+  qaIncluded: boolean;
+  qaExcludedCount: number;
+  sanitation: SanitationSummary;
+  actorRole: string | null;
+  canMutateCountryQa: boolean;
+};
+
+export interface PatientPopulationDashboardProps {
+  initialLocale?: Locale;
+}
+
+export function PatientPopulationDashboard({ initialLocale }: PatientPopulationDashboardProps = {}) {
+  const { locale, timeZone, dict } = useAdminPreferences({ initialLocale });
   const [activeTab, setActiveTab] = useState<'demographics' | 'clinical' | 'list'>(() => {
     if (typeof window === 'undefined') return 'demographics';
     const raw = new URLSearchParams(window.location.search).get('tab');
@@ -98,11 +144,24 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
   const [error, setError] = useState<string | null>(null);
   const [hoveredGender, setHoveredGender] = useState<'female' | 'male' | 'other' | null>(null);
 
-  // Patients list states
+  // Patients list states & country/QA filters
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [patientsSanitation, setPatientsSanitation] = useState<SanitationSummary | null>(null);
+  const [qaExcludedCount, setQaExcludedCount] = useState(0);
+  const [canMutateCountryQa, setCanMutateCountryQa] = useState(true);
   const [searchQuery, setSearchQuery] = useState(() =>
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
   );
+  const [qaScope, setQaScope] = useState<QaScopeFilter>(() => {
+    if (typeof window === 'undefined') return 'real_only';
+    const raw = new URLSearchParams(window.location.search).get('qaScope');
+    return raw === 'all' || raw === 'qa_only' ? raw : 'real_only';
+  });
+  const [countryFilter, setCountryFilter] = useState<string>(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('country') ?? 'all' : 'all',
+  );
+  const [localeFilter, setLocaleFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
   const [loadingPatients, setLoadingPatients] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -147,24 +206,45 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
   const [formNroAfiliado, setFormNroAfiliado] = useState('');
   const [formSssStatus, setFormSssStatus] = useState<'pending' | 'pending_review' | 'valid' | 'exempt' | 'rejected'>('pending');
   const [formActive, setFormActive] = useState(true);
+  const [formBaseCountry, setFormBaseCountry] = useState('');
+  const [formCareCountry, setFormCareCountry] = useState<'' | 'AR' | 'BR'>('');
+  const [formPreferredLocale, setFormPreferredLocale] = useState<'' | 'es' | 'pt'>('');
+  const [formIsQa, setFormIsQa] = useState(false);
+  const [formQaExpiresAt, setFormQaExpiresAt] = useState('');
+  const [formChangeReason, setFormChangeReason] = useState('');
+  const [formConfirmImpact, setFormConfirmImpact] = useState(false);
 
   // Action feedback states
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
+  const qaCopy = dict.admin.countryQa;
+  const isoOptions = getCountrySelectOptions(locale);
+
+  const sourceLabel = (source: BaseCountrySource): string => {
+    if (source === 'declared') return qaCopy.sourceDeclared;
+    if (source === 'document') return qaCopy.sourceDocument;
+    if (source === 'admin') return qaCopy.sourceAdmin;
+    if (source === 'legacy_inferred') return qaCopy.sourceLegacyInferred;
+    return qaCopy.sourceUnknown;
+  };
+
   useEffect(() => {
     const fetchAllData = async () => {
       try {
         setLoading(true);
         setError(null);
-        
+
         const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-        const bypassParam = isDev ? '?dev_admin=1' : '';
-        
-        const demoUrl = `/api/admin/patient-demographics${bypassParam}`;
-        const clinicalUrl = `/api/admin/clinical-intelligence${bypassParam}`;
-        
+        const demoParams = new URLSearchParams();
+        demoParams.set('qaScope', qaScope);
+        if (isDev) demoParams.set('dev_admin', '1');
+        const clinicalParams = isDev ? '?dev_admin=1' : '';
+
+        const demoUrl = `/api/admin/patient-demographics?${demoParams.toString()}`;
+        const clinicalUrl = `/api/admin/clinical-intelligence${clinicalParams}`;
+
         const [demoRes, clinicalRes] = await Promise.all([
           fetch(demoUrl),
           fetch(clinicalUrl)
@@ -173,7 +253,7 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
         if (!demoRes.ok || !clinicalRes.ok) {
           throw new Error('No se pudieron cargar todos los módulos de inteligencia poblacional.');
         }
-        
+
         const demoResult = await demoRes.json();
         const clinicalEnvelope = await clinicalRes.json();
         const clinicalResult = clinicalEnvelope.data;
@@ -183,7 +263,7 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
 
         if (demoResult.error) throw new Error(demoResult.error);
         if (clinicalResult.error) throw new Error(clinicalResult.error);
-        
+
         setDemoData(demoResult);
         setClinicalData(clinicalResult);
       } catch (err) {
@@ -196,30 +276,57 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
     };
 
     void fetchAllData();
-  }, []);
+  }, [qaScope]);
 
-  const fetchPatientsList = async (query = '') => {
+  const fetchPatientsList = useCallback(async (query = '') => {
     try {
       setLoadingPatients(true);
       const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-      const bypassParam = isDev ? '&dev_admin=1' : '';
-      const data = await fetchApi<Patient[]>(`/api/admin/patients?q=${encodeURIComponent(query)}${bypassParam}`);
-      if (!Array.isArray(data)) {
+      const params = new URLSearchParams();
+      if (query) params.set('q', query);
+      params.set('qaScope', qaScope);
+      if (countryFilter !== 'all') params.set('country', countryFilter);
+      if (localeFilter !== 'all') params.set('locale', localeFilter);
+      if (statusFilter !== 'all') params.set('status', statusFilter);
+      params.set('withMeta', '1');
+      if (isDev) params.set('dev_admin', '1');
+
+      const data = await fetchApi<PatientsMetaResponse | Patient[]>(`/api/admin/patients?${params.toString()}`);
+      if (Array.isArray(data)) {
+        setPatients(data);
+      } else if (data && Array.isArray(data.items)) {
+        setPatients(data.items);
+        setPatientsSanitation(data.sanitation);
+        setQaExcludedCount(data.qaExcludedCount);
+        setCanMutateCountryQa(data.canMutateCountryQa);
+      } else {
         throw new Error('La respuesta de pacientes no tiene el formato esperado.');
       }
-      setPatients(data);
     } catch (err) {
       console.error('[PatientPopulationDashboard] Error fetching patients list:', err);
     } finally {
       setLoadingPatients(false);
     }
-  };
+  }, [qaScope, countryFilter, localeFilter, statusFilter]);
 
   useEffect(() => {
     if (activeTab === 'list') {
       void fetchPatientsList(searchQuery);
     }
-  }, [activeTab, searchQuery]);
+  }, [activeTab, searchQuery, fetchPatientsList]);
+
+  const handleExportPatientsCsv = () => {
+    const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const params = new URLSearchParams();
+    if (searchQuery) params.set('q', searchQuery);
+    params.set('qaScope', qaScope);
+    if (countryFilter !== 'all') params.set('country', countryFilter);
+    if (localeFilter !== 'all') params.set('locale', localeFilter);
+    if (statusFilter !== 'all') params.set('status', statusFilter);
+    params.set('format', 'csv');
+    if (isDev) params.set('dev_admin', '1');
+    window.open(`/api/admin/patients?${params.toString()}`, '_blank', 'noopener');
+  };
 
   const handleEditClick = (p: Patient) => {
     setSelectedPatient(p);
@@ -237,6 +344,13 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
     setFormNroAfiliado(p.insuranceInfo?.nroAfiliado || '');
     setFormSssStatus(p.sssValidationStatus || 'pending');
     setFormActive(p.active);
+    setFormBaseCountry(p.baseCountry || '');
+    setFormCareCountry(p.careCountry || '');
+    setFormPreferredLocale(p.preferredLocale || '');
+    setFormIsQa(p.isQa);
+    setFormQaExpiresAt(p.qaExpiresAt ? p.qaExpiresAt.slice(0, 10) : '');
+    setFormChangeReason('');
+    setFormConfirmImpact(false);
     setIsEditing(true);
     setActionError(null);
     setActionSuccess(null);
@@ -257,16 +371,38 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
     setFormNroAfiliado('');
     setFormSssStatus('pending');
     setFormActive(true);
+    setFormBaseCountry('AR');
+    setFormCareCountry('AR');
+    setFormPreferredLocale(locale);
+    setFormIsQa(false);
+    setFormQaExpiresAt('');
+    setFormChangeReason('');
+    setFormConfirmImpact(false);
     setIsCreating(true);
     setActionError(null);
     setActionSuccess(null);
   };
 
+  const countryOrQaMutated = Boolean(
+    isEditing &&
+      selectedPatient &&
+      (formBaseCountry !== (selectedPatient.baseCountry || '') ||
+        formCareCountry !== (selectedPatient.careCountry || '') ||
+        formIsQa !== selectedPatient.isQa),
+  );
+  const requiresAuditReason = countryOrQaMutated || (isCreating && formIsQa);
+
   const handleSavePatient = async (e: FormEvent) => {
     e.preventDefault();
-    setActionLoading(true);
     setActionError(null);
     setActionSuccess(null);
+
+    if (requiresAuditReason && (formChangeReason.trim().length < 8 || !formConfirmImpact)) {
+      setActionError(qaCopy.reasonRequiredError);
+      return;
+    }
+
+    setActionLoading(true);
 
     const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const bypassParam = isDev ? '?dev_admin=1' : '';
@@ -288,6 +424,13 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
       },
       sssValidationStatus: formSssStatus,
       active: formActive,
+      baseCountry: formBaseCountry || null,
+      careCountry: formCareCountry || null,
+      preferredLocale: formPreferredLocale || null,
+      isQa: formIsQa,
+      qaExpiresAt: formIsQa && formQaExpiresAt ? new Date(`${formQaExpiresAt}T23:59:59Z`).toISOString() : null,
+      qaReason: formChangeReason.trim() || undefined,
+      changeReason: formChangeReason.trim() || undefined,
     };
 
     try {
@@ -514,8 +657,39 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
         </div>
       </div>
 
+      {qaScope !== 'real_only' && (
+        <div role="status" className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <p className="font-semibold text-sky-900">{qaCopy.qaIncludedBannerTitle}</p>
+          <p className="mt-0.5 text-xs text-sky-800">{qaCopy.qaIncludedBannerBody}</p>
+        </div>
+      )}
+
       {activeTab === 'demographics' && (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-white px-4 py-3 shadow-xs">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <label htmlFor="demo-qa-scope" className="text-xs font-semibold text-slate-600">{qaCopy.qaScopeLabel}</label>
+                <select
+                  id="demo-qa-scope"
+                  value={qaScope}
+                  onChange={(e) => setQaScope(e.target.value as QaScopeFilter)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                >
+                  <option value="real_only">{qaCopy.qaScopeRealOnly}</option>
+                  <option value="all">{qaCopy.qaScopeAll}</option>
+                  <option value="qa_only">{qaCopy.qaScopeQaOnly}</option>
+                </select>
+              </div>
+              <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800">
+                {qaCopy.qaExcludedSummary}: {demoData.qa_excluded_count ?? 0}
+              </span>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                {qaCopy.missingCountrySummary}: {demoData.missing_base_country_count ?? 0}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">{qaCopy.dimensionsNote}</p>
+          </div>
           {/* Total Patients Card and Demographic details */}
           <div className="flex items-center gap-3 bg-white px-5 py-3 rounded-lg border border-stone-200 shadow-xs max-w-xs">
             <div className="h-10 w-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
@@ -831,30 +1005,133 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
       {activeTab === 'list' && (
         <div className="space-y-6">
           
-          {/* Filter Toolbar */}
-          <div className="flex flex-col sm:flex-row items-center gap-3 bg-white p-4 rounded-xl border border-stone-200 shadow-xs">
-            <div className="relative flex-1 w-full">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="absolute left-3 top-3 h-5 w-5 text-stone-400">
-                <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.608 10.608Z" />
-              </svg>
-              <input
-                type="text"
-                placeholder="Buscar paciente por nombre, apellido, email..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-stone-50 border border-stone-200 rounded-lg pl-10 pr-4 py-2 text-sm text-stone-900 placeholder-stone-400 focus:outline-hidden focus:border-sky-400 focus:bg-white transition-all"
-              />
+          {/* Sanitation & Scope Counters */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{qaCopy.filteredCounterLabel}</p>
+              <p className="mt-1 text-2xl font-black text-slate-950 font-mono">{patients.length}</p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                {qaScope === 'real_only' ? qaCopy.qaScopeRealOnly : qaScope === 'qa_only' ? qaCopy.qaScopeQaOnly : qaCopy.qaScopeAll}
+              </p>
             </div>
-            
-            <button
-              onClick={handleCreateClick}
-              className="w-full sm:w-auto px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors shrink-0"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-              </svg>
-              Nuevo Paciente
-            </button>
+            <div className="rounded-xl border border-sky-200 bg-white p-4 shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">{qaCopy.realTotalSummary}</p>
+              <p className="mt-1 text-2xl font-black text-sky-950 font-mono">{patientsSanitation?.realTotal ?? patients.filter((p) => !p.isQa).length}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{qaCopy.qaExcludedSummary}: {qaExcludedCount}</p>
+            </div>
+            <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-sky-800">{qaCopy.missingCountrySummary}</p>
+              <p className="mt-1 text-2xl font-black text-sky-900 font-mono">{patientsSanitation?.realMissingCountry ?? 0}</p>
+              <button
+                type="button"
+                onClick={() => { setQaScope('real_only'); setCountryFilter('UNKNOWN'); setStatusFilter('missing_country'); }}
+                className="mt-1 text-[11px] font-semibold text-sky-700 underline hover:text-sky-900"
+              >
+                {qaCopy.filterStatusMissingCountry}
+              </button>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{qaCopy.qaTotalSummary}</p>
+              <p className="mt-1 text-2xl font-black text-slate-900 font-mono">{patientsSanitation?.qaTotal ?? 0}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{qaCopy.sanitationHeading}</p>
+            </div>
+          </div>
+
+          {/* Filter Toolbar */}
+          <div className="flex flex-col gap-3 bg-white p-4 rounded-xl border border-stone-200 shadow-xs">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="relative flex-1 w-full">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="absolute left-3 top-3 h-5 w-5 text-stone-400">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.608 10.608Z" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Buscar paciente por nombre, apellido, email..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-stone-50 border border-stone-200 rounded-lg pl-10 pr-4 py-2 text-sm text-stone-900 placeholder-stone-400 focus:outline-hidden focus:border-sky-400 focus:bg-white transition-all"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportPatientsCsv}
+                className="w-full sm:w-auto px-3.5 py-2 border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg text-xs font-semibold transition-colors shrink-0"
+              >
+                {qaCopy.exportCsvButton}
+              </button>
+
+              <button
+                onClick={handleCreateClick}
+                className="w-full sm:w-auto px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors shrink-0"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Nuevo Paciente
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3">
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="patients-qa-scope" className="text-xs font-semibold text-slate-600">{qaCopy.qaScopeLabel}</label>
+                <select
+                  id="patients-qa-scope"
+                  value={qaScope}
+                  onChange={(e) => setQaScope(e.target.value as QaScopeFilter)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                >
+                  <option value="real_only">{qaCopy.qaScopeRealOnly}</option>
+                  <option value="all">{qaCopy.qaScopeAll}</option>
+                  <option value="qa_only">{qaCopy.qaScopeQaOnly}</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="patients-country-filter" className="text-xs font-semibold text-slate-600">{qaCopy.filterCountryLabel}</label>
+                <select
+                  id="patients-country-filter"
+                  value={countryFilter}
+                  onChange={(e) => setCountryFilter(e.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                >
+                  <option value="all">{qaCopy.filterCountryAll}</option>
+                  <option value="AR">{dict.admin.countries.AR} (AR)</option>
+                  <option value="BR">{dict.admin.countries.BR} (BR)</option>
+                  <option value="UNKNOWN">{qaCopy.filterCountryUnknown}</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="patients-locale-filter" className="text-xs font-semibold text-slate-600">{qaCopy.filterLocaleLabel}</label>
+                <select
+                  id="patients-locale-filter"
+                  value={localeFilter}
+                  onChange={(e) => setLocaleFilter(e.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                >
+                  <option value="all">{qaCopy.filterLocaleAll}</option>
+                  <option value="es">{qaCopy.filterLocaleEs}</option>
+                  <option value="pt">{qaCopy.filterLocalePt}</option>
+                  <option value="unset">{qaCopy.filterLocaleUnset}</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="patients-status-filter" className="text-xs font-semibold text-slate-600">{qaCopy.filterStatusLabel}</label>
+                <select
+                  id="patients-status-filter"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900"
+                >
+                  <option value="all">{qaCopy.filterStatusAll}</option>
+                  <option value="active">{qaCopy.filterStatusActive}</option>
+                  <option value="inactive">{qaCopy.filterStatusInactive}</option>
+                  <option value="missing_country">{qaCopy.filterStatusMissingCountry}</option>
+                  <option value="valid">Validado</option>
+                  <option value="pending">Pendiente</option>
+                </select>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500">{qaCopy.dimensionsNote}</p>
           </div>
 
           {/* List Display */}
@@ -874,17 +1151,20 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
                 <table className="min-w-full divide-y divide-stone-200 text-left text-sm">
                   <thead className="bg-stone-50 text-xs font-semibold uppercase tracking-wider text-stone-500">
                     <tr>
-                      <th className="px-6 py-4">Paciente</th>
-                      <th className="px-6 py-4">DNI / CUIL</th>
-                      <th className="px-6 py-4">Obra Social</th>
-                      <th className="px-6 py-4">Estado SSS</th>
-                      <th className="px-6 py-4">Acciones</th>
+                      <th className="px-4 py-3">Paciente</th>
+                      <th className="px-4 py-3">{qaCopy.colBaseCountry}</th>
+                      <th className="px-4 py-3">{qaCopy.colLocale}</th>
+                      <th className="px-4 py-3">DNI / CUIL</th>
+                      <th className="px-4 py-3">Obra Social</th>
+                      <th className="px-4 py-3">{qaCopy.colVerification}</th>
+                      <th className="px-4 py-3">{qaCopy.colEnvironment}</th>
+                      <th className="px-4 py-3">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100 bg-white">
                     {patients.map((p) => (
-                      <tr key={p.id} className="hover:bg-stone-50/50 transition-colors">
-                        <td className="px-6 py-4">
+                      <tr key={p.id || p.userId} className="hover:bg-stone-50/50 transition-colors">
+                        <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             <div className="h-9 w-9 rounded-full bg-stone-100 border border-stone-200 flex items-center justify-center text-stone-600 font-bold">
                               {p.firstName[0]}{p.lastName[0]}
@@ -895,28 +1175,61 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-xs font-mono text-stone-600">
+                        <td className="px-4 py-3 text-xs">
+                          {p.baseCountry || p.careCountry ? (
+                            <div className="space-y-0.5">
+                              <div className="font-semibold text-slate-900">
+                                {formatCountryDisplay(p.baseCountry ?? p.careCountry, locale)}
+                              </div>
+                              <div className="text-[10px] text-slate-500">
+                                {qaCopy.careCountryLabel}: {p.careCountry ?? '—'} · {sourceLabel(p.baseCountrySource)}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-sky-900">
+                              {qaCopy.badgeMissingCountry}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-xs text-slate-700">
+                          <div className="font-medium uppercase">{p.preferredLocale ?? qaCopy.filterLocaleUnset}</div>
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            {p.currency ?? '—'} · {p.timezone ?? '—'}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs font-mono text-stone-600">
                           <div>DNI: {p.dni || 'N/D'}</div>
                           <div className="text-[10px] text-stone-400">CUIL: {p.cuil || 'N/D'}</div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <div className="text-xs font-medium text-stone-800">{coverageLabel(p.insuranceInfo)}</div>
                           <div className="text-[10px] text-stone-400">{p.insuranceInfo?.plan ? `Plan: ${p.insuranceInfo.plan}` : ''}</div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                             p.sssValidationStatus === 'valid'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              ? 'bg-sky-50 text-sky-700 border-sky-200'
                               : p.sssValidationStatus === 'exempt'
-                              ? 'bg-purple-50 text-purple-700 border-purple-200'
+                              ? 'bg-slate-100 text-slate-700 border-slate-200'
                               : p.sssValidationStatus === 'rejected'
                               ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                              : 'bg-slate-50 text-slate-600 border-slate-200'
                           }`}>
                             {p.sssValidationStatus === 'valid' ? 'Validado' : p.sssValidationStatus === 'exempt' ? 'Exceptuado' : p.sssValidationStatus === 'rejected' ? 'Rechazado' : 'Pendiente'}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-4 py-3">
+                          {p.isQa ? (
+                            <span className="inline-flex items-center rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900" title={p.qaReason || p.qaSignal || ''}>
+                              {p.qaExpired ? qaCopy.badgeQaExpired : qaCopy.badgeQa}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                              {qaCopy.badgeReal}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => handleEditClick(p)}
@@ -1111,6 +1424,148 @@ export function PatientPopulationDashboard({ initialLocale }: { initialLocale?: 
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* Base Country, Locale & QA Governance */}
+              <div className="border-t border-sky-100 pt-6 space-y-4">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-sky-700">
+                    {qaCopy.baseCountryLabel} & {qaCopy.qaScopeLabel}
+                  </h4>
+                  <p className="mt-1 text-[11px] text-slate-500">{qaCopy.dimensionsNote}</p>
+                </div>
+
+                {!canMutateCountryQa && (
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                    {qaCopy.roleRestrictedHint}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600">{qaCopy.baseCountryLabel}</label>
+                    <select
+                      required={isCreating}
+                      disabled={!canMutateCountryQa && isEditing}
+                      value={formBaseCountry}
+                      onChange={(e) => setFormBaseCountry(e.target.value)}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2 text-sm text-stone-900 disabled:opacity-60"
+                    >
+                      {isoOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600">{qaCopy.careCountryLabel}</label>
+                    <select
+                      disabled={!canMutateCountryQa && isEditing}
+                      value={formCareCountry}
+                      onChange={(e) => setFormCareCountry(e.target.value as '' | 'AR' | 'BR')}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2 text-sm text-stone-900 disabled:opacity-60"
+                    >
+                      <option value="">{qaCopy.filterCountryUnknown}</option>
+                      <option value="AR">{dict.admin.countries.AR} (AR · ARS)</option>
+                      <option value="BR">{dict.admin.countries.BR} (BR · BRL)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-stone-600">{qaCopy.preferredLocaleLabel}</label>
+                    <select
+                      value={formPreferredLocale}
+                      onChange={(e) => setFormPreferredLocale(e.target.value as '' | 'es' | 'pt')}
+                      className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2 text-sm text-stone-900"
+                    >
+                      <option value="">{qaCopy.filterLocaleUnset}</option>
+                      <option value="es">{qaCopy.filterLocaleEs}</option>
+                      <option value="pt">{qaCopy.filterLocalePt}</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-sky-200 bg-sky-50/50 p-3">
+                  <label className="flex items-center gap-2 text-xs font-bold text-sky-950">
+                    <input
+                      type="checkbox"
+                      disabled={!canMutateCountryQa}
+                      checked={formIsQa}
+                      onChange={(e) => setFormIsQa(e.target.checked)}
+                      className="h-4 w-4 rounded border-sky-300 text-sky-600"
+                    />
+                    {qaCopy.qaToggleLabel}
+                  </label>
+                  {formIsQa && (
+                    <div className="space-y-1">
+                      <label className="text-xs font-semibold text-sky-900">{qaCopy.qaExpiresAtLabel}</label>
+                      <input
+                        type="date"
+                        disabled={!canMutateCountryQa}
+                        value={formQaExpiresAt}
+                        onChange={(e) => setFormQaExpiresAt(e.target.value)}
+                        className="w-full rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {requiresAuditReason && (
+                  <div className="space-y-3 rounded-lg border border-sky-300 bg-sky-50 p-3">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-sky-950">{qaCopy.changeReasonLabel} *</label>
+                      <textarea
+                        rows={2}
+                        required
+                        minLength={8}
+                        value={formChangeReason}
+                        onChange={(e) => setFormChangeReason(e.target.value)}
+                        placeholder={qaCopy.changeReasonPlaceholder}
+                        className="w-full rounded-lg border border-sky-300 bg-white p-2 text-xs text-slate-900"
+                      />
+                    </div>
+                    <label className="flex items-start gap-2 text-xs text-sky-950">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={formConfirmImpact}
+                        onChange={(e) => setFormConfirmImpact(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-sky-300 text-sky-600"
+                      />
+                      <span>{qaCopy.impactConfirmLabel}</span>
+                    </label>
+                  </div>
+                )}
+
+                {isEditing && selectedPatient && (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+                    <h5 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      {qaCopy.auditHistoryHeading}
+                    </h5>
+                    <p className="text-[11px] text-slate-600">
+                      {qaCopy.colBaseCountry}: <strong>{formatCountryDisplay(selectedPatient.baseCountry, locale)}</strong> · {sourceLabel(selectedPatient.baseCountrySource)}
+                    </p>
+                    {(selectedPatient.auditHistory ?? []).length === 0 ? (
+                      <p className="text-xs text-slate-500">{qaCopy.auditHistoryEmpty}</p>
+                    ) : (
+                      <ul className="space-y-1.5 text-xs">
+                        {(selectedPatient.auditHistory ?? []).map((entry) => (
+                          <li key={entry.id} className="rounded border border-slate-200 bg-white px-2.5 py-1.5">
+                            <div className="font-semibold text-slate-800">{entry.summary}</div>
+                            {entry.reason && <div className="text-[11px] text-slate-600">{entry.reason}</div>}
+                            <div className="text-[10px] text-slate-400">
+                              <AdminTimestamp
+                                value={entry.createdAt}
+                                recordCountry={selectedPatient.careCountry}
+                                initialLocale={locale}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Status and Active checks */}
