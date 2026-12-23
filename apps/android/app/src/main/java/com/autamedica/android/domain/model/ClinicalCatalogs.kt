@@ -116,3 +116,90 @@ val COMMON_DURATION_PRESETS = listOf(
     "Tratamiento crónico / continuo",
     "Hasta finalizar envase",
 )
+
+data class DrugCatalogOption(
+    val name: String,
+    val defaultDosage: String,
+    val altNames: List<String> = emptyList(),
+    val brandNames: List<String> = emptyList(),
+)
+
+enum class DrugSearchMatchKind {
+    GENERIC,
+    BRAND,
+}
+
+data class DrugSearchMatch(
+    val option: DrugCatalogOption,
+    val matchKind: DrugSearchMatchKind,
+    val matchedBrand: String? = null,
+)
+
+/**
+ * Measurable denominator and honest coverage declaration for Argentine commercial brand parity (Ref #1125).
+ */
+data class BrandCatalogCoverageMetrics(
+    val sourceId: String,
+    val updatedAt: String,
+    val activeIngredientsCount: Int,
+    val activeIngredientsWithBrandsCount: Int,
+    val distinctBrandsCount: Int,
+    val regulatoryPresentationsWithProductCodeCount: Int,
+    val isLiteralTotalArCoverage: Boolean,
+) {
+    val internalBrandCoveragePercent: Double
+        get() = if (activeIngredientsCount == 0) {
+            0.0
+        } else {
+            (activeIngredientsWithBrandsCount.toDouble() / activeIngredientsCount.toDouble()) * 100.0
+        }
+}
+
+/**
+ * Curated outpatient catalog matching Web's `WEB_DRUG_CATALOG` (28 active ingredients, 50 distinct brands).
+ * Provides honest partial AR brand-to-generic resolution without claiming literal total ANMAT coverage.
+ */
+val CURATED_DRUG_CATALOG: List<DrugCatalogOption> = listOf(
+    DrugCatalogOption("Amoxicilina", "500 mg", altNames = listOf("amox"), brandNames = listOf("Amoxidal", "Optamox")),
+    DrugCatalogOption("Amoxicilina + Ácido Clavulánico", "875/125 mg", altNames = listOf("amoxicilina clavulanato"), brandNames = listOf("Optamox Duo", "Augmentin")),
+    DrugCatalogOption("Ibuprofeno", "400 mg", brandNames = listOf("Actron", "Ibupirac")),
+    DrugCatalogOption("Paracetamol", "500 mg", altNames = listOf("acetaminofeno"), brandNames = listOf("Tafirol", "Tylenol")),
+    DrugCatalogOption("Dipirona", "500 mg", altNames = listOf("metamizol"), brandNames = listOf("Novalgina")),
+    DrugCatalogOption("Omeprazol", "20 mg", brandNames = listOf("Losec", "Ulcozol")),
+    DrugCatalogOption("Pantoprazol", "40 mg", brandNames = listOf("Pantop", "Prazolem")),
+    DrugCatalogOption("Losartán", "50 mg", altNames = listOf("losartana"), brandNames = listOf("Losacor", "Cozaar")),
+    DrugCatalogOption("Enalapril", "10 mg", brandNames = listOf("Lotrial", "Renitec")),
+    DrugCatalogOption("Amlodipino", "5 mg", altNames = listOf("anlodipino"), brandNames = listOf("Amloc", "Norvasc")),
+    DrugCatalogOption("Metformina", "850 mg", brandNames = listOf("Glucophage", "Dbi")),
+    DrugCatalogOption("Levotiroxina", "50 mcg", brandNames = listOf("T4 Montpellier", "Euthyrox")),
+    DrugCatalogOption("Atorvastatina", "20 mg", brandNames = listOf("Lipitor", "Lipifen")),
+    DrugCatalogOption("Rosuvastatina", "10 mg", brandNames = listOf("Crestor", "Rosuvas")),
+    DrugCatalogOption("Loratadina", "10 mg", brandNames = listOf("Clarityne", "Lertamine")),
+    DrugCatalogOption("Cetirizina", "10 mg", brandNames = listOf("Zyrtec", "Alernix")),
+    DrugCatalogOption("Azitromicina", "500 mg", brandNames = listOf("Zitromax", "Azitral")),
+    DrugCatalogOption("Ciprofloxacino", "500 mg", brandNames = listOf("Ciriax", "Cipro")),
+    DrugCatalogOption("Cefalexina", "500 mg", brandNames = listOf("Keflex", "Septilisin")),
+    DrugCatalogOption("Salbutamol", "100 mcg", brandNames = listOf("Ventolin")),
+    DrugCatalogOption("Diclofenaco", "50 mg", altNames = listOf("diclofenac"), brandNames = listOf("Voltaren", "Dioxaflex")),
+    DrugCatalogOption("Naproxeno", "500 mg", brandNames = listOf("Naprux", "Flanax")),
+    DrugCatalogOption("Prednisona", "20 mg", brandNames = listOf("Deltisona", "Meticorten")),
+    DrugCatalogOption("Dexametasona", "4 mg", brandNames = listOf("Decadron")),
+    DrugCatalogOption("Furosemida", "40 mg", brandNames = listOf("Lasix")),
+    DrugCatalogOption("Hidroclorotiazida", "25 mg", brandNames = listOf("Diurex")),
+    DrugCatalogOption("Clonazepam", "0.5 mg", brandNames = listOf("Rivotril")),
+    DrugCatalogOption("Sertralina", "50 mg", brandNames = listOf("Zoloft", "Atenix")),
+)
+
+val CURATED_DRUG_CATALOG_COVERAGE: BrandCatalogCoverageMetrics = BrandCatalogCoverageMetrics(
+    sourceId = "curated_outpatient_web_parity_v1",
+    updatedAt = "2026-12-23",
+    activeIngredientsCount = CURATED_DRUG_CATALOG.size,
+    activeIngredientsWithBrandsCount = CURATED_DRUG_CATALOG.count { it.brandNames.isNotEmpty() },
+    distinctBrandsCount = CURATED_DRUG_CATALOG
+        .flatMap { it.brandNames }
+        .map { it.trim().lowercase(java.util.Locale.ROOT) }
+        .distinct()
+        .size,
+    regulatoryPresentationsWithProductCodeCount = 0,
+    isLiteralTotalArCoverage = false,
+)
