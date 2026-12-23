@@ -2,9 +2,17 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import type { Database } from '@autamedica/types';
 import { DoctorCredentialReview } from './DoctorCredentialReview';
+import { AdminTimestamp } from './AdminTimestamp';
 import { createLicenseVerificationLock } from '@/lib/admin/license-verification-lock';
 import { ApiError, fetchApi } from '@/lib/api-client';
 import { getDoctorCountry, type DoctorCountry } from '@/lib/admin/doctor-country';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import {
+  buildAdminRecordDeepLink,
+  formatAdminDateTime,
+  syncAdminUrlParams,
+} from '@/lib/admin/operator-context';
+import type { Locale } from '@/i18n/index';
 
 type Profile = {
   user_id: string;
@@ -101,10 +109,18 @@ const fieldLabels: Record<string, string> = {
   professional_address: 'dirección profesional', signature: 'firma', stamp: 'sello',
 };
 
-function LegacyReviewDetails({ doctor }: { doctor: Doctor }) {
+function LegacyReviewDetails({
+  doctor,
+  locale,
+  timeZone,
+}: {
+  doctor: Doctor;
+  locale: Locale;
+  timeZone: string;
+}) {
   if (doctor.license_evidence !== 'legacy_transition') return null;
   const fields = doctor.license_missing_fields?.map(field => fieldLabels[field] ?? field);
-  const formatDate = (date: string) => new Date(date).toLocaleString('es-AR');
+  const formatDate = (date: string) => formatAdminDateTime(date, { locale, timeZone });
   return (
     <div className="mt-1 space-y-0.5 text-xs text-slate-600">
       {doctor.license_recorded_at && <div>Registro manual previo incorporado el {formatDate(doctor.license_recorded_at)}</div>}
@@ -118,22 +134,22 @@ function LegacyReviewDetails({ doctor }: { doctor: Doctor }) {
   );
 }
 
-function evidenceLabel(doctor: Doctor): string {
-  if (doctor.refeps_blocked) return 'Matrícula irregular';
+function evidenceLabel(doctor: Doctor, locale: Locale, timeZone: string): string {
+  if (doctor.refeps_blocked) return locale === 'pt' ? 'Licença irregular' : 'Matrícula irregular';
   if (doctor.license_evidence === 'legacy_transition') {
     const recheck = doctor.license_recheck_status === 'overdue' ? 'vencido'
       : doctor.license_recheck_status === 'scheduled' ? 'programado' : 'debido';
     return `Validación manual previa · recheck mensual ${recheck}`;
   }
-  if (doctor.license_evidence === 'changed') return 'Cambió la credencial';
+  if (doctor.license_evidence === 'changed') return locale === 'pt' ? 'Credencial alterada' : 'Cambió la credencial';
   if (doctor.license_evidence === 'expired' || doctor.license_evidence === 'verified') {
     const parsed = doctor.license_valid_until ? Date.parse(doctor.license_valid_until) : NaN;
-    const date = Number.isFinite(parsed) ? new Date(parsed).toLocaleString('es-AR') : null;
+    const date = Number.isFinite(parsed) ? formatAdminDateTime(parsed, { locale, timeZone }) : null;
     return hasOfficialEvidence(doctor)
-      ? `Vigente hasta ${date}`
-      : date ? `Verificación vencida · ${date}` : 'Verificación vencida';
+      ? `${locale === 'pt' ? 'Vigente até' : 'Vigente hasta'} ${date}`
+      : date ? `${locale === 'pt' ? 'Verificação vencida' : 'Verificación vencida'} · ${date}` : (locale === 'pt' ? 'Verificação vencida' : 'Verificación vencida');
   }
-  return 'Sin verificación oficial vigente';
+  return locale === 'pt' ? 'Sem verificação oficial vigente' : 'Sin verificación oficial vigente';
 }
 
 function hasCfmReviewEvidence(license: DoctorLicense): boolean {
@@ -155,9 +171,11 @@ type DoctorCountryListProps = {
   doctors: Doctor[];
   selectedDoctorId: string | null;
   onSelect: (doctor: Doctor) => void;
+  locale: Locale;
+  timeZone: string;
 };
 
-function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: DoctorCountryListProps) {
+function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect, locale, timeZone }: DoctorCountryListProps) {
   const heading = country === 'AR'
     ? '🇦🇷 Médicos argentinos'
     : country === 'BR'
@@ -204,7 +222,7 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                 const profile = doctor.profile || {} as Profile;
                 const selected = selectedDoctorId === doctor.id;
                 const badge = prescriptionBadge(doctor);
-                const evidence = evidenceLabel(doctor);
+                const evidence = evidenceLabel(doctor, locale, timeZone);
                 const crmLicense = (doctor.doctor_licenses ?? []).find((license) => license.license_type === 'CRM');
                 let validationLabel = 'Sin verificar';
                 let validationClass = 'border-slate-200 bg-slate-50 text-slate-600';
@@ -304,9 +322,12 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
                       {country === 'AR' && (
                         <div className="mt-1 text-xs text-slate-600">
                           {validationLabel !== evidence && <div>{evidence}</div>}
-                          <LegacyReviewDetails doctor={doctor} />
+                          <LegacyReviewDetails doctor={doctor} locale={locale} timeZone={timeZone} />
                           {doctor.last_check_error_at && (
-                            <div className="text-amber-800">Último fallo · {new Date(doctor.last_check_error_at).toLocaleString('es-AR')}</div>
+                            <div className="text-amber-800">
+                              {locale === 'pt' ? 'Última falha' : 'Último fallo'} ·{' '}
+                              <AdminTimestamp value={doctor.last_check_error_at} recordCountry={country} initialLocale={locale} />
+                            </div>
                           )}
                         </div>
                       )}
@@ -336,16 +357,24 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect }: Doc
   );
 }
 
-export function DoctorAdminDashboard() {
+export function DoctorAdminDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, timeZone, dict, isPt } = useAdminPreferences({ initialLocale });
   const licenseVerificationLock = useRef(createLicenseVerificationLock());
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
-  // Search & Filter state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sisaFilter, setSisaFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  // Search & Filter state (restored from URL)
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
+  const [sisaFilter, setSisaFilter] = useState<string>(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('sisa') ?? 'all' : 'all',
+  );
+  const [statusFilter, setStatusFilter] = useState<string>(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('status') ?? 'all' : 'all',
+  );
 
   // Modal / Side-over state
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
@@ -400,7 +429,9 @@ export function DoctorAdminDashboard() {
         throw new Error('La respuesta del servidor no tiene el formato esperado.');
       }
       setDoctors(data);
-      if (refreshId) setSelectedDoctor(data.find((doctor) => doctor.id === refreshId) ?? null);
+      const urlRecordId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('record') : null;
+      const targetId = refreshId ?? urlRecordId;
+      if (targetId) setSelectedDoctor(data.find((doctor) => doctor.id === targetId) ?? null);
     } catch (err) {
       if (refreshId) {
         setDoctors((prev) => prev.map((doctor) => doctor.id === refreshId
@@ -422,6 +453,32 @@ export function DoctorAdminDashboard() {
   useEffect(() => {
     void fetchDoctors();
   }, []);
+
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        q: searchQuery.trim() || null,
+        sisa: sisaFilter === 'all' ? null : sisaFilter,
+        status: statusFilter === 'all' ? null : statusFilter,
+        record: selectedDoctor?.id ?? null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [searchQuery, sisaFilter, statusFilter, selectedDoctor?.id, timeZone]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSearchQuery(params.get('q') ?? '');
+      setSisaFilter(params.get('sisa') ?? 'all');
+      setStatusFilter(params.get('status') ?? 'all');
+      const rec = params.get('record');
+      setSelectedDoctor(rec ? doctors.find((d) => d.id === rec) ?? null : null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [doctors]);
 
   // Filtered doctors list
   const filteredDoctors = useMemo(() => {
@@ -916,12 +973,16 @@ export function DoctorAdminDashboard() {
                 doctors={countryGroups.AR}
                 selectedDoctorId={selectedDoctor?.id ?? null}
                 onSelect={handleEditClick}
+                locale={locale}
+                timeZone={timeZone}
               />
               <DoctorCountryList
                 country="BR"
                 doctors={countryGroups.BR}
                 selectedDoctorId={selectedDoctor?.id ?? null}
                 onSelect={handleEditClick}
+                locale={locale}
+                timeZone={timeZone}
               />
               {countryGroups.UNKNOWN.length > 0 && (
                 <div className="xl:col-span-2">
@@ -930,6 +991,8 @@ export function DoctorAdminDashboard() {
                     doctors={countryGroups.UNKNOWN}
                     selectedDoctorId={selectedDoctor?.id ?? null}
                     onSelect={handleEditClick}
+                    locale={locale}
+                    timeZone={timeZone}
                   />
                 </div>
               )}
@@ -993,11 +1056,39 @@ export function DoctorAdminDashboard() {
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
                     ID: {selectedDoctor.id.slice(0, 8)} | Rol: {selectedDoctor.profile?.role}
                   </p>
-                  <p className="text-xs text-slate-400">Creado el {new Date(selectedDoctor.created_at).toLocaleDateString()}</p>
+                  <p className="text-xs text-slate-400">
+                    {isPt ? 'Criado em ' : 'Creado el '}
+                    <AdminTimestamp
+                      value={selectedDoctor.created_at}
+                      mode="date"
+                      recordCountry={getDoctorCountry(selectedDoctor)}
+                      initialLocale={locale}
+                    />
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const link = buildAdminRecordDeepLink('/admin/doctors', selectedDoctor.id, {
+                        currentSearch: typeof window !== 'undefined' ? window.location.search : '',
+                        origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+                      });
+                      void navigator.clipboard?.writeText(link);
+                      setCopiedLink(true);
+                      window.setTimeout(() => setCopiedLink(false), 2000);
+                    }}
+                    className="mt-1 inline-flex items-center rounded border border-sky-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-50"
+                  >
+                    {copiedLink ? dict.admin.preferencesBar.linkCopied : dict.admin.doctorsModule.copyDeepLink}
+                  </button>
                 </div>
               </div>
 
-              <DoctorCredentialReview key={selectedDoctor.id} doctorId={selectedDoctor.id} />
+              <DoctorCredentialReview
+                key={selectedDoctor.id}
+                doctorId={selectedDoctor.id}
+                doctorCountry={getDoctorCountry(selectedDoctor)}
+                initialLocale={locale}
+              />
 
               {getDoctorCountry(selectedDoctor) === 'BR' && (
               <section className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-4">
@@ -1021,7 +1112,13 @@ export function DoctorAdminDashboard() {
                             <p className="text-sm font-semibold text-slate-900">CRM {license.license_number} · {license.uf_brazil ?? license.province ?? 'UF não informada'}</p>
                             <p className="text-xs text-slate-500">
                               {hasCfmReviewEvidence(license) ? 'Aprobada con evidencia' : license.cfm_validation_status === 'valid' ? 'Aprobación previa sin evidencia; requiere revisión' : license.cfm_validation_status === 'suspended' ? 'Suspendida' : license.cfm_validation_status === 'cassado' ? 'Cancelada' : 'Pendiente de revisión'}
-                              {license.cfm_reviewed_at ? ` · revisada ${new Date(license.cfm_reviewed_at).toLocaleString()}` : ''}
+                              {license.cfm_reviewed_at ? (
+                                <>
+                                  {' · '}
+                                  {isPt ? 'revisada em ' : 'revisada '}
+                                  <AdminTimestamp value={license.cfm_reviewed_at} recordCountry="BR" initialLocale={locale} />
+                                </>
+                              ) : ''}
                             </p>
                           </div>
                           <span className={`rounded-full px-2 py-1 text-xs font-semibold ${hasCfmReviewEvidence(license) ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -1207,7 +1304,7 @@ export function DoctorAdminDashboard() {
 {getDoctorCountry(selectedDoctor) === 'AR' && (
                 <fieldset disabled={isVerifyingSisa} className="space-y-3 pt-2 border-t border-slate-100">
                   <legend className="text-xs font-bold uppercase tracking-wider text-slate-500">Validación SISA / REFEPS</legend>
-                  <p className="text-sm text-sky-800">{evidenceLabel(selectedDoctor)}</p>
+                  <p className="text-sm text-sky-800">{evidenceLabel(selectedDoctor, locale, timeZone)}</p>
                   <LegacyReviewDetails doctor={selectedDoctor} />
                   
                   <div>

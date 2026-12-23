@@ -3,6 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@autamedica/types";
 import { logger } from "@autamedica/shared";
 import { createAstroAdminClient } from "@/lib/supabase";
+import {
+  computeAdminPeriodRange,
+  normalizeAdminPeriodPreset,
+  resolveAdminOperatorPreferences,
+} from "@/lib/admin/operator-context";
+import { isValidIanaTimeZone } from "@/i18n/patient-localization";
 import { readAllPages, reconcileProfiles } from "@/lib/growth/dashboard-reconciliation";
 
 export const prerender = false;
@@ -292,7 +298,35 @@ export const GET: APIRoute = async ({ request, locals }) => {
     Math.max(Number(url.searchParams.get("days") || "30"), 1),
     365,
   );
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+  const periodParam = url.searchParams.get("period");
+  const tzParam = url.searchParams.get("tz") ?? request.headers.get("x-admin-timezone");
+  const fromParam = url.searchParams.get("from");
+  const toParam = url.searchParams.get("to");
+  const operatorPrefs = resolveAdminOperatorPreferences({
+    locale: locals.locale,
+    timeZone: tzParam && isValidIanaTimeZone(tzParam) ? tzParam : null,
+    cookieHeader: request.headers.get("cookie"),
+    savedMetadata: (locals.session?.user?.user_metadata ?? null) as Record<string, unknown> | null,
+  });
+  const now = new Date();
+  const periodRange = periodParam
+    ? computeAdminPeriodRange({
+        preset: normalizeAdminPeriodPreset(periodParam, "30d"),
+        timeZone: operatorPrefs.timeZone,
+        fromDate: fromParam,
+        toDate: toParam,
+        now,
+      })
+    : tzParam && isValidIanaTimeZone(tzParam)
+      ? computeAdminPeriodRange({
+          preset: days === 7 ? "7d" : days === 90 ? "90d" : "30d",
+          timeZone: operatorPrefs.timeZone,
+          now,
+        })
+      : null;
+  const since =
+    periodRange?.startUtcIso ??
+    new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
 
   try {
     const admin = createAstroAdminClient(
@@ -565,6 +599,15 @@ export const GET: APIRoute = async ({ request, locals }) => {
         recent_editions: newsletterRows.slice(0, 10),
       },
       attribution: normalizeAttribution(attribution),
+      period_window: {
+        preset: periodRange?.preset ?? (days === 7 ? "7d" : days === 90 ? "90d" : "30d"),
+        time_zone: periodRange?.timeZone ?? operatorPrefs.timeZone,
+        time_zone_tag: periodRange?.timeZoneTag ?? operatorPrefs.timeZone,
+        from_date: periodRange?.fromDate ?? null,
+        to_date: periodRange?.toDate ?? null,
+        start_utc: since,
+        end_utc: periodRange?.endUtcIso ?? now.toISOString(),
+      },
     });
   } catch (err) {
     logger.error("[growth/dashboard] Failed to generate dashboard", err);

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { extractAdminAuditContext } from '@/lib/admin/audit-context';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { logger } from '@autamedica/shared';
 import { ADMIN_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth';
@@ -460,11 +461,13 @@ export const GET: APIRoute = async ({ request, locals }) => {
     });
 
     try {
+      const auditContext = extractAdminAuditContext(request, locals, actorRole);
       await db.from('audit_logs').insert({
         user_id: auth.user.id,
         action: 'admin_documents_overview_viewed',
         resource_type: 'clinical_documents',
         metadata: {
+          ...auditContext,
           actor_role: actorRole,
           total_documents: normalizedDocuments.length,
           real_visible: defaultAllMetrics.patientVisible,

@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser';
-import {
-  getClientI18n,
-  resolveClientLocale,
-  type Locale,
-} from '@/i18n/index';
+import { type Locale } from '@/i18n/index';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { buildAdminContextHeaders } from '@/lib/admin/admin-fetch';
 
 type SendResult = {
   success: boolean;
@@ -22,7 +20,7 @@ export interface TransactionalEmailComposerProps {
 export function TransactionalEmailComposer({
   initialLocale,
 }: TransactionalEmailComposerProps = {}) {
-  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
+  const { locale, timeZone, dict } = useAdminPreferences({ initialLocale });
   const [to, setTo] = useState('');
   const [toName, setToName] = useState('');
   const [subject, setSubject] = useState('');
@@ -31,11 +29,6 @@ export function TransactionalEmailComposer({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
 
-  useEffect(() => {
-    setLocale(resolveClientLocale(initialLocale));
-  }, [initialLocale]);
-
-  const { dict } = getClientI18n(locale);
   const copy = dict.admin.emailComposer;
 
   async function handleSend() {
@@ -67,7 +60,10 @@ export function TransactionalEmailComposer({
             subject: subject.trim(),
             message: message.trim(),
           },
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            ...buildAdminContextHeaders({ locale, timeZone }),
+          },
         },
       );
 

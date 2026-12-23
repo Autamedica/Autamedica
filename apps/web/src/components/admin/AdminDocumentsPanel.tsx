@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Copy,
+  Download,
   ExternalLink,
   Eye,
   FileCheck2,
@@ -11,8 +13,21 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { getClientI18n, type Locale } from '../../i18n/index';
-import { formatDateTime } from '../../lib/date-utils';
+import { type Locale } from '../../i18n/index';
+import { useAdminPreferences } from '../../hooks/admin/useAdminPreferences';
+import { AdminTimestamp } from './AdminTimestamp';
+import {
+  buildAdminCsv,
+  buildAdminRecordDeepLink,
+  computeAdminPeriodRange,
+  doesOperatorLocaleDifferFromRecordCountry,
+  isInstantInAdminPeriod,
+  normalizeAdminPeriodPreset,
+  syncAdminUrlParams,
+  type AdminPeriodPreset,
+} from '../../lib/admin/operator-context';
+import { buildAdminContextHeaders } from '../../lib/admin/admin-fetch';
+import { getDateKeyInTimeZone } from '../../i18n/patient-localization';
 import { getCertificateTypeLabel } from '../../lib/doctors/services/certificate-catalog';
 import {
   ALL_CLINICAL_EXCLUSION_REASONS,
@@ -21,7 +36,6 @@ import {
   type ClinicalDocumentFilterState,
   type ClinicalDocumentKind,
   type ClinicalDocumentMetrics,
-  type ClinicalDocumentPeriodDays,
   type ClinicalDocumentQaScope,
   type ClinicalDocumentRecord,
   type ClinicalDocumentStateBucket,
@@ -82,35 +96,84 @@ export interface AdminDocumentsPanelProps {
 }
 
 export function AdminDocumentsPanel({
-  locale,
+  locale: initialLocale,
   memedHealth = null,
   brClinicalStatus = null,
   arClinicalStatus = null,
   consentSummary = null,
 }: AdminDocumentsPanelProps) {
-  const { dict } = getClientI18n(locale);
+  const {
+    prefs,
+    locale,
+    timeZone,
+    dict,
+    formatDateTime: formatOpDateTime,
+  } = useAdminPreferences({ initialLocale });
   const copy = dict.admin.documents;
-  const dateLocale = locale === 'pt' ? 'pt-BR' : 'es-AR';
-  const localTimeZone = useMemo(() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    } catch {
-      return 'UTC';
-    }
-  }, []);
+  const periodCopy = dict.admin.periods;
+  const todayYmd = useMemo(() => getDateKeyInTimeZone(new Date(), timeZone), [timeZone]);
 
   const [overview, setOverview] = useState<DocumentsOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedDoc, setSelectedDoc] = useState<ClinicalDocumentRecord | null>(null);
-  const [filters, setFilters] = useState<ClinicalDocumentFilterState>({
-    kind: 'all',
-    country: 'all',
-    state: 'all',
-    days: 'all',
-    qaScope: 'real_only',
-    search: '',
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [periodPreset, setPeriodPreset] = useState<AdminPeriodPreset>(() => {
+    if (typeof window === 'undefined') return 'all';
+    const raw = new URLSearchParams(window.location.search).get('period');
+    return normalizeAdminPeriodPreset(raw, 'all');
   });
+  const [fromDate, setFromDate] = useState<string>(() =>
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('from') ?? ''
+      : '',
+  );
+  const [toDate, setToDate] = useState<string>(() =>
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('to') ?? ''
+      : '',
+  );
+  const [filters, setFilters] = useState<ClinicalDocumentFilterState>(() => {
+    if (typeof window === 'undefined') {
+      return { kind: 'all', country: 'all', state: 'all', days: 'all', qaScope: 'real_only', search: '' };
+    }
+    const params = new URLSearchParams(window.location.search);
+    const kindParam = params.get('kind');
+    const countryParam = params.get('country')?.toUpperCase();
+    const stateParam = params.get('status');
+    const qaParam = params.get('qa');
+    return {
+      kind:
+        kindParam === 'certificate' || kindParam === 'prescription' || kindParam === 'medical_order' || kindParam === 'archive'
+          ? kindParam
+          : 'all',
+      country:
+        countryParam === 'AR' || countryParam === 'BR' || countryParam === 'UNKNOWN'
+          ? countryParam
+          : 'all',
+      state:
+        stateParam === 'visible' || stateParam === 'pending' || stateParam === 'draft' || stateParam === 'revoked'
+          ? stateParam
+          : 'all',
+      days: 'all',
+      qaScope:
+        qaParam === 'all' || qaParam === 'qa_only' || qaParam === 'real_only'
+          ? qaParam
+          : 'real_only',
+      search: params.get('q') ?? '',
+    };
+  });
+
+  const periodRange = useMemo(
+    () =>
+      computeAdminPeriodRange({
+        preset: periodPreset,
+        timeZone,
+        fromDate: periodPreset === 'custom' ? (fromDate || todayYmd) : null,
+        toDate: periodPreset === 'custom' ? (toDate || fromDate || todayYmd) : null,
+      }),
+    [periodPreset, timeZone, fromDate, toDate, todayYmd],
+  );
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -119,7 +182,10 @@ export function AdminDocumentsPanel({
       const response = await fetch('/api/admin/documents/overview', {
         signal,
         cache: 'no-store',
-        headers: { Accept: 'application/json' },
+        headers: {
+          Accept: 'application/json',
+          ...buildAdminContextHeaders({ locale, timeZone }),
+        },
       });
       const json = (await response.json().catch(() => null)) as {
         success?: boolean;
@@ -131,11 +197,22 @@ export function AdminDocumentsPanel({
       }
       if (!signal?.aborted) {
         setOverview(json.data);
-        setSelectedDoc((current) =>
-          current
-            ? json.data?.documents.find((d) => d.id === current.id && d.kind === current.kind) ?? null
-            : null,
-        );
+        const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+        const deepId = urlParams?.get('record');
+        const deepKind = urlParams?.get('recordKind');
+        setSelectedDoc((current) => {
+          if (current) {
+            return json.data?.documents.find((d) => d.id === current.id && d.kind === current.kind) ?? null;
+          }
+          if (deepId) {
+            return (
+              json.data?.documents.find(
+                (d) => d.id === deepId && (!deepKind || d.kind === deepKind),
+              ) ?? null
+            );
+          }
+          return null;
+        });
       }
     } catch (err) {
       if (!signal?.aborted) {
@@ -146,7 +223,7 @@ export function AdminDocumentsPanel({
         setLoading(false);
       }
     }
-  }, [copy.loadError]);
+  }, [copy.loadError, locale, timeZone]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -154,19 +231,43 @@ export function AdminDocumentsPanel({
     return () => controller.abort();
   }, [load]);
 
-  const filtered = useMemo(() => {
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        kind: filters.kind === 'all' ? null : filters.kind,
+        country: filters.country === 'all' ? null : filters.country,
+        status: filters.state === 'all' ? null : filters.state,
+        qa: filters.qaScope === 'real_only' ? null : filters.qaScope,
+        period: periodPreset === 'all' ? null : periodPreset,
+        from: periodPreset === 'custom' ? (fromDate || todayYmd) : null,
+        to: periodPreset === 'custom' ? (toDate || fromDate || todayYmd) : null,
+        q: filters.search?.trim() ? filters.search.trim() : null,
+        record: selectedDoc ? selectedDoc.id : null,
+        recordKind: selectedDoc ? selectedDoc.kind : null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [filters, periodPreset, fromDate, toDate, selectedDoc, timeZone, todayYmd]);
+
+  const docsInPeriod = useMemo(() => {
     const docs = overview?.documents ?? [];
-    return filterAndSummarizeClinicalDocuments(docs, filters);
-  }, [overview?.documents, filters]);
+    if (periodPreset === 'all') return docs;
+    return docs.filter((doc) => isInstantInAdminPeriod(doc.createdAt, periodRange));
+  }, [overview?.documents, periodPreset, periodRange]);
+
+  const filtered = useMemo(() => {
+    return filterAndSummarizeClinicalDocuments(docsInPeriod, { ...filters, days: 'all' });
+  }, [docsInPeriod, filters]);
 
   const certificatesSliceMetrics = useMemo(() => {
-    const docs = overview?.documents ?? [];
-    return filterAndSummarizeClinicalDocuments(docs, {
+    return filterAndSummarizeClinicalDocuments(docsInPeriod, {
       ...filters,
+      days: 'all',
       kind: 'certificate',
       state: 'all',
     }).metrics;
-  }, [overview?.documents, filters]);
+  }, [docsInPeriod, filters]);
 
   const activeReasons = useMemo(
     () =>
@@ -282,7 +383,7 @@ export function AdminDocumentsPanel({
             <dt className="text-slate-500">{copy.integrationLastSuccessLabel}</dt>
             <dd className="mt-0.5 font-medium text-slate-800">
               {card.lastSuccessAt
-                ? formatDateTime(card.lastSuccessAt, { locale: dateLocale })
+                ? formatOpDateTime(card.lastSuccessAt)
                 : copy.noData}
             </dd>
           </div>
@@ -290,7 +391,7 @@ export function AdminDocumentsPanel({
             <dt className="text-slate-500">{copy.integrationLastErrorLabel}</dt>
             <dd className="mt-0.5 font-medium text-slate-800">
               {card.lastErrorCode
-                ? `${card.lastErrorCode}${card.lastErrorAt ? ` · ${formatDateTime(card.lastErrorAt, { locale: dateLocale })}` : ''}`
+                ? `${card.lastErrorCode}${card.lastErrorAt ? ` · ${formatOpDateTime(card.lastErrorAt)}` : ''}`
                 : copy.noData}
             </dd>
           </div>
@@ -340,7 +441,7 @@ export function AdminDocumentsPanel({
           <p className="mt-1 max-w-3xl text-sm text-slate-600">{copy.subtitle}</p>
           {overview?.generated_at && (
             <p className="mt-2 text-xs text-slate-500">
-              {formatDateTime(overview.generated_at, { locale: dateLocale })} ({localTimeZone})
+              <AdminTimestamp value={overview.generated_at} initialLocale={locale} />
             </p>
           )}
         </div>
@@ -551,18 +652,20 @@ export function AdminDocumentsPanel({
               <label className="text-xs font-semibold text-slate-600">
                 {copy.filterPeriodLabel}
                 <select
-                  value={String(filters.days)}
+                  value={periodPreset}
                   onChange={(e) => {
-                    const val = e.target.value;
-                    const parsed: ClinicalDocumentPeriodDays =
-                      val === '7' ? 7 : val === '30' ? 30 : val === '90' ? 90 : 'all';
-                    setFilters((f) => ({ ...f, days: parsed }));
+                    const next = normalizeAdminPeriodPreset(e.target.value, 'all');
+                    setPeriodPreset(next);
                   }}
                   className="mt-1 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-normal text-slate-900"
                 >
-                  <option value="7">{copy.periodOptions.d7}</option>
-                  <option value="30">{copy.periodOptions.d30}</option>
-                  <option value="90">{copy.periodOptions.d90}</option>
+                  <option value="today">{periodCopy.today}</option>
+                  <option value="yesterday">{periodCopy.yesterday}</option>
+                  <option value="this_week">{periodCopy.this_week}</option>
+                  <option value="7d">{copy.periodOptions.d7}</option>
+                  <option value="30d">{copy.periodOptions.d30}</option>
+                  <option value="90d">{copy.periodOptions.d90}</option>
+                  <option value="custom">{periodCopy.custom}</option>
                   <option value="all">{copy.periodOptions.all}</option>
                 </select>
               </label>
@@ -602,13 +705,78 @@ export function AdminDocumentsPanel({
               </label>
             </div>
 
-            <p className="mt-3 text-xs font-medium text-slate-600">
-              {copy.listCounterPrefix} <strong className="tabular-nums">{filtered.items.length}</strong>{' '}
-              {copy.listCounterMiddle}{' '}
-              <strong className="tabular-nums text-[#0284C7]">
-                {filtered.metrics.ratioLabel}
-              </strong>
-            </p>
+            {periodPreset === 'custom' && (
+              <div className="mt-3 flex flex-wrap items-end gap-3">
+                <label className="text-xs font-semibold text-slate-600">
+                  {periodCopy.fromDate}
+                  <input
+                    type="date"
+                    value={fromDate || todayYmd}
+                    onChange={(e) => setFromDate(e.target.value)}
+                    className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-normal text-slate-900"
+                  />
+                </label>
+                <label className="text-xs font-semibold text-slate-600">
+                  {periodCopy.toDate}
+                  <input
+                    type="date"
+                    value={toDate || fromDate || todayYmd}
+                    onChange={(e) => setToDate(e.target.value)}
+                    className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-normal text-slate-900"
+                  />
+                </label>
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-slate-600">
+                {copy.listCounterPrefix} <strong className="tabular-nums">{filtered.items.length}</strong>{' '}
+                {copy.listCounterMiddle}{' '}
+                <strong className="tabular-nums text-[#0284C7]">
+                  {filtered.metrics.ratioLabel}
+                </strong>{' '}
+                · {periodCopy.calculatedInTz}: <strong>{periodRange.timeZoneTag}</strong>
+              </p>
+              <button
+                type="button"
+                disabled={filtered.items.length === 0}
+                onClick={() => {
+                  const csv = buildAdminCsv({
+                    reportTitle: copy.heading,
+                    prefs,
+                    countryFilter: filters.country === 'all' ? 'ALL' : filters.country,
+                    periodRange,
+                    headers: [
+                      copy.colType,
+                      copy.colCountry,
+                      copy.colIssuerPatient,
+                      copy.colStatus,
+                      copy.colDate,
+                      'ID',
+                    ],
+                    rows: filtered.items.map((doc) => [
+                      `${kindLabel(doc.kind)} (${subTypeLabel(doc)})`,
+                      `${doc.country} · ${doc.isQa ? copy.badgeQa : copy.badgeReal}`,
+                      `${doc.doctorLabel ?? '—'} / ${doc.patientRef ?? '—'}`,
+                      `${doc.status}${doc.exclusionReason ? ` (${copy.reasons[doc.exclusionReason]})` : ''}`,
+                      formatOpDateTime(doc.createdAt),
+                      doc.id,
+                    ]),
+                  });
+                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `autamedica-documents-${todayYmd}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0284C7] hover:bg-sky-50 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {dict.admin.preferencesBar.exportCsv}
+              </button>
+            </div>
           </div>
 
           {/* Unified Document Table */}
@@ -714,7 +882,11 @@ export function AdminDocumentsPanel({
                           </div>
                         </td>
                         <td className="p-3 text-xs text-slate-600">
-                          {formatDateTime(doc.createdAt, { locale: dateLocale })}
+                          <AdminTimestamp
+                            value={doc.createdAt}
+                            recordCountry={doc.country === 'UNKNOWN' ? null : doc.country}
+                            initialLocale={locale}
+                          />
                         </td>
                         <td className="p-3">
                           <button
@@ -747,15 +919,41 @@ export function AdminDocumentsPanel({
                   </h3>
                   <p className="mt-1 text-xs text-slate-600">{copy.detailAuditNotice}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDoc(null)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  {copy.closeDetail}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const link = buildAdminRecordDeepLink('/admin/governance', selectedDoc.id, {
+                        tab: 'documents',
+                        recordKind: selectedDoc.kind,
+                        currentSearch: typeof window !== 'undefined' ? window.location.search : '',
+                        origin: typeof window !== 'undefined' ? window.location.origin : undefined,
+                      });
+                      void navigator.clipboard?.writeText(link);
+                      setCopiedLink(true);
+                      window.setTimeout(() => setCopiedLink(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0284C7] hover:bg-sky-50"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {copiedLink ? dict.admin.preferencesBar.linkCopied : dict.admin.preferencesBar.copyLink}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDoc(null)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    {copy.closeDetail}
+                  </button>
+                </div>
               </div>
+
+              {doesOperatorLocaleDifferFromRecordCountry(locale, selectedDoc.country) && (
+                <p className="mt-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-900">
+                  {dict.admin.confirmDialog.localeMismatchWarning}
+                </p>
+              )}
 
               <div className="mt-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -877,7 +1075,11 @@ export function AdminDocumentsPanel({
                 {overview.recent_events.slice(0, 20).map((evt) => (
                   <p key={evt.id} className="py-2 text-xs text-slate-700">
                     <span className="text-slate-500">
-                      {formatDateTime(evt.created_at, { locale: dateLocale })}
+                      <AdminTimestamp
+                        value={evt.created_at}
+                        recordCountry={evt.country_code}
+                        initialLocale={locale}
+                      />
                     </span>{' '}
                     · <strong>{evt.country_code ?? '—'}</strong> ·{' '}
                     {evt.provider ?? evt.resource_type} · {evt.action}

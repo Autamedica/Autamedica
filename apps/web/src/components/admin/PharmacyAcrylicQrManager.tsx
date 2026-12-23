@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import QRCode from 'qrcode'
 import { fetchAdminJson } from '@/lib/admin/admin-fetch'
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences'
+import { AdminTimestamp } from './AdminTimestamp'
+import { AdminConfirmDialog } from './AdminConfirmDialog'
+import type { Locale } from '@/i18n/index'
 import {
   buildAcrylicQrPrintDocument,
   buildPharmacyQrSolicitudUrl,
@@ -46,7 +50,9 @@ function sanitizeFileSlug(value: string): string {
     .slice(0, 40) || 'qr'
 }
 
-export function PharmacyAcrylicQrManager() {
+export function PharmacyAcrylicQrManager({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, dict, isPt } = useAdminPreferences({ initialLocale })
+  const [pendingRevoke, setPendingRevoke] = useState<AcrylicQrRecord | null>(null)
   const [pharmacies, setPharmacies] = useState<PharmacyOption[]>([])
   const [qrs, setQrs] = useState<AcrylicQrRecord[]>([])
   const [pharmacyId, setPharmacyId] = useState('')
@@ -490,23 +496,30 @@ export function PharmacyAcrylicQrManager() {
                     <td className="p-2.5 font-mono text-slate-500">{item.source_code.slice(0, 10)}…</td>
                     <td className="p-2.5">
                       {item.active ? (
-                        <span className="rounded bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">Activo</span>
+                        <span className="rounded bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">{dict.admin.statuses.active}</span>
                       ) : (
                         <span className="rounded bg-slate-200 px-2 py-0.5 font-semibold text-slate-700">
-                          Revocado {item.revoked_at ? `· ${new Date(item.revoked_at).toLocaleDateString()}` : ''}
+                          {dict.admin.statuses.revoked}{' '}
+                          {item.revoked_at ? (
+                            <>
+                              · <AdminTimestamp value={item.revoked_at} mode="date" recordCountry={pharmacy?.care_country ?? null} initialLocale={locale} />
+                            </>
+                          ) : ''}
                         </span>
                       )}
                     </td>
-                    <td className="p-2.5 text-slate-500">{new Date(item.created_at).toLocaleString()}</td>
+                    <td className="p-2.5 text-slate-500">
+                      <AdminTimestamp value={item.created_at} recordCountry={pharmacy?.care_country ?? null} initialLocale={locale} />
+                    </td>
                     <td className="p-2.5">
                       {item.active ? (
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => void handleRevoke(item)}
+                          onClick={() => setPendingRevoke(item)}
                           className="rounded border border-rose-300 px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                         >
-                          Revocar
+                          {isPt ? 'Revogar' : 'Revocar'}
                         </button>
                       ) : (
                         <span className="text-slate-400">—</span>
@@ -518,7 +531,7 @@ export function PharmacyAcrylicQrManager() {
               {!loading && filteredQrs.length === 0 && (
                 <tr>
                   <td colSpan={6} className="p-4 text-center text-slate-500">
-                    No hay QR acrílicos registrados con este filtro.
+                    {dict.admin.common.noResults}
                   </td>
                 </tr>
               )}
@@ -526,6 +539,25 @@ export function PharmacyAcrylicQrManager() {
           </table>
         </div>
       </div>
+      <AdminConfirmDialog
+        open={pendingRevoke !== null}
+        title={dict.admin.pharmacyQr.revokeConfirmTitle}
+        recordLabel={pendingRevoke?.label ?? ''}
+        recordId={pendingRevoke?.id ?? null}
+        country={pendingRevoke ? (pharmacyById.get(pendingRevoke.pharmacy_id)?.care_country ?? null) : null}
+        impact={dict.admin.pharmacyQr.revokeConfirmImpact}
+        requireReason={false}
+        destructive={true}
+        busy={busy}
+        initialLocale={locale}
+        onCancel={() => setPendingRevoke(null)}
+        onConfirm={async () => {
+          if (!pendingRevoke) return
+          const target = pendingRevoke
+          setPendingRevoke(null)
+          await handleRevoke(target)
+        }}
+      />
     </section>
   )
 }

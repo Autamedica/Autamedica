@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { syncAdminUrlParams } from '@/lib/admin/operator-context';
+import { buildAdminContextHeaders } from '@/lib/admin/admin-fetch';
+import { getDateKeyInTimeZone } from '@/i18n/patient-localization';
+import type { Locale } from '@/i18n/index';
 
 type Investor = {
   id: string;
@@ -51,12 +56,6 @@ const EMPTY_FORM = {
   notes: '',
 };
 
-function dateLabel(value: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('es-AR');
-}
-
 function connectionDraft(investor: Investor): string {
   const name = investor.contact_name?.split(' ')[0] || 'Hola';
   const firm = investor.organization_name;
@@ -71,19 +70,53 @@ async function readJson(response: Response): Promise<any> {
   return payload?.data;
 }
 
-export function InvestorWorkspace() {
+export function InvestorWorkspace({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, timeZone, isPt, formatDate } = useAdminPreferences({ initialLocale });
+  const dateLabel = (value: string | null): string => formatDate(value);
   const [investors, setInvestors] = useState<Investor[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [search, setSearch] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
+  const [statusFilter, setStatusFilter] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('status') ?? 'all' : 'all',
+  );
+  const [priorityFilter, setPriorityFilter] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('priority') ?? 'all' : 'all',
+  );
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [activeInvestor, setActiveInvestor] = useState<Investor | null>(null);
   const [messageDraft, setMessageDraft] = useState('');
+
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        q: search.trim() || null,
+        status: statusFilter === 'all' ? null : statusFilter,
+        priority: priorityFilter === 'all' ? null : priorityFilter,
+        record: activeInvestor?.id ?? null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [search, statusFilter, priorityFilter, activeInvestor?.id, timeZone]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setSearch(params.get('q') ?? '');
+      setStatusFilter(params.get('status') ?? 'all');
+      setPriorityFilter(params.get('priority') ?? 'all');
+      const rec = params.get('record');
+      setActiveInvestor(rec ? investors.find((i) => i.id === rec) ?? null : null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [investors]);
 
   const loadInvestors = useCallback(async () => {
     setLoading(true);
@@ -204,18 +237,30 @@ export function InvestorWorkspace() {
       if (priorityFilter !== 'all') params.set('priority', priorityFilter);
       if (search.trim()) params.set('q', search.trim());
       params.set('export', 'xlsx');
-      const response = await fetch(`/api/admin/social-agents/investors?${params.toString()}`, { credentials: 'same-origin' });
-      if (!response.ok) throw new Error('No se pudo generar el Excel.');
+      params.set('tz', timeZone);
+      params.set('locale', locale);
+      const response = await fetch(`/api/admin/social-agents/investors?${params.toString()}`, {
+        credentials: 'same-origin',
+        headers: buildAdminContextHeaders({ locale, timeZone }),
+      });
+      if (!response.ok) throw new Error(isPt ? 'Não foi possível gerar o Excel.' : 'No se pudo generar el Excel.');
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `autamedica-inversores-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const dateStamp = getDateKeyInTimeZone(new Date(), timeZone);
+      anchor.download = isPt
+        ? `autamedica-investidores-${dateStamp}.xlsx`
+        : `autamedica-inversores-${dateStamp}.xlsx`;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      setNotice('Excel generado con los filtros seleccionados.');
+      setNotice(
+        isPt
+          ? `Excel gerado com os filtros selecionados (fuso: ${timeZone}).`
+          : `Excel generado con los filtros seleccionados (huso: ${timeZone}).`,
+      );
     } catch (exportError) {
       setError(exportError instanceof Error ? exportError.message : 'Falló la exportación.');
     }

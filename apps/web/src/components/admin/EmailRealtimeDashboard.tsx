@@ -2,6 +2,10 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import { AdminTimestamp } from './AdminTimestamp';
+import { syncAdminUrlParams } from '@/lib/admin/operator-context';
+import type { Locale } from '@/i18n/index';
 
 const MAX_EMAIL_EVENTS_ROWS = 50000;
 
@@ -44,12 +48,29 @@ interface EmailEventsClient {
   };
 }
 
-export function EmailRealtimeDashboard() {
+export function EmailRealtimeDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, timeZone, dict, formatTime, formatDateTime } = useAdminPreferences({ initialLocale });
+  const copy = dict.admin.emailRealtime;
   const [supabase, setSupabase] = useState<ReturnType<typeof getBrowserSupabaseClient> | null>(null);
   const [events, setEvents] = useState<EmailEventLog[]>([]);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [searchEmail, setSearchEmail] = useState('');
-  const [selectedSubject, setSelectedSubject] = useState('');
+  const [searchEmail, setSearchEmail] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
+  const [selectedSubject, setSelectedSubject] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('subject') ?? '' : '',
+  );
+
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        q: searchEmail.trim() || null,
+        subject: selectedSubject || null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [searchEmail, selectedSubject, timeZone]);
 
   useEffect(() => {
     const client = getBrowserSupabaseClient();
@@ -135,7 +156,7 @@ export function EmailRealtimeDashboard() {
       if (!e?.created_at || !e?.event_type) return;
       const date = new Date(e.created_at);
       if (isNaN(date.getTime())) return;
-      const min = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const min = formatTime(date);
       if (!grouped[min]) grouped[min] = { time: min, entregados: 0, abiertos: 0, clics: 0 };
       
       const eventType = normalizeEmailEventType(e.event_type);
@@ -144,7 +165,7 @@ export function EmailRealtimeDashboard() {
       if (eventType === 'click') grouped[min].clics++;
     });
     return Object.values(grouped);
-  }, [recentEvents]);
+  }, [recentEvents, formatTime]);
 
   const chartMax = Math.max(
     1,
@@ -185,8 +206,8 @@ export function EmailRealtimeDashboard() {
     <div className="bg-white rounded-lg shadow-sm border border-stone-200 p-6 space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-stone-100 pb-4">
         <div>
-          <h2 className="text-xl font-bold text-stone-800">Email Realtime Growth OS</h2>
-          <p className="text-sm text-stone-500">Métricas globales y en tiempo real sincronizadas instantáneamente desde Brevo Webhooks</p>
+          <h2 className="text-xl font-bold text-stone-800">{copy.heading}</h2>
+          <p className="text-sm text-stone-500">{copy.subtitle}</p>
         </div>
         {(selectedSubject || searchEmail) && (
           <button
@@ -339,7 +360,9 @@ export function EmailRealtimeDashboard() {
         <div className="space-y-2">
           {filteredEventsForLeads.slice(-10).reverse().filter(e => e?.email && e?.created_at).map((e) => (
             <div key={`${e.created_at}-${e.event_type ?? ''}-${e.email}`} className="text-xs flex justify-between border-b pb-2">
-               <span className="font-mono text-stone-500">{new Date(e.created_at).toLocaleTimeString()}</span>
+               <span className="font-mono text-stone-500">
+                 <AdminTimestamp value={e.created_at} mode="time" includeSeconds={true} initialLocale={locale} />
+               </span>
                <span className="font-medium">{e.email}</span>
                <span className="uppercase tracking-wider text-[10px] bg-stone-100 px-2 py-1 rounded">{e.event_type ?? 'other'}</span>
             </div>
@@ -425,15 +448,6 @@ function normalizeEmailEventType(eventType: string | null | undefined): 'sent' |
   if (eventType === 'click' || eventType === 'clicks') return 'click';
   if (['hard_bounce', 'soft_bounce', 'bounced', 'hardBounces', 'softBounces'].includes(eventType)) return 'bounced';
   return 'other';
-}
-
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 function StatBox({ label, value, color }: { label: string, value: number, color: string }) {

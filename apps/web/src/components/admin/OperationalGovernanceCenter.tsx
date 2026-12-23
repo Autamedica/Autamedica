@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getClientI18n, resolveClientLocale, type Locale } from '../../i18n/index';
-import { formatTime } from '../../lib/date-utils';
+import { type Locale } from '../../i18n/index';
+import { useAdminPreferences } from '../../hooks/admin/useAdminPreferences';
 import { AdminDocumentsPanel } from './AdminDocumentsPanel';
+import { AdminTimestamp } from './AdminTimestamp';
+import { AdminConfirmDialog } from './AdminConfirmDialog';
+import { syncAdminUrlParams } from '../../lib/admin/operator-context';
+import { buildAdminContextHeaders } from '../../lib/admin/admin-fetch';
 
 type Scope = {
   scope_key: string;
@@ -110,11 +114,24 @@ const OPTIONS: Record<string, string[]> = {
   financial_status: ['ready', 'degraded', 'pending_reconciliation', 'unavailable'],
   commercial_status: ['enabled', 'limited', 'paused', 'disabled'],
 };
-const money = (minor: number, currency: string) =>
-  new Intl.NumberFormat(currency === 'BRL' ? 'pt-BR' : 'es-AR', {
-    style: 'currency',
-    currency,
-  }).format((minor ?? 0) / 100);
+const TAB_SLUGS = [
+  'identity',
+  'documents',
+  'consent',
+  'ledger',
+  'operations',
+  'commercial',
+] as const;
+
+function readInitialGovernanceTab(): number {
+  if (typeof window === 'undefined') return 0;
+  const raw = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
+  if (!raw) return 0;
+  const idx = TAB_SLUGS.indexOf(raw as (typeof TAB_SLUGS)[number]);
+  if (idx >= 0) return idx;
+  const numeric = Number(raw);
+  return Number.isInteger(numeric) && numeric >= 0 && numeric < TAB_SLUGS.length ? numeric : 0;
+}
 
 export interface OperationalGovernanceCenterProps {
   initialLocale?: Locale;
@@ -123,8 +140,16 @@ export interface OperationalGovernanceCenterProps {
 export function OperationalGovernanceCenter({
   initialLocale,
 }: OperationalGovernanceCenterProps = {}) {
-  const [locale, setLocale] = useState<Locale>(initialLocale ?? 'es');
-  const [tab, setTab] = useState(0);
+  const {
+    locale,
+    timeZone,
+    dict,
+    isPt,
+    formatCurrencyMinor,
+    translateStatus,
+    translateError,
+  } = useAdminPreferences({ initialLocale });
+  const [tab, setTab] = useState<number>(() => readInitialGovernanceTab());
   const [overview, setOverview] = useState<Overview | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [commissions, setCommissions] = useState<any[]>([]);
@@ -138,13 +163,30 @@ export function OperationalGovernanceCenter({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirmState, setConfirmState] = useState<null | {
+    title: string;
+    recordLabel: string;
+    recordId?: string | null;
+    country?: string | null;
+    impact: string;
+    minReasonLength: number;
+    destructive?: boolean;
+    onExecute: (reason: string) => Promise<void>;
+  }>(null);
+
+  const tabs = dict.admin.governance.tabs;
+  const domainLabels: Record<string, string> = dict.admin.governanceDomains;
+  const money = (minor: number, currency: string) => formatCurrencyMinor(minor ?? 0, currency);
 
   useEffect(() => {
-    setLocale(resolveClientLocale(initialLocale));
-  }, [initialLocale]);
+    syncAdminUrlParams({ tab: TAB_SLUGS[tab] ?? 'identity', tz: timeZone }, { replace: true });
+  }, [tab, timeZone]);
 
-  const { dict } = getClientI18n(locale);
-  const tabs = dict.admin.governance.tabs;
+  useEffect(() => {
+    const onPopState = () => setTab(readInitialGovernanceTab());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -199,25 +241,36 @@ export function OperationalGovernanceCenter({
     id ? overview?.doctors.find((d) => d.id === id)?.display_name ?? id : 'Sin asignar';
 
   const updateDomain = async (scope_key: string, domain: string, status: string) => {
-    const reason =
-      window.prompt('Motivo obligatorio para auditoría (mínimo 8 caracteres):')?.trim() ?? '';
-    if (reason.length < 8) return;
-    setBusy(true);
-    try {
-      const r = await fetch('/api/admin/governance/status', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope_key, domain, status, reason }),
-      });
-      const j = await r.json();
-      if (!r.ok || !j.success) throw new Error(j.error ?? 'governance_status_update_failed');
-      setNotice(scope_key + ' · ' + LABELS[domain] + ' actualizado');
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al actualizar');
-    } finally {
-      setBusy(false);
-    }
+    setConfirmState({
+      title: dict.admin.governanceDomains.scopeConfirmTitle,
+      recordLabel: `${scope_key} · ${domainLabels[domain] ?? domain} → ${translateStatus(status)}`,
+      recordId: scope_key,
+      country: scope_key === 'BR' || scope_key === 'AR' ? scope_key : null,
+      impact: dict.admin.governanceDomains.scopeConfirmImpact,
+      minReasonLength: 8,
+      destructive: status === 'disabled' || status === 'outage' || status === 'paused',
+      onExecute: async (reason) => {
+        setBusy(true);
+        try {
+          const r = await fetch('/api/admin/governance/status', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...buildAdminContextHeaders({ locale, timeZone }),
+            },
+            body: JSON.stringify({ scope_key, domain, status, reason }),
+          });
+          const j = await r.json();
+          if (!r.ok || !j.success) throw new Error(j.error ?? 'governance_status_update_failed');
+          setNotice(`${scope_key} · ${domainLabels[domain] ?? domain} ${isPt ? 'atualizado' : 'actualizado'}`);
+          await load();
+        } catch (e) {
+          setError(translateError(e));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   const savePilotCpf = async () => {
@@ -335,39 +388,49 @@ export function OperationalGovernanceCenter({
     const draft = pricingDrafts[country];
     const current = pricing.find((row) => row.country_code === country);
     if (!draft || !current) return;
-    const reason =
-      window.prompt('Motivo del cambio de tarifa (mínimo 8 caracteres):')?.trim() ?? '';
-    if (reason.length < 8) return;
-    setBusy(true);
-    try {
-      const r = await fetch('/api/admin/governance/pharmacy-pricing', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          country_code: country,
-          currency: current.currency,
-          ...draft,
-          change_reason: reason,
-        }),
-      });
-      const j = await r.json();
-      if (!r.ok || !j.success) throw new Error(j.error ?? 'pharmacy_pricing_update_failed');
-      setNotice('Tarifa ' + country + ' actualizada y auditada.');
-      setPricingDrafts((x) => ({
-        ...x,
-        [country]: {
-          consultation_price_minor: j.data.consultation_price_minor,
-          doctor_fee_minor: j.data.doctor_fee_minor,
-          partner_commission_minor: j.data.partner_commission_minor,
-          require_payment_before_dispatch: j.data.require_payment_before_dispatch,
-        },
-      }));
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo guardar el tarifario');
-    } finally {
-      setBusy(false);
-    }
+    setConfirmState({
+      title: dict.admin.governanceDomains.pricingConfirmTitle,
+      recordLabel: `${country} · ${money(draft.consultation_price_minor, current.currency)}`,
+      recordId: country,
+      country,
+      impact: dict.admin.governanceDomains.pricingConfirmImpact,
+      minReasonLength: 8,
+      onExecute: async (reason) => {
+        setBusy(true);
+        try {
+          const r = await fetch('/api/admin/governance/pharmacy-pricing', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...buildAdminContextHeaders({ locale, timeZone, country }),
+            },
+            body: JSON.stringify({
+              country_code: country,
+              currency: current.currency,
+              ...draft,
+              change_reason: reason,
+            }),
+          });
+          const j = await r.json();
+          if (!r.ok || !j.success) throw new Error(j.error ?? 'pharmacy_pricing_update_failed');
+          setNotice(isPt ? `Tarifa ${country} atualizada e auditada.` : `Tarifa ${country} actualizada y auditada.`);
+          setPricingDrafts((x) => ({
+            ...x,
+            [country]: {
+              consultation_price_minor: j.data.consultation_price_minor,
+              doctor_fee_minor: j.data.doctor_fee_minor,
+              partner_commission_minor: j.data.partner_commission_minor,
+              require_payment_before_dispatch: j.data.require_payment_before_dispatch,
+            },
+          }));
+          await load();
+        } catch (e) {
+          setError(translateError(e));
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   const renderPricingEditor = () => (
@@ -397,7 +460,8 @@ export function OperationalGovernanceCenter({
                   {row.country_code === 'BR' ? 'Brasil' : 'Argentina'} · {row.currency}
                 </h4>
                 <span className="text-xs text-slate-500">
-                  Actualizado {row.updated_at ? new Date(row.updated_at).toLocaleString() : '—'}
+                  {isPt ? 'Atualizado' : 'Actualizado'}{' '}
+                  <AdminTimestamp value={row.updated_at} recordCountry={row.country_code} initialLocale={locale} />
                 </span>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -536,7 +600,7 @@ export function OperationalGovernanceCenter({
         <p className="mt-3 text-xs text-slate-500">
           Actualización cada 15 segundos ·{' '}
           {overview?.generated_at
-            ? formatTime(overview.generated_at, { locale: locale === 'pt' ? 'pt-BR' : 'es-AR' })
+            ? <AdminTimestamp value={overview.generated_at} mode="time" initialLocale={locale} />
             : 'Cargando'}
         </p>
       </header>
@@ -771,14 +835,14 @@ export function OperationalGovernanceCenter({
                     <td className="p-3">{c.consent_type}</td>
                     <td className="p-3">{c.template_version}</td>
                     <td className="p-3">
-                      {c.signed_at ? new Date(c.signed_at).toLocaleString() : '—'}
+                      <AdminTimestamp value={c.signed_at} recordCountry={c.country_code} initialLocale={locale} />
                     </td>
                     <td className="p-3">
                       {c.revoked_at
-                        ? 'Revocado'
-                        : c.expires_at
-                          ? new Date(c.expires_at).toLocaleDateString()
-                          : 'Vigente sin vencimiento'}
+                        ? dict.admin.statuses.revoked
+                        : c.expires_at ? (
+                          <AdminTimestamp value={c.expires_at} mode="date" recordCountry={c.country_code} initialLocale={locale} />
+                        ) : (isPt ? 'Vigente sem vencimento' : 'Vigente sin vencimiento')}
                     </td>
                   </tr>
                 ))}
@@ -913,7 +977,7 @@ export function OperationalGovernanceCenter({
                     <td className="p-3">{money(e.net_amount, e.currency)}</td>
                     <td className="p-3">{e.status}</td>
                     <td className="p-3">
-                      {e.paid_at ? new Date(e.paid_at).toLocaleString() : '—'}
+                      <AdminTimestamp value={e.paid_at} recordCountry={e.currency === 'BRL' ? 'BR' : e.currency === 'ARS' ? 'AR' : null} initialLocale={locale} />
                     </td>
                   </tr>
                 ))}
@@ -966,15 +1030,11 @@ export function OperationalGovernanceCenter({
                     </td>
                     <td className="p-3">{d.is_online ? 'Online' : 'Offline'}</td>
                     <td className="p-3">
-                      {d.presence_last_seen_at
-                        ? new Date(d.presence_last_seen_at).toLocaleString()
-                        : 'Sin señal'}
+                      <AdminTimestamp value={d.presence_last_seen_at} recordCountry={d.care_country} emptyLabel={isPt ? 'Sem sinal' : 'Sin señal'} initialLocale={locale} />
                     </td>
-                    <td className="p-3">{d.on_duty ? 'En guardia' : 'Fuera de guardia'}</td>
+                    <td className="p-3">{d.on_duty ? dict.admin.statuses.on_duty : dict.admin.statuses.off_duty}</td>
                     <td className="p-3">
-                      {d.last_heartbeat_at
-                        ? new Date(d.last_heartbeat_at).toLocaleString()
-                        : 'Sin señal'}
+                      <AdminTimestamp value={d.last_heartbeat_at} recordCountry={d.care_country} emptyLabel={isPt ? 'Sem sinal' : 'Sin señal'} initialLocale={locale} />
                     </td>
                   </tr>
                 ))}
@@ -999,7 +1059,7 @@ export function OperationalGovernanceCenter({
                     <td className="p-3">{d.care_country ?? '—'}</td>
                     <td className="p-3">{d.status}</td>
                     <td className="p-3">
-                      {d.search_timeout_at ? new Date(d.search_timeout_at).toLocaleString() : '—'}
+                      <AdminTimestamp value={d.search_timeout_at} recordCountry={d.care_country} initialLocale={locale} />
                     </td>
                     <td className="p-3">{doctorName(d.assigned_doctor_id)}</td>
                   </tr>
@@ -1029,14 +1089,14 @@ export function OperationalGovernanceCenter({
                 <div className="flex justify-between gap-2">
                   <h3 className="font-semibold">{key}</h3>
                   <span className="text-xs text-slate-500">
-                    {s?.updated_at ? new Date(s.updated_at).toLocaleString() : 'Sin cambios'}
+                    <AdminTimestamp value={s?.updated_at} emptyLabel={isPt ? 'Sem alterações' : 'Sin cambios'} initialLocale={locale} />
                   </span>
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {DOMAINS.map((domain) => (
                     <label key={domain} className="space-y-1">
                       <span className="block text-xs font-semibold text-slate-600">
-                        {LABELS[domain]}
+                        {domainLabels[domain] ?? LABELS[domain]}
                       </span>
                       <select
                         value={s?.[domain] ?? ''}
@@ -1046,19 +1106,39 @@ export function OperationalGovernanceCenter({
                       >
                         {OPTIONS[domain].map((v) => (
                           <option key={v} value={v}>
-                            {v}
+                            {translateStatus(v)}
                           </option>
                         ))}
                       </select>
                     </label>
                   ))}
                 </div>
-                {s?.reason && <p className="mt-2 text-xs text-slate-500">Motivo: {s.reason}</p>}
+                {s?.reason && <p className="mt-2 text-xs text-slate-500">{isPt ? 'Motivo:' : 'Motivo:'} {s.reason}</p>}
               </article>
             );
           })}
         </section>
       )}
+      <AdminConfirmDialog
+        open={confirmState !== null}
+        title={confirmState?.title ?? ''}
+        recordLabel={confirmState?.recordLabel ?? ''}
+        recordId={confirmState?.recordId ?? null}
+        country={confirmState?.country ?? null}
+        impact={confirmState?.impact ?? ''}
+        requireReason={true}
+        minReasonLength={confirmState?.minReasonLength ?? 8}
+        destructive={confirmState?.destructive}
+        busy={busy}
+        initialLocale={locale}
+        onCancel={() => !busy && setConfirmState(null)}
+        onConfirm={async (reason) => {
+          if (!confirmState) return;
+          const target = confirmState;
+          setConfirmState(null);
+          await target.onExecute(reason);
+        }}
+      />
     </main>
   );
 }

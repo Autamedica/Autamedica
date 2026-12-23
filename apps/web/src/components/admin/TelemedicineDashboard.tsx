@@ -3,6 +3,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { formatDuration, timeAgo } from '@/lib/date-utils'
 import { fetchApi } from '@/lib/api-client'
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences'
+import { AdminTimestamp } from './AdminTimestamp'
+import type { Locale } from '@/i18n/index'
 
 interface CallRecord {
   id: string
@@ -83,7 +86,9 @@ const STATUS_LABELS: Record<string, string> = {
   stale: 'Sin cierre confirmado',
 }
 
-export default function TelemedicineDashboard() {
+export default function TelemedicineDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, dict, translateStatus, translateError } = useAdminPreferences({ initialLocale })
+  const copy = dict.admin.telemedicine
   const [data, setData] = useState<DashboardData | null>(null)
   const [notificationRisks, setNotificationRisks] = useState<NotificationRiskData | null>(null)
   const [notificationRiskError, setNotificationRiskError] = useState<string | null>(null)
@@ -99,13 +104,13 @@ export default function TelemedicineDashboard() {
       try {
         const risksResult = await fetchApi<NotificationRiskData>('/api/admin/appointment-notification-risks?limit=8')
         setNotificationRisks(risksResult)
-        setNotificationRiskError(risksResult.degraded ? 'Vista de riesgos temporalmente no disponible.' : null)
+        setNotificationRiskError(risksResult.degraded ? copy.risksUnavailable : null)
       } catch (riskErr) {
         setNotificationRisks(null)
-        setNotificationRiskError(riskErr instanceof Error ? riskErr.message : 'Vista de riesgos temporalmente no disponible.')
+        setNotificationRiskError(translateError(riskErr, copy.risksUnavailable))
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error desconocido')
+      setError(translateError(err, copy.errorLoad))
     } finally {
       setLoading(false)
     }
@@ -160,7 +165,16 @@ export default function TelemedicineDashboard() {
         <p>Los intentos incluyen cancelaciones y {stats.testCalls} registros de prueba identificados; no equivalen a consultas realizadas.</p>
         <p className="mt-1">Promedio sobre {stats.durationSampleCount} llamadas finalizadas: intervalo desde la primera conexión registrada hasta el cierre, que puede incluir desconexiones. {stats.durationExcludedCount} finalizadas excluidas por falta de evidencia, pruebas o fechas inconsistentes. Los intervalos superiores a 4 h requieren revisión y no entran en el promedio.</p>
         <p className="mt-1">{stats.staleCalls} registros abiertos antiguos o con cierre inconsistente. “Sin cierre confirmado” conserva el estado original para auditoría; no confirma una llamada activa.</p>
-        <p className="mt-1">Último intento: {stats.lastCallAt ? new Date(stats.lastCallAt).toLocaleString('es-AR') : 'Sin registros'}. Actualizado: {new Date(data.generatedAt).toLocaleString('es-AR')}.</p>
+        <p className="mt-1">
+          {copy.lastAttemptLabel}:{' '}
+          {stats.lastCallAt ? (
+            <AdminTimestamp value={stats.lastCallAt} initialLocale={locale} />
+          ) : (
+            copy.noRecords
+          )}
+          . {copy.updatedAtLabel}:{' '}
+          <AdminTimestamp value={data.generatedAt} initialLocale={locale} />.
+        </p>
       </div>
 
       <div className={`rounded-lg border p-4 ${notificationRiskError ? 'border-amber-200 bg-amber-50' : riskSummary.p0 > 0 ? 'border-red-200 bg-red-50' : riskSummary.p1 > 0 ? 'border-amber-200 bg-amber-50' : 'border-green-200 bg-green-50'}`}>
@@ -197,7 +211,9 @@ export default function TelemedicineDashboard() {
                   <tr key={risk.appointment_id}>
                     <td className="py-2 pr-3 font-semibold uppercase text-gray-900">{risk.urgency}</td>
                     <td className="py-2 pr-3 font-mono text-gray-700">{risk.appointment_id.slice(0, 8)}...</td>
-                    <td className="py-2 pr-3 text-gray-700">{new Date(risk.start_time).toLocaleString('es-AR')}</td>
+                    <td className="py-2 pr-3 text-gray-700">
+                      <AdminTimestamp value={risk.start_time} initialLocale={locale} />
+                    </td>
                     <td className="py-2 text-gray-700">{risk.risk_reasons.join(', ')}</td>
                   </tr>
                 ))}
@@ -215,7 +231,7 @@ export default function TelemedicineDashboard() {
             {Object.entries(stats.byStatus).map(([status, count]) => (
               <div key={status} className="flex items-center justify-between">
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_COLORS[status] ?? 'bg-gray-100 text-gray-700'}`}>
-                  {STATUS_LABELS[status] ?? status}
+                  {translateStatus(status) || STATUS_LABELS[status] || status}
                 </span>
                 <span className="text-sm font-mono text-gray-900">{count}</span>
               </div>
@@ -288,7 +304,7 @@ export default function TelemedicineDashboard() {
                     <td className="px-3 py-2 text-xs text-gray-500">
                       {call.appointment_id ? call.appointment_id.slice(0, 8) + '...' : '-'}
                     </td>
-                    <td className="px-3 py-2 text-xs text-gray-500">{timeAgo(call.created_at)}</td>
+                    <td className="px-3 py-2 text-xs text-gray-500">{timeAgo(call.created_at, locale)}</td>
                     <td className="px-3 py-2 text-xs font-mono text-gray-700">
                       {duration !== null ? formatDuration(duration) : (call.duration_issue ?? 'Sin evidencia')}
                     </td>

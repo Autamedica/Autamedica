@@ -8,6 +8,14 @@ import { PaymentGovernancePanel } from '@/components/admin/PaymentGovernancePane
 import { AIGovernanceWorkbench } from '@/components/admin/AIGovernanceWorkbench';
 import { PharmacyAcrylicQrManager } from '@/components/admin/PharmacyAcrylicQrManager';
 import { JordanReconciliationPanel } from '@/components/admin/JordanReconciliationPanel';
+import { AdminTimestamp } from '@/components/admin/AdminTimestamp';
+import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences';
+import {
+  buildAdminCsv,
+  syncAdminUrlParams,
+} from '@/lib/admin/operator-context';
+import type { Locale } from '@/i18n/index';
+import { getDateKeyInTimeZone } from '@/i18n/patient-localization';
 
 type CurrencySummary = {
   grossApproved: number;
@@ -58,13 +66,33 @@ type Transaction = {
   } | null;
 };
 
-export function FinanceAdminDashboard() {
-  const [activeTab, setActiveTab] = useState<'reconcile' | 'payouts' | 'disputes'>('reconcile');
+export function FinanceAdminDashboard({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const {
+    prefs,
+    locale,
+    timeZone,
+    dict,
+    isPt,
+    formatCurrencyMinor,
+    formatDateTime,
+    translateStatus,
+    translateError,
+  } = useAdminPreferences({ initialLocale });
+  const copy = dict.admin.finance;
+  const [activeTab, setActiveTab] = useState<'reconcile' | 'payouts' | 'disputes'>(() => {
+    if (typeof window === 'undefined') return 'reconcile';
+    const raw = new URLSearchParams(window.location.search).get('tab');
+    return raw === 'payouts' || raw === 'disputes' ? raw : 'reconcile';
+  });
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
+  );
+  const [statusFilter, setStatusFilter] = useState(() =>
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('status') ?? '' : '',
+  );
 
   // Payout action state
   const [selectedPayout, setSelectedPayout] = useState<Transaction | null>(null);
@@ -86,14 +114,35 @@ export function FinanceAdminDashboard() {
   const isDev = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
   const bypassParam = isDev ? '?dev_admin=1' : '';
 
+  useEffect(() => {
+    syncAdminUrlParams(
+      {
+        tab: activeTab === 'reconcile' ? null : activeTab,
+        status: statusFilter || null,
+        q: searchQuery.trim() || null,
+        tz: timeZone,
+      },
+      { replace: true },
+    );
+  }, [activeTab, statusFilter, searchQuery, timeZone]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      setActiveTab(tab === 'payouts' || tab === 'disputes' ? tab : 'reconcile');
+      setStatusFilter(params.get('status') ?? '');
+      setSearchQuery(params.get('q') ?? '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const getChargeStatusLabel = (transaction: Transaction): string => {
-    if (transaction.status === 'approved' && transaction.providerStatus === 'in_mediation') return 'En mediación';
-    if (transaction.status === 'approved') return 'Aprobado';
-    if (transaction.status === 'refunded') return 'Reembolsado';
-    if (transaction.status === 'pending') return 'Pendiente';
-    if (transaction.status === 'rejected') return 'Rechazado';
-    if (transaction.status === 'cancelled') return 'Cancelado';
-    return transaction.status;
+    if (transaction.status === 'approved' && transaction.providerStatus === 'in_mediation') {
+      return translateStatus('in_mediation');
+    }
+    return translateStatus(transaction.status);
   };
 
   const getChargeStatusClassName = (transaction: Transaction): string => {
@@ -124,7 +173,7 @@ export function FinanceAdminDashboard() {
       }
     } catch (err) {
       console.error('[FinanceAdminDashboard] Error fetching financial data:', err);
-      setFetchError(err instanceof Error ? err.message : 'No se pudieron cargar los datos financieros.');
+      setFetchError(translateError(err, isPt ? 'Não foi possível carregar os dados financeiros.' : 'No se pudieron cargar los datos financieros.'));
     } finally {
       setLoading(false);
     }
@@ -208,12 +257,34 @@ export function FinanceAdminDashboard() {
     }
   };
 
-  const formatMoney = (amount: number, currency: string = 'ARS') => {
-    return new Intl.NumberFormat(currency === 'BRL' ? 'pt-BR' : 'es-AR', {
-      style: 'currency',
-      currency,
-      minimumFractionDigits: 2,
-    }).format(amount / 100);
+  const formatMoney = (amount: number, currency: string = 'ARS') =>
+    formatCurrencyMinor(amount, currency);
+
+  const handleExportCsv = () => {
+    const todayYmd = getDateKeyInTimeZone(new Date(), timeZone);
+    const csv = buildAdminCsv({
+      reportTitle: copy.heading,
+      prefs,
+      headers: isPt
+        ? ['ID', 'Data', 'Paciente', 'Médico', 'Valor Bruto', 'Moeda', 'Estado']
+        : ['ID', 'Fecha', 'Paciente', 'Médico', 'Cobro Bruto', 'Moneda', 'Estado'],
+      rows: transactions.map((t) => [
+        t.id,
+        formatDateTime(t.createdAt),
+        t.patient.name,
+        t.doctor.name,
+        formatMoney(t.grossAmount, t.currency),
+        t.currency,
+        getChargeStatusLabel(t),
+      ]),
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `autamedica-finance-${todayYmd}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const moneyByCurrency = (field: keyof CurrencySummary) => {
@@ -235,11 +306,11 @@ export function FinanceAdminDashboard() {
           {fetchError}
         </div>
       )}
-      <PaymentGovernancePanel />
-      <PharmacyAcrylicQrManager />
-      <JordanReconciliationPanel />
-      <ReferralCommissionPayouts />
-      <AIGovernanceWorkbench />
+      <PaymentGovernancePanel initialLocale={locale} />
+      <PharmacyAcrylicQrManager initialLocale={locale} />
+      <JordanReconciliationPanel initialLocale={locale} />
+      <ReferralCommissionPayouts initialLocale={locale} />
+      <AIGovernanceWorkbench initialLocale={locale} />
       {/* Visual Metric KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
         <div className="bg-stone-900 text-stone-100 rounded-xl p-5 border border-stone-850 shadow-md">
@@ -275,13 +346,25 @@ export function FinanceAdminDashboard() {
         </div>
       </div>
 
-      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3">
-        Saldos separados por ARS y BRL. Los registros aprobados y las liquidaciones no prueban cobro efectivo ni conciliación con el proveedor o banco; no incluir ventas PIX manuales sin comprobante.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 flex-1">
+          {isPt
+            ? 'Saldos separados por ARS e BRL. Os registros aprovados e os repasses não comprovam recebimento efetivo nem conciliação bancária.'
+            : 'Saldos separados por ARS y BRL. Los registros aprobados y las liquidaciones no prueban cobro efectivo ni conciliación con el proveedor o banco; no incluir ventas PIX manuales sin comprobante.'}
+        </p>
+        <button
+          type="button"
+          disabled={transactions.length === 0}
+          onClick={handleExportCsv}
+          className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+        >
+          {copy.exportCsv}
+        </button>
+      </div>
 
-      <AttendanceQualityCard />
-      <PspAuditCard />
-      <ManualReceiptsIntake />
+      <AttendanceQualityCard initialLocale={locale} />
+      <PspAuditCard initialLocale={locale} />
+      <ManualReceiptsIntake initialLocale={locale} />
 
       {/* Tabs Menu */}
       <div className="border-b border-stone-200">
@@ -366,12 +449,11 @@ export function FinanceAdminDashboard() {
                   {transactions.map((t) => (
                     <tr key={t.id} className="hover:bg-stone-50 transition-colors">
                       <td className="px-5 py-3.5 whitespace-nowrap text-stone-500">
-                        {new Date(t.createdAt).toLocaleDateString('es-AR', {
-                          day: '2-digit',
-                          month: 'short',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
+                        <AdminTimestamp
+                          value={t.createdAt}
+                          recordCountry={t.currency === 'BRL' ? 'BR' : t.currency === 'ARS' ? 'AR' : null}
+                          initialLocale={locale}
+                        />
                       </td>
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-stone-900">{t.patient.name}</p>
@@ -458,10 +540,11 @@ export function FinanceAdminDashboard() {
                     {pendingPayouts.map((t) => (
                       <tr key={t.id} className="hover:bg-stone-50 transition-colors">
                         <td className="px-5 py-3.5 text-stone-500">
-                          {new Date(t.createdAt).toLocaleDateString('es-AR', {
-                            day: '2-digit',
-                            month: 'short',
-                          })}
+                          <AdminTimestamp
+                            value={t.createdAt}
+                            recordCountry={t.currency === 'BRL' ? 'BR' : t.currency === 'ARS' ? 'AR' : null}
+                            initialLocale={locale}
+                          />
                         </td>
                         <td className="px-5 py-3.5">
                           <p className="font-semibold text-stone-900">{t.doctor.name}</p>
@@ -546,7 +629,12 @@ export function FinanceAdminDashboard() {
                   {transactions.filter(t => t.status === 'refunded').map((t) => (
                     <tr key={t.id} className="hover:bg-stone-50 transition-colors">
                       <td className="px-5 py-3.5 text-stone-500">
-                        {t.paidAt ? new Date(t.paidAt).toLocaleDateString('es-AR') : 'N/A'}
+                        <AdminTimestamp
+                          value={t.paidAt}
+                          recordCountry={t.currency === 'BRL' ? 'BR' : t.currency === 'ARS' ? 'AR' : null}
+                          emptyLabel="N/A"
+                          initialLocale={locale}
+                        />
                       </td>
                       <td className="px-5 py-3.5">
                         <p className="font-semibold text-stone-900">{t.patient.name}</p>
@@ -688,7 +776,8 @@ export function FinanceAdminDashboard() {
 }
 
 
-function ReferralCommissionPayouts() {
+function ReferralCommissionPayouts({ initialLocale }: { initialLocale?: Locale } = {}) {
+  const { locale, formatCurrencyMinor } = useAdminPreferences({ initialLocale });
   type Commission = {
     id: string;
     amount_minor: number;
@@ -749,7 +838,7 @@ function ReferralCommissionPayouts() {
   };
 
   const money = (amount: number, currency: string) =>
-    new Intl.NumberFormat(currency === 'BRL' ? 'pt-BR' : 'es-AR', { style: 'currency', currency }).format(amount / 100);
+    formatCurrencyMinor(amount, currency);
 
   return (
     <section className="rounded-xl border border-stone-200 bg-white p-5 space-y-4">
@@ -775,7 +864,7 @@ function ReferralCommissionPayouts() {
               <td className="p-2">
                 {row.status === 'eligible'
                   ? <button type="button" disabled={busyId === row.id} onClick={() => void settle(row.id)} className="rounded bg-stone-900 px-3 py-1.5 text-white disabled:opacity-50">{busyId === row.id ? 'Registrando…' : 'Marcar pagada'}</button>
-                  : <span className="text-stone-400">{row.paid_at ? new Date(row.paid_at).toLocaleString() : '—'}</span>}
+                  : <span className="text-stone-400"><AdminTimestamp value={row.paid_at} recordCountry={row.currency === 'BRL' ? 'BR' : row.currency === 'ARS' ? 'AR' : null} initialLocale={locale} /></span>}
               </td>
             </tr>)}
             {rows.length === 0 && <tr><td colSpan={5} className="p-3 text-stone-500">No hay comisiones comerciales registradas.</td></tr>}

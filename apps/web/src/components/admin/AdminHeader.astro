@@ -2,6 +2,7 @@
 import AdminLogoutButton from './AdminLogoutButton.astro';
 import { AdminPreferencesBar } from './AdminPreferencesBar';
 import { getI18n, type Locale } from '../../i18n/index';
+import { resolveAdminOperatorPreferences } from '../../lib/admin/operator-context';
 
 interface Props {
   locale?: Locale;
@@ -19,7 +20,14 @@ const {
   subtitle,
 } = Astro.props;
 
-const { dict } = getI18n(locale);
+const operatorPrefs = resolveAdminOperatorPreferences({
+  locale,
+  cookieHeader: Astro.request.headers.get('cookie'),
+  savedMetadata: (Astro.locals.session?.user?.user_metadata ?? null) as Record<string, unknown> | null,
+});
+
+const effectiveLocale = operatorPrefs.locale;
+const { dict } = getI18n(effectiveLocale);
 const canViewExecutive = role === 'platform_admin' || role === 'admin';
 ---
 
@@ -46,13 +54,15 @@ const canViewExecutive = role === 'platform_admin' || role === 'admin';
             {dict.admin.common.twoFactor}
           </a>
         )}
-        <AdminLogoutButton locale={locale} />
+        <AdminLogoutButton locale={effectiveLocale} />
       </div>
     </div>
 
     <AdminPreferencesBar
       client:load
-      initialLocale={locale}
+      initialLocale={effectiveLocale}
+      initialTimeZone={operatorPrefs.timeZone}
+      initialCountry={operatorPrefs.defaultCountry}
       currentPath={currentPath}
       canViewExecutive={canViewExecutive}
     />

@@ -11,7 +11,8 @@ const copy = dict.admin.doctors;
 
 const session = Astro.locals.session;
 if (!session) {
-  return Astro.redirect('/auth/login?returnTo=/admin/doctors&portal=admin');
+  const returnTo = encodeURIComponent(Astro.url.pathname + Astro.url.search);
+  return Astro.redirect(`/auth/login?returnTo=${returnTo}&portal=admin`);
 }
 
 const role = await resolveAdminRole(session, Astro.locals.supabase);
@@ -40,7 +41,7 @@ if (!role) {
       </section>
 
       <section>
-        <DoctorAdminDashboard client:load />
+        <DoctorAdminDashboard initialLocale={locale} client:load />
       </section>
     </main>
   </div>
