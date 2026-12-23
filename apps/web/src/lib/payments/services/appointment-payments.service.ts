@@ -22,6 +22,7 @@ import {
 } from '@/lib/payments/billing-currency'
 import {
   DEFAULT_TIMEZONE_BY_COUNTRY,
+  getAppointmentTypeLabel,
   isValidIanaTimeZone,
 } from '@/i18n/patient-localization'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
@@ -394,12 +395,13 @@ async function ensureDoctorWhatsAppJobForConfirmedAppointment(
     hour: '2-digit',
     minute: '2-digit',
   })
+  const localizedType = getAppointmentTypeLabel(appointment.type, isDoctorPt ? 'pt' : 'es')
   const message = isDoctorPt
     ? [
         'AutaMedica - nova consulta confirmada',
         `Paciente: ${patientName}`,
         `Data e horário (${doctorTimeZone}): ${start}`,
-        `Tipo de atendimento: ${appointment.type || 'Consulta médica'}`,
+        `Tipo de atendimento: ${localizedType}`,
         'Revise a agenda e o contexto clínico antes do atendimento.',
         'Agenda médica: https://doctor.autamedica.com/doctors/appointments',
       ].join('\n')
@@ -407,7 +409,7 @@ async function ensureDoctorWhatsAppJobForConfirmedAppointment(
         'AutaMedica - nueva consulta confirmada',
         `Paciente: ${patientName}`,
         `Fecha y hora (${doctorTimeZone}): ${start}`,
-        `Tipo de atención: ${appointment.type || 'Consulta médica'}`,
+        `Tipo de atención: ${localizedType}`,
         'Revisá la agenda y el contexto clínico antes del turno.',
         'Agenda médica: https://doctor.autamedica.com/doctors/appointments',
       ].join('\n')
@@ -441,6 +443,8 @@ export const appointmentPaymentsService = {
       patientId: string
       runtimeEnv?: Record<string, unknown>
       returnBaseUrl?: string
+      expectedAmountCents?: number
+      expectedCurrency?: string
     },
   ): Promise<{
     appointmentPaymentId: string
@@ -468,6 +472,22 @@ export const appointmentPaymentsService = {
       input.patientId,
       appointment.doctor.care_country,
     )
+
+    if (
+      typeof input.expectedCurrency === 'string' &&
+      input.expectedCurrency.trim().length > 0 &&
+      input.expectedCurrency.trim().toUpperCase() !== billingCurrency
+    ) {
+      throw new Error('payment_offer_currency_mismatch')
+    }
+
+    if (
+      typeof input.expectedAmountCents === 'number' &&
+      Number.isFinite(input.expectedAmountCents) &&
+      input.expectedAmountCents !== amountCents
+    ) {
+      throw new Error('payment_offer_amount_mismatch')
+    }
 
     const existing = await supabase
       .from('appointment_payments')

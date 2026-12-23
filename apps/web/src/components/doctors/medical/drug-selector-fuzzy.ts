@@ -1,3 +1,21 @@
+import {
+  DRUG_CATALOG,
+  normalizeDrugLabel,
+  normalizeDrugText,
+  searchDrugMatches as searchCatalog,
+  type DrugCatalogOption,
+  type DrugSearchMatch,
+  type DrugSearchMatchKind,
+} from "../../../../../../supabase/functions/_shared/medication-search";
+
+export {
+  damerauLevenshtein,
+  normalizeDrugText,
+  type DrugCatalogOption,
+  type DrugSearchMatch,
+  type DrugSearchMatchKind,
+} from "../../../../../../supabase/functions/_shared/medication-search";
+
 export type VademecumCountry = "AR" | "BR";
 
 export type VademecumSaleCondition =
@@ -15,15 +33,9 @@ export interface VademecumCatalogMeta {
   curator: string;
 }
 
-export interface DrugCatalogOption {
-  name: string;
-  defaultDosage: string;
-  altNames?: string[];
-  brandNames?: string[];
-}
-
 export interface CountryDrugEntry {
   catalogId: string;
+  medicationId?: string;
   country: VademecumCountry;
   baseName: string;
   activeIngredient: string;
@@ -36,19 +48,21 @@ export interface CountryDrugEntry {
   atcCode: string;
 }
 
-export type DrugSearchMatchKind = "generic" | "brand";
-
-export interface DrugSearchMatch {
-  option: DrugCatalogOption;
-  matchKind: DrugSearchMatchKind;
-  matchedBrand?: string;
-}
+export const WEB_DRUG_CATALOG: DrugCatalogOption[] = DRUG_CATALOG;
 
 export interface CountryDrugSearchMatch {
   entry: CountryDrugEntry;
   catalogMeta: VademecumCatalogMeta;
   matchKind: DrugSearchMatchKind;
   matchedBrand?: string;
+  quality: DrugSearchMatch["quality"];
+}
+
+export interface CountryDrugSearchState {
+  matches: CountryDrugSearchMatch[];
+  blocked: boolean;
+  exact: CountryDrugSearchMatch | null;
+  canAddCustom: boolean;
 }
 
 export interface VademecumPrescriptionRef {
@@ -98,37 +112,6 @@ export const VADEMECUM_CATALOG_META: Record<VademecumCountry, VademecumCatalogMe
   },
 };
 
-export const WEB_DRUG_CATALOG: DrugCatalogOption[] = [
-  { name: "Amoxicilina", defaultDosage: "500 mg", altNames: ["amox"], brandNames: ["Amoxidal", "Optamox"] },
-  { name: "Amoxicilina + Ácido Clavulánico", defaultDosage: "875/125 mg", altNames: ["amoxicilina clavulanato"], brandNames: ["Optamox Duo", "Augmentin"] },
-  { name: "Ibuprofeno", defaultDosage: "400 mg", brandNames: ["Actron", "Ibupirac"] },
-  { name: "Paracetamol", defaultDosage: "500 mg", altNames: ["acetaminofeno"], brandNames: ["Tafirol", "Tylenol"] },
-  { name: "Dipirona", defaultDosage: "500 mg", altNames: ["metamizol"], brandNames: ["Novalgina"] },
-  { name: "Omeprazol", defaultDosage: "20 mg", brandNames: ["Losec", "Ulcozol"] },
-  { name: "Pantoprazol", defaultDosage: "40 mg", brandNames: ["Pantop", "Prazolem"] },
-  { name: "Losartán", defaultDosage: "50 mg", altNames: ["losartana"], brandNames: ["Losacor", "Cozaar"] },
-  { name: "Enalapril", defaultDosage: "10 mg", brandNames: ["Lotrial", "Renitec"] },
-  { name: "Amlodipino", defaultDosage: "5 mg", altNames: ["anlodipino"], brandNames: ["Amloc", "Norvasc"] },
-  { name: "Metformina", defaultDosage: "850 mg", brandNames: ["Glucophage", "Dbi"] },
-  { name: "Levotiroxina", defaultDosage: "50 mcg", brandNames: ["T4 Montpellier", "Euthyrox"] },
-  { name: "Atorvastatina", defaultDosage: "20 mg", brandNames: ["Lipitor", "Lipifen"] },
-  { name: "Rosuvastatina", defaultDosage: "10 mg", brandNames: ["Crestor", "Rosuvas"] },
-  { name: "Loratadina", defaultDosage: "10 mg", brandNames: ["Clarityne", "Lertamine"] },
-  { name: "Cetirizina", defaultDosage: "10 mg", brandNames: ["Zyrtec", "Alernix"] },
-  { name: "Azitromicina", defaultDosage: "500 mg", brandNames: ["Zitromax", "Azitral"] },
-  { name: "Ciprofloxacino", defaultDosage: "500 mg", brandNames: ["Ciriax", "Cipro"] },
-  { name: "Cefalexina", defaultDosage: "500 mg", brandNames: ["Keflex", "Septilisin"] },
-  { name: "Salbutamol", defaultDosage: "100 mcg", brandNames: ["Ventolin"] },
-  { name: "Diclofenaco", defaultDosage: "50 mg", altNames: ["diclofenac"], brandNames: ["Voltaren", "Dioxaflex"] },
-  { name: "Naproxeno", defaultDosage: "500 mg", brandNames: ["Naprux", "Flanax"] },
-  { name: "Prednisona", defaultDosage: "20 mg", brandNames: ["Deltisona", "Meticorten"] },
-  { name: "Dexametasona", defaultDosage: "4 mg", brandNames: ["Decadron"] },
-  { name: "Furosemida", defaultDosage: "40 mg", brandNames: ["Lasix"] },
-  { name: "Hidroclorotiazida", defaultDosage: "25 mg", brandNames: ["Diurex"] },
-  { name: "Clonazepam", defaultDosage: "0.5 mg", brandNames: ["Rivotril"] },
-  { name: "Sertralina", defaultDosage: "50 mg", brandNames: ["Zoloft", "Atenix"] },
-];
-
 export const DOSAGE_PRESETS = ["500 mg", "1 g", "10 mg", "20 mg", "50 mg", "1 comp"] as const;
 
 export const FREQUENCY_PRESETS = {
@@ -146,160 +129,94 @@ export const RECOMMENDATION_PRESETS = {
   pt: ["Com alimentos", "Em jejum", "Com bastante água", "Antes de dormir", "Evitar álcool"],
 } as const;
 
-export function normalizeDrugText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+// The patient record can contain free text or a structured Allergy. Use
+// whole labels only: edit distance must never decide a clinical equivalence.
+function exclusionLabels(records: readonly unknown[]): string[] {
+  const values: readonly unknown[] = Array.isArray(records) ? records : [records];
+  return values.map((record) => {
+    const value = record && typeof record === "object" && "allergen" in record
+      ? record.allergen
+      : record;
+    return typeof value === "string" ? normalizeDrugLabel(value) : "";
+  }).filter(Boolean);
 }
 
-export function damerauLevenshtein(source: string, target: string, maxDist = 3): number {
-  if (source === target) return 0;
-  const m = source.length;
-  const n = target.length;
-  if (Math.abs(m - n) > maxDist) return maxDist + 1;
-  if (m === 0) return n;
-  if (n === 0) return m;
+function containsLabel(text: string, label: string): boolean {
+  return !!label && (" " + text + " ").includes(" " + label + " ");
+}
 
-  const cols = n + 1;
-  const dp = new Int32Array((m + 1) * cols);
-  for (let i = 0; i <= m; i++) dp[i * cols] = i;
-  for (let j = 0; j <= n; j++) dp[j] = j;
+function aliasesOf(option: DrugCatalogOption) {
+  return [option.name, option.medicationId ?? "", ...(option.altNames ?? []), ...(option.brandNames ?? [])]
+    .map(normalizeDrugLabel).filter(Boolean);
+}
 
-  for (let i = 1; i <= m; i++) {
-    let rowMin = Number.MAX_SAFE_INTEGER;
-    for (let j = 1; j <= n; j++) {
-      const cost = source[i - 1] === target[j - 1] ? 0 : 1;
-      let val = Math.min(
-        (dp[(i - 1) * cols + j] ?? 0) + 1,
-        (dp[i * cols + (j - 1)] ?? 0) + 1,
-        (dp[(i - 1) * cols + (j - 1)] ?? 0) + cost,
-      );
-      if (i > 1 && j > 1 && source[i - 1] === target[j - 2] && source[i - 2] === target[j - 1]) {
-        val = Math.min(val, (dp[(i - 2) * cols + (j - 2)] ?? 0) + 1);
+function excludedDrugLabels(records: readonly unknown[], catalog: readonly DrugCatalogOption[]) {
+  const labels = exclusionLabels(records);
+  if (!labels.length) return [];
+  const ingredients = new Set(labels);
+  const matchesRecord = (label: string) => labels.some((record) => containsLabel(record, label));
+  for (const option of catalog) {
+    const wholeDrug = aliasesOf(option).some(matchesRecord);
+    // Only split explicit combinations. A multi-word ingredient is one label.
+    for (const name of [option.name, ...(option.altNames ?? [])]) {
+      for (const part of name.split(/[+/]/).map(normalizeDrugLabel)) {
+        if (wholeDrug || matchesRecord(part)) {
+          ingredients.add(part);
+          ingredients.add(normalizeDrugLabel(option.name));
+        }
       }
-      dp[i * cols + j] = val;
-      if (val < rowMin) rowMin = val;
-    }
-    if (rowMin > maxDist) return maxDist + 1;
-  }
-
-  return dp[m * cols + n] ?? maxDist + 1;
-}
-
-function scoreSingleLabel(query: string, rawCandidate: string): number {
-  const candidate = normalizeDrugText(rawCandidate);
-  if (!query || !candidate) return Number.MAX_SAFE_INTEGER;
-  if (candidate === query) return 0;
-  if (candidate.startsWith(query)) return 1;
-
-  const tokens = candidate.split(" ").filter(Boolean);
-  if (tokens.some((token) => token.startsWith(query))) return 2;
-  if (candidate.includes(query)) return 3;
-
-  const primary = query.split(" ")[0] ?? query;
-  const maxEdits = primary.length >= 6 ? 2 : primary.length >= 3 ? 1 : 0;
-  if (maxEdits === 0) return Number.MAX_SAFE_INTEGER;
-
-  let best = Number.MAX_SAFE_INTEGER;
-  for (const token of tokens) {
-    const fullDist = damerauLevenshtein(primary, token, maxEdits);
-    if (fullDist <= maxEdits && fullDist < best) best = fullDist;
-    if (token.length > primary.length) {
-      const prefix = token.slice(0, Math.min(token.length, primary.length + 1));
-      const prefDist = damerauLevenshtein(primary, prefix, maxEdits);
-      if (prefDist <= maxEdits && prefDist < best) best = prefDist;
     }
   }
-  return best <= maxEdits ? 10 + best : Number.MAX_SAFE_INTEGER;
+  // Exclude every brand containing a named ingredient, including combinations.
+  // An allergy to just one component does not exclude the other one on its own.
+  const components = Array.from(ingredients);
+  const aliases = catalog.flatMap((option) =>
+    components.some((part) => containsLabel(normalizeDrugLabel(option.name), part)) ? aliasesOf(option) : [],
+  );
+  return [...components, ...aliases];
 }
 
-const DIRECT_MATCH_MAX_SCORE = 3;
+export function drugSearchState(
+  rawQuery: string,
+  catalog: readonly DrugCatalogOption[] = WEB_DRUG_CATALOG,
+  limit = 6,
+  contraindications: readonly unknown[] = [],
+) {
+  const query = normalizeDrugLabel(rawQuery);
+  const excluded = excludedDrugLabels(contraindications, catalog);
+  const isExcluded = (label: string) => excluded.some((ingredient) => containsLabel(label, ingredient));
+  const hits = searchCatalog(rawQuery, catalog, catalog.length);
+  const allowed = hits.filter(({ option }) => !isExcluded(normalizeDrugLabel(option.name)));
+  // Do not turn an excluded exact hit into another drug or a free-text entry.
+  const blocked = isExcluded(query) || (hits.length > 0 && !allowed.length);
+  const matches = blocked ? [] : allowed.slice(0, Math.max(0, limit));
+  const exact = hits.length === 1 && matches[0]?.quality === "exact" ? matches[0] : null;
+  const canAddCustom = !blocked && !hits.length && query.length >= 2 && query.length <= 160;
+  return { matches, blocked, exact, canAddCustom };
+}
 
-function compareAlphabetical(a: string, b: string): number {
-  return a.localeCompare(b, "es", { sensitivity: "base" });
+export function selectionDosage(match: DrugSearchMatch): string {
+  // A brand can represent several strengths. A spelling correction also
+  // requires the prescriber to confirm the dose independently.
+  return match.matchKind === "generic" && match.quality === "exact" ? match.option.defaultDosage : "";
 }
 
 export function searchDrugMatches(
   rawQuery: string,
-  catalog: DrugCatalogOption[] = WEB_DRUG_CATALOG,
+  catalog: readonly DrugCatalogOption[] = WEB_DRUG_CATALOG,
   limit = 6,
-): DrugSearchMatch[] {
-  const query = normalizeDrugText(rawQuery);
-  if (query.length < 2) return [];
-
-  const scored: Array<{
-    option: DrugCatalogOption;
-    tier: number;
-    score: number;
-    matchKind: DrugSearchMatchKind;
-    matchedBrand?: string;
-  }> = [];
-
-  for (const option of catalog) {
-    const genericLabels = [option.name, ...(option.altNames ?? [])];
-    const genericScore = Math.min(...genericLabels.map((label) => scoreSingleLabel(query, label)));
-
-    let bestBrandScore = Number.MAX_SAFE_INTEGER;
-    let bestBrandName: string | undefined;
-    for (const brand of option.brandNames ?? []) {
-      const score = scoreSingleLabel(query, brand);
-      if (
-        score < bestBrandScore ||
-        (score === bestBrandScore &&
-          score < Number.MAX_SAFE_INTEGER &&
-          bestBrandName !== undefined &&
-          compareAlphabetical(brand, bestBrandName) < 0)
-      ) {
-        bestBrandScore = score;
-        bestBrandName = brand;
-      }
-    }
-
-    if (genericScore <= DIRECT_MATCH_MAX_SCORE) {
-      scored.push({ option, tier: 0, score: genericScore, matchKind: "generic" });
-    } else if (bestBrandScore <= DIRECT_MATCH_MAX_SCORE) {
-      scored.push({
-        option,
-        tier: 1,
-        score: bestBrandScore,
-        matchKind: "brand",
-        matchedBrand: bestBrandName,
-      });
-    } else if (genericScore < Number.MAX_SAFE_INTEGER) {
-      scored.push({ option, tier: 2, score: genericScore, matchKind: "generic" });
-    } else if (bestBrandScore < Number.MAX_SAFE_INTEGER) {
-      scored.push({
-        option,
-        tier: 3,
-        score: bestBrandScore,
-        matchKind: "brand",
-        matchedBrand: bestBrandName,
-      });
-    }
-  }
-
-  return scored
-    .sort(
-      (a, b) =>
-        a.tier - b.tier ||
-        a.score - b.score ||
-        compareAlphabetical(a.option.name, b.option.name),
-    )
-    .slice(0, limit)
-    .map(({ option, matchKind, matchedBrand }) =>
-      matchedBrand ? { option, matchKind, matchedBrand } : { option, matchKind },
-    );
+  contraindications: readonly unknown[] = [],
+) {
+  return drugSearchState(rawQuery, catalog, limit, contraindications).matches;
 }
 
 export function searchDrugSuggestions(
   rawQuery: string,
-  catalog: DrugCatalogOption[] = WEB_DRUG_CATALOG,
+  catalog: readonly DrugCatalogOption[] = WEB_DRUG_CATALOG,
   limit = 6,
+  contraindications: readonly unknown[] = [],
 ): DrugCatalogOption[] {
-  return searchDrugMatches(rawQuery, catalog, limit).map((match) => match.option);
+  return searchDrugMatches(rawQuery, catalog, limit, contraindications).map((match) => match.option);
 }
 
 export function hasRecommendation(currentInstructions: string, chip: string): boolean {
@@ -366,7 +283,7 @@ const COUNTRY_DRUG_DEFINITIONS: CountryDrugOverride[] = [
     ar: {
       activeIngredient: "Amoxicilina",
       altNames: ["amox"],
-      localBrands: ["Amoxidal", "Optamox"],
+      localBrands: ["Amoxidal"],
       presentations: ["500 mg comp. × 16", "500 mg comp. × 21", "875 mg comp. × 14"],
       saleCondition: "rx_archived",
     },
@@ -383,8 +300,8 @@ const COUNTRY_DRUG_DEFINITIONS: CountryDrugOverride[] = [
     atcCode: "J01CR02",
     ar: {
       activeIngredient: "Amoxicilina + Ácido Clavulánico",
-      altNames: ["amoxicilina clavulanato", "amoxi clavulanico"],
-      localBrands: ["Optamox Duo"],
+      altNames: ["amoxicilina/clavulanato", "amoxicilina clavulanato", "amoxi clavulanico"],
+      localBrands: ["Optamox", "Optamox Duo", "Augmentin"],
       presentations: ["875/125 mg comp. × 14", "500/125 mg comp. × 16"],
       saleCondition: "rx_archived",
     },
@@ -418,7 +335,7 @@ const COUNTRY_DRUG_DEFINITIONS: CountryDrugOverride[] = [
     ar: {
       activeIngredient: "Paracetamol",
       altNames: ["acetaminofeno", "acetaminofen"],
-      localBrands: ["Tafirol"],
+      localBrands: ["Tafirol", "Geniol"],
       presentations: ["500 mg comp. × 20", "1 g comp. × 16"],
       saleCondition: "otc",
     },
@@ -469,7 +386,7 @@ const COUNTRY_DRUG_DEFINITIONS: CountryDrugOverride[] = [
     atcCode: "A02BC02",
     ar: {
       activeIngredient: "Pantoprazol",
-      localBrands: ["Pantop", "Prazolem"],
+      localBrands: ["Pantop", "Pantus"],
       presentations: ["40 mg comp. gastrorresistentes × 28", "20 mg comp. × 28"],
       saleCondition: "rx_simple",
     },
@@ -610,7 +527,7 @@ const COUNTRY_DRUG_DEFINITIONS: CountryDrugOverride[] = [
     atcCode: "R06AX13",
     ar: {
       activeIngredient: "Loratadina",
-      localBrands: ["Clarityne", "Lertamine"],
+      localBrands: ["Clarityne", "Aerotina"],
       presentations: ["10 mg comp. × 10", "10 mg comp. × 30"],
       saleCondition: "otc",
     },
@@ -747,7 +664,7 @@ const COUNTRY_DRUG_DEFINITIONS: CountryDrugOverride[] = [
     ar: {
       activeIngredient: "Prednisona",
       altNames: ["meprednisona"],
-      localBrands: ["Deltisona"],
+      localBrands: ["Meticorten"],
       presentations: ["8 mg comp. × 20", "20 mg comp. × 20"],
       saleCondition: "rx_simple",
     },
@@ -868,6 +785,7 @@ function buildCountryCatalog(country: VademecumCountry): CountryDrugEntry[] {
 
     return {
       catalogId: `VDM-${country}-${slugifyCatalogKey(def.baseName)}`,
+      medicationId: base?.medicationId,
       country,
       baseName: def.baseName,
       activeIngredient: localized.activeIngredient,
@@ -887,92 +805,108 @@ export const COUNTRY_DRUG_CATALOGS: Record<VademecumCountry, CountryDrugEntry[]>
   BR: buildCountryCatalog("BR"),
 };
 
+const COUNTRY_CATALOG_OPTIONS: Record<VademecumCountry, DrugCatalogOption[]> = {
+  AR: COUNTRY_DRUG_CATALOGS.AR.map((entry) => ({
+    medicationId: entry.medicationId,
+    name: entry.activeIngredient,
+    defaultDosage: entry.defaultDosage,
+    altNames: entry.altNames,
+    brandNames: entry.localBrands,
+  })),
+  BR: COUNTRY_DRUG_CATALOGS.BR.map((entry) => ({
+    medicationId: entry.medicationId,
+    name: entry.activeIngredient,
+    defaultDosage: entry.defaultDosage,
+    altNames: entry.altNames,
+    brandNames: entry.localBrands,
+  })),
+};
+
 const KNOWN_BRANDS = new Set(
   Object.values(COUNTRY_DRUG_CATALOGS)
     .flat()
     .flatMap((entry) => entry.localBrands)
-    .map(normalizeDrugText),
+    .map(normalizeDrugLabel),
 );
+
+export function selectionCountryDosage(match: CountryDrugSearchMatch): string {
+  // A brand can represent several strengths. A spelling correction also
+  // requires the prescriber to confirm the dose independently.
+  return match.matchKind === "generic" && match.quality === "exact"
+    ? match.entry.defaultDosage
+    : "";
+}
+
+export function countryDrugSearchState(
+  rawQuery: string,
+  country: VademecumCountry,
+  limit = 6,
+  contraindications: readonly unknown[] = [],
+): CountryDrugSearchState {
+  const catalog = COUNTRY_DRUG_CATALOGS[country];
+  const options = COUNTRY_CATALOG_OPTIONS[country];
+  const catalogMeta = VADEMECUM_CATALOG_META[country];
+  const entryByOption = new Map<DrugCatalogOption, CountryDrugEntry>(
+    options.map((option, index) => [option, catalog[index]!]),
+  );
+
+  const query = normalizeDrugLabel(rawQuery);
+  const queryWithoutStrength = normalizeDrugLabel(
+    normalizeDrugText(rawQuery).replace(/\s+\d+(?:[.,/]\d+)*\s*(?:mg|mcg|µg|g|ml)$/u, ""),
+  );
+  const excluded = excludedDrugLabels(contraindications, options);
+  const isExcluded = (label: string) =>
+    excluded.some((ingredient) => containsLabel(label, ingredient));
+
+  let hits = searchCatalog(rawQuery, options, options.length);
+  // Don't interpret an exact brand from another country as a typo for a local drug.
+  if (
+    (KNOWN_BRANDS.has(query) || KNOWN_BRANDS.has(queryWithoutStrength)) &&
+    hits.every(({ quality }) => quality === "fuzzy")
+  ) {
+    hits = [];
+  }
+
+  const allowed = hits.filter(
+    ({ option }) => !isExcluded(normalizeDrugLabel(option.name)),
+  );
+  // Do not turn an excluded exact hit into another drug or a free-text entry.
+  const blocked = isExcluded(query) || (hits.length > 0 && !allowed.length);
+  const toCountryMatch = (match: DrugSearchMatch): CountryDrugSearchMatch => {
+    const entry = entryByOption.get(match.option)!;
+    return match.matchedBrand
+      ? {
+          entry,
+          catalogMeta,
+          matchKind: match.matchKind,
+          matchedBrand: match.matchedBrand,
+          quality: match.quality,
+        }
+      : {
+          entry,
+          catalogMeta,
+          matchKind: match.matchKind,
+          quality: match.quality,
+        };
+  };
+
+  const matches = blocked
+    ? []
+    : allowed.slice(0, Math.max(0, limit)).map(toCountryMatch);
+  const exact =
+    hits.length === 1 && matches[0]?.quality === "exact" ? matches[0] : null;
+  const canAddCustom =
+    !blocked && !hits.length && query.length >= 2 && query.length <= 160;
+  return { matches, blocked, exact, canAddCustom };
+}
 
 export function searchCountryDrugMatches(
   rawQuery: string,
   country: VademecumCountry,
   limit = 6,
+  contraindications: readonly unknown[] = [],
 ): CountryDrugSearchMatch[] {
-  const query = normalizeDrugText(rawQuery);
-  if (query.length < 2) return [];
-
-  const catalog = COUNTRY_DRUG_CATALOGS[country];
-  const catalogMeta = VADEMECUM_CATALOG_META[country];
-  const scored: Array<{
-    entry: CountryDrugEntry;
-    tier: number;
-    score: number;
-    matchKind: DrugSearchMatchKind;
-    matchedBrand?: string;
-  }> = [];
-
-  for (const entry of catalog) {
-    const genericLabels = [entry.activeIngredient, ...entry.altNames];
-    const genericScore = Math.min(...genericLabels.map((label) => scoreSingleLabel(query, label)));
-
-    let bestBrandScore = Number.MAX_SAFE_INTEGER;
-    let bestBrandName: string | undefined;
-    for (const brand of entry.localBrands) {
-      const score = scoreSingleLabel(query, brand);
-      if (
-        score < bestBrandScore ||
-        (score === bestBrandScore &&
-          score < Number.MAX_SAFE_INTEGER &&
-          bestBrandName !== undefined &&
-          compareAlphabetical(brand, bestBrandName) < 0)
-      ) {
-        bestBrandScore = score;
-        bestBrandName = brand;
-      }
-    }
-
-    if (genericScore <= DIRECT_MATCH_MAX_SCORE) {
-      scored.push({ entry, tier: 0, score: genericScore, matchKind: "generic" });
-    } else if (bestBrandScore <= DIRECT_MATCH_MAX_SCORE) {
-      scored.push({
-        entry,
-        tier: 1,
-        score: bestBrandScore,
-        matchKind: "brand",
-        matchedBrand: bestBrandName,
-      });
-    } else if (genericScore < Number.MAX_SAFE_INTEGER) {
-      scored.push({ entry, tier: 2, score: genericScore, matchKind: "generic" });
-    } else if (bestBrandScore < Number.MAX_SAFE_INTEGER) {
-      scored.push({
-        entry,
-        tier: 3,
-        score: bestBrandScore,
-        matchKind: "brand",
-        matchedBrand: bestBrandName,
-      });
-    }
-  }
-
-  // Don't interpret an exact brand from another country as a typo for a local drug.
-  if (KNOWN_BRANDS.has(query) && scored.every(({ score }) => score > DIRECT_MATCH_MAX_SCORE)) {
-    return [];
-  }
-
-  return scored
-    .sort(
-      (a, b) =>
-        a.tier - b.tier ||
-        a.score - b.score ||
-        compareAlphabetical(a.entry.activeIngredient, b.entry.activeIngredient),
-    )
-    .slice(0, limit)
-    .map(({ entry, matchKind, matchedBrand }) =>
-      matchedBrand
-        ? { entry, catalogMeta, matchKind, matchedBrand }
-        : { entry, catalogMeta, matchKind },
-    );
+  return countryDrugSearchState(rawQuery, country, limit, contraindications).matches;
 }
 
 export function findCountryDrugById(

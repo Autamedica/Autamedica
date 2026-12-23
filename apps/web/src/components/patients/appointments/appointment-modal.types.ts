@@ -57,4 +57,5 @@ export interface CreateAppointmentModalProps {
   patientTimeZone?: string
   patientCurrency?: BillingCurrencyCode | null
   locale?: Locale
+  existingAppointments?: AppointmentWithDoctor[]
 }

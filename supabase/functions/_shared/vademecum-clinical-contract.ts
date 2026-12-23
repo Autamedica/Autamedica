@@ -14,6 +14,7 @@ export interface ActiveIngredientRow {
   id: string;
   inn_es: string;
   inn_en?: string | null;
+  synonyms?: string[] | null;
   dcb_pt?: string | null;
   family_id?: string | null;
   pk_classifier_families?: string[] | null;
@@ -758,6 +759,16 @@ export async function evaluateGuardiaAlternatives(
       const check = await evaluate(proposal);
       if (!check || !hasFullCoverage(check, proposal) || check.requires_override_reason !== false ||
         (check.overall_decision !== 'clear' && check.overall_decision !== 'moderate_monitor')) continue;
+      // The name shown must belong to the exact candidate that was evaluated.
+      // A brand alias or a close spelling cannot establish clinical identity.
+      if (!Array.isArray(check.resolved_regimen) || !check.resolved_regimen.some((row) =>
+        row.regimen_role === 'candidate' && row.drug_id === replacement && row.inn_es === alt.alternative_inn_es
+      )) continue;
+      // The RPC reports red flags separately from its overall decision.
+      if (!Array.isArray(check.guardia_red_flag_adrs) || !check.guardia_red_flag_adrs.every((alert) =>
+        alert?.guardia_alert_tier === 'serious_monitor' &&
+        (alert.severity_tier === undefined || severityRank(mapSeverityTier(alert.severity_tier)) < severityRank('HIGH'))
+      )) continue;
       const safe = [check.interactions, check.duplication_alerts, check.patient_context_alerts].every((group) =>
         Array.isArray(group) && group.every((alert) => severityRank(mapSeverityTier(alert?.severity_tier)) < severityRank('HIGH'))
       );
