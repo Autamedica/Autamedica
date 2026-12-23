@@ -92,7 +92,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-    if (!body || body.action !== 'update_policy') {
+    if (body?.action !== 'update_policy') {
       return badRequest('unsupported_override_action')
     }
 

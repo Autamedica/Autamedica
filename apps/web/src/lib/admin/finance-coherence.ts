@@ -446,7 +446,7 @@ export function calculateCommissionBreakdown(input: {
     }
   }
 
-  const pct = rule && rule.commissionMode === 'percentage_bps' ? `${(rule.rateBps / 100).toFixed(2)}%` : 'fija'
+  const pct = rule?.commissionMode === 'percentage_bps' ? `${(rule.rateBps / 100).toFixed(2)}%` : 'fija'
   const refTag = rule?.commercialDecisionRef ? ` · ${rule.commercialDecisionRef}` : ''
   return {
     grossMinor,
