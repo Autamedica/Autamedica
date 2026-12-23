@@ -199,6 +199,67 @@ export function countUnreadNotifications(
 }
 
 /**
+ * Counts telemedicine-eligible appointments using the exact same bucketing rules
+ * so Home telemedicine badges match `/patients/appointments?type=telemedicine` 1:1.
+ */
+export function computeTelemedicineAppointmentCounters(
+  appointments: ReadonlyArray<
+    Pick<
+      AppointmentWithDoctor,
+      'type' | 'meeting_url' | 'status' | 'start_time' | 'end_time' | 'duration_minutes'
+    >
+  >,
+  nowMs: number = Date.now(),
+): AppointmentCounters {
+  const telemedicine = appointments.filter(
+    (apt) => apt.type === 'telemedicine' || Boolean(apt.meeting_url),
+  );
+  return computeAppointmentCounters(telemedicine, nowMs);
+}
+
+/**
+ * Counts unread doctor replies in the patient chat.
+ * Any doctor message newer than both the patient's last-opened timestamp and the
+ * latest patient reply counts as unread; clears to 0 immediately upon reading.
+ */
+export function countUnreadDoctorMessages(
+  messages: ReadonlyArray<{ role: string; createdAt?: string | null }>,
+  lastReadAtMs?: number | null,
+): number {
+  let effectiveReadMs =
+    typeof lastReadAtMs === 'number' && Number.isFinite(lastReadAtMs) && lastReadAtMs > 0
+      ? lastReadAtMs
+      : 0;
+
+  for (const msg of messages) {
+    if (msg.role === 'patient' && msg.createdAt) {
+      const parsed = Date.parse(msg.createdAt);
+      if (Number.isFinite(parsed) && parsed > effectiveReadMs) {
+        effectiveReadMs = parsed;
+      }
+    }
+  }
+
+  let unread = 0;
+  for (const msg of messages) {
+    if (msg.role !== 'doctor') continue;
+    if (!msg.createdAt) {
+      if (effectiveReadMs === 0) unread += 1;
+      continue;
+    }
+    const msgMs = Date.parse(msg.createdAt);
+    if (!Number.isFinite(msgMs)) {
+      if (effectiveReadMs === 0) unread += 1;
+      continue;
+    }
+    if (msgMs > effectiveReadMs) {
+      unread += 1;
+    }
+  }
+  return unread;
+}
+
+/**
  * Counts patient document totals across reports, certificates, and archived documents.
  */
 export function computeDocumentsCounters(input: {
@@ -219,5 +280,29 @@ export function computeDocumentsCounters(input: {
     certificates,
     archived,
     total: reports + certificates + archived,
+  };
+}
+
+/**
+ * Counts medical-history module tabs so hero badges always match tab counts.
+ */
+export function computeMedicalHistoryTabCounters(input: {
+  prescriptionsCount: number;
+  certificatesCount: number;
+  ordersCount: number;
+}): {
+  prescriptions: number;
+  certificates: number;
+  orders: number;
+  total: number;
+} {
+  const prescriptions = Math.max(0, input.prescriptionsCount);
+  const certificates = Math.max(0, input.certificatesCount);
+  const orders = Math.max(0, input.ordersCount);
+  return {
+    prescriptions,
+    certificates,
+    orders,
+    total: prescriptions + certificates + orders,
   };
 }

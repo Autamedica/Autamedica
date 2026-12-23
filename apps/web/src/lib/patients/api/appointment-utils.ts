@@ -3,6 +3,10 @@
  * Ported from apps/patients/src/app/api/appointments/utils.ts
  */
 
+import {
+  DEFAULT_TIMEZONE_BY_COUNTRY,
+  isValidIanaTimeZone,
+} from '@/i18n/patient-localization'
 import type {
   AppointmentPaymentSnapshot,
   AppointmentStatus,
@@ -101,9 +105,11 @@ export function mapAppointment(row: DbAppointmentRow): AppointmentWithDoctor {
       ? ('BRL' as const)
       : ('ARS' as const)
     : undefined
-  const doctorTimezone =
-    typeof row.doctor?.timezone === 'string' && row.doctor.timezone.trim().length > 0
-      ? row.doctor.timezone.trim()
+  const rawDoctorTimezone = row.doctor?.timezone
+  const doctorTimezone = isValidIanaTimeZone(rawDoctorTimezone)
+    ? rawDoctorTimezone.trim()
+    : doctorCountry
+      ? DEFAULT_TIMEZONE_BY_COUNTRY[doctorCountry]
       : undefined
 
   return {

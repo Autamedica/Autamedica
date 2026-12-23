@@ -1,6 +1,6 @@
 import { isAdminSurfacePath } from '@/lib/admin/session-timeout'
 import { withAuth } from '@/lib/api-auth'
-import { MFA_PATH, mfaRequired, sessionId } from './session'
+import { allowsAuditorRequest, AUDITOR_PATH, AUDITOR_ROLE, MFA_PATH, mfaRequired, sessionId } from './session'
 
 // These scheduled endpoints authenticate their own non-user credentials.
 const jobs = new Set([
@@ -19,10 +19,10 @@ export function needsStepUp(path: string) {
 export async function guardAccess(request: Request, locals: App.Locals, routePattern?: string) {
   const url = new URL(request.url)
   const path = decodeURIComponent(url.pathname).replace(/\/{2,}/g, '/').replace(/\/$/, '')
-  const auditor = locals.session?.user.app_metadata?.role === 'farmalink_auditor'
-  const clinical = /^\/(api\/)?(patients|doctors|pharmacy|companies)(\/|$)/.test(path)
+  const auditor = locals.session?.user.app_metadata?.role === AUDITOR_ROLE
+  if (auditor && !allowsAuditorRequest(request)) return new Response(null, { status: 403 })
   const restricted = needsStepUp(path) || (routePattern && needsStepUp(routePattern))
-  if (!restricted && !(auditor && clinical)) return null
+  if (!restricted) return null
   if (jobs.has(path)) return null
   const authorization = request.headers.get('authorization')
   if (dualAuth.has(path)) {
@@ -37,15 +37,17 @@ export async function guardAccess(request: Request, locals: App.Locals, routePat
   try {
     const auth = await withAuth(request, locals)
     if (auth instanceof Response) return auth
+    const isAuditor = auth.user.app_metadata?.role === AUDITOR_ROLE
+    if ((isAuditor && !allowsAuditorRequest(request)) ||
+        (!isAuditor && (path === AUDITOR_PATH || routePattern === AUDITOR_PATH))) {
+      return new Response(null, { status: 403 })
+    }
     const proof = await sessionId(auth.supabase)
     if (!proof) return denied()
     // Some legacy handlers prioritize cookies, others Bearer. Neither may
     // borrow the other's verification, even for the same account.
     if (locals.session && (auth.user.id !== locals.session.user.id ||
         (authorization && proof !== await sessionId(locals.supabase as typeof auth.supabase)))) return denied()
-    if (auth.user.app_metadata?.role === 'farmalink_auditor' && (clinical || isAdminSurfacePath(path))) {
-      return new Response(null, { status: 403 })
-    }
     if (isAdminSurfacePath(path) || (routePattern && isAdminSurfacePath(routePattern))) {
       const { data, error } = await auth.supabase.rpc('is_platform_or_org_admin' as never)
       if (error || data !== true) return new Response(null, { status: 403 })

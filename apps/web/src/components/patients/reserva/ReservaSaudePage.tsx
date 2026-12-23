@@ -31,7 +31,7 @@ import { RESERVA_SAUDE, formatReservaMonthlyPrice } from '@/config/reserva-saude
 import { usePatientSession } from '@/hooks/patients/usePatientSession'
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
 import { formatLocalDate, formatPlural } from '@/i18n/formatters'
-import { resolvePatientLocalization } from '@/i18n/patient-localization'
+import { getClientBrowserTimeZone, resolvePatientLocalization } from '@/i18n/patient-localization'
 import { formatMoneyFromCents } from '@/lib/payments/money'
 
 interface HealthReserveData {
@@ -88,8 +88,10 @@ interface CatalogItem {
 
 export default function ReservaSaudePage({ locale: propLocale }: { locale?: Locale } = {}) {
   const [activeLocale, setActiveLocale] = useState<Locale>(propLocale ?? 'es')
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null)
   useEffect(() => {
     setActiveLocale(resolveClientLocale(propLocale))
+    setBrowserTimeZone(getClientBrowserTimeZone())
   }, [propLocale])
   const copy = getClientI18n(activeLocale).dict.patientPortal.reservaSaude
   const { patient } = usePatientSession()
@@ -99,8 +101,9 @@ export default function ReservaSaudePage({ locale: propLocale }: { locale?: Loca
         locale: activeLocale,
         careCountry: patient?.careCountry ?? null,
         patientTimeZone: patient?.timezone ?? null,
+        browserTimeZone,
       }),
-    [activeLocale, patient?.careCountry, patient?.timezone],
+    [activeLocale, patient?.careCountry, patient?.timezone, browserTimeZone],
   )
   const [reserve, setReserve] = useState<HealthReserveData | null>(null)
   const [movements, setMovements] = useState<LedgerMovement[]>([])

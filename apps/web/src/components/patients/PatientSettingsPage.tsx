@@ -6,6 +6,7 @@ import { usePatientSession } from '@/hooks/patients/usePatientSession';
 import { updatePassword } from '@/lib/auth/service';
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index';
 import {
+  getClientBrowserTimeZone,
   getTimeZoneDisplayTag,
   resolvePatientLocalization,
 } from '@/i18n/patient-localization';
@@ -381,10 +382,15 @@ export default function PatientSettingsPage({ locale: localeProp }: { locale?: L
   const { patient } = usePatientSession();
   const locale = resolveClientLocale(localeProp);
   const isPt = locale === 'pt';
+  const [browserTimeZone, setBrowserTimeZone] = useState<string | null>(null);
+  useEffect(() => {
+    setBrowserTimeZone(getClientBrowserTimeZone());
+  }, []);
   const localization = resolvePatientLocalization({
     locale,
     careCountry: patient?.careCountry ?? null,
     patientTimeZone: patient?.timezone ?? null,
+    browserTimeZone,
   });
   const timeZoneTag = getTimeZoneDisplayTag(new Date(), localization.timeZone);
   const { dict } = getClientI18n(locale);

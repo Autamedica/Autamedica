@@ -18,6 +18,10 @@ import {
   formatAppointmentSchedule,
   isValidIanaTimeZone,
 } from '@/i18n/patient-localization';
+import {
+  classifyAppointmentBucket,
+  countUnreadNotifications,
+} from '@/lib/patients/services/patient-counters';
 
 type Db = SupabaseClient<Database>;
 
@@ -109,7 +113,10 @@ function buildAppointmentCandidates(
       }];
     }
 
-    if (!startsSoon || (appointment.status !== 'scheduled' && appointment.status !== 'confirmed')) {
+    if (!startsSoon || classifyAppointmentBucket(appointment, now) !== 'upcoming') {
+      return [];
+    }
+    if (appointment.status !== 'scheduled' && appointment.status !== 'confirmed') {
       return [];
     }
 
@@ -127,6 +134,7 @@ function buildAppointmentCandidates(
         doctorId: appointment.doctor_id,
         scheduledAt: startTime,
         status: appointment.status,
+        locale,
         timeZone,
         doctorTimeZone: appointment.doctor?.timezone ?? null,
       },
@@ -226,8 +234,9 @@ export const notificationsService = {
       ? await communityRepo.listRecentCommentsOnPatientPosts(context.patientId, 12)
       : [];
 
+    const appointmentCandidates = buildAppointmentCandidates(appointments, locale, timeZone);
     const candidates = [
-      ...buildAppointmentCandidates(appointments, locale, timeZone),
+      ...appointmentCandidates,
       ...buildReportCandidates(reports, locale),
       ...buildCommunityCandidates(comments, locale),
     ]
@@ -235,6 +244,11 @@ export const notificationsService = {
       .slice(0, 24);
 
     await notificationsRepo.insertMissing(context.userId, candidates);
+    await notificationsRepo.updateUnreadByDedupeKey(context.userId, appointmentCandidates);
+    await notificationsRepo.archiveStaleAppointmentNotifications(
+      context.userId,
+      appointmentCandidates.map((candidate) => candidate.dedupeKey),
+    );
   },
 
   async getPatientFeed(
@@ -248,13 +262,10 @@ export const notificationsService = {
     }
 
     const notificationsRepo = createNotificationsAdapter(supabase);
-    const [notifications, unreadCount] = await Promise.all([
-      notificationsRepo.listByUser(context.userId, 24),
-      notificationsRepo.countUnread(context.userId),
-    ]);
+    const notifications = await notificationsRepo.listByUser(context.userId, 24);
 
     return {
-      unreadCount,
+      unreadCount: countUnreadNotifications(notifications),
       notifications,
     };
   },
