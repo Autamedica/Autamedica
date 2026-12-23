@@ -1,6 +1,5 @@
 /**
- * Service: Reproductive Health specialists.
- * Thin orchestration layer transforming raw DB rows to typed results.
+ * Service: Reproductive Health specialists (country-isolated, dispatch-approved).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type {
@@ -9,7 +8,6 @@ import type {
   ReproductiveHealthSpecialtyType,
   SpecialistAvailabilityStatus,
 } from '@autamedica/types'
-import { logger } from '@autamedica/shared'
 import { reproductiveHealthRepo } from '@/lib/patients/lib/repos/reproductive-health.repo'
 
 type AdminClient = SupabaseClient<Database>
@@ -18,6 +16,7 @@ interface SpecialistFilters {
   specialty?: ReproductiveHealthSpecialtyType
   availableOnly?: boolean
   certifiedIveIle?: boolean
+  careCountry?: 'AR' | 'BR' | null
 }
 
 interface RawSpecialistRow {
@@ -36,18 +35,19 @@ interface RawSpecialistRow {
   updated_at: string
   doctor: {
     id: string
-    first_name: string
-    last_name: string
-    email: string
-    phone: string | null
-    profile_image_url: string | null
+    user_id: string | null
+    care_country: string | null
+    official_first_name: string | null
+    official_last_name: string | null
   } | null
 }
 
 function toSpecialistWithProfile(
   row: RawSpecialistRow,
+  profileByUserId: Map<string, { first_name: string | null; last_name: string | null; avatar_url: string | null }>,
 ): ReproductiveHealthSpecialistWithProfile {
   const doctor = row.doctor
+  const profile = doctor?.user_id ? profileByUserId.get(doctor.user_id) : undefined
   return {
     id: row.id,
     doctor_id: row.doctor_id,
@@ -62,11 +62,12 @@ function toSpecialistWithProfile(
     bio: row.bio,
     created_at: row.created_at,
     updated_at: row.updated_at,
-    first_name: doctor?.first_name ?? '',
-    last_name: doctor?.last_name ?? '',
-    email: doctor?.email ?? '',
-    phone: doctor?.phone ?? undefined,
-    profile_image_url: doctor?.profile_image_url ?? undefined,
+    first_name: profile?.first_name ?? doctor?.official_first_name ?? '',
+    last_name: profile?.last_name ?? doctor?.official_last_name ?? '',
+    // Never expose private doctor email or phone in patient directory responses.
+    email: '',
+    phone: undefined,
+    profile_image_url: profile?.avatar_url ?? undefined,
   } as ReproductiveHealthSpecialistWithProfile
 }
 
@@ -75,16 +76,46 @@ export const reproductiveHealthService = {
     admin: AdminClient,
     filters?: SpecialistFilters,
   ): Promise<ReproductiveHealthSpecialistWithProfile[]> {
-    const rows = await reproductiveHealthRepo.listSpecialists(admin, filters)
-    return (rows as unknown as RawSpecialistRow[]).map(toSpecialistWithProfile)
+    // Fail-closed: require a confirmed care country so specialists from another jurisdiction are never listed.
+    if (!filters?.careCountry) {
+      return []
+    }
+    const allowedDoctorIds = await reproductiveHealthRepo.listApprovedDoctorIds(admin, filters.careCountry)
+    if (allowedDoctorIds.length === 0) {
+      return []
+    }
+    const rows = (await reproductiveHealthRepo.listSpecialists(admin, {
+      specialty: filters.specialty,
+      availableOnly: filters.availableOnly,
+      certifiedIveIle: filters.certifiedIveIle,
+      allowedDoctorIds,
+    })) as unknown as RawSpecialistRow[]
+
+    const userIds = rows.map((row) => row.doctor?.user_id ?? '').filter(Boolean)
+    const profiles = await reproductiveHealthRepo.listDoctorPublicNames(admin, userIds)
+    return rows.map((row) => toSpecialistWithProfile(row, profiles))
   },
 
   async getSpecialistById(
     admin: AdminClient,
     id: string,
-  ): Promise<ReproductiveHealthSpecialistWithProfile> {
-    const row = await reproductiveHealthRepo.findSpecialistById(admin, id)
-    return toSpecialistWithProfile(row as unknown as RawSpecialistRow)
+    careCountry?: 'AR' | 'BR' | null,
+  ): Promise<ReproductiveHealthSpecialistWithProfile | null> {
+    if (!careCountry) return null
+    const allowedDoctorIds = await reproductiveHealthRepo.listApprovedDoctorIds(admin, careCountry)
+    if (allowedDoctorIds.length === 0) return null
+
+    const row = (await reproductiveHealthRepo.findSpecialistById(
+      admin,
+      id,
+      allowedDoctorIds,
+    )) as unknown as RawSpecialistRow | null
+    if (!row) return null
+
+    const profiles = row.doctor?.user_id
+      ? await reproductiveHealthRepo.listDoctorPublicNames(admin, [row.doctor.user_id])
+      : new Map()
+    return toSpecialistWithProfile(row, profiles)
   },
 
   async updateAvailability(
@@ -92,7 +123,6 @@ export const reproductiveHealthService = {
     id: string,
     status: SpecialistAvailabilityStatus,
   ) {
-    logger.info(`[reproductiveHealthService] updating availability for specialist=${id} to ${status}`)
     return reproductiveHealthRepo.updateAvailability(admin, id, status)
   },
 }

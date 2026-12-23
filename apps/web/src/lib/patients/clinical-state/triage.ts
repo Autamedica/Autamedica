@@ -300,7 +300,8 @@ export function computeTriage(state: ClinicalCaseState): TriageResult {
   }
 
   // 4. CROSS-CUTTING RULES: Safety Critical Alerts (Always Urgent across all verticals)
-  const hasSafetyAlert = state.symptoms.selfHarmIdeation.value || 
+  const hasSafetyAlert = state.symptoms.continuityWarning?.value ||
+                         state.symptoms.selfHarmIdeation.value ||
                          state.symptoms.chestPain.value || 
                          state.symptoms.panicEpisodes.value
 

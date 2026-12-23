@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { resolveClientLocale } from '@/i18n/index';
 import { usePreventiveScreenings } from './usePreventiveScreenings';
 import { usePatientSession } from './usePatientSession';
 
@@ -61,6 +62,7 @@ function mapStatus(status: string): ScreeningData['status'] {
  * Hook para gestionar screenings preventivos y calcular logros
  */
 export function usePatientScreenings(patientAge: number = 52, patientGender: 'male' | 'female' = 'male') {
+  const isPt = resolveClientLocale() === 'pt';
   const { patient } = usePatientSession();
   const { myScreenings, recommendations } = usePreventiveScreenings({
     patientId: patient?.id,
@@ -69,21 +71,30 @@ export function usePatientScreenings(patientAge: number = 52, patientGender: 'ma
 
   const screenings: ScreeningData[] = useMemo(() => {
     const byId = new Map<string, ScreeningData>();
+    const noDateLabel = isPt ? 'Sem data definida' : 'Sin fecha definida';
+    const evalLabel = isPt ? 'Requer avaliação médica' : 'Requiere evaluación médica';
 
     for (const item of myScreenings) {
+      if (item.status === 'not_applicable') {
+        continue;
+      }
       byId.set(item.screening_id, {
         id: item.screening_id,
-        title: item.screening?.name || 'Screening preventivo',
+        title: item.screening?.name || (isPt ? 'Rastreamento preventivo' : 'Screening preventivo'),
         status: mapStatus(item.status),
         priority: item.status === 'overdue' ? 'high' : item.status === 'scheduled' ? 'medium' : 'low',
         category: mapCategory(item.screening?.category || 'general'),
         last_done_date: item.completed_date || undefined,
-        next_due_date: item.next_due_date || item.scheduled_date || 'Sin fecha definida',
+        next_due_date: item.next_due_date || item.scheduled_date || noDateLabel,
       });
     }
 
+    const dismissedIds = new Set(
+      myScreenings.filter((item) => item.status === 'not_applicable').map((item) => item.screening_id),
+    );
+
     for (const recommendation of recommendations) {
-      if (byId.has(recommendation.screening.id)) {
+      if (byId.has(recommendation.screening.id) || dismissedIds.has(recommendation.screening.id)) {
         continue;
       }
 
@@ -94,11 +105,11 @@ export function usePatientScreenings(patientAge: number = 52, patientGender: 'ma
         priority: recommendation.urgency,
         category: mapCategory(recommendation.screening.category),
         last_done_date: undefined,
-        next_due_date: recommendation.next_due_date || 'Sin fecha definida',
+        next_due_date: recommendation.next_due_date || noDateLabel,
       });
     }
 
-    if (byId.size > 0) {
+    if (byId.size > 0 || dismissedIds.size > 0) {
       return Array.from(byId.values());
     }
 
@@ -107,38 +118,38 @@ export function usePatientScreenings(patientAge: number = 52, patientGender: 'ma
     if (patientAge >= 50) {
       fallback.push({
         id: 'age-colorectal-fallback',
-        title: 'Cáncer Colorrectal (recomendado)',
+        title: isPt ? 'Câncer colorretal (recomendado)' : 'Cáncer Colorrectal (recomendado)',
         status: 'due_soon',
         priority: 'high',
         category: 'cancer',
-        next_due_date: 'Requiere evaluación médica',
+        next_due_date: evalLabel,
       });
     }
 
     if (patientAge >= 50 && patientGender === 'male') {
       fallback.push({
         id: 'age-psa-fallback',
-        title: 'PSA (recomendado)',
+        title: isPt ? 'PSA (recomendado)' : 'PSA (recomendado)',
         status: 'due_soon',
         priority: 'medium',
         category: 'cancer',
-        next_due_date: 'Requiere evaluación médica',
+        next_due_date: evalLabel,
       });
     }
 
     if (patientAge >= 40 && patientGender === 'female') {
       fallback.push({
         id: 'age-mammography-fallback',
-        title: 'Mamografía (recomendada)',
+        title: isPt ? 'Mamografia (recomendada)' : 'Mamografía (recomendada)',
         status: 'due_soon',
         priority: 'high',
         category: 'cancer',
-        next_due_date: 'Requiere evaluación médica',
+        next_due_date: evalLabel,
       });
     }
 
     return fallback;
-  }, [myScreenings, patientAge, patientGender, recommendations]);
+  }, [isPt, myScreenings, patientAge, patientGender, recommendations]);
 
   // Calcular estadísticas
   const stats = useMemo(() => {
@@ -154,7 +165,7 @@ export function usePatientScreenings(patientAge: number = 52, patientGender: 'ma
       upToDate,
       dueSoon,
       overdue,
-      completionRate: Math.round((upToDate / total) * 100),
+      completionRate: total > 0 ? Math.round((upToDate / total) * 100) : 100,
       cardiovascularScreenings,
       cancerScreenings,
     };

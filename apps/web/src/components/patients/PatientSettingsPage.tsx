@@ -298,12 +298,12 @@ function ToggleRow({
 /*  Privacy Section                                                   */
 /* ------------------------------------------------------------------ */
 
-function PrivacySection({ copy }: { copy: PatientSettingsCopy }) {
+function PrivacySection({ copy, isPt }: { copy: PatientSettingsCopy; isPt: boolean }) {
   return (
     <CardAM variant="default" padding="md" className="p-6">
       <div className="mb-4 flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)]">
-          <Shield className="h-5 w-5 text-[var(--au-icon-success,#00a846)]" />
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)]">
+          <Shield className="h-5 w-5 text-[var(--au-icon-rx,#0ea5e9)]" />
         </span>
         <h2 className="text-lg font-semibold text-[var(--au-text-primary)]">
           {copy.privacySection}
@@ -311,6 +311,20 @@ function PrivacySection({ copy }: { copy: PatientSettingsCopy }) {
       </div>
 
       <div className="max-w-md space-y-3">
+        <a
+          href="/patients/profile#privacy"
+          className="flex min-h-11 items-center justify-between rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-3 text-sm font-medium text-[var(--au-text-primary)] transition-colors hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]"
+        >
+          {isPt ? 'Gerenciar permissões e exportar dados' : 'Gestionar permisos y exportar datos'}
+          <ExternalLink className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+        </a>
+        <a
+          href="/eliminacion-de-datos"
+          className="flex min-h-11 items-center justify-between rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-3 text-sm font-medium text-[var(--au-text-primary)] transition-colors hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]"
+        >
+          {isPt ? 'Direitos do titular e eliminação de dados' : 'Derechos del titular y eliminación de datos'}
+          <ExternalLink className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
+        </a>
         <a
           href="/privacidad"
           className="flex min-h-11 items-center justify-between rounded-xl border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-bg)] px-4 py-3 text-sm font-medium text-[var(--au-text-primary)] transition-colors hover:border-[var(--au-brand-primary,#0ea5e9)] hover:bg-[var(--au-sky-subtle,#f0f9ff)]"
@@ -414,7 +428,7 @@ export default function PatientSettingsPage({ locale: localeProp }: { locale?: L
                   </p>
                 </div>
               </div>
-              <LanguageSwitcher currentLocale={locale} />
+              <LanguageSwitcher currentLocale={locale} saveToProfile />
             </div>
             <div className="mt-4">
               <a
@@ -437,8 +451,8 @@ export default function PatientSettingsPage({ locale: localeProp }: { locale?: L
             <ExternalLink className="h-4 w-4 text-[var(--au-icon-rx,#0ea5e9)]" />
           </a>
           <ChangePasswordSection copy={copy} />
-          <NotificationsSection copy={copy} />
-          <PrivacySection copy={copy} />
+          <div id="notifications"><NotificationsSection copy={copy} /></div>
+          <PrivacySection copy={copy} isPt={isPt} />
           <DangerZoneSection copy={copy} />
         </div>
       </div>

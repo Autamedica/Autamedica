@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
+import { fetchApi } from '@/lib/api-client';
 import type { Locale } from '../i18n/index';
 import { LOCALE_COOKIE } from '../i18n/index';
 
 interface Props {
   currentLocale: Locale;
+  saveToProfile?: boolean;
 }
 
 const LANG_LABELS: Record<Locale, string> = {
@@ -30,9 +33,24 @@ function hasDuplicateLocaleCookie(): boolean {
   return (matches?.length ?? 0) > 1;
 }
 
-export function LanguageSwitcher({ currentLocale }: Props) {
-  const handleSwitch = (newLocale: Locale) => {
+export function LanguageSwitcher({ currentLocale, saveToProfile = false }: Props) {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const handleSwitch = async (newLocale: Locale) => {
     if (newLocale === currentLocale && !hasDuplicateLocaleCookie()) return;
+
+    if (saveToProfile) {
+      setSaving(true);
+      try {
+        await fetchApi('/api/patients/profile/privacy', {
+          method: 'PATCH', body: { language: newLocale },
+        });
+      } catch {
+        setFailed(true);
+        setSaving(false);
+        return;
+      }
+    }
 
     const secure = location.protocol === 'https:' ? '; secure' : '';
     const maxAge = 60 * 60 * 24 * 365;
@@ -65,7 +83,8 @@ export function LanguageSwitcher({ currentLocale }: Props) {
             key={lang}
             type="button"
             lang={LANG_ATTRS[lang]}
-            onClick={() => handleSwitch(lang)}
+            disabled={saving}
+            onClick={() => void handleSwitch(lang)}
             aria-pressed={isActive}
             aria-label={isPt ? `Mudar para ${LANG_LABELS[lang]}` : `Cambiar a ${LANG_LABELS[lang]}`}
             className={`min-h-[32px] min-w-[36px] rounded-md border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
@@ -78,6 +97,7 @@ export function LanguageSwitcher({ currentLocale }: Props) {
           </button>
         );
       })}
+      {failed && <span role="alert" className="text-xs">{isPt ? 'Não foi possível salvar o idioma.' : 'No se pudo guardar el idioma.'}</span>}
     </div>
   );
 }

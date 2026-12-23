@@ -6,6 +6,7 @@ import { createAppointmentAdapter } from '@/lib/patients/lib/repos/appointments.
 import { createCommunityAdapter } from '@/lib/patients/lib/repos/community.adapter';
 import { createMedicalHistoryAdapter } from '@/lib/patients/lib/repos/medical-history.adapter';
 import { createNotificationsAdapter } from '@/lib/patients/lib/repos/notifications.adapter';
+import { patientPermitted } from '@/lib/patients/services/portal-privacy.service';
 import type {
   PortalNotificationCandidate,
   PortalNotificationFeed,
@@ -148,14 +149,14 @@ function buildReportCandidates(
       category: 'report' as const,
       type: 'report_ready',
       title: isPt ? 'Você tem um novo relatório' : 'Ya tenés un nuevo informe',
-      body: record.title || (isPt ? 'Seu último relatório já está disponível.' : 'Tu último informe ya está disponible.'),
+      // Discreet preview: never reveal clinical titles, diagnoses, or sensitive specialties in notifications.
+      body: isPt ? 'Seu último relatório já está disponível na sua área privada.' : 'Tu último informe ya está disponible en tu área privada.',
       actionUrl: '/patients/reports',
       actionLabel: isPt ? 'Ver relatórios' : 'Ver informes',
       priority: 'normal' as const,
       dedupeKey: `report:ready:${record.id}`,
       contextData: {
         reportId: record.id,
-        reportType: record.type,
       },
       createdAt: record.created_at,
     }));
@@ -180,21 +181,17 @@ function buildCommunityCandidates(
   return comments
     .filter((comment) => new Date(comment.created_at).getTime() >= cutoff)
     .map((comment) => {
-      const authorName =
-        comment.author_display_name?.trim() ||
-        (comment.author_role === 'doctor'
-          ? (isPt ? 'Um médico' : 'Un médico')
-          : (isPt ? 'Alguém' : 'Alguien'));
-      const postLabel = comment.post_title?.trim() || (isPt ? 'sua publicação' : 'tu publicación');
-
       return {
         category: 'community' as const,
         type: comment.author_role === 'doctor' ? 'community_doctor_reply' : 'community_comment',
+        // Discreet notification: never expose post titles, content excerpts, author names, or specialties.
         title:
           comment.author_role === 'doctor'
-            ? (isPt ? 'Um médico respondeu na comunidade' : 'Un médico respondió en comunidad')
-            : (isPt ? 'Nova resposta na comunidade' : 'Hay una nueva respuesta en comunidad'),
-        body: isPt ? `${authorName} comentou em ${postLabel}.` : `${authorName} comentó en ${postLabel}.`,
+            ? (isPt ? 'Nova resposta verificada na comunidade' : 'Nueva respuesta verificada en comunidad')
+            : (isPt ? 'Nova atividade na comunidade' : 'Nueva actividad en comunidad'),
+        body: isPt
+          ? 'Você tem uma nova resposta disponível na comunidade.'
+          : 'Tenés una nueva respuesta disponible en la comunidad.',
         actionUrl: '/patients/community',
         actionLabel: isPt ? 'Abrir comunidade' : 'Abrir comunidad',
         priority: comment.author_role === 'doctor' ? ('high' as const) : ('normal' as const),
@@ -202,10 +199,7 @@ function buildCommunityCandidates(
         contextData: {
           commentId: comment.id,
           postId: comment.post_id,
-          postTitle: comment.post_title,
           authorRole: comment.author_role,
-          doctorSpecialty: comment.doctor_specialty,
-          preview: comment.content.slice(0, 180),
         },
         createdAt: comment.created_at,
       };
@@ -223,11 +217,14 @@ export const notificationsService = {
     const locale = resolveNotificationLocale(context);
     const timeZone = resolveNotificationTimeZone(context);
 
-    const [appointments, reports, comments] = await Promise.all([
+    const [appointments, reports, communityAllowed] = await Promise.all([
       appointmentsUseCase.listByPatient({ appointmentsRepo: createAppointmentAdapter(supabase), dbClient: supabase }, context.patientId),
       medicalHistoryRepo.listConsultations(context.patientId, 8),
-      communityRepo.listRecentCommentsOnPatientPosts(context.patientId, 12),
+      patientPermitted(supabase, context.patientId, 'community').catch(() => false),
     ]);
+    const comments = communityAllowed
+      ? await communityRepo.listRecentCommentsOnPatientPosts(context.patientId, 12)
+      : [];
 
     const candidates = [
       ...buildAppointmentCandidates(appointments, locale, timeZone),

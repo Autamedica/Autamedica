@@ -6,15 +6,16 @@ import {
   notFound,
   unauthorized,
 } from '@/lib/api-helpers';
-import { resolvePatientContext } from '@/lib/patients/api/patient-context';
+import { resolvePrivatePatientContext } from '@/lib/patients/api/patient-context';
+import { auditPatientAccess } from '@/lib/patients/api/private-access';
 import { communityService } from '@/lib/patients/services/community.service';
+import { patientPermitted } from '@/lib/patients/services/portal-privacy.service';
 import type { UpdateCommunityPostInput } from '@/lib/patients/types/community';
 import { createAstroAdminClient } from '@/lib/supabase';
-import { logger } from '@autamedica/shared';
 import type { APIRoute } from 'astro';
 
 export const PATCH: APIRoute = async ({ request, params, locals }) => {
-  const context = await resolvePatientContext(request, locals);
+  const context = await resolvePrivatePatientContext(request, locals);
   if (!context) {
     return unauthorized();
   }
@@ -30,7 +31,12 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
   }
 
   try {
-    const post = await communityService.updatePost(createAstroAdminClient(locals.runtime?.env), context, postId, body);
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    if (!(await patientPermitted(admin, context.patientId, 'community'))) {
+      return forbidden('community_consent_required');
+    }
+    await auditPatientAccess(admin, context, 'community', 'self_update');
+    const post = await communityService.updatePost(admin, context, postId, body);
     return jsonOk(post);
   } catch (error) {
     const code = (error as { code?: string }).code;
@@ -47,13 +53,12 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
       return notFound((error as Error).message);
     }
 
-    logger.error('[patients/community/posts/:id/PATCH]', error);
     return internalError();
   }
 };
 
 export const DELETE: APIRoute = async ({ request, params, locals }) => {
-  const context = await resolvePatientContext(request, locals);
+  const context = await resolvePrivatePatientContext(request, locals);
   if (!context) {
     return unauthorized();
   }
@@ -64,7 +69,9 @@ export const DELETE: APIRoute = async ({ request, params, locals }) => {
   }
 
   try {
-    await communityService.deletePost(createAstroAdminClient(locals.runtime?.env), context, postId);
+    const admin = createAstroAdminClient(locals.runtime?.env);
+    await auditPatientAccess(admin, context, 'community', 'self_update');
+    await communityService.deletePost(admin, context, postId);
     return jsonOk({ success: true });
   } catch (error) {
     const code = (error as { code?: string }).code;
@@ -77,7 +84,6 @@ export const DELETE: APIRoute = async ({ request, params, locals }) => {
       return notFound((error as Error).message);
     }
 
-    logger.error('[patients/community/posts/:id/DELETE]', error);
     return internalError();
   }
 };

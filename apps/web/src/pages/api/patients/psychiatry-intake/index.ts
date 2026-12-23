@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
-import { logger } from '@autamedica/shared'
+import { auditPatientAccess } from '@/lib/patients/api/private-access'
 import { createAstroAdminClient } from '@/lib/supabase'
-import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { resolvePrivatePatientContext } from '@/lib/patients/api/patient-context'
 import { jsonOk, unauthorized, badRequest, internalError } from '@/lib/api-helpers'
 import { psychiatryIntakeService } from '@/lib/patients/services/psychiatry-intake.service'
 import {
@@ -10,20 +10,21 @@ import {
 } from '@/lib/patients/lib/zod/psychiatry-intake'
 
 export const GET: APIRoute = async ({ request, locals }) => {
-  const context = await resolvePatientContext(request, locals)
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
 
   try {
-    const snapshot = await psychiatryIntakeService.get(createAstroAdminClient(locals.runtime?.env), context.patientId)
+    const admin = createAstroAdminClient(locals.runtime?.env)
+    await auditPatientAccess(admin, context, 'intake', 'self_access')
+    const snapshot = await psychiatryIntakeService.get(admin, context.patientId)
     return jsonOk(snapshot)
-  } catch (error) {
-    logger.error('[psychiatry-intake/GET]', error)
+  } catch {
     return internalError()
   }
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const context = await resolvePatientContext(request, locals)
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
 
   const raw = await request.json().catch(() => ({}))
@@ -42,14 +43,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
       parsed.data.phase,
     )
     return jsonOk(result)
-  } catch (error) {
-    logger.error('[psychiatry-intake/POST]', error)
+  } catch {
     return internalError()
   }
 }
 
 export const PATCH: APIRoute = async ({ request, locals }) => {
-  const context = await resolvePatientContext(request, locals)
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
 
   const raw = await request.json().catch(() => ({}))
@@ -70,13 +70,12 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     if (error instanceof Error && (error as NodeJS.ErrnoException & { code?: string }).code === 'NO_UPDATES') {
       return badRequest('no_updates')
     }
-    logger.error('[psychiatry-intake/PATCH]', error)
     return internalError()
   }
 }
 
 export const DELETE: APIRoute = async ({ request, locals }) => {
-  const context = await resolvePatientContext(request, locals)
+  const context = await resolvePrivatePatientContext(request, locals)
   if (!context) return unauthorized()
 
   try {
@@ -85,8 +84,7 @@ export const DELETE: APIRoute = async ({ request, locals }) => {
       context.patientId,
     )
     return jsonOk(result)
-  } catch (error) {
-    logger.error('[psychiatry-intake/DELETE]', error)
+  } catch {
     return internalError()
   }
 }
