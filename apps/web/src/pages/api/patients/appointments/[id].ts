@@ -3,6 +3,7 @@ import { createServerClientFromRequest } from '@autamedica/auth/server'
 import { domainEvents, logger } from '@autamedica/shared'
 import { checkConflict } from '@autamedica/scheduling'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
+import { createAstroAdminClient } from '@/lib/supabase'
 import { appointmentsUseCase } from '@/lib/patients/usecases/appointments.usecase'
 import { createAppointmentAdapter } from '@/lib/patients/lib/repos/appointments.adapter'
 import { computeEndTime } from '@/lib/patients/api/appointment-utils'
@@ -63,7 +64,8 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
 
       const duration = body.duration_minutes ?? existing.duration_minutes ?? 30
       const endTime = computeEndTime(body.start_time, duration)
-      const hasConflict = await checkConflict(supabase, existing.doctor_id, body.start_time, endTime, params.id)
+      const admin = createAstroAdminClient(locals.runtime?.env)
+      const hasConflict = await checkConflict(admin, existing.doctor_id, body.start_time, endTime, params.id)
       if (hasConflict) return conflict('Doctor has a conflicting appointment at the requested time')
     }
 

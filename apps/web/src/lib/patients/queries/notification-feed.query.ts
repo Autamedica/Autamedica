@@ -13,6 +13,7 @@ import {
   DEFAULT_FALLBACK_TIMEZONE,
   formatAppointmentSchedule,
   getAppointmentStatusMeta,
+  getAppointmentTypeLabel,
 } from '@/i18n/patient-localization'
 
 export interface NotificationItem {
@@ -80,7 +81,7 @@ export async function queryNotificationFeed(
       id: `appt-${appt.id}`,
       type: 'appointment',
       title: isPt ? `Consulta: ${statusLabel}` : `Turno: ${statusLabel}`,
-      body: `${appt.type ?? 'consulta'} — ${formatted.fullLabel}`,
+      body: `${getAppointmentTypeLabel(appt.type, locale)} — ${formatted.fullLabel}`,
       createdAt: appt.start_time,
       read: false,
       dedupeKey: `appt:${appt.id}`,

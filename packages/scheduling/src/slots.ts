@@ -83,12 +83,13 @@ export async function getAvailableSlots(
 
   if (overErr) throw new Error(`Error fetching overrides: ${overErr.message}`);
 
-  // 3. Fetch existing appointments across the full doctor-timezone window (±1 day buffer
-  //    so late-evening slots crossing UTC midnight are never missed) and ignore soft-deleted rows.
-  const rangeStartOffset = resolveOffset(timezone, new Date(`${date_from}T12:00:00Z`));
-  const rangeEndOffset = resolveOffset(timezone, new Date(`${date_to}T12:00:00Z`));
-  const rangeStartIso = new Date(`${date_from}T00:00:00${rangeStartOffset}`).toISOString();
-  const rangeEndIso = new Date(`${date_to}T23:59:59${rangeEndOffset}`).toISOString();
+  // 3. Fetch existing appointments across the full doctor-timezone window
+  //    (so late-evening slots crossing UTC midnight are never missed),
+  //    ignoring soft-deleted rows and including patient_id for no-show prediction.
+  const startOffset = resolveOffset(timezone, parseYmdUtcNoon(date_from));
+  const endOffset = resolveOffset(timezone, parseYmdUtcNoon(date_to));
+  const rangeStartIso = new Date(`${date_from}T00:00:00${startOffset}`).toISOString();
+  const rangeEndIso = new Date(`${date_to}T23:59:59${endOffset}`).toISOString();
 
   const { data: appointments, error: apptErr } = await supabase
     .from('appointments')
@@ -116,11 +117,11 @@ export async function getAvailableSlots(
   const slots: ScheduleSlot[] = [];
   // Parse YYYY-MM-DD at noon UTC so date arithmetic & weekday calculation never shift
   // across local server timezones.
-  const startDate = new Date(`${date_from}T12:00:00Z`);
-  const endDate = new Date(`${date_to}T12:00:00Z`);
+  const startDate = parseYmdUtcNoon(date_from);
+  const endDate = parseYmdUtcNoon(date_to);
 
   for (let d = new Date(startDate); d <= endDate; d.setUTCDate(d.getUTCDate() + 1)) {
-    const dateStr = formatUtcDate(d);
+    const dateStr = formatUtcYmd(d);
     const dayOfWeek = d.getUTCDay(); // 0=sunday
     const dayOffset = resolveOffset(timezone, new Date(`${dateStr}T12:00:00Z`));
 
@@ -231,7 +232,7 @@ async function computeOverbookableRanges(
       if (!appt) return;
       const dt = new Date(appt.start_time);
       const prediction = await predictNoShowProbability(
-        supabase, patientId, doctorId, dt.getDay(), dt.getHours(),
+        supabase, patientId, doctorId, dt.getUTCDay(), dt.getUTCHours(),
       );
       predictionCache.set(patientId, prediction.probability);
     }),
@@ -311,7 +312,12 @@ function generateSlotsForTimeRange(
   return slots;
 }
 
-function formatUtcDate(d: Date): string {
+function parseYmdUtcNoon(dateStr: string): Date {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y || 1970, (m || 1) - 1, d || 1, 12, 0, 0));
+}
+
+function formatUtcYmd(d: Date): string {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 

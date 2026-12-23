@@ -8,6 +8,8 @@ export interface INotificationsRepository {
   countUnread(userId: string): Promise<number>
   listExistingDedupeKeys(userId: string, dedupeKeys: string[]): Promise<Set<string>>
   insertMissing(userId: string, candidates: PortalNotificationCandidate[]): Promise<void>
+  updateUnreadByDedupeKey(userId: string, candidates: PortalNotificationCandidate[]): Promise<void>
+  archiveStaleAppointmentNotifications(userId: string, activeDedupeKeys: string[]): Promise<void>
   markRead(userId: string, notificationId: string): Promise<void>
   markAllRead(userId: string): Promise<void>
 }

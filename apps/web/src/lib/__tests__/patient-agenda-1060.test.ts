@@ -54,6 +54,15 @@ describe('Patient Agenda visual identity & WCAG AA contract (Issue #1060)', () =
       'components/patients/PatientSettingsPage.tsx',
       'components/patients/reserva/ReservaSaudePage.tsx',
       'components/patients/profile-constants.ts',
+      'components/patients/chat/PatientDoctorChat.tsx',
+      'components/patients/OnboardingChecklist.tsx',
+      'components/patients/layout/BottomNav.astro',
+      'components/patients/layout/BottomNav.tsx',
+      'components/ui/available-doctors-carousel/AvailableDoctorsCarousel.tsx',
+      'components/payments/PixCheckoutModal.tsx',
+      'components/payments/PixPaymentModal.tsx',
+      'components/pharmacy/JordanPaymentWidget.tsx',
+      'components/ui/StateFeedback.tsx',
       'components/shared/CrossModuleCard.tsx',
       'components/ui/BadgeAM.tsx',
       'i18n/patient-localization.ts',
@@ -165,6 +174,32 @@ describe('Patient Agenda visual identity & WCAG AA contract (Issue #1060)', () =
     );
     expect(tableSource).toContain('renderStatusIcon(statusMeta.iconName)');
     expect(tableSource).toContain('statusMeta.label');
+    expect(tableSource).toContain('refundedRecord');
+    expect(tableSource).toContain('!isPastDue');
+    expect(modalSource).toContain('unavailableDaySlots');
+    expect(modalSource).toContain('sem conversão automática');
+  });
+
+  it('enforces topup currency forwarding and fail-closed Pix pricing without hardcoded 15000 fallback', () => {
+    const appointmentsPage = readFileSync(
+      path.join(WEB_SRC, 'components/patients/AppointmentsPage.tsx'),
+      'utf8',
+    );
+    expect(appointmentsPage).toContain('body: { amount, currency }');
+
+    const homePage = readFileSync(
+      path.join(WEB_SRC, 'components/patients/PatientsHomePage.tsx'),
+      'utf8',
+    );
+    expect(homePage).toContain('body: { amount: parsed, currency: topupCurrency }');
+
+    const pixCreateApi = readFileSync(
+      path.join(WEB_SRC, 'pages/api/payments/pix/create.ts'),
+      'utf8',
+    );
+    expect(pixCreateApi).not.toContain('?? 15000');
+    expect(pixCreateApi).toContain('doctor_consultation_fee_missing');
+    expect(pixCreateApi).toContain('care_country_mismatch_or_unset');
   });
 
   it('meets WCAG 2.1 AA contrast ratios (>= 4.5:1) for all agenda text, badge, calendar, and button token pairs', () => {

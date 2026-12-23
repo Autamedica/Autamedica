@@ -206,4 +206,48 @@ describe('mapAppointment', () => {
     const result = mapAppointment(row);
     expect(result.start_time).toBeUndefined();
   });
+
+  it('infers doctor currency and default timezone from care_country when doctor timezone is omitted', () => {
+    const brRow: DbAppointmentRow = {
+      ...baseRow,
+      doctor: {
+        ...baseRow.doctor!,
+        care_country: 'BR',
+        timezone: null,
+      },
+    };
+    const brResult = mapAppointment(brRow);
+    expect(brResult.doctor?.currency).toBe('BRL');
+    expect(brResult.doctor?.timezone).toBe('America/Sao_Paulo');
+
+    const arRow: DbAppointmentRow = {
+      ...baseRow,
+      doctor: {
+        ...baseRow.doctor!,
+        care_country: 'AR',
+        timezone: null,
+      },
+    };
+    const arResult = mapAppointment(arRow);
+    expect(arResult.doctor?.currency).toBe('ARS');
+    expect(arResult.doctor?.timezone).toBe('America/Argentina/Buenos_Aires');
+  });
+
+  it('prefers explicit valid doctor timezone over country default and omits both when unset', () => {
+    const explicitTzRow: DbAppointmentRow = {
+      ...baseRow,
+      doctor: {
+        ...baseRow.doctor!,
+        care_country: 'BR',
+        timezone: 'America/Manaus',
+      },
+    };
+    const explicitResult = mapAppointment(explicitTzRow);
+    expect(explicitResult.doctor?.currency).toBe('BRL');
+    expect(explicitResult.doctor?.timezone).toBe('America/Manaus');
+
+    const unsetResult = mapAppointment(baseRow);
+    expect(unsetResult.doctor?.currency).toBeUndefined();
+    expect(unsetResult.doctor?.timezone).toBeUndefined();
+  });
 });

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import { logger } from '@autamedica/shared'
-import { badRequest, forbidden, internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
+import { badRequest, conflict, forbidden, internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
@@ -80,9 +80,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     if (type === 'appointment') {
       if (appointmentId) {
+        if (patientContext.careCountry !== 'BR') {
+          return conflict('care_country_mismatch_or_unset')
+        }
         const { data: apt, error: aptError } = await admin
           .from('appointments')
-          .select('id, patient_id, doctor_id, doctor:doctors!appointments_doctor_id_fkey(consultation_fee)')
+          .select('id, patient_id, doctor_id, doctor:doctors!appointments_doctor_id_fkey(consultation_fee, care_country)')
           .eq('id', appointmentId)
           .maybeSingle()
 
@@ -95,19 +98,31 @@ export const POST: APIRoute = async ({ request, locals }) => {
           id: string
           patient_id?: string | null
           doctor_id: string
-          doctor?: { consultation_fee?: number | null } | null
+          doctor?: { consultation_fee?: number | null; care_country?: string | null } | null
         }
 
         if (aptData.patient_id && aptData.patient_id !== patientContext.patientId) {
           return forbidden('appointment_belongs_to_another_patient')
         }
 
+        const doctorCareCountry = aptData.doctor?.care_country
+        if (doctorCareCountry && doctorCareCountry !== 'BR') {
+          return conflict('care_country_mismatch_or_unset')
+        }
+
+        const doctorFee = aptData.doctor?.consultation_fee
+        if (!doctorFee || doctorFee <= 0) {
+          return conflict('doctor_consultation_fee_missing')
+        }
+
         doctorId = aptData.doctor_id
-        const doctorFee = aptData.doctor?.consultation_fee ?? 15000
         amountBrl = doctorFee / 100
         description = 'AutaMedica Brasil - Teleconsulta Médica'
         externalReference = `apt:${appointmentId}`
       } else if (body.amountCents) {
+        if (patientContext.careCountry !== 'BR') {
+          return conflict('care_country_mismatch_or_unset')
+        }
         amountBrl = Math.max(10, body.amountCents / 100)
         description = 'AutaMedica Brasil - Teleconsulta Médica Particular'
         externalReference = `particular:${patientContext.patientId}`
@@ -116,6 +131,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
       expirationMinutes = 60 // 1 hora (60 minutos)
     } else if (type === 'wallet_topup') {
+      if (patientContext.careCountry !== 'BR') {
+        return conflict('care_country_mismatch_or_unset')
+      }
       const topupCents = body.amountCents ?? 5000
       amountBrl = topupCents / 100
       description = 'AutaMedica - Carga de Saldo Billetera'

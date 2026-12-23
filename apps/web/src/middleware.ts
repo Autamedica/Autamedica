@@ -14,6 +14,7 @@ import { isProduction, validateRedirectUrl } from "./lib/auth-utils";
 import { initServerSentry } from "./lib/observability/sentry";
 import { getPasswordRecoveryRedirectUrl } from "./lib/auth/password-recovery";
 import { guardAccess } from "./lib/mfa/access";
+import { AUDITOR_PATH, AUDITOR_ROLE } from "./lib/mfa/session";
 import { checkRateLimit } from "./lib/rate-limit";
 import { primeRuntimeEnv, resolvePublicSupabaseEnv } from "./lib/runtime-env";
 import {
@@ -33,6 +34,7 @@ import "./lib/payments/triggers";
 
 // Rutas que requieren autenticación
 const PROTECTED_ROUTES = [
+  AUDITOR_PATH,
   "/profile",
   "/admin",
   "/settings",
@@ -254,6 +256,7 @@ function applySecurityHeaders(response: Response): void {
 
 /** Role → redirect URL. Prod uses subdomains, dev uses ?portal= query param. */
 function getRoleRedirect(role: string): string {
+  if (role === AUDITOR_ROLE) return AUDITOR_PATH;
   if (import.meta.env.PROD) {
     const PROD: Record<string, string> = {
       patient: "https://paciente.autamedica.com",
@@ -960,7 +963,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
           return context.redirect("/auth/select-role");
         }
         const roleRedirect = getRoleRedirect(userRole);
-        if (isAdminRole(userRole)) {
+        if (isAdminRole(userRole) || userRole === AUDITOR_ROLE) {
           return context.redirect(roleRedirect);
         }
         const returnToUrl = resolveReturnTo(requestUrl, roleRedirect);
