@@ -887,6 +887,13 @@ export const COUNTRY_DRUG_CATALOGS: Record<VademecumCountry, CountryDrugEntry[]>
   BR: buildCountryCatalog("BR"),
 };
 
+const KNOWN_BRANDS = new Set(
+  Object.values(COUNTRY_DRUG_CATALOGS)
+    .flat()
+    .flatMap((entry) => entry.localBrands)
+    .map(normalizeDrugText),
+);
+
 export function searchCountryDrugMatches(
   rawQuery: string,
   country: VademecumCountry,
@@ -946,6 +953,11 @@ export function searchCountryDrugMatches(
         matchedBrand: bestBrandName,
       });
     }
+  }
+
+  // Don't interpret an exact brand from another country as a typo for a local drug.
+  if (KNOWN_BRANDS.has(query) && scored.every(({ score }) => score > DIRECT_MATCH_MAX_SCORE)) {
+    return [];
   }
 
   return scored
@@ -1038,7 +1050,7 @@ export function buildVademecumReference(
   item: DrugChipItem | undefined,
   country: VademecumCountry,
 ): VademecumPrescriptionRef | undefined {
-  if (!item || !item.name.trim()) return undefined;
+  if (!item?.name.trim()) return undefined;
   const meta = VADEMECUM_CATALOG_META[country];
   const matchedEntry =
     findCountryDrugById(country, item.catalogItemId) ??
