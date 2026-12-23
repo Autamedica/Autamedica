@@ -111,10 +111,18 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  jwt_role text := COALESCE(auth.jwt()->>'role', '');
+  jwt_role text := COALESCE(
+    NULLIF(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
+    auth.jwt()->>'role',
+    ''
+  );
   is_privileged boolean :=
     jwt_role = 'service_role'
-    OR (current_user IN ('postgres', 'supabase_admin') AND auth.uid() IS NULL AND jwt_role NOT IN ('authenticated', 'anon'))
+    OR (
+      session_user IN ('postgres', 'supabase_admin')
+      AND auth.uid() IS NULL
+      AND jwt_role NOT IN ('authenticated', 'anon')
+    )
     OR public.is_system_admin();
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -482,7 +490,10 @@ AS $public_profile$
     'subspecialty', d.subspecialty,
     'bio', d.bio,
     'years_experience', d.years_experience,
-    'public_profile_accepts_consultations', d.public_profile_accepts_consultations,
+    'public_profile_accepts_consultations', (
+      d.public_profile_accepts_consultations
+      AND app_private.is_doctor_dispatch_approved(d.id)
+    ),
     'public_profile_headline', NULLIF(pg_catalog.btrim(d.public_profile_headline), ''),
     'education', COALESCE(d.education, '[]'::jsonb),
     'certifications', COALESCE(d.certifications, '[]'::jsonb),
@@ -594,7 +605,7 @@ AS $public_profile$
     AND p.is_qa IS FALSE
     AND p.role IN ('doctor', 'organization_admin', 'platform_admin', 'admin')
     AND d.public_profile_enabled IS TRUE
-    AND app_private.is_doctor_dispatch_approved(d.id);
+    AND app_private.has_verified_doctor_license(d.id);
 $public_profile$;
 
 REVOKE ALL ON FUNCTION public.get_public_doctor_profile(UUID) FROM PUBLIC, anon, authenticated;

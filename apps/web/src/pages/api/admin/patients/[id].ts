@@ -96,7 +96,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       .eq('id', patientId)
       .maybeSingle();
 
-    if (findErr || !patient || !patient.user_id) {
+    if (findErr || !patient?.user_id) {
       return badRequest('patient not found');
     }
 

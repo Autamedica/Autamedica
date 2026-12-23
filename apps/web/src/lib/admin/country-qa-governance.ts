@@ -584,7 +584,7 @@ export function resolveQaEmailRouting(input: {
   }
 
   const sink = input.qaSinkEmail?.trim() ?? '';
-  if (sink && sink.includes('@')) {
+  if (sink.includes('@')) {
     return {
       action: 'reroute_qa_sink',
       effectiveRecipient: sink,

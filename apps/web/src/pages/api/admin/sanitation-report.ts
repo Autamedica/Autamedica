@@ -57,17 +57,18 @@ export const GET: APIRoute = async ({ request, locals }) => {
   try {
     const db = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient;
 
-    let profilesRes = await db
+    const initialProfilesRes = await db
       .from('profiles')
       .select('user_id, email, role, base_country_code, residence_country_code, is_qa, qa_marked_at, qa_expires_at')
       .limit(5000);
 
-    if (profilesRes.error && isUndefinedColumnError(profilesRes.error)) {
-      profilesRes = await db
-        .from('profiles')
-        .select('user_id, email, role, residence_country_code')
-        .limit(5000);
-    }
+    const profilesRes: { data: ProfileRow[] | null; error: unknown } =
+      initialProfilesRes.error && isUndefinedColumnError(initialProfilesRes.error)
+        ? await db
+            .from('profiles')
+            .select('user_id, email, role, residence_country_code')
+            .limit(5000)
+        : initialProfilesRes;
 
     const [patientsRes, doctorsRes, appointmentsRes, prescriptionsRes, certificatesRes, paymentsRes, dispatchesRes] =
       await Promise.all([

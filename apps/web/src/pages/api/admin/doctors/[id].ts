@@ -141,7 +141,7 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
       .maybeSingle();
 
     if (fetchErr) throw fetchErr;
-    if (!doctor || !doctor.user_id) return badRequest('doctor not found');
+    if (!doctor?.user_id) return badRequest('doctor not found');
 
     const userId = doctor.user_id;
 
