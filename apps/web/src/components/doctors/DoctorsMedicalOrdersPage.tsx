@@ -10,11 +10,11 @@ import {
   Loader2,
   Plus,
   Search,
-  ShieldAlert,
   User,
   XCircle,
 } from "lucide-react";
 import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
+import { DoctorLinkStatusCard } from "@/components/ui/DoctorLinkStatusCard";
 import { MedicalOrderCreateModal } from "@/components/doctors/medical/MedicalOrderCreateModal";
 import { useRealPatients } from "@/hooks/doctors/useRealPatients";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
@@ -23,6 +23,11 @@ import {
   resolveDoctorCareCountry,
   type DoctorJurisdictionLike,
 } from "@/lib/doctors/lib/doctor-jurisdiction";
+import {
+  deriveDoctorVerificationViewModel,
+  mapDoctorApiError,
+  type DoctorVerificationInput,
+} from "@/lib/doctors/services/doctor-link-state";
 import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 import { medicalOrderService } from "@/lib/doctors/services/medical-order.service";
 import type { MedicalOrder, MedicalOrderStatus, UUID } from "@/types/medical";
@@ -155,39 +160,17 @@ export function DoctorsMedicalOrdersPage({ locale: propLocale }: { locale?: Loca
   const isPt = uiLocale === "pt";
   const pageCopy = getI18n(uiLocale).dict.doctorPortal.pages.medicalOrders;
   const { user } = useAuthenticatedUser();
-  const { doctor } = useCurrentDoctor(user?.id);
-  const doctorMeta = doctor as (NonNullable<typeof doctor> & DoctorJurisdictionLike & {
-    verification_status?: string | null;
-    verificationStatus?: string | null;
-    is_verified?: boolean | null;
-    isVerified?: boolean | null;
-    profile?: {
-      sssValidationStatus?: string | null;
-      sss_validation_status?: string | null;
-    } | null;
-  }) | null;
+  const { doctor, loading: doctorLoading } = useCurrentDoctor(user?.id);
+  const doctorMeta = doctor as (NonNullable<typeof doctor> &
+    DoctorJurisdictionLike &
+    DoctorVerificationInput) | null;
   const doctorCountry = resolveDoctorCareCountry(doctorMeta);
   const isBrazilDoctor = doctorCountry === "BR";
-  const verificationStatus = String(
-    doctorMeta?.verification_status ??
-      doctorMeta?.verificationStatus ??
-      doctorMeta?.profile?.sssValidationStatus ??
-      doctorMeta?.profile?.sss_validation_status ??
-      "",
-  )
-    .trim()
-    .toLowerCase();
-  const isDoctorPendingVerification =
-    doctorMeta != null &&
-    doctorMeta.is_verified !== true &&
-    doctorMeta.isVerified !== true &&
-    verificationStatus !== "verified" &&
-    verificationStatus !== "valid" &&
-    verificationStatus !== "exempt" &&
-    (verificationStatus === "pending" ||
-      verificationStatus === "pending_review" ||
-      doctorMeta.is_verified === false ||
-      doctorMeta.isVerified === false);
+  const verificationVm = useMemo(
+    () => deriveDoctorVerificationViewModel(doctorMeta, uiLocale),
+    [doctorMeta, uiLocale],
+  );
+  const showVerificationBanner = !doctorLoading && !verificationVm.isVerified;
   const dateLocale = isPt ? "pt-BR" : "es-AR";
   const { patients, loading: patientsLoading } = useRealPatients();
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
@@ -218,11 +201,18 @@ export function DoctorsMedicalOrdersPage({ locale: propLocale }: { locale?: Loca
     try {
       setOrders(await medicalOrderService.getByPatient(selectedPatientId));
     } catch (error) {
-      setOrdersError(error instanceof Error ? error.message : "No se pudieron cargar las solicitudes.");
+      const mapped = mapDoctorApiError(
+        error,
+        uiLocale,
+        uiLocale === "pt"
+          ? "Não foi possível carregar as solicitações."
+          : "No se pudieron cargar las solicitudes.",
+      );
+      setOrdersError(mapped.message);
     } finally {
       setOrdersLoading(false);
     }
-  }, [selectedPatientId]);
+  }, [selectedPatientId, uiLocale]);
 
   useEffect(() => {
     void refreshOrders();
@@ -279,25 +269,13 @@ export function DoctorsMedicalOrdersPage({ locale: propLocale }: { locale?: Loca
           </button>
         </div>
 
-        {isDoctorPendingVerification && (
-          <div
-            role="status"
-            className="mb-6 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-slate-900"
-          >
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#0284C7]" aria-hidden="true" />
-            <div>
-              <p className="font-semibold">
-                {isPt
-                  ? "Cadastro profissional pendente de verificação"
-                  : "Matrícula profesional pendiente de verificación"}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-600">
-                {isPt
-                  ? "Você pode preparar rascunhos, mas a emissão oficial de pedidos médicos exige aprovação do registro profissional."
-                  : "Podés preparar borradores, pero la emisión oficial de órdenes médicas requiere aprobación de tu matrícula."}
-              </p>
-            </div>
-          </div>
+        {showVerificationBanner && (
+          <DoctorLinkStatusCard
+            viewModel={verificationVm}
+            locale={uiLocale}
+            compact
+            className="mb-6"
+          />
         )}
 
         <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-4">

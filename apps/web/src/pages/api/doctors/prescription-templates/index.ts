@@ -1,8 +1,12 @@
 import type { APIRoute } from "astro";
 import { z } from "zod";
-import { badRequest, forbidden, internalError, jsonOk } from "@/lib/api-helpers";
+import { badRequest, internalError, jsonOk } from "@/lib/api-helpers";
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from "@/lib/api-auth";
 import { createAstroAdminClient } from "@/lib/supabase";
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from "@/lib/doctors/api/current-doctor-resolver";
 import { logger } from "@autamedica/shared";
 import type { Database } from "@autamedica/types";
 
@@ -31,25 +35,21 @@ async function resolveDoctorId(request: Request, locals: App.Locals): Promise<st
   if (!isAuthed(auth)) return auth;
 
   const admin = createAstroAdminClient(locals.runtime?.env);
-  const { data: doctor, error } = await admin
-    .from("doctors")
-    .select("id, active")
-    .eq("user_id", auth.user.id)
-    .maybeSingle();
+  const resolved = await resolveCurrentDoctor(admin, auth.user.id, {
+    requireActive: true,
+    surface: "api/doctors/prescription-templates",
+  });
 
-  if (error) {
-    logger.error("[api/doctors/prescription-templates] doctor lookup failed", {
-      userId: auth.user.id,
-      error,
+  if (resolved.ok === false) {
+    if (resolved.reason === "lookup_failed") {
+      return internalError();
+    }
+    return buildDoctorLinkErrorResponse(resolved, {
+      legacyCode: "doctor_profile_required",
     });
-    return internalError();
   }
 
-  if (!doctor?.id || doctor.active !== true) {
-    return forbidden("doctor_profile_required");
-  }
-
-  return doctor.id as string;
+  return resolved.doctorId;
 }
 
 function normalizeTemplatePayload(payload: TemplatePayload): TemplatePayload {

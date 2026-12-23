@@ -9,6 +9,7 @@ import {
   type DoctorJurisdictionLike,
 } from "@/lib/doctors/lib/doctor-jurisdiction";
 import { useSubscription } from "@/hooks/doctors/useSubscription";
+import { mapDoctorApiError } from "@/lib/doctors/services/doctor-link-state";
 import { DoctorsPortalFrame } from "./DoctorsPortalFrame";
 import {
   Check,
@@ -126,11 +127,22 @@ export function DoctorsSubscriptionPage({ locale: propLocale }: { locale?: strin
       description={isPt ? "Gestão do seu plano e cobrança" : "Gestión de tu plan y facturación"}
     >
       <div className="space-y-6">
-        {(error || actionError) && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
-            {error || actionError}
-          </div>
-        )}
+        {(error || actionError) && (() => {
+          const mapped = mapDoctorApiError(error || actionError, locale);
+          return (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+              <p>{mapped.message}</p>
+              {mapped.ctaHref && mapped.ctaLabel && (
+                <a
+                  href={mapped.ctaHref}
+                  className="mt-1.5 inline-flex text-xs font-semibold text-[#0284C7] underline hover:text-[#0EA5E9]"
+                >
+                  {mapped.ctaLabel}
+                </a>
+              )}
+            </div>
+          );
+        })()}
 
         {loading ? (
           <div className="flex items-center justify-center py-16">

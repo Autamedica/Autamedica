@@ -16,6 +16,10 @@ import { logger } from '@autamedica/shared'
 import { withAuth, isAuthed, type AuthedRequest } from '@/lib/api-auth'
 import { forbidden, badRequest, internalError, jsonOk } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver'
 
 type UserRole = 'doctor' | 'admin' | 'patient' | 'company'
 
@@ -32,35 +36,23 @@ async function resolveRole(
   return data?.role === 'doctor' || data?.role === 'admin' ? data.role : undefined
 }
 
-async function isApprovedDoctor(
+async function ensureApprovedDoctorOrResponse(
   userId: string,
   runtimeEnv?: Record<string, unknown>,
-): Promise<boolean> {
-  try {
-    const admin = createAstroAdminClient(runtimeEnv)
-    const { data: doctor, error: doctorError } = await admin
-      .from('doctors')
-      .select('id, active')
-      .eq('user_id', userId)
-      .maybeSingle()
+): Promise<Response | null> {
+  const admin = createAstroAdminClient(runtimeEnv)
+  const resolved = await resolveCurrentDoctor(admin, userId, {
+    requireClinicalApproval: true,
+    surface: 'api/doctors/patients',
+  })
 
-    if (doctorError || doctor?.active !== true) return false
-
-    const { data: approved, error: approvalError } = await admin.rpc(
-      'admin_is_dispatch_doctor_approved',
-      { p_doctor_id: doctor.id },
-    )
-
-    if (approvalError) {
-      logger.error('[api/doctors/patients] Doctor approval RPC failed', approvalError)
-      return false
-    }
-
-    return approved === true
-  } catch (error) {
-    logger.error('[api/doctors/patients] Doctor approval verification failed', error)
-    return false
+  if (resolved.ok === false) {
+    return buildDoctorLinkErrorResponse(resolved, {
+      legacyCode: 'doctor_verification_pending',
+    })
   }
+
+  return null
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -73,13 +65,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
   }
 
   if (role === 'doctor') {
-    const approved = await isApprovedDoctor(
+    const denial = await ensureApprovedDoctorOrResponse(
       auth.user.id,
       locals.runtime?.env as Record<string, unknown> | undefined,
     )
-    if (!approved) {
-      return forbidden('doctor_verification_pending')
-    }
+    if (denial) return denial
   }
 
   try {
@@ -149,13 +139,11 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
   }
 
   if (role === 'doctor') {
-    const approved = await isApprovedDoctor(
+    const denial = await ensureApprovedDoctorOrResponse(
       auth.user.id,
       locals.runtime?.env as Record<string, unknown> | undefined,
     )
-    if (!approved) {
-      return forbidden('doctor_verification_pending')
-    }
+    if (denial) return denial
   }
 
   try {

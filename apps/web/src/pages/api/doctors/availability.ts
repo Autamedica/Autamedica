@@ -11,7 +11,7 @@ import type { APIRoute } from 'astro'
 import { logger } from '@autamedica/shared'
 import { jsonOk, badRequest, internalError, notFound } from '@/lib/api-helpers'
 import { withAuthRole, isAuthed, DOCTOR_ROLES } from '@/lib/api-auth'
-import { resolveDoctorContext } from '@/lib/doctors/api/doctor-context'
+import { resolveDoctorContextOrResponse } from '@/lib/doctors/api/doctor-context'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { doctorAvailabilityService } from '@/lib/doctors/services/doctor-availability.service'
 
@@ -19,8 +19,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
   if (!isAuthed(auth)) return auth
 
-  const context = await resolveDoctorContext(request, locals)
-  if (!context) return badRequest('Doctor profile not found')
+  const context = await resolveDoctorContextOrResponse(request, locals, {
+    requireActive: false,
+    surface: 'api/doctors/availability',
+  })
+  if (context instanceof Response) return context
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env)
@@ -36,8 +39,11 @@ export const PUT: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
   if (!isAuthed(auth)) return auth
 
-  const context = await resolveDoctorContext(request, locals)
-  if (!context) return badRequest('Doctor profile not found')
+  const context = await resolveDoctorContextOrResponse(request, locals, {
+    requireActive: false,
+    surface: 'api/doctors/availability',
+  })
+  if (context instanceof Response) return context
 
   const body = await request.json().catch(() => null)
   if (!body?.slots || !Array.isArray(body.slots)) {
@@ -60,8 +66,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
   if (!isAuthed(auth)) return auth
 
-  const context = await resolveDoctorContext(request, locals)
-  if (!context) return badRequest('Doctor profile not found')
+  const context = await resolveDoctorContextOrResponse(request, locals, {
+    requireActive: false,
+    surface: 'api/doctors/availability',
+  })
+  if (context instanceof Response) return context
 
   const body = await request.json().catch(() => null)
   if (!body?.overrideDate?.trim()) {
@@ -91,8 +100,11 @@ export const DELETE: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
   if (!isAuthed(auth)) return auth
 
-  const context = await resolveDoctorContext(request, locals)
-  if (!context) return badRequest('Doctor profile not found')
+  const context = await resolveDoctorContextOrResponse(request, locals, {
+    requireActive: false,
+    surface: 'api/doctors/availability',
+  })
+  if (context instanceof Response) return context
 
   const url = new URL(request.url)
   const overrideId = url.searchParams.get('overrideId')

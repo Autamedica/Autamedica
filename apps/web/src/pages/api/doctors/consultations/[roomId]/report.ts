@@ -4,7 +4,11 @@ import {
   updateReportContent,
   generateAndSaveReport,
 } from '@/lib/doctors/services/consultation-report.backend';
-import { resolveDoctorId, resolveRoomParticipants, isDoctorAssignedToRoom, isClinicalPatientId } from '@/lib/doctors/lib/resolve-room';
+import { resolveRoomParticipants, isDoctorAssignedToRoom, isClinicalPatientId } from '@/lib/doctors/lib/resolve-room';
+import {
+  buildDoctorLinkErrorResponse,
+  resolveCurrentDoctor,
+} from '@/lib/doctors/api/current-doctor-resolver';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { jsonOk, badRequest, forbidden, notFound, internalError, conflict } from '@/lib/api-helpers';
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
@@ -17,15 +21,18 @@ export const PATCH: APIRoute = async ({ request, params, locals }) => {
   }
 
   try {
-    const auth = await withAuthRole(request, DOCTOR_ROLES);
+    const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
     const { user } = auth;
 
     const admin = createAstroAdminClient(locals.runtime?.env);
-    const doctorId = await resolveDoctorId(admin, user.id);
-    if (!doctorId) {
-      return forbidden('doctor_not_found');
+    const resolved = await resolveCurrentDoctor(admin, user.id, {
+      surface: 'api/doctors/consultations/report',
+    });
+    if (resolved.ok === false) {
+      return buildDoctorLinkErrorResponse(resolved);
     }
+    const doctorId = resolved.doctorId;
 
     const body = (await request.json()) as {
       recordId: string;
@@ -61,15 +68,18 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
   }
 
   try {
-    const auth = await withAuthRole(request, DOCTOR_ROLES);
+    const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
     if (!isAuthed(auth)) return auth;
     const { user } = auth;
 
     const admin = createAstroAdminClient(locals.runtime?.env);
-    const doctorId = await resolveDoctorId(admin, user.id);
-    if (!doctorId) {
-      return forbidden('doctor_not_found');
+    const resolved = await resolveCurrentDoctor(admin, user.id, {
+      surface: 'api/doctors/consultations/report',
+    });
+    if (resolved.ok === false) {
+      return buildDoctorLinkErrorResponse(resolved);
     }
+    const doctorId = resolved.doctorId;
 
     const participants = await resolveRoomParticipants(admin, roomId);
     if (!participants) {

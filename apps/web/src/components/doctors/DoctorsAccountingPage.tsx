@@ -39,6 +39,7 @@ import type {
   ExpenseCategory,
 } from "@/lib/doctors/types/accounting.types";
 import { MONOTRIBUTO_CATEGORIES_2026 } from "@/lib/doctors/types/accounting.types";
+import { mapDoctorApiError } from "@/lib/doctors/services/doctor-link-state";
 import {
   buildDoctorEarningsCsv,
   evaluateDoctorPayoutReadiness,
@@ -244,7 +245,12 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
   const [earningsSummary, setEarningsSummary] = useState<EarningsSummaryResponse | null>(null);
   const [payoutReadiness, setPayoutReadiness] = useState<DoctorPayoutReadiness | null>(null);
   const [earningsLoading, setEarningsLoading] = useState(true);
-  const [earningsError, setEarningsError] = useState<{ message: string; correlationId: string } | null>(null);
+  const [earningsError, setEarningsError] = useState<{
+    message: string;
+    correlationId: string;
+    ctaLabel?: string;
+    ctaHref?: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -388,11 +394,30 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
       });
       setPayoutReadiness(result.payoutReadiness ?? null);
     } catch (err) {
-      setEarningsError(formatDoctorHumanError(err, uiLocale));
+      const mapped = mapDoctorApiError(
+        err,
+        uiLocale,
+        isPortuguese
+          ? "Não foi possível carregar os honorários"
+          : "No se pudieron cargar los honorarios",
+      );
+      const formatted = formatDoctorHumanError(err, uiLocale, mapped.correlationId);
+      setEarningsError(
+        mapped.isLinkOrVerificationBlock
+          ? {
+              message: mapped.message,
+              correlationId: mapped.correlationId
+                ? mapped.correlationId.slice(0, 8)
+                : formatted.correlationId,
+              ctaLabel: mapped.ctaLabel,
+              ctaHref: mapped.ctaHref,
+            }
+          : formatted,
+      );
     } finally {
       setEarningsLoading(false);
     }
-  }, [user?.id, uiLocale]);
+  }, [user?.id, uiLocale, isPortuguese]);
 
   useEffect(() => {
     void fetchEarnings();
@@ -938,6 +963,14 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
               <div>
                 <p className="font-semibold">{earningsError.message}</p>
                 <p className="mt-0.5 text-xs opacity-80">Ref: {earningsError.correlationId}</p>
+                {earningsError.ctaHref && earningsError.ctaLabel && (
+                  <a
+                    href={earningsError.ctaHref}
+                    className="mt-2 inline-flex text-xs font-semibold text-[#0284C7] underline hover:text-[#0EA5E9]"
+                  >
+                    {earningsError.ctaLabel}
+                  </a>
+                )}
               </div>
             </div>
           ) : earnings.length === 0 ? (

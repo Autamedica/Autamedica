@@ -73,7 +73,22 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as any;
     const { data, error } = await getDoctor(admin, auth.user.id);
     if (error) throw error;
-    if (!data) return jsonResponse({ error: 'doctor_profile_not_found' }, 404);
+    if (!data) {
+      const correlationId = crypto.randomUUID();
+      logger.warn('[api/doctors/public-profile] GET doctor_profile_not_found', {
+        correlationId,
+        userId: auth.user.id,
+      });
+      return jsonResponse({
+        error: 'doctor_profile_not_found',
+        correlationId,
+        recovery: {
+          action: 'complete_profile',
+          href: '/doctors/perfil',
+          actor: 'doctor',
+        },
+      }, 404);
+    }
 
     const { data: profile, error: profileError } = await admin
       .from('profiles')
@@ -159,7 +174,22 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as any;
     const { data: doctor, error: doctorError } = await getDoctor(admin, auth.user.id);
     if (doctorError) throw doctorError;
-    if (!doctor) return jsonResponse({ error: 'doctor_profile_not_found' }, 404);
+    if (!doctor) {
+      const correlationId = crypto.randomUUID();
+      logger.warn('[api/doctors/public-profile] PATCH doctor_profile_not_found', {
+        correlationId,
+        userId: auth.user.id,
+      });
+      return jsonResponse({
+        error: 'doctor_profile_not_found',
+        correlationId,
+        recovery: {
+          action: 'complete_profile',
+          href: '/doctors/perfil',
+          actor: 'doctor',
+        },
+      }, 404);
+    }
 
     const patch: Record<string, unknown> = {};
     const limits: Record<EditableArrayKey, { maxItems: number; maxLength: number }> = {

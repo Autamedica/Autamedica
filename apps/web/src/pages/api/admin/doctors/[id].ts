@@ -134,9 +134,10 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
   } = body;
 
   try {
+    // 1. Fetch current doctor record to get user_id and credential metadata
     const { data: doctor, error: fetchErr } = await admin
       .from('doctors')
-      .select('user_id, care_country')
+      .select('id, user_id, active, care_country, license_type, license_number, enrollment_jurisdiction, enrollment_entity')
       .eq('id', doctorId)
       .maybeSingle();
 
@@ -215,6 +216,94 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
 
     const normalizedLocale =
       preferredLocale !== undefined ? normalizePreferredLocale(preferredLocale) : undefined;
+
+    const effectiveCareCountry = nextCareCountry ?? doctor.care_country;
+    const effectiveLicenseNumber = (licenseNumber ?? doctor.license_number ?? '').trim();
+    const effectiveJurisdiction = (enrollmentJurisdiction !== undefined ? enrollmentJurisdiction : doctor.enrollment_jurisdiction) ?? null;
+    const effectiveEntity = (enrollmentEntity !== undefined ? enrollmentEntity : doctor.enrollment_entity) ?? null;
+    const isArTarget =
+      (effectiveCareCountry ?? '').trim().toUpperCase() !== 'BR' &&
+      (doctor.license_type ?? '').trim().toUpperCase() !== 'CRM' &&
+      ((effectiveCareCountry ?? '').trim().toUpperCase() === 'AR' ||
+        (doctor.license_type ?? '').trim().toUpperCase() === 'MN' ||
+        (doctor.license_type ?? '').trim().toUpperCase() === 'MP');
+    const hasRealLicense = effectiveLicenseNumber !== '' && !/^PENDING(-|$)/i.test(effectiveLicenseNumber);
+    const explicitActive = active !== undefined ? (active === true || active === 'true') : undefined;
+    let activateDoctorFromApproval = false;
+    let resolvedArLicenseType: 'MN' | 'MP' | null = null;
+
+    // 1b. When admin approves/updates AR sssValidationStatus via the doctor edit modal,
+    // keep doctor_licenses and doctors.active synchronized with app_private.is_doctor_dispatch_approved()
+    // so manually verified doctors never stay stuck in doctor_verification_pending.
+    if (sssValidationStatus !== undefined && sssValidationStatus !== null && isArTarget) {
+      const checkedAt = new Date().toISOString();
+      const targetLicenseStatus =
+        sssValidationStatus === 'valid' || sssValidationStatus === 'exempt'
+          ? 'active'
+          : sssValidationStatus === 'rejected'
+            ? 'suspended'
+            : 'inactive';
+
+      const { data: existingLicenses, error: existingLicensesError } = await admin
+        .from('doctor_licenses')
+        .select('id, license_number, license_type, status')
+        .eq('doctor_id', doctorId)
+        .in('license_type', ['MN', 'MP']);
+
+      if (existingLicensesError) throw existingLicensesError;
+
+      const arRows = existingLicenses ?? [];
+      if (targetLicenseStatus === 'active') {
+        const exactMatches = hasRealLicense
+          ? arRows.filter((row) => row.license_number.trim() === effectiveLicenseNumber)
+          : [];
+        const nonPendingRows = arRows.filter((row) => !/^PENDING(-|$)/i.test(row.license_number.trim()));
+        const rowsToActivate = exactMatches.length > 0 ? exactMatches : nonPendingRows;
+
+        if (rowsToActivate.length > 0) {
+          const { error: activateError } = await admin
+            .from('doctor_licenses')
+            .update({ status: 'active', updated_at: checkedAt })
+            .in('id', rowsToActivate.map((row) => row.id));
+          if (activateError) throw activateError;
+
+          const firstType = rowsToActivate[0]?.license_type;
+          resolvedArLicenseType =
+            firstType === 'MN' || firstType === 'MP'
+              ? firstType
+              : (effectiveJurisdiction ?? '').trim().toUpperCase() === 'CABA'
+                ? 'MN'
+                : 'MP';
+          activateDoctorFromApproval = true;
+        } else if (hasRealLicense) {
+          const inferredType: 'MN' | 'MP' =
+            doctor.license_type === 'MN' || doctor.license_type === 'MP'
+              ? doctor.license_type
+              : (effectiveJurisdiction ?? '').trim().toUpperCase() === 'CABA'
+                ? 'MN'
+                : 'MP';
+          const { error: insertLicError } = await admin
+            .from('doctor_licenses')
+            .insert({
+              doctor_id: doctorId,
+              license_number: effectiveLicenseNumber,
+              license_type: inferredType,
+              province: effectiveJurisdiction,
+              status: 'active',
+              issued_by: effectiveEntity,
+            });
+          if (insertLicError) throw insertLicError;
+          resolvedArLicenseType = inferredType;
+          activateDoctorFromApproval = true;
+        }
+      } else if (arRows.length > 0) {
+        const { error: deactivateError } = await admin
+          .from('doctor_licenses')
+          .update({ status: targetLicenseStatus, updated_at: checkedAt })
+          .in('id', arRows.map((row) => row.id));
+        if (deactivateError) throw deactivateError;
+      }
+    }
 
     // Apply audited country/QA mutation via RPC first, with graceful fallback
     if ((countryChanged || qaChanged) && validatedReason && auth.userId) {
@@ -296,7 +385,10 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     if (lastName !== undefined) profileUpdates.last_name = lastName;
     if (phone !== undefined) profileUpdates.phone = phone;
     if (profileRole !== undefined) profileUpdates.role = profileRole;
-    if (sssValidationStatus !== undefined) profileUpdates.sss_validation_status = sssValidationStatus;
+    if (sssValidationStatus !== undefined) {
+      profileUpdates.sss_validation_status = sssValidationStatus;
+      profileUpdates.sss_last_checked_at = new Date().toISOString();
+    }
     if (matriculaNacional !== undefined) profileUpdates.matricula_nacional = matriculaNacional;
     if (especialidadRegistrada !== undefined) profileUpdates.especialidad_registrada = especialidadRegistrada;
     if (normalizedLocale !== undefined && !countryChanged && !qaChanged) {
@@ -342,8 +434,17 @@ export const PUT: APIRoute = async ({ params, request, locals }) => {
     if (languages !== undefined) {
       doctorUpdates.languages = Array.isArray(languages) ? languages : (languages ? [languages] : []);
     }
-    if (active !== undefined) {
-      doctorUpdates.active = active === true || active === 'true';
+    if (explicitActive !== undefined) {
+      doctorUpdates.active = explicitActive;
+    } else if (activateDoctorFromApproval && doctor.active !== true) {
+      doctorUpdates.active = true;
+    }
+    if (
+      resolvedArLicenseType &&
+      doctor.license_type !== 'MN' &&
+      doctor.license_type !== 'MP'
+    ) {
+      doctorUpdates.license_type = resolvedArLicenseType;
     }
 
     if (Object.keys(doctorUpdates).length > 0) {

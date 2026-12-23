@@ -56,10 +56,10 @@ export function DoctorsProfilePage({
         {copy.twoFactorCta}
       </a>
       <ErrorBoundary fallback={<ProfileSectionError locale={locale} />}>
-        <ProfileForm />
+        <ProfileForm locale={locale} />
       </ErrorBoundary>
       <ErrorBoundary fallback={<ProfileSectionError locale={locale} />}>
-        <PublicProfileEditor />
+        <PublicProfileEditor locale={locale} />
       </ErrorBoundary>
     </DoctorsPortalFrame>
   );
