@@ -32,7 +32,7 @@ export const reproductiveHealthRepo = {
   },
 
   async listSpecialists(admin: AdminClient, filters?: SpecialistFilters) {
-    if (filters?.allowedDoctorIds && filters.allowedDoctorIds.length === 0) {
+    if (filters?.allowedDoctorIds?.length === 0) {
       return []
     }
 
@@ -64,7 +64,7 @@ export const reproductiveHealthRepo = {
   },
 
   async findSpecialistById(admin: AdminClient, id: string, allowedDoctorIds?: string[]) {
-    if (allowedDoctorIds && allowedDoctorIds.length === 0) {
+    if (allowedDoctorIds?.length === 0) {
       return null
     }
 
