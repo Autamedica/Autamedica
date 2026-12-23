@@ -35,7 +35,8 @@ import {
   Users,
   Video,
 } from "lucide-react";
-import type { Locale } from "@/i18n/index";
+import { useEffect, useMemo, useState } from "react";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 import {
   formatDoctorAppointmentSchedule,
   formatPatientDocument,
@@ -44,7 +45,6 @@ import {
   resolveDoctorLocalization,
   translatePatientGender,
 } from "@/lib/doctors/services/doctor-coherence";
-import { useMemo } from "react";
 
 type PatientWorkspaceTab = "patient-info" | "medical-history";
 
@@ -171,6 +171,11 @@ export function DoctorsConsultationsPage({
   patientId: routePatientId,
   locale: propLocale,
 }: { patientId?: string; locale?: Locale } = {}) {
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const pageCopy = getI18n(uiLocale).dict.doctorPortal.pages.consultations;
   const { user } = useAuthenticatedUser();
   const { patients, loading: patientsLoading } = useRealPatients();
   const { appointments } = useDoctorAppointments();
@@ -179,7 +184,7 @@ export function DoctorsConsultationsPage({
   const loc = useMemo(
     () =>
       resolveDoctorLocalization({
-        locale: propLocale,
+        locale: uiLocale,
         doctor: doctor as unknown as {
           care_country?: string | null;
           careCountry?: string | null;
@@ -192,7 +197,7 @@ export function DoctorsConsultationsPage({
           timezone?: string | null;
         } | null,
       }),
-    [propLocale, doctor],
+    [uiLocale, doctor],
   );
   const isPt = loc.locale === "pt";
 
@@ -227,8 +232,11 @@ export function DoctorsConsultationsPage({
     hasMore,
   } = useMedicalHistory(selectedPatientId as UUID | null);
 
-  const selectedPatientName = normalizedSelected?.fullName ?? (selectedPatient ? getDisplayName(selectedPatient.profile).name : "Paciente");
-  const isBrazilianDoctor = loc.careCountry === "BR" || isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
+  const selectedPatientName =
+    normalizedSelected?.fullName ??
+    (selectedPatient ? getDisplayName(selectedPatient.profile).name : "Paciente");
+  const isBrazilianDoctor =
+    loc.careCountry === "BR" || isBrazilianDoctorProfile(doctor as DoctorJurisdictionLike | null);
   const dateLocale = loc.intlLocale;
 
   if (selectedPatientId && (selectedPatient || patientsLoading)) {
@@ -318,11 +326,12 @@ export function DoctorsConsultationsPage({
       <DoctorsPortalFrame
         title={selectedPatientName}
         description={
-          isBrazilianDoctor
+          isPt
             ? "Ficha do paciente, dados de contato e histórico clínico."
             : "Ficha del paciente, datos de contacto e historial clínico."
         }
         activeSection="patients"
+        locale={uiLocale}
       >
         <div className="space-y-4 sm:space-y-5">
           <a
@@ -745,12 +754,8 @@ export function DoctorsConsultationsPage({
 
   return (
     <DoctorsPortalFrame
-      title={isPt ? "Prontuários e registros" : "Consultas y registros"}
-      description={
-        isPt
-          ? "Acesse prontuários de pacientes vinculados, revise a agenda clínica e inicie teleconsultas."
-          : "Hub para abrir historiales, revisar agenda clínica y saltar a teleconsulta."
-      }
+      title={pageCopy.title}
+      description={pageCopy.description}
       activeSection="consultations"
       locale={loc.locale}
     >

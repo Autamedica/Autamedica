@@ -27,10 +27,10 @@ import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
 import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
 import {
-  getDoctorPortalLocale,
   resolveDoctorCareCountry,
   type DoctorJurisdictionLike,
 } from "@/lib/doctors/lib/doctor-jurisdiction";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 import {
   resolvePrescriptionDisplayData,
   type PrescriptionDisplayData,
@@ -696,12 +696,15 @@ function assessDoctorCertificate(cert: CertificateItem): {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function DoctorsPrescriptionsPage() {
+export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [uiLocale, setUiLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
   const { user } = useAuthenticatedUser();
   const { doctor } = useCurrentDoctor(user?.id);
   const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null);
-  const isBrazilDoctor = doctorCountry === "BR";
-  const dateLocale = getDoctorPortalLocale(doctor as DoctorJurisdictionLike | null);
+  const dateLocale = uiLocale === "pt" ? "pt-BR" : "es-AR";
 
   // Patient selection (platform + doctor eventual patients)
   const { patients, loading: patientsLoading } = useRealPatients();
@@ -816,7 +819,7 @@ export function DoctorsPrescriptionsPage() {
   const [certificateCountry, setCertificateCountry] = useState<"AR" | "BR" | null>(null);
   const [externalProviderEnabled, setExternalProviderEnabled] = useState(false);
 
-  const isPt = certificateCountry === "BR" || isBrazilDoctor;
+  const isPt = uiLocale === "pt";
   const copy = PRESCRIPTIONS_UI_COPY[isPt ? "pt" : "es"];
 
   useEffect(() => {
@@ -1250,6 +1253,7 @@ export function DoctorsPrescriptionsPage() {
       title={copy.portalTitle}
       description={copy.portalDescription}
       activeSection="prescriptions"
+      locale={uiLocale}
       hideDefaultHeader
       hideRightSidebar
     >
@@ -2178,6 +2182,7 @@ export function DoctorsPrescriptionsPage() {
           onEventualPatientCreated={effectiveCountry === "BR" && externalProviderEnabled
             ? handleEventualPatientCreated : undefined}
           doctorCareCountry={effectiveCountry ?? undefined}
+          locale={uiLocale}
           onClose={() => {
             setShowCreateModal(false);
             setCreateModalInitialMode("registered");

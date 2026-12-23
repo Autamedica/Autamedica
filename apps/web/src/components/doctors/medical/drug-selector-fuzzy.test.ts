@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  COUNTRY_DRUG_CATALOGS,
+  VADEMECUM_CATALOG_META,
   WEB_DRUG_CATALOG,
+  buildVademecumReference,
+  countryDrugSearchState,
   drugSearchState,
   formatPosologySummary,
+  formatSaleConditionLabel,
   hasRecommendation,
   normalizeDrugText,
+  searchCountryDrugMatches,
   searchDrugMatches,
   searchDrugSuggestions,
+  selectionCountryDosage,
   selectionDosage,
   toggleRecommendation,
 } from "./drug-selector-fuzzy";
@@ -177,6 +184,71 @@ describe("drug-selector-fuzzy", () => {
     // Honest non-totality proof: AR commercial brands outside the 28-drug UI subset return empty.
     expect(searchDrugMatches("buscapina")).toEqual([]);
     expect(searchDrugMatches("alplax")).toEqual([]);
+  });
+
+  it("localizes vademecum search by country (AR vs BR) with sale conditions and structured references", () => {
+    expect(COUNTRY_DRUG_CATALOGS.AR).toHaveLength(28);
+    expect(COUNTRY_DRUG_CATALOGS.BR).toHaveLength(28);
+    expect(VADEMECUM_CATALOG_META.AR.source).toContain("ANMAT");
+    expect(VADEMECUM_CATALOG_META.BR.source).toContain("ANVISA");
+
+    expect(searchCountryDrugMatches("tafirol", "AR")[0]?.entry.country).toBe("AR");
+    expect(searchCountryDrugMatches("tafirol", "BR")).toEqual([]);
+    expect(searchCountryDrugMatches("tylenol", "BR")[0]?.entry.country).toBe("BR");
+    expect(searchCountryDrugMatches("tylenol", "AR")).toEqual([]);
+
+    const brClonazepam = searchCountryDrugMatches("clonazepam", "BR")[0];
+    expect(brClonazepam?.entry.isControlled).toBe(true);
+    expect(formatSaleConditionLabel("controlled_psychotropic", "BR", "pt")).toContain("Lista B1");
+
+    const ref = buildVademecumReference(
+      {
+        id: "test-custom",
+        name: "Medicamento Manipulado",
+        dosage: "20 mg",
+        frequency: "1x ao dia",
+        duration: "30 dias",
+        instructions: "",
+        isCustomEntry: true,
+      },
+      "BR",
+    );
+    expect(ref?.free_text_exception).toBe(true);
+    expect(ref?.catalog_item_id).toBeNull();
+
+    const arBrandState = countryDrugSearchState("Tafirol", "AR");
+    expect(arBrandState.exact).toMatchObject({
+      entry: { country: "AR", activeIngredient: "Paracetamol" },
+      matchKind: "brand",
+      matchedBrand: "Tafirol",
+      quality: "exact",
+    });
+    expect(selectionCountryDosage(arBrandState.exact!)).toBe("");
+    expect(arBrandState.canAddCustom).toBe(false);
+
+    const arFuzzyState = countryDrugSearchState("Tafriol", "AR");
+    expect(arFuzzyState.exact).toBeNull();
+    expect(arFuzzyState.matches[0]).toMatchObject({
+      entry: { country: "AR", activeIngredient: "Paracetamol" },
+      matchKind: "brand",
+      matchedBrand: "Tafirol",
+      quality: "fuzzy",
+    });
+    expect(selectionCountryDosage(arFuzzyState.matches[0]!)).toBe("");
+
+    expect(countryDrugSearchState("Actron", "AR", 6, ["Ibuprofeno"])).toEqual({
+      matches: [],
+      blocked: true,
+      exact: null,
+      canAddCustom: false,
+    });
+    expect(countryDrugSearchState("Advil", "BR", 6, ["Ibuprofeno"])).toEqual({
+      matches: [],
+      blocked: true,
+      exact: null,
+      canAddCustom: false,
+    });
+    expect(countryDrugSearchState("clavulin", "AR").matches).toEqual([]);
   });
 });
 

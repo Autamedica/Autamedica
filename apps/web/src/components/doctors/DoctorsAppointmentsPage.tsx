@@ -1,20 +1,22 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AppointmentsPanel } from "@/components/doctors/appointments/AppointmentsPanel";
 import { AvailabilityEditor } from "@/components/doctors/appointments/AvailabilityEditor";
 import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
-import type { Locale } from "@/i18n/index";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 
-export function DoctorsAppointmentsPage({ locale }: { locale?: Locale } = {}) {
-  const isPt = locale === "pt";
+export function DoctorsAppointmentsPage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [locale, setLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const copy = getI18n(locale).dict.doctorPortal.pages.appointments;
+
   return (
     <DoctorsPortalFrame
-      title={isPt ? "Agenda médica" : "Agenda médica"}
-      description={
-        isPt
-          ? "Gerencie consultas, teleconsultas e disponibilidade em um único ambiente."
-          : "Gestiona citas, teleconsultas y disponibilidad desde un entorno unificado para doctores."
-      }
+      title={copy.title}
+      description={copy.description}
       activeSection="appointments"
       hideDefaultHeader
       hideRightSidebar

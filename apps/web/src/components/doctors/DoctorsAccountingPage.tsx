@@ -5,6 +5,7 @@ import { useAuthenticatedUser } from "@/hooks/doctors/useAuthenticatedUser";
 import { useCurrentDoctor } from "@/hooks/doctors/useRealDoctors";
 import { fetchApi } from "@/lib/api-client";
 import { DoctorsPortalFrame } from "./DoctorsPortalFrame";
+import { resolveClientLocale, type Locale } from "@/i18n/index";
 import { Card, Button, Badge } from "@autamedica/ui";
 import {
   AlertCircle,
@@ -38,7 +39,6 @@ import type {
   ExpenseCategory,
 } from "@/lib/doctors/types/accounting.types";
 import { MONOTRIBUTO_CATEGORIES_2026 } from "@/lib/doctors/types/accounting.types";
-import type { Locale } from "@/i18n/index";
 import {
   buildDoctorEarningsCsv,
   evaluateDoctorPayoutReadiness,
@@ -211,8 +211,18 @@ export function DoctorsAccountingPage({ locale: _locale }: { locale?: string }) 
   const isBrazilDoctor = resolveIsBrazilDoctor(doctorWithCountry);
   const isDoctorCountryResolved = !userLoading && !doctorLoading && doctor !== null;
   const showArgentinaFiscalTools = isDoctorCountryResolved && !isBrazilDoctor;
-  const isPortuguese = (_locale?.toLowerCase().startsWith("pt") ?? false) || isBrazilDoctor;
-  const uiLocale: Locale = isPortuguese ? "pt" : "es";
+  const normalizedPropLocale: Locale | undefined = _locale
+    ? _locale.toLowerCase().startsWith("pt")
+      ? "pt"
+      : "es"
+    : undefined;
+  const [uiLocale, setUiLocale] = useState<Locale>(() =>
+    resolveClientLocale(normalizedPropLocale),
+  );
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(normalizedPropLocale));
+  }, [normalizedPropLocale]);
+  const isPortuguese = uiLocale === "pt";
 
   const loc = useMemo(
     () =>

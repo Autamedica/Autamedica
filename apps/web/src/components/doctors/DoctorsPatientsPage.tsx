@@ -1,12 +1,16 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { PatientsPanel } from "@/components/doctors/patients/PatientsPanel";
 import { DoctorsPortalFrame } from "@/components/doctors/DoctorsPortalFrame";
-import type { Locale } from "@/i18n/index";
-import { useCallback } from "react";
+import { getI18n, resolveClientLocale, type Locale } from "@/i18n/index";
 
-export function DoctorsPatientsPage({ locale }: { locale?: Locale } = {}) {
-  const isPt = locale === "pt";
+export function DoctorsPatientsPage({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [locale, setLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
+  useEffect(() => {
+    setLocale(resolveClientLocale(propLocale));
+  }, [propLocale]);
+  const copy = getI18n(locale).dict.doctorPortal.pages.patients;
   const handleSelectPatient = useCallback(
     (patientId: string, tab?: "patient-info" | "medical-history") => {
       const nextTab = tab ?? "patient-info";
@@ -18,12 +22,8 @@ export function DoctorsPatientsPage({ locale }: { locale?: Locale } = {}) {
 
   return (
     <DoctorsPortalFrame
-      title={isPt ? "Pacientes vinculados" : "Pacientes asignados"}
-      description={
-        isPt
-          ? "Explore seus pacientes com vínculo de cuidado, acesse prontuários e inicie ações clínicas."
-          : "Explora la base clínica, abre expedientes y arranca acciones médicas desde el mismo workspace."
-      }
+      title={copy.title}
+      description={copy.description}
       activeSection="patients"
       locale={locale}
     >

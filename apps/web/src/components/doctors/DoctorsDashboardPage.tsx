@@ -84,7 +84,7 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
   const { doctor } = useCurrentDoctor(user?.id);
   const { stats, loading: statsLoading } = useDoctorStats(doctor?.id, user?.id);
   const { exists: _doctorExists } = useCheckDoctorExists(user?.id);
-  const [clientLocale, setClientLocale] = useState<Locale>(propLocale ?? "es");
+  const [clientLocale, setClientLocale] = useState<Locale>(() => resolveClientLocale(propLocale));
 
   useEffect(() => {
     setClientLocale(resolveClientLocale(propLocale));
@@ -391,7 +391,7 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
 
   const doctorName = getDoctorDisplayName(doctor, user);
   const doctorCountry = resolveDoctorCareCountry(doctor as DoctorJurisdictionLike | null);
-  const isBrazilianDoctor = loc.locale === "pt" || doctorCountry === "BR";
+  const isBrazilianDoctor = loc.locale === "pt";
   const pendingMandates = (stats?.pendingClarifications ?? 0) + (stats?.pendingTriageMandates ?? 0);
   const todayCount = stats?.todayCount ?? todayAppointments.length;
   const activeCount = stats?.activeCount ?? 0;
@@ -420,7 +420,7 @@ export function DoctorsDashboardPage({ locale: propLocale }: DoctorsDashboardPag
 
   return (
     <DoctorsPortalFrame
-      title={isBrazilianDoctor ? "Painel" : "Dashboard"}
+      title={isBrazilianDoctor ? "Início" : "Inicio"}
       description={
         isBrazilianDoctor
           ? "Seu resumo clínico e agenda diária."
