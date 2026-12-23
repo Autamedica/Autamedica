@@ -326,33 +326,63 @@ export function OperationalGovernanceCenter({
   };
 
   const manualOverride = async (payment: Payment) => {
-    const reason = window.prompt('Motivo de excepción (mínimo 10 caracteres):')?.trim() ?? '';
-    if (reason.length < 10) return;
-    const evidence_reference =
-      window.prompt('Referencia verificable del comprobante externo:')?.trim() ?? '';
-    if (evidence_reference.length < 4) return;
-    if (!window.confirm('Registrar MANUAL_OVERRIDE con motivo y referencia externa?')) return;
-    setBusy(true);
-    try {
-      const r = await fetch('/api/admin/finance/pharmacy-payments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'manual_approve',
-          payment_id: payment.id,
-          reason,
-          evidence_reference,
-        }),
-      });
-      const j = await r.json();
-      if (!r.ok || !j.success) throw new Error(j.error ?? 'manual_override_failed');
-      setNotice('Excepción financiera auditada.');
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error de liquidación');
-    } finally {
-      setBusy(false);
-    }
+    setConfirmState({
+      title: dict.admin.finance.manualOverrideTitle,
+      recordLabel: `${money(payment.amount_minor, payment.currency)} · ${payment.request_id.slice(0, 8)}`,
+      recordId: payment.id,
+      country: payment.currency === 'BRL' ? 'BR' : payment.currency === 'ARS' ? 'AR' : null,
+      impact: isPt
+        ? 'Informe no campo abaixo o motivo e a referência externa verificável separados por " | " (ex.: Comprovante PIX conferido | E2E-PIX-12345). Valores acima do limite exigem dupla aprovação na Fila de Autorizações.'
+        : 'Ingresá abajo el motivo y la referencia externa verificable separados por " | " (ej.: Comprobante PIX verificado | E2E-PIX-12345). Importes sobre el límite requieren doble aprobación en la Fila de Autorizaciones.',
+      minReasonLength: 16,
+      destructive: true,
+      onExecute: async (combinedInput) => {
+        const parts = combinedInput.split('|').map((s) => s.trim())
+        const reason = parts[0] ?? ''
+        const evidence_reference = parts[1] ?? ''
+        if (reason.length < 10 || evidence_reference.length < 4) {
+          setError(
+            isPt
+              ? 'Formato obrigatório: "<motivo mín. 10 chars> | <referência externa mín. 4 chars>".'
+              : 'Formato obligatorio: "<motivo mín. 10 chars> | <referencia externa mín. 4 chars>".',
+          )
+          return
+        }
+        setBusy(true)
+        try {
+          const r = await fetch('/api/admin/finance/pharmacy-payments', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...buildAdminContextHeaders({ locale, timeZone }),
+            },
+            body: JSON.stringify({
+              action: 'manual_approve',
+              payment_id: payment.id,
+              reason,
+              evidence_reference,
+              reason_category: 'operational_exception',
+            }),
+          })
+          const j = await r.json()
+          if (!r.ok || !j.success) throw new Error(j.error ?? 'manual_override_failed')
+          setNotice(
+            j?.data?.dualApprovalRequired
+              ? isPt
+                ? 'Dupla aprovação criada na Fila de Autorizações para outro administrador validar.'
+                : 'Doble aprobación creada en la Fila de Autorizaciones para que otro administrador valide.'
+              : isPt
+                ? 'Exceção financeira auditada e registrada no livro razão.'
+                : 'Excepción financiera auditada y registrada en el libro mayor.',
+          )
+          await load()
+        } catch (e) {
+          setError(translateError(e))
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   };
 
   const purge = async () => {
