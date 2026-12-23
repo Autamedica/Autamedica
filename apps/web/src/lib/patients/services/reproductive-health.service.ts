@@ -114,7 +114,7 @@ export const reproductiveHealthService = {
 
     const profiles = row.doctor?.user_id
       ? await reproductiveHealthRepo.listDoctorPublicNames(admin, [row.doctor.user_id])
-      : new Map()
+      : new Map<string, { first_name: string | null; last_name: string | null; avatar_url: string | null }>()
     return toSpecialistWithProfile(row, profiles)
   },
 

@@ -9,21 +9,30 @@ import {
 } from '../data/portal-privacy'
 
 type Db = SupabaseClient<Database>
-const requestColumns = 'id, kind, status, created_at, updated_at, due_at'
+const requestColumns = 'id, kind, status, created_at, updated_at, due_at' as const
+
+type PatientDataRequestRow = {
+  id: string
+  patient_id: string
+  kind: RequestKind
+  status: DataRequest['status']
+  created_at: string
+  updated_at: string
+  due_at: string | null
+}
 
 /** New request table and RPC are local to this feature until types are regenerated. */
-type PortalDb = SupabaseClient<{
-  public: {
-    Tables: {
+type PortalDatabase = Database & {
+  public: Database['public'] & {
+    Tables: Database['public']['Tables'] & {
       patient_data_requests: {
-        Row: DataRequest & { patient_id: string }
+        Row: PatientDataRequestRow
         Insert: { patient_id: string; kind: RequestKind; status?: DataRequest['status'] }
-        Update: Partial<Pick<DataRequest, 'status' | 'due_at'>>
+        Update: { status?: DataRequest['status']; due_at?: string | null }
         Relationships: []
       }
     }
-    Views: Record<never, never>
-    Functions: {
+    Functions: Database['public']['Functions'] & {
       patient_access_activity: {
         Args: { p_user_id: string }
         Returns: AccessSession[]
@@ -37,7 +46,9 @@ type PortalDb = SupabaseClient<{
       }
     }
   }
-}>
+}
+
+type PortalDb = SupabaseClient<PortalDatabase>
 
 function portal(db: Db): PortalDb {
   return db as unknown as PortalDb
@@ -125,7 +136,7 @@ async function exportPatientModules(db: Db, patientId: string, userId: string) {
   }
 }
 
-export async function patientAccessActivity(db: Db, context: PatientContext) {
+export async function patientAccessActivity(db: Db, context: PatientContext): Promise<AccessSession[]> {
   const { data, error } = await portal(db).rpc('patient_access_activity', { p_user_id: context.userId })
   if (error) throw new Error('sessions_unavailable')
   return data ?? []

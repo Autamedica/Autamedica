@@ -99,7 +99,7 @@ export const reproductiveHealthRepo = {
 
     if (error || !data) return new Map()
     return new Map(
-      data.map((row) => [
+      data.map((row): [string, { first_name: string | null; last_name: string | null; avatar_url: string | null }] => [
         row.user_id,
         {
           first_name: row.first_name ?? null,

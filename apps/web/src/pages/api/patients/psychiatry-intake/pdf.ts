@@ -103,7 +103,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
           updatedAt: (intake as { updated_at?: string | null }).updated_at ?? null,
         },
         sections: sections as unknown as Array<{ section: string; phase: string; data: Record<string, unknown> }>,
-        triage: triage ?? null,
+        triage: triage && typeof triage === 'object'
+          ? (triage as Parameters<typeof generatePsychiatryIntakePdf>[0]['triage'])
+          : null,
       })
     } catch {
       return jsonError('pdf_generation_critical_failure', 500)

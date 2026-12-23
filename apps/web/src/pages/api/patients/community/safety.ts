@@ -9,7 +9,7 @@ import { createAstroAdminClient } from '@/lib/supabase';
 
 export type CommunitySafetyReason = 'privacy' | 'harassment' | 'sales' | 'diagnosis' | 'other';
 
-export interface CommunitySafetyRecord {
+export type CommunitySafetyRecord = {
   id: string;
   action: 'block' | 'report';
   post_id: string;
@@ -19,13 +19,27 @@ export interface CommunitySafetyRecord {
   created_at: string;
   updated_at: string;
   due_at: string | null;
-}
+};
 
-type SafetyDb = SupabaseClient<{
-  public: {
-    Tables: {
+type CommunitySafetyActionRow = {
+  id: string;
+  reporter_id: string;
+  target_user_id: string | null;
+  action: 'block' | 'report';
+  post_id: string;
+  comment_id: string | null;
+  reason: CommunitySafetyReason | null;
+  status: 'open' | 'reviewing' | 'removed' | 'dismissed';
+  created_at: string;
+  updated_at: string;
+  due_at: string | null;
+};
+
+type SafetyDatabase = Database & {
+  public: Database['public'] & {
+    Tables: Database['public']['Tables'] & {
       community_safety_actions: {
-        Row: CommunitySafetyRecord & { reporter_id: string; target_user_id: string | null };
+        Row: CommunitySafetyActionRow;
         Insert: {
           reporter_id: string;
           action: 'block' | 'report';
@@ -36,14 +50,17 @@ type SafetyDb = SupabaseClient<{
           status?: CommunitySafetyRecord['status'];
           due_at?: string | null;
         };
-        Update: Partial<Pick<CommunitySafetyRecord, 'status' | 'due_at'>>;
+        Update: {
+          status?: CommunitySafetyRecord['status'];
+          due_at?: string | null;
+        };
         Relationships: [];
       };
     };
-    Views: Record<never, never>;
-    Functions: Record<never, never>;
   };
-}>;
+};
+
+type SafetyDb = SupabaseClient<SafetyDatabase>;
 
 const createActionSchema = z.object({
   action: z.enum(['report', 'block']),
@@ -56,7 +73,7 @@ const dismissBlockSchema = z.object({
   id: z.string().uuid(),
 }).strict();
 
-const PUBLIC_COLUMNS = 'id, action, post_id, comment_id, reason, status, created_at, updated_at, due_at';
+const PUBLIC_COLUMNS = 'id, action, post_id, comment_id, reason, status, created_at, updated_at, due_at' as const;
 
 function safetyClient(db: SupabaseClient<Database>): SafetyDb {
   return db as unknown as SafetyDb;
