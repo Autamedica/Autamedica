@@ -6,10 +6,12 @@
 'use client'
 
 import { Card, CardContent } from '@/components/ui/Card'
+import { DoctorLinkStatusCard } from '@/components/ui/DoctorLinkStatusCard'
 import { Input } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useAuthenticatedUser } from '@/hooks/doctors/useAuthenticatedUser'
 import { useCurrentDoctor } from '@/hooks/doctors/useRealDoctors'
+import { mapDoctorApiError } from '@/lib/doctors/services/doctor-link-state'
 import { useRealPatients } from '@/hooks/doctors/useRealPatients'
 import { useDoctorAppointments } from '@/hooks/doctors/useDoctorAppointments'
 import { useStartCall } from '@/hooks/doctors/useStartCall'
@@ -202,7 +204,7 @@ export function PatientsPanel({ doctorUserId, locale: propLocale, onSelectPatien
   )
   const isPt = loc.locale === 'pt'
 
-  const { patients, loading, error, refetch } = useRealPatients()
+  const { patients, loading, error, rawError, refetch } = useRealPatients()
   const { appointments } = useDoctorAppointments()
 
   useEffect(() => {
@@ -292,7 +294,19 @@ export function PatientsPanel({ doctorUserId, locale: propLocale, onSelectPatien
     )
   }
 
-  if (errorBanner && patients.length === 0) {
+  if (error && patients.length === 0) {
+    const mappedError = mapDoctorApiError(rawError ?? error, loc.locale)
+    if (mappedError.isLinkOrVerificationBlock) {
+      return (
+        <DoctorLinkStatusCard
+          apiError={mappedError}
+          locale={loc.locale}
+          onRetry={() => void refetch()}
+        />
+      )
+    }
+    const humanError =
+      errorBanner ?? formatDoctorHumanError(rawError ?? error, loc.locale, mappedError.correlationId)
     return (
       <div
         role="alert"
@@ -304,8 +318,8 @@ export function PatientsPanel({ doctorUserId, locale: propLocale, onSelectPatien
         <h2 className="text-base font-bold text-[#050505]">
           {isPt ? 'Não foi possível carregar sua lista de pacientes' : 'No pudimos cargar tu lista de pacientes'}
         </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">{errorBanner.message}</p>
-        <p className="mt-1 text-xs font-mono text-slate-500">Ref: {errorBanner.correlationId}</p>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">{humanError.message}</p>
+        <p className="mt-1 text-xs font-mono text-slate-500">Ref: {humanError.correlationId}</p>
         <button
           type="button"
           onClick={() => void refetch()}

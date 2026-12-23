@@ -40,11 +40,11 @@ export function jsonFail(
 export const unauthorized = (msg = 'unauthorized') =>
   jsonFail('UNAUTHENTICATED', msg, 401)
 
-export const forbidden = (msg = 'forbidden') =>
-  jsonFail('FORBIDDEN', msg, 403)
+export const forbidden = (msg = 'forbidden', details?: unknown) =>
+  jsonFail('FORBIDDEN', msg, 403, details)
 
-export const notFound = (msg = 'not_found') =>
-  jsonFail('NOT_FOUND', msg, 404)
+export const notFound = (msg = 'not_found', details?: unknown) =>
+  jsonFail('NOT_FOUND', msg, 404, details)
 
 export const badRequest = (msg: string, details?: unknown) =>
   jsonFail('VALIDATION', msg, 400, details)

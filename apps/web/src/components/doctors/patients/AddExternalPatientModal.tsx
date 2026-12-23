@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2, UserPlus, X } from 'lucide-react';
+import { resolveClientLocale, type Locale } from '@/i18n/index';
+import { mapDoctorApiError } from '@/lib/doctors/services/doctor-link-state';
 
 interface AddExternalPatientModalProps {
   isBrazilianDoctor: boolean;
@@ -22,6 +24,13 @@ export function AddExternalPatientModal({
   const [consentAccepted, setConsentAccepted] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorRef, setErrorRef] = useState<string | null>(null);
+  const [errorCtaHref, setErrorCtaHref] = useState<string | null>(null);
+  const [uiLocale, setUiLocale] = useState<Locale>(isBrazilianDoctor ? 'pt' : 'es');
+
+  useEffect(() => {
+    setUiLocale(resolveClientLocale());
+  }, []);
 
   const labels = isBrazilianDoctor
     ? {
@@ -69,6 +78,8 @@ export function AddExternalPatientModal({
     event.preventDefault();
     if (saving) return;
     setError(null);
+    setErrorRef(null);
+    setErrorCtaHref(null);
     setSaving(true);
     try {
       const response = await fetch('/api/doctors/patients/eventual', {
@@ -88,18 +99,23 @@ export function AddExternalPatientModal({
       const json = (await response.json()) as {
         success?: boolean;
         data?: { patientId?: string };
-        error?: { code?: string; message?: string } | string;
+        error?: { code?: string; message?: string; details?: Record<string, unknown> } | string;
       };
       if (!response.ok || json.success === false || !json.data?.patientId) {
         const msg =
           typeof json.error === 'string'
             ? json.error
             : json.error?.message || json.error?.code || labels.errFallback;
-        throw new Error(msg);
+        const details = typeof json.error === 'object' ? json.error?.details : undefined;
+        const mapped = mapDoctorApiError({ message: msg, details }, uiLocale, labels.errFallback);
+        setErrorRef(mapped.correlationId ?? null);
+        setErrorCtaHref(mapped.ctaHref ?? null);
+        throw new Error(mapped.nextStep ? `${mapped.message} ${mapped.nextStep}` : mapped.message);
       }
       onCreated(json.data.patientId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : labels.errFallback);
+      const mapped = mapDoctorApiError(err, uiLocale, labels.errFallback);
+      setError(mapped.message);
     } finally {
       setSaving(false);
     }
@@ -229,9 +245,24 @@ export function AddExternalPatientModal({
           </label>
 
           {error && (
-            <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-              {error}
-            </p>
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700 space-y-1.5">
+              <p>{error}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {errorCtaHref && (
+                  <a
+                    href={errorCtaHref}
+                    className="inline-flex items-center font-semibold text-[#0284C7] underline hover:text-[#0EA5E9]"
+                  >
+                    {uiLocale === 'pt' ? 'Ir para perfil profissional' : 'Ir al perfil profesional'}
+                  </a>
+                )}
+                {errorRef && (
+                  <span className="font-mono text-[11px] text-slate-500">
+                    Ref: {errorRef.slice(0, 8)}
+                  </span>
+                )}
+              </div>
+            </div>
           )}
 
           <div className="flex justify-end gap-2 pt-2">

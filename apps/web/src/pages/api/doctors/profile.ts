@@ -12,6 +12,8 @@ import { doctorBackendService } from '@/lib/doctors/services/doctor.backend'
 import { logger } from '@autamedica/shared'
 import { jsonOk, internalError } from '@/lib/api-helpers'
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth'
+import { createAstroAdminClient } from '@/lib/supabase'
+import { resolveCurrentDoctor } from '@/lib/doctors/api/current-doctor-resolver'
 
 
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -30,6 +32,25 @@ export const GET: APIRoute = async ({ request, locals }) => {
       const doctor = await doctorBackendService.getDoctorByUserId(userId, runtimeEnv, {
         includeInactive: isSelfLookup,
       })
+
+      if (isSelfLookup && doctor) {
+        const admin = createAstroAdminClient(runtimeEnv)
+        const resolved = await resolveCurrentDoctor(admin, userId, {
+          includeVerification: true,
+          surface: 'api/doctors/profile:self',
+        })
+
+        if (resolved.ok) {
+          return jsonOk({
+            ...doctor,
+            clinicalApproved: resolved.clinicalApproved === true,
+            licenses: resolved.licenses,
+            credentialFiles: resolved.credentialFiles,
+            verification: resolved.verification,
+          })
+        }
+      }
+
       return jsonOk(doctor)
     }
 

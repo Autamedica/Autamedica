@@ -13,6 +13,10 @@ import {
   resolveDoctorCareCountry,
   type DoctorJurisdictionLike,
 } from "@/lib/doctors/lib/doctor-jurisdiction";
+import {
+  deriveDoctorVerificationViewModel,
+  type DoctorVerificationInput,
+} from "@/lib/doctors/services/doctor-link-state";
 import { signOutLocal } from "@/lib/auth/service";
 import { getOnboardingStatus } from "@/lib/onboarding-grace";
 import DoctorNotificationsBell from "@/components/doctors/DoctorNotificationsBell";
@@ -294,12 +298,14 @@ export function DoctorsPortalFrame({
   const doctorName = getDoctorDisplayName(doctor, user);
   const doctorInitials = getInitials(doctorName);
   const doctorCredential = doctor as
-    | (NonNullable<typeof doctor> & DoctorJurisdictionLike & {
-        profile?: {
-          matricula_nacional?: string | null;
-          matriculaNacional?: string | null;
-        } | null;
-      })
+    | (NonNullable<typeof doctor> &
+        DoctorVerificationInput &
+        DoctorJurisdictionLike & {
+          profile?: {
+            matricula_nacional?: string | null;
+            matriculaNacional?: string | null;
+          } | null;
+        })
     | null;
   const doctorCountry = resolveDoctorCareCountry(doctorCredential);
   const doctorUfBrazil = getDoctorUfBrazil(doctorCredential);
@@ -307,20 +313,13 @@ export function DoctorsPortalFrame({
   const isBrazilianPortal = doctorCountry === "BR";
   const doctorSpecialty =
     doctor?.specialty || (isPt ? "Especialidade pendente" : "Especialidad pendiente");
+  const hasServerVerification = Boolean(
+    doctorCredential?.verification || (doctorCredential?.licenses?.length ?? 0) > 0,
+  );
   const [cfmCredentialVerified, setCfmCredentialVerified] = useState(false);
-  const arLicenseNumber =
-    doctorCredential?.profile?.matriculaNacional ||
-    doctorCredential?.profile?.matricula_nacional ||
-    doctorLicenseNumber;
-  const credentialLabel =
-    doctorCountry === "BR" && doctorLicenseNumber
-      ? `CRM${doctorUfBrazil ? `-${doctorUfBrazil}` : ""} ${doctorLicenseNumber}`
-      : doctorCountry === "AR" && arLicenseNumber
-        ? `MN/MP ${arLicenseNumber}`
-        : null;
 
   useEffect(() => {
-    if (!doctor?.id || doctorCountry !== "BR") {
+    if (!doctor?.id || doctorCountry !== "BR" || hasServerVerification) {
       setCfmCredentialVerified(false);
       return;
     }
@@ -369,15 +368,16 @@ export function DoctorsPortalFrame({
     doctorCountry,
     doctorLicenseNumber,
     doctorUfBrazil,
+    hasServerVerification,
   ]);
 
-  const sssStatus =
-    (doctor?.profile as { sssValidationStatus?: string | null } | undefined)?.sssValidationStatus ??
-    "pending";
+  const verificationVm = useMemo(
+    () => deriveDoctorVerificationViewModel(doctorCredential, uiLocale),
+    [doctorCredential, uiLocale],
+  );
+  const credentialLabel = verificationVm.jurisdiction.formattedLicense;
   const isValidOrExempt =
-    doctorCountry === "BR"
-      ? cfmCredentialVerified
-      : sssStatus === "valid" || sssStatus === "exempt";
+    verificationVm.isVerified || (doctorCountry === "BR" && !hasServerVerification && cfmCredentialVerified);
 
   const doctorProfile = doctor?.profile as
     | {
@@ -811,7 +811,7 @@ export function DoctorsPortalFrame({
                     {doctorSpecialty}
                   </span>
                   {isValidOrExempt && credentialLabel && (
-                    <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-[#15803D]">
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-[#0284C7]">
                       <Check className="h-3 w-3" />
                       {credentialLabel}
                     </span>

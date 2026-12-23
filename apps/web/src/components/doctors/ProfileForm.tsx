@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { fetchApi } from '@/lib/api-client'
 import { getBrowserSupabaseClient } from '@/lib/supabase-browser'
 import { useAuthenticatedUser } from '@/hooks/doctors/useAuthenticatedUser'
@@ -14,6 +14,14 @@ import {
   resolveLicenseVerificationFeedback,
 } from '@/lib/doctors/services/license-verification-feedback'
 import { getCountrySelectOptions } from '@/lib/identity/country-identity'
+import { resolveClientLocale, type Locale } from '@/i18n/index'
+import {
+  deriveDoctorVerificationViewModel,
+  inferArgentinaLicenseType,
+  mapDoctorApiError,
+  type DoctorVerificationInput,
+} from '@/lib/doctors/services/doctor-link-state'
+import { DoctorLinkStatusCard } from '@/components/ui/DoctorLinkStatusCard'
 
 const ARGENTINE_PROVINCES = [
   'Buenos Aires', 'CABA', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba',
@@ -160,7 +168,13 @@ type VerifyDoctorLicenseResponse = {
   }
 }
 
-export function ProfileForm() {
+export function ProfileForm({ locale: propLocale }: { locale?: Locale } = {}) {
+  const [uiLocale, setUiLocale] = useState<Locale>(propLocale ?? 'es')
+  useEffect(() => {
+    setUiLocale(resolveClientLocale(propLocale))
+  }, [propLocale])
+  const isPt = uiLocale === 'pt'
+
   const { user } = useAuthenticatedUser()
   const { doctor, loading: doctorLoading, error: doctorError, refetch: refetchDoctor } = useCurrentDoctor(user?.id)
 
@@ -171,6 +185,7 @@ export function ProfileForm() {
   const [residenceCountryCode, setResidenceCountryCode] = useState('')
   const [specialty, setSpecialty] = useState('')
   const [country, setCountry] = useState<Country>('argentina')
+  const [arLicenseType, setArLicenseType] = useState<'MN' | 'MP'>('MN')
   const [province, setProvince] = useState('')
   const [ufBrazil, setUfBrazil] = useState('')
   const [departmentUy, setDepartmentUy] = useState('')
@@ -247,6 +262,13 @@ export function ProfileForm() {
       setUfBrazil(resolved.ufBrazil)
       setDepartmentUy(resolved.departmentUy)
       setOtherRegion(resolved.otherRegion)
+      setArLicenseType(
+        inferArgentinaLicenseType({
+          licenseType: d.licenseType ?? d.license_type ?? null,
+          licenseNumber: license ?? null,
+          province: resolved.province || null,
+        }),
+      )
     }
   }, [doctor])
 
@@ -267,13 +289,29 @@ export function ProfileForm() {
   const payoutPixIsValid = country !== 'brasil' || payoutPixKey.trim() !== ''
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const profile = (doctor as any)?.profile
+  const verificationVm = useMemo(
+    () => deriveDoctorVerificationViewModel(doctor as DoctorVerificationInput | null, uiLocale),
+    [doctor, uiLocale],
+  )
   const licenseValidationStatus = (
-    profile?.sssValidationStatus ??
-    profile?.sss_validation_status ??
-    'pending'
+    verificationVm.isVerified
+      ? 'valid'
+      : profile?.sssValidationStatus ??
+        profile?.sss_validation_status ??
+        'pending'
   ) as LicenseValidationStatus
+  const effectiveBadgeStatus = verificationVm.isVerified
+    ? 'valid'
+    : verificationVm.state === 'rejected'
+      ? 'rejected'
+      : verificationVm.state === 'suspended'
+        ? 'suspended'
+        : verificationVm.state === 'pending_review'
+          ? 'pending_review'
+          : licenseValidationStatus
   const registeredSpecialty = profile?.especialidadRegistrada ?? profile?.especialidad_registrada
-  const lastLicenseCheck = profile?.sssLastCheckedAt ?? profile?.sss_last_checked_at
+  const lastLicenseCheck =
+    verificationVm.since ?? profile?.sssLastCheckedAt ?? profile?.sss_last_checked_at
   const normalizedDni = professionalDni.replace(/\D/g, '')
   const savedLicenseNumber = normalizeMatricula(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -336,7 +374,7 @@ export function ProfileForm() {
           // Network and preflight failures may not include a JSON response.
         }
 
-        const feedback = resolveLicenseVerificationFeedback(errorCode, correlationId)
+        const feedback = resolveLicenseVerificationFeedback(errorCode, correlationId, uiLocale)
         if (feedback.shouldRefreshDoctor) {
           await refetchDoctor()
         }
@@ -354,15 +392,27 @@ export function ProfileForm() {
         await refetchDoctor()
         setVerificationMessage(
           data.data.profession
-            ? `Matrícula validada como ${data.data.profession}.`
-            : 'Matrícula validada.',
+            ? isPt
+              ? `Matrícula validada como ${data.data.profession}.`
+              : `Matrícula validada como ${data.data.profession}.`
+            : isPt
+              ? 'Matrícula validada.'
+              : 'Matrícula validada.',
         )
       } else {
-        setError('El servicio no confirmó la validación. Intentá nuevamente más tarde.')
+        setError(
+          isPt
+            ? 'O serviço não confirmou a validação. Tente novamente mais tarde.'
+            : 'El servicio no confirmó la validación. Intentá nuevamente más tarde.',
+        )
       }
     } catch (err) {
       logger.error('[ProfileForm] license verification error', err)
-      setVerificationMessage('No se pudo conectar con el registro nacional. Podés guardar tu perfil igualmente y reintentar la verificación más tarde.')
+      setVerificationMessage(
+        isPt
+          ? 'Não foi possível conectar ao registro nacional. Você pode salvar seu perfil mesmo assim e tentar verificar mais tarde.'
+          : 'No se pudo conectar con el registro nacional. Podés guardar tu perfil igualmente y reintentar la verificación más tarde.',
+      )
     } finally {
       setIsVerifyingLicense(false)
     }
@@ -376,6 +426,17 @@ export function ProfileForm() {
     setError(null)
 
     try {
+      const resolvedLicenseType =
+        country === 'brasil'
+          ? 'CRM'
+          : country === 'uruguay'
+            ? 'MSP'
+            : inferArgentinaLicenseType({
+                licenseType: arLicenseType,
+                licenseNumber,
+                province,
+              })
+
       await fetchApi('/api/profiles/doctors', {
         body: {
           first_name: firstName.trim() || undefined,
@@ -384,7 +445,7 @@ export function ProfileForm() {
           nationality_country_code: nationalityCountryCode || undefined,
           residence_country_code: residenceCountryCode || undefined,
           license_number: licenseNumber.trim(),
-          license_type: country === 'brasil' ? 'CRM' : country === 'uruguay' ? 'MSP' : 'MN',
+          license_type: resolvedLicenseType,
           uf_brazil: country === 'brasil' ? ufBrazil : undefined,
           rqe_number: rqeNumber.trim() || undefined,
           cpf: cpf.trim() || undefined,
@@ -411,7 +472,8 @@ export function ProfileForm() {
         window.location.href = '/doctors'
       }, 1500)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error desconocido')
+      const mapped = mapDoctorApiError(err, uiLocale)
+      setError(mapped.message)
       logger.error('[ProfileForm] submit error', err)
     } finally {
       setIsSubmitting(false)
@@ -446,10 +508,20 @@ export function ProfileForm() {
         </a>
 
         <div className="rounded-2xl border border-am-surface-200 bg-white p-4 sm:p-6 shadow-am-sm">
-          <h1 className="text-xl font-semibold text-am-surface-900">Completa tu perfil profesional</h1>
+          <h1 className="text-xl font-semibold text-am-surface-900">
+            {isPt ? 'Complete seu perfil profissional' : 'Completa tu perfil profesional'}
+          </h1>
           <p className="mt-1 text-sm text-am-surface-500">
-            Revisá y completá tus datos de identidad profesional.
+            {isPt
+              ? 'Revise e complete seus dados de identidade profissional. Alterar o idioma da interface não muda seu país de atuação nem sua matrícula.'
+              : 'Revisá y completá tus datos de identidad profesional. Cambiar el idioma de la interfaz no modifica tu país de ejercicio ni tu matrícula.'}
           </p>
+
+          {!doctorLoading && !doctorError && (
+            <div className="mt-4">
+              <DoctorLinkStatusCard viewModel={verificationVm} locale={uiLocale} />
+            </div>
+          )}
 
           {(doctorLoading && !doctor) ? (
             <div className="mt-8 flex justify-center py-8">
@@ -604,22 +676,47 @@ export function ProfileForm() {
 
             {/* Jurisdicción por País */}
             {country === 'argentina' && (
-              <div>
-                <label htmlFor="province" className="block text-sm font-medium text-am-surface-700 mb-1.5">
-                  Provincia de Registro
-                </label>
-                <select
-                  id="province"
-                  value={province}
-                  onChange={(e) => setProvince(e.target.value)}
-                  className={inputClass}
-                  disabled={isSubmitting}
-                >
-                  <option value="">Selecciona una provincia</option>
-                  {ARGENTINE_PROVINCES.map((p) => (
-                    <option key={p} value={p}>{p}</option>
-                  ))}
-                </select>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="province" className="block text-sm font-medium text-am-surface-700 mb-1.5">
+                    {isPt ? 'Província de Registro (Argentina)' : 'Provincia de Registro'}
+                  </label>
+                  <select
+                    id="province"
+                    value={province}
+                    onChange={(e) => {
+                      const nextProvince = e.target.value
+                      setProvince(nextProvince)
+                      if (nextProvince && nextProvince !== 'CABA') {
+                        setArLicenseType('MP')
+                      } else if (nextProvince === 'CABA') {
+                        setArLicenseType('MN')
+                      }
+                    }}
+                    className={inputClass}
+                    disabled={isSubmitting}
+                  >
+                    <option value="">{isPt ? 'Selecione uma província' : 'Selecciona una provincia'}</option>
+                    {ARGENTINE_PROVINCES.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="arLicenseType" className="block text-sm font-medium text-am-surface-700 mb-1.5">
+                    {isPt ? 'Tipo de Matrícula (AR)' : 'Tipo de Matrícula'}
+                  </label>
+                  <select
+                    id="arLicenseType"
+                    value={arLicenseType}
+                    onChange={(e) => setArLicenseType(e.target.value === 'MP' ? 'MP' : 'MN')}
+                    className={inputClass}
+                    disabled={isSubmitting}
+                  >
+                    <option value="MN">MN — {isPt ? 'Matrícula Nacional' : 'Matrícula Nacional'}</option>
+                    <option value="MP">MP — {isPt ? 'Matrícula Provincial' : 'Matrícula Provincial'}</option>
+                  </select>
+                </div>
               </div>
             )}
 
@@ -768,8 +865,8 @@ export function ProfileForm() {
               className="rounded-2xl border border-am-surface-200 bg-am-surface-50 p-4"
             >
               <div className="flex items-start gap-3">
-                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-am-doctor-600">
-                  {licenseValidationStatus === 'valid' ? (
+                <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0284C7]">
+                  {verificationVm.isVerified ? (
                     <ShieldCheck className="h-5 w-5" />
                   ) : (
                     <ShieldAlert className="h-5 w-5" />
@@ -778,20 +875,28 @@ export function ProfileForm() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-semibold text-am-surface-900">
-                      Validación nacional de matrícula
+                      {isPt ? 'Validação nacional de registro profissional' : 'Validación nacional de matrícula'}
                     </h2>
-                    <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${getLicenseVerificationStatusBadge(licenseValidationStatus).toneClass}`}>
-                      {getLicenseVerificationStatusBadge(licenseValidationStatus).label}
+                    <span className={`rounded-full border px-2.5 py-1 text-xs font-medium ${getLicenseVerificationStatusBadge(effectiveBadgeStatus, uiLocale).toneClass}`}>
+                      {getLicenseVerificationStatusBadge(effectiveBadgeStatus, uiLocale).label}
                     </span>
                   </div>
                     <p className="mt-1 text-xs leading-relaxed text-am-surface-500">
                       {country === 'brasil'
-                        ? 'Os registros CRM no Brasil são validados via consulta ao CFM / conferência documental.'
+                        ? isPt
+                          ? 'Os registros CRM no Brasil são validados via consulta ao CFM e conferência documental pela equipe AutaMedica.'
+                          : 'Los registros CRM en Brasil se validan mediante consulta al CFM y revisión documental del equipo de AutaMedica.'
                         : country === 'uruguay'
-                          ? 'Los registros MSP en Uruguay son auditados por el equipo médico.'
+                          ? isPt
+                            ? 'Os registros MSP no Uruguai são auditados pela equipe médica.'
+                            : 'Los registros MSP en Uruguay son auditados por el equipo médico.'
                           : licenseValidationStatus === 'exempt'
-                            ? 'Este perfil no requiere validación automática.'
-                            : 'Usamos tu matrícula y DNI profesional para validar el perfil vía SISA / REFEPS.'}
+                            ? isPt
+                              ? 'Este perfil está isento de validação automática.'
+                              : 'Este perfil no requiere validación automática.'
+                            : isPt
+                              ? 'Usamos sua matrícula (MN/MP) e DNI profissional para validar o perfil via SISA / REFEPS.'
+                              : 'Usamos tu matrícula y DNI profesional para validar el perfil vía SISA / REFEPS.'}
                     </p>
                   {country === 'argentina' && !licenseMatchesSavedProfile && licenseValidationStatus !== 'exempt' && (
                     <p className="mt-2 text-xs leading-relaxed text-amber-700">

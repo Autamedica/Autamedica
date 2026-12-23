@@ -17,6 +17,7 @@ interface UsePatientsResult {
   patients: PatientWithProfile[]
   loading: boolean
   error: string | null
+  rawError: unknown
   refetch: () => void
 }
 
@@ -24,6 +25,7 @@ export function useRealPatients(): UsePatientsResult {
   const [patients, setPatients] = useState<PatientWithProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [rawError, setRawError] = useState<unknown>(null)
   const [isClient, setIsClient] = useState(false)
 
   useEffect(() => setIsClient(true), [])
@@ -33,10 +35,12 @@ export function useRealPatients(): UsePatientsResult {
     try {
       setLoading(true)
       setError(null)
+      setRawError(null)
       const data = await patientService.getActivePatients()
       setPatients(data)
     } catch (err) {
       logger.error('[useRealPatients] fetch error:', err)
+      setRawError(err)
       setError(err instanceof Error ? err.message : 'Error al cargar pacientes')
     } finally {
       setLoading(false)
@@ -50,11 +54,13 @@ export function useRealPatients(): UsePatientsResult {
       try {
         setLoading(true)
         setError(null)
+        setRawError(null)
         const data = await patientService.getActivePatients()
         if (!cancelled) setPatients(data)
       } catch (err) {
         if (!cancelled) {
           logger.error('[useRealPatients] fetch error:', err)
+          setRawError(err)
           setError(err instanceof Error ? err.message : 'Error al cargar pacientes')
         }
       } finally {
@@ -65,7 +71,7 @@ export function useRealPatients(): UsePatientsResult {
     return () => { cancelled = true }
   }, [isClient])
 
-  return { patients, loading, error, refetch: fetchPatients }
+  return { patients, loading, error, rawError, refetch: fetchPatients }
 }
 
 // ─── useCurrentPatient ──────────────────────────────────────────────────────

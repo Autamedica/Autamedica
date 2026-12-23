@@ -32,9 +32,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return jsonOk(result)
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err)
-    logger.error('[api/doctors/on-duty/claim] POST error', { message, err })
+    const correlationId = crypto.randomUUID()
+    logger.error('[api/doctors/on-duty/claim] POST error', { correlationId, message, err })
 
-    if (message === 'doctor_not_found') return forbidden('Perfil médico no encontrado')
+    if (message === 'doctor_not_found') {
+      return forbidden('doctor_profile_required', {
+        correlationId,
+        verificationState: 'missing_doctor_record',
+        actor: 'doctor',
+        recoveryAction: 'complete_profile',
+        recoveryHref: '/doctors/perfil',
+      })
+    }
     if (message === 'request_not_found') return notFound('Solicitud no encontrada')
     if (message === 'request_already_claimed_or_closed') {
       return conflict('La solicitud ya fue tomada por otro médico o fue cancelada')

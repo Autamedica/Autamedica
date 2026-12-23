@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { resolveCurrentDoctor } from '@/lib/doctors/api/current-doctor-resolver';
 
 export type VitalAlertSeverity = 'warning' | 'critical';
 
@@ -433,16 +434,14 @@ export async function resolveActiveDoctorId(
   admin: SupabaseClient,
   userId: string,
 ): Promise<{ id: string; careCountry: string | null } | null> {
-  const { data, error } = await admin
-    .from('doctors')
-    .select('id, active, care_country')
-    .eq('user_id', userId)
-    .maybeSingle();
-
-  if (error || !data?.id || data.active !== true) return null;
+  const resolved = await resolveCurrentDoctor(admin, userId, {
+    requireActive: true,
+    surface: 'patient-clinical-workspace',
+  });
+  if (!resolved.ok) return null;
   return {
-    id: String(data.id),
-    careCountry: typeof data.care_country === 'string' ? data.care_country : null,
+    id: resolved.doctorId,
+    careCountry: resolved.doctor.care_country ?? null,
   };
 }
 
