@@ -127,7 +127,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
         .limit(1000),
       db
         .from('profiles')
-        .select('user_id, email, newsletter_subscribed, care_country')
+        .select('user_id, email, newsletter_subscribed, country_code:residence_country_code')
         .order('created_at', { ascending: false })
         .limit(500),
       db

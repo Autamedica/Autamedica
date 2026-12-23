@@ -75,7 +75,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .limit(200),
       db
         .from('profiles')
-        .select('user_id, email, newsletter_subscribed, care_country')
+        .select('user_id, email, newsletter_subscribed')
         .ilike('email', recipient)
         .maybeSingle(),
     ]);

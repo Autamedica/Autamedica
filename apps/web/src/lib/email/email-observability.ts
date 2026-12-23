@@ -672,7 +672,7 @@ export function detectEmailQaSignal(input: {
  */
 export function isQaAllowedRecipient(email: string, allowlistRaw: string): boolean {
   const normalized = email.trim().toLowerCase();
-  if (!normalized || !normalized.includes('@')) return false;
+  if (!normalized.includes('@')) return false;
   if (normalized.endsWith('@autamedica.test')) return true;
 
   const entries = allowlistRaw
@@ -861,7 +861,7 @@ export function buildSuppressionMap(
 
     if (event.eventType === 'hard_bounce' || event.eventType === 'complained') {
       const existing = map.get(key);
-      if (!existing || existing.severity !== 'permanent_suppression') {
+      if (existing?.severity !== 'permanent_suppression') {
         map.set(key, {
           email: key,
           emailMasked: maskEmailAddress(key),
@@ -1219,7 +1219,7 @@ export function buildEmailObservabilitySnapshot(input: {
           detail: ev.detail ?? ev.rawEventType,
         };
       })
-      .filter((step): step is EmailTimelineStep => step !== null);
+      .filter((step) => step !== null);
 
     allDeliveries.push({
       id: `wh:${groupKey}`,

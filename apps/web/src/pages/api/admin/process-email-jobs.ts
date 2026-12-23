@@ -220,7 +220,7 @@ async function loadSuppressionContext(
       .limit(500),
     (admin as any)
       .from('profiles')
-      .select('user_id, email, newsletter_subscribed, care_country')
+      .select('user_id, email, newsletter_subscribed, country_code:residence_country_code')
       .in('email', uniqueEmails)
       .limit(200),
   ]);
