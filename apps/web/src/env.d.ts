@@ -20,6 +20,21 @@ interface ImportMetaEnv {
   readonly PUBLIC_GOOGLE_MAPS_API_KEY?: string;
   readonly MERCADOPAGO_ACCESS_TOKEN?: string;
   readonly MERCADOPAGO_WEBHOOK_SECRET?: string;
+  readonly BREVO_API_KEY?: string;
+  readonly BREVO_WEBHOOK_SECRET?: string;
+  readonly RESEND_API_KEY?: string;
+  readonly RESEND_WEBHOOK_SECRET?: string;
+  readonly FROM_EMAIL?: string;
+  readonly FROM_NAME?: string;
+  readonly EMAIL_ENVIRONMENT?: string;
+  readonly EMAIL_SAFE_MODE?: string;
+  readonly EMAIL_QA_ALLOWLIST?: string;
+  readonly EMAIL_DNS_VERIFIED_SPF?: string;
+  readonly EMAIL_DNS_VERIFIED_DKIM?: string;
+  readonly EMAIL_DNS_VERIFIED_DMARC?: string;
+  readonly CRON_SECRET?: string;
+  readonly TRIGGER_KEY?: string;
+  readonly AUTH_BYPASS?: string;
 }
 
 interface ImportMeta {

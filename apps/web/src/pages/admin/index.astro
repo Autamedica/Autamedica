@@ -148,7 +148,11 @@ const modules = [
       )}
 
       <section>
-        <EmailRealtimeDashboard initialLocale={locale} client:load />
+        <EmailRealtimeDashboard
+          initialLocale={locale}
+          canResend={role === 'admin' || role === 'platform_admin'}
+          client:load
+        />
       </section>
     </main>
   </div>

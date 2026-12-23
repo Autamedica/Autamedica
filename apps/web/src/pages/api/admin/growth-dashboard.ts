@@ -264,11 +264,12 @@ async function exactEmailEventCount(
   eventType: string,
   since: string,
   newsletterOnly = true,
+  provider: "resend" | "brevo" = "resend",
 ): Promise<number> {
   let query = growth
     .from<EmailEventRow>("email_events")
     .select("*", { count: "exact", head: true })
-    .eq("provider", "resend")
+    .eq("provider", provider)
     .eq("event_type", eventType)
     .gte("received_at", since);
   if (newsletterOnly) query = query.ilike("subject", "%Salud Digital%");
@@ -490,6 +491,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
       allEmailSent,
       allEmailDelivered,
       allEmailClicked,
+      brevoSent,
+      brevoDelivered,
+      brevoBounced,
     ] = await Promise.all([
       exactEmailEventCount(growth, "email.sent", since),
       exactEmailEventCount(growth, "email.delivered", since),
@@ -500,6 +504,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
       exactEmailEventCount(growth, "email.sent", since, false),
       exactEmailEventCount(growth, "email.delivered", since, false),
       exactEmailEventCount(growth, "email.clicked", since, false),
+      exactEmailEventCount(growth, "sent", since, false, "brevo"),
+      exactEmailEventCount(growth, "delivered", since, false, "brevo"),
+      exactEmailEventCount(growth, "hard_bounce", since, false, "brevo"),
     ]);
     const resendEvents = eventRows.filter(
       (event) => event.provider === "resend",
@@ -564,6 +571,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
         delivered_events: allEmailDelivered,
         clicked_events: allEmailClicked,
         last_event_at: eventsError ? null : resendEvents[0]?.received_at ?? null,
+      },
+      brevo: {
+        source: "growth_os.email_events; provider=brevo; all subjects",
+        sent_events: brevoSent,
+        delivered_events: brevoDelivered,
+        bounced_events: brevoBounced,
       },
       newsletter: {
         source: "newsletter_editions + Resend newsletter email_events",
