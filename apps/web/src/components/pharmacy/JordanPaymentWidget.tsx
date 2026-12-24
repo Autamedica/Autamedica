@@ -137,10 +137,8 @@ export function JordanPaymentWidget({
   const brickInstanceRef = useRef<MercadoPagoBrickInstance | null>(null)
 
   const publicKey = (
-    (typeof import.meta !== 'undefined' && import.meta.env.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY)
-    || (typeof import.meta !== 'undefined' && import.meta.env.PUBLIC_MERCADOPAGO_PUBLIC_KEY)
-    || (typeof window !== 'undefined' ? window.__ENV?.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY : undefined)
-    || (typeof window !== 'undefined' ? resolvePublicClientEnv().publicMercadoPagoArPublicKey : undefined)
+    (typeof window !== 'undefined' ? window.__ENV?.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY : undefined)
+    || resolvePublicClientEnv().publicMercadoPagoArPublicKey
     || ''
   ).trim()
 
