@@ -4,26 +4,29 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,22 +42,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
 import com.autamedica.android.presentation.chat.components.MessageBubble
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,35 +76,37 @@ fun ChatConversationScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AuBackground)
+            .background(AutamedicaTokens.Colors.Background)
             .safeDrawingPadding()
             .imePadding(),
     ) {
-        // Top bar
         TopAppBar(
             title = {
                 Text(
                     text = stringResource(R.string.chat_conversation_title),
-                    color = AuTextPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 18.sp,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
             },
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.chat_back),
-                        tint = AuTextPrimary,
+                        tint = AutamedicaTokens.Colors.TextPrimary,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                     )
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = AuSurface,
+                containerColor = AutamedicaTokens.Colors.Surface,
             ),
         )
+        HorizontalDivider(
+            thickness = AutamedicaTokens.Sizing.BorderHairline,
+            color = AutamedicaTokens.Colors.Border,
+        )
 
-        // Messages
         when {
             uiState.isLoading -> {
                 Box(
@@ -115,7 +115,7 @@ fun ChatConversationScreen(
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = AuAccent)
+                    AuLoadingState()
                 }
             }
 
@@ -123,14 +123,35 @@ fun ChatConversationScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .padding(AutamedicaTokens.Spacing.Lg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(R.string.chat_empty_messages),
-                        color = AuTextTertiary,
-                        fontSize = 15.sp,
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(AutamedicaTokens.Sizing.ButtonHeight)
+                                .clip(CircleShape)
+                                .background(AutamedicaTokens.Colors.RxSurface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ChatBubbleOutline,
+                                contentDescription = null,
+                                tint = AutamedicaTokens.Colors.RxText,
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.chat_empty_messages),
+                            style = AutamedicaTokens.Typography.Body,
+                            color = AutamedicaTokens.Colors.TextMuted,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
 
@@ -140,9 +161,9 @@ fun ChatConversationScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Sm),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    contentPadding = PaddingValues(vertical = AutamedicaTokens.Spacing.Xs),
                 ) {
                     items(uiState.messages, key = { it.id }) { message ->
                         MessageBubble(
@@ -154,20 +175,32 @@ fun ChatConversationScreen(
             }
         }
 
-        // Input bar
+        HorizontalDivider(
+            thickness = AutamedicaTokens.Sizing.BorderHairline,
+            color = AutamedicaTokens.Colors.Border,
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(AuSurface)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .background(AutamedicaTokens.Colors.Surface)
+                .padding(
+                    horizontal = AutamedicaTokens.Spacing.Sm,
+                    vertical = AutamedicaTokens.Spacing.Xs,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedTextField(
                 value = inputText,
                 onValueChange = { inputText = it },
                 modifier = Modifier.weight(1f),
+                textStyle = AutamedicaTokens.Typography.Body,
                 placeholder = {
-                    Text(stringResource(R.string.chat_input_placeholder), color = AuTextTertiary, fontSize = 14.sp)
+                    Text(
+                        text = stringResource(R.string.chat_input_placeholder),
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextMuted,
+                    )
                 },
                 singleLine = false,
                 maxLines = 4,
@@ -181,16 +214,18 @@ fun ChatConversationScreen(
                     },
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = AuTextPrimary,
-                    unfocusedTextColor = AuTextPrimary,
-                    focusedBorderColor = AuAccent,
-                    unfocusedBorderColor = AuBorder,
-                    cursorColor = AuAccent,
+                    focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                    unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                    focusedContainerColor = AutamedicaTokens.Colors.Background,
+                    unfocusedContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                    focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                    unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+                    cursorColor = AutamedicaTokens.Colors.SkyAction,
                 ),
-                shape = RoundedCornerShape(24.dp),
+                shape = AutamedicaTokens.Shapes.Pill,
             )
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
 
             IconButton(
                 onClick = {
@@ -200,18 +235,24 @@ fun ChatConversationScreen(
                     }
                 },
                 enabled = inputText.isNotBlank() && !uiState.isSending,
+                modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
             ) {
                 if (uiState.isSending) {
                     CircularProgressIndicator(
-                        modifier = Modifier.width(20.dp).height(20.dp),
-                        color = AuAccent,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                        color = AutamedicaTokens.Colors.SkyAction,
                         strokeWidth = 2.dp,
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        imageVector = Icons.AutoMirrored.Rounded.Send,
                         contentDescription = stringResource(R.string.chat_send),
-                        tint = if (inputText.isNotBlank()) AuAccent else AuTextTertiary,
+                        tint = if (inputText.isNotBlank()) {
+                            AutamedicaTokens.Colors.SkyAction
+                        } else {
+                            AutamedicaTokens.Colors.TextMuted
+                        },
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                     )
                 }
             }

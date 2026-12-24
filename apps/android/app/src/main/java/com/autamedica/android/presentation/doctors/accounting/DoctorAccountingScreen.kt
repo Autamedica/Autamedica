@@ -1,21 +1,45 @@
 package com.autamedica.android.presentation.doctors.accounting
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuStatusPill
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -39,56 +63,102 @@ fun DoctorAccountingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
+        containerColor = AutamedicaTokens.Colors.Background,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.accounting_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.clinical_ops_back),
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(R.string.accounting_title),
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
-                    }
-                },
-                actions = {
-                    TextButton(onClick = viewModel::refresh, enabled = !state.isLoading) {
-                        Text("Actualizar")
-                    }
-                },
-            )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.clinical_ops_back),
+                                tint = AutamedicaTokens.Colors.TextPrimary,
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
+                            )
+                        }
+                    },
+                    actions = {
+                        TextButton(
+                            onClick = viewModel::refresh,
+                            enabled = !state.isLoading,
+                            colors = ButtonDefaults.textButtonColors(
+                                contentColor = AutamedicaTokens.Colors.SkyAction,
+                                disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
+                            ),
+                            modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
+                        ) {
+                            Text(
+                                text = "Actualizar",
+                                style = AutamedicaTokens.Typography.BodyStrong,
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = AutamedicaTokens.Colors.Surface,
+                    ),
+                )
+                HorizontalDivider(
+                    thickness = AutamedicaTokens.Sizing.BorderHairline,
+                    color = AutamedicaTokens.Colors.Border,
+                )
+            }
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             if (state.isLoading) {
-                item { CircularProgressIndicator() }
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AuLoadingState()
+                    }
+                }
             } else if (state.error != null) {
                 item {
-                    Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
+                    AuErrorState(message = state.error.orEmpty())
                 }
             } else {
                 item {
-                    Card(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        shape = AutamedicaTokens.Shapes.Dialog,
+                        color = AutamedicaTokens.Colors.RxSurface,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.Colors.RxBorder,
                         ),
                     ) {
-                        Column(modifier = Modifier.padding(20.dp)) {
-                            Text("Honorarios pagados registrados", style = MaterialTheme.typography.labelMedium)
-                            Spacer(modifier = Modifier.height(6.dp))
+                        Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                             Text(
-                                formatMoney(state.paidAmountCents, state.currency),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                text = "Honorarios pagados registrados",
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.RxText,
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                             Text(
-                                "Los pagos y retiros se gestionan fuera de esta pantalla.",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = formatMoney(state.paidAmountCents, state.currency),
+                                style = AutamedicaTokens.Typography.Title,
+                                color = AutamedicaTokens.Colors.TextPrimary,
+                            )
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
+                            Text(
+                                text = "Los pagos y retiros se gestionan fuera de esta pantalla.",
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
@@ -97,30 +167,53 @@ fun DoctorAccountingScreen(
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
-                        Card(modifier = Modifier.weight(1f)) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = AutamedicaTokens.Shapes.Dialog,
+                            color = AutamedicaTokens.Colors.Surface,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.Border,
+                            ),
+                            shadowElevation = AutamedicaTokens.Elevation.Card,
+                        ) {
+                            Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                                 Text(
-                                    stringResource(R.string.accounting_monthly_consultations_label),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = stringResource(R.string.accounting_monthly_consultations_label),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextMuted,
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                                 Text(
-                                    state.totalConsultationsMonth.toString(),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
+                                    text = state.totalConsultationsMonth.toString(),
+                                    style = AutamedicaTokens.Typography.Title,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                             }
                         }
-                        Card(modifier = Modifier.weight(1f)) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text("Honorarios pendientes registrados", style = MaterialTheme.typography.labelSmall)
-                                Spacer(modifier = Modifier.height(4.dp))
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = AutamedicaTokens.Shapes.Dialog,
+                            color = AutamedicaTokens.Colors.Surface,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.Border,
+                            ),
+                            shadowElevation = AutamedicaTokens.Elevation.Card,
+                        ) {
+                            Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                                 Text(
-                                    formatMoney(state.pendingSettlementCents, state.currency),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    text = "Honorarios pendientes registrados",
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextMuted,
+                                )
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
+                                Text(
+                                    text = formatMoney(state.pendingSettlementCents, state.currency),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                             }
                         }
@@ -129,33 +222,76 @@ fun DoctorAccountingScreen(
 
                 item {
                     Text(
-                        "Liquidaciones registradas",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        text = "Liquidaciones registradas",
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                 }
                 if (state.transactions.isEmpty()) {
                     item {
-                        Text(
-                            "No se registran honorarios en la cuenta del médico.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF64748B),
-                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = AutamedicaTokens.Shapes.Dialog,
+                            color = AutamedicaTokens.Colors.SurfaceSubtle,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.Border,
+                            ),
+                        ) {
+                            Text(
+                                text = "No se registran honorarios en la cuenta del médico.",
+                                style = AutamedicaTokens.Typography.Body,
+                                color = AutamedicaTokens.Colors.TextMuted,
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            )
+                        }
                     }
                 } else {
                     items(state.transactions, key = { it.id }) { tx ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = AutamedicaTokens.Shapes.Dialog,
+                            color = AutamedicaTokens.Colors.Surface,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.Colors.Border,
+                            ),
+                            shadowElevation = AutamedicaTokens.Elevation.Card,
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(AutamedicaTokens.Spacing.Md),
                                 horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column {
-                                    Text("Honorarios de consulta", fontWeight = FontWeight.Medium)
-                                    Text(tx.date, style = MaterialTheme.typography.bodySmall)
+                                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
+                                    Text(
+                                        text = "Honorarios de consulta",
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
+                                    )
+                                    Text(
+                                        text = tx.date,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
+                                    )
                                 }
-                                Column {
-                                    Text(formatMoney(tx.amountCents, tx.currency), fontWeight = FontWeight.Bold)
-                                    Text(tx.status, style = MaterialTheme.typography.labelSmall)
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                                ) {
+                                    Text(
+                                        text = formatMoney(tx.amountCents, tx.currency),
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
+                                    )
+                                    AuStatusPill(
+                                        label = tx.status,
+                                        containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                                        borderColor = AutamedicaTokens.Colors.Border,
+                                        contentColor = AutamedicaTokens.Colors.TextSecondary,
+                                    )
                                 }
                             }
                         }
