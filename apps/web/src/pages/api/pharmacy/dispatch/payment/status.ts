@@ -42,35 +42,72 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!local) return jsonOk({ status: 'not_started' })
 
     const isManualOverride = String(local.provider_payment_id ?? '').startsWith('MANUAL_OVERRIDE_')
+    const returnedPaymentId = typeof body?.paymentId === 'string' && /^\d{1,20}$/.test(body.paymentId.trim())
+      ? body.paymentId.trim()
+      : null
     if (local.provider === 'mercadopago' && !isManualOverride) {
       if (dispatch.care_country === 'AR') {
         // Resolve ARS exclusively through the MLA broker hosted by the company portal.
+        // When the local row is still pending/unconfirmed, prefer searching by external_reference
+        // and preferenceId so an approved payment is always found even if the webhook was missed.
         const brokerPath = '/api/ops/mercadopago/argentina-broker'
-        const brokerBody = JSON.stringify({
-          action: local.provider_payment_id ? 'get_payment' : 'search_payment',
-          dispatchId: dispatch.id,
-          ...(local.provider_payment_id ? { paymentId: local.provider_payment_id } : {}),
-        })
-        const brokerHeaders = await createMercadoPagoBrokerHeaders(
-          'POST', brokerPath, brokerBody, locals.runtime?.env,
-        )
-        const brokerResponse = await fetch('https://empresa.autamedica.com' + brokerPath, {
-          method: 'POST',
-          headers: brokerHeaders,
-          body: brokerBody,
-          signal: AbortSignal.timeout(12000),
-        })
-        if (brokerResponse.ok) {
-          const brokerResult = await brokerResponse.json() as {
-            success?: boolean
-            data?: { found?: boolean; payment?: VerifiedPharmacyProviderPayment }
+        const callArBroker = async (payload: Record<string, unknown>) => {
+          const brokerBody = JSON.stringify(payload)
+          const brokerHeaders = await createMercadoPagoBrokerHeaders(
+            'POST', brokerPath, brokerBody, locals.runtime?.env,
+          )
+          return fetch('https://empresa.autamedica.com' + brokerPath, {
+            method: 'POST',
+            headers: brokerHeaders,
+            body: brokerBody,
+            signal: AbortSignal.timeout(12000),
+          })
+        }
+
+        const lookupPaymentId = local.provider_payment_id ?? returnedPaymentId
+        let verifiedArPayment: VerifiedPharmacyProviderPayment | null = null
+
+        if (lookupPaymentId) {
+          const getResponse = await callArBroker({
+            action: 'get_payment',
+            dispatchId: dispatch.id,
+            paymentId: lookupPaymentId,
+          })
+          if (getResponse.ok) {
+            const getResult = await getResponse.json() as {
+              success?: boolean
+              data?: { found?: boolean; payment?: VerifiedPharmacyProviderPayment }
+            }
+            if (getResult.data?.found && getResult.data.payment) {
+              verifiedArPayment = getResult.data.payment
+            }
+          } else {
+            logger.warn('[pharmacy-payment/status] AR broker get_payment unavailable', { httpStatus: getResponse.status })
           }
-          if (brokerResult.data?.found && brokerResult.data.payment) {
-            const result = await reconcilePharmacyProviderPayment(admin, brokerResult.data.payment)
-            if (!result.handled) logger.warn('[pharmacy-payment/status] AR PSP evidence rejected', { reason: result.reason })
+        }
+
+        if (!verifiedArPayment && local.status !== 'approved') {
+          const searchResponse = await callArBroker({
+            action: 'search_payment',
+            dispatchId: dispatch.id,
+            ...(local.provider_preference_id ? { preferenceId: local.provider_preference_id } : {}),
+          })
+          if (searchResponse.ok) {
+            const searchResult = await searchResponse.json() as {
+              success?: boolean
+              data?: { found?: boolean; payment?: VerifiedPharmacyProviderPayment }
+            }
+            if (searchResult.data?.found && searchResult.data.payment) {
+              verifiedArPayment = searchResult.data.payment
+            }
+          } else {
+            logger.warn('[pharmacy-payment/status] AR broker search_payment unavailable', { httpStatus: searchResponse.status })
           }
-        } else {
-          logger.warn('[pharmacy-payment/status] AR broker unavailable', { httpStatus: brokerResponse.status })
+        }
+
+        if (verifiedArPayment) {
+          const result = await reconcilePharmacyProviderPayment(admin, verifiedArPayment)
+          if (!result.handled) logger.warn('[pharmacy-payment/status] AR PSP evidence rejected', { reason: result.reason })
         }
       } else if (dispatch.care_country === 'BR') {
         const accessToken = (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)

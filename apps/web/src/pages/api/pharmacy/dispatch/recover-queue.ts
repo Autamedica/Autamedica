@@ -6,6 +6,11 @@ import { resolveGuestSecret } from '@/lib/runtime-env'
 import { signGuestToken } from '@/lib/calls/lib/guest-token'
 import { createGuestQueueRecoveryToken, hashGuestQueueRecoveryToken } from '@/lib/pharmacy/guest-queue-recovery'
 import { consumeGuestRecoveryRateLimit, guestRecoveryClientIp } from '@/lib/pharmacy/guest-recovery-rate-limit'
+import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
+import {
+  reconcilePharmacyProviderPayment,
+  type VerifiedPharmacyProviderPayment,
+} from '@/lib/pharmacy/payments/referral-finance'
 import { logger } from '@autamedica/shared'
 
 const NOT_FOUND = 'No encontramos una consulta paga activa con esos datos'
@@ -93,14 +98,60 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const { data: payment, error: paymentError } = await admin
       .from('pharmacy_dispatch_payments')
-      .select('status')
+      .select('status,provider,provider_payment_id,provider_preference_id')
       .eq('dispatch_request_id', match.id)
       .maybeSingle()
     if (paymentError) {
       logger.error('[api/pharmacy/dispatch/recover-queue] payment_lookup_failed', { code: paymentError.code ?? 'INTERNAL' })
       return internalError('queue_recovery_unavailable')
     }
-    if (payment?.status !== 'approved') return notFoundResponse()
+    let paymentStatus = payment?.status ?? null
+    const isManualOverride = String(payment?.provider_payment_id ?? '').startsWith('MANUAL_OVERRIDE_')
+    if (
+      paymentStatus !== 'approved' &&
+      match.care_country === 'AR' &&
+      payment?.provider === 'mercadopago' &&
+      !isManualOverride
+    ) {
+      try {
+        const brokerPath = '/api/ops/mercadopago/argentina-broker'
+        const brokerBody = JSON.stringify({
+          action: payment.provider_payment_id ? 'get_payment' : 'search_payment',
+          dispatchId: match.id,
+          ...(payment.provider_payment_id ? { paymentId: payment.provider_payment_id } : {}),
+          ...(payment.provider_preference_id ? { preferenceId: payment.provider_preference_id } : {}),
+        })
+        const brokerHeaders = await createMercadoPagoBrokerHeaders(
+          'POST', brokerPath, brokerBody, locals.runtime?.env,
+        )
+        const brokerResponse = await fetch('https://empresa.autamedica.com' + brokerPath, {
+          method: 'POST',
+          headers: brokerHeaders,
+          body: brokerBody,
+          signal: AbortSignal.timeout(12000),
+        })
+        if (brokerResponse.ok) {
+          const brokerResult = await brokerResponse.json() as {
+            success?: boolean
+            data?: { found?: boolean; payment?: VerifiedPharmacyProviderPayment }
+          }
+          if (brokerResult.data?.found && brokerResult.data.payment) {
+            await reconcilePharmacyProviderPayment(admin, brokerResult.data.payment)
+            const { data: refreshed } = await admin
+              .from('pharmacy_dispatch_payments')
+              .select('status')
+              .eq('dispatch_request_id', match.id)
+              .maybeSingle()
+            paymentStatus = refreshed?.status ?? paymentStatus
+          }
+        }
+      } catch {
+        logger.warn('[api/pharmacy/dispatch/recover-queue] AR backup reconciliation unavailable', {
+          requestId: match.id,
+        })
+      }
+    }
+    if (paymentStatus !== 'approved') return notFoundResponse()
 
     const { data: session, error: sessionReadError } = await admin
       .from('pharmacy_guest_dispatch_sessions')

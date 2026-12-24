@@ -10,6 +10,7 @@ export const prerender = false
 const API = 'https://api.mercadopago.com'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const PAYMENT_ID = /^\d{1,20}$/
+const PREFERENCE_ID = /^[A-Za-z0-9_-]{6,128}$/
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,96}$/
 const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -43,12 +44,20 @@ interface MercadoPagoPayment {
 }
 
 function safePayment(payment: MercadoPagoPayment, dispatchId: string) {
+  const normalizedDispatchId = dispatchId.toLowerCase()
+  const ref = typeof payment.external_reference === 'string' ? payment.external_reference.trim() : ''
+  const metaPaymentType = typeof payment.metadata?.payment_type === 'string'
+    ? payment.metadata.payment_type.trim()
+    : ''
+  const metaDispatchId = typeof payment.metadata?.dispatch_id === 'string'
+    ? payment.metadata.dispatch_id.trim()
+    : ''
   if (
     !PAYMENT_ID.test(String(payment.id)) ||
     payment.currency_id !== 'ARS' ||
-    payment.external_reference !== 'pharm:' + dispatchId ||
-    payment.metadata?.payment_type !== 'pharmacy_consultation' ||
-    payment.metadata?.dispatch_id !== dispatchId
+    ref.toLowerCase() !== 'pharm:' + normalizedDispatchId ||
+    (metaPaymentType && metaPaymentType !== 'pharmacy_consultation') ||
+    (metaDispatchId && metaDispatchId.toLowerCase() !== normalizedDispatchId)
   ) return null
 
   return {
@@ -58,10 +67,21 @@ function safePayment(payment: MercadoPagoPayment, dispatchId: string) {
     transaction_amount: payment.transaction_amount,
     transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
     currency_id: payment.currency_id,
-    external_reference: payment.external_reference,
+    external_reference: 'pharm:' + dispatchId,
     date_approved: payment.date_approved ?? null,
     metadata: { payment_type: 'pharmacy_consultation', dispatch_id: dispatchId },
   }
+}
+
+function selectBestPharmacyPayment<T extends { status: string }>(matches: T[]): T | null {
+  if (matches.length === 0) return null
+  return (
+    matches.find((payment) => payment.status === 'approved') ??
+    matches.find((payment) => ['partially_refunded', 'refunded', 'charged_back'].includes(payment.status)) ??
+    matches.find((payment) => ['pending', 'in_process', 'authorized'].includes(payment.status)) ??
+    matches[0] ??
+    null
+  )
 }
 
 function safeWalletTopupPayment(payment: MercadoPagoPayment, patientId: string) {
@@ -142,6 +162,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     returnBaseUrl?: string
     amountMinor?: number
     paymentId?: string
+    preferenceId?: string
     idempotencyKey?: string
   }
   try {
@@ -256,8 +277,32 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const result = await response.json() as { results?: MercadoPagoPayment[] }
       const matches = (result.results ?? [])
         .map((payment) => safePayment(payment, dispatchId))
-        .filter((payment) => payment !== null)
-      const selected = matches.find((payment) => payment !== null && !['rejected', 'cancelled'].includes(payment.status)) ?? matches[0]
+        .filter((payment): payment is NonNullable<ReturnType<typeof safePayment>> => payment !== null)
+
+      const preferenceId = typeof body.preferenceId === 'string' ? body.preferenceId.trim() : ''
+      if (matches.length === 0 && PREFERENCE_ID.test(preferenceId)) {
+        const orderQuery = new URLSearchParams({ preference_id: preferenceId })
+        const orderResponse = await providerFetch('/merchant_orders/search?' + orderQuery.toString(), token)
+        if (orderResponse.ok) {
+          const orderResult = await orderResponse.json() as {
+            elements?: Array<{ payments?: Array<{ id?: string | number }> }>
+          }
+          const candidateIds = Array.from(new Set(
+            (orderResult.elements ?? [])
+              .flatMap((element) => element.payments ?? [])
+              .map((entry) => (entry.id != null ? String(entry.id) : ''))
+              .filter((id) => PAYMENT_ID.test(id)),
+          )).slice(0, 5)
+          for (const candidateId of candidateIds) {
+            const paymentResponse = await providerFetch('/v1/payments/' + encodeURIComponent(candidateId), token)
+            if (!paymentResponse.ok) continue
+            const verified = safePayment(await paymentResponse.json() as MercadoPagoPayment, dispatchId)
+            if (verified) matches.push(verified)
+          }
+        }
+      }
+
+      const selected = selectBestPharmacyPayment(matches)
       return selected ? jsonOk({ found: true, payment: selected }) : jsonOk({ found: false })
     }
 
