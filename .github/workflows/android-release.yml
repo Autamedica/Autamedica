@@ -643,10 +643,10 @@ jobs:
             ./release-assets/*.aab
             ./release-assets/*.apk
 
-  upload-play-store:
-    timeout-minutes: 15
-    name: Deploy to Google Play Console
+  play-version-gate:
+    name: Pre-flight Play versionCode gate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs:
       - build-release-aab
       - android-unit-tests
@@ -655,6 +655,111 @@ jobs:
       needs.build-release-aab.result == 'success' &&
       needs.android-unit-tests.result == 'success' &&
       needs.build-release-aab.outputs.is_current_main == 'true' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip-play-upload]')) ||
+       (github.event_name == 'workflow_dispatch' && github.event.inputs.upload_to_play_store == 'true'))
+    outputs:
+      already_deployed: ${{ steps.preflight_version.outputs.already_deployed }}
+      max_version_code: ${{ steps.preflight_version.outputs.max_version_code }}
+    steps:
+      - name: "Pre-flight: check versionCode against Play"
+        id: preflight_version
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          BUILD_VERSION_CODE: ${{ needs.build-release-aab.outputs.version_code }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "already_deployed=false" >> "$GITHUB_OUTPUT"
+            echo "max_version_code=" >> "$GITHUB_OUTPUT"
+            echo "::warning::GOOGLE_PLAY_SERVICE_ACCOUNT secret not configured; the deploy job will report it as before"
+            exit 0
+          fi
+          pip install --quiet google-auth
+          python3 - <<'PY'
+          import json, os
+          from google.auth.transport.requests import AuthorizedSession
+          from google.oauth2 import service_account
+
+          BUILD_VERSION_CODE = int(os.environ["BUILD_VERSION_CODE"])
+          EVENT_NAME = os.environ["EVENT_NAME"]
+          PKG = "com.autamedica.android"
+
+          creds = service_account.Credentials.from_service_account_info(
+              json.loads(os.environ["SERVICE_ACCOUNT"]),
+              scopes=["https://www.googleapis.com/auth/androidpublisher"],
+          )
+          session = AuthorizedSession(creds)
+
+          base = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}"
+
+          resp = session.post(f"{base}/edits")
+          resp.raise_for_status()
+          edit_id = resp.json()["id"]
+          print(f"Edit created: {edit_id}")
+
+          max_code = 0
+          try:
+              for track in ("internal", "alpha", "beta", "production"):
+                  res = session.get(f"{base}/edits/{edit_id}/tracks/{track}")
+                  if res.status_code == 404:
+                      print(f"Track '{track}': empty or not configured, skipping")
+                      continue
+                  res.raise_for_status()
+                  releases = res.json().get("releases", [])
+                  codes = []
+                  for release in releases:
+                      codes.extend(int(vc) for vc in release.get("versionCodes", []))
+                  max_code = max(max_code, *codes) if codes else max_code
+                  print(f"Track '{track}': versionCodes={sorted(codes)}")
+          finally:
+              session.delete(f"{base}/edits/{edit_id}")
+
+          print(f"Build versionCode: {BUILD_VERSION_CODE}")
+          print(f"Max Play versionCode across all tracks: {max_code}")
+
+          already_deployed = BUILD_VERSION_CODE <= max_code
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"already_deployed={'true' if already_deployed else 'false'}\n")
+              fh.write(f"max_version_code={max_code}\n")
+
+          if already_deployed and EVENT_NAME == "push":
+              print(
+                  f"::notice::versionCode {BUILD_VERSION_CODE} <= max deployed {max_code}; "
+                  "skipping Deploy to Google Play Console on automatic push"
+              )
+              summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if summary_path:
+                  with open(summary_path, "a", encoding="utf-8") as sf:
+                      sf.write("## Google Play Deployment\n\n")
+                      sf.write(
+                          f"- **Estado:** omitido en push automático: `versionCode` "
+                          f"({BUILD_VERSION_CODE}) ya está desplegado en Google Play "
+                          f"(máximo desplegado: {max_code}).\n"
+                      )
+          elif already_deployed:
+              print(
+                  f"::warning::versionCode {BUILD_VERSION_CODE} <= max deployed {max_code}; "
+                  "manual workflow_dispatch will fail in the deploy pre-flight"
+              )
+          else:
+              print(f"versionCode {BUILD_VERSION_CODE} is safe to deploy")
+          PY
+
+  upload-play-store:
+    timeout-minutes: 15
+    name: Deploy to Google Play Console
+    runs-on: ubuntu-latest
+    needs:
+      - build-release-aab
+      - android-unit-tests
+      - play-version-gate
+    if: |
+      always() &&
+      needs.build-release-aab.result == 'success' &&
+      needs.android-unit-tests.result == 'success' &&
+      needs.play-version-gate.result == 'success' &&
+      needs.build-release-aab.outputs.is_current_main == 'true' &&
+      (github.event_name != 'push' || needs.play-version-gate.outputs.already_deployed != 'true') &&
       ((github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[skip-play-upload]')) ||
        (github.event_name == 'workflow_dispatch' && github.event.inputs.upload_to_play_store == 'true'))
     steps:
