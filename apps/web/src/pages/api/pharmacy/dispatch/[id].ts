@@ -8,6 +8,7 @@ import { resolveGuestSecret } from '@/lib/runtime-env'
 import { verifyGuestToken } from '@/lib/calls/lib/guest-token'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { logger } from '@autamedica/shared'
+import { consultationCreditsService } from '@/lib/payments/consultation-credits.service'
 
 /**
  * GET /api/pharmacy/dispatch/[id]
@@ -369,7 +370,7 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
     const { data: requestRecord, error: lookupError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id, patient_id, requested_by_user_id, care_country, cloudflare_room_id, status, search_started_at, created_at, assigned_doctor_id, call_id, call_started_at')
+      .select('id, patient_id, requested_by_user_id, care_country, cloudflare_room_id, status, search_started_at, created_at, assigned_doctor_id, call_id, call_started_at, payment_funding_source, credit_id')
       .eq('id', id)
       .maybeSingle()
     if (lookupError) return internalError()
@@ -448,6 +449,9 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
         .maybeSingle()
       if (error) return internalError()
       if (!data) return conflict('request_cannot_be_cancelled')
+      if (requestRecord.payment_funding_source === 'consultation_credit' && requestRecord.credit_id) {
+        await consultationCreditsService.releaseForDispatch(admin, id)
+      }
       return jsonOk({ cancelled: true })
     }
 
@@ -465,6 +469,9 @@ export const DELETE: APIRoute = async ({ params, request, locals }) => {
       .maybeSingle()
     if (error) return internalError()
     if (!data) return conflict('request_cannot_be_cancelled')
+    if (requestRecord.payment_funding_source === 'consultation_credit' && requestRecord.credit_id) {
+      await consultationCreditsService.releaseForDispatch(admin, id)
+    }
     return jsonOk({ cancelled: true })
   } catch (err) {
     logger.error('[api/pharmacy/dispatch/[id]] DELETE exception', { err })

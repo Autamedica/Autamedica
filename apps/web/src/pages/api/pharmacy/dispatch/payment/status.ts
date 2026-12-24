@@ -12,6 +12,7 @@ import {
   type VerifiedPharmacyProviderPayment,
 } from '@/lib/pharmacy/payments/referral-finance'
 import { logger } from '@autamedica/shared'
+import { consultationCreditsService } from '@/lib/payments/consultation-credits.service'
 
 /**
  * Patient-facing read is protected by the original scoped guest token and
@@ -32,17 +33,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
       )
     if (!dispatch) return unauthorized('pharmacy_request_token_required')
 
-    if (dispatch.payment_funding_source === 'consultation_credit' || Boolean(dispatch.credit_id)) {
-      return jsonOk({
-        status: 'approved',
-        fundingSource: 'consultation_credit',
-        creditId: dispatch.credit_id ?? null,
-        amountCents: 0,
-        currency: dispatch.care_country === 'BR' ? 'BRL' : 'ARS',
-        manualApprovalRequired: false,
-      })
-    }
-
     const fetchPayment = async () => admin.from('pharmacy_dispatch_payments')
       .select('id,provider,provider_payment_id,provider_preference_id,status,amount_minor,currency,metadata')
       .eq('dispatch_request_id',dispatch.id)
@@ -50,7 +40,25 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const { data: local, error } = await fetchPayment()
     if (error) throw error
-    if (!local) return jsonOk({ status: 'not_started' })
+
+    // Credit is server truth: validate reserved/consumed credit for this
+    // dispatch+patient+country, or reconcile an old active request for its
+    // authenticated owner only when no PSP payment row exists.
+    const credit = await consultationCreditsService.reconcileDispatchCredit(
+      admin, dispatch, Boolean(local),
+    )
+    if (credit.fundedByCredit) {
+      return jsonOk({
+        status: 'approved',
+        fundedByCredit: true,
+        fundingSource: 'consultation_credit',
+        creditId: credit.creditId,
+        amountCents: 0,
+        currency: dispatch.care_country === 'BR' ? 'BRL' : 'ARS',
+        manualApprovalRequired: false,
+      })
+    }
+    if (!local) return jsonOk({ status: 'not_started', fundedByCredit: false })
 
     const isManualOverride = String(local.provider_payment_id ?? '').startsWith('MANUAL_OVERRIDE_')
     const returnedPaymentId = typeof body?.paymentId === 'string' && /^\d{1,20}$/.test(body.paymentId.trim())

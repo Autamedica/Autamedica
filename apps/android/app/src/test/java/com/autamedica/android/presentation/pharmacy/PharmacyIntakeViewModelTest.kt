@@ -91,7 +91,7 @@ private class FakePharmacyDispatchRepository(
     val statusUpdates = mutableListOf<Pair<String, String>>()
     var cancelResult: Result<Boolean> = Result.success(true)
     var checkoutResult: Result<DispatchCheckoutResult> = Result.success(DispatchCheckoutResult("pending","https://www.mercadopago.com.br/checkout"))
-    var paymentStatusResult: Result<String> = Result.success("not_started")
+    var paymentStatusResult: Result<DispatchCheckoutResult> = Result.success(DispatchCheckoutResult("not_started"))
     var paymentCheckCount: Int = 0
     var activeRequestResult: Result<PharmacyDispatchRequest?> = Result.success(null)
     val cancellationAttempts = mutableListOf<String>()
@@ -100,7 +100,7 @@ private class FakePharmacyDispatchRepository(
 
     override suspend fun getActivePatientDispatchRequest(): Result<PharmacyDispatchRequest?> = activeRequestResult
 
-    override suspend fun getDispatchPaymentStatus(requestId: String): Result<String> {
+    override suspend fun getDispatchPaymentStatus(requestId: String): Result<DispatchCheckoutResult> {
         paymentCheckCount++
         return paymentStatusResult
     }
@@ -1092,7 +1092,7 @@ class PharmacyIntakeViewModelTest {
             cloudflareRoomId = "cf-room-br-test", createdAt = "2026-11-05T18:00:00Z",
         )
         pharmacyRepo.createResult = Result.success(req)
-        pharmacyRepo.paymentStatusResult = Result.success("pending")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("pending"))
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(mapOf("referralCode" to "JORDAN")),
             authRepository = authRepo, profileRepository = profileRepo,
@@ -1119,7 +1119,7 @@ class PharmacyIntakeViewModelTest {
         assertThat(pharmacyRepo.paymentCheckCount).isGreaterThan(0)
 
         // PSP approval alone does not enter the call while no doctor has accepted.
-        pharmacyRepo.paymentStatusResult = Result.success("approved")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("approved"))
         // The PSP is polled independently every five seconds while dispatch is searching.
         advanceTimeBy(5_000)
         testScheduler.runCurrent()
@@ -1143,7 +1143,7 @@ class PharmacyIntakeViewModelTest {
         )
         pharmacyRepo.activeRequestResult = Result.success(restored)
         pharmacyRepo.requestFlow.value = restored
-        pharmacyRepo.paymentStatusResult = Result.success("pending")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("pending"))
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(mapOf("referralCode" to "JORDAN")),
             authRepository = authRepo, profileRepository = profileRepo, pharmacyDispatchRepository = pharmacyRepo,
@@ -1164,7 +1164,7 @@ class PharmacyIntakeViewModelTest {
 
         // An in-call request is not patient-cancelable. The PSP poller must
         // continue while payment is pending and stop only on a terminal result.
-        pharmacyRepo.paymentStatusResult = Result.success("rejected")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("rejected"))
         advanceTimeBy(5_000)
         testScheduler.runCurrent()
         assertThat(vm.uiState.value.paymentStatus).isEqualTo("rejected")
@@ -1186,7 +1186,7 @@ class PharmacyIntakeViewModelTest {
         )
         pharmacyRepo.activeRequestResult = Result.success(restored)
         pharmacyRepo.requestFlow.value = restored
-        pharmacyRepo.paymentStatusResult = Result.success("approved")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("approved"))
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(mapOf("referralCode" to "JORDAN")),
             authRepository = authRepo, profileRepository = profileRepo, pharmacyDispatchRepository = pharmacyRepo,
@@ -1208,7 +1208,7 @@ class PharmacyIntakeViewModelTest {
         )
         pharmacyRepo.activeRequestResult = Result.success(restored)
         pharmacyRepo.requestFlow.value = restored
-        pharmacyRepo.paymentStatusResult = Result.success("refunded")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("refunded"))
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(mapOf("referralCode" to "JORDAN")),
             authRepository = authRepo, profileRepository = profileRepo, pharmacyDispatchRepository = pharmacyRepo,
@@ -1313,6 +1313,9 @@ class PharmacyIntakeViewModelTest {
             priceMinor = 1_500_000,
         )
         assertThat(state.requiresDispatchPayment).isTrue()
+        val accredited = state.copy(fundedByCredit = true, paymentStatus = "approved")
+        assertThat(accredited.requiresDispatchPayment).isFalse()
+        assertThat(accredited.fundedByCredit).isTrue()
         assertThat(state.requiresBrazilianPayment).isTrue()
     }
 
@@ -1452,7 +1455,7 @@ class PharmacyIntakeViewModelTest {
         )
         pharmacyRepo.activeRequestResult = Result.success(expiredUnpaid)
         pharmacyRepo.requestFlow.value = expiredUnpaid
-        pharmacyRepo.paymentStatusResult = Result.success("not_started")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("not_started"))
 
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(),
@@ -1490,7 +1493,7 @@ class PharmacyIntakeViewModelTest {
         )
         pharmacyRepo.activeRequestResult = Result.success(expiredApproved)
         pharmacyRepo.requestFlow.value = expiredApproved
-        pharmacyRepo.paymentStatusResult = Result.success("approved")
+        pharmacyRepo.paymentStatusResult = Result.success(DispatchCheckoutResult("approved"))
 
         val vm = PharmacyIntakeViewModel(
             savedStateHandle = SavedStateHandle(),

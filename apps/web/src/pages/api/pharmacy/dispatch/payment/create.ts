@@ -8,6 +8,7 @@ import { authorizePharmacyPaymentRequest, hasSecureGuestPaymentSecret } from '@/
 import { logger } from '@autamedica/shared'
 import { captureSentryException } from '@/lib/observability/sentry'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
+import { consultationCreditsService } from '@/lib/payments/consultation-credits.service'
 
 interface CheckoutPreference {
   id: string
@@ -52,15 +53,27 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!['pending_payment','searching','matched','in_call'].includes(dispatch.status)) {
       return badRequest('pharmacy_payment_request_not_payable')
     }
-    if (dispatch.payment_funding_source === 'consultation_credit' || Boolean(dispatch.credit_id)) {
-      return jsonOk({
-        status: 'approved',
-        fundingSource: 'consultation_credit',
-        creditId: dispatch.credit_id ?? null,
-        checkoutUrl: null,
-        amountCents: 0,
-        currency: dispatch.care_country === 'BR' ? 'BRL' : 'ARS',
-      })
+    {
+      const { data: existingPayment, error: existingPaymentError } = await admin
+        .from('pharmacy_dispatch_payments')
+        .select('id')
+        .eq('dispatch_request_id', dispatch.id)
+        .maybeSingle()
+      if (existingPaymentError) throw existingPaymentError
+      const credit = await consultationCreditsService.reconcileDispatchCredit(
+        admin, dispatch, Boolean(existingPayment),
+      )
+      if (credit.fundedByCredit) {
+        return jsonOk({
+          status: 'approved',
+          fundedByCredit: true,
+          fundingSource: 'consultation_credit',
+          creditId: credit.creditId,
+          checkoutUrl: null,
+          amountCents: 0,
+          currency: dispatch.care_country === 'BR' ? 'BRL' : 'ARS',
+        })
+      }
     }
 
     // QR attribution is copied from the dispatch by the database trigger when

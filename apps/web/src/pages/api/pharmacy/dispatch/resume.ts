@@ -71,7 +71,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const { data: activeRequest, error: requestError } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id,cloudflare_room_id,patient_name,patient_dni,patient_cpf,patient_phone,tier_requested,symptom_summary,status,created_at,search_started_at,search_timeout_at,care_country,assigned_doctor_id,referral_partner_id,requested_by_user_id,currency,price_minor,doctor_fee_minor')
+      .select('id,cloudflare_room_id,patient_name,patient_dni,patient_cpf,patient_phone,tier_requested,symptom_summary,status,created_at,search_started_at,search_timeout_at,care_country,assigned_doctor_id,referral_partner_id,requested_by_user_id,currency,price_minor,doctor_fee_minor,payment_funding_source,credit_id')
       .eq('id', requestId)
       .maybeSingle()
 
@@ -135,7 +135,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return serviceUnavailable('guest_recovery_unavailable')
     }
 
-    return jsonOk({ request: activeRequest, accessToken })
+    return jsonOk({
+      request: activeRequest,
+      accessToken,
+      fundedByCredit: activeRequest.payment_funding_source === 'consultation_credit' && Boolean(activeRequest.credit_id),
+      creditId: activeRequest.credit_id ?? null,
+    })
   } catch {
     logger.error('[api/pharmacy/dispatch/resume] unexpected_failure')
     return internalError('guest_recovery_unavailable')

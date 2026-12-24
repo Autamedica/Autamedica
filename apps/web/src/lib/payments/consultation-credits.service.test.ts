@@ -238,4 +238,44 @@ describe('consultationCreditsService — single-source credit ledger', () => {
     expect(computed.availableByCountry).toEqual({ AR: 1, BR: 0 })
     expect(computed.hasAccreditedConsultation).toBe(true)
   })
+
+  it('validates reserved credit and reconciles old request only without PSP payment', async () => {
+    const admin = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({
+              data: {
+                id: 'credit-1', patient_id: 'patient-1', care_country: 'AR',
+                status: 'reserved', reserved_dispatch_request_id: 'dispatch-1',
+                consumed_dispatch_request_id: null,
+              },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+      rpc: vi.fn(async () => ({ data: { reserved: true, credit_id: 'credit-2' }, error: null })),
+    } as unknown as SupabaseClient
+
+    await expect(consultationCreditsService.validateDispatchCredit(admin, {
+      id: 'dispatch-1', patient_id: 'patient-1', care_country: 'AR',
+      payment_funding_source: 'consultation_credit', credit_id: 'credit-1',
+    })).resolves.toEqual({ fundedByCredit: true, creditId: 'credit-1' })
+
+    await expect(consultationCreditsService.reconcileDispatchCredit(admin, {
+      id: 'dispatch-old', patient_id: 'patient-1', care_country: 'AR',
+      status: 'pending_payment', authenticatedOwner: true,
+    }, false)).resolves.toMatchObject({ fundedByCredit: true, creditId: 'credit-2' })
+
+    await expect(consultationCreditsService.reconcileDispatchCredit(admin, {
+      id: 'dispatch-psp', patient_id: 'patient-1', care_country: 'AR',
+      status: 'pending_payment', authenticatedOwner: true,
+    }, true)).resolves.toMatchObject({ fundedByCredit: false })
+
+    await expect(consultationCreditsService.reconcileDispatchCredit(admin, {
+      id: 'dispatch-guest', patient_id: 'patient-1', care_country: 'AR',
+      status: 'pending_payment', authenticatedOwner: false,
+    }, false)).resolves.toMatchObject({ fundedByCredit: false })
+  })
 })

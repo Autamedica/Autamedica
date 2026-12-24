@@ -100,6 +100,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     })
     existingPaymentReadChain = buildChain(null)
     const chains = [
+      buildChain(null),
       dispatchSourceReadChain,
       buildChain({ country_code: 'BR', currency: 'BRL', consultation_price_minor: 7900, doctor_fee_minor: 4000, partner_commission_minor: 1000, require_payment_before_dispatch: true }),
       buildChain({ doctor_fee_minor: 4000, price_minor: 7900, currency: 'BRL' }),
@@ -157,7 +158,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
         ENABLE_JORDAN_PAYMENTS: 'true',
       }),
     )
-    expect(supabaseMock.from).toHaveBeenCalledTimes(8)
+    expect(supabaseMock.from).toHaveBeenCalledTimes(9)
     expect(mainPaymentInsertChain?.insert).toHaveBeenCalledWith(expect.objectContaining({
       dispatch_request_id: 'dispatch-1',
       referral_source_code: 'SANTANA_DO_LIVRAMENTO_01',
@@ -204,6 +205,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
 
   it('fails closed when the server-owned country quote is missing or mismatched', async () => {
     const chains = [
+      buildChain(null),
       buildChain({
         referral_partner_id: 'partner-jordan',
         commercial_referral_partners: { code: 'JORDAN', active: true },
@@ -218,7 +220,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
 
     expect(response.status).toBe(503)
     expect(body.error.message).toBe('pharmacy_country_quote_not_verified')
-    expect(supabaseMock.from).toHaveBeenCalledTimes(3)
+    expect(supabaseMock.from).toHaveBeenCalledTimes(4)
     expect(fetch).not.toHaveBeenCalled()
   })
   it('routes ARS checkout through the Argentina MLA portal broker', async () => {
@@ -251,7 +253,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     ])
     const insert = buildChain({ id: 'payment-ar-mercadopago' })
     const saved = buildChain({ id: 'payment-ar-mercadopago' })
-    const chains = [partner, tariff, quote, oldPayment, switches, scopes, insert, saved]
+    const chains = [buildChain(null), partner, tariff, quote, oldPayment, switches, scopes, insert, saved]
     supabaseMock.from.mockImplementation(() => {
       const next = chains.shift()
       if (!next) throw new Error('Unexpected Supabase query')
@@ -290,7 +292,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
       'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker',
       expect.objectContaining({ method: 'POST' }),
     )
-    expect(supabaseMock.from).toHaveBeenCalledTimes(8)
+    expect(supabaseMock.from).toHaveBeenCalledTimes(9)
   })
 
   it('recovers an old Argentine manual placeholder into a real MLA checkout', async () => {
@@ -323,7 +325,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     })
     const recovered = buildChain({ id: 'payment-ar-placeholder' })
     const saved = buildChain({ id: 'payment-ar-placeholder' })
-    const chains = [partner, tariff, quote, placeholder, recovered, saved]
+    const chains = [buildChain(null), partner, tariff, quote, placeholder, recovered, saved]
     supabaseMock.from.mockImplementation(() => {
       const next = chains.shift()
       if (!next) throw new Error('Unexpected Supabase query')
@@ -377,7 +379,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
       'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker',
       expect.objectContaining({ method: 'POST' }),
     )
-    expect(supabaseMock.from).toHaveBeenCalledTimes(6)
+    expect(supabaseMock.from).toHaveBeenCalledTimes(7)
   })
 
   it('creates checkout even when country capacity is zero (paid credit, first in queue)', async () => {

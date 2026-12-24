@@ -16,6 +16,9 @@ export interface AuthorizedPharmacyPaymentRequest {
   status: string
   payment_funding_source?: string | null
   credit_id?: string | null
+  patient_id?: string | null
+  requested_by_user_id?: string | null
+  authenticatedOwner?: boolean
 }
 
 /**
@@ -46,11 +49,11 @@ export async function authorizePharmacyPaymentRequest(
     if (guest?.callId !== requestId) return null
 
     const { data, error } = await admin.from('pharmacy_dispatch_requests')
-      .select('id,cloudflare_room_id,care_country,tier_requested,status,payment_funding_source,credit_id')
+      .select('id,cloudflare_room_id,care_country,tier_requested,status,payment_funding_source,credit_id,patient_id,requested_by_user_id')
       .eq('id', requestId).maybeSingle()
     if (error) throw error
     if (guest.roomId !== data?.cloudflare_room_id) return null
-    return data as AuthorizedPharmacyPaymentRequest
+    return { ...(data as AuthorizedPharmacyPaymentRequest), authenticatedOwner: false }
   }
 
   const bearerMatch = typeof authorizationHeader === 'string'
@@ -62,7 +65,7 @@ export async function authorizePharmacyPaymentRequest(
   if (identityError || !identity?.user?.id) return null
 
   const { data, error } = await admin.from('pharmacy_dispatch_requests')
-    .select('id,cloudflare_room_id,care_country,tier_requested,status,requested_by_user_id,payment_funding_source,credit_id')
+    .select('id,cloudflare_room_id,care_country,tier_requested,status,requested_by_user_id,payment_funding_source,credit_id,patient_id')
     .eq('id', requestId).maybeSingle()
   if (error) throw error
   if (!data) return null
@@ -76,5 +79,8 @@ export async function authorizePharmacyPaymentRequest(
     status: data.status,
     payment_funding_source: data.payment_funding_source ?? null,
     credit_id: data.credit_id ?? null,
+    patient_id: data.patient_id ?? null,
+    requested_by_user_id: data.requested_by_user_id ?? null,
+    authenticatedOwner: true,
   } as AuthorizedPharmacyPaymentRequest
 }

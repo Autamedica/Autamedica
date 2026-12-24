@@ -232,7 +232,8 @@ class PharmacyDispatchRepositoryImplTest {
             .setHeader("Content-Type","application/json")
             .setBody("""{"success":true,"data":{"status":"pending","amountCents":7900,"currency":"BRL"}}"""))
         val status = repository.getDispatchPaymentStatus(requestId).getOrThrow()
-        assertThat(status).isEqualTo("pending")
+        assertThat(status.status).isEqualTo("pending")
+        assertThat(status.fundedByCredit).isFalse()
         assertThat(mockWebServer.takeRequest().path).isEqualTo("/api/pharmacy/dispatch/payment/status")
         // No redundant /resume HTTP roundtrip or recovery database write during polling.
         assertThat(mockWebServer.requestCount).isEqualTo(3)
