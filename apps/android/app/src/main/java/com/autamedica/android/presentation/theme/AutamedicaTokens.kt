@@ -230,6 +230,9 @@ object AutamedicaTokens {
      */
     @Immutable
     object VideoOverlay {
+        /** Opaque neutral black backdrop behind live video and camera-off placeholders (zero navy). */
+        val Backdrop: Color = Color(0xFF000000)
+
         /** Neutral 50% black scrim behind frosted floating controls (zero navy). */
         val Scrim: Color = Color(0x80000000)
 

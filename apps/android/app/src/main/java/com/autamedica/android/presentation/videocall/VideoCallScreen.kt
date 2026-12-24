@@ -134,7 +134,7 @@ fun VideoCallScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(AutamedicaTokens.VideoOverlay.Backdrop),
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -146,7 +146,7 @@ fun VideoCallScreen(
             ) {
                 Text(
                     text = stringResource(R.string.ui_video_permissions_required),
-                    color = Color.White,
+                    color = AutamedicaTokens.VideoOverlay.OnScrim,
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                 )
@@ -262,7 +262,7 @@ fun VideoCallScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0F172A))
+            .background(AutamedicaTokens.VideoOverlay.Backdrop)
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -289,7 +289,7 @@ fun VideoCallScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF0F172A)),
+                        .background(AutamedicaTokens.VideoOverlay.Backdrop),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
@@ -298,7 +298,7 @@ fun VideoCallScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF1E293B),
+                            color = AutamedicaTokens.VideoOverlay.GlassBorder,
                             border = BorderStroke(1.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
                             modifier = Modifier.size(64.dp),
                         ) {
@@ -306,14 +306,14 @@ fun VideoCallScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Person,
                                     contentDescription = null,
-                                    tint = Color(0xFF94A3B8),
+                                    tint = AutamedicaTokens.VideoOverlay.OnScrimMuted,
                                     modifier = Modifier.size(32.dp),
                                 )
                             }
                         }
                         Text(
                             text = stringResource(R.string.ui_video_camera_off),
-                            color = Color(0xFF94A3B8),
+                            color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                         )
@@ -492,7 +492,7 @@ fun VideoCallScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.ui_video_connection_weak),
-                                color = Color.White,
+                                color = AutamedicaTokens.VideoOverlay.OnScrim,
                                 fontSize = 12.sp,
                                 modifier = Modifier.weight(1f),
                             )
@@ -500,7 +500,7 @@ fun VideoCallScreen(
                                 onClick = { viewModel.reactivateVideo() },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             ) {
-                                Text(stringResource(R.string.ui_video_reactivate), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(stringResource(R.string.ui_video_reactivate), color = AutamedicaTokens.VideoOverlay.OnScrim, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -517,7 +517,7 @@ fun VideoCallScreen(
                             .padding(bottom = pipBottomPadding, end = 16.dp)
                             .size(width = 110.dp, height = 154.dp)
                             .clip(RoundedCornerShape(20.dp))
-                            .background(Color(0xFF1E293B)),
+                            .background(AutamedicaTokens.VideoOverlay.GlassBorder),
                     ) {
                     if (localTrack != null && uiState.isVideoEnabled) {
                         ManagedVideoRenderer(
@@ -538,7 +538,7 @@ fun VideoCallScreen(
                             Icon(
                                 imageVector = Icons.Filled.Person,
                                 contentDescription = null,
-                                tint = Color(0xFF94A3B8),
+                                tint = AutamedicaTokens.VideoOverlay.OnScrimMuted,
                                 modifier = Modifier.size(36.dp),
                             )
                         }
@@ -571,7 +571,7 @@ fun VideoCallScreen(
                                     Icon(
                                         imageVector = if (uiState.isTorchEnabled) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
                                         contentDescription = stringResource(R.string.ui_video_torch_cd),
-                                        tint = Color.White,
+                                        tint = AutamedicaTokens.VideoOverlay.OnScrim,
                                         modifier = Modifier.size(14.dp),
                                     )
                                 }
@@ -586,7 +586,7 @@ fun VideoCallScreen(
                                 Icon(
                                     imageVector = Icons.Filled.Refresh,
                                     contentDescription = stringResource(R.string.videocall_switch_camera),
-                                    tint = Color.White,
+                                    tint = AutamedicaTokens.VideoOverlay.OnScrim,
                                     modifier = Modifier.size(14.dp),
                                 )
                             }
@@ -607,7 +607,7 @@ fun VideoCallScreen(
                             } else {
                                 stringResource(R.string.video_self_label)
                             },
-                            color = Color.White,
+                            color = AutamedicaTokens.VideoOverlay.OnScrim,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

@@ -69,7 +69,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -97,18 +96,7 @@ import com.autamedica.android.domain.model.VitalSignEntry
 import com.autamedica.android.presentation.dashboard.components.QuickClinicalActionsBar
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.health.isPortugueseUi
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.PrimaryLight
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -140,7 +128,7 @@ fun PatientDetailScreen(
                         text = uiState.patient?.displayName?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.patient_detail_title_fallback),
                         style = MaterialTheme.typography.titleMedium,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -151,14 +139,14 @@ fun PatientDetailScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.patient_detail_back_cd),
-                            tint = AuTextPrimary,
+                            tint = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
             )
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         when {
@@ -167,7 +155,7 @@ fun PatientDetailScreen(
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = PortalDoctors, strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
                 }
             }
 
@@ -183,26 +171,26 @@ fun PatientDetailScreen(
                         Surface(
                             modifier = Modifier.size(64.dp),
                             shape = CircleShape,
-                            color = ErrorContainer,
+                            color = AutamedicaTokens.Colors.DangerSurface,
                         ) {
                             Icon(
                                 Icons.Outlined.EventBusy,
                                 contentDescription = null,
                                 modifier = Modifier.padding(16.dp),
-                                tint = AuDanger,
+                                tint = AutamedicaTokens.Colors.Danger,
                             )
                         }
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = stringResource(uiState.errorMessageRes ?: R.string.patient_detail_error_generic),
-                            color = AuDanger,
+                            color = AutamedicaTokens.Colors.Danger,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = viewModel::refresh,
-                            colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
                         ) {
                             Text(stringResource(R.string.patient_detail_retry))
                         }
@@ -224,8 +212,8 @@ fun PatientDetailScreen(
                 ) {
                     SecondaryScrollableTabRow(
                         selectedTabIndex = selectedTab,
-                        containerColor = AuSurface,
-                        contentColor = PortalDoctors,
+                        containerColor = AutamedicaTokens.Colors.Surface,
+                        contentColor = AutamedicaTokens.Colors.SkyAction,
                         edgePadding = 12.dp,
                     ) {
                         tabTitles.forEachIndexed { idx, title ->
@@ -245,14 +233,14 @@ fun PatientDetailScreen(
 
                     uiState.workspaceActionMessage?.let { msg ->
                         Surface(
-                            color = Color(0xFFECFDF5),
-                            border = BorderStroke(1.dp, Color(0xFFA7F3D0)),
+                            color = AutamedicaTokens.Colors.SuccessSurface,
+                            border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Text(
                                 text = msg,
-                                color = Color(0xFF065F46),
+                                color = AutamedicaTokens.Colors.SuccessText,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(12.dp),
@@ -262,13 +250,13 @@ fun PatientDetailScreen(
 
                     uiState.workspaceActionError?.let { err ->
                         Surface(
-                            color = ErrorContainer,
+                            color = AutamedicaTokens.Colors.DangerSurface,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             shape = RoundedCornerShape(12.dp),
                         ) {
                             Text(
                                 text = err,
-                                color = AuDanger,
+                                color = AutamedicaTokens.Colors.Danger,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.padding(12.dp),
@@ -330,20 +318,20 @@ fun PatientDetailScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
                         Text(
                             text = stringResource(R.string.patient_detail_empty_title),
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = stringResource(R.string.patient_detail_empty_desc),
-                            color = AuTextTertiary,
+                            color = AutamedicaTokens.Colors.TextMuted,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = viewModel::refresh,
-                            colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
                         ) {
                             Text(stringResource(R.string.patient_detail_retry))
                         }
@@ -433,7 +421,7 @@ private fun SummaryTabContent(
                     Text(
                         text = stringResource(R.string.patient_detail_latest_vitals_title),
                         style = MaterialTheme.typography.titleSmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         fontWeight = FontWeight.SemiBold,
                     )
                     VitalSignCard(latest)
@@ -448,7 +436,7 @@ private fun SummaryTabContent(
                     Text(
                         text = stringResource(R.string.patient_detail_pending_followups_title),
                         style = MaterialTheme.typography.titleSmall,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         fontWeight = FontWeight.SemiBold,
                     )
                     pendingFollowups.take(2).forEach { f ->
@@ -463,7 +451,7 @@ private fun SummaryTabContent(
                 Text(
                     text = stringResource(R.string.patient_detail_history_title),
                     style = MaterialTheme.typography.titleSmall,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -480,19 +468,19 @@ private fun SummaryTabContent(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuBorder),
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                 ) {
                     Column(
                         modifier = Modifier.padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(40.dp), tint = AuTextTertiary)
+                        Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(40.dp), tint = AutamedicaTokens.Colors.TextMuted)
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = stringResource(R.string.patient_detail_empty_history),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextTertiary,
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
                 }
@@ -501,7 +489,7 @@ private fun SummaryTabContent(
 
         uiState.telemedicineError?.let { telemedicineError ->
             item {
-                Text(text = telemedicineError, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+                Text(text = telemedicineError, style = MaterialTheme.typography.bodySmall, color = AutamedicaTokens.Colors.TextSecondary)
             }
         }
     }
@@ -524,7 +512,7 @@ private fun PrescriptionsTabContent(
                 onClick = onNewPrescription,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -535,7 +523,7 @@ private fun PrescriptionsTabContent(
         if (isLoading && prescriptions.isEmpty()) {
             item {
                 Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = PortalDoctors, strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
                 }
             }
         } else if (prescriptions.isEmpty()) {
@@ -550,8 +538,8 @@ private fun PrescriptionsTabContent(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuBorder),
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -563,13 +551,13 @@ private fun PrescriptionsTabContent(
                                 text = listOf(rx.medicationName, rx.dosage).filter { it.isNotBlank() }.joinToString(" · "),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 modifier = Modifier.weight(1f),
                             )
                             RenewalBadge(rx.renewalStatus, rx.daysRemaining)
                         }
                         if (rx.diagnosis.isNotBlank()) {
-                            Text(text = rx.diagnosis, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+                            Text(text = rx.diagnosis, style = MaterialTheme.typography.bodySmall, color = AutamedicaTokens.Colors.TextSecondary)
                         }
                         Text(
                             text = buildString {
@@ -577,19 +565,19 @@ private fun PrescriptionsTabContent(
                                 rx.cuir?.let { append(" · $it") }
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary,
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                         if (rx.canRenew) {
                             OutlinedButton(
                                 onClick = { onRenewPrescription(rx.id) },
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, PortalDoctors),
+                                border = BorderStroke(1.dp, AutamedicaTokens.Colors.SkyAction),
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, tint = PortalDoctors, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Refresh, contentDescription = null, tint = AutamedicaTokens.Colors.SkyAction, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(R.string.patient_detail_renew_rx_btn),
-                                    color = PortalDoctors,
+                                    color = AutamedicaTokens.Colors.SkyAction,
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
@@ -604,14 +592,14 @@ private fun PrescriptionsTabContent(
 @Composable
 private fun RenewalBadge(status: RenewalStatus, daysRemaining: Int?) {
     val (bg, fg, label) = when (status) {
-        RenewalStatus.EXPIRED -> Triple(ErrorContainer, AuDanger, stringResource(R.string.patient_detail_rx_expired))
+        RenewalStatus.EXPIRED -> Triple(AutamedicaTokens.Colors.DangerSurface, AutamedicaTokens.Colors.Danger, stringResource(R.string.patient_detail_rx_expired))
         RenewalStatus.EXPIRING_SOON -> Triple(
-            com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningSurface,
-            com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
+            AutamedicaTokens.Colors.WarningSurface,
+            AutamedicaTokens.Colors.WarningContent,
             stringResource(R.string.patient_detail_rx_expiring_days, daysRemaining ?: 0),
         )
-        RenewalStatus.CANCELLED -> Triple(AuSurfaceHover, AuTextTertiary, stringResource(R.string.patient_detail_rx_cancelled))
-        RenewalStatus.ACTIVE -> Triple(Color(0xFFECFDF5), Color(0xFF065F46), stringResource(R.string.patient_detail_rx_active))
+        RenewalStatus.CANCELLED -> Triple(AutamedicaTokens.Colors.SurfaceSubtle, AutamedicaTokens.Colors.TextMuted, stringResource(R.string.patient_detail_rx_cancelled))
+        RenewalStatus.ACTIVE -> Triple(AutamedicaTokens.Colors.SuccessSurface, AutamedicaTokens.Colors.SuccessText, stringResource(R.string.patient_detail_rx_active))
     }
     Surface(shape = RoundedCornerShape(999.dp), color = bg) {
         Text(
@@ -640,7 +628,7 @@ private fun EvolutionsTabContent(
                 onClick = onAddNote,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -651,7 +639,7 @@ private fun EvolutionsTabContent(
         if (isLoading && notes.isEmpty()) {
             item {
                 Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = PortalDoctors, strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
                 }
             }
         } else if (notes.isEmpty()) {
@@ -666,22 +654,22 @@ private fun EvolutionsTabContent(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuBorder),
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(note.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = AuTextPrimary)
-                            Text(formatDate(note.dateRecorded), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary)
+                            Text(note.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = AutamedicaTokens.Colors.TextPrimary)
+                            Text(formatDate(note.dateRecorded), style = MaterialTheme.typography.labelSmall, color = AutamedicaTokens.Colors.TextMuted)
                         }
                         note.diagnosis?.takeIf { it.isNotBlank() }?.let { diag ->
-                            Text(text = diag, style = MaterialTheme.typography.labelMedium, color = PortalDoctors, fontWeight = FontWeight.SemiBold)
+                            Text(text = diag, style = MaterialTheme.typography.labelMedium, color = AutamedicaTokens.Colors.SkyAction, fontWeight = FontWeight.SemiBold)
                         }
                         if (note.summary.isNotBlank()) {
-                            Text(text = note.summary, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+                            Text(text = note.summary, style = MaterialTheme.typography.bodySmall, color = AutamedicaTokens.Colors.TextSecondary)
                         }
                     }
                 }
@@ -717,7 +705,7 @@ private fun MonitoringTabContent(
                     onClick = onAddVitals,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
                 ) {
                     Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -727,11 +715,11 @@ private fun MonitoringTabContent(
                     onClick = onAddFollowup,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, PortalDoctors),
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.SkyAction),
                 ) {
-                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = PortalDoctors, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = AutamedicaTokens.Colors.SkyAction, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.patient_detail_add_followup_btn), color = PortalDoctors, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.patient_detail_add_followup_btn), color = AutamedicaTokens.Colors.SkyAction, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -740,7 +728,7 @@ private fun MonitoringTabContent(
             Text(
                 text = stringResource(R.string.patient_detail_vitals_section_title),
                 style = MaterialTheme.typography.titleSmall,
-                color = AuTextSecondary,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -748,7 +736,7 @@ private fun MonitoringTabContent(
         if (isLoading && vitals.isEmpty()) {
             item {
                 Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = PortalDoctors, strokeWidth = 2.dp)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
                 }
             }
         } else if (vitals.isEmpty()) {
@@ -764,7 +752,7 @@ private fun MonitoringTabContent(
             Text(
                 text = stringResource(R.string.patient_detail_followups_section_title),
                 style = MaterialTheme.typography.titleSmall,
-                color = AuTextSecondary,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -793,20 +781,20 @@ private fun VitalAlertsBanner(alerts: List<VitalSignAlert>, isPt: Boolean) {
             val critical = alert.severity == VitalAlertSeverity.CRITICAL
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (critical) ErrorContainer else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningSurface,
+                color = if (critical) AutamedicaTokens.Colors.DangerSurface else AutamedicaTokens.Colors.WarningSurface,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Outlined.Warning,
                         contentDescription = null,
-                        tint = if (critical) AuDanger else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
+                        tint = if (critical) AutamedicaTokens.Colors.Danger else AutamedicaTokens.Colors.WarningContent,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isPt) alert.labelPt else alert.labelEs,
-                        color = if (critical) AuDanger else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
+                        color = if (critical) AutamedicaTokens.Colors.Danger else AutamedicaTokens.Colors.WarningContent,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                     )
@@ -821,13 +809,13 @@ private fun VitalSignCard(vital: VitalSignEntry) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatDate(vital.measuredAt), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = AuTextPrimary)
-                vital.bmi?.let { Text("IMC $it", style = MaterialTheme.typography.labelSmall, color = PortalDoctors, fontWeight = FontWeight.SemiBold) }
+                Text(formatDate(vital.measuredAt), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = AutamedicaTokens.Colors.TextPrimary)
+                vital.bmi?.let { Text("IMC $it", style = MaterialTheme.typography.labelSmall, color = AutamedicaTokens.Colors.SkyAction, fontWeight = FontWeight.SemiBold) }
             }
             val metrics = buildList {
                 if (vital.bloodPressureSystolic != null && vital.bloodPressureDiastolic != null) {
@@ -843,10 +831,10 @@ private fun VitalSignCard(vital: VitalSignEntry) {
                 text = metrics.joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
             vital.notes?.takeIf { it.isNotBlank() }?.let {
-                Text(text = it, style = MaterialTheme.typography.labelSmall, color = AuTextSecondary)
+                Text(text = it, style = MaterialTheme.typography.labelSmall, color = AutamedicaTokens.Colors.TextSecondary)
             }
         }
     }
@@ -862,25 +850,25 @@ private fun FollowupCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(followup.message, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = AuTextPrimary)
+            Text(followup.message, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = AutamedicaTokens.Colors.TextPrimary)
             Text(
                 text = "${formatDate(followup.scheduledFor)} · ${followup.channel.uppercase()} · ${followup.status}",
                 style = MaterialTheme.typography.labelSmall,
-                color = AuTextTertiary,
+                color = AutamedicaTokens.Colors.TextMuted,
             )
             if (showActions) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onComplete, shape = RoundedCornerShape(10.dp)) {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = AuSuccess)
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = AutamedicaTokens.Colors.Success)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.patient_detail_followup_complete), color = AuSuccess)
+                        Text(stringResource(R.string.patient_detail_followup_complete), color = AutamedicaTokens.Colors.Success)
                     }
                     TextButton(onClick = onCancel) {
-                        Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+                        Text(stringResource(R.string.common_cancel), color = AutamedicaTokens.Colors.TextSecondary)
                     }
                 }
             }
@@ -893,16 +881,16 @@ private fun EmptySectionCard(icon: ImageVector, text: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
     ) {
         Column(
             modifier = Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp), tint = AuTextTertiary)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp), tint = AutamedicaTokens.Colors.TextMuted)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = AuTextTertiary)
+            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = AutamedicaTokens.Colors.TextMuted)
         }
     }
 }
@@ -962,7 +950,7 @@ private fun AddClinicalNoteDialog(
             Button(
                 onClick = { onConfirm(title, kind, summary, diagnosis.takeIf { it.isNotBlank() }) },
                 enabled = !isSaving && title.trim().length >= 2 && summary.trim().length >= 3,
-                colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
             ) {
                 Text(stringResource(R.string.patient_detail_save_btn))
             }
@@ -1032,7 +1020,7 @@ private fun RecordVitalsDialog(
                     )
                 },
                 enabled = !isSaving && hasAny,
-                colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
             ) {
                 Text(stringResource(R.string.patient_detail_save_btn))
             }
@@ -1083,7 +1071,7 @@ private fun ScheduleFollowupDialog(
             Button(
                 onClick = { onConfirm(daysAhead, objective, channel) },
                 enabled = !isSaving && objective.trim().length >= 3,
-                colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
             ) {
                 Text(stringResource(R.string.patient_detail_save_btn))
             }
@@ -1107,24 +1095,20 @@ private fun PatientHeaderCard(patient: PatientDetail, isPt: Boolean) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(PortalDoctors.copy(alpha = 0.12f), AuSurface),
-                    ),
-                )
+                .background(AutamedicaTokens.Colors.RxSurface)
                 .padding(24.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     modifier = Modifier.size(64.dp),
                     shape = CircleShape,
-                    color = AuSurfaceHover,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
                 ) {
                     Icon(
                         Icons.Default.Person,
                         contentDescription = null,
                         modifier = Modifier.padding(16.dp),
-                        tint = AuTextSecondary,
+                        tint = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
                 Spacer(modifier = Modifier.width(16.dp))
@@ -1132,7 +1116,7 @@ private fun PatientHeaderCard(patient: PatientDetail, isPt: Boolean) {
                     Text(
                         text = patient.displayName.ifBlank { stringResource(R.string.patients_anonymous) },
                         style = MaterialTheme.typography.titleLarge,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                     )
                     val localizedGender = ClinicalWorkspaceLogic.localizeGender(patient.gender, isPt)
@@ -1144,7 +1128,7 @@ private fun PatientHeaderCard(patient: PatientDetail, isPt: Boolean) {
                         Text(
                             text = details,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextSecondary,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                     val totalConsultationsText = if (patient.totalAppointments == 1) {
@@ -1155,7 +1139,7 @@ private fun PatientHeaderCard(patient: PatientDetail, isPt: Boolean) {
                     Text(
                         text = totalConsultationsText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = AuTextTertiary,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
             }
@@ -1194,18 +1178,18 @@ private fun InfoRow(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(10.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = AuTextTertiary)
+            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = AutamedicaTokens.Colors.TextMuted)
             Spacer(modifier = Modifier.width(10.dp))
             Column {
-                Text(text = label, style = MaterialTheme.typography.labelSmall, color = AuTextTertiary)
-                Text(text = value, style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary, fontWeight = FontWeight.Medium)
+                Text(text = label, style = MaterialTheme.typography.labelSmall, color = AutamedicaTokens.Colors.TextMuted)
+                Text(text = value, style = MaterialTheme.typography.bodyMedium, color = AutamedicaTokens.Colors.TextPrimary, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -1217,7 +1201,7 @@ private fun MedicalInfoSection(patient: PatientDetail) {
         Text(
             text = stringResource(R.string.patient_detail_medical_info_title),
             style = MaterialTheme.typography.titleSmall,
-            color = AuTextSecondary,
+            color = AutamedicaTokens.Colors.TextSecondary,
             fontWeight = FontWeight.SemiBold,
         )
 
@@ -1233,24 +1217,24 @@ private fun MedicalInfoSection(patient: PatientDetail) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
-                color = AuSurface,
-                border = BorderStroke(1.dp, AuBorder),
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
             ) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
                     Icon(
                         Icons.Outlined.Warning,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
-                        tint = AuDanger.copy(alpha = 0.8f),
+                        tint = AutamedicaTokens.Colors.Danger.copy(alpha = 0.8f),
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
                             text = stringResource(R.string.patient_detail_allergies_label),
                             style = MaterialTheme.typography.labelSmall,
-                            color = AuDanger.copy(alpha = 0.8f),
+                            color = AutamedicaTokens.Colors.Danger.copy(alpha = 0.8f),
                         )
-                        Text(text = patient.allergies, style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary)
+                        Text(text = patient.allergies, style = MaterialTheme.typography.bodyMedium, color = AutamedicaTokens.Colors.TextPrimary)
                     }
                 }
             }
@@ -1267,33 +1251,33 @@ private fun AppointmentHistoryRow(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = AuSurface,
+        color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(
             1.dp,
-            if (appointment.status == AppointmentStatus.IN_PROGRESS) PortalDoctors.copy(alpha = 0.4f) else AuBorder,
+            if (appointment.status == AppointmentStatus.IN_PROGRESS) AutamedicaTokens.Colors.SkyAction.copy(alpha = 0.4f) else AutamedicaTokens.Colors.Border,
         ),
     ) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = formatDayMonth(appointment.startTime), style = MaterialTheme.typography.labelMedium, color = AuTextPrimary, fontWeight = FontWeight.SemiBold)
-                Text(text = formatTime(appointment.startTime), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = 10.sp)
+                Text(text = formatDayMonth(appointment.startTime), style = MaterialTheme.typography.labelMedium, color = AutamedicaTokens.Colors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text(text = formatTime(appointment.startTime), style = MaterialTheme.typography.labelSmall, color = AutamedicaTokens.Colors.TextMuted, fontSize = 10.sp)
             }
             Spacer(modifier = Modifier.width(12.dp))
-            HorizontalDivider(modifier = Modifier.height(36.dp).width(1.dp), color = AuBorder)
+            HorizontalDivider(modifier = Modifier.height(36.dp).width(1.dp), color = AutamedicaTokens.Colors.Border)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = displayAppointmentType(appointment.type), style = MaterialTheme.typography.bodyMedium, color = AuTextPrimary, fontWeight = FontWeight.Medium)
+                Text(text = displayAppointmentType(appointment.type), style = MaterialTheme.typography.bodyMedium, color = AutamedicaTokens.Colors.TextPrimary, fontWeight = FontWeight.Medium)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(statusColor(appointment.status)))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = displayStatus(appointment.status), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary)
+                    Text(text = displayStatus(appointment.status), style = MaterialTheme.typography.labelSmall, color = AutamedicaTokens.Colors.TextMuted)
                 }
             }
             if (onJoinCall != null) {
                 Button(
                     onClick = onJoinCall,
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     Icon(Icons.Default.Videocam, contentDescription = stringResource(R.string.patient_detail_start_call_btn), modifier = Modifier.size(16.dp))
@@ -1306,13 +1290,13 @@ private fun AppointmentHistoryRow(
 }
 
 private fun statusColor(status: AppointmentStatus): Color = when (status) {
-    AppointmentStatus.PAYMENT_PENDING -> com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent
-    AppointmentStatus.IN_PROGRESS -> PortalDoctors
-    AppointmentStatus.CONFIRMED -> AuSuccess
-    AppointmentStatus.SCHEDULED -> PrimaryLight
-    AppointmentStatus.COMPLETED -> AuTextTertiary
-    AppointmentStatus.CANCELLED -> AuDanger
-    AppointmentStatus.NO_SHOW -> AuDanger
+    AppointmentStatus.PAYMENT_PENDING -> AutamedicaTokens.Colors.WarningContent
+    AppointmentStatus.IN_PROGRESS -> AutamedicaTokens.Colors.SkyAction
+    AppointmentStatus.CONFIRMED -> AutamedicaTokens.Colors.Success
+    AppointmentStatus.SCHEDULED -> AutamedicaTokens.Colors.RxVivid
+    AppointmentStatus.COMPLETED -> AutamedicaTokens.Colors.TextMuted
+    AppointmentStatus.CANCELLED -> AutamedicaTokens.Colors.Danger
+    AppointmentStatus.NO_SHOW -> AutamedicaTokens.Colors.Danger
 }
 
 @Composable
