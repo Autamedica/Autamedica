@@ -35,6 +35,34 @@ export interface LocalPharmacyPayment {
   provider: string
 }
 
+const PHARMACY_EXTERNAL_REFERENCE = /^pharm:([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i
+
+/**
+ * Extracts and validates the dispatch UUID from Mercado Pago payment evidence.
+ * Accepts valid `external_reference = pharm:<uuid>` even when Mercado Pago omits
+ * metadata, while rejecting any conflicting metadata (`payment_type` or `dispatch_id`).
+ */
+export function resolvePharmacyPaymentDispatchId(
+  payment: Pick<VerifiedPharmacyProviderPayment, 'external_reference' | 'metadata'>,
+): string | null {
+  const ref = typeof payment.external_reference === 'string' ? payment.external_reference.trim() : ''
+  const refMatch = PHARMACY_EXTERNAL_REFERENCE.exec(ref)
+  if (!refMatch) return null
+
+  const refDispatchId = refMatch[1].toLowerCase()
+  const metaPaymentType = typeof payment.metadata?.payment_type === 'string'
+    ? payment.metadata.payment_type.trim()
+    : ''
+  const metaDispatchId = typeof payment.metadata?.dispatch_id === 'string'
+    ? payment.metadata.dispatch_id.trim()
+    : ''
+
+  if (metaPaymentType && metaPaymentType !== 'pharmacy_consultation') return null
+  if (metaDispatchId && metaDispatchId.toLowerCase() !== refDispatchId) return null
+
+  return refDispatchId
+}
+
 export function classifyVerifiedPharmacyPayment(
   local: LocalPharmacyPayment,
   payment: VerifiedPharmacyProviderPayment,
@@ -45,9 +73,8 @@ export function classifyVerifiedPharmacyPayment(
   if (local.provider_payment_id && local.provider_payment_id !== providerId) return null
   if (payment.currency_id !== local.currency) return null
   if (local.amount_minor !== Math.round(payment.transaction_amount * 100)) return null
-  if (payment.external_reference !== `pharm:${local.dispatch_request_id}`) return null
-  if (payment.metadata?.payment_type !== 'pharmacy_consultation' ||
-      payment.metadata?.dispatch_id !== local.dispatch_request_id) return null
+  const resolvedDispatchId = resolvePharmacyPaymentDispatchId(payment)
+  if (!resolvedDispatchId || resolvedDispatchId !== local.dispatch_request_id.toLowerCase()) return null
 
   // Keep full refunds, partial refunds and chargebacks distinct in the ledger.
   if (payment.status === 'charged_back') return 'charged_back'
@@ -69,10 +96,8 @@ export async function reconcilePharmacyProviderPayment(
   admin: SupabaseClient,
   payment: VerifiedPharmacyProviderPayment,
 ): Promise<{ handled: boolean; reason?: string }> {
-  const dispatchId = typeof payment.metadata?.dispatch_id === 'string'
-    ? payment.metadata.dispatch_id : ''
-  const validRef = /^pharm:([0-9a-f-]{36})$/i.exec(payment.external_reference ?? '')
-  if (validRef?.[1] !== dispatchId) {
+  const dispatchId = resolvePharmacyPaymentDispatchId(payment)
+  if (!dispatchId) {
     return { handled: false, reason: 'unmatched_pharmacy_payment_reference' }
   }
 
@@ -89,8 +114,10 @@ export async function reconcilePharmacyProviderPayment(
 
   const next = classifyVerifiedPharmacyPayment(row as LocalPharmacyPayment, payment)
   if (!next) return { handled: false, reason: 'pharmacy_payment_evidence_mismatch' }
+  const providerId = String(payment.id)
   if (row.status === 'refunded' || row.status === 'charged_back' ||
-      (row.status === 'approved' && next === 'pending') ||
+      (row.status === 'approved' && ['pending', 'rejected', 'cancelled'].includes(next)) ||
+      (row.status === 'approved' && next === 'approved' && row.provider_payment_id === providerId) ||
       (row.status === 'partially_refunded' && next === 'approved')) {
     return { handled: true }
   }

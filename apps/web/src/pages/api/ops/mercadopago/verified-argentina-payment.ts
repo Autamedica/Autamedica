@@ -5,6 +5,7 @@ import { createAstroAdminClient } from '@/lib/supabase'
 import { verifyMercadoPagoBrokerRequest } from '@/lib/payments/mercadopago-broker-signature'
 import {
   reconcilePharmacyProviderPayment,
+  resolvePharmacyPaymentDispatchId,
   type VerifiedPharmacyProviderPayment,
 } from '@/lib/pharmacy/payments/referral-finance'
 import {
@@ -147,19 +148,24 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
   }
 
-  const dispatchId = typeof payment.metadata?.dispatch_id === 'string' ? payment.metadata.dispatch_id : ''
-  const referenceMatch = /^pharm:([0-9a-f-]{36})$/i.exec(payment.external_reference ?? '')
-  if (
-    payment.metadata?.payment_type !== 'pharmacy_consultation' ||
-    !dispatchId ||
-    referenceMatch?.[1] !== dispatchId
-  ) return badRequest('argentina_pharmacy_payment_evidence_invalid')
+  const dispatchId = resolvePharmacyPaymentDispatchId(payment as VerifiedPharmacyProviderPayment)
+  if (!dispatchId) return badRequest('argentina_pharmacy_payment_evidence_invalid')
+
+  const normalizedPharmacyPayment: VerifiedPharmacyProviderPayment = {
+    ...(payment as VerifiedPharmacyProviderPayment),
+    external_reference: `pharm:${dispatchId}`,
+    metadata: {
+      ...(payment.metadata ?? {}),
+      payment_type: 'pharmacy_consultation',
+      dispatch_id: dispatchId,
+    },
+  }
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env)
     const result = await reconcilePharmacyProviderPayment(
       admin,
-      payment as VerifiedPharmacyProviderPayment,
+      normalizedPharmacyPayment,
     )
     // An authenticated MLA webhook whose payment does not map to a local
     // dispatch is acknowledged once; transient DB failures still throw/retry.
