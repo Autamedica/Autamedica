@@ -17,6 +17,7 @@ export function resolveSafePushCopy(data?: Record<string, string>): SafePushCopy
     incoming_call: { type: "INCOMING_CALL", title: "Consulta entrante", body: "Tenés una llamada médica entrante.", priority: "high", ttl: "45s", dataOnly: true },
     patient_connected: { type: "PATIENT_CONNECTED", title: "Paciente conectado", body: "El paciente se conectó a la consulta.", priority: "high", ttl: "45s", dataOnly: true },
     pharmacy_dispatch_incoming: { type: "pharmacy_dispatch_incoming", title: "Nueva oferta de guardia", body: "Tenés una oferta de atención disponible. Respondé dentro de 30 segundos.", priority: "high", ttl: "30s", dataOnly: true },
+    pharmacy_dispatch_queue_invite: { type: "pharmacy_dispatch_queue_invite", title: "Paciente esperando en guardia", body: "Hay una consulta financiada esperando atención. Ingresá a la cola para tomarla.", priority: "high", ttl: "180s", dataOnly: false },
     event_appointment_cancelled: { type: "APPOINTMENT_CANCELLED", title: "Turno cancelado", body: "Un turno fue cancelado. Consultá los detalles en AutaMedica.", priority: "normal", dataOnly: false },
     appointment_cancelled: { type: "APPOINTMENT_CANCELLED", title: "Turno cancelado", body: "Un turno fue cancelado. Consultá los detalles en AutaMedica.", priority: "normal", dataOnly: false },
     event_appointment_scheduled: { type: "APPOINTMENT_NEW", title: "Nuevo turno", body: "Tenés una actualización de agenda en AutaMedica.", priority: "normal", dataOnly: false },

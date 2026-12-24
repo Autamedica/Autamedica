@@ -17,6 +17,27 @@ Deno.test("dispatch offer is high priority, data-only and expires after 30 secon
   assertEquals("request_id" in data, false);
 });
 
+Deno.test("dispatch queue invite is high priority, non-clinical and strips patient fields", () => {
+  const copy = resolveSafePushCopy({
+    event_type: "pharmacy_dispatch_queue_invite",
+    entity_id: "req-funded-1",
+  });
+  assertEquals(copy.type, "pharmacy_dispatch_queue_invite");
+  assertEquals(copy.priority, "high");
+  assertEquals(copy.ttl, "180s");
+  assertEquals(copy.dataOnly, false);
+  const data = buildSafePushData({
+    event_type: "pharmacy_dispatch_queue_invite",
+    entity_id: "req-funded-1",
+    patient_name: "Paciente Privado",
+    symptom_summary: "Fiebre alta",
+  }, copy);
+  assertEquals(data.event_type, "pharmacy_dispatch_queue_invite");
+  assertEquals(data.entity_id, "req-funded-1");
+  assertEquals("patient_name" in data, false);
+  assertEquals("symptom_summary" in data, false);
+});
+
 Deno.test("incoming call is high priority, data-only and expires after 45 seconds", () => {
   const copy = resolveSafePushCopy({ event_type: "event_call_started" });
   assertEquals(copy.type, "CALL_STARTED");
