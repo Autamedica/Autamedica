@@ -71,8 +71,8 @@ BEGIN
   RETURNING id INTO v_ar;
   IF NOT EXISTS (
     SELECT 1 FROM public.pharmacy_dispatch_requests
-    WHERE id=v_ar AND currency='ARS' AND price_minor=1500000
-      AND doctor_fee_minor=800000 AND price_brl IS NULL AND doctor_fee_brl IS NULL
+    WHERE id=v_ar AND currency='ARS' AND price_minor=3800000
+      AND doctor_fee_minor=1500000 AND price_brl IS NULL AND doctor_fee_brl IS NULL
   ) THEN RAISE EXCEPTION 'AR Jordan must persist the ARS tariff'; END IF;
   BEGIN
     INSERT INTO public.pharmacy_dispatch_requests(
