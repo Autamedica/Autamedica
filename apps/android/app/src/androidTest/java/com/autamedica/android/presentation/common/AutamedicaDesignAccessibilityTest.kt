@@ -1,8 +1,10 @@
 package com.autamedica.android.presentation.common
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -99,5 +101,61 @@ class AutamedicaDesignAccessibilityTest {
 
         assertThat(retried).isTrue()
         assertThat(emptiedAction).isTrue()
+    }
+
+    @Test
+    fun primaryActionQueueStateAndStatusPill_renderLegiblyAcrossCompactWidthsAndFontScales() {
+        var primaryClicks = 0
+
+        composeTestRule.setContent {
+            AutamedicaTheme {
+                val baseDensity = LocalDensity.current
+                Column {
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(density = baseDensity.density, fontScale = 1.3f),
+                    ) {
+                        Box(modifier = Modifier.width(320.dp)) {
+                            AuPrimaryAction(
+                                text = "Iniciar teleconsulta",
+                                onClick = { primaryClicks += 1 },
+                            )
+                        }
+                    }
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(density = baseDensity.density, fontScale = 1.5f),
+                    ) {
+                        Box(modifier = Modifier.width(360.dp)) {
+                            AuQueueState(
+                                title = "Buscando médico",
+                                subtitle = "Asignación prioritaria en curso",
+                                icon = Icons.Outlined.MedicalServices,
+                                badgeText = "En cola",
+                                isActive = true,
+                            )
+                        }
+                    }
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(density = baseDensity.density, fontScale = 2.0f),
+                    ) {
+                        Box(modifier = Modifier.width(412.dp)) {
+                            AuStatusPill(
+                                label = "Habilitado",
+                                icon = Icons.Outlined.CheckCircle,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Iniciar teleconsulta")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        composeTestRule.onNodeWithText("Buscando médico").assertIsDisplayed()
+        composeTestRule.onNodeWithText("En cola").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Habilitado").assertIsDisplayed()
+
+        assertThat(primaryClicks).isEqualTo(1)
     }
 }

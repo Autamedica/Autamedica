@@ -46,7 +46,6 @@ import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
 import com.autamedica.android.presentation.doctors.common.credentialLabel
-import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private val PrimaryRxIconTint = AutamedicaTokens.Colors.RxVivid
@@ -101,7 +100,7 @@ fun QuickClinicalActionsBar(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        healthText("Completá ", "Complete ") + labels + healthText(" para emitir", " para emitir"),
+                        text = stringResource(R.string.ui_clinical_complete_to_issue, labels),
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.SemiBold,
                         color = AutamedicaTokens.Colors.WarningContent,
@@ -113,7 +112,7 @@ fun QuickClinicalActionsBar(
                             modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
                         ) {
                             Text(
-                                healthText("Completar", "Completar"),
+                                text = stringResource(R.string.ui_clinical_complete_action),
                                 style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Bold,
                                 color = AutamedicaTokens.Colors.RxText,

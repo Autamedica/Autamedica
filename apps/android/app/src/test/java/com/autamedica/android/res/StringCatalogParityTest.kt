@@ -39,12 +39,15 @@ class StringCatalogParityTest {
     }
 
     @Test
-    fun `format specifiers match base across es-rAR, pt and pt-rBR`() {
+    fun `format specifiers match base across es, es-rAR, pt and pt-rBR`() {
         val base = loadStrings(File(resDir, "values"))
         val placeholderRegex = Regex("""%\d+\$[sd]""")
 
-        listOf("values-es-rAR", "values-pt", "values-pt-rBR").forEach { localeDir ->
+        listOf("values-es", "values-es-rAR", "values-pt", "values-pt-rBR").forEach { localeDir ->
             val localized = loadStrings(File(resDir, localeDir))
+            assertWithMessage("Orphan keys in $localeDir not present in base values")
+                .that(localized.keys - base.keys)
+                .isEmpty()
             localized.forEach { (key, value) ->
                 val baseValue = base[key] ?: return@forEach
                 val basePlaceholders = placeholderRegex.findAll(baseValue).map { it.value }.sorted().toList()
@@ -52,6 +55,22 @@ class StringCatalogParityTest {
                 assertWithMessage("Format specifier mismatch for $localeDir/$key")
                     .that(locPlaceholders)
                     .isEqualTo(basePlaceholders)
+            }
+        }
+    }
+
+    @Test
+    fun `pt and pt-rBR catalogs do not leak Spanish voseo verbs`() {
+        val accentedVoseoRegex = Regex(
+            """\b(completá|tocá|elegí|ingresá|podés|tenés|abrí|solicitá|actualizá)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+        listOf("values-pt", "values-pt-rBR").forEach { localeDir ->
+            val localized = loadStrings(File(resDir, localeDir))
+            localized.forEach { (key, value) ->
+                assertWithMessage("Spanish voseo leak in %s/%s: %s", localeDir, key, value)
+                    .that(accentedVoseoRegex.containsMatchIn(value))
+                    .isFalse()
             }
         }
     }

@@ -24,6 +24,8 @@
     <string name="ui_service_community_title">Comunidad</string>
     <string name="ui_service_community_desc">Consultas y experiencias</string>
     <string name="ui_clinical_tools">Acciones clínicas</string>
+    <string name="ui_clinical_complete_to_issue">Completá %1$s para emitir</string>
+    <string name="ui_clinical_complete_action">Completar</string>
     <string name="ui_doctor_name_fallback">Médico especialista</string>
     <string name="ui_doctor_specialty_fallback">Medicina general y telemedicina</string>
     <string name="ui_doctor_guard_pending">Guardia pendiente</string>
