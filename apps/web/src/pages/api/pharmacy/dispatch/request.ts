@@ -245,16 +245,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return conflict('billing_currency_conflict')
     }
 
-    // Identical server-side preflight for QR and direct access, before request insertion.
-    {
-      const { data: capacity, error: capacityError } = await supabase.rpc('get_country_on_duty_capacity', {
-        p_care_country: careCountry,
-      })
-      if (capacityError || typeof capacity !== 'number' || !Number.isSafeInteger(capacity) || capacity < 0) {
-        return serviceUnavailable('doctor_availability_unavailable')
-      }
-      if (capacity === 0) return conflict('no_doctors_available_now')
-    }
+    // Capacity never blocks intake or payment (Eduardo, 2026-12-24): a paid
+    // consultation without immediate attention becomes a consultation credit
+    // and keeps first place in queue. Availability is shown, not a pay gate.
 
     if (countryPricing.require_payment_before_dispatch && !operationalSwitches?.global_pix_mp_payments_enabled) {
       return serviceUnavailable('global_pix_mp_payments_disabled')

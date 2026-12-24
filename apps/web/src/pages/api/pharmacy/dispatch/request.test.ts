@@ -171,23 +171,23 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_guest_dispatch_sessions')
   })
 
-  it('does not create a dispatch or checkout when the canonical capacity RPC reports no available doctor', async () => {
+  it('never blocks intake on doctor capacity (paid credit keeps first place in queue)', async () => {
     supabaseMock.rpc.mockResolvedValue({ data: 0, error: null })
     supabaseMock.from.mockImplementation((table: string) => table === 'pharmacy_dispatch_pricing_configs'
       ? buildTableChain(pricingRow('BR'))
       : buildTableChain(null))
-
-    const response = await POST(makeContext({
+    const ctx = makeContext({
       body: {
         careCountry: 'BR', lgpdConsent: true, telemedicineConsent: true, patientCpf: '12345678909',
         patientPhone: '+5551987654321', patientName: 'Paciente sintético',
       },
-    }))
-
-    expect(response.status).toBe(409)
-    expect((await response.json()).error.message).toBe('no_doctors_available_now')
-    expect(supabaseMock.rpc).toHaveBeenCalledWith('get_country_on_duty_capacity', { p_care_country: 'BR' })
-    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_dispatch_requests')
+    })
+    ctx.locals.runtime = { env: {} }
+    const response = await POST(ctx)
+    // Next gate after pricing is guest signing, proving capacity was not a gate.
+    expect(response.status).toBe(503)
+    expect((await response.json()).error.message).toBe('pharmacy_checkout_guest_security_not_configured')
+    expect(supabaseMock.rpc).not.toHaveBeenCalledWith('get_country_on_duty_capacity', expect.anything())
   })
 
   it('rechaza una solicitud sin país explícito antes de consultar la base', async () => {

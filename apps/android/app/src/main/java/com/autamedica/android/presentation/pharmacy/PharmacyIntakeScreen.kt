@@ -281,7 +281,7 @@ private fun PharmacyIntakeContent(
             PharmacyWaitingRoomView(
                 uiState = uiState,
                 onCancelRequest = viewModel::cancelActiveRequest,
-                onBeginPayment = viewModel::beginBrazilianCheckout,
+                onBeginPayment = viewModel::beginDispatchCheckout,
                 onJoinCall = {
                     if (uiState.readyToJoinCall) uiState.roomId?.let(onNavigateToCall)
                 },
@@ -827,7 +827,7 @@ private fun PharmacyWaitingRoomView(
                         }
                     }
                     if (uiState.paymentError != null) {
-                        Text(stringResource(R.string.market_payment_error), style = MaterialTheme.typography.bodySmall, color = AuDanger)
+                        Text(uiState.paymentError.orEmpty(), style = MaterialTheme.typography.bodySmall, color = AuDanger)
                     }
                 }
             }
