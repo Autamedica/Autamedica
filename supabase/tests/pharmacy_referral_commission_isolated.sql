@@ -154,12 +154,12 @@ BEGIN
           'cf-room-referral-test-ar','searching','AR',partner);
   IF NOT EXISTS (
     SELECT 1 FROM public.pharmacy_dispatch_requests
-    WHERE id=dispatch_ar AND currency='ARS' AND price_minor=1500000
-      AND doctor_fee_minor=800000 AND price_brl IS NULL
+    WHERE id=dispatch_ar AND currency='ARS' AND price_minor=3800000
+      AND doctor_fee_minor=1500000 AND price_brl IS NULL
   ) THEN RAISE EXCEPTION 'Argentina quote must use the ARS tariff'; END IF;
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
-  VALUES (payment_ar,dispatch_ar,1500000,'ARS','approved','555555555555',now());
+  VALUES (payment_ar,dispatch_ar,3800000,'ARS','approved','555555555555',now());
   IF NOT EXISTS (
     SELECT 1 FROM public.commercial_referral_commissions
     WHERE dispatch_request_id=dispatch_ar AND amount_minor=200000
@@ -174,7 +174,7 @@ BEGIN
           'cf-room-referral-test-ar-repeat','searching','AR',partner);
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
-  VALUES (payment_ar_repeat,dispatch_ar_repeat,1500000,'ARS','approved','666666666666',now());
+  VALUES (payment_ar_repeat,dispatch_ar_repeat,3800000,'ARS','approved','666666666666',now());
   IF NOT EXISTS (
     SELECT 1 FROM public.commercial_referral_commissions
     WHERE dispatch_request_id=dispatch_ar_repeat AND amount_minor=200000
@@ -189,7 +189,7 @@ BEGIN
           'cf-room-referral-test-ar-direct','searching','AR',NULL);
   INSERT INTO public.pharmacy_dispatch_payments
     (id,dispatch_request_id,amount_minor,currency,status,provider_payment_id,paid_at)
-  VALUES (payment_ar_direct,dispatch_ar_direct,1500000,'ARS','approved','777777777777',now());
+  VALUES (payment_ar_direct,dispatch_ar_direct,3800000,'ARS','approved','777777777777',now());
   IF EXISTS (SELECT 1 FROM public.commercial_referral_commissions WHERE dispatch_request_id=dispatch_ar_direct)
   THEN RAISE EXCEPTION 'unattributed AR consultation was credited to Jordan'; END IF;
 END $test$;

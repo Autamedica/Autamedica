@@ -77,7 +77,7 @@ BEGIN
   INSERT INTO public.pharmacy_dispatch_payments
     (id, dispatch_request_id, amount_minor, currency, provider, status)
   VALUES
-    (v_pay_ar, v_req_ar, 1500000, 'ARS', 'mercadopago', 'initializing');
+    (v_pay_ar, v_req_ar, 3800000, 'ARS', 'mercadopago', 'initializing');
 
   UPDATE public.pharmacy_dispatch_payments
   SET status = 'pending',
@@ -93,7 +93,7 @@ BEGIN
     INSERT INTO public.pharmacy_dispatch_refunds
       (dispatch_request_id, dispatch_payment_id, provider, idempotency_key, amount_minor, currency, reason, requested_by)
     VALUES
-      (v_req_ar, v_pay_ar, 'mercadopago', 'ci-ar-cross-curr-' || replace(v_pay_ar::text, '-', ''), 1500000, 'BRL', 'Cross currency rejection test', v_platform_admin);
+      (v_req_ar, v_pay_ar, 'mercadopago', 'ci-ar-cross-curr-' || replace(v_pay_ar::text, '-', ''), 3800000, 'BRL', 'Cross currency rejection test', v_platform_admin);
     RAISE EXCEPTION 'Cross-currency AR/BRL refund must be rejected';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
@@ -103,7 +103,7 @@ BEGIN
   INSERT INTO public.pharmacy_dispatch_refunds
     (dispatch_request_id, dispatch_payment_id, provider, idempotency_key, amount_minor, currency, reason, requested_by)
   VALUES
-    (v_req_ar, v_pay_ar, 'mercadopago', 'ci-ar-valid-ref-' || replace(v_pay_ar::text, '-', ''), 1500000, 'ARS', 'Valid AR pre-assignment cancellation refund', v_platform_admin);
+    (v_req_ar, v_pay_ar, 'mercadopago', 'ci-ar-valid-ref-' || replace(v_pay_ar::text, '-', ''), 3800000, 'ARS', 'Valid AR pre-assignment cancellation refund', v_platform_admin);
 
   -- 3. Non-platform_admin must be rejected from registering partner payout destinations
   BEGIN
