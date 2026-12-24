@@ -110,19 +110,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .select('id,status,checkout_url,amount_minor,currency,provider,provider_preference_id,provider_payment_id,referral_source_code,metadata')
       .eq('dispatch_request_id',dispatch.id).maybeSingle()
     if (oldError) throw oldError
-    // Do not block a previously-created, approved or reusable checkout.
-    // Any new/recovered PSP checkout must repeat the authoritative capacity
-    // preflight because availability may have changed since intake.
-    const reusableCheckout = old?.status === 'approved' || (old?.status === 'pending' && Boolean(old.checkout_url))
-    if (!reusableCheckout) {
-      const { data: capacity, error: capacityError } = await admin.rpc('get_country_on_duty_capacity', {
-        p_care_country: dispatch.care_country,
-      })
-      if (capacityError || typeof capacity !== 'number' || !Number.isSafeInteger(capacity) || capacity < 0) {
-        return serviceUnavailable('doctor_availability_unavailable')
-      }
-      if (capacity === 0) return conflict('no_doctors_available_now')
-    }
+    // Capacity never blocks payment (Eduardo, 2026-12-24): paid without
+    // immediate attention becomes a consultation credit, first in queue.
     if (old) {
       if (old.amount_minor !== amountCents || old.currency !== currency) throw new Error('checkout_amount_changed')
       if (qrSourceCode && old.referral_source_code !== qrSourceCode) {

@@ -1112,7 +1112,7 @@ class PharmacyIntakeViewModelTest {
         assertThat(vm.uiState.value.readyToJoinCall).isFalse()
         assertThat(vm.uiState.value.paymentStatus).isEqualTo("pending")
         // Pay-first: the patient can open checkout while the dispatch is still searching.
-        vm.beginBrazilianCheckout()
+        vm.beginDispatchCheckout()
         testScheduler.runCurrent()
         assertThat(vm.uiState.value.paymentCheckoutUrl).startsWith("https://")
         assertThat(vm.uiState.value.readyToJoinCall).isFalse()

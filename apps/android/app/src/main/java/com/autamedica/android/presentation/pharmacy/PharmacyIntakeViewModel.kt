@@ -666,7 +666,10 @@ class PharmacyIntakeViewModel @Inject constructor(
         }
     }
 
-    fun beginBrazilianCheckout() {
+    // AR and BR share the server checkout: AR preference is created by the MLA
+    // broker and opened in the browser; BR uses the MLB preference. Capacity
+    // never blocks payment: paid without attention becomes a credit.
+    fun beginDispatchCheckout() {
         val state = _uiState.value
         val requestId = state.activeRequestId ?: return
         if (!state.requiresDispatchPayment || state.isPaymentLoading ||
@@ -689,19 +692,26 @@ class PharmacyIntakeViewModel @Inject constructor(
                 }.onFailure { err ->
                     SecureLog.warn("[PharmacyIntakeVM] Checkout failed", err)
                     val msg = err.message.orEmpty()
-                    val userError = when {
+                    val safeCode = Regex("""\[([a-z0-9_]{2,80})]""").find(msg)?.groupValues?.getOrNull(1)
+                    val isAr = state.careCountry == "AR"
+                    val baseError = when {
                         "pharmacy_checkout_not_enabled" in msg ||
                             "pharmacy_commercial_channel_paused" in msg ||
                             "pharmacy_financial_rail_unavailable" in msg ||
                             "mercadopago_access_not_configured" in msg ->
-                            "O pagamento online está temporariamente indisponível. Tente novamente em instantes."
+                            if (isAr) "El pago online está temporalmente no disponible. Probá de nuevo en unos minutos."
+                            else "O pagamento online está temporariamente indisponível. Tente novamente em instantes."
                         "checkout_requires_manual_reconciliation" in msg ->
-                            "Há um pagamento anterior em verificação para esta solicitação. Aguarde ou contate o suporte."
+                            if (isAr) "Hay un pago anterior en verificación para esta solicitud. Esperá o contactá soporte."
+                            else "Há um pagamento anterior em verificação para esta solicitação. Aguarde ou contate o suporte."
                         "pharmacy_request_token_required" in msg ||
                             "Signed payment credential unavailable" in msg ->
-                            "Sua sessão expirou. Saia e entre novamente para continuar o pagamento."
-                        else -> "Não foi possível iniciar ou confirmar o pagamento. Tente novamente."
+                            if (isAr) "Tu sesión venció. Salí y entrá de nuevo para seguir con el pago."
+                            else "Sua sessão expirou. Saia e entre novamente para continuar o pagamento."
+                        else -> if (isAr) "No se pudo iniciar el pago. Volvé a intentar."
+                            else "Não foi possível iniciar ou confirmar o pagamento. Tente novamente."
                     }
+                    val userError = if (safeCode != null) "$baseError (Código: $safeCode)" else baseError
                     _uiState.update {
                         if (it.activeRequestId != requestId || it.careCountry != state.careCountry) return@update it
                         it.copy(
