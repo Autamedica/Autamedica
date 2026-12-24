@@ -8,8 +8,8 @@
     "deploy": "wrangler deploy",
     "test-send": "wrangler dev --test-scheduled",
     "tail": "wrangler tail",
-    "typecheck": "tsc --noEmit && node --check scripts/sync-newsletter-audience.mjs && node --test scripts/sync-newsletter-audience.test.mjs && ../../node_modules/.bin/vitest run src/refeps-cron.test.ts",
-    "test:unit": "../../node_modules/.bin/vitest run src/refeps-cron.test.ts",
+    "typecheck": "tsc --noEmit && node --check scripts/sync-newsletter-audience.mjs && node --test scripts/sync-newsletter-audience.test.mjs && ../../node_modules/.bin/vitest run --root ../.. apps/newsletter-worker/src/refeps-cron.test.ts",
+    "test:unit": "../../node_modules/.bin/vitest run --root ../.. apps/newsletter-worker/src/refeps-cron.test.ts",
     "sync-audience": "node scripts/sync-newsletter-audience.mjs",
     "sync-audience:apply": "node scripts/sync-newsletter-audience.mjs --apply"
   },
