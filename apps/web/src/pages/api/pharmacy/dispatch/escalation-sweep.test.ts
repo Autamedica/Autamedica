@@ -28,10 +28,9 @@ describe('/api/pharmacy/dispatch/escalation-sweep', () => {
       step0Triggered: 1,
       step2PushSent: 0,
       step2TokensInvalidated: 0,
-      step5WhatsappSent: 0,
+      step5WhatsappQueuedOpenClaw: 0,
       step5EmailSent: 0,
-      step10TelegramSent: 0,
-      step10RecordedWithoutTelegram: 0,
+      step10OpsQueuedOpenClaw: 0,
       skippedDuplicate: 0,
       skippedCutoff: 0,
       skippedDisabled: 0,
@@ -50,7 +49,7 @@ describe('/api/pharmacy/dispatch/escalation-sweep', () => {
     expect(mockRunSweep).not.toHaveBeenCalled()
   })
 
-  it('executes sweep on authorized POST and forwards activatable channel flags', async () => {
+  it('executes sweep on authorized POST without passing any server WhatsApp credentials', async () => {
     const res = await POST({
       request: new Request('http://localhost/api/pharmacy/dispatch/escalation-sweep?limit=20', {
         method: 'POST',
@@ -62,7 +61,6 @@ describe('/api/pharmacy/dispatch/escalation-sweep', () => {
             CRON_SECRET: 'expected-secret',
             DISPATCH_ESCALATION_WHATSAPP_ENABLED: 'true',
             DISPATCH_ESCALATION_EMAIL_ENABLED: 'false',
-            ADMIN_TELEGRAM_IDS: '123456,999999',
           },
         },
       },
@@ -76,9 +74,11 @@ describe('/api/pharmacy/dispatch/escalation-sweep', () => {
         requestLimit: 20,
         whatsappEnabled: true,
         emailEnabled: false,
-        telegramChatId: '123456',
       }),
     )
+    const passedConfig = mockRunSweep.mock.calls[0]?.[1] as Record<string, unknown>
+    expect('openclawUrl' in passedConfig).toBe(false)
+    expect('openclawToken' in passedConfig).toBe(false)
   })
 
   it('defaults GET to dryRun unless run=true is explicitly passed', async () => {

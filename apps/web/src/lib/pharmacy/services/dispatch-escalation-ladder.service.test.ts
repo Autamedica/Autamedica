@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  buildEduardoTelegramAlert,
+  buildEduardoOpenClawAlert,
   buildQueueInviteMessage,
   isRequestStillActiveForEscalation,
   resolveDueEscalationSteps,
   runFundedDispatchEscalationSweep,
   type EscalationDoctorCandidate,
   type FundedSearchingDispatch,
+  type OpenClawQueuePayload,
 } from './dispatch-escalation-ladder.service'
 
 interface MockLedgerRow {
@@ -38,11 +39,9 @@ function createMockSupabase(options: {
   }) => `${r.dispatch_request_id}|${r.escalation_step}|${r.doctor_id ?? 'OPS'}|${r.channel}`
 
   const seen = new Set<string>()
-  const rpcCalls: Array<{ fn: string; args?: Record<string, unknown> }> = []
 
   const admin = {
     rpc: vi.fn(async (fn: string, args?: Record<string, unknown>) => {
-      rpcCalls.push({ fn, args })
       if (fn === 'advance_expired_dispatch_offers') return { data: null, error: null }
       if (fn === 'list_funded_searching_dispatches_for_escalation') {
         return { data: options.fundedRequests, error: null }
@@ -99,7 +98,7 @@ function createMockSupabase(options: {
     }),
   } as unknown as SupabaseClient
 
-  return { admin, ledger, rpcCalls }
+  return { admin, ledger }
 }
 
 describe('dispatch-escalation-ladder.service', () => {
@@ -125,11 +124,11 @@ describe('dispatch-escalation-ladder.service', () => {
       'min_0_fresh_duty',
       'min_2_push_broadcast',
       'min_5_whatsapp',
-      'min_10_ops_telegram',
+      'min_10_ops_whatsapp',
     ])
   })
 
-  it('produces strictly non-clinical copy for AR/BR queue invites and Eduardo Telegram alert', () => {
+  it('produces strictly non-clinical copy for AR/BR queue invites and Eduardo OpenClaw alert', () => {
     const ar = buildQueueInviteMessage('AR')
     const br = buildQueueInviteMessage('BR')
     expect(ar.text).toContain('AutaMedica (AR)')
@@ -137,22 +136,22 @@ describe('dispatch-escalation-ladder.service', () => {
     expect(ar.text.toLowerCase()).not.toContain('síntoma')
     expect(ar.text.toLowerCase()).not.toContain('dni')
 
-    const tg = buildEduardoTelegramAlert({
+    const opsAlert = buildEduardoOpenClawAlert({
       requestId: '11111111-2222-3333-4444-555555555555',
       country: 'AR',
       waitingMinutes: 10,
       fundingSource: 'consultation_credit',
       freshOnDutyCount: 0,
       pushSentCount: 2,
-      whatsappSentCount: 1,
+      whatsappQueuedCount: 1,
       emailSentCount: 0,
       timestampIso: '2026-12-24T15:40:00.000Z',
     })
-    expect(tg).toContain('[AutaMedica Guardia AR]')
-    expect(tg).toContain('11111111')
-    expect(tg).toContain('crédito acreditado')
-    expect(tg).toContain('Guardia fresca en país: 0')
-    expect(tg).toContain('push=2, whatsapp=1, email=0')
+    expect(opsAlert).toContain('[AutaMedica Guardia AR]')
+    expect(opsAlert).toContain('11111111')
+    expect(opsAlert).toContain('crédito acreditado')
+    expect(opsAlert).toContain('Guardia fresca en país: 0')
+    expect(opsAlert).toContain('push=2, whatsapp_openclaw=1, email=0')
   })
 
   it('cuts off inactive, assigned, cancelled, or expired requests', () => {
@@ -183,7 +182,7 @@ describe('dispatch-escalation-ladder.service', () => {
     ).toBe(false)
   })
 
-  it('executes full 0/2/5/10 ladder, enforces idempotency on replay, and cleans invalid FCM tokens', async () => {
+  it('executes full 0/2/5/10 ladder via phone OpenClaw queue without server WhatsApp credentials, enforces idempotency, and cleans invalid FCM tokens', async () => {
     const reqId = '11111111-2222-3333-4444-555555555555'
     const nowIso = '2026-12-24T15:40:00.000Z'
     const mock = createMockSupabase({
@@ -220,14 +219,17 @@ describe('dispatch-escalation-ladder.service', () => {
     })
 
     const clearedTokens: string[] = []
+    const openClawQueued: OpenClawQueuePayload[] = []
     const sendPush = vi.fn(async ({ userId }: { userId: string }) =>
       userId === 'user-2'
         ? { status: 'token_invalid' as const, errorCode: 'UNREGISTERED' }
         : { status: 'accepted_by_fcm' as const },
     )
-    const sendWhatsApp = vi.fn(async () => ({ ok: true, providerStatus: 'accepted_by_openclaw' }))
+    const enqueueOpenClawWhatsApp = vi.fn(async (payload: OpenClawQueuePayload) => {
+      openClawQueued.push(payload)
+      return { ok: true, providerStatus: 'pending_phone_openclaw' }
+    })
     const sendEmail = vi.fn(async () => ({ ok: true, providerStatus: 'accepted_by_brevo' }))
-    const sendTelegram = vi.fn(async () => ({ ok: true, providerStatus: 'accepted_by_telegram' }))
 
     const first = await runFundedDispatchEscalationSweep(mock.admin, {
       whatsappEnabled: true,
@@ -235,9 +237,8 @@ describe('dispatch-escalation-ladder.service', () => {
       now: () => new Date(nowIso),
       adapters: {
         sendPush,
-        sendWhatsApp,
+        enqueueOpenClawWhatsApp,
         sendEmail,
-        sendTelegram,
         clearInvalidFcmToken: async (userId) => {
           clearedTokens.push(userId)
         },
@@ -249,40 +250,42 @@ describe('dispatch-escalation-ladder.service', () => {
       step0Triggered: 1,
       step2PushSent: 1,
       step2TokensInvalidated: 1,
-      step5WhatsappSent: 1,
+      step5WhatsappQueuedOpenClaw: 1,
       step5EmailSent: 1,
-      step10TelegramSent: 1,
+      step10OpsQueuedOpenClaw: 1,
       skippedDuplicate: 0,
       skippedCutoff: 0,
       failed: 0,
     })
     expect(clearedTokens).toEqual(['user-2'])
-    expect(sendPush).toHaveBeenCalledTimes(2)
-    expect(sendWhatsApp).toHaveBeenCalledTimes(1)
-    expect(sendEmail).toHaveBeenCalledTimes(1)
-    expect(sendTelegram).toHaveBeenCalledTimes(1)
+    expect(openClawQueued.map((item) => [item.step, item.targetRole, item.doctorId])).toEqual([
+      ['min_5_whatsapp', 'doctor', 'doc-1'],
+      ['min_10_ops_whatsapp', 'ops_eduardo', null],
+    ])
+    expect(
+      mock.ledger.filter((r) => r.status === 'queued_for_openclaw').map((r) => r.escalation_step),
+    ).toEqual(['min_5_whatsapp', 'min_10_ops_whatsapp'])
 
-    // Replay the exact same sweep: idempotency must block all duplicate sends.
+    // Replay the exact same sweep: idempotency must block all duplicate sends/enqueues.
     const replay = await runFundedDispatchEscalationSweep(mock.admin, {
       whatsappEnabled: true,
       emailEnabled: true,
       now: () => new Date(nowIso),
-      adapters: { sendPush, sendWhatsApp, sendEmail, sendTelegram },
+      adapters: { sendPush, enqueueOpenClawWhatsApp, sendEmail },
     })
 
     expect(replay.step0Triggered).toBe(0)
     expect(replay.step2PushSent).toBe(0)
-    expect(replay.step5WhatsappSent).toBe(0)
+    expect(replay.step5WhatsappQueuedOpenClaw).toBe(0)
     expect(replay.step5EmailSent).toBe(0)
-    expect(replay.step10TelegramSent).toBe(0)
+    expect(replay.step10OpsQueuedOpenClaw).toBe(0)
     expect(replay.skippedDuplicate).toBe(6)
     expect(sendPush).toHaveBeenCalledTimes(2)
-    expect(sendWhatsApp).toHaveBeenCalledTimes(1)
+    expect(enqueueOpenClawWhatsApp).toHaveBeenCalledTimes(2)
     expect(sendEmail).toHaveBeenCalledTimes(1)
-    expect(sendTelegram).toHaveBeenCalledTimes(1)
   })
 
-  it('keeps minute-5 WhatsApp/Email disabled by default and persists minute-10 record even without Telegram credentials', async () => {
+  it('keeps minute-5 WhatsApp/Email disabled by default and queues minute-10 Eduardo alert in OpenClaw DB queue without server credentials', async () => {
     const reqId = '22222222-2222-3333-4444-555555555555'
     const mock = createMockSupabase({
       fundedRequests: [
@@ -310,14 +313,19 @@ describe('dispatch-escalation-ladder.service', () => {
       now: () => new Date('2026-12-24T15:40:00.000Z'),
     })
 
-    expect(summary.step5WhatsappSent).toBe(0)
+    expect(summary.step5WhatsappQueuedOpenClaw).toBe(0)
     expect(summary.step5EmailSent).toBe(0)
     expect(summary.skippedDisabled).toBe(2)
-    expect(summary.step10TelegramSent).toBe(0)
-    expect(summary.step10RecordedWithoutTelegram).toBe(1)
-    expect(mock.ledger.some((r) => r.escalation_step === 'min_10_ops_telegram' && r.status === 'skipped_disabled')).toBe(
-      true,
-    )
+    expect(summary.step10OpsQueuedOpenClaw).toBe(1)
+    expect(
+      mock.ledger.some(
+        (r) =>
+          r.escalation_step === 'min_10_ops_whatsapp' &&
+          r.channel === 'whatsapp' &&
+          r.status === 'queued_for_openclaw' &&
+          r.provider_status === 'pending_phone_openclaw',
+      ),
+    ).toBe(true)
   })
 
   it('halts immediately mid-sweep if the request is claimed, cancelled, or expired', async () => {
@@ -344,18 +352,18 @@ describe('dispatch-escalation-ladder.service', () => {
     })
 
     const sendPush = vi.fn()
-    const sendTelegram = vi.fn()
+    const enqueueOpenClawWhatsApp = vi.fn()
 
     const summary = await runFundedDispatchEscalationSweep(mock.admin, {
       now: () => new Date('2026-12-24T15:40:00.000Z'),
-      adapters: { sendPush, sendTelegram },
+      adapters: { sendPush, enqueueOpenClawWhatsApp },
     })
 
     expect(summary.skippedCutoff).toBe(1)
     expect(summary.step0Triggered).toBe(0)
     expect(summary.step2PushSent).toBe(0)
-    expect(summary.step10TelegramSent).toBe(0)
+    expect(summary.step10OpsQueuedOpenClaw).toBe(0)
     expect(sendPush).not.toHaveBeenCalled()
-    expect(sendTelegram).not.toHaveBeenCalled()
+    expect(enqueueOpenClawWhatsApp).not.toHaveBeenCalled()
   })
 })

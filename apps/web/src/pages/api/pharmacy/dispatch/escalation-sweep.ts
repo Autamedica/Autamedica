@@ -36,19 +36,6 @@ function parseBoundedInt(raw: string | null, fallback: number, min: number, max:
   return Math.min(Math.max(Math.trunc(parsed), min), max)
 }
 
-function resolveTelegramChatId(runtimeEnv: RuntimeEnv): string {
-  const explicit =
-    readEnv(runtimeEnv, 'EDUARDO_TELEGRAM_CHAT_ID') ||
-    readEnv(runtimeEnv, 'OPS_TELEGRAM_CHAT_ID')
-  if (explicit) return explicit.trim()
-
-  const adminIds = readEnv(runtimeEnv, 'ADMIN_TELEGRAM_IDS')
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean)
-  return adminIds[0] ?? ''
-}
-
 async function handleSweep(
   request: Request,
   runtimeEnv: RuntimeEnv,
@@ -84,15 +71,10 @@ async function handleSweep(
       emailEnabled: readEnv(runtimeEnv, 'DISPATCH_ESCALATION_EMAIL_ENABLED') === 'true',
       supabaseUrl: readEnv(runtimeEnv, 'PUBLIC_SUPABASE_URL') || readEnv(runtimeEnv, 'SUPABASE_URL'),
       pushAuthToken: pushSecret,
-      openclawUrl: readEnv(runtimeEnv, 'OPENCLAW_URL'),
-      openclawToken: readEnv(runtimeEnv, 'OPENCLAW_TOKEN'),
-      openclawAccount: readEnv(runtimeEnv, 'OPENCLAW_ACCOUNT') || 'autamedica',
       brevoApiKey: readEnv(runtimeEnv, 'BREVO_API_KEY'),
       resendApiKey: readEnv(runtimeEnv, 'RESEND_API_KEY'),
       fromEmail: readEnv(runtimeEnv, 'FROM_EMAIL'),
       fromName: readEnv(runtimeEnv, 'FROM_NAME'),
-      telegramBotToken: readEnv(runtimeEnv, 'TELEGRAM_BOT_TOKEN'),
-      telegramChatId: resolveTelegramChatId(runtimeEnv),
     })
 
     return jsonOk(summary)

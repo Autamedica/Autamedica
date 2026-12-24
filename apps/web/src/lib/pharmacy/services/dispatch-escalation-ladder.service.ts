@@ -8,12 +8,13 @@ export type EscalationStep =
   | 'min_2_push_broadcast'
   | 'min_5_whatsapp'
   | 'min_5_email'
-  | 'min_10_ops_telegram'
+  | 'min_10_ops_whatsapp'
 
-export type EscalationChannel = 'duty_engine' | 'push' | 'whatsapp' | 'email' | 'telegram'
+export type EscalationChannel = 'duty_engine' | 'push' | 'whatsapp' | 'email'
 
 export type EscalationDeliveryStatus =
   | 'queued'
+  | 'queued_for_openclaw'
   | 'sent'
   | 'skipped_cooldown'
   | 'skipped_disabled'
@@ -51,26 +52,30 @@ export interface ChannelSendResult {
   errorCode?: string | null
 }
 
+export interface OpenClawQueuePayload {
+  ledgerId: string
+  dispatchRequestId: string
+  step: 'min_5_whatsapp' | 'min_10_ops_whatsapp'
+  targetRole: 'doctor' | 'ops_eduardo'
+  doctorId: string | null
+  country: EscalationCareCountry
+  messageText: string
+  metadata: Record<string, unknown>
+}
+
 export interface EscalationTransportAdapters {
   sendPush?: (input: {
     userId: string
     requestId: string
     country: EscalationCareCountry
   }) => Promise<PushSendResult>
-  sendWhatsApp?: (input: {
-    phone: string
-    message: string
-    country: EscalationCareCountry
-  }) => Promise<ChannelSendResult>
+  enqueueOpenClawWhatsApp?: (input: OpenClawQueuePayload) => Promise<ChannelSendResult>
   sendEmail?: (input: {
     email: string
     subject: string
     text: string
     html: string
     country: EscalationCareCountry
-  }) => Promise<ChannelSendResult>
-  sendTelegram?: (input: {
-    text: string
   }) => Promise<ChannelSendResult>
   clearInvalidFcmToken?: (userId: string) => Promise<void>
 }
@@ -84,15 +89,10 @@ export interface EscalationSweepConfig {
   emailEnabled?: boolean
   supabaseUrl?: string
   pushAuthToken?: string
-  openclawUrl?: string
-  openclawToken?: string
-  openclawAccount?: string
   brevoApiKey?: string
   resendApiKey?: string
   fromEmail?: string
   fromName?: string
-  telegramBotToken?: string
-  telegramChatId?: string
   now?: () => Date
   adapters?: EscalationTransportAdapters
 }
@@ -103,10 +103,9 @@ export interface EscalationSweepSummary {
   step0Triggered: number
   step2PushSent: number
   step2TokensInvalidated: number
-  step5WhatsappSent: number
+  step5WhatsappQueuedOpenClaw: number
   step5EmailSent: number
-  step10TelegramSent: number
-  step10RecordedWithoutTelegram: number
+  step10OpsQueuedOpenClaw: number
   skippedDuplicate: number
   skippedCutoff: number
   skippedDisabled: number
@@ -119,7 +118,7 @@ export const ESCALATION_THRESHOLDS_SECONDS = {
   min_2_push_broadcast: 120,
   min_5_whatsapp: 300,
   min_5_email: 300,
-  min_10_ops_telegram: 600,
+  min_10_ops_whatsapp: 600,
 } as const
 
 export const DEFAULT_ESCALATION_COOLDOWN_MINUTES = 15
@@ -142,8 +141,8 @@ export function resolveDueEscalationSteps(
   if (safeSeconds >= ESCALATION_THRESHOLDS_SECONDS.min_5_email && options.emailEnabled) {
     steps.push('min_5_email')
   }
-  if (safeSeconds >= ESCALATION_THRESHOLDS_SECONDS.min_10_ops_telegram) {
-    steps.push('min_10_ops_telegram')
+  if (safeSeconds >= ESCALATION_THRESHOLDS_SECONDS.min_10_ops_whatsapp) {
+    steps.push('min_10_ops_whatsapp')
   }
   return steps
 }
@@ -197,17 +196,17 @@ export function buildQueueInviteMessage(country: EscalationCareCountry): {
 }
 
 /**
- * Live operational status message for Eduardo on Telegram at minute 10.
+ * Live operational status message queued for Eduardo via phone OpenClaw (WhatsApp) at minute 10.
  * Contains operational counters only — zero clinical data or patient PII.
  */
-export function buildEduardoTelegramAlert(input: {
+export function buildEduardoOpenClawAlert(input: {
   requestId: string
   country: EscalationCareCountry
   waitingMinutes: number
   fundingSource: EscalationFundingSource
   freshOnDutyCount: number
   pushSentCount: number
-  whatsappSentCount: number
+  whatsappQueuedCount: number
   emailSentCount: number
   timestampIso: string
 }): string {
@@ -218,7 +217,7 @@ export function buildEduardoTelegramAlert(input: {
     `[AutaMedica Guardia ${input.country}] Paciente financiado esperando >=10 min`,
     `Solicitud: ${shortId} | Espera: ${input.waitingMinutes} min | Financiación: ${fundingLabel}`,
     `Guardia fresca en país: ${input.freshOnDutyCount}`,
-    `Escalera enviada: push=${input.pushSentCount}, whatsapp=${input.whatsappSentCount}, email=${input.emailSentCount}`,
+    `Escalera: push=${input.pushSentCount}, whatsapp_openclaw=${input.whatsappQueuedCount}, email=${input.emailSentCount}`,
     `Estado vivo registrado: ${input.timestampIso}`,
   ].join('\n')
 }
@@ -318,7 +317,7 @@ async function updateEscalationLedgerRow(
 }
 
 function buildDefaultAdapters(config: EscalationSweepConfig): Required<
-  Pick<EscalationTransportAdapters, 'sendPush' | 'sendWhatsApp' | 'sendEmail' | 'sendTelegram'>
+  Pick<EscalationTransportAdapters, 'sendPush' | 'enqueueOpenClawWhatsApp' | 'sendEmail'>
 > {
   const sendPush: NonNullable<EscalationTransportAdapters['sendPush']> = async (input) => {
     const baseUrl = (config.supabaseUrl ?? '').replace(/\/+$/, '')
@@ -367,36 +366,13 @@ function buildDefaultAdapters(config: EscalationSweepConfig): Required<
     }
   }
 
-  const sendWhatsApp: NonNullable<EscalationTransportAdapters['sendWhatsApp']> = async (input) => {
-    const url = (config.openclawUrl ?? '').replace(/\/+$/, '')
-    const token = config.openclawToken ?? ''
-    if (!url || !token) {
-      return { ok: false, errorCode: 'WHATSAPP_TRANSPORT_NOT_CONFIGURED' }
-    }
-    try {
-      const response = await fetch(`${url}/hooks/agent`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          agentId: config.openclawAccount || 'autamedica',
-          message: `Envía este mensaje exacto al médico, sin modificar nada:\n\n${input.message}`,
-          deliver: true,
-          channel: 'whatsapp',
-          to: input.phone,
-        }),
-        signal: AbortSignal.timeout(20_000),
-      })
-      if (!response.ok) {
-        return { ok: false, providerStatus: String(response.status), errorCode: `OPENCLAW_HTTP_${response.status}` }
-      }
-      return { ok: true, providerStatus: 'accepted_by_openclaw' }
-    } catch {
-      return { ok: false, errorCode: 'OPENCLAW_NETWORK_ERROR' }
-    }
-  }
+  // WhatsApp delivery runs exclusively via OpenClaw on the phone.
+  // The server never holds WhatsApp API tokens or sends WhatsApp messages directly;
+  // it only marks the idempotent DB ledger row as ready for the phone OpenClaw queue.
+  const enqueueOpenClawWhatsApp: NonNullable<EscalationTransportAdapters['enqueueOpenClawWhatsApp']> = async () => ({
+    ok: true,
+    providerStatus: 'pending_phone_openclaw',
+  })
 
   const sendEmail: NonNullable<EscalationTransportAdapters['sendEmail']> = async (input) => {
     const fromEmail = config.fromEmail || 'contacto@autamedica.com'
@@ -460,38 +436,10 @@ function buildDefaultAdapters(config: EscalationSweepConfig): Required<
     return { ok: false, errorCode: 'EMAIL_PROVIDER_NOT_CONFIGURED' }
   }
 
-  const sendTelegram: NonNullable<EscalationTransportAdapters['sendTelegram']> = async (input) => {
-    if (!config.telegramBotToken || !config.telegramChatId) {
-      return { ok: false, errorCode: 'TELEGRAM_NOT_CONFIGURED' }
-    }
-    try {
-      const response = await fetch(
-        `https://api.telegram.org/bot${config.telegramBotToken}/sendMessage`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: config.telegramChatId,
-            text: input.text,
-            disable_web_page_preview: true,
-          }),
-          signal: AbortSignal.timeout(15_000),
-        },
-      )
-      if (!response.ok) {
-        return { ok: false, providerStatus: String(response.status), errorCode: `TELEGRAM_HTTP_${response.status}` }
-      }
-      return { ok: true, providerStatus: 'accepted_by_telegram' }
-    } catch {
-      return { ok: false, errorCode: 'TELEGRAM_NETWORK_ERROR' }
-    }
-  }
-
   return {
     sendPush: config.adapters?.sendPush ?? sendPush,
-    sendWhatsApp: config.adapters?.sendWhatsApp ?? sendWhatsApp,
+    enqueueOpenClawWhatsApp: config.adapters?.enqueueOpenClawWhatsApp ?? enqueueOpenClawWhatsApp,
     sendEmail: config.adapters?.sendEmail ?? sendEmail,
-    sendTelegram: config.adapters?.sendTelegram ?? sendTelegram,
   }
 }
 
@@ -516,10 +464,9 @@ export async function runFundedDispatchEscalationSweep(
     step0Triggered: 0,
     step2PushSent: 0,
     step2TokensInvalidated: 0,
-    step5WhatsappSent: 0,
+    step5WhatsappQueuedOpenClaw: 0,
     step5EmailSent: 0,
-    step10TelegramSent: 0,
-    step10RecordedWithoutTelegram: 0,
+    step10OpsQueuedOpenClaw: 0,
     skippedDuplicate: 0,
     skippedCutoff: 0,
     skippedDisabled: 0,
@@ -559,7 +506,7 @@ export async function runFundedDispatchEscalationSweep(
     if (dueSteps.length === 0) continue
 
     let pushSentForRequest = 0
-    let whatsappSentForRequest = 0
+    let whatsappQueuedForRequest = 0
     let emailSentForRequest = 0
 
     // Minute 0: Fresh on-duty engine via existing match_dispatch_doctors
@@ -695,7 +642,7 @@ export async function runFundedDispatchEscalationSweep(
       }
     }
 
-    // Minute 5: Activatable non-clinical WhatsApp / Email queue invitation
+    // Minute 5: Activatable non-clinical WhatsApp (phone OpenClaw queue) and Email
     const copy = buildQueueInviteMessage(req.care_country)
 
     if (req.waiting_seconds >= ESCALATION_THRESHOLDS_SECONDS.min_5_whatsapp) {
@@ -730,9 +677,16 @@ export async function runFundedDispatchEscalationSweep(
               break
             }
             if (dryRun) {
-              summary.step5WhatsappSent += 1
-              whatsappSentForRequest += 1
+              summary.step5WhatsappQueuedOpenClaw += 1
+              whatsappQueuedForRequest += 1
               continue
+            }
+
+            const queueMetadata = {
+              delivery_runner: 'phone_openclaw',
+              target_role: 'doctor',
+              cooldown_minutes: doctor.cooldown_minutes,
+              message_text: copy.text,
             }
 
             const reserved = await reserveEscalationLedgerRow(admin, {
@@ -742,7 +696,7 @@ export async function runFundedDispatchEscalationSweep(
               channel: 'whatsapp',
               country: req.care_country,
               fundingSource: req.funding_source,
-              metadata: { cooldown_minutes: doctor.cooldown_minutes },
+              metadata: queueMetadata,
             })
             if (reserved.duplicate) {
               summary.skippedDuplicate += 1
@@ -750,24 +704,29 @@ export async function runFundedDispatchEscalationSweep(
             }
             if (!reserved.id) continue
 
-            const sendOutcome = await adapters.sendWhatsApp({
-              phone: doctor.phone,
-              message: copy.text,
+            const queueOutcome = await adapters.enqueueOpenClawWhatsApp({
+              ledgerId: reserved.id,
+              dispatchRequestId: req.dispatch_request_id,
+              step: 'min_5_whatsapp',
+              targetRole: 'doctor',
+              doctorId: doctor.doctor_id,
               country: req.care_country,
+              messageText: copy.text,
+              metadata: queueMetadata,
             })
-            if (sendOutcome.ok) {
+            if (queueOutcome.ok) {
               await updateEscalationLedgerRow(admin, reserved.id, {
-                status: 'sent',
-                providerStatus: sendOutcome.providerStatus ?? 'sent',
-                sentAt: nowFn().toISOString(),
+                status: 'queued_for_openclaw',
+                providerStatus: queueOutcome.providerStatus ?? 'pending_phone_openclaw',
+                metadata: queueMetadata,
               })
-              summary.step5WhatsappSent += 1
-              whatsappSentForRequest += 1
+              summary.step5WhatsappQueuedOpenClaw += 1
+              whatsappQueuedForRequest += 1
             } else {
               await updateEscalationLedgerRow(admin, reserved.id, {
                 status: 'failed',
-                providerStatus: sendOutcome.providerStatus ?? 'failed',
-                providerErrorCode: sendOutcome.errorCode ?? 'WHATSAPP_FAILED',
+                providerStatus: queueOutcome.providerStatus ?? 'failed',
+                providerErrorCode: queueOutcome.errorCode ?? 'OPENCLAW_QUEUE_FAILED',
               })
               summary.failed += 1
             }
@@ -856,8 +815,8 @@ export async function runFundedDispatchEscalationSweep(
       }
     }
 
-    // Minute 10: Live operational status alert to Eduardo via Telegram + persisted record
-    if (dueSteps.includes('min_10_ops_telegram')) {
+    // Minute 10: Live operational status alert queued for Eduardo via phone OpenClaw (WhatsApp) + DB record
+    if (dueSteps.includes('min_10_ops_whatsapp')) {
       const stillSearching = await checkRequestStillSearching(admin, req.dispatch_request_id, nowFn().getTime())
       if (!stillSearching) {
         summary.skippedCutoff += 1
@@ -866,25 +825,39 @@ export async function runFundedDispatchEscalationSweep(
 
       const nowIso = nowFn().toISOString()
       const waitingMinutes = Math.floor(req.waiting_seconds / 60)
+      const opsMessage = buildEduardoOpenClawAlert({
+        requestId: req.dispatch_request_id,
+        country: req.care_country,
+        waitingMinutes,
+        fundingSource: req.funding_source,
+        freshOnDutyCount: req.fresh_on_duty_count,
+        pushSentCount: pushSentForRequest,
+        whatsappQueuedCount: whatsappQueuedForRequest,
+        emailSentCount: emailSentForRequest,
+        timestampIso: nowIso,
+      })
       const opsMetadata = {
+        delivery_runner: 'phone_openclaw',
+        target_role: 'ops_eduardo',
         waiting_minutes: waitingMinutes,
         fresh_on_duty_count: req.fresh_on_duty_count,
         push_sent_count: pushSentForRequest,
-        whatsapp_sent_count: whatsappSentForRequest,
+        whatsapp_queued_count: whatsappQueuedForRequest,
         email_sent_count: emailSentForRequest,
         recorded_at: nowIso,
+        message_text: opsMessage,
       }
 
       if (dryRun) {
-        summary.step10TelegramSent += 1
+        summary.step10OpsQueuedOpenClaw += 1
         continue
       }
 
       const reserved = await reserveEscalationLedgerRow(admin, {
         dispatchRequestId: req.dispatch_request_id,
-        step: 'min_10_ops_telegram',
+        step: 'min_10_ops_whatsapp',
         doctorId: null,
-        channel: 'telegram',
+        channel: 'whatsapp',
         country: req.care_country,
         fundingSource: req.funding_source,
         metadata: opsMetadata,
@@ -895,39 +868,28 @@ export async function runFundedDispatchEscalationSweep(
       }
       if (!reserved.id) continue
 
-      const telegramText = buildEduardoTelegramAlert({
-        requestId: req.dispatch_request_id,
+      const queueOutcome = await adapters.enqueueOpenClawWhatsApp({
+        ledgerId: reserved.id,
+        dispatchRequestId: req.dispatch_request_id,
+        step: 'min_10_ops_whatsapp',
+        targetRole: 'ops_eduardo',
+        doctorId: null,
         country: req.care_country,
-        waitingMinutes,
-        fundingSource: req.funding_source,
-        freshOnDutyCount: req.fresh_on_duty_count,
-        pushSentCount: pushSentForRequest,
-        whatsappSentCount: whatsappSentForRequest,
-        emailSentCount: emailSentForRequest,
-        timestampIso: nowIso,
+        messageText: opsMessage,
+        metadata: opsMetadata,
       })
-
-      const tgOutcome = await adapters.sendTelegram({ text: telegramText })
-      if (tgOutcome.ok) {
+      if (queueOutcome.ok) {
         await updateEscalationLedgerRow(admin, reserved.id, {
-          status: 'sent',
-          providerStatus: tgOutcome.providerStatus ?? 'accepted_by_telegram',
-          sentAt: nowFn().toISOString(),
+          status: 'queued_for_openclaw',
+          providerStatus: queueOutcome.providerStatus ?? 'pending_phone_openclaw',
           metadata: opsMetadata,
         })
-        summary.step10TelegramSent += 1
-      } else if (tgOutcome.errorCode === 'TELEGRAM_NOT_CONFIGURED') {
-        await updateEscalationLedgerRow(admin, reserved.id, {
-          status: 'skipped_disabled',
-          providerErrorCode: 'TELEGRAM_NOT_CONFIGURED',
-          metadata: opsMetadata,
-        })
-        summary.step10RecordedWithoutTelegram += 1
+        summary.step10OpsQueuedOpenClaw += 1
       } else {
         await updateEscalationLedgerRow(admin, reserved.id, {
           status: 'failed',
-          providerStatus: tgOutcome.providerStatus ?? 'failed',
-          providerErrorCode: tgOutcome.errorCode ?? 'TELEGRAM_FAILED',
+          providerStatus: queueOutcome.providerStatus ?? 'failed',
+          providerErrorCode: queueOutcome.errorCode ?? 'OPENCLAW_QUEUE_FAILED',
           metadata: opsMetadata,
         })
         summary.failed += 1

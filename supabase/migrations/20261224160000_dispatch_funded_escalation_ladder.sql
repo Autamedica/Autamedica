@@ -8,7 +8,9 @@
 --   2. Idempotencia estricta por (solicitud, paso, médico, canal).
 --   3. Corte inmediato cuando la solicitud deja de estar en 'searching'
 --      (matched, in_call, completed, cancelled, expired).
---   4. Sin datos clínicos ni PII de paciente en el registro de escalamiento.
+--   4. WhatsApp (minuto 5 médicos y minuto 10 aviso Eduardo) opera como cola
+--      idempotente para OpenClaw en teléfono, sin credenciales WhatsApp en
+--      servidor y sin datos clínicos ni PII de paciente.
 --   5. Cero permisos anon/PUBLIC; RLS con (SELECT auth.uid()); funciones
 --      SECURITY DEFINER con search_path fijo restringidas a service_role.
 
@@ -91,17 +93,18 @@ CREATE TABLE IF NOT EXISTS public.dispatch_escalation_notifications (
       'min_2_push_broadcast',
       'min_5_whatsapp',
       'min_5_email',
-      'min_10_ops_telegram'
+      'min_10_ops_whatsapp'
     )),
   doctor_id uuid REFERENCES public.doctors(id) ON DELETE SET NULL,
   channel text NOT NULL
-    CHECK (channel IN ('duty_engine', 'push', 'whatsapp', 'email', 'telegram')),
+    CHECK (channel IN ('duty_engine', 'push', 'whatsapp', 'email')),
   country_code text NOT NULL CHECK (country_code IN ('AR', 'BR')),
   funding_source text NOT NULL
     CHECK (funding_source IN ('direct_payment', 'consultation_credit')),
   status text NOT NULL DEFAULT 'queued'
     CHECK (status IN (
       'queued',
+      'queued_for_openclaw',
       'sent',
       'skipped_cooldown',
       'skipped_disabled',
@@ -140,7 +143,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_dispatch_escalation_ops
 
 CREATE INDEX IF NOT EXISTS idx_dispatch_escalation_doctor_cooldown
   ON public.dispatch_escalation_notifications (doctor_id, channel, created_at DESC)
-  WHERE doctor_id IS NOT NULL AND status IN ('queued', 'sent');
+  WHERE doctor_id IS NOT NULL AND status IN ('queued', 'queued_for_openclaw', 'sent');
+
+CREATE INDEX IF NOT EXISTS idx_dispatch_escalation_openclaw_queue
+  ON public.dispatch_escalation_notifications (created_at ASC)
+  WHERE status = 'queued_for_openclaw' AND channel = 'whatsapp';
 
 CREATE INDEX IF NOT EXISTS idx_dispatch_escalation_request
   ON public.dispatch_escalation_notifications (dispatch_request_id, created_at DESC);
@@ -150,7 +157,7 @@ REVOKE ALL ON TABLE public.dispatch_escalation_notifications FROM PUBLIC, anon, 
 GRANT SELECT, INSERT, UPDATE ON TABLE public.dispatch_escalation_notifications TO service_role;
 
 COMMENT ON TABLE public.dispatch_escalation_notifications IS
-  'Idempotent operational ledger for funded dispatch escalation steps (min 0/2/5/10). Never stores clinical details, patient PII, or raw push tokens.';
+  'Idempotent operational ledger and OpenClaw phone WhatsApp queue for funded dispatch escalation steps (min 0/2/5/10). Never stores clinical details, patient PII, or raw push tokens.';
 
 -- ---------------------------------------------------------------------------
 -- 3. Corte automático cuando la solicitud se asigna, atiende, cancela o expira
@@ -169,7 +176,7 @@ BEGIN
            provider_error_code = 'REQUEST_' || pg_catalog.upper(NEW.status::text),
            updated_at = pg_catalog.now()
      WHERE dispatch_request_id = NEW.id
-       AND status = 'queued';
+       AND status IN ('queued', 'queued_for_openclaw');
   END IF;
   RETURN NEW;
 END;
@@ -333,7 +340,7 @@ BEGIN
       FROM public.dispatch_escalation_notifications n
       WHERE n.doctor_id = d.id
         AND n.channel = p_channel
-        AND n.status IN ('queued', 'sent')
+        AND n.status IN ('queued', 'queued_for_openclaw', 'sent')
         AND n.created_at > pg_catalog.now()
           - pg_catalog.make_interval(mins => GREATEST(pref.cooldown_minutes, v_cooldown))
     )
@@ -345,6 +352,53 @@ $candidates$;
 REVOKE ALL ON FUNCTION public.list_dispatch_escalation_candidates(text, text, integer, integer)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.list_dispatch_escalation_candidates(text, text, integer, integer)
+  TO service_role;
+
+-- ---------------------------------------------------------------------------
+-- 6. RPC de lectura para cola OpenClaw del teléfono (solo service_role)
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.list_openclaw_dispatch_escalation_queue(
+  p_limit integer DEFAULT 25
+)
+RETURNS TABLE (
+  notification_id uuid,
+  dispatch_request_id uuid,
+  escalation_step text,
+  doctor_id uuid,
+  country_code text,
+  funding_source text,
+  metadata jsonb,
+  created_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $openclaw_queue$
+  SELECT
+    n.id AS notification_id,
+    n.dispatch_request_id,
+    n.escalation_step,
+    n.doctor_id,
+    n.country_code,
+    n.funding_source,
+    n.metadata,
+    n.created_at
+  FROM public.dispatch_escalation_notifications n
+  JOIN public.pharmacy_dispatch_requests r
+    ON r.id = n.dispatch_request_id
+  WHERE n.status = 'queued_for_openclaw'
+    AND n.channel = 'whatsapp'
+    AND r.status::text = 'searching'
+    AND r.assigned_doctor_id IS NULL
+    AND (r.search_timeout_at IS NULL OR r.search_timeout_at > pg_catalog.now())
+  ORDER BY n.created_at ASC, n.id ASC
+  LIMIT LEAST(GREATEST(COALESCE(p_limit, 25), 1), 100);
+$openclaw_queue$;
+
+REVOKE ALL ON FUNCTION public.list_openclaw_dispatch_escalation_queue(integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.list_openclaw_dispatch_escalation_queue(integer)
   TO service_role;
 
 COMMIT;
