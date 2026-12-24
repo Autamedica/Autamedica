@@ -35,9 +35,24 @@ Fuente pública y contrato observado:
 
 ## Revisión periódica de emisores argentinos · Ref #1120
 
-**Pendiente de autorización y despliegue.** La migración `20261219142000_monthly_refeps_checks.sql` crea el historial privado y las funciones. No carga resultados históricos ni programa ejecuciones.
+### Estado real: código en repositorio vs. producción y QA
 
-- El worker `autamedica-newsletter` reutiliza su cron por minuto. Solo con `REFEPS_MONTHLY_ENABLED=true` llama cada diez minutos a `POST /api/admin/process-refeps-checks` en el portal canónico. Usa el mismo `x-trigger-key` que los trabajos de correo. Comprobar la correspondencia con `CRON_SECRET` o, si falta, `TRIGGER_KEY` del servidor sin imprimir valores.
+**Código y configuración presentes en repositorio (`main`), NO probados en producción por este PR.**
+
+- **Presente en el repositorio:**
+  - Migración `supabase/migrations/20261219142000_monthly_refeps_checks.sql`: crea el historial privado `app_private.doctor_refeps_checks`, la vista `app_private.refeps_roster`, las funciones `public.due_refeps_checks`, `public.record_refeps_check`, `public.refeps_monthly_report`, `public.refeps_issue_blocked`, `public.admin_refeps_blocks`, actualiza `public.can_issue_doctor_document` y agrega triggers de emisión. No carga resultados históricos ni programa ejecuciones en Postgres.
+  - Servicio, endpoint y test unitario en Web: `apps/web/src/lib/doctors/services/refeps-checks.ts`, `apps/web/src/pages/api/admin/process-refeps-checks.ts` y `apps/web/src/pages/api/admin/process-refeps-checks.test.ts`.
+  - Gate del worker y cobertura de regresión: `apps/newsletter-worker/src/index.ts`, `apps/newsletter-worker/src/refeps-cron.ts` y `apps/newsletter-worker/src/refeps-cron.test.ts`. En `apps/newsletter-worker/wrangler.toml` figura `REFEPS_MONTHLY_ENABLED = "true"` en el repositorio.
+- **NO probado ni ejecutado por este PR (sin evidencia de entorno real):**
+  - Migración `20261219142000_monthly_refeps_checks.sql` aplicada en Supabase producción (`qxjjrpksmwwrmubhvjew`).
+  - Despliegue del worker `autamedica-newsletter` ni de Web/Edge con estos cambios en producción.
+  - Job periódico ejecutándose en vivo en producción ni correspondencia real entre el secreto `TRIGGER_KEY` del worker y `CRON_SECRET`/`TRIGGER_KEY` en el portal Web.
+  - Pruebas de QA end-to-end para los casos `valid`, `irregular` (bloqueo de receta/certificado/orden y alerta urgente al portal admin) y `error` (timeout/indisponibilidad preservando la última decisión concluyente), ni recuperación posterior mediante verificación oficial.
+  - Evidencia agregada real generada desde producción para Farmalink (`public.refeps_monthly_report()`).
+
+### Diseño de la ruta de activación en repositorio
+
+- El worker `autamedica-newsletter` reutiliza su cron por minuto (`* * * * *`). Solo cuando `REFEPS_MONTHLY_ENABLED === "true"`, el trigger corresponde exactamente a `* * * * *` y el minuto UTC es múltiplo de 10 (`0, 10, 20, 30, 40, 50`), envía `POST https://www.autamedica.com/api/admin/process-refeps-checks` con `Content-Type: application/json`, body `{}` y `redirect: "manual"`. Usa `x-trigger-key` con `TRIGGER_KEY` sin exponer el valor ni incluir payloads sensibles en errores (`REFEPS_CRON_AUTH_MISSING` si falta `TRIGGER_KEY`, `REFEPS_CRON_FAILED_<status>` si la respuesta no es 2xx). El endpoint acepta en tiempo constante `CRON_SECRET` y/o `TRIGGER_KEY` configurados en el servidor sin imprimir valores.
 - Cada lote toma hasta cinco médicos activos con perfil emisor activo, país de atención AR y matrícula MN o MP, incluso si tenían un bloqueo anterior. Con identificador federal de 12 dígitos consulta directamente el Bus y contrasta el titular. Si falta, hace el descubrimiento oficial por matrícula y nombre. El directorio y el Bus conservan sus límites de 15 segundos y 10 segundos por petición autenticada, respectivamente.
 - Cada intento persistido deja fecha UTC, origen, fuente consultada, resultado, motivo acotado, vigencia y próxima consulta en `app_private.doctor_refeps_checks`. «Solo Verificar» sigue siendo una vista previa sin escrituras. Al autoguardar, la decisión del registro se conserva separada de la aprobación administrativa y de RENAPER.
 - Un resultado válido se renueva a los 27 días, antes de un mes calendario o antes si vence la matrícula. El fin de `qualification.period` limita la emisión aunque el próximo lote se demore. Una fecha sin hora incluye el último día argentino. La antigüedad de una consulta por sí sola no demuestra vencimiento.
@@ -56,11 +71,16 @@ FROM public.refeps_monthly_report();
 
 Exportar solo mes, fuente y totales. Se cuenta el último intento programado de cada médico dentro del mes. Así, revisados = válidos + irregulares + errores. Los reintentos incrementan `attempts` y el historial conserva los errores previos. Una consulta administrativa no suma al denominador del job.
 
-### Activación con autorización de Eduardo
+### Checklist de activación y QA (requiere autorización separada de Eduardo)
 
-1. En QA aislado, verificar emisión argentina válida, rechazo de receta y certificado con matrícula irregular, alerta en el portal y continuidad de cada decisión tras un timeout. Comprobar el mensaje en dispositivo y la recuperación mediante nueva verificación oficial.
-2. Con autorización separada, aplicar la migración en qx junto al despliegue de Web, Edge y worker. Mantener la programación deshabilitada hasta comprobar la conexión oficial y la autenticación del job.
-3. Activar `REFEPS_MONTHLY_ENABLED=true` únicamente en el worker autorizado. Verificar el informe y los reintentos. Desactivar la variable detiene los lotes y conserva las decisiones.
+Ninguno de los puntos siguientes queda ejecutado ni probado por el código en el repositorio; requieren autorización explícita de Eduardo antes de operar sobre QA o producción:
+
+- [ ] **QA aislado (`valid`):** comprobar validación oficial activa y emisión argentina habilitada sin bloqueos falsos.
+- [ ] **QA aislado (`irregular`):** comprobar rechazo de receta, certificado y orden con matrícula irregular, creación de alerta urgente en el portal admin, filtro «Revisar matrículas», mensaje visible en dispositivo y recuperación posterior mediante nueva verificación oficial («Verificar y Autoguardar»).
+- [ ] **QA aislado (`error`):** comprobar que un timeout o error técnico se registra como `error`, programa reintento a las seis horas y conserva la última decisión concluyente sin sobrescribirla.
+- [ ] **Despliegue coordinado con autorización separada:** aplicar `supabase/migrations/20261219142000_monthly_refeps_checks.sql` en `qx` junto al despliegue de Web, Edge y worker `autamedica-newsletter`. Tener presente que `apps/newsletter-worker/wrangler.toml` ya declara `REFEPS_MONTHLY_ENABLED = "true"` en el repositorio: antes de desplegar el worker o habilitar la variable, comprobar la conexión oficial con SISA/Bus y la coincidencia de `TRIGGER_KEY` del worker con `CRON_SECRET`/`TRIGGER_KEY` del portal sin imprimir valores.
+- [ ] **Verificación en producción y evidencia Farmalink:** confirmar la ejecución real del job periódico en producción, validar los reintentos y consultar `SELECT reviewed, valid, irregular, errors, attempts FROM public.refeps_monthly_report();` verificando `reviewed = valid + irregular + errors`. Exportar solo mes UTC, fuente y totales agregados para Farmalink.
+- [ ] **Rollback operativo verificado:** recordar que desactivar `REFEPS_MONTHLY_ENABLED` (por ejemplo `"false"`) en el worker detiene nuevos lotes y conserva las decisiones ya registradas.
 
 ## Evidencia no nominativa de producción (consulta read-only de 27-10-2026)
 
@@ -91,6 +111,9 @@ Para el Hospital Regional Río Gallegos, documentar y probar que cada médico pr
 ## Referencias
 
 - Código de la API administrativa: `apps/web/src/pages/api/admin/doctors/license-verify-live.ts`
+- Endpoint, servicio y test del lote periódico: `apps/web/src/pages/api/admin/process-refeps-checks.ts`, `apps/web/src/lib/doctors/services/refeps-checks.ts`, `apps/web/src/pages/api/admin/process-refeps-checks.test.ts`
+- Worker periódico y cobertura de regresión: `apps/newsletter-worker/src/index.ts`, `apps/newsletter-worker/src/refeps-cron.ts`, `apps/newsletter-worker/src/refeps-cron.test.ts`
+- Migración de historial, guardas y reporte agregado: `supabase/migrations/20261219142000_monthly_refeps_checks.sql`
 - Adaptador SISA/FHIR: `packages/prescriptions/src/infrastructure/adapters/RefepsApiValidator.ts`
 - Validador local: `packages/prescriptions/src/infrastructure/adapters/LocalRefepsValidator.ts`
 
