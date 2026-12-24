@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { getClientI18n, type Locale } from '@/i18n/index'
-import { fetchApi } from '@/lib/api-client'
+import { ApiError, fetchApi } from '@/lib/api-client'
 import { resolvePublicClientEnv } from '@/lib/runtime-env'
 import { captureSentryException } from '@/lib/observability/sentry'
 
@@ -34,6 +34,29 @@ declare global {
   interface Window {
     MercadoPago?: new (publicKey: string, options?: { locale?: string }) => MercadoPagoSdkInstance
   }
+}
+
+const SAFE_PAYMENT_ERROR_CODE = /^[a-z][a-z0-9_]{2,80}$/
+
+/**
+ * Distinguishable, non-sensitive payment error code for the UI.
+ * Only snake_case codes from our API/SDK pass through; anything else
+ * collapses to the operation fallback so no raw provider text leaks.
+ */
+export function safePaymentErrorCode(cause: unknown, fallback: string): string {
+  if (cause instanceof ApiError) {
+    if (cause.code && SAFE_PAYMENT_ERROR_CODE.test(cause.code)) return cause.code
+    if (SAFE_PAYMENT_ERROR_CODE.test(cause.message)) return cause.message
+    return `checkout_http_${cause.status}`
+  }
+  if (cause instanceof Error && SAFE_PAYMENT_ERROR_CODE.test(cause.message)) {
+    return cause.message
+  }
+  return fallback
+}
+
+export function formatPaymentError(copy: string, code: string): string {
+  return `${copy} (Código: ${code})`
 }
 
 const MP_SDK_SRC = 'https://sdk.mercadopago.com/js/v2'
@@ -114,13 +137,17 @@ export function JordanPaymentWidget({
   const brickInstanceRef = useRef<MercadoPagoBrickInstance | null>(null)
 
   const publicKey = (
-    (typeof import.meta !== 'undefined' && (import.meta as unknown as { env?: Record<string, string> }).env?.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY)
-    || (typeof window !== 'undefined'
-      ? (resolvePublicClientEnv() as unknown as Record<string, string | undefined>).publicMercadoPagoArPublicKey
-      : undefined)
+    (typeof import.meta !== 'undefined' && import.meta.env.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY)
+    || (typeof import.meta !== 'undefined' && import.meta.env.PUBLIC_MERCADOPAGO_PUBLIC_KEY)
+    || (typeof window !== 'undefined' ? window.__ENV?.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY : undefined)
+    || (typeof window !== 'undefined' ? resolvePublicClientEnv().publicMercadoPagoArPublicKey : undefined)
     || ''
   ).trim()
 
+  const bricksConfigErrorCode =
+    countryCode === 'AR' && currency === 'ARS' && !publicKey
+      ? 'bricks_public_key_missing'
+      : null
   const useBricks = countryCode === 'AR' && currency === 'ARS' && Boolean(publicKey) && !bricksFallbackActive
 
   const refreshStatus = useCallback(async () => {
@@ -150,9 +177,9 @@ export function JordanPaymentWidget({
     return () => clearInterval(id)
   }, [refreshStatus])
 
-  const beginCheckout = useCallback(async () => {
+  const beginCheckout = useCallback(async (causeCode?: string) => {
     setBusy(true)
-    setError(null)
+    setError(causeCode ? formatPaymentError(copy.checkoutError, causeCode) : null)
     try {
       const res = await fetchApi<{ status: PaymentStatus; checkoutUrl: string | null; manualApprovalRequired?: boolean }>(
         '/api/pharmacy/dispatch/payment/create',
@@ -174,7 +201,10 @@ export function JordanPaymentWidget({
         context: { amountMinor, dispatchIdPresent: Boolean(dispatchId) },
         fingerprint: ['pharmacy-payment-checkout', countryCode, 'create-preference'],
       })
-      setError(copy.checkoutError)
+      setError(formatPaymentError(
+        copy.checkoutError,
+        safePaymentErrorCode(cause, 'checkout_create_failed'),
+      ))
     } finally {
       setBusy(false)
     }
@@ -247,18 +277,21 @@ export function JordanPaymentWidget({
                   tags: { country: 'AR', currency: 'ARS', operation: 'bricks_submit' },
                   fingerprint: ['pharmacy-payment-bricks', 'AR', 'bricks-submit'],
                 })
-                setError(copy.checkoutError)
+                setError(formatPaymentError(
+                  copy.checkoutError,
+                  safePaymentErrorCode(cause, 'bricks_submit_failed'),
+                ))
                 return Promise.reject(cause)
               } finally {
                 submittingRef.current = false
                 setBusy(false)
               }
             },
-            onError: () => {
+            onError: (cause: unknown) => {
               if (!cancelled) {
                 setBrickLoading(false)
                 setBricksFallbackActive(true)
-                void beginCheckout()
+                void beginCheckout(safePaymentErrorCode(cause, 'mp_brick_error'))
               }
             },
           },
@@ -268,11 +301,11 @@ export function JordanPaymentWidget({
           return
         }
         brickInstanceRef.current = instance
-      } catch {
+      } catch (cause) {
         if (!cancelled) {
           setBrickLoading(false)
           setBricksFallbackActive(true)
-          void beginCheckout()
+          void beginCheckout(safePaymentErrorCode(cause, 'mp_brick_mount_failed'))
         }
       }
     }
@@ -318,6 +351,11 @@ export function JordanPaymentWidget({
                 {locale === 'pt' ? 'Usar Checkout Pro do Mercado Pago' : 'Usar Checkout Pro de Mercado Pago'}
               </button>
             </div>
+          )}
+          {bricksConfigErrorCode && !checkoutUrl && !manualApprovalRequired && !error && (
+            <p role="alert" className="mt-2 text-xs text-sky-600">
+              {formatPaymentError(copy.checkoutError, bricksConfigErrorCode)}
+            </p>
           )}
           {!useBricks && (
             manualApprovalRequired ? (

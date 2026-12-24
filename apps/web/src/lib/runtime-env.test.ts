@@ -5,6 +5,7 @@ import {
   resetRuntimeEnvCache,
   resolveCloudflareCallsEnv,
   resolvePublicClientEnv,
+  resolvePublicMercadoPagoArPublicKey,
   resolveServiceRoleKey,
 } from './runtime-env'
 
@@ -124,6 +125,30 @@ describe('resolvePublicClientEnv', () => {
     primeRuntimeEnv({ PUBLIC_SENTRY_DSN: 'cached-dsn' })
     const result = resolvePublicClientEnv({ PUBLIC_SUPABASE_URL: 'direct-url', PUBLIC_SUPABASE_ANON_KEY: 'key' })
     expect(result.publicSentryDsn).toBe('cached-dsn')
+  })
+
+
+  it('resolves Mercado Pago AR public key canonical name', () => {
+    const result = resolvePublicClientEnv({
+      PUBLIC_SUPABASE_URL: 'https://test.supabase.co',
+      PUBLIC_SUPABASE_ANON_KEY: 'anon-key-123',
+      PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY: 'APP_USR-canonical',
+    })
+    expect(result.publicMercadoPagoArPublicKey).toBe('APP_USR-canonical')
+  })
+
+  it('resolves Mercado Pago public key Cloudflare aliases in order', () => {
+    expect(resolvePublicMercadoPagoArPublicKey({
+      PUBLIC_MERCADOPAGO_PUBLIC_KEY: 'APP_USR-public-alias',
+      MERCADOPAGO_PUBLIC_KEY: 'APP_USR-legacy-alias',
+    })).toBe('APP_USR-public-alias')
+    expect(resolvePublicMercadoPagoArPublicKey({
+      MERCADOPAGO_PUBLIC_KEY: ' APP_USR-legacy-alias ',
+    })).toBe('APP_USR-legacy-alias')
+    expect(resolvePublicMercadoPagoArPublicKey({
+      PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY: 'APP_USR-canonical',
+      PUBLIC_MERCADOPAGO_PUBLIC_KEY: 'APP_USR-public-alias',
+    })).toBe('APP_USR-canonical')
   })
 
   it('resolves NEXT_PUBLIC sentry dsn variants', () => {
