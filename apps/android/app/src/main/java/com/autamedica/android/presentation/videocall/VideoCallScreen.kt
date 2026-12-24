@@ -299,7 +299,7 @@ fun VideoCallScreen(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = Color(0xFF1E293B),
-                            border = BorderStroke(1.dp, Color(0x26FFFFFF)),
+                            border = BorderStroke(1.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
                             modifier = Modifier.size(64.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -548,7 +548,7 @@ fun VideoCallScreen(
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = Color.Transparent,
-                        border = BorderStroke(1.5.dp, Color(0x33FFFFFF)),
+                        border = BorderStroke(1.5.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
                         modifier = Modifier.fillMaxSize(),
                     ) {}
 
@@ -581,7 +581,7 @@ fun VideoCallScreen(
                                 modifier = Modifier
                                     .size(26.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0x99000000)),
+                                    .background(AutamedicaTokens.VideoOverlay.ScrimStrong),
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Refresh,
@@ -596,7 +596,7 @@ fun VideoCallScreen(
                     // Bottom-left "TÚ" Pill
                     Surface(
                         shape = RoundedCornerShape(6.dp),
-                        color = Color.Black.copy(alpha = 0.65f),
+                        color = AutamedicaTokens.VideoOverlay.ScrimStrong,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(6.dp),

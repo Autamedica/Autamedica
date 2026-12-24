@@ -48,7 +48,7 @@ import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
-import com.autamedica.android.presentation.theme.*
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -345,7 +345,7 @@ fun DoctorPrescriptionsScreen(
                                 else -> null
                             }
                             if (errText != null) {
-                                Text(errText, color = AuDanger)
+                                Text(errText, color = AutamedicaTokens.Colors.DangerText)
                             }
                         },
                         enabled = !uiState.isCancelling,
@@ -357,7 +357,10 @@ fun DoctorPrescriptionsScreen(
                     onClick = {
                         viewModel.onConfirmCancelPrescription(cancellationReasonText)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = AuDanger),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AutamedicaTokens.Colors.Danger,
+                        contentColor = AutamedicaTokens.Colors.OnDanger,
+                    ),
                     enabled = !uiState.isCancelling && cancellationReasonText.isNotBlank(),
                 ) {
                     if (uiState.isCancelling) {
@@ -563,7 +566,7 @@ private fun DoctorPrescriptionCard(
             prescription.diagnosis?.takeIf { it.isNotBlank() }?.let { diag ->
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = AuSurfaceHover,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -575,12 +578,12 @@ private fun DoctorPrescriptionCard(
                             text = stringResource(R.string.doctor_rx_card_diagnosis_label),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextSecondary
+                            color = AutamedicaTokens.Colors.TextSecondary
                         )
                         Text(
                             text = diag,
                             style = MaterialTheme.typography.labelSmall,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -594,7 +597,7 @@ private fun DoctorPrescriptionCard(
                     text = stringResource(R.string.doctor_rx_card_medications_title, prescription.displayItems.size),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextSecondary
+                    color = AutamedicaTokens.Colors.TextSecondary
                 )
 
                 prescription.displayItems.forEachIndexed { idx, item ->
@@ -607,7 +610,7 @@ private fun DoctorPrescriptionCard(
                 Text(
                     text = stringResource(R.string.doctor_rx_card_notes_prefix, notes),
                     style = MaterialTheme.typography.labelSmall,
-                    color = AuTextTertiary,
+                    color = AutamedicaTokens.Colors.TextMuted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -622,7 +625,7 @@ private fun DoctorPrescriptionCard(
                 Text(
                     text = prescription.createdAt.take(10),
                     style = MaterialTheme.typography.labelSmall,
-                    color = AuTextTertiary
+                    color = AutamedicaTokens.Colors.TextMuted
                 )
 
                 Row(
@@ -663,7 +666,7 @@ private fun DoctorPrescriptionCard(
                         TextButton(
                             onClick = onRequestCancel,
                             modifier = Modifier.minimumInteractiveComponentSize(),
-                            colors = ButtonDefaults.textButtonColors(contentColor = AuDangerText),
+                            colors = ButtonDefaults.textButtonColors(contentColor = AutamedicaTokens.Colors.DangerText),
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
@@ -683,7 +686,7 @@ private fun DoctorPrescriptionCard(
 private fun MedicationItemRow(item: PrescriptionItem, index: Int) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = AuSurfaceHover.copy(alpha = 0.5f),
+        color = AutamedicaTokens.Colors.SurfaceSubtle,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -697,14 +700,14 @@ private fun MedicationItemRow(item: PrescriptionItem, index: Int) {
                 Icon(
                     imageVector = Icons.Outlined.Medication,
                     contentDescription = null,
-                    tint = PortalDoctors,
+                    tint = AutamedicaTokens.Colors.RxVivid,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = "$index. ${item.medicationName}",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -719,13 +722,13 @@ private fun MedicationItemRow(item: PrescriptionItem, index: Int) {
                     durationFormatted
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
-                color = AuTextSecondary
+                color = AutamedicaTokens.Colors.TextSecondary
             )
             if (item.instructions.isNotBlank()) {
                 Text(
                     text = stringResource(R.string.doctor_rx_card_instruction_prefix, item.instructions),
                     style = MaterialTheme.typography.labelSmall,
-                    color = AuTextTertiary,
+                    color = AutamedicaTokens.Colors.TextMuted,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
