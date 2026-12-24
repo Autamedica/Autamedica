@@ -55,7 +55,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -68,19 +67,19 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.health.healthText
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 // ── Design Tokens AutaMedica ──
-private val DeepSlate = Color(0xFF0F172A)
-private val DarkCardBg = Color(0xFF1E293B)
-private val LightCanvasBg = Color(0xFFF8FAFC)
-private val EmeraldPrimary = Color(0xFF15803D)
-private val EmeraldSoft = Color(0xFFF0FDF4)
-private val AmberPrimary = Color(0xFF0F172A)
-private val AmberSoft = Color(0xFFF8FAFC)
-private val RosePrimary = Color(0xFFDC2626)
-private val RoseSoft = Color(0xFFFEF2F2)
-private val SkyPrimary = Color(0xFF0369A1)
-private val SkySoft = Color(0xFFE0F2FE)
+private val InkPrimary = AutamedicaTokens.Colors.TextPrimary
+private val LightCanvasBg = AutamedicaTokens.Colors.SurfaceSubtle
+private val SuccessPrimary = AutamedicaTokens.Colors.Success
+private val SuccessSoft = AutamedicaTokens.Colors.SuccessSurface
+private val WarningPrimary = AutamedicaTokens.Colors.WarningContent
+private val WarningSoft = AutamedicaTokens.Colors.WarningSurface
+private val DangerPrimary = AutamedicaTokens.Colors.Danger
+private val DangerSoft = AutamedicaTokens.Colors.DangerSurface
+private val SkyPrimary = AutamedicaTokens.Colors.SkyAction
+private val SkySoft = AutamedicaTokens.Colors.RxSurface
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,7 +124,7 @@ fun ContinuityStatusScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.continuity_back_cd),
-                            tint = DeepSlate,
+                            tint = InkPrimary,
                         )
                     }
                     Column(
@@ -140,7 +139,7 @@ fun ContinuityStatusScreen(
                         Text(
                             text = stringResource(R.string.continuity_loading_sync),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFF64748B),
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
                 }
@@ -234,11 +233,7 @@ private fun ContinuityHeroHeader(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(DeepSlate, Color(0xFF1E293B)),
-                ),
-            )
+            .background(AutamedicaTokens.Colors.Surface)
             .statusBarsPadding()
             .padding(top = 12.dp, bottom = 24.dp, start = 16.dp, end = 16.dp),
     ) {
@@ -254,24 +249,24 @@ private fun ContinuityHeroHeader(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color(0x26FFFFFF)),
+                        .background(AutamedicaTokens.Colors.RxSurface),
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.continuity_back_cd),
-                        tint = Color.White,
+                        tint = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
 
                 // Badge de Estado Clínico
                 val (statusLabel, badgeBg, badgeTextColor, badgeBorder) = when (request.triageStatus) {
-                    "pending" -> Quadruple(stringResource(R.string.continuity_status_pending), SkySoft, SkyPrimary, Color(0x330284C7))
-                    "acknowledged" -> Quadruple(stringResource(R.string.continuity_status_acknowledged), AmberSoft, AmberPrimary, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningBorder)
-                    "in_progress" -> Quadruple(stringResource(R.string.continuity_status_in_progress), SkySoft, SkyPrimary, Color(0x330284C7))
-                    "resolved" -> Quadruple(stringResource(R.string.continuity_status_resolved), EmeraldSoft, EmeraldPrimary, Color(0x3310B981))
-                    "escalated" -> Quadruple(stringResource(R.string.continuity_status_escalated), RoseSoft, RosePrimary, Color(0x33EF4444))
-                    else -> Quadruple(stringResource(R.string.continuity_status_default), SkySoft, SkyPrimary, Color(0x330284C7))
+                    "pending" -> Quadruple(stringResource(R.string.continuity_status_pending), SkySoft, SkyPrimary, AutamedicaTokens.Colors.RxBorder)
+                    "acknowledged" -> Quadruple(stringResource(R.string.continuity_status_acknowledged), WarningSoft, WarningPrimary, AutamedicaTokens.Colors.WarningBorder)
+                    "in_progress" -> Quadruple(stringResource(R.string.continuity_status_in_progress), SkySoft, SkyPrimary, AutamedicaTokens.Colors.RxBorder)
+                    "resolved" -> Quadruple(stringResource(R.string.continuity_status_resolved), SuccessSoft, SuccessPrimary, AutamedicaTokens.Colors.SuccessBorder)
+                    "escalated" -> Quadruple(stringResource(R.string.continuity_status_escalated), DangerSoft, DangerPrimary, AutamedicaTokens.Colors.DangerBorder)
+                    else -> Quadruple(stringResource(R.string.continuity_status_default), SkySoft, SkyPrimary, AutamedicaTokens.Colors.RxBorder)
                 }
 
                 Surface(
@@ -304,12 +299,12 @@ private fun ContinuityHeroHeader(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color(0x26FFFFFF)),
+                        .background(AutamedicaTokens.Colors.RxSurface),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = stringResource(R.string.continuity_refresh_cd),
-                        tint = Color.White,
+                        tint = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -319,14 +314,14 @@ private fun ContinuityHeroHeader(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = stringResource(R.string.continuity_hero_title),
-                    color = Color.White,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp,
                 )
                 Text(
                     text = request.intent,
-                    color = Color(0xFF94A3B8),
+                    color = AutamedicaTokens.Colors.TextMuted,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Normal,
                 )
@@ -340,8 +335,8 @@ private fun ContinuityHeroHeader(
 private fun ContinuityTimelineCard(request: ContinuityRequest) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -358,17 +353,17 @@ private fun ContinuityTimelineCard(request: ContinuityRequest) {
                     text = stringResource(R.string.continuity_timeline_card_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = DeepSlate,
+                    color = InkPrimary,
                 )
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFF1F5F9),
+                    color = AutamedicaTokens.Colors.SurfaceMuted,
                 ) {
                     Text(
                         text = stringResource(R.string.continuity_timeline_id_badge, request.id),
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = Color(0xFF64748B),
+                        color = AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
                     )
                 }
@@ -450,10 +445,10 @@ private fun TimelineStepRow(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(if (isDone) EmeraldSoft else Color(0xFFF1F5F9))
+                    .background(if (isDone) SuccessSoft else AutamedicaTokens.Colors.SurfaceMuted)
                     .border(
                         1.dp,
-                        if (isDone) EmeraldPrimary else Color(0xFFCBD5E1),
+                        if (isDone) SuccessPrimary else AutamedicaTokens.Colors.BorderStrong,
                         CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -462,7 +457,7 @@ private fun TimelineStepRow(
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = EmeraldPrimary,
+                        tint = SuccessPrimary,
                         modifier = Modifier.size(16.dp),
                     )
                 } else {
@@ -470,7 +465,7 @@ private fun TimelineStepRow(
                         text = stepNumber,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF94A3B8),
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
             }
@@ -480,7 +475,7 @@ private fun TimelineStepRow(
                     modifier = Modifier
                         .width(2.dp)
                         .height(38.dp)
-                        .background(if (isDone) EmeraldPrimary.copy(alpha = 0.4f) else Color(0xFFE2E8F0)),
+                        .background(if (isDone) SuccessPrimary.copy(alpha = 0.4f) else AutamedicaTokens.Colors.Border),
                 )
             }
         }
@@ -501,13 +496,13 @@ private fun TimelineStepRow(
                     text = title,
                     fontSize = 13.sp,
                     fontWeight = if (isDone) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isDone) DeepSlate else Color(0xFF64748B),
+                    color = if (isDone) InkPrimary else AutamedicaTokens.Colors.TextMuted,
                 )
                 if (timestamp != null) {
                     Text(
                         text = timestamp.take(10),
                         fontSize = 10.sp,
-                        color = Color(0xFF94A3B8),
+                        color = AutamedicaTokens.Colors.TextMuted,
                         fontFamily = FontFamily.Monospace,
                     )
                 }
@@ -515,7 +510,7 @@ private fun TimelineStepRow(
             Text(
                 text = subtitle,
                 fontSize = 11.sp,
-                color = Color(0xFF64748B),
+                color = AutamedicaTokens.Colors.TextMuted,
                 lineHeight = 15.sp,
             )
         }
@@ -534,8 +529,8 @@ private fun MedicationAdherenceCard(
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -556,7 +551,7 @@ private fun MedicationAdherenceCard(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = SkySoft,
-                        border = BorderStroke(1.dp, Color(0x330284C7)),
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                         modifier = Modifier.size(44.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -574,21 +569,21 @@ private fun MedicationAdherenceCard(
                             text = medication.name,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = DeepSlate,
+                            color = InkPrimary,
                         )
                         Text(
                             text = "${medication.dose} • ${medication.frequency}",
                             fontSize = 12.sp,
-                            color = Color(0xFF64748B),
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
                 }
 
                 // Badge de Riesgo de Suministro
                 val (riskText, riskBg, riskColor) = when (riskOfInterruption) {
-                    "critical" -> Triple(stringResource(R.string.continuity_risk_critical), RoseSoft, RosePrimary)
-                    "moderate" -> Triple(stringResource(R.string.continuity_risk_moderate), AmberSoft, AmberPrimary)
-                    else -> Triple(stringResource(R.string.continuity_risk_ok), EmeraldSoft, EmeraldPrimary)
+                    "critical" -> Triple(stringResource(R.string.continuity_risk_critical), DangerSoft, DangerPrimary)
+                    "moderate" -> Triple(stringResource(R.string.continuity_risk_moderate), WarningSoft, WarningPrimary)
+                    else -> Triple(stringResource(R.string.continuity_risk_ok), SuccessSoft, SuccessPrimary)
                 }
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -606,11 +601,11 @@ private fun MedicationAdherenceCard(
 
             // Días restantes de medicación
             medication.daysRemaining?.let { days ->
-                val daysColor = if (days <= 2) RosePrimary else if (days <= 5) AmberPrimary else EmeraldPrimary
+                val daysColor = if (days <= 2) DangerPrimary else if (days <= 5) WarningPrimary else SuccessPrimary
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -631,7 +626,7 @@ private fun MedicationAdherenceCard(
                             Text(
                                 text = stringResource(R.string.continuity_supply_label),
                                 fontSize = 12.sp,
-                                color = Color(0xFF64748B),
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                         val supplyDaysText = if (days == 0) {
@@ -660,13 +655,13 @@ private fun MedicationAdherenceCard(
                         text = stringResource(R.string.continuity_adherence_title),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = DeepSlate,
+                        color = InkPrimary,
                     )
                     Text(
                         text = stringResource(R.string.continuity_adherence_stat, adherenceScore, dosesTaken, totalDoses),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (adherenceScore >= 80) EmeraldPrimary else if (adherenceScore >= 60) AmberPrimary else RosePrimary,
+                        color = if (adherenceScore >= 80) SuccessPrimary else if (adherenceScore >= 60) WarningPrimary else DangerPrimary,
                     )
                 }
 
@@ -676,8 +671,8 @@ private fun MedicationAdherenceCard(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp)),
-                    color = if (adherenceScore >= 80) EmeraldPrimary else if (adherenceScore >= 60) AmberPrimary else RosePrimary,
-                    trackColor = Color(0xFFE2E8F0),
+                    color = if (adherenceScore >= 80) SuccessPrimary else if (adherenceScore >= 60) WarningPrimary else DangerPrimary,
+                    trackColor = AutamedicaTokens.Colors.Border,
                 )
 
                 Text(
@@ -687,7 +682,7 @@ private fun MedicationAdherenceCard(
                         stringResource(R.string.continuity_adherence_hint_warning)
                     },
                     fontSize = 11.sp,
-                    color = Color(0xFF64748B),
+                    color = AutamedicaTokens.Colors.TextMuted,
                     lineHeight = 14.sp,
                 )
             }
@@ -696,8 +691,8 @@ private fun MedicationAdherenceCard(
             if (medication.isTakenToday) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = EmeraldSoft,
-                    border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.3f)),
+                    color = SuccessSoft,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -708,13 +703,13 @@ private fun MedicationAdherenceCard(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = EmeraldPrimary,
+                            tint = SuccessPrimary,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.continuity_dose_recorded_success),
-                            color = EmeraldPrimary,
+                            color = SuccessPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -753,8 +748,8 @@ private fun PostConsultationCheckInCard(
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -777,13 +772,13 @@ private fun PostConsultationCheckInCard(
                         text = stringResource(R.string.continuity_checkin_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = DeepSlate,
+                        color = InkPrimary,
                     )
                 }
                 Text(
                     text = stringResource(R.string.continuity_checkin_question),
                     fontSize = 13.sp,
-                    color = Color(0xFF475569),
+                    color = AutamedicaTokens.Colors.TextMuted,
                     fontWeight = FontWeight.Medium,
                 )
             }
@@ -798,8 +793,8 @@ private fun PostConsultationCheckInCard(
                     label = stringResource(R.string.continuity_checkin_option_better),
                     icon = Icons.Default.ThumbUp,
                     isSelected = currentStatus.equals("better", ignoreCase = true),
-                    activeColor = EmeraldPrimary,
-                    activeBg = EmeraldSoft,
+                    activeColor = SuccessPrimary,
+                    activeBg = SuccessSoft,
                     onClick = { onSelectState("better") },
                     modifier = Modifier.weight(1f),
                 )
@@ -820,8 +815,8 @@ private fun PostConsultationCheckInCard(
                     label = stringResource(R.string.continuity_checkin_option_worse),
                     icon = Icons.Default.ThumbDown,
                     isSelected = currentStatus.equals("worse", ignoreCase = true),
-                    activeColor = RosePrimary,
-                    activeBg = RoseSoft,
+                    activeColor = DangerPrimary,
+                    activeBg = DangerSoft,
                     onClick = { onSelectState("worse") },
                     modifier = Modifier.weight(1.3f),
                 )
@@ -849,10 +844,10 @@ private fun CheckInOptionButton(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) activeBg else Color(0xFFF8FAFC),
+        color = if (isSelected) activeBg else AutamedicaTokens.Colors.SurfaceSubtle,
         border = BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) activeColor else Color(0xFFE2E8F0),
+            color = if (isSelected) activeColor else AutamedicaTokens.Colors.Border,
         ),
         modifier = modifier.clickable { onClick() },
     ) {
@@ -864,14 +859,14 @@ private fun CheckInOptionButton(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (isSelected) activeColor else Color(0xFF64748B),
+                tint = if (isSelected) activeColor else AutamedicaTokens.Colors.TextMuted,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) activeColor else Color(0xFF475569),
+                color = if (isSelected) activeColor else AutamedicaTokens.Colors.TextMuted,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
@@ -887,8 +882,8 @@ private fun EscalatedClinicalAlertCard(
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = RoseSoft,
-        border = BorderStroke(1.5.dp, RosePrimary.copy(alpha = 0.4f)),
+        color = DangerSoft,
+        border = BorderStroke(1.5.dp, DangerPrimary.copy(alpha = 0.4f)),
         shadowElevation = 4.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -902,14 +897,14 @@ private fun EscalatedClinicalAlertCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = RosePrimary,
+                    color = DangerPrimary,
                     modifier = Modifier.size(32.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Warning,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = AutamedicaTokens.Colors.OnDanger,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -918,14 +913,14 @@ private fun EscalatedClinicalAlertCard(
                     text = stringResource(R.string.continuity_escalated_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = RosePrimary,
+                    color = DangerPrimary,
                 )
             }
 
             Text(
                 text = stringResource(R.string.continuity_escalated_desc),
                 fontSize = 12.sp,
-                color = Color(0xFF991B1B),
+                color = AutamedicaTokens.Colors.DangerText,
                 lineHeight = 16.sp,
             )
 
@@ -935,7 +930,7 @@ private fun EscalatedClinicalAlertCard(
             ) {
                 Button(
                     onClick = onOpenVideoCall,
-                    colors = ButtonDefaults.buttonColors(containerColor = RosePrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerPrimary),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
@@ -964,8 +959,8 @@ private fun ResolutionDeadlineCard(
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -979,14 +974,14 @@ private fun ResolutionDeadlineCard(
                 Icon(
                     imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = EmeraldPrimary,
+                    tint = SuccessPrimary,
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
                     text = stringResource(R.string.continuity_deadline_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = DeepSlate,
+                    color = InkPrimary,
                 )
             }
 
@@ -994,7 +989,7 @@ private fun ResolutionDeadlineCard(
                 Text(
                     text = stringResource(R.string.continuity_deadline_desc, deadline),
                     fontSize = 12.sp,
-                    color = Color(0xFF64748B),
+                    color = AutamedicaTokens.Colors.TextMuted,
                     lineHeight = 16.sp,
                 )
             }
@@ -1002,8 +997,8 @@ private fun ResolutionDeadlineCard(
             if (assignedDoctor != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -1030,12 +1025,12 @@ private fun ResolutionDeadlineCard(
                                 text = assignedDoctor.name,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = DeepSlate,
+                                color = InkPrimary,
                             )
                             Text(
                                 text = "${assignedDoctor.specialty} • ${assignedDoctor.licenseNumber}",
                                 fontSize = 11.sp,
-                                color = Color(0xFF64748B),
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                     }
@@ -1065,7 +1060,7 @@ private fun EmptyContinuityState(
             Surface(
                 shape = CircleShape,
                 color = SkySoft,
-                border = BorderStroke(1.dp, Color(0x330284C7)),
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 modifier = Modifier.size(72.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -1082,14 +1077,14 @@ private fun EmptyContinuityState(
                 text = stringResource(R.string.continuity_empty_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = DeepSlate,
+                color = InkPrimary,
                 textAlign = TextAlign.Center,
             )
 
             Text(
                 text = stringResource(R.string.continuity_empty_desc),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF64748B),
+                color = AutamedicaTokens.Colors.TextMuted,
                 textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
             )
@@ -1141,15 +1136,15 @@ private fun ContinuityErrorState(
         ) {
             Surface(
                 shape = CircleShape,
-                color = RoseSoft,
-                border = BorderStroke(1.dp, Color(0x33EF4444)),
+                color = DangerSoft,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.DangerBorder),
                 modifier = Modifier.size(72.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Warning,
                         contentDescription = null,
-                        tint = RosePrimary,
+                        tint = DangerPrimary,
                         modifier = Modifier.size(34.dp),
                     )
                 }
@@ -1162,14 +1157,14 @@ private fun ContinuityErrorState(
                 ),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = DeepSlate,
+                color = InkPrimary,
                 textAlign = TextAlign.Center,
             )
 
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF64748B),
+                color = AutamedicaTokens.Colors.TextMuted,
                 textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
             )

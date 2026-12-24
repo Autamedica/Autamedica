@@ -50,8 +50,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -65,6 +63,7 @@ import com.autamedica.android.domain.model.NotificationType
 import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.navigation.NotificationRouteResolver
 import com.autamedica.android.presentation.theme.AutamedicaTheme
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.service.IncomingCallNotificationManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -74,15 +73,16 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
-private val CallSurface = Color(0xFF0F172A)
-private val CallGlow = Color(0xFF0284C7)
-private val CallHighlight = Color(0xFF38BDF8)
-private val CallAccent = Color(0xFF0EA5E9)
-private val BrandObsidian = Color(0xFF09090B)
-private val BrandRing = Color(0x1AFFFFFF)
-private val PillText = Color(0xFFF1F5F9)
-private val MutedText = Color(0xFF94A3B8)
-private val SuccessDot = Color(0xFF22C55E)
+private val CallSurface = AutamedicaTokens.Colors.Background
+private val CallHighlight = AutamedicaTokens.Colors.RxVivid
+private val CallAvatarFill = AutamedicaTokens.Colors.RxSurface
+private val CallAvatarInitials = AutamedicaTokens.Colors.RxText
+private val BrandTileSurface = AutamedicaTokens.Colors.Surface
+private val BrandTileBorder = AutamedicaTokens.Colors.Border
+private val CallInk = AutamedicaTokens.Colors.TextPrimary
+private val PillText = AutamedicaTokens.Colors.TextSecondary
+private val MutedText = AutamedicaTokens.Colors.TextMuted
+private val SuccessDot = AutamedicaTokens.Colors.Success
 
 @AndroidEntryPoint
 class IncomingCallActivity : ComponentActivity() {
@@ -114,8 +114,14 @@ class IncomingCallActivity : ComponentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
         }
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
         )
         val country = preferences.notificationCountry()
         setContent {
@@ -221,20 +227,6 @@ private fun IncomingCallContent(
             .fillMaxSize()
             .background(CallSurface),
     ) {
-        // Radial sky glow over deep navy (matches TelemedicineHeroCard)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            CallGlow.copy(alpha = 0.35f),
-                            CallSurface,
-                        ),
-                    ),
-                ),
-        )
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -255,7 +247,7 @@ private fun IncomingCallContent(
 
             Text(
                 text = callerName,
-                color = Color.White,
+                color = CallInk,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -285,11 +277,11 @@ private fun IncomingCallContent(
                         .weight(1f)
                         .height(64.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                    colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.Danger),
                 ) {
                     Text(
                         text = androidx.compose.ui.res.stringResource(com.autamedica.android.R.string.ui_incoming_call_decline),
-                        color = Color.White,
+                        color = AutamedicaTokens.Colors.OnSuccess,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -301,11 +293,11 @@ private fun IncomingCallContent(
                         .weight(1f)
                         .height(64.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15803D)),
+                    colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.Success),
                 ) {
                     Text(
                         text = androidx.compose.ui.res.stringResource(com.autamedica.android.R.string.ui_incoming_call_answer),
-                        color = Color.White,
+                        color = AutamedicaTokens.Colors.OnSuccess,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -321,8 +313,8 @@ private fun AutamedicaBrandLockup() {
         Surface(
             modifier = Modifier.size(64.dp),
             shape = RoundedCornerShape(20.dp),
-            color = BrandObsidian,
-            border = BorderStroke(1.dp, BrandRing),
+            color = BrandTileSurface,
+            border = BorderStroke(1.dp, BrandTileBorder),
             shadowElevation = 12.dp,
         ) {
             Box(
@@ -344,7 +336,7 @@ private fun AutamedicaBrandLockup() {
 
         Text(
             text = "AutaMedica",
-            color = Color.White,
+            color = CallInk,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.3.sp,
@@ -391,12 +383,7 @@ private fun CallerAvatar(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(200.dp)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(CallGlow.copy(alpha = 0.30f), Color.Transparent),
-                ),
-            ),
+            .size(200.dp),
     ) {
         // Pulsing halo rings (telemedicine presence)
         Box(
@@ -414,7 +401,7 @@ private fun CallerAvatar(
             modifier = Modifier
                 .size(120.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF1E293B))
+                .background(CallAvatarFill)
                 .border(3.dp, CallHighlight.copy(alpha = 0.9f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -443,16 +430,12 @@ private fun CallerAvatar(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(Color(0xFF0284C7), Color(0xFF0369A1))
-                            )
-                        ),
+                        .background(CallAvatarFill),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = initials,
-                        color = Color.White,
+                        color = CallAvatarInitials,
                         fontSize = 38.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
@@ -470,15 +453,15 @@ private fun SecureCallPill() {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(Color(0x66000000))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
+            .background(AutamedicaTokens.Colors.SurfaceSubtle)
+            .border(1.dp, AutamedicaTokens.Colors.Border, RoundedCornerShape(50))
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Icon(
             imageVector = Icons.Default.Lock,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
-            tint = CallHighlight.copy(alpha = 0.8f),
+            tint = CallHighlight,
         )
         Text(
             text = "Videollamada segura · cifrada",

@@ -62,7 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -224,8 +223,8 @@ private fun DoctorCredentialEditor(
             // Explicit disclaimer: visual signature/stamp assets are NOT cryptographic PAdES.
             if (showVisual) Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFF0F9FF),
-                border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                color = AutamedicaTokens.Colors.RxSurface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -236,13 +235,13 @@ private fun DoctorCredentialEditor(
                     Icon(
                         imageVector = Icons.Outlined.Info,
                         contentDescription = null,
-                        tint = Color(0xFF0284C7),
+                        tint = AutamedicaTokens.Colors.SkyAction,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = stringResource(R.string.doctor_identity_visual_disclaimer),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF0369A1),
+                        color = AutamedicaTokens.Colors.SkyAction,
                     )
                 }
             }
@@ -412,8 +411,8 @@ private fun VisualSignatureCard(
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -434,7 +433,7 @@ private fun VisualSignatureCard(
                     Text(
                         text = stringResource(R.string.doctor_visual_signature_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF475569),
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
                 StatusPillBadge(configured = !signatureImageUrl.isNullOrBlank())
@@ -446,8 +445,8 @@ private fun VisualSignatureCard(
                         .fillMaxWidth()
                         .height(112.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF8FAFC))
-                        .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp))
+                        .background(AutamedicaTokens.Colors.SurfaceSubtle)
+                        .border(1.dp, AutamedicaTokens.Colors.BorderStrong, RoundedCornerShape(12.dp))
                         .padding(8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -495,8 +494,8 @@ private fun VisualSignatureCard(
                         .fillMaxWidth()
                         .height(170.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
-                        .border(1.5.dp, Color(0xFF94A3B8), RoundedCornerShape(14.dp))
+                        .background(AutamedicaTokens.Colors.Surface)
+                        .border(1.5.dp, AutamedicaTokens.Colors.BorderInteractive, RoundedCornerShape(14.dp))
                         .onSizeChanged(onCanvasSizeChange)
                         .pointerInput(isUploading) {
                             if (isUploading) return@pointerInput
@@ -523,7 +522,7 @@ private fun VisualSignatureCard(
                         Text(
                             text = stringResource(R.string.doctor_visual_signature_canvas_hint),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF94A3B8),
+                            color = AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }
@@ -531,7 +530,7 @@ private fun VisualSignatureCard(
                         val drawStroke: (List<Offset>) -> Unit = { points ->
                             if (points.size == 1) {
                                 drawCircle(
-                                    color = Color(0xFF222222),
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                     radius = 3.dp.toPx(),
                                     center = points.first(),
                                 )
@@ -544,7 +543,7 @@ private fun VisualSignatureCard(
                                 }
                                 drawPath(
                                     path = path,
-                                    color = Color(0xFF222222),
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                     style = Stroke(
                                         width = 3.dp.toPx(),
                                         cap = StrokeCap.Round,
@@ -589,7 +588,7 @@ private fun VisualSignatureCard(
                         if (isUploading) {
                             CircularProgressIndicator(
                                 strokeWidth = 2.dp,
-                                color = Color.White,
+                                color = AutamedicaTokens.Colors.OnSkyAction,
                                 modifier = Modifier.size(16.dp),
                             )
                         } else {
@@ -616,7 +615,7 @@ private fun VisualSignatureCard(
                     if (isUploading) {
                         CircularProgressIndicator(
                             strokeWidth = 2.dp,
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.OnSkyAction,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -662,8 +661,8 @@ private fun VisualStampCard(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -684,7 +683,7 @@ private fun VisualStampCard(
                     Text(
                         text = stringResource(R.string.doctor_visual_stamp_subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF475569),
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
                 StatusPillBadge(configured = !stampImageUrl.isNullOrBlank(), masculine = true)
@@ -696,8 +695,8 @@ private fun VisualStampCard(
                         .fillMaxWidth()
                         .height(120.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF8FAFC))
-                        .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp))
+                        .background(AutamedicaTokens.Colors.SurfaceSubtle)
+                        .border(1.dp, AutamedicaTokens.Colors.BorderStrong, RoundedCornerShape(12.dp))
                         .padding(8.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -776,8 +775,8 @@ private fun DoctorCredentialsEditorCard(
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -792,7 +791,7 @@ private fun DoctorCredentialsEditorCard(
             Text(
                 text = stringResource(R.string.doctor_credentials_section_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF475569),
+                color = AutamedicaTokens.Colors.TextMuted,
             )
 
             if (!isBrazil) {
@@ -995,7 +994,7 @@ private fun DoctorCredentialsEditorCard(
                 if (state.isSavingProfile) {
                     CircularProgressIndicator(
                         strokeWidth = 2.dp,
-                        color = Color.White,
+                        color = AutamedicaTokens.Colors.OnSkyAction,
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1018,8 +1017,8 @@ private fun OfficialLicenseVerificationCard(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -1051,7 +1050,7 @@ private fun OfficialLicenseVerificationCard(
                             },
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF475569),
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
             }
