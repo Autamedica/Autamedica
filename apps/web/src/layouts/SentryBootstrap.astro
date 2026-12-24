@@ -14,7 +14,7 @@ interface Props {
 
 const { layout = 'standalone', role } = Astro.props;
 const runtimeEnv = Astro.locals?.runtime?.env;
-const { publicSupabaseUrl, publicSupabaseAnonKey, publicSentryDsn } =
+const { publicSupabaseUrl, publicSupabaseAnonKey, publicSentryDsn, publicMercadoPagoArPublicKey } =
   resolvePublicClientEnv(runtimeEnv);
 const sentryEnvironment = resolveSentryEnvironment(runtimeEnv);
 const sentryRelease = resolveSentryRelease(runtimeEnv) ?? '';
@@ -34,6 +34,7 @@ const sentryRole = resolveGenericRole({
     PUBLIC_SUPABASE_URL: publicSupabaseUrl,
     PUBLIC_SUPABASE_ANON_KEY: publicSupabaseAnonKey,
     PUBLIC_SENTRY_DSN: publicSentryDsn,
+    PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY: publicMercadoPagoArPublicKey,
     PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment,
     PUBLIC_SENTRY_RELEASE: sentryRelease,
     PUBLIC_SENTRY_ENABLED: sentryEnabled,
@@ -46,6 +47,7 @@ const sentryRole = resolveGenericRole({
     PUBLIC_SUPABASE_URL: PUBLIC_SUPABASE_URL,
     PUBLIC_SUPABASE_ANON_KEY: PUBLIC_SUPABASE_ANON_KEY,
     PUBLIC_SENTRY_DSN: PUBLIC_SENTRY_DSN,
+    PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY: PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY || undefined,
     PUBLIC_SENTRY_ENVIRONMENT: PUBLIC_SENTRY_ENVIRONMENT,
     PUBLIC_SENTRY_RELEASE: PUBLIC_SENTRY_RELEASE || undefined,
     PUBLIC_SENTRY_ENABLED: PUBLIC_SENTRY_ENABLED,

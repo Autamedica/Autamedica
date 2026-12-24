@@ -19,6 +19,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_LANDING_COPY_VARIANT?: string;
   readonly PUBLIC_GOOGLE_MAPS_API_KEY?: string;
   readonly MERCADOPAGO_ACCESS_TOKEN?: string;
+  readonly PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY?: string;
+  readonly PUBLIC_MERCADOPAGO_PUBLIC_KEY?: string;
   readonly MERCADOPAGO_WEBHOOK_SECRET?: string;
   readonly BREVO_API_KEY?: string;
   readonly BREVO_WEBHOOK_SECRET?: string;
@@ -105,6 +107,7 @@ interface Window {
     PUBLIC_SENTRY_ENVIRONMENT?: string;
     PUBLIC_SENTRY_RELEASE?: string;
     PUBLIC_SENTRY_ENABLED?: string;
+    PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY?: string;
   };
   __SENTRY_CONTEXT?: {
     route?: string;

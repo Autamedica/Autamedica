@@ -184,18 +184,47 @@ export function resolveGuestSecret(runtimeEnv?: RuntimeEnvRecord): string | unde
   return isWellFormedGuestSigningSecret(configured) ? configured : undefined;
 }
 
+const MERCADOPAGO_AR_PUBLIC_KEY_ALIASES = [
+  'PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY',
+  'PUBLIC_MERCADOPAGO_PUBLIC_KEY',
+  'MERCADOPAGO_PUBLIC_KEY',
+] as const;
+
+/**
+ * Mercado Pago Public Key for Checkout Bricks (AR). Public by design: it is
+ * sent to the browser to mount the Payment Brick. The canonical name is
+ * PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY; the two aliases are the names already
+ * configured in Cloudflare Pages production (patients/doctors/web).
+ */
+export function resolvePublicMercadoPagoArPublicKey(runtimeEnv?: RuntimeEnvRecord): string {
+  primeRuntimeEnv(runtimeEnv);
+
+  const value =
+    readFirst(runtimeEnv, [...MERCADOPAGO_AR_PUBLIC_KEY_ALIASES]) ??
+    readCached([...MERCADOPAGO_AR_PUBLIC_KEY_ALIASES]) ??
+    import.meta.env.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY ??
+    import.meta.env.PUBLIC_MERCADOPAGO_PUBLIC_KEY ??
+    readPublicProcessValue([...MERCADOPAGO_AR_PUBLIC_KEY_ALIASES]) ??
+    '';
+
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 export function resolvePublicClientEnv(runtimeEnv?: RuntimeEnvRecord): {
   publicSupabaseUrl: string;
   publicSupabaseAnonKey: string;
   publicSentryDsn: string;
+  publicMercadoPagoArPublicKey: string;
 } {
   const { publicSupabaseUrl, publicSupabaseAnonKey } = resolvePublicSupabaseEnv(runtimeEnv);
   const publicSentryDsn = resolvePublicSentryDsn(runtimeEnv);
+  const publicMercadoPagoArPublicKey = resolvePublicMercadoPagoArPublicKey(runtimeEnv);
 
   return {
     publicSupabaseUrl: publicSupabaseUrl ?? '',
     publicSupabaseAnonKey: publicSupabaseAnonKey ?? '',
     publicSentryDsn: publicSentryDsn ?? '',
+    publicMercadoPagoArPublicKey,
   };
 }
 
