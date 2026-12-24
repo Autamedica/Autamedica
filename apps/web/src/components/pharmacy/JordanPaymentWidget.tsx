@@ -295,13 +295,13 @@ export function JordanPaymentWidget({
         <strong className="text-base tabular-nums text-slate-900">{amountLabel}</strong>
       </div>
       {status === 'approved' ? (
-        <p role="status" className="mt-2 text-sm font-semibold text-sky-700">{copy.confirmed}</p>
+        <p role="status" className="mt-2 text-sm font-semibold text-sky-600">{copy.confirmed}</p>
       ) : (
         <>
           {useBricks && (
             <div className="mt-3">
               {brickLoading && (
-                <p role="status" className="mb-2 text-xs text-sky-700">
+                <p role="status" className="mb-2 text-xs text-sky-600">
                   {locale === 'pt' ? 'Carregando pagamento no cartão…' : 'Cargando pago con tarjeta…'}
                 </p>
               )}
@@ -313,7 +313,7 @@ export function JordanPaymentWidget({
                   setBricksFallbackActive(true)
                   void beginCheckout()
                 }}
-                className="mt-2 w-full rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800 hover:bg-sky-100 disabled:opacity-50"
+                className="mt-2 w-full rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-600 hover:bg-sky-100 disabled:opacity-50"
               >
                 {locale === 'pt' ? 'Usar Checkout Pro do Mercado Pago' : 'Usar Checkout Pro de Mercado Pago'}
               </button>
@@ -349,16 +349,16 @@ export function JordanPaymentWidget({
             <p role="status" className="mt-2 text-xs text-slate-600">{copy.refunded}</p>
           )}
           {status === 'rejected' && (
-            <p role="status" className="mt-2 text-xs text-sky-800">{copy.rejected}</p>
+            <p role="status" className="mt-2 text-xs text-sky-600">{copy.rejected}</p>
           )}
           {status === 'cancelled' && (
             <p role="status" className="mt-2 text-xs text-slate-600">{copy.cancelled}</p>
           )}
           {status === 'failed' && (
-            <p role="status" className="mt-2 text-xs text-sky-800">{copy.failed}</p>
+            <p role="status" className="mt-2 text-xs text-sky-600">{copy.failed}</p>
           )}
           {error && (
-            <p role="alert" className="mt-2 text-xs text-sky-800">{error}</p>
+            <p role="alert" className="mt-2 text-xs text-sky-600">{error}</p>
           )}
         </>
       )}
