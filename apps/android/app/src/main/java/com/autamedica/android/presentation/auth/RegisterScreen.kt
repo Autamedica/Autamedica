@@ -1,7 +1,6 @@
 package com.autamedica.android.presentation.auth
 
 import android.app.Activity
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -33,24 +32,23 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -58,7 +56,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -103,30 +100,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuAccentSoft
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSuccessText
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceElevated
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.OnPrimary
-import com.autamedica.android.presentation.theme.PortalDoctors
-import com.autamedica.android.presentation.theme.PortalPatients
-import com.autamedica.android.presentation.theme.PortalPatientsSoft
-import com.autamedica.android.presentation.theme.SuccessContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private val OnboardingSkyAccent = AuAccent
-private val OnboardingAccentText = Color(0xFF0369A1)
+private val OnboardingSkyAccent = AutamedicaTokens.Colors.BrandCeleste
+private val OnboardingAccentText = AutamedicaTokens.Colors.SkyAction
 
 @Composable
 fun RegisterScreen(
@@ -186,7 +165,7 @@ fun RegisterScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AuBackground)
+            .background(AutamedicaTokens.Colors.Background)
             .safeDrawingPadding()
             .imePadding(),
     ) {
@@ -302,9 +281,9 @@ private fun OnboardingTopBar(
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.common_back),
-                        tint = AuTextPrimary,
+                        tint = AutamedicaTokens.Colors.TextPrimary,
                     )
                 }
             } else {
@@ -313,7 +292,7 @@ private fun OnboardingTopBar(
 
             Surface(
                 shape = CircleShape,
-                color = PortalPatientsSoft,
+                color = AutamedicaTokens.Colors.RxSurface,
                 border = BorderStroke(1.dp, OnboardingSkyAccent.copy(alpha = 0.28f)),
                 modifier = Modifier.semantics(mergeDescendants = true) {
                     stateDescription = progressLabel
@@ -321,7 +300,7 @@ private fun OnboardingTopBar(
             ) {
                 Text(
                     text = progressLabel,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.SemiBold,
                     color = OnboardingAccentText,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -334,7 +313,7 @@ private fun OnboardingTopBar(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(AuSurface)
+                .background(AutamedicaTokens.Colors.Surface)
                 .semantics { stateDescription = progressLabel },
         ) {
             Box(
@@ -356,8 +335,8 @@ private fun OnboardingBrandMark() {
     ) {
         Surface(
             modifier = Modifier.size(44.dp),
-            shape = RoundedCornerShape(14.dp),
-            color = AuSurfaceElevated,
+            shape = AutamedicaTokens.Shapes.Card,
+            color = AutamedicaTokens.Colors.Surface,
             border = BorderStroke(1.dp, OnboardingSkyAccent.copy(alpha = 0.30f)),
         ) {
             Box(
@@ -369,16 +348,16 @@ private fun OnboardingBrandMark() {
                     contentDescription = stringResource(R.string.app_name),
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(AutamedicaTokens.Shapes.Tag),
                     contentScale = ContentScale.Fit,
                 )
             }
         }
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleMedium,
+            style = AutamedicaTokens.Typography.BodyStrong,
             fontWeight = FontWeight.Bold,
-            color = AuTextPrimary,
+            color = AutamedicaTokens.Colors.TextPrimary,
         )
     }
 }
@@ -404,15 +383,15 @@ private fun RoleStepContent(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = stringResource(R.string.onboarding_ds_role_heading),
-                style = MaterialTheme.typography.headlineSmall,
+                style = AutamedicaTokens.Typography.Title,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = stringResource(R.string.onboarding_ds_role_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.TextSecondary,
             )
         }
 
@@ -450,16 +429,16 @@ private fun RoleStepContent(
                     } else {
                         stringResource(R.string.onboarding_ds_details_show)
                     },
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.SemiBold,
                     color = OnboardingAccentText,
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = if (detailsExpanded) {
-                        Icons.Default.ExpandLess
+                        Icons.Rounded.ExpandLess
                     } else {
-                        Icons.Default.ExpandMore
+                        Icons.Rounded.ExpandMore
                     },
                     contentDescription = null,
                     tint = OnboardingAccentText,
@@ -473,14 +452,14 @@ private fun RoleStepContent(
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = PortalPatientsSoft,
+                    shape = AutamedicaTokens.Shapes.Dialog,
+                    color = AutamedicaTokens.Colors.RxSurface,
                     border = BorderStroke(1.dp, OnboardingSkyAccent.copy(alpha = 0.25f)),
                 ) {
                     Text(
                         text = roleDetailsText(selectedRole),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.padding(14.dp),
                     )
                 }
@@ -492,18 +471,18 @@ private fun RoleStepContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = AutamedicaTokens.Shapes.Dialog,
             colors = ButtonDefaults.buttonColors(
                 containerColor = OnboardingSkyAccent,
-                contentColor = OnPrimary,
+                contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
             ),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         ) {
             Text(
                 text = stringResource(R.string.onboarding_ds_continue),
-                style = MaterialTheme.typography.labelLarge,
+                style = AutamedicaTokens.Typography.BodyStrong,
                 fontWeight = FontWeight.Bold,
-                color = OnPrimary,
+                color = AutamedicaTokens.Colors.OnBrandCeleste,
             )
         }
 
@@ -519,15 +498,15 @@ private fun RoleOptionCard(
     notSelectedStateLabel: String,
     onSelect: () -> Unit,
 ) {
-    val containerColor = if (isSelected) PortalPatientsSoft else AuSurfaceElevated
-    val borderColor = if (isSelected) OnboardingSkyAccent else AuBorder
+    val containerColor = if (isSelected) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.Surface
+    val borderColor = if (isSelected) OnboardingSkyAccent else AutamedicaTokens.Colors.Border
     val borderWidth = if (isSelected) 1.5.dp else 1.dp
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(AutamedicaTokens.Shapes.Dialog)
             .selectable(
                 selected = isSelected,
                 role = Role.RadioButton,
@@ -537,7 +516,7 @@ private fun RoleOptionCard(
                 selected = isSelected
                 stateDescription = if (isSelected) selectedStateLabel else notSelectedStateLabel
             },
-        shape = RoundedCornerShape(18.dp),
+        shape = AutamedicaTokens.Shapes.Dialog,
         color = containerColor,
         border = BorderStroke(borderWidth, borderColor),
     ) {
@@ -552,12 +531,12 @@ private fun RoleOptionCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isSelected) OnboardingSkyAccent.copy(alpha = 0.16f) else AuSurface),
+                    .clip(AutamedicaTokens.Shapes.Card)
+                    .background(if (isSelected) OnboardingSkyAccent.copy(alpha = 0.16f) else AutamedicaTokens.Colors.Surface),
             ) {
                 RoleIcon(
                     role = role,
-                    tint = if (isSelected) OnboardingAccentText else AuTextSecondary,
+                    tint = if (isSelected) OnboardingAccentText else AutamedicaTokens.Colors.TextSecondary,
                 )
             }
 
@@ -567,14 +546,14 @@ private fun RoleOptionCard(
             ) {
                 Text(
                     text = roleLabel(role),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 Text(
                     text = roleSummaryText(role),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
 
@@ -586,15 +565,15 @@ private fun RoleOptionCard(
                     .background(if (isSelected) OnboardingSkyAccent else Color.Transparent)
                     .border(
                         width = 1.5.dp,
-                        color = if (isSelected) OnboardingSkyAccent else AuBorder,
+                        color = if (isSelected) OnboardingSkyAccent else AutamedicaTokens.Colors.Border,
                         shape = CircleShape,
                     ),
             ) {
                 if (isSelected) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = OnPrimary,
+                        tint = AutamedicaTokens.Colors.OnBrandCeleste,
                         modifier = Modifier.size(15.dp),
                     )
                 }
@@ -647,9 +626,9 @@ private fun AccountStepContent(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = AuSurfaceElevated,
-            border = BorderStroke(1.dp, AuBorder),
+            shape = AutamedicaTokens.Shapes.Dialog,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         ) {
             Row(
                 modifier = Modifier
@@ -666,9 +645,9 @@ private fun AccountStepContent(
                     RoleIcon(role = selectedRole, tint = OnboardingAccentText)
                     Text(
                         text = roleLabel(selectedRole),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.SemiBold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                     )
                 }
 
@@ -679,7 +658,7 @@ private fun AccountStepContent(
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_ds_change_role),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.SemiBold,
                         color = OnboardingAccentText,
                     )
@@ -690,9 +669,9 @@ private fun AccountStepContent(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = stringResource(R.string.onboarding_ds_account_heading),
-                style = MaterialTheme.typography.headlineSmall,
+                style = AutamedicaTokens.Typography.Title,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
@@ -701,8 +680,8 @@ private fun AccountStepContent(
                 } else {
                     stringResource(R.string.onboarding_ds_account_subtitle_email)
                 },
-                style = MaterialTheme.typography.bodyMedium,
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.TextSecondary,
             )
         }
 
@@ -714,9 +693,9 @@ private fun AccountStepContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(ErrorContainer)
-                        .border(1.dp, AuDanger.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .clip(AutamedicaTokens.Shapes.Card)
+                        .background(AutamedicaTokens.Colors.DangerSurface)
+                        .border(1.dp, AutamedicaTokens.Colors.DangerBorder, AutamedicaTokens.Shapes.Card)
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .semantics(mergeDescendants = true) {
                             liveRegion = LiveRegionMode.Assertive
@@ -726,14 +705,14 @@ private fun AccountStepContent(
                     Icon(
                         imageVector = Icons.Outlined.ErrorOutline,
                         contentDescription = null,
-                        tint = AuDanger,
+                        tint = AutamedicaTokens.Colors.Danger,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = message,
-                        color = AuDanger,
-                        style = MaterialTheme.typography.bodySmall,
+                        color = AutamedicaTokens.Colors.Danger,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -744,8 +723,8 @@ private fun AccountStepContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(PortalPatientsSoft)
+                    .clip(AutamedicaTokens.Shapes.Card)
+                    .background(AutamedicaTokens.Colors.RxSurface)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .semantics(mergeDescendants = true) {
                         liveRegion = LiveRegionMode.Polite
@@ -764,7 +743,7 @@ private fun AccountStepContent(
                     } else {
                         stringResource(R.string.onboarding_ds_loading_creating)
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.Medium,
                     color = OnboardingAccentText,
                 )
@@ -773,9 +752,9 @@ private fun AccountStepContent(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = AuSurfaceElevated,
-            border = BorderStroke(1.dp, AuBorder),
+            shape = AutamedicaTokens.Shapes.Dialog,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         ) {
             Column(
                 modifier = Modifier
@@ -790,25 +769,25 @@ private fun AccountStepContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AutamedicaTokens.Shapes.Card,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OnboardingSkyAccent,
-                            contentColor = OnPrimary,
-                            disabledContainerColor = AuSurfaceHover,
-                            disabledContentColor = AuTextTertiary,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                            disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                            disabledContentColor = AutamedicaTokens.Colors.TextMuted,
                         ),
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                     ) {
                         if (isGoogleLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = OnPrimary,
+                                color = AutamedicaTokens.Colors.OnBrandCeleste,
                                 strokeWidth = 2.dp,
                             )
                         } else {
                             Surface(
                                 shape = CircleShape,
-                                color = AuBackground,
+                                color = AutamedicaTokens.Colors.Background,
                                 modifier = Modifier.size(26.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -823,9 +802,9 @@ private fun AccountStepContent(
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = stringResource(R.string.register_continue_google),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = AutamedicaTokens.Typography.BodyStrong,
                                 fontWeight = FontWeight.Bold,
-                                color = OnPrimary,
+                                color = AutamedicaTokens.Colors.OnBrandCeleste,
                             )
                         }
                     }
@@ -836,16 +815,16 @@ private fun AccountStepContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, AuBorder),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = AuBackground,
-                            contentColor = AuTextPrimary,
+                            containerColor = AutamedicaTokens.Colors.Background,
+                            contentColor = AutamedicaTokens.Colors.TextPrimary,
                         ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Email,
+                            imageVector = Icons.Rounded.Email,
                             contentDescription = null,
                             tint = OnboardingAccentText,
                             modifier = Modifier.size(18.dp),
@@ -853,21 +832,21 @@ private fun AccountStepContent(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.onboarding_ds_use_email),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = AutamedicaTokens.Typography.BodyStrong,
                             fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 } else {
                     val textFieldColors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = AuTextPrimary,
-                        unfocusedTextColor = AuTextPrimary,
-                        focusedContainerColor = AuBackground,
-                        unfocusedContainerColor = AuBackground,
+                        focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                        unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                        focusedContainerColor = AutamedicaTokens.Colors.Background,
+                        unfocusedContainerColor = AutamedicaTokens.Colors.Background,
                         focusedBorderColor = OnboardingSkyAccent,
-                        unfocusedBorderColor = AuBorder,
+                        unfocusedBorderColor = AutamedicaTokens.Colors.Border,
                         focusedLabelColor = OnboardingAccentText,
-                        unfocusedLabelColor = AuTextSecondary,
+                        unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
                         cursorColor = OnboardingSkyAccent,
                     )
 
@@ -877,9 +856,9 @@ private fun AccountStepContent(
                         label = { Text(stringResource(R.string.register_email_label)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Email,
+                                imageVector = Icons.Rounded.Email,
                                 contentDescription = null,
-                                tint = AuTextTertiary,
+                                tint = AutamedicaTokens.Colors.TextMuted,
                             )
                         },
                         keyboardOptions = KeyboardOptions(
@@ -891,7 +870,7 @@ private fun AccountStepContent(
                         ),
                         singleLine = true,
                         enabled = !isBusy,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AutamedicaTokens.Shapes.Card,
                         colors = textFieldColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -902,9 +881,9 @@ private fun AccountStepContent(
                         label = { Text(stringResource(R.string.register_password_label)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Lock,
+                                imageVector = Icons.Rounded.Lock,
                                 contentDescription = null,
-                                tint = AuTextTertiary,
+                                tint = AutamedicaTokens.Colors.TextMuted,
                             )
                         },
                         trailingIcon = {
@@ -914,16 +893,16 @@ private fun AccountStepContent(
                             ) {
                                 Icon(
                                     imageVector = if (passwordVisible) {
-                                        Icons.Default.VisibilityOff
+                                        Icons.Rounded.VisibilityOff
                                     } else {
-                                        Icons.Default.Visibility
+                                        Icons.Rounded.Visibility
                                     },
                                     contentDescription = if (passwordVisible) {
                                         stringResource(R.string.common_hide)
                                     } else {
                                         stringResource(R.string.common_show)
                                     },
-                                    tint = AuTextSecondary,
+                                    tint = AutamedicaTokens.Colors.TextSecondary,
                                 )
                             }
                         },
@@ -941,7 +920,7 @@ private fun AccountStepContent(
                         ),
                         singleLine = true,
                         enabled = !isBusy,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AutamedicaTokens.Shapes.Card,
                         colors = textFieldColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -952,9 +931,9 @@ private fun AccountStepContent(
                         label = { Text(stringResource(R.string.register_confirm_password_label)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Lock,
+                                imageVector = Icons.Rounded.Lock,
                                 contentDescription = null,
-                                tint = AuTextTertiary,
+                                tint = AutamedicaTokens.Colors.TextMuted,
                             )
                         },
                         trailingIcon = {
@@ -964,16 +943,16 @@ private fun AccountStepContent(
                             ) {
                                 Icon(
                                     imageVector = if (confirmPasswordVisible) {
-                                        Icons.Default.VisibilityOff
+                                        Icons.Rounded.VisibilityOff
                                     } else {
-                                        Icons.Default.Visibility
+                                        Icons.Rounded.Visibility
                                     },
                                     contentDescription = if (confirmPasswordVisible) {
                                         stringResource(R.string.common_hide)
                                     } else {
                                         stringResource(R.string.common_show)
                                     },
-                                    tint = AuTextSecondary,
+                                    tint = AutamedicaTokens.Colors.TextSecondary,
                                 )
                             }
                         },
@@ -996,7 +975,7 @@ private fun AccountStepContent(
                         ),
                         singleLine = true,
                         enabled = !isBusy,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AutamedicaTokens.Shapes.Card,
                         colors = textFieldColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -1009,7 +988,7 @@ private fun AccountStepContent(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(AutamedicaTokens.Shapes.Card)
                                 .toggleable(
                                     value = acceptedTerms,
                                     enabled = !isBusy,
@@ -1027,15 +1006,15 @@ private fun AccountStepContent(
                                 onCheckedChange = null,
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = OnboardingSkyAccent,
-                                    uncheckedColor = AuTextSecondary,
-                                    checkmarkColor = OnPrimary,
+                                    uncheckedColor = AutamedicaTokens.Colors.TextSecondary,
+                                    checkmarkColor = AutamedicaTokens.Colors.OnBrandCeleste,
                                 ),
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "${stringResource(R.string.register_accept_terms_prefix)} ${stringResource(R.string.register_terms_link)} ${stringResource(R.string.register_terms_and)} ${stringResource(R.string.register_privacy_link)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
 
@@ -1050,7 +1029,7 @@ private fun AccountStepContent(
                             ) {
                                 Text(
                                     text = stringResource(R.string.register_terms_link),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.SemiBold,
                                     color = OnboardingAccentText,
                                 )
@@ -1062,7 +1041,7 @@ private fun AccountStepContent(
                             ) {
                                 Text(
                                     text = stringResource(R.string.register_privacy_link),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.SemiBold,
                                     color = OnboardingAccentText,
                                 )
@@ -1073,8 +1052,8 @@ private fun AccountStepContent(
                     if (!canSubmitEmail && !isBusy && error == null) {
                         Text(
                             text = stringResource(R.string.onboarding_ds_empty_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextTertiary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                     }
 
@@ -1084,27 +1063,27 @@ private fun AccountStepContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = AutamedicaTokens.Shapes.Card,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = OnboardingSkyAccent,
-                            contentColor = OnPrimary,
-                            disabledContainerColor = AuSurfaceHover,
-                            disabledContentColor = AuTextTertiary,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                            disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                            disabledContentColor = AutamedicaTokens.Colors.TextMuted,
                         ),
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
-                                color = OnPrimary,
+                                color = AutamedicaTokens.Colors.OnBrandCeleste,
                                 strokeWidth = 2.dp,
                             )
                         } else {
                             Text(
                                 text = stringResource(R.string.register_button_submit),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = AutamedicaTokens.Typography.BodyStrong,
                                 fontWeight = FontWeight.Bold,
-                                color = if (canSubmitEmail) OnPrimary else AuTextTertiary,
+                                color = if (canSubmitEmail) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                     }
@@ -1125,7 +1104,7 @@ private fun AccountStepContent(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.onboarding_ds_use_google),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = AutamedicaTokens.Typography.BodyStrong,
                             fontWeight = FontWeight.SemiBold,
                             color = OnboardingAccentText,
                         )
@@ -1149,9 +1128,9 @@ private fun OnboardingConfirmationCard(
             .semantics(mergeDescendants = false) {
                 liveRegion = LiveRegionMode.Polite
             },
-        shape = RoundedCornerShape(22.dp),
-        color = SuccessContainer,
-        border = BorderStroke(1.dp, AuSuccess.copy(alpha = 0.35f)),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.SuccessSurface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
     ) {
         Column(
             modifier = Modifier
@@ -1162,37 +1141,37 @@ private fun OnboardingConfirmationCard(
             Icon(
                 imageVector = Icons.Outlined.CheckCircle,
                 contentDescription = null,
-                tint = AuSuccess,
+                tint = AutamedicaTokens.Colors.Success,
                 modifier = Modifier.size(28.dp),
             )
             Text(
                 text = stringResource(R.string.onboarding_ds_confirmed_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = AutamedicaTokens.Typography.Title,
                 fontWeight = FontWeight.Bold,
-                color = AuSuccessText,
+                color = AutamedicaTokens.Colors.SuccessText,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = AuSuccessText,
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.SuccessText,
             )
             Button(
                 onClick = onNavigateToLogin,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = AutamedicaTokens.Shapes.Card,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = OnboardingSkyAccent,
-                    contentColor = OnPrimary,
+                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
                 ),
             ) {
                 Text(
                     text = stringResource(R.string.onboarding_ds_go_to_login),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
-                    color = OnPrimary,
+                    color = AutamedicaTokens.Colors.OnBrandCeleste,
                 )
             }
         }
@@ -1210,8 +1189,8 @@ private fun LoginShortcutRow(
     ) {
         Text(
             text = stringResource(R.string.register_already_have_account),
-            style = MaterialTheme.typography.bodyMedium,
-            color = AuTextSecondary,
+            style = AutamedicaTokens.Typography.Body,
+            color = AutamedicaTokens.Colors.TextSecondary,
             textAlign = TextAlign.Center,
         )
         TextButton(
@@ -1221,7 +1200,7 @@ private fun LoginShortcutRow(
         ) {
             Text(
                 text = stringResource(R.string.register_login_link),
-                style = MaterialTheme.typography.labelLarge,
+                style = AutamedicaTokens.Typography.BodyStrong,
                 fontWeight = FontWeight.Bold,
                 color = OnboardingAccentText,
             )
@@ -1236,7 +1215,7 @@ private fun RoleIcon(
 ) {
     when (role) {
         UserRole.PATIENT -> Icon(
-            imageVector = Icons.Default.Person,
+            imageVector = Icons.Rounded.Person,
             contentDescription = null,
             tint = tint,
             modifier = Modifier.size(20.dp),

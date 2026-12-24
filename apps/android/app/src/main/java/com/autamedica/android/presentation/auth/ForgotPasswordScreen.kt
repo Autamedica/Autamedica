@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,19 +20,18 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -42,12 +42,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.Image
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,19 +55,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSuccess
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PrimaryLight
-import com.autamedica.android.presentation.theme.SuccessContainer
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun ForgotPasswordScreen(
@@ -84,7 +70,7 @@ fun ForgotPasswordScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AuBackground)
+            .background(AutamedicaTokens.Colors.Background)
             .safeDrawingPadding()
             .imePadding(),
     ) {
@@ -106,25 +92,25 @@ fun ForgotPasswordScreen(
             ) {
                 Text(
                     text = stringResource(R.string.forgot_password_title),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.Title,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     letterSpacing = (-0.5).sp,
                 )
                 Text(
                     text = stringResource(R.string.forgot_password_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     textAlign = TextAlign.Center,
                 )
             }
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = AuSurface,
-                border = BorderStroke(1.dp, AuBorder),
+                shape = AutamedicaTokens.Shapes.Dialog,
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
             ) {
                 Column(
                     modifier = Modifier
@@ -134,15 +120,15 @@ fun ForgotPasswordScreen(
                 ) {
 
                     val textFieldColors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = AuTextPrimary,
-                        unfocusedTextColor = AuTextPrimary,
-                        focusedContainerColor = AuBackground,
-                        unfocusedContainerColor = AuBackground,
-                        focusedBorderColor = PrimaryLight,
-                        unfocusedBorderColor = AuBorder,
-                        focusedLabelColor = PrimaryLight,
-                        unfocusedLabelColor = AuTextTertiary,
-                        cursorColor = AuAccent,
+                        focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                        unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                        focusedContainerColor = AutamedicaTokens.Colors.Background,
+                        unfocusedContainerColor = AutamedicaTokens.Colors.Background,
+                        focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                        unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+                        focusedLabelColor = AutamedicaTokens.Colors.SkyAction,
+                        unfocusedLabelColor = AutamedicaTokens.Colors.TextMuted,
+                        cursorColor = AutamedicaTokens.Colors.SkyAction,
                     )
 
                     OutlinedTextField(
@@ -151,9 +137,9 @@ fun ForgotPasswordScreen(
                         label = { Text(stringResource(R.string.login_email_label)) },
                         leadingIcon = {
                             Icon(
-                                Icons.Default.Email,
+                                Icons.Rounded.Email,
                                 contentDescription = null,
-                                tint = AuTextTertiary,
+                                tint = AutamedicaTokens.Colors.TextMuted,
                             )
                         },
                         keyboardOptions = KeyboardOptions(
@@ -168,7 +154,7 @@ fun ForgotPasswordScreen(
                         ),
                         singleLine = true,
                         enabled = !uiState.isLoading,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = AutamedicaTokens.Shapes.Card,
                         colors = textFieldColors,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -182,22 +168,22 @@ fun ForgotPasswordScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(ErrorContainer)
+                                    .clip(AutamedicaTokens.Shapes.Card)
+                                    .background(AutamedicaTokens.Colors.DangerSurface)
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Warning,
+                                    imageVector = Icons.Rounded.Warning,
                                     contentDescription = null,
-                                    tint = AuDanger,
+                                    tint = AutamedicaTokens.Colors.Danger,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = error,
-                                    color = AuDanger,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AutamedicaTokens.Colors.Danger,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.Medium,
                                 )
                             }
@@ -213,22 +199,22 @@ fun ForgotPasswordScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(SuccessContainer)
+                                    .clip(AutamedicaTokens.Shapes.Card)
+                                    .background(AutamedicaTokens.Colors.SuccessSurface)
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.CheckCircle,
                                     contentDescription = null,
-                                    tint = AuSuccess,
+                                    tint = AutamedicaTokens.Colors.Success,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = success,
-                                    color = AuSuccess,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AutamedicaTokens.Colors.Success,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.Medium,
                                 )
                             }
@@ -242,26 +228,26 @@ fun ForgotPasswordScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .height(AutamedicaTokens.Sizing.ButtonHeight),
                         enabled = uiState.email.isNotBlank() && !uiState.isLoading,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = AutamedicaTokens.Shapes.Card,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AuAccent,
-                            contentColor = AuTextPrimary,
-                            disabledContainerColor = AuSurfaceHover,
-                            disabledContentColor = AuTextTertiary,
+                            containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                            disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                            disabledContentColor = AutamedicaTokens.Colors.TextMuted,
                         ),
                     ) {
                         if (uiState.isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
-                                color = AuBackground,
+                                color = AutamedicaTokens.Colors.Background,
                                 strokeWidth = 2.dp,
                             )
                         } else {
                             Text(
                                 text = stringResource(R.string.forgot_password_button_submit),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = AutamedicaTokens.Typography.BodyStrong,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -271,12 +257,12 @@ fun ForgotPasswordScreen(
                         onClick = onNavigateBack,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, AuBorder),
+                            .height(AutamedicaTokens.Sizing.ButtonHeight),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = AuBackground,
-                            contentColor = AuTextPrimary,
+                            containerColor = AutamedicaTokens.Colors.Background,
+                            contentColor = AutamedicaTokens.Colors.TextPrimary,
                         ),
                     ) {
                         Text(
@@ -298,14 +284,14 @@ fun ForgotPasswordScreen(
                 Icon(
                     imageVector = Icons.Outlined.Lock,
                     contentDescription = null,
-                    tint = AuTextTertiary,
+                    tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(13.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.auth_encrypted_connection),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AuTextTertiary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -315,16 +301,16 @@ fun ForgotPasswordScreen(
 
 /**
  * Encabezado con el isotipo oficial de AutaMedica:
- * Contenedor squircle (96x96dp) color obsidiana (#09090B), esquinas de 30dp (rounded-[2rem]),
- * anillo translúcido (border-white/10) y sombra de vidrio ahumado profunda.
+ * Contenedor squircle (96x96dp) en celeste AutaMedica (AutamedicaTokens.Colors.BrandCeleste)
+ * con borde hairline neutro.
  */
 @Composable
 private fun AutamedicaHeader() {
     Surface(
         modifier = Modifier.size(96.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = AuAccent,
-        border = BorderStroke(1.dp, AuBorder),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.BrandCeleste,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         shadowElevation = 8.dp,
     ) {
         Box(
@@ -336,7 +322,7 @@ private fun AutamedicaHeader() {
                 contentDescription = stringResource(R.string.app_name),
                 modifier = Modifier
                     .size(76.dp)
-                    .clip(RoundedCornerShape(16.dp)),
+                    .clip(AutamedicaTokens.Shapes.Dialog),
                 contentScale = ContentScale.Fit,
             )
         }

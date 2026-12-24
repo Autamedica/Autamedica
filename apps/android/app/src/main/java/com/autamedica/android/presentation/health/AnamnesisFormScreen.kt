@@ -1,5 +1,10 @@
 package com.autamedica.android.presentation.health
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,26 +24,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import android.app.Activity
-import android.content.Intent
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,7 +47,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -60,7 +60,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -70,20 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.AnamnesisSection
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuSurfaceHover
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-
-// Dark Obsidian & Premium Tokens
-private val ObsidianDark = Color(0xFF09090B)
-private val ObsidianCard = Color(0xFF18181B)
-private val EmeraldSuccess = Color(0xFF16A34A)
-private val EmeraldSoft = Color(0xFFDCFCE7)
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,19 +94,19 @@ fun AnamnesisFormScreen(
                     ) {
                         Text(
                             text = healthText("Anamnesis", "Anamnese"),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AuTextPrimary,
+                            style = AutamedicaTokens.Typography.Title,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             fontWeight = FontWeight.Bold,
                         )
                         if (uiState.sections.isNotEmpty()) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = ObsidianDark,
+                                shape = AutamedicaTokens.Shapes.Card,
+                                color = AutamedicaTokens.Colors.SkyAction,
                             ) {
                                 Text(
                                     text = "${uiState.currentSectionIndex + 1}/${uiState.sections.size}",
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AutamedicaTokens.Colors.OnSkyAction,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
@@ -131,9 +117,9 @@ fun AnamnesisFormScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = healthText("Volver", "Voltar"),
-                            tint = AuTextPrimary,
+                            tint = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 },
@@ -146,8 +132,8 @@ fun AnamnesisFormScreen(
                             } else {
                                 healthText("Paso a Paso", "Passo a Passo")
                             },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = AuAccent,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.SkyAction,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier
                                 .clickable {
@@ -158,14 +144,16 @@ fun AnamnesisFormScreen(
                                     }
                                     viewModel.switchMode(nextMode)
                                 }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
+                                .wrapContentHeight(Alignment.CenterVertically)
+                                .padding(horizontal = 12.dp),
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AuBackground),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
             )
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
         when {
@@ -176,7 +164,7 @@ fun AnamnesisFormScreen(
                         .padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = AuAccent)
+                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction)
                 }
             }
             uiState.error != null && uiState.sections.isEmpty() -> {
@@ -189,8 +177,8 @@ fun AnamnesisFormScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = uiState.error ?: healthText("Error desconocido", "Erro desconhecido"),
-                            color = Color(0xFFB91C1C),
-                            style = MaterialTheme.typography.bodyLarge,
+                            color = AutamedicaTokens.Colors.DangerText,
+                            style = AutamedicaTokens.Typography.Body,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(onClick = onBack) { Text(stringResource(com.autamedica.android.R.string.common_back)) }
@@ -239,7 +227,7 @@ private fun AnamnesisFormContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(AuSurface)
+                .background(AutamedicaTokens.Colors.Surface)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Row(
@@ -253,13 +241,13 @@ private fun AnamnesisFormContent(
                     } else {
                         "Paso ${uiState.currentSectionIndex + 1} de $total"
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextTertiary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextMuted,
                 )
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = if (completed == total) EmeraldSoft else AuSurfaceHover,
-                    border = BorderStroke(1.dp, if (completed == total) EmeraldSuccess.copy(alpha = 0.4f) else AuBorder),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    color = if (completed == total) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.SurfaceSubtle,
+                    border = BorderStroke(1.dp, if (completed == total) AutamedicaTokens.Colors.SuccessBorder else AutamedicaTokens.Colors.Border),
                 ) {
                     Text(
                         text = if (isPortuguese) {
@@ -267,8 +255,8 @@ private fun AnamnesisFormContent(
                         } else {
                             "${uiState.completionPercentage}% completado"
                         },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (completed == total) EmeraldSuccess else AuAccent,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = if (completed == total) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.SkyAction,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                     )
@@ -280,8 +268,8 @@ private fun AnamnesisFormContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(6.dp),
-                color = if (completed == total) EmeraldSuccess else AuAccent,
-                trackColor = AuBorder.copy(alpha = 0.2f),
+                color = if (completed == total) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.SkyAction,
+                trackColor = AutamedicaTokens.Colors.SurfaceMuted,
             )
         }
 
@@ -311,9 +299,9 @@ private fun AnamnesisFormContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 4.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = EmeraldSoft,
-                border = BorderStroke(1.dp, EmeraldSuccess.copy(alpha = 0.4f)),
+                shape = AutamedicaTokens.Shapes.Tag,
+                color = AutamedicaTokens.Colors.SuccessSurface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -325,24 +313,24 @@ private fun AnamnesisFormContent(
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = EmeraldSuccess,
+                            tint = AutamedicaTokens.Colors.Success,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFF14532D),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.SuccessText,
                             fontWeight = FontWeight.Medium,
                         )
                     }
                     IconButton(onClick = onDismissSuccess, modifier = Modifier.size(20.dp)) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = healthText("Cerrar", "Fechar"),
-                            tint = Color(0xFF14532D),
+                            tint = AutamedicaTokens.Colors.SuccessText,
                             modifier = Modifier.size(14.dp),
                         )
                     }
@@ -380,24 +368,24 @@ private fun AnamnesisFormContent(
 
                             Text(
                                 text = category.uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuAccent,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.SkyAction,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp,
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = AnamnesisSection.displayName(currentSection.section, isPortuguese),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = AuTextPrimary,
+                                style = AutamedicaTokens.Typography.Title,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = FontWeight.Bold,
                             )
                             if (subtitle.isNotBlank()) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = subtitle,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = AuTextSecondary,
+                                    style = AutamedicaTokens.Typography.Body,
+                                    color = AutamedicaTokens.Colors.TextSecondary,
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
@@ -408,33 +396,33 @@ private fun AnamnesisFormContent(
                                 StatusChip(
                                     text = anamnesisStatusLabel(uiState.summary, isPortuguese),
                                     color = when {
-                                        uiState.summary?.status.equals("approved", ignoreCase = true) -> Color(0xFF14532D)
-                                        uiState.summary?.status.equals("under_review", ignoreCase = true) -> Color(0xFF1D4ED8)
-                                        uiState.summary?.locked == true -> Color(0xFF7F1D1D)
-                                        else -> AuSurfaceHover
+                                        uiState.summary?.status.equals("approved", ignoreCase = true) -> AutamedicaTokens.Colors.SuccessText
+                                        uiState.summary?.status.equals("under_review", ignoreCase = true) -> AutamedicaTokens.Colors.SkyAction
+                                        uiState.summary?.locked == true -> AutamedicaTokens.Colors.DangerText
+                                        else -> AutamedicaTokens.Colors.SurfaceSubtle
                                     },
                                 )
                                 if (currentSection.completed) {
                                     Surface(
-                                        shape = RoundedCornerShape(999.dp),
-                                        color = EmeraldSoft,
-                                        border = BorderStroke(1.dp, EmeraldSuccess.copy(alpha = 0.3f)),
+                                        shape = AutamedicaTokens.Shapes.Pill,
+                                        color = AutamedicaTokens.Colors.SuccessSurface,
+                                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Check,
+                                                imageVector = Icons.Rounded.Check,
                                                 contentDescription = null,
-                                                tint = EmeraldSuccess,
+                                                tint = AutamedicaTokens.Colors.Success,
                                                 modifier = Modifier.size(12.dp),
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text(
                                                 text = healthText("Completada", "Concluída"),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = EmeraldSuccess,
+                                                style = AutamedicaTokens.Typography.Caption,
+                                                color = AutamedicaTokens.Colors.Success,
                                                 fontWeight = FontWeight.Bold,
                                             )
                                         }
@@ -448,8 +436,8 @@ private fun AnamnesisFormContent(
                         item {
                             InlineNotice(
                                 text = readOnlyMessage,
-                                backgroundColor = Color(0xFF1E293B),
-                                contentColor = Color(0xFFE2E8F0),
+                                backgroundColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                                contentColor = AutamedicaTokens.Colors.TextPrimary,
                             )
                         }
                     }
@@ -458,8 +446,8 @@ private fun AnamnesisFormContent(
                         item {
                             InlineNotice(
                                 text = validationHint,
-                                backgroundColor = AuSurfaceHover,
-                                contentColor = AuTextSecondary,
+                                backgroundColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                                contentColor = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
@@ -489,8 +477,8 @@ private fun AnamnesisFormContent(
                         item {
                             Text(
                                 text = uiState.error,
-                                color = Color(0xFFB91C1C),
-                                style = MaterialTheme.typography.bodySmall,
+                                color = AutamedicaTokens.Colors.DangerText,
+                                style = AutamedicaTokens.Typography.Caption,
                             )
                         }
                     }
@@ -500,9 +488,9 @@ private fun AnamnesisFormContent(
 
         // Bottom navigation buttons
         Surface(
-            color = AuSurface,
+            color = AutamedicaTokens.Colors.Surface,
             tonalElevation = 4.dp,
-            border = BorderStroke(1.dp, AuBorder),
+            border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         ) {
             Row(
                 modifier = Modifier
@@ -514,8 +502,8 @@ private fun AnamnesisFormContent(
                 if (!uiState.isFirstSection && uiState.displayMode == AnamnesisDisplayMode.WIZARD) {
                     OutlinedButton(
                         onClick = onPrevious,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AuTextSecondary),
-                        border = BorderStroke(1.dp, AuBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.TextSecondary),
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                     ) {
                         Text(stringResource(com.autamedica.android.R.string.common_previous))
                     }
@@ -526,36 +514,36 @@ private fun AnamnesisFormContent(
                 if (uiState.isReadOnly) {
                     Text(
                         text = healthText("Solo lectura", "Somente leitura"),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextMuted,
                         fontWeight = FontWeight.Medium,
                     )
                 } else if (uiState.isLastSection && uiState.allSectionsCompleted && !uiState.hasUnsavedChanges) {
                     Button(
                         onClick = onSubmit,
                         enabled = !uiState.isSubmitting,
-                        colors = ButtonDefaults.buttonColors(containerColor = EmeraldSuccess),
+                        colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.Success),
                     ) {
                         if (uiState.isSubmitting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color.White,
+                                color = AutamedicaTokens.Colors.OnSuccess,
                                 strokeWidth = 2.dp,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
-                        Text(stringResource(com.autamedica.android.R.string.health_submit_anamnesis), color = Color.White)
+                        Text(stringResource(com.autamedica.android.R.string.health_submit_anamnesis), color = AutamedicaTokens.Colors.OnSuccess)
                     }
                 } else {
                     Button(
                         onClick = onSaveAndNext,
                         enabled = !uiState.isSaving,
-                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianDark),
+                        colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction),
                     ) {
                         if (uiState.isSaving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = Color.White,
+                                color = AutamedicaTokens.Colors.OnSkyAction,
                                 strokeWidth = 2.dp,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -566,7 +554,7 @@ private fun AnamnesisFormContent(
                                 uiState.isLastSection -> stringResource(com.autamedica.android.R.string.common_save)
                                 else -> stringResource(com.autamedica.android.R.string.common_next)
                             },
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.OnSkyAction,
                         )
                     }
                 }
@@ -595,8 +583,8 @@ private fun AnamnesisOverviewList(
                     es = "Estructura de la Historia Clínica (13 Pasos)",
                     pt = "Estrutura do Histórico Clínico (13 Etapas)",
                 ),
-                style = MaterialTheme.typography.titleMedium,
-                color = AuTextPrimary,
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -605,8 +593,8 @@ private fun AnamnesisOverviewList(
                     es = "Podés completar las secciones en orden o seleccionar cualquiera para revisar su contenido.",
                     pt = "Você pode preencher as seções em ordem ou selecionar qualquer uma para revisar o conteúdo.",
                 ),
-                style = MaterialTheme.typography.bodySmall,
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextSecondary,
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -620,18 +608,18 @@ private fun AnamnesisOverviewList(
 
             Surface(
                 onClick = { onSelectSection(index) },
-                shape = RoundedCornerShape(12.dp),
+                shape = AutamedicaTokens.Shapes.Card,
                 color = when {
-                    isCurrent -> ObsidianDark
-                    isCompleted -> AuSurfaceHover
-                    else -> AuSurface
+                    isCurrent -> AutamedicaTokens.Colors.SkyAction
+                    isCompleted -> AutamedicaTokens.Colors.SurfaceSubtle
+                    else -> AutamedicaTokens.Colors.Surface
                 },
                 border = BorderStroke(
                     width = 1.dp,
                     color = when {
-                        isCurrent -> ObsidianDark
-                        isCompleted -> EmeraldSuccess.copy(alpha = 0.5f)
-                        else -> AuBorder
+                        isCurrent -> AutamedicaTokens.Colors.SkyAction
+                        isCompleted -> AutamedicaTokens.Colors.SuccessBorder
+                        else -> AutamedicaTokens.Colors.Border
                     },
                 ),
                 modifier = Modifier.fillMaxWidth(),
@@ -644,38 +632,38 @@ private fun AnamnesisOverviewList(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = category.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isCurrent) AuAccent else AuTextTertiary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = if (isCurrent) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.TextMuted,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.5.sp,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "${index + 1}. $displayName",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = if (isCurrent) Color.White else AuTextPrimary,
+                            style = AutamedicaTokens.Typography.BodyStrong,
+                            color = if (isCurrent) AutamedicaTokens.Colors.OnSkyAction else AutamedicaTokens.Colors.TextPrimary,
                             fontWeight = FontWeight.Bold,
                         )
                         if (subtitle.isNotBlank()) {
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (isCurrent) Color.White.copy(alpha = 0.7f) else AuTextSecondary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = if (isCurrent) AutamedicaTokens.Colors.OnSkyAction.copy(alpha = 0.7f) else AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
                     if (isCompleted) {
                         Surface(
                             shape = CircleShape,
-                            color = EmeraldSuccess,
+                            color = AutamedicaTokens.Colors.Success,
                             modifier = Modifier.size(24.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = AutamedicaTokens.Colors.OnSkyAction,
                                     modifier = Modifier.size(14.dp),
                                 )
                             }
@@ -721,8 +709,8 @@ private fun AnamnesisFieldRenderer(
             FieldType.BOOLEAN -> {
                 Text(
                     text = displayLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -735,12 +723,12 @@ private fun AnamnesisFieldRenderer(
 
                     Surface(
                         onClick = { if (enabled) onValueChange("true") },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isYesSelected) ObsidianDark else AuSurface,
-                        border = BorderStroke(1.dp, if (isYesSelected) ObsidianDark else AuBorder),
+                        shape = AutamedicaTokens.Shapes.Tag,
+                        color = if (isYesSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(1.dp, if (isYesSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
+                            .height(AutamedicaTokens.Sizing.ButtonHeight),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -748,16 +736,16 @@ private fun AnamnesisFieldRenderer(
                         ) {
                             if (isYesSelected) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = AutamedicaTokens.Colors.OnSkyAction,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
                             Text(
                                 text = healthText("Sí", "Sim"),
-                                color = if (isYesSelected) Color.White else AuTextPrimary,
+                                color = if (isYesSelected) AutamedicaTokens.Colors.OnSkyAction else AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = if (isYesSelected) FontWeight.Bold else FontWeight.Medium,
                             )
                         }
@@ -765,12 +753,12 @@ private fun AnamnesisFieldRenderer(
 
                     Surface(
                         onClick = { if (enabled) onValueChange("false") },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isNoSelected) ObsidianDark else AuSurface,
-                        border = BorderStroke(1.dp, if (isNoSelected) ObsidianDark else AuBorder),
+                        shape = AutamedicaTokens.Shapes.Tag,
+                        color = if (isNoSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(1.dp, if (isNoSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border),
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
+                            .height(AutamedicaTokens.Sizing.ButtonHeight),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -778,16 +766,16 @@ private fun AnamnesisFieldRenderer(
                         ) {
                             if (isNoSelected) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = Icons.Rounded.Check,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = AutamedicaTokens.Colors.OnSkyAction,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
                             Text(
                                 text = healthText("No", "Não"),
-                                color = if (isNoSelected) Color.White else AuTextPrimary,
+                                color = if (isNoSelected) AutamedicaTokens.Colors.OnSkyAction else AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = if (isNoSelected) FontWeight.Bold else FontWeight.Medium,
                             )
                         }
@@ -798,8 +786,8 @@ private fun AnamnesisFieldRenderer(
             FieldType.SELECT -> {
                 Text(
                     text = displayLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -808,9 +796,9 @@ private fun AnamnesisFieldRenderer(
                         val isSelected = value.trim() == option.value
                         Surface(
                             onClick = { if (enabled) onValueChange(option.value) },
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isSelected) ObsidianDark else AuSurface,
-                            border = BorderStroke(1.dp, if (isSelected) ObsidianDark else AuBorder),
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Surface,
+                            border = BorderStroke(1.dp, if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -820,15 +808,15 @@ private fun AnamnesisFieldRenderer(
                             ) {
                                 Text(
                                     text = option.label,
-                                    color = if (isSelected) Color.White else AuTextPrimary,
+                                    color = if (isSelected) AutamedicaTokens.Colors.OnSkyAction else AutamedicaTokens.Colors.TextPrimary,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AutamedicaTokens.Typography.Body,
                                 )
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = Icons.Default.Check,
+                                        imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
-                                        tint = Color.White,
+                                        tint = AutamedicaTokens.Colors.OnSkyAction,
                                         modifier = Modifier.size(16.dp),
                                     )
                                 }
@@ -841,8 +829,8 @@ private fun AnamnesisFieldRenderer(
             FieldType.MULTISELECT -> {
                 Text(
                     text = displayLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -861,9 +849,9 @@ private fun AnamnesisFieldRenderer(
                                     onValueChange(nextValue)
                                 }
                             },
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) ObsidianDark else AuSurface,
-                            border = BorderStroke(1.dp, if (isSelected) ObsidianDark else AuBorder),
+                            shape = AutamedicaTokens.Shapes.Dialog,
+                            color = if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Surface,
+                            border = BorderStroke(1.dp, if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -871,17 +859,17 @@ private fun AnamnesisFieldRenderer(
                             ) {
                                 if (isSelected) {
                                     Icon(
-                                        imageVector = Icons.Default.Check,
+                                        imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
-                                        tint = Color.White,
+                                        tint = AutamedicaTokens.Colors.OnSkyAction,
                                         modifier = Modifier.size(14.dp),
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                 }
                                 Text(
                                     text = option.label,
-                                    color = if (isSelected) Color.White else AuTextPrimary,
-                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSelected) AutamedicaTokens.Colors.OnSkyAction else AutamedicaTokens.Colors.TextPrimary,
+                                    style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                 )
                             }
@@ -894,8 +882,8 @@ private fun AnamnesisFieldRenderer(
                 val selectedNum = value.toIntOrNull()
                 Text(
                     text = displayLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -905,13 +893,13 @@ private fun AnamnesisFieldRenderer(
                 ) {
                     Text(
                         text = field.scaleMinLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                     Text(
                         text = field.scaleMaxLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -925,15 +913,15 @@ private fun AnamnesisFieldRenderer(
 
                         Surface(
                             onClick = { if (enabled) onValueChange(num.toString()) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (isSelected) ObsidianDark else AuSurface,
-                            border = BorderStroke(1.dp, if (isSelected) ObsidianDark else AuBorder),
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Surface,
+                            border = BorderStroke(1.dp, if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border),
                             modifier = Modifier.size(44.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = num.toString(),
-                                    color = if (isSelected) Color.White else AuTextPrimary,
+                                    color = if (isSelected) AutamedicaTokens.Colors.OnSkyAction else AutamedicaTokens.Colors.TextPrimary,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     textAlign = TextAlign.Center,
                                 )
@@ -949,23 +937,23 @@ private fun AnamnesisFieldRenderer(
                     onValueChange = onValueChange,
                     enabled = enabled,
                     label = { Text(displayLabel) },
-                    placeholder = { Text(if (field.hint.isNotBlank()) field.hint else "AAAA-MM-DD", color = AuTextTertiary) },
+                    placeholder = { Text(if (field.hint.isNotBlank()) field.hint else "AAAA-MM-DD", color = AutamedicaTokens.Colors.TextMuted) },
                     trailingIcon = {
                         Icon(
-                            imageVector = Icons.Default.DateRange,
+                            imageVector = Icons.Rounded.DateRange,
                             contentDescription = null,
-                            tint = AuTextTertiary,
+                            tint = AutamedicaTokens.Colors.TextMuted,
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
                     isError = isError,
                     supportingText = {
                         if (errorText != null) {
-                            Text(errorText, color = Color(0xFFDC2626))
+                            Text(errorText, color = AutamedicaTokens.Colors.Danger)
                         }
                     },
                     colors = outlinedColors(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = AutamedicaTokens.Shapes.Tag,
                     singleLine = true,
                 )
             }
@@ -976,7 +964,7 @@ private fun AnamnesisFieldRenderer(
                     onValueChange = onValueChange,
                     enabled = enabled,
                     label = { Text(displayLabel) },
-                    placeholder = { Text(field.hint, color = AuTextTertiary) },
+                    placeholder = { Text(field.hint, color = AutamedicaTokens.Colors.TextMuted) },
                     trailingIcon = {
                         if (enabled) {
                             val speechPrompt = healthText(
@@ -992,9 +980,9 @@ private fun AnamnesisFieldRenderer(
                                 runCatching { speechLauncher.launch(intent) }
                             }) {
                                 Icon(
-                                    imageVector = Icons.Default.Mic,
+                                    imageVector = Icons.Rounded.Mic,
                                     contentDescription = healthText("Dictar por voz", "Ditar por voz"),
-                                    tint = AuAccent,
+                                    tint = AutamedicaTokens.Colors.SkyAction,
                                 )
                             }
                         }
@@ -1005,11 +993,11 @@ private fun AnamnesisFieldRenderer(
                     maxLines = 6,
                     supportingText = {
                         if (errorText != null) {
-                            Text(errorText, color = Color(0xFFDC2626))
+                            Text(errorText, color = AutamedicaTokens.Colors.Danger)
                         }
                     },
                     colors = outlinedColors(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = AutamedicaTokens.Shapes.Tag,
                 )
             }
 
@@ -1019,17 +1007,17 @@ private fun AnamnesisFieldRenderer(
                     onValueChange = onValueChange,
                     enabled = enabled,
                     label = { Text(displayLabel) },
-                    placeholder = { Text(field.hint, color = AuTextTertiary) },
+                    placeholder = { Text(field.hint, color = AutamedicaTokens.Colors.TextMuted) },
                     modifier = Modifier.fillMaxWidth(),
                     isError = isError,
                     singleLine = field.type != FieldType.TEXTAREA,
                     supportingText = {
                         if (errorText != null) {
-                            Text(errorText, color = Color(0xFFDC2626))
+                            Text(errorText, color = AutamedicaTokens.Colors.Danger)
                         }
                     },
                     colors = outlinedColors(),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = AutamedicaTokens.Shapes.Tag,
                 )
             }
         }
@@ -1038,8 +1026,8 @@ private fun AnamnesisFieldRenderer(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = errorText,
-                color = Color(0xFFDC2626),
-                style = MaterialTheme.typography.bodySmall,
+                color = AutamedicaTokens.Colors.Danger,
+                style = AutamedicaTokens.Typography.Caption,
             )
         }
     }
@@ -1047,17 +1035,17 @@ private fun AnamnesisFieldRenderer(
 
 @Composable
 private fun outlinedColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = AuTextPrimary,
-    unfocusedTextColor = AuTextPrimary,
-    cursorColor = ObsidianDark,
-    focusedBorderColor = ObsidianDark,
-    unfocusedBorderColor = AuBorder,
-    errorBorderColor = Color(0xFFDC2626),
-    errorLabelColor = Color(0xFFDC2626),
-    focusedLabelColor = ObsidianDark,
-    unfocusedLabelColor = AuTextSecondary,
-    focusedContainerColor = AuSurface,
-    unfocusedContainerColor = AuSurface,
+    focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+    unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+    cursorColor = AutamedicaTokens.Colors.SkyAction,
+    focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+    unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+    errorBorderColor = AutamedicaTokens.Colors.Danger,
+    errorLabelColor = AutamedicaTokens.Colors.Danger,
+    focusedLabelColor = AutamedicaTokens.Colors.SkyAction,
+    unfocusedLabelColor = AutamedicaTokens.Colors.TextSecondary,
+    focusedContainerColor = AutamedicaTokens.Colors.Surface,
+    unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
 )
 
 @Composable
@@ -1069,18 +1057,18 @@ private fun SectionChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = AutamedicaTokens.Shapes.Dialog,
         color = when {
-            isSelected -> ObsidianDark
-            isCompleted -> EmeraldSoft
-            else -> AuSurfaceHover
+            isSelected -> AutamedicaTokens.Colors.SkyAction
+            isCompleted -> AutamedicaTokens.Colors.SuccessSurface
+            else -> AutamedicaTokens.Colors.SurfaceSubtle
         },
         border = BorderStroke(
             width = 1.dp,
             color = when {
-                isSelected -> ObsidianDark
-                isCompleted -> EmeraldSuccess.copy(alpha = 0.5f)
-                else -> AuBorder
+                isSelected -> AutamedicaTokens.Colors.SkyAction
+                isCompleted -> AutamedicaTokens.Colors.SuccessBorder
+                else -> AutamedicaTokens.Colors.Border
             },
         ),
     ) {
@@ -1090,20 +1078,20 @@ private fun SectionChip(
         ) {
             if (isCompleted) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = Icons.Rounded.Check,
                     contentDescription = null,
                     modifier = Modifier.size(14.dp),
-                    tint = EmeraldSuccess,
+                    tint = AutamedicaTokens.Colors.Success,
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = AutamedicaTokens.Typography.Caption,
                 color = when {
-                    isSelected -> Color.White
-                    isCompleted -> Color(0xFF15803D)
-                    else -> AuTextSecondary
+                    isSelected -> AutamedicaTokens.Colors.OnSkyAction
+                    isCompleted -> AutamedicaTokens.Colors.Success
+                    else -> AutamedicaTokens.Colors.TextSecondary
                 },
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
             )
@@ -1117,13 +1105,13 @@ private fun StatusChip(
     color: Color,
 ) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = AutamedicaTokens.Shapes.Pill,
         color = color.copy(alpha = 0.12f),
         border = BorderStroke(1.dp, color.copy(alpha = 0.3f)),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
+            style = AutamedicaTokens.Typography.Caption,
             color = color,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -1140,13 +1128,13 @@ private fun InlineNotice(
     contentColor: Color,
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = AutamedicaTokens.Shapes.Tag,
         color = backgroundColor,
-        border = BorderStroke(1.dp, AuBorder),
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
+            style = AutamedicaTokens.Typography.Caption,
             color = contentColor,
             modifier = Modifier.padding(12.dp),
         )
