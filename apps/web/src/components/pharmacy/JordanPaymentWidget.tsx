@@ -327,7 +327,7 @@ export function JordanPaymentWidget({
                 href={checkoutUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-sky-500 px-4 py-3 font-semibold text-white transition hover:bg-sky-600"
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400"
               >
                 {copy.proceed}
               </a>
@@ -336,7 +336,7 @@ export function JordanPaymentWidget({
                 onClick={() => void beginCheckout()}
                 disabled={busy}
                 type="button"
-                className="mt-3 min-h-12 w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-white transition hover:bg-sky-600 disabled:opacity-50"
+                className="mt-3 min-h-12 w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
               >
                 {busy ? copy.opening : copy.pay}
               </button>
