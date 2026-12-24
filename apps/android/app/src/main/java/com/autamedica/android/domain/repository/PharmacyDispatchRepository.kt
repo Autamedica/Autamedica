@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 data class DispatchCheckoutResult(
     val status: String,
     val checkoutUrl: String? = null,
+    val fundedByCredit: Boolean = false,
 )
 
 data class PharmacyEncounterDocument(
@@ -127,7 +128,7 @@ interface PharmacyDispatchRepository {
         Result.failure(UnsupportedOperationException("Commercial checkout unavailable"))
 
     /** Reads payment state from server (which reconciles against the PSP). */
-    suspend fun getDispatchPaymentStatus(requestId: String): Result<String> =
+    suspend fun getDispatchPaymentStatus(requestId: String): Result<DispatchCheckoutResult> =
         Result.failure(UnsupportedOperationException("Commercial payment status unavailable"))
 
     /** Fetch signed pharmacy encounter document links using the same scoped guest credential. */

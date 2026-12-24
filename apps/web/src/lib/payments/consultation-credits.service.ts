@@ -305,6 +305,77 @@ export const consultationCreditsService = {
     }
   },
 
+  async validateDispatchCredit(
+    admin: SupabaseClient,
+    dispatch: {
+      id: string
+      patient_id?: string | null
+      care_country: string
+      payment_funding_source?: string | null
+      credit_id?: string | null
+    },
+  ): Promise<{ fundedByCredit: boolean; creditId: string | null; code?: string }> {
+    if (dispatch.payment_funding_source !== 'consultation_credit' || !dispatch.credit_id || !dispatch.patient_id) {
+      return { fundedByCredit: false, creditId: null, code: 'credit_reservation_conflict' }
+    }
+    const { data, error } = await admin
+      .from('patient_consultation_credits')
+      .select('id,patient_id,care_country,status,reserved_dispatch_request_id,consumed_dispatch_request_id')
+      .eq('id', dispatch.credit_id)
+      .maybeSingle()
+    if (error) {
+      if (isMissingCreditSchemaError(error)) return { fundedByCredit: false, creditId: null, code: 'credit_unavailable' }
+      throw error
+    }
+    const valid = Boolean(data)
+      && data.patient_id === dispatch.patient_id
+      && data.care_country === dispatch.care_country
+      && (
+        (data.status === 'reserved' && data.reserved_dispatch_request_id === dispatch.id)
+        || (data.status === 'consumed' && data.consumed_dispatch_request_id === dispatch.id)
+      )
+    return valid
+      ? { fundedByCredit: true, creditId: data.id as string }
+      : { fundedByCredit: false, creditId: null, code: 'credit_reservation_conflict' }
+  },
+
+  async reconcileDispatchCredit(
+    admin: SupabaseClient,
+    dispatch: {
+      id: string
+      patient_id?: string | null
+      care_country: string
+      status: string
+      payment_funding_source?: string | null
+      credit_id?: string | null
+      authenticatedOwner?: boolean
+    },
+    hasProviderPayment: boolean,
+  ): Promise<{ fundedByCredit: boolean; creditId: string | null; code?: string }> {
+    if (dispatch.payment_funding_source === 'consultation_credit' || dispatch.credit_id) {
+      return consultationCreditsService.validateDispatchCredit(admin, dispatch)
+    }
+    // Reconcile an old active request only for its authenticated owner and
+    // only when no PSP payment row exists: never double-fund a live checkout.
+    if (
+      !dispatch.authenticatedOwner
+      || !dispatch.patient_id
+      || hasProviderPayment
+      || !['pending_payment', 'searching'].includes(dispatch.status)
+      || !['AR', 'BR'].includes(dispatch.care_country)
+    ) {
+      return { fundedByCredit: false, creditId: null, code: 'credit_unavailable' }
+    }
+    const reservation = await consultationCreditsService.reserveForDispatch(admin, {
+      patientId: dispatch.patient_id,
+      dispatchRequestId: dispatch.id,
+      careCountry: dispatch.care_country as CareCountry,
+    })
+    return reservation.reserved && reservation.creditId
+      ? { fundedByCredit: true, creditId: reservation.creditId, code: 'credit_reserved' }
+      : { fundedByCredit: false, creditId: null, code: 'credit_unavailable' }
+  },
+
   async consumeForDispatch(
     admin: SupabaseClient,
     dispatchRequestId: string,

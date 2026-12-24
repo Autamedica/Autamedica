@@ -213,7 +213,13 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 if (ownerUserId != null) securePreferences.putString(guestRecoveryOwnerKey, ownerUserId)
                 else securePreferences.remove(guestRecoveryOwnerKey)
                 rememberGuestToken(dto.id, token, dto.cloudflareRoomId)
-                dto.toDomain()
+                val funded = data["fundedByCredit"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
+                dto.toDomain().let { domain ->
+                    if (funded && !domain.fundedByCredit) domain.copy(
+                        fundedByCredit = true,
+                        paymentFundingSource = "consultation_credit",
+                    ) else domain
+                }
             }
         }
 
@@ -666,7 +672,10 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
             }
         }
 
-        if (currentUser == null || commercialCode != null || careCountry == "BR") {
+        // Authenticated AR also goes through the signed server endpoint:
+        // it reserves an available consultation credit atomically instead
+        // of a direct insert that would show Pagar despite accredited credit.
+        run {
             val guestPayload = buildJsonObject {
                 put("careCountry", careCountry)
                 put(if (documentIsCpf) "patientCpf" else "patientDni", documentDigits)
@@ -688,33 +697,6 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
             return@runCatching createGuestRequestViaSignedApi(guestPayload, currentUser?.id)
         }
 
-        // Room IDs are access-adjacent metadata, never embed DNI/CPF digits.
-        val cloudflareRoomId = opaquePharmacyRoomId(tierRequested)
-
-        val payload = buildJsonObject {
-            put("care_country", careCountry)
-            put(if (documentIsCpf) "patient_cpf" else "patient_dni", documentDigits)
-            put("patient_phone", patientPhone.trim())
-            if (!patientName.isNullOrBlank()) {
-                put("patient_name", patientName.trim())
-            }
-            put("tier_requested", tierRequested.ifBlank { "general" })
-            if (!symptomSummary.isNullOrBlank()) {
-                put("symptom_summary", symptomSummary.trim())
-            }
-            put("cloudflare_room_id", cloudflareRoomId)
-            put("status", "searching")
-            put("requested_by_user_id", currentUser.id)
-        }
-
-        val dto = supabaseClient.postgrest
-            .from("pharmacy_dispatch_requests")
-            .insert(payload) {
-                select(Columns.ALL)
-            }
-            .decodeSingle<DispatchRequestDto>()
-
-        dto.toDomain()
     }.onFailure {
         SecureLog.error("[PharmacyDispatch] Failed creating patient dispatch request", it)
     }
@@ -865,7 +847,9 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                     "Unexpected payment status"
                 }
                 val url = payment["checkoutUrl"]?.jsonPrimitive?.content?.takeIf { it.startsWith("https://") }
-                DispatchCheckoutResult(status = status, checkoutUrl = url)
+                val funded = payment["fundedByCredit"]?.jsonPrimitive?.content?.toBooleanStrictOrNull()
+                    ?: (payment["fundingSource"]?.jsonPrimitive?.content == "consultation_credit")
+                DispatchCheckoutResult(status = status, checkoutUrl = url, fundedByCredit = funded)
             }
         }
 
@@ -873,8 +857,8 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         paymentRequest(requestId, "create")
     }.onFailure { SecureLog.warn("[PharmacyDispatch] Secure Brazilian checkout unavailable", it) }
 
-    override suspend fun getDispatchPaymentStatus(requestId: String): Result<String> = runCatching {
-        paymentRequest(requestId, "status").status
+    override suspend fun getDispatchPaymentStatus(requestId: String): Result<DispatchCheckoutResult> = runCatching {
+        paymentRequest(requestId, "status")
     }.onFailure { SecureLog.warn("[PharmacyDispatch] Payment confirmation not available", it) }
 
     override suspend fun getPharmacyDispatchDocuments(
@@ -1275,6 +1259,9 @@ private data class DispatchRequestDto(
     @SerialName("offer_expires_at") val offerExpiresAt: String? = null,
     val currency: String? = null,
     @SerialName("price_minor") val priceMinor: Int? = null,
+    @SerialName("payment_funding_source") val paymentFundingSource: String? = null,
+    @SerialName("credit_id") val creditId: String? = null,
+    val fundedByCredit: Boolean = false,
 ) {
     fun toDomain() = PharmacyDispatchRequest(
         id = id,
@@ -1294,6 +1281,8 @@ private data class DispatchRequestDto(
         cloudflareRoomId = cloudflareRoomId,
         createdAt = createdAt,
         searchStartedAt = searchStartedAt,
+        fundedByCredit = fundedByCredit || paymentFundingSource == "consultation_credit" || !creditId.isNullOrBlank(),
+        paymentFundingSource = paymentFundingSource,
     )
 }
 

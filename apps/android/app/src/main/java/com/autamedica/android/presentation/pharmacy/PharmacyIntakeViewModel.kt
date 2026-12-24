@@ -37,6 +37,7 @@ data class PharmacyIntakeUiState(
     val isPaymentLoading: Boolean = false,
     val paymentCheckoutUrl: String? = null,
     val paymentError: String? = null,
+    val fundedByCredit: Boolean = false,
     val pharmacyName: String = "Farmacia de Turno",
     val patientName: String = "",
     val patientPhone: String = "",
@@ -106,7 +107,7 @@ data class PharmacyIntakeUiState(
 
     /** The signed backend resolves partner provenance; recovery must not bypass payment. */
     val requiresDispatchPayment: Boolean
-        get() = careCountry in setOf("AR", "BR") &&
+        get() = !fundedByCredit && careCountry in setOf("AR", "BR") &&
             ((priceMinor != null && priceMinor > 0 && currency in setOf("ARS", "BRL")) ||
                 referralCode == "JORDAN" || activeReferralPartnerId != null)
 
@@ -443,6 +444,10 @@ class PharmacyIntakeViewModel @Inject constructor(
                                         currency = request.currency,
                                         priceMinor = request.priceMinor,
                                         activeReferralPartnerId = request.referralPartnerId,
+                                        fundedByCredit = request.fundedByCredit,
+                                        paymentStatus = if (request.fundedByCredit) "approved" else it.paymentStatus,
+                                        paymentCheckoutUrl = if (request.fundedByCredit) null else it.paymentCheckoutUrl,
+                                        paymentError = if (request.fundedByCredit) null else it.paymentError,
                                         patientName = request.patientName ?: it.patientName,
                                         patientDni = request.patientDni,
                                         patientPhone = request.patientPhone,
@@ -454,11 +459,11 @@ class PharmacyIntakeViewModel @Inject constructor(
                                         // Dispatch state alone never authorizes a Jordan video call after process death.
                                         readyToJoinCall = request.status == "in_call" && request.doctorAttendedCall &&
                                             request.cloudflareRoomId.isNotBlank() &&
-                                            !(
+                                            (request.fundedByCredit || !(
                                                 (request.priceMinor != null && request.priceMinor > 0 &&
                                                     request.currency in setOf("ARS", "BRL")) ||
                                                     referralCodeParam == "JORDAN" || request.referralPartnerId != null
-                                            ),
+                                            )),
                                         error = null,
                                     ),
                                     incoming = request.queueStatus,
@@ -635,8 +640,10 @@ class PharmacyIntakeViewModel @Inject constructor(
                             currency = request.currency,
                             priceMinor = request.priceMinor,
                             activeReferralPartnerId = request.referralPartnerId,
-                            paymentStatus = "not_started",
+                            fundedByCredit = request.fundedByCredit,
+                            paymentStatus = if (request.fundedByCredit) "approved" else "not_started",
                             paymentCheckoutUrl = null,
+                            paymentError = null,
                             status = nextStatus,
                             roomId = if (hasRoom) request.cloudflareRoomId else null,
                             readyToJoinCall = false,
@@ -672,7 +679,7 @@ class PharmacyIntakeViewModel @Inject constructor(
     fun beginDispatchCheckout() {
         val state = _uiState.value
         val requestId = state.activeRequestId ?: return
-        if (!state.requiresDispatchPayment || state.isPaymentLoading ||
+        if (state.fundedByCredit || !state.requiresDispatchPayment || state.isPaymentLoading ||
             state.status !in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.ASSIGNED, PharmacyConsultationStatus.IN_CALL)) return
         viewModelScope.launch {
             _uiState.update { it.copy(isPaymentLoading = true, paymentError = null) }
@@ -682,8 +689,10 @@ class PharmacyIntakeViewModel @Inject constructor(
                         if (current.activeRequestId != requestId || current.careCountry != state.careCountry) return@update current
                         current.copy(
                             isPaymentLoading = false,
+                            fundedByCredit = current.fundedByCredit || payment.fundedByCredit,
                             paymentStatus = payment.status,
-                            paymentCheckoutUrl = payment.checkoutUrl,
+                            paymentCheckoutUrl = if (payment.fundedByCredit) null else payment.checkoutUrl,
+                            paymentError = if (payment.fundedByCredit) null else current.paymentError,
                             // Only server-verified approval may unlock a joined call.
                             readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
                                 !current.roomId.isNullOrBlank() && payment.status == "approved",
@@ -781,10 +790,10 @@ class PharmacyIntakeViewModel @Inject constructor(
                     val completed = request.status == "completed"
                     val terminal = request.status == "cancelled"
                     val hasRoom = request.cloudflareRoomId.isNotBlank()
-                    val paymentRequired =
-                        (request.priceMinor != null && request.priceMinor > 0 &&
+                    val paymentRequired = !request.fundedByCredit &&
+                        ((request.priceMinor != null && request.priceMinor > 0 &&
                             request.currency in setOf("ARS", "BRL")) ||
-                            _uiState.value.referralCode == "JORDAN" || request.referralPartnerId != null
+                            _uiState.value.referralCode == "JORDAN" || request.referralPartnerId != null)
 
                     if (request.status == "pending_payment" || request.status == "searching" || request.status == "matched") {
                         refreshCountryDoctorCount(_uiState.value.careCountry)
@@ -797,11 +806,15 @@ class PharmacyIntakeViewModel @Inject constructor(
                                 searchStartedAt = parseSearchStartedAt(request) ?: state.searchStartedAt,
                                 waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request) ?: state.searchStartedAt),
                                 activeReferralPartnerId = request.referralPartnerId ?: state.activeReferralPartnerId,
+                                fundedByCredit = state.fundedByCredit || request.fundedByCredit,
+                                paymentStatus = if (request.fundedByCredit) "approved" else state.paymentStatus,
+                                paymentCheckoutUrl = if (request.fundedByCredit) null else state.paymentCheckoutUrl,
+                                paymentError = if (request.fundedByCredit) null else state.paymentError,
                                 currency = request.currency ?: state.currency,
                                 priceMinor = request.priceMinor ?: state.priceMinor,
                                 roomId = if (hasRoom) request.cloudflareRoomId else state.roomId,
                                 readyToJoinCall = joinable && hasRoom && !state.hasJoinedCall &&
-                                    (!paymentRequired || state.paymentStatus == "approved"),
+                                    (!paymentRequired || request.fundedByCredit || state.paymentStatus == "approved"),
                                 statusNotice = if (completed) "pharmacy_flow_notice_completed" else state.statusNotice,
                             ),
                             incoming = request.queueStatus,
@@ -810,7 +823,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                         )
                     }
                     if (joinable && hasRoom && !_uiState.value.hasJoinedCall &&
-                        (!paymentRequired || _uiState.value.paymentStatus == "approved")) {
+                        (!paymentRequired || request.fundedByCredit || _uiState.value.paymentStatus == "approved")) {
                         statusPollingJob?.cancel()
                     }
                     if (completed) {
@@ -840,7 +853,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                 while (currentCoroutineContext().isActive) {
                     val state = _uiState.value
                     if (state.activeRequestId != requestId) break
-                    val eligible = state.requiresDispatchPayment && state.status in setOf(
+                    val eligible = (state.requiresDispatchPayment || state.fundedByCredit) && state.status in setOf(
                         PharmacyConsultationStatus.PENDING,
                         PharmacyConsultationStatus.ASSIGNED,
                         PharmacyConsultationStatus.IN_CALL,
@@ -849,14 +862,22 @@ class PharmacyIntakeViewModel @Inject constructor(
                     )
                     if (eligible && state.paymentStatus !in terminalPayments) {
                         pharmacyDispatchRepository.getDispatchPaymentStatus(requestId)
-                            .onSuccess { status ->
+                            .onSuccess { payment ->
                                 _uiState.update { current ->
                                     if (current.activeRequestId != requestId) current
-                                    else current.copy(
-                                        paymentStatus = status,
-                                        readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
-                                            !current.hasJoinedCall && !current.roomId.isNullOrBlank() && status == "approved",
-                                    )
+                                    else {
+                                        // Monotonic: a late not_started poll never
+                                        // degrades an approved/accredited payment.
+                                        val nextStatus = if (current.paymentStatus == "approved") "approved" else payment.status
+                                        current.copy(
+                                            fundedByCredit = current.fundedByCredit || payment.fundedByCredit,
+                                            paymentStatus = nextStatus,
+                                            paymentCheckoutUrl = if (payment.fundedByCredit) null else current.paymentCheckoutUrl,
+                                            paymentError = if (payment.fundedByCredit) null else current.paymentError,
+                                            readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
+                                                !current.hasJoinedCall && !current.roomId.isNullOrBlank() && nextStatus == "approved",
+                                        )
+                                    }
                                 }
                             }
                             .onFailure { error ->
@@ -890,6 +911,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                 readyToJoinCall = false,
                 hasJoinedCall = false,
                 paymentStatus = "not_started",
+                fundedByCredit = false,
                 paymentCheckoutUrl = null,
                 paymentError = null,
                 documents = emptyList(),
@@ -969,7 +991,9 @@ class PharmacyIntakeViewModel @Inject constructor(
                                 readyToJoinCall = false,
                                 hasJoinedCall = false,
                                 paymentStatus = "not_started",
+                                fundedByCredit = false,
                                 paymentCheckoutUrl = null,
+                                paymentError = null,
                                 error = null,
                             )
                         }

@@ -100,6 +100,8 @@ data class PharmacyDispatchRequest(
     val createdAt: String,
     val searchStartedAt: String? = null,
     val queueStatus: PharmacyQueueStatus? = null,
+    val fundedByCredit: Boolean = false,
+    val paymentFundingSource: String? = null,
 ) {
     val doctorAttendedCall: Boolean
         get() = status == "in_call"

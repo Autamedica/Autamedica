@@ -777,7 +777,7 @@ private fun PharmacyWaitingRoomView(
             }
             Spacer(modifier = Modifier.height(18.dp))
         }
-        if (uiState.requiresDispatchPayment) {
+        if (uiState.requiresDispatchPayment || uiState.fundedByCredit) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = AuSurface,
@@ -790,7 +790,9 @@ private fun PharmacyWaitingRoomView(
                 ) {
                     val consultationPrice = formatDispatchPrice(uiState.priceMinor, uiState.currency)
                     Text(
-                        text = consultationPrice?.let { stringResource(R.string.pharmacy_consultation_title, it) } ?: stringResource(R.string.pharmacy_consultation_title_default),
+                        text = if (uiState.fundedByCredit) {
+                            if (uiState.careCountry == "BR") "Consulta acreditada" else "Consulta acreditada"
+                        } else consultationPrice?.let { stringResource(R.string.pharmacy_consultation_title, it) } ?: stringResource(R.string.pharmacy_consultation_title_default),
                         style = MaterialTheme.typography.titleMedium,
                         color = AuTextPrimary,
                         fontWeight = FontWeight.Bold,
@@ -801,6 +803,11 @@ private fun PharmacyWaitingRoomView(
                         uiState.status == PharmacyConsultationStatus.IN_CALL
                     Text(
                         text = when {
+                            uiState.fundedByCredit -> if (uiState.careCountry == "BR") {
+                                "Sua consulta já está acreditada. Você entra direto na fila sem pagar novamente."
+                            } else {
+                                "Tu consulta ya está acreditada. Entrás directo en la fila sin pagar de nuevo."
+                            }
                             confirmed -> stringResource(R.string.pharmacy_payment_confirmed)
                             uiState.paymentStatus == "pending" -> stringResource(R.string.pharmacy_payment_pending)
                             canStartCheckout -> stringResource(R.string.jordan_payment_start_message)
@@ -810,7 +817,7 @@ private fun PharmacyWaitingRoomView(
                         style = MaterialTheme.typography.bodySmall,
                         color = AuTextSecondary,
                     )
-                    if (!confirmed && canStartCheckout) {
+                    if (!uiState.fundedByCredit && !confirmed && canStartCheckout) {
                         Button(onClick = onBeginPayment, enabled = !uiState.isPaymentLoading,
                             modifier = Modifier.fillMaxWidth()) {
                             if (uiState.isPaymentLoading) {
