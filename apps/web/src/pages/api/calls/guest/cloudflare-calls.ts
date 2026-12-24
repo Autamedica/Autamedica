@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { handleRoomBoundCloudflareProxy } from '@/lib/calls/sfu-room-binding'
-import { unauthorized, internalError } from '@/lib/api-helpers'
+import { unauthorized, internalError, serviceUnavailable } from '@/lib/api-helpers'
 import { verifyGuestToken } from '@/lib/calls/lib/guest-token'
 import { resolveGuestSecret, resolveCloudflareCallsEnv } from '@/lib/runtime-env'
 import { logger } from '@autamedica/shared'
@@ -16,8 +16,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const secret = resolveGuestSecret(locals.runtime?.env)
   if (!secret) {
-    logger.error('[guest/cloudflare-calls] GUEST_TOKEN_SECRET not configured')
-    return internalError()
+    logger.error('[guest/cloudflare-calls] GUEST_TOKEN_SECRET missing or invalid')
+    return serviceUnavailable('guest_token_not_configured')
   }
 
   const guest = await verifyGuestToken(token, secret)

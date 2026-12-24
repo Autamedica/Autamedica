@@ -2,14 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { signGuestToken } from '@/lib/calls/lib/guest-token'
 import { authorizePharmacyPaymentRequest, hasSecureGuestPaymentSecret } from './guest-payment-access'
-import { resolveGuestSecret } from '@/lib/runtime-env'
 
-vi.mock('@/lib/runtime-env', () => ({
-  resolveGuestSecret: vi.fn(() => 'synthetic-secret-for-test-only-minimum-32'),
-}))
-
+const env = { GUEST_TOKEN_SECRET: 'ab'.repeat(32) }
 const ID = '11111111-1111-4111-8111-111111111111'
 const ROOM = 'cf-room-general-synthetic-demo'
+const claims = { callId: ID, roomId: ROOM, guestName: 'Synthetic' }
 
 function mockAdmin(roomId: string, ownerUserId: string | null = 'user-owner-1', authUserId: string | null = 'user-owner-1') {
   const maybeSingle = vi.fn().mockResolvedValue({
@@ -43,39 +40,39 @@ describe('pharmacy payment guest authorization', () => {
     expect(admin.from).not.toHaveBeenCalled()
   })
   it('accepts a signed call token only for its own dispatch and room', async () => {
-    const guest = await signGuestToken({ callId: ID, roomId: ROOM, guestName:'Synthetic' },'synthetic-secret-for-test-only-minimum-32')
+    const guest = await signGuestToken(claims, env.GUEST_TOKEN_SECRET)
     const { admin } = mockAdmin(ROOM)
-    const authorized = await authorizePharmacyPaymentRequest(admin,ID,guest)
+    expect(hasSecureGuestPaymentSecret(env)).toBe(true)
+    const authorized = await authorizePharmacyPaymentRequest(admin, ID, guest, env)
     expect(authorized?.id).toBe(ID)
     expect(authorized?.care_country).toBe('BR')
   })
-  it('refuses checkout based on the known legacy guest-token fallback', async () => {
-    vi.mocked(resolveGuestSecret).mockReturnValueOnce('am-guest-default-fallback-secret-2026')
-    expect(hasSecureGuestPaymentSecret()).toBe(false)
-    vi.mocked(resolveGuestSecret).mockReturnValueOnce('am-guest-default-fallback-secret-2026')
-    const insecure = await signGuestToken(
-      { callId: ID, roomId: ROOM, guestName: 'Synthetic' },
-      'am-guest-default-fallback-secret-2026',
-    )
+  it('refuses checkout with missing, invalid or rotated bindings before database access', async () => {
+    const guest = await signGuestToken(claims, env.GUEST_TOKEN_SECRET)
     const { admin } = mockAdmin(ROOM)
-    expect(await authorizePharmacyPaymentRequest(admin, ID, insecure)).toBeNull()
+    for (const invalid of [{}, { GUEST_TOKEN_SECRET: 'invalid' }]) {
+      expect(hasSecureGuestPaymentSecret(invalid)).toBe(false)
+      expect(await authorizePharmacyPaymentRequest(admin, ID, guest, invalid)).toBeNull()
+    }
+    const rotated = { GUEST_TOKEN_SECRET: 'cd'.repeat(32) }
+    expect(await authorizePharmacyPaymentRequest(admin, ID, guest, rotated)).toBeNull()
     expect(admin.from).not.toHaveBeenCalled()
   })
   it('handles malformed guest JWT without exposing an HTTP 500', async () => {
     const { admin } = mockAdmin(ROOM)
-    expect(await authorizePharmacyPaymentRequest(admin, ID, 'a'.repeat(40))).toBeNull()
+    expect(await authorizePharmacyPaymentRequest(admin, ID, 'a'.repeat(40), env)).toBeNull()
   })
   it('rejects room mismatch even if request ID and JWT signature are valid', async () => {
-    const guest = await signGuestToken({ callId: ID, roomId: ROOM, guestName:'Synthetic' },'synthetic-secret-for-test-only-minimum-32')
+    const guest = await signGuestToken(claims, env.GUEST_TOKEN_SECRET)
     const { admin } = mockAdmin('cf-room-unrelated')
-    expect(await authorizePharmacyPaymentRequest(admin,ID,guest)).toBeNull()
+    expect(await authorizePharmacyPaymentRequest(admin, ID, guest, env)).toBeNull()
   })
   it('rejects tokens signed for another dispatch', async () => {
     const guest = await signGuestToken({
       callId: '22222222-2222-4222-8222-222222222222', roomId: ROOM, guestName:'Synthetic',
-    },'synthetic-secret-for-test-only-minimum-32')
+    }, env.GUEST_TOKEN_SECRET)
     const { admin } = mockAdmin(ROOM)
-    expect(await authorizePharmacyPaymentRequest(admin,ID,guest)).toBeNull()
+    expect(await authorizePharmacyPaymentRequest(admin, ID, guest, env)).toBeNull()
     expect(admin.from).not.toHaveBeenCalled()
   })
   it('accepts authenticated Bearer owner when no guest token is supplied', async () => {

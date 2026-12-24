@@ -24,11 +24,7 @@ vi.mock('@/lib/patients/api/patient-context', () => ({
   resolvePatientContext: patientContextMock.resolve,
 }))
 
-const TEST_SECRET = 'test-guest-secret-super-secure-at-least-32-chars!'
-
-vi.mock('@/lib/runtime-env', () => ({
-  resolveGuestSecret: vi.fn(() => TEST_SECRET),
-}))
+const TEST_SECRET = 'ab'.repeat(32)
 
 const REQUEST_RECORD = {
   id: 'req-1',
@@ -174,6 +170,24 @@ describe('API: /api/pharmacy/dispatch/[id]', () => {
     const response = await DELETE(makeContext({ method: 'DELETE' }))
     expect(response.status).toBe(409)
     expect(supabaseMock.from).toHaveBeenCalledTimes(1)
+  })
+
+  it('denies guest reads and cancellation when the binding disappears', async () => {
+    patientContextMock.resolve.mockResolvedValue(null)
+    const lookup = buildTableChain({ ...REQUEST_RECORD, requested_by_user_id: null })
+    supabaseMock.from.mockReturnValue(lookup)
+    const token = await signGuestToken(
+      { callId: REQUEST_RECORD.id, roomId: REQUEST_RECORD.cloudflare_room_id, guestName: 'Guest' },
+      TEST_SECRET,
+    )
+    for (const method of ['GET', 'DELETE']) {
+      const ctx = makeContext({ method, headers: { authorization: `Bearer ${token}` } })
+      ctx.locals.runtime = { env: {} }
+      const response = await (method === 'GET' ? GET(ctx) : DELETE(ctx))
+      expect(response.status).toBe(401)
+    }
+    expect(lookup.update).not.toHaveBeenCalled()
+    expect(supabaseMock.rpc).not.toHaveBeenCalled()
   })
 
   it('denies a valid guest token for an authenticated patient request', async () => {

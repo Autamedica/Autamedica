@@ -1,4 +1,7 @@
 import { getServerEnvOrDefault } from '@autamedica/shared';
+import { isWellFormedGuestSigningSecret } from './calls/lib/guest-token';
+
+export { isWellFormedGuestSigningSecret };
 
 type RuntimeEnvRecord = Record<string, unknown> | null | undefined;
 
@@ -73,7 +76,7 @@ export function primeRuntimeEnv(runtimeEnv?: RuntimeEnvRecord): void {
     ...Object.fromEntries(
       Object.entries(runtimeEnv).filter(
         (entry): entry is [string, string] =>
-          typeof entry[1] === 'string' && entry[1].length > 0,
+          entry[0] !== 'GUEST_TOKEN_SECRET' && typeof entry[1] === 'string' && entry[1].length > 0,
       ),
     ),
   };
@@ -175,24 +178,9 @@ export function resolveCloudflareCallsEnv(runtimeEnv?: RuntimeEnvRecord): {
   return { appId, appSecret, turnKeyId, turnToken };
 }
 
-/** Never sign clinical guest tokens with a predictable fallback. Missing secret fails closed. */
-export function isWellFormedGuestSigningSecret(value: unknown): value is string {
-  return typeof value === 'string' && /^(?:[0-9a-f]{2}){32,64}$/i.test(value);
-}
-
+/** Only the current request's binding may authorize guest access, even on a warm worker. */
 export function resolveGuestSecret(runtimeEnv?: RuntimeEnvRecord): string | undefined {
-  primeRuntimeEnv(runtimeEnv);
-
-  // Explicit encrypted binding only. A compile-time or hardcoded fallback
-  // would let attackers mint tokens for confidential medical video rooms.
-  const configured =
-    readFirst(runtimeEnv, ['GUEST_TOKEN_SECRET']) ??
-    readCached(['GUEST_TOKEN_SECRET']) ??
-    import.meta.env.GUEST_TOKEN_SECRET ??
-    readProcess(['GUEST_TOKEN_SECRET']);
-
-  // Documented provisioning: openssl rand -hex 32 (256 bits).
-  // Missing, placeholder or low-entropy-looking secrets fail closed.
+  const configured = runtimeEnv?.GUEST_TOKEN_SECRET;
   return isWellFormedGuestSigningSecret(configured) ? configured : undefined;
 }
 

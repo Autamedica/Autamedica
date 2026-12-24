@@ -1,7 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { signGuestToken } from '@/lib/calls/lib/guest-token'
+import { POST } from './cloudflare-calls'
 
-let verifiedGuest: { roomId: string; callId: string } | null = { roomId: 'room-jordan-1', callId: 'call-1' }
-let dispatchAccessResult: { kind: 'allowed' } | { kind: 'forbidden' } | { kind: 'conflict'; message: string } = { kind: 'allowed' }
+const guest = { roomId: 'room-jordan-1', callId: 'call-1', guestName: 'Synthetic' }
+const env = {
+  GUEST_TOKEN_SECRET: 'ab'.repeat(32),
+  CLOUDFLARE_CALLS_APP_ID: 'cf-app',
+  CLOUDFLARE_CALLS_APP_SECRET: 'cf-secret',
+}
 let mediaAccessResult: 'allowed' | 'payment_required' = 'allowed'
 
 const sfuProxyMock = vi.fn(async () => ({
@@ -10,21 +16,12 @@ const sfuProxyMock = vi.fn(async () => ({
   body: { sessionId: 'cf-session-1' },
 }))
 
-vi.mock('@/lib/runtime-env', () => ({
-  resolveGuestSecret: () => 'guest-secret-2026',
-  resolveCloudflareCallsEnv: () => ({ appId: 'cf-app', appSecret: 'cf-secret' }),
-}))
-
-vi.mock('@/lib/calls/lib/guest-token', () => ({
-  verifyGuestToken: vi.fn(async () => verifiedGuest),
-}))
-
 vi.mock('@/lib/supabase', () => ({
   createAstroAdminClient: () => ({}),
 }))
 
 vi.mock('@/lib/calls/lib/guest-dispatch-access', () => ({
-  verifyGuestDispatchAccess: vi.fn(async () => dispatchAccessResult),
+  verifyGuestDispatchAccess: vi.fn(async () => ({ kind: 'ok', dispatchRequestId: guest.callId })),
 }))
 
 vi.mock('@/lib/pharmacy/payments/jordan-media-access', () => ({
@@ -35,24 +32,31 @@ vi.mock('@/lib/calls/sfu-room-binding', () => ({
   handleRoomBoundCloudflareProxy: () => sfuProxyMock(),
 }))
 
-import { POST } from './cloudflare-calls'
+async function callProxy(roomId: string, bindings: Record<string, unknown> = env) {
+  const token = await signGuestToken(guest, env.GUEST_TOKEN_SECRET)
+  return POST({
+    request: new Request(`https://example.invalid/api/calls/guest/cloudflare-calls?token=${token}`, {
+      method: 'POST',
+      body: JSON.stringify({ roomId }),
+    }),
+    locals: { runtime: { env: bindings } },
+  } as never)
+}
 
 describe('POST /api/calls/guest/cloudflare-calls Jordan media gate integration', () => {
   beforeEach(() => {
-    verifiedGuest = { roomId: 'room-jordan-1', callId: 'call-1' }
-    dispatchAccessResult = { kind: 'allowed' }
     mediaAccessResult = 'allowed'
     sfuProxyMock.mockClear()
   })
 
+  it('stops before forwarding when the guest signing key is unavailable', async () => {
+    const res = await callProxy(guest.roomId, {})
+    expect(res.status).toBe(503)
+    expect(sfuProxyMock).not.toHaveBeenCalled()
+  })
+
   it('blocks forged roomId with 403 before touching Cloudflare SFU', async () => {
-    const res = await POST({
-      request: new Request('https://autamedica.com/api/calls/guest/cloudflare-calls?token=valid-token', {
-        method: 'POST',
-        body: JSON.stringify({ roomId: 'room-other-forged' }),
-      }),
-      locals: { runtime: { env: {} } },
-    } as never)
+    const res = await callProxy('room-other-forged')
 
     expect(res.status).toBe(403)
     expect(sfuProxyMock).not.toHaveBeenCalled()
@@ -60,26 +64,14 @@ describe('POST /api/calls/guest/cloudflare-calls Jordan media gate integration',
 
   it('blocks unpaid Brazil Jordan guest calls with 402 before touching Cloudflare SFU', async () => {
     mediaAccessResult = 'payment_required'
-    const res = await POST({
-      request: new Request('https://autamedica.com/api/calls/guest/cloudflare-calls?token=valid-token', {
-        method: 'POST',
-        body: JSON.stringify({ roomId: 'room-jordan-1' }),
-      }),
-      locals: { runtime: { env: {} } },
-    } as never)
+    const res = await callProxy(guest.roomId)
 
     expect(res.status).toBe(402)
     expect(sfuProxyMock).not.toHaveBeenCalled()
   })
 
   it('forwards to Cloudflare SFU only when guest token, dispatch access, and Jordan payment gate all pass', async () => {
-    const res = await POST({
-      request: new Request('https://autamedica.com/api/calls/guest/cloudflare-calls?token=valid-token', {
-        method: 'POST',
-        body: JSON.stringify({ roomId: 'room-jordan-1' }),
-      }),
-      locals: { runtime: { env: {} } },
-    } as never)
+    const res = await callProxy(guest.roomId)
 
     expect(res.status).toBe(200)
     expect(sfuProxyMock).toHaveBeenCalledTimes(1)

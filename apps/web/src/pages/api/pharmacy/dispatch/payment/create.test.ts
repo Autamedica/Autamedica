@@ -5,7 +5,6 @@ const { supabaseMock, paymentAccessMock } = vi.hoisted(() => ({
   supabaseMock: { from: vi.fn(), rpc: vi.fn() },
   paymentAccessMock: {
     authorize: vi.fn(),
-    hasSecureSecret: vi.fn(),
   },
 }))
 
@@ -17,10 +16,6 @@ vi.mock('@/lib/supabase', () => ({
   createAstroAdminClient: vi.fn(() => supabaseMock),
 }))
 
-vi.mock('@/lib/runtime-env', () => ({
-  getRuntimeEnvValue: vi.fn(() => undefined),
-}))
-
 vi.mock('@/lib/payments/mercadopago-broker-signature', () => ({
   createMercadoPagoBrokerHeaders: vi.fn(async () => ({
     'Content-Type': 'application/json',
@@ -29,9 +24,9 @@ vi.mock('@/lib/payments/mercadopago-broker-signature', () => ({
   })),
 }))
 
-vi.mock('@/lib/pharmacy/payments/guest-payment-access', () => ({
+vi.mock('@/lib/pharmacy/payments/guest-payment-access', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/pharmacy/payments/guest-payment-access')>(),
   authorizePharmacyPaymentRequest: paymentAccessMock.authorize,
-  hasSecureGuestPaymentSecret: paymentAccessMock.hasSecureSecret,
 }))
 
 function buildChain(data: unknown, error: unknown = null) {
@@ -77,7 +72,7 @@ function makeContext(): Parameters<typeof POST>[0] {
       runtime: {
         env: {
           ENABLE_JORDAN_PAYMENTS: 'true',
-          GUEST_TOKEN_SECRET: 'test-guest-secret-long-enough-for-security',
+          GUEST_TOKEN_SECRET: 'ab'.repeat(32),
           MERCADOPAGO_ACCESS_TOKEN: 'test-provider-token',
           PUBLIC_APP_URL: 'https://autamedica.test',
         },
@@ -90,7 +85,6 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     supabaseMock.rpc.mockResolvedValue({ data: 1, error: null })
-    paymentAccessMock.hasSecureSecret.mockReturnValue(true)
     paymentAccessMock.authorize.mockResolvedValue({
       id: 'dispatch-1',
       care_country: 'BR',
@@ -132,6 +126,19 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
         init_point: 'https://www.mercadopago.com.br/checkout/test',
       }),
     }))
+  })
+
+  it('stops before payment authorization, writes and provider calls without a signing key', async () => {
+    const ctx = makeContext()
+    ctx.locals.runtime = { env: {} }
+    const response = await POST(ctx)
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({
+      error: { message: 'pharmacy_checkout_guest_security_not_configured' },
+    })
+    expect(paymentAccessMock.authorize).not.toHaveBeenCalled()
+    expect(supabaseMock.from).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('creates checkout while a Jordan BR request is still searching', async () => {

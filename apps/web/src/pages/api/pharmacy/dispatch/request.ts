@@ -265,8 +265,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     const secret = resolveGuestSecret(locals.runtime?.env)
     if (!secret) {
-      logger.error('[api/pharmacy/dispatch/request] GUEST_TOKEN_SECRET not configured')
-      return serviceUnavailable('guest_token_not_configured')
+      logger.error('[api/pharmacy/dispatch/request] GUEST_TOKEN_SECRET missing or invalid')
+      return serviceUnavailable(countryPricing.require_payment_before_dispatch
+        ? 'pharmacy_checkout_guest_security_not_configured'
+        : 'guest_token_not_configured')
     }
 
     const dispatchStartedAt = new Date().toISOString()

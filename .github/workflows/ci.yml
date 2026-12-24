@@ -244,6 +244,8 @@ jobs:
         run: deno check --config supabase/functions/deno.json --no-lock supabase/functions/cloudflare-calls/index.ts
       - name: Test pharmacy guest dispatch-to-call identity binding
         run: deno test --config supabase/functions/deno.json --no-lock supabase/functions/tests/guest-dispatch-access.test.ts
+      - name: Test Pages and Edge guest HMAC interoperability and rejection paths
+        run: deno test --config supabase/functions/deno.json --no-lock --allow-env --filter 'guest HMAC' supabase/functions/tests/cloudflare-calls.test.ts
       - name: Test FCM provider error classification and token-rotation race
         run: deno test --config supabase/functions/deno.json --no-lock supabase/functions/tests/fcm-result.test.ts
       - name: Check legacy mobile prescription endpoint

@@ -1,41 +1,63 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { signGuestToken, verifyGuestToken } from './calls/lib/guest-token'
 import {
+  getRuntimeEnvValue,
   isWellFormedGuestSigningSecret,
+  primeRuntimeEnv,
   resetRuntimeEnvCache,
   resolveGuestSecret,
 } from './runtime-env'
 
+const runtimeKey = 'ab'.repeat(32)
+const claims = { callId: 'dispatch', roomId: 'room', guestName: 'Synthetic' }
+
 describe('guest token signing key requirements', () => {
   beforeEach(() => {
     resetRuntimeEnvCache()
-    vi.stubEnv('GUEST_TOKEN_SECRET', '')
+    vi.stubEnv('GUEST_TOKEN_SECRET', 'cd'.repeat(32))
   })
 
   afterEach(() => {
     resetRuntimeEnvCache()
     vi.unstubAllEnvs()
+    vi.useRealTimers()
   })
 
-  it('rejects absent, short, odd-length and non-hex secrets', () => {
-    expect(isWellFormedGuestSigningSecret(undefined)).toBe(false)
-    expect(isWellFormedGuestSigningSecret('')).toBe(false)
-    expect(isWellFormedGuestSigningSecret('am-guest-default-fallback-secret-2026')).toBe(false)
-    expect(isWellFormedGuestSigningSecret('unsafe-test-secret-too-short')).toBe(false)
-    expect(isWellFormedGuestSigningSecret('change_me'.repeat(10))).toBe(false)
-  })
-
-  it('accepts correctly sized hexadecimal key material', () => {
-    const exampleKey = '9d1c0b4e7a8f2d3c6b5e0a1f4d7c8b2e9a3f6c0d1e5b7a8c2f4d6e9b0a3c5f7d'
-    expect(isWellFormedGuestSigningSecret(exampleKey)).toBe(true)
-  })
-
-  it('resolves an explicitly configured strong runtime binding', () => {
-    const runtimeKey = 'fedcba9876543210'.repeat(4)
-    expect(resolveGuestSecret({ GUEST_TOKEN_SECRET: runtimeKey })).toBe(runtimeKey)
-  })
-
-  it('fails closed when the binding is missing or too weak', () => {
+  it('never borrows a key from the build, process or an earlier request', () => {
+    const env = { GUEST_TOKEN_SECRET: runtimeKey }
+    primeRuntimeEnv(env)
+    expect(resolveGuestSecret(env)).toBe(runtimeKey)
+    expect(getRuntimeEnvValue('GUEST_TOKEN_SECRET')).toBeUndefined()
+    expect(resolveGuestSecret()).toBeUndefined()
+    expect(resolveGuestSecret(null)).toBeUndefined()
     expect(resolveGuestSecret({})).toBeUndefined()
-    expect(resolveGuestSecret({ GUEST_TOKEN_SECRET: 'weak-secret' })).toBeUndefined()
+    expect(resolveGuestSecret({ GUEST_TOKEN_SECRET: 123 })).toBeUndefined()
+  })
+
+  it.each([
+    '', ' '.repeat(64), 'am-guest-default-fallback-secret-2026',
+    'change_me'.repeat(10), 'ab'.repeat(31), 'a'.repeat(65), 'ab'.repeat(65),
+  ])('rejects invalid key material at resolution, signing and verification (case %#)', async key => {
+    expect(resolveGuestSecret({ GUEST_TOKEN_SECRET: key })).toBeUndefined()
+    await expect(signGuestToken(claims, key)).rejects.toThrow('GUEST_TOKEN_SECRET')
+    const token = await signGuestToken(claims, runtimeKey)
+    expect(await verifyGuestToken(token, key)).toBeNull()
+  })
+
+  it('accepts the documented hex boundaries and expires tokens at two hours', async () => {
+    vi.useFakeTimers()
+    expect(isWellFormedGuestSigningSecret('CD'.repeat(64))).toBe(true)
+    const token = await signGuestToken(claims, runtimeKey)
+    expect(await verifyGuestToken(token, runtimeKey)).toMatchObject(claims)
+    vi.advanceTimersByTime(7200_000)
+    expect(await verifyGuestToken(token, runtimeKey)).toBeNull()
+  })
+
+  it('rejects tampering, malformed signatures and tokens issued before rotation', async () => {
+    const token = await signGuestToken(claims, runtimeKey)
+    const [header, body, signature] = token.split('.')
+    expect(await verifyGuestToken(`${header}.x${body}.${signature}`, runtimeKey)).toBeNull()
+    expect(await verifyGuestToken(`${header}.${body}.!`, runtimeKey)).toBeNull()
+    expect(await verifyGuestToken(token, 'ef'.repeat(32))).toBeNull()
   })
 })

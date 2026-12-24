@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { POST } from './request'
+import { verifyGuestToken } from '@/lib/calls/lib/guest-token'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 
 vi.mock('@/lib/patients/api/patient-context', () => ({ resolvePatientContext: vi.fn() }))
@@ -27,11 +28,7 @@ vi.mock('@/lib/payments/operational-switches', () => ({
   getOperationalPaymentSwitches: paymentSwitchesMock,
 }))
 
-const TEST_SECRET = 'test-guest-secret-super-secure-at-least-32-chars!'
-
-vi.mock('@/lib/runtime-env', () => ({
-  resolveGuestSecret: vi.fn(() => TEST_SECRET),
-}))
+const TEST_SECRET = 'ab'.repeat(32)
 
 // Keep API tests deterministic; recovery-token cryptography has its own unit tests.
 vi.mock('@/lib/pharmacy/guest-queue-recovery', () => ({
@@ -154,6 +151,24 @@ describe('API: /api/pharmacy/dispatch/request', () => {
         careCountry: careCountry === 'BR' ? 'BR' : 'AR',
       }
     })
+  })
+
+  it.each([
+    { paid: true, error: 'pharmacy_checkout_guest_security_not_configured' },
+    { paid: false, error: 'guest_token_not_configured' },
+  ])('blocks intake without a signing key before any insert (paid=$paid)', async ({ paid, error }) => {
+    vi.mocked(resolvePatientContext).mockResolvedValue(null)
+    const pricing = buildTableChain({ ...pricingRow('AR'), require_payment_before_dispatch: paid })
+    supabaseMock.from.mockReturnValue(pricing)
+    const ctx = makeContext()
+    ctx.locals.runtime = { env: {} }
+
+    const response = await POST(ctx)
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ success: false, error: { message: error } })
+    expect(pricing.insert).not.toHaveBeenCalled()
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_dispatch_requests')
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('pharmacy_guest_dispatch_sessions')
   })
 
   it('does not create a dispatch or checkout when the canonical capacity RPC reports no available doctor', async () => {
@@ -769,9 +784,11 @@ describe('API: /api/pharmacy/dispatch/request', () => {
     expect(response.status).toBe(200)
     const payload = await response.json()
     expect(payload.data.request.id).toBe(dispatchRow.id)
-    expect(payload.data.accessToken).toBeDefined()
+    const guest = await verifyGuestToken(payload.data.accessToken, TEST_SECRET)
+    expect(guest?.callId).toBe(dispatchRow.id)
     expect(payload.data.recoveryToken).toMatch(/^[0-9a-f]{64}$/)
     expect(dispatchTable.insert).toHaveBeenCalledWith(expect.objectContaining({
+      cloudflare_room_id: guest?.roomId,
       care_country: 'AR',
       patient_id: null,
       requested_by_user_id: null,
@@ -818,7 +835,11 @@ describe('API: /api/pharmacy/dispatch/request', () => {
       },
     }))
     expect(response.status).toBe(200)
+    const payload = await response.json()
+    const guest = await verifyGuestToken(payload.data.accessToken, TEST_SECRET)
+    expect(guest?.callId).toBe(dispatchRow.id)
     expect(dispatchTable.insert).toHaveBeenCalledWith(expect.objectContaining({
+      cloudflare_room_id: guest?.roomId,
       care_country: 'BR', patient_id: null, requested_by_user_id: null,
       patient_cpf: '12345678909', patient_dni: null, lgpd_consent: true,
       telemedicine_consent_at: expect.any(String),
