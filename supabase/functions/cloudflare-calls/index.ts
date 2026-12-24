@@ -251,7 +251,7 @@ export async function handler(req: Request): Promise<Response> {
     // country tariff or granting guest/doctor media access.
     const { data: mediaDispatch, error: mediaDispatchError } = await supabaseAdmin
       .from('pharmacy_dispatch_requests')
-      .select('id,call_id,cloudflare_room_id,assigned_doctor_id,status,patient_id,requested_by_user_id,care_country,tier_requested,referral_partner_id')
+      .select('id,call_id,cloudflare_room_id,assigned_doctor_id,status,patient_id,requested_by_user_id,care_country,tier_requested,referral_partner_id,payment_funding_source,credit_id')
       .eq('cloudflare_room_id', roomId)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -320,32 +320,56 @@ export async function handler(req: Request): Promise<Response> {
         })
       }
       if (pricing.require_payment_before_dispatch === true) {
-        const { data: payment, error: paymentError } = await supabaseAdmin
-          .from('pharmacy_dispatch_payments')
-          .select('status,provider,provider_payment_id,paid_at,amount_minor,currency,metadata')
-          .eq('dispatch_request_id', mediaDispatch.id)
-          .maybeSingle()
-        if (paymentError) {
-          return new Response(JSON.stringify({ error: 'Media authorization unavailable' }), {
-            status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          })
+        if (mediaDispatch.payment_funding_source === 'consultation_credit' && mediaDispatch.credit_id) {
+          const { data: credit, error: creditError } = await supabaseAdmin
+            .from('patient_consultation_credits')
+            .select('id,status,care_country,reserved_dispatch_request_id,consumed_dispatch_request_id')
+            .eq('id', mediaDispatch.credit_id)
+            .maybeSingle()
+          if (creditError) {
+            return new Response(JSON.stringify({ error: 'Media authorization unavailable' }), {
+              status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            })
+          }
+          const creditValid = Boolean(
+            credit
+            && (credit.status === 'reserved' || credit.status === 'consumed')
+            && credit.care_country === mediaDispatch.care_country
+            && (credit.reserved_dispatch_request_id === mediaDispatch.id
+              || credit.consumed_dispatch_request_id === mediaDispatch.id),
+          )
+          if (creditValid) {
+            isPaidPharmacyDispatch = true
+          }
         }
-        const providerId = String(payment?.provider_payment_id ?? '')
-        const numericMercadoPago = payment?.provider === 'mercadopago' && /^\d{1,20}$/.test(providerId)
-        const auditedManualOverride = providerId.startsWith('MANUAL_OVERRIDE_')
-          && typeof payment?.metadata?.manual_override_by === 'string'
-          && Boolean(payment.metadata.manual_override_by)
-        const approved = payment?.status === 'approved'
-          && (numericMercadoPago || auditedManualOverride)
-          && Boolean(payment.paid_at)
-          && payment.amount_minor === pricing.consultation_price_minor
-          && payment.currency === pricing.currency
-        if (!approved) {
-          return new Response(JSON.stringify({ error: 'pharmacy_payment_required' }), {
-            status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          })
+        if (!isPaidPharmacyDispatch) {
+          const { data: payment, error: paymentError } = await supabaseAdmin
+            .from('pharmacy_dispatch_payments')
+            .select('status,provider,provider_payment_id,paid_at,amount_minor,currency,metadata')
+            .eq('dispatch_request_id', mediaDispatch.id)
+            .maybeSingle()
+          if (paymentError) {
+            return new Response(JSON.stringify({ error: 'Media authorization unavailable' }), {
+              status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            })
+          }
+          const providerId = String(payment?.provider_payment_id ?? '')
+          const numericMercadoPago = payment?.provider === 'mercadopago' && /^\d{1,20}$/.test(providerId)
+          const auditedManualOverride = providerId.startsWith('MANUAL_OVERRIDE_')
+            && typeof payment?.metadata?.manual_override_by === 'string'
+            && Boolean(payment.metadata.manual_override_by)
+          const approved = payment?.status === 'approved'
+            && (numericMercadoPago || auditedManualOverride)
+            && Boolean(payment.paid_at)
+            && payment.amount_minor === pricing.consultation_price_minor
+            && payment.currency === pricing.currency
+          if (!approved) {
+            return new Response(JSON.stringify({ error: 'pharmacy_payment_required' }), {
+              status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            })
+          }
+          isPaidPharmacyDispatch = true
         }
-        isPaidPharmacyDispatch = true
       } else {
         isPaidPharmacyDispatch = true
       }

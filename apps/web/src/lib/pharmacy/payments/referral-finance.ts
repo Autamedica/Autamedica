@@ -1,9 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { consultationCreditsService } from '@/lib/payments/consultation-credits.service'
 
 /**
  * Commercial financial reconciliation only. No clinical records, patient PII,
  * payment amount from a browser, or unverified webhook payload is accepted.
  */
+export const HISTORICAL_PENDING_PAYMENT_WINDOW_MINUTES = 15
+export const HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE = 'HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED'
 export const GENERAL_PHARMACY_BR_PRICE_CENTS = 7900
 export const JORDAN_REFERRAL_CENTS = 1000
 // Shared BR pharmacy express doctor fee, with or without Jordan attribution.
@@ -92,6 +95,157 @@ export function classifyVerifiedPharmacyPayment(
   return null
 }
 
+export interface ApprovedDispatchTargetResolution {
+  targetStatus: 'searching' | 'expired' | 'unchanged'
+  code: string
+  shouldGrantCredit: boolean
+  shouldWakeDoctors: boolean
+}
+
+/**
+ * Decides whether an approved pharmacy payment should enter live doctor
+ * matching (`searching`) or exit `pending_payment` cleanly into `expired`
+ * with an idempotent consultation credit without waking on-duty doctors.
+ */
+export function resolveApprovedDispatchTargetStatus(input: {
+  currentStatus: string
+  paymentStartedAt?: string | null
+  createdAt?: string | null
+  nowMs?: number
+  activeWindowMinutes?: number
+}): ApprovedDispatchTargetResolution {
+  const windowMinutes = input.activeWindowMinutes ?? HISTORICAL_PENDING_PAYMENT_WINDOW_MINUTES
+  const nowMs = input.nowMs ?? Date.now()
+  const anchorRaw = input.paymentStartedAt ?? input.createdAt ?? null
+  const anchorMs = anchorRaw ? Date.parse(anchorRaw) : Number.NaN
+  const isHistorical = Number.isFinite(anchorMs) && (nowMs - anchorMs) > windowMinutes * 60_000
+
+  if (input.currentStatus === 'pending_payment') {
+    if (isHistorical) {
+      return {
+        targetStatus: 'expired',
+        code: HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE,
+        shouldGrantCredit: true,
+        shouldWakeDoctors: false,
+      }
+    }
+    return {
+      targetStatus: 'searching',
+      code: 'ACTIVE_PAID_DISPATCH_SEARCHING',
+      shouldGrantCredit: false,
+      shouldWakeDoctors: true,
+    }
+  }
+
+  if (input.currentStatus === 'expired' || input.currentStatus === 'cancelled') {
+    return {
+      targetStatus: 'unchanged',
+      code: HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE,
+      shouldGrantCredit: true,
+      shouldWakeDoctors: false,
+    }
+  }
+
+  return {
+    targetStatus: 'unchanged',
+    code: 'DISPATCH_ALREADY_ACTIVE_OR_COMPLETED',
+    shouldGrantCredit: false,
+    shouldWakeDoctors: false,
+  }
+}
+
+export async function reconcileStuckPharmacyDispatchRequest(
+  admin: SupabaseClient,
+  dispatchId: string,
+  payment: {
+    id: string
+    provider_payment_id: string | null
+    amount_minor: number
+    currency: string
+  },
+  options?: { nowMs?: number; activeWindowMinutes?: number },
+): Promise<{
+  reconciled: boolean
+  code: string
+  targetStatus: 'searching' | 'expired' | 'unchanged'
+  creditGranted: boolean
+  creditAlreadyExists: boolean
+}> {
+  const { data: dispatch, error: dispatchError } = await (admin as any)
+    .from('pharmacy_dispatch_requests')
+    .select('id,patient_id,care_country,status,payment_started_at,created_at')
+    .eq('id', dispatchId)
+    .maybeSingle()
+
+  if (dispatchError) throw dispatchError
+  if (!dispatch) {
+    return {
+      reconciled: false,
+      code: 'DISPATCH_NOT_FOUND',
+      targetStatus: 'unchanged',
+      creditGranted: false,
+      creditAlreadyExists: false,
+    }
+  }
+
+  const decision = resolveApprovedDispatchTargetStatus({
+    currentStatus: String(dispatch.status ?? ''),
+    paymentStartedAt: dispatch.payment_started_at ?? null,
+    createdAt: dispatch.created_at ?? null,
+    nowMs: options?.nowMs,
+    activeWindowMinutes: options?.activeWindowMinutes,
+  })
+
+  if (decision.targetStatus === 'expired') {
+    const { error: updateError } = await (admin as any)
+      .from('pharmacy_dispatch_requests')
+      .update({
+        status: 'expired',
+        dispatch_activation_result: {
+          success: true,
+          code: HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE,
+          credited: Boolean(dispatch.patient_id),
+        },
+        updated_at: new Date(options?.nowMs ?? Date.now()).toISOString(),
+      })
+      .eq('id', dispatchId)
+      .eq('status', 'pending_payment')
+    if (updateError) throw updateError
+  }
+
+  let creditGranted = false
+  let creditAlreadyExists = false
+
+  if (
+    decision.shouldGrantCredit
+    && dispatch.patient_id
+    && (dispatch.care_country === 'AR' || dispatch.care_country === 'BR')
+    && (payment.currency === 'ARS' || payment.currency === 'BRL')
+  ) {
+    const grant = await consultationCreditsService.grantForUnattendedPayment(admin, {
+      patientId: String(dispatch.patient_id),
+      careCountry: dispatch.care_country,
+      currency: payment.currency,
+      amountMinor: payment.amount_minor,
+      sourceDomain: 'pharmacy_dispatch',
+      sourcePaymentId: payment.id,
+      sourceRequestId: dispatchId,
+      providerPaymentId: payment.provider_payment_id,
+      metadata: { reason: 'historical_pending_payment_reconciled' },
+    })
+    creditGranted = grant.granted
+    creditAlreadyExists = grant.alreadyExists
+  }
+
+  return {
+    reconciled: decision.targetStatus === 'expired' || creditGranted || creditAlreadyExists,
+    code: decision.code,
+    targetStatus: decision.targetStatus,
+    creditGranted,
+    creditAlreadyExists,
+  }
+}
+
 export async function reconcilePharmacyProviderPayment(
   admin: SupabaseClient,
   payment: VerifiedPharmacyProviderPayment,
@@ -119,6 +273,18 @@ export async function reconcilePharmacyProviderPayment(
       (row.status === 'approved' && ['pending', 'rejected', 'cancelled'].includes(next)) ||
       (row.status === 'approved' && next === 'approved' && row.provider_payment_id === providerId) ||
       (row.status === 'partially_refunded' && next === 'approved')) {
+    if (row.status === 'approved' && next === 'approved') {
+      try {
+        await reconcileStuckPharmacyDispatchRequest(admin, dispatchId, {
+          id: row.id,
+          provider_payment_id: providerId,
+          amount_minor: row.amount_minor,
+          currency: row.currency,
+        })
+      } catch {
+        // Never break idempotent webhook replay if secondary reconciliation is unavailable.
+      }
+    }
     return { handled: true }
   }
   // Reconciliation is idempotent via dispatch_request_id, provider_payment_id
@@ -152,6 +318,19 @@ export async function reconcilePharmacyProviderPayment(
     .eq('dispatch_request_id', dispatchId)
     .in('status', ['initializing', 'pending', 'approved', 'partially_refunded', 'rejected', 'cancelled', 'failed'])
   if (updateError) throw updateError
+
+  if (next === 'approved') {
+    try {
+      await reconcileStuckPharmacyDispatchRequest(admin, dispatchId, {
+        id: row.id,
+        provider_payment_id: providerId,
+        amount_minor: row.amount_minor,
+        currency: row.currency,
+      })
+    } catch {
+      // Trigger handles DB-side activation; secondary reconciliation is best-effort.
+    }
+  }
 
   return { handled: true }
 }

@@ -14,6 +14,8 @@ export interface AuthorizedPharmacyPaymentRequest {
   care_country: string
   tier_requested: string
   status: string
+  payment_funding_source?: string | null
+  credit_id?: string | null
 }
 
 /**
@@ -44,7 +46,7 @@ export async function authorizePharmacyPaymentRequest(
     if (guest?.callId !== requestId) return null
 
     const { data, error } = await admin.from('pharmacy_dispatch_requests')
-      .select('id,cloudflare_room_id,care_country,tier_requested,status')
+      .select('id,cloudflare_room_id,care_country,tier_requested,status,payment_funding_source,credit_id')
       .eq('id', requestId).maybeSingle()
     if (error) throw error
     if (guest.roomId !== data?.cloudflare_room_id) return null
@@ -60,7 +62,7 @@ export async function authorizePharmacyPaymentRequest(
   if (identityError || !identity?.user?.id) return null
 
   const { data, error } = await admin.from('pharmacy_dispatch_requests')
-    .select('id,cloudflare_room_id,care_country,tier_requested,status,requested_by_user_id')
+    .select('id,cloudflare_room_id,care_country,tier_requested,status,requested_by_user_id,payment_funding_source,credit_id')
     .eq('id', requestId).maybeSingle()
   if (error) throw error
   if (!data) return null
@@ -72,5 +74,7 @@ export async function authorizePharmacyPaymentRequest(
     care_country: data.care_country,
     tier_requested: data.tier_requested,
     status: data.status,
+    payment_funding_source: data.payment_funding_source ?? null,
+    credit_id: data.credit_id ?? null,
   } as AuthorizedPharmacyPaymentRequest
 }

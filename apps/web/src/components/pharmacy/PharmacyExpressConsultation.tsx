@@ -42,6 +42,7 @@ interface PharmacyExpressConsultationProps {
   jordanPaymentsEnabled?: boolean
   pharmacyPaymentsEnabled?: boolean
   pricingByCountry?: PharmacyPricing
+  availableCreditsCount?: number
 }
 
 type Step = 'FORM' | 'WAITING' | 'CALL' | 'ENDED' | 'CANCELLED'
@@ -103,6 +104,7 @@ function PharmacyExpressConsultationContent({
   jordanPaymentsEnabled = false,
   pharmacyPaymentsEnabled = false,
   pricingByCountry = {},
+  availableCreditsCount = 0,
 }: PharmacyExpressConsultationProps) {
   const dniInputId = useId()
   const nameInputId = useId()
@@ -140,6 +142,8 @@ function PharmacyExpressConsultationContent({
   const [callRoomId, setCallRoomId] = useState<string | null>(null)
   const [isCallMediaConnected, setIsCallMediaConnected] = useState(false)
   const [countryPaymentApproved, setCountryPaymentApproved] = useState(false)
+  const [fundedByCredit, setFundedByCredit] = useState(false)
+  const [availableCredits, setAvailableCredits] = useState(availableCreditsCount)
   const [onDutyDoctorCount, setOnDutyDoctorCount] = useState<number | null>(null)
   const [availabilityChecked, setAvailabilityChecked] = useState(false)
   const [availabilityLoading, setAvailabilityLoading] = useState(false)
@@ -153,6 +157,34 @@ function PharmacyExpressConsultationContent({
   const recoveryInProgress = useRef(false)
   const lastRecoveryAttemptAt = useRef(0)
   const autoRecoveryPromptHandled = useRef(false)
+
+  // Check available consultation credits only for authenticated browser sessions.
+  useEffect(() => {
+    if (step !== 'FORM' || !formData.careCountry) return
+    let active = true
+    const loadCredits = async () => {
+      try {
+        const client = getBrowserSupabaseClient() as unknown as {
+          auth?: { getUser?: () => Promise<{ data?: { user?: { id?: string } | null } }> }
+        }
+        if (typeof client?.auth?.getUser !== 'function') return
+        const { data } = await client.auth.getUser()
+        if (!active || !data?.user?.id) return
+        const overview = await fetchApi<{
+          summary?: { availableByCountry?: { AR?: number; BR?: number }; availableCount?: number }
+        }>('/api/patients/payments')
+        if (!active || !overview?.summary) return
+        const countryCount = formData.careCountry === 'AR' || formData.careCountry === 'BR'
+          ? (overview.summary.availableByCountry?.[formData.careCountry] ?? overview.summary.availableCount ?? 0)
+          : (overview.summary.availableCount ?? 0)
+        setAvailableCredits(Math.max(0, Number(countryCount) || 0))
+      } catch {
+        // Non-blocking: guests and offline sessions keep standard flow.
+      }
+    }
+    void loadCredits()
+    return () => { active = false }
+  }, [step, formData.careCountry])
 
   useEffect(() => {
     if (!recoverPaidReturn || !sessionRestoreFinished || autoRecoveryPromptHandled.current) return
@@ -176,7 +208,7 @@ function PharmacyExpressConsultationContent({
         const saved = JSON.parse(raw) as {
           requestId?: string; guestToken?: string; recoveryToken?: string;
           country?: 'AR' | 'BR'; careCountry?: 'AR' | 'BR';
-          referralCode?: string | null; partnerName?: string | null; paymentApproved?: boolean; savedAt?: number;
+          referralCode?: string | null; partnerName?: string | null; paymentApproved?: boolean; fundedByCredit?: boolean; savedAt?: number;
         }
         const country = saved.country ?? saved.careCountry
         if (!saved.requestId || !saved.recoveryToken || (country !== 'AR' && country !== 'BR')) {
@@ -196,7 +228,9 @@ function PharmacyExpressConsultationContent({
         setQueueStatusLoaded(false)
         setQueueStatusError(false)
         setWaitingStartedAt(restored.request.search_started_at ? Date.parse(restored.request.search_started_at) : null)
-        setCountryPaymentApproved(saved.paymentApproved === true || restored.request.status !== 'pending_payment')
+        const restoredByCredit = saved.fundedByCredit === true || restored.request.payment_funding_source === 'consultation_credit' || Boolean(restored.request.credit_id)
+        setFundedByCredit(restoredByCredit)
+        setCountryPaymentApproved(restoredByCredit || saved.paymentApproved === true || restored.request.status !== 'pending_payment')
         if (restored.request.status === 'expired') setWaitingSeconds(15 * 60)
         setFormData((current) => ({ ...current, careCountry: country }))
         const next = { ...saved, guestToken: restored.accessToken, country, careCountry: country, savedAt: Date.now() }
@@ -354,6 +388,10 @@ function PharmacyExpressConsultationContent({
       }
       if (Array.isArray(data.documents)) setDocuments(data.documents)
       if (req.search_started_at) setWaitingStartedAt(Date.parse(req.search_started_at))
+      if (req.payment_funding_source === 'consultation_credit' || Boolean(req.credit_id)) {
+        setFundedByCredit(true)
+        setCountryPaymentApproved(true)
+      }
       if (req.status === 'searching' || req.status === 'matched' || req.status === 'in_call' || req.status === 'expired') {
         setCountryPaymentApproved(true)
       }
@@ -588,6 +626,8 @@ function PharmacyExpressConsultationContent({
         cloudflare_room_id: string
         accessToken: string
         recoveryToken?: string
+        fundedByCredit?: boolean
+        creditId?: string | null
       }>('/api/pharmacy/dispatch/request', {
         method: 'POST',
         body: {
@@ -610,17 +650,36 @@ function PharmacyExpressConsultationContent({
       const reqId = res.request.id
       const token = res.accessToken
       const roomId = res.cloudflare_room_id || res.request.cloudflare_room_id
+      const usedCredit =
+        res.fundedByCredit === true ||
+        res.request.payment_funding_source === 'consultation_credit' ||
+        Boolean(res.creditId || res.request.credit_id)
 
       setRequestId(reqId)
       setAccessToken(token)
       setRecoveryToken(res.recoveryToken ?? null)
       setCallRoomId(roomId)
       setActiveRequestStatus(res.request.status)
+      setFundedByCredit(usedCredit)
+      if (usedCredit) {
+        setCountryPaymentApproved(true)
+        setAvailableCredits((prev) => Math.max(0, prev - 1))
+      }
       setQueueStatus(null)
       setQueueStatusLoaded(false)
       setQueueStatusError(false)
       setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : null)
-      const activeSession = { requestId: reqId, guestToken: token, recoveryToken: res.recoveryToken ?? null, country: formData.careCountry, referralCode, partnerName: referralPartnerName, savedAt: Date.now() }
+      const activeSession = {
+        requestId: reqId,
+        guestToken: token,
+        recoveryToken: res.recoveryToken ?? null,
+        country: formData.careCountry,
+        referralCode,
+        partnerName: referralPartnerName,
+        paymentApproved: usedCredit,
+        fundedByCredit: usedCredit,
+        savedAt: Date.now(),
+      }
       setStep('WAITING')
       // A storage failure cannot be reported as a failed POST: the request already exists.
       try { window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* In-memory session */ }
@@ -701,7 +760,7 @@ function PharmacyExpressConsultationContent({
             onBackToQueue={() => setStep('WAITING')}
           />
         )}
-        {requiresCountryPayment && requestId && accessToken && currentPricing && (
+        {requiresCountryPayment && !fundedByCredit && requestId && accessToken && currentPricing && (
           <JordanPaymentWidget
             locale={locale}
             dispatchId={requestId}
@@ -907,7 +966,29 @@ function PharmacyExpressConsultationContent({
                     : 'Autorizo la realización de esta teleconsulta por medios digitales y acepto el tratamiento de mis datos personales y de salud para esta atención, conforme a la LGPD.'}</span>
                 </label>
               )}
-              {formData.careCountry && currentPricing && amountLabel && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>}
+              {formData.careCountry && availableCredits > 0 && (
+                <div
+                  data-testid="pharmacy-accredited-credit-banner"
+                  className="rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-3 text-left text-xs text-slate-900"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-full bg-[#0EA5E9] px-2.5 py-0.5 text-[11px] font-bold text-slate-950">
+                      Consulta acreditada
+                    </span>
+                    <span className="font-semibold tabular-nums text-slate-800">
+                      {isPtUi
+                        ? `${availableCredits} crédito${availableCredits === 1 ? '' : 's'} disponível${availableCredits === 1 ? '' : 'is'}`
+                        : `${availableCredits} crédito${availableCredits === 1 ? '' : 's'} disponible${availableCredits === 1 ? '' : 's'}`}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 leading-relaxed text-slate-700">
+                    {isPtUi
+                      ? 'Sua consulta já está acreditada. Você entra direto na fila sem pagar novamente.'
+                      : 'Tu consulta ya está acreditada. Ingresás directo a la fila sin volver a pagar.'}
+                  </p>
+                </div>
+              )}
+              {formData.careCountry && currentPricing && amountLabel && availableCredits === 0 && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>}
               {unavailable ? (
                 <p role="status" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
                   {careCopy.pharmacyUnavailable}
@@ -995,8 +1076,21 @@ function PharmacyExpressConsultationContent({
                 showElapsed={false}
               />
             )}
-            <div className="mb-4 rounded-xl bg-slate-50 px-3 py-2.5 text-left text-xs"><p className="font-semibold text-slate-900">{copy.patient}: {formData.name}</p>{reasonSummary && <p className="mt-1 text-slate-600">{copy.reasonLabel}: {reasonSummary}</p>}</div>
-            {requiresCountryPayment && requestId && accessToken && currentPricing && (
+            <div className="mb-4 rounded-xl bg-slate-50 px-3 py-2.5 text-left text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-slate-900">{copy.patient}: {formData.name}</p>
+                {fundedByCredit && (
+                  <span
+                    data-testid="pharmacy-waiting-accredited-badge"
+                    className="inline-flex items-center rounded-full bg-[#0EA5E9] px-2.5 py-0.5 text-[11px] font-bold text-slate-950"
+                  >
+                    Consulta acreditada
+                  </span>
+                )}
+              </div>
+              {reasonSummary && <p className="mt-1 text-slate-600">{copy.reasonLabel}: {reasonSummary}</p>}
+            </div>
+            {requiresCountryPayment && !fundedByCredit && requestId && accessToken && currentPricing && (
               <div className="mb-4 w-full">
                 <JordanPaymentWidget
                   locale={locale}
@@ -1078,6 +1172,7 @@ function PharmacyExpressConsultationContent({
                 setDocuments([])
                 setFormData({ careCountry: formData.careCountry, dni: '', genderCode: '', name: '', phone: '', reason: '' })
                 setCountryPaymentApproved(false)
+                setFundedByCredit(false)
                 setReasonCategory('')
                 setLgpdConsent(false)
                 setStep('FORM')

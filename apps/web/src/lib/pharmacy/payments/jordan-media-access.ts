@@ -12,7 +12,7 @@ export async function checkJordanMediaAccess(
   const db = admin as any
   const { data: dispatch, error: dispatchError } = await db
     .from('pharmacy_dispatch_requests')
-    .select('id,care_country,tier_requested,referral_partner_id')
+    .select('id,care_country,tier_requested,referral_partner_id,payment_funding_source,credit_id')
     .eq('cloudflare_room_id', roomId)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -45,6 +45,23 @@ export async function checkJordanMediaAccess(
   if (pricingError) throw pricingError
   if (!pricing) return 'payment_required'
   if (pricing.require_payment_before_dispatch !== true) return 'allowed'
+
+  if (dispatch.payment_funding_source === 'consultation_credit' && dispatch.credit_id) {
+    const { data: credit, error: creditError } = await db
+      .from('patient_consultation_credits')
+      .select('id,status,care_country,reserved_dispatch_request_id,consumed_dispatch_request_id')
+      .eq('id', dispatch.credit_id)
+      .maybeSingle()
+    if (creditError) throw creditError
+    const creditValid = Boolean(
+      credit
+      && (credit.status === 'reserved' || credit.status === 'consumed')
+      && credit.care_country === dispatch.care_country
+      && (credit.reserved_dispatch_request_id === dispatch.id
+        || credit.consumed_dispatch_request_id === dispatch.id),
+    )
+    if (creditValid) return 'allowed'
+  }
 
   const { data: payment, error: paymentError } = await db
     .from('pharmacy_dispatch_payments')

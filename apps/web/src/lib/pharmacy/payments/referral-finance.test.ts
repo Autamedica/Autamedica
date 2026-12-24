@@ -1,9 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  classifyVerifiedPharmacyPayment, reconcilePharmacyProviderPayment, GENERAL_PHARMACY_BR_PRICE_CENTS,
-  JORDAN_REFERRAL_CENTS, JORDAN_DOCTOR_FEE_CENTS, JORDAN_PRE_COST_MARGIN_CENTS,
-  type LocalPharmacyPayment, type VerifiedPharmacyProviderPayment,
+  classifyVerifiedPharmacyPayment,
+  reconcilePharmacyProviderPayment,
+  reconcileStuckPharmacyDispatchRequest,
+  resolveApprovedDispatchTargetStatus,
+  GENERAL_PHARMACY_BR_PRICE_CENTS,
+  HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE,
+  JORDAN_REFERRAL_CENTS,
+  JORDAN_DOCTOR_FEE_CENTS,
+  JORDAN_PRE_COST_MARGIN_CENTS,
+  type LocalPharmacyPayment,
+  type VerifiedPharmacyProviderPayment,
 } from './referral-finance'
 
 const REQUEST = '11111111-1111-4111-8111-111111111111'
@@ -97,5 +105,109 @@ describe('Jordan commercial payment proof', () => {
     expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'rejected' })).toBe('rejected')
     expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'cancelled' })).toBe('cancelled')
     expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'whatever' })).toBeNull()
+  })
+
+  it('reconciles 2 historical ARS pending_payment dispatches to expired + 2 idempotent credits without waking live doctors', async () => {
+    const nowMs = Date.parse('2026-12-24T10:00:00Z')
+    const decision = resolveApprovedDispatchTargetStatus({
+      currentStatus: 'pending_payment',
+      paymentStartedAt: '2026-12-11T15:00:00Z',
+      nowMs,
+    })
+    expect(decision).toEqual({
+      targetStatus: 'expired',
+      code: HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE,
+      shouldGrantCredit: true,
+      shouldWakeDoctors: false,
+    })
+
+    const dispatches = new Map<string, { id: string; patient_id: string; care_country: string; status: string; payment_started_at: string; created_at: string }>([
+      ['disp-hist-1', { id: 'disp-hist-1', patient_id: 'pat-ar-1', care_country: 'AR', status: 'pending_payment', payment_started_at: '2026-12-11T15:00:00Z', created_at: '2026-12-11T15:00:00Z' }],
+      ['disp-hist-2', { id: 'disp-hist-2', patient_id: 'pat-ar-1', care_country: 'AR', status: 'pending_payment', payment_started_at: '2026-12-11T15:05:00Z', created_at: '2026-12-11T15:05:00Z' }],
+    ])
+    const grantedKeys = new Set<string>()
+    const rpcCalls: string[] = []
+
+    const admin = {
+      from: vi.fn((table: string) => {
+        if (table !== 'pharmacy_dispatch_requests') throw new Error(`Unexpected table ${table}`)
+        let targetId = ''
+        let updatePayload: Record<string, unknown> | null = null
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          update: (payload: Record<string, unknown>) => {
+            updatePayload = payload
+            return chain
+          },
+          eq: (col: string, val: string) => {
+            if (col === 'id') targetId = val
+            if (col === 'status' && updatePayload) {
+              const row = dispatches.get(targetId)
+              if (row && row.status === val) {
+                row.status = String(updatePayload.status)
+              }
+              return Promise.resolve({ error: null })
+            }
+            return chain
+          },
+          maybeSingle: async () => ({ data: dispatches.get(targetId) ?? null, error: null }),
+        }
+        return chain
+      }),
+      rpc: vi.fn(async (fn: string, args: Record<string, unknown>) => {
+        rpcCalls.push(fn)
+        if (fn === 'grant_consultation_credit_for_unattended_payment') {
+          const key = `${args.p_source_domain}:${args.p_source_payment_id}`
+          if (grantedKeys.has(key)) {
+            return { data: { granted: false, already_exists: true, credit_id: `cr-${key}` }, error: null }
+          }
+          grantedKeys.add(key)
+          return { data: { granted: true, already_exists: false, credit_id: `cr-${key}` }, error: null }
+        }
+        throw new Error(`Unexpected RPC ${fn}`)
+      }),
+    } as unknown as SupabaseClient
+
+    const first = await reconcileStuckPharmacyDispatchRequest(
+      admin,
+      'disp-hist-1',
+      { id: 'pay-hist-1', provider_payment_id: '100001', amount_minor: 3800000, currency: 'ARS' },
+      { nowMs },
+    )
+    const second = await reconcileStuckPharmacyDispatchRequest(
+      admin,
+      'disp-hist-2',
+      { id: 'pay-hist-2', provider_payment_id: '100002', amount_minor: 3800000, currency: 'ARS' },
+      { nowMs },
+    )
+    const replay = await reconcileStuckPharmacyDispatchRequest(
+      admin,
+      'disp-hist-1',
+      { id: 'pay-hist-1', provider_payment_id: '100001', amount_minor: 3800000, currency: 'ARS' },
+      { nowMs },
+    )
+
+    expect(first).toMatchObject({
+      reconciled: true,
+      code: HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE,
+      targetStatus: 'expired',
+      creditGranted: true,
+      creditAlreadyExists: false,
+    })
+    expect(second).toMatchObject({
+      reconciled: true,
+      code: HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED_CODE,
+      targetStatus: 'expired',
+      creditGranted: true,
+      creditAlreadyExists: false,
+    })
+    expect(replay).toMatchObject({
+      creditGranted: false,
+      creditAlreadyExists: true,
+    })
+    expect(dispatches.get('disp-hist-1')?.status).toBe('expired')
+    expect(dispatches.get('disp-hist-2')?.status).toBe('expired')
+    expect(grantedKeys.size).toBe(2)
+    expect(rpcCalls).not.toContain('match_dispatch_doctors')
   })
 })

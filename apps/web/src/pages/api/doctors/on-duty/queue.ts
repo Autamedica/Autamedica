@@ -8,6 +8,7 @@ import {
   buildDoctorLinkErrorResponse,
   resolveCurrentDoctor,
 } from '@/lib/doctors/api/current-doctor-resolver'
+import { resolveDoctorQueueBillingState } from '@/lib/payments/consultation-credits.service'
 
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
@@ -93,9 +94,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
     if (offeredRequestIds.length === 0) return jsonOk({ queue: [], count: 0, careCountry: doctor.care_country })
     const offerByRequestId = new Map((offers || []).map(offer => [offer.dispatch_request_id, offer]))
 
-    const { data, error } = await admin
+    const { data, error } = await dispatchAdmin
       .from('pharmacy_dispatch_requests')
-      .select('id, pharmacy_id, patient_dni, patient_cpf, patient_name, patient_phone, tier_requested, symptom_summary, status, created_at, care_country')
+      .select('id, pharmacy_id, patient_id, patient_dni, patient_cpf, patient_name, patient_phone, tier_requested, symptom_summary, status, payment_funding_source, credit_id, created_at, care_country')
       .in('id', offeredRequestIds)
       .eq('status', 'searching')
       .eq('care_country', doctor.care_country)
@@ -106,14 +107,73 @@ export const GET: APIRoute = async ({ request, locals }) => {
       return internalError('No se pudo obtener las consultas ofrecidas')
     }
 
+    const rows = (data || []) as Array<Record<string, unknown>>
+    const requestIds = rows.map((row) => String(row.id))
+    const patientIds = Array.from(
+      new Set(
+        rows
+          .map((row) => (typeof row.patient_id === 'string' ? row.patient_id : null))
+          .filter((id): id is string => Boolean(id)),
+      ),
+    )
+
+    const paymentStatusByRequestId = new Map<string, string>()
+    const creditsByPatientId = new Map<string, { available: number; reserved: number }>()
+
+    if (requestIds.length > 0) {
+      try {
+        const { data: paymentRows } = await dispatchAdmin
+          .from('pharmacy_dispatch_payments')
+          .select('dispatch_request_id, status')
+          .in('dispatch_request_id', requestIds)
+        for (const p of (paymentRows ?? []) as Array<{ dispatch_request_id?: string; status?: string }>) {
+          if (p.dispatch_request_id && p.status) {
+            paymentStatusByRequestId.set(p.dispatch_request_id, p.status)
+          }
+        }
+      } catch {
+        // Optional enrichment: preserve queue availability if payment lookup is mocked/unavailable.
+      }
+    }
+
+    if (patientIds.length > 0) {
+      try {
+        const { data: creditRows } = await dispatchAdmin
+          .from('patient_consultation_credits')
+          .select('patient_id, status')
+          .in('patient_id', patientIds)
+          .in('status', ['available', 'reserved'])
+        for (const c of (creditRows ?? []) as Array<{ patient_id?: string; status?: string }>) {
+          if (!c.patient_id) continue
+          const current = creditsByPatientId.get(c.patient_id) ?? { available: 0, reserved: 0 }
+          if (c.status === 'available') current.available += 1
+          else if (c.status === 'reserved') current.reserved += 1
+          creditsByPatientId.set(c.patient_id, current)
+        }
+      } catch {
+        // Pre-migration / mocked fallback: rely on payment_funding_source / credit_id on dispatch row.
+      }
+    }
+
     const now = Date.now()
-    const queue = (data || []).map((row) => {
-      const createdTime = new Date(row.created_at).getTime()
+    const queue = rows.map((row) => {
+      const id = String(row.id)
+      const patientId = typeof row.patient_id === 'string' ? row.patient_id : null
+      const createdAt = String(row.created_at)
+      const createdTime = new Date(createdAt).getTime()
       const diffMs = Math.max(0, now - createdTime)
+      const creditCounts = patientId ? creditsByPatientId.get(patientId) : undefined
+      const billing = resolveDoctorQueueBillingState({
+        paymentFundingSource: typeof row.payment_funding_source === 'string' ? row.payment_funding_source : null,
+        creditId: typeof row.credit_id === 'string' ? row.credit_id : null,
+        paymentStatus: paymentStatusByRequestId.get(id) ?? (row.status === 'searching' ? 'approved' : null),
+        availableCreditsCount: creditCounts?.available ?? 0,
+        reservedCreditsCount: creditCounts?.reserved ?? 0,
+      })
       return {
-        id: String(row.id),
-        offerId: offerByRequestId.get(row.id)?.id ?? null,
-        expiresAt: offerByRequestId.get(row.id)?.expires_at ?? null,
+        id,
+        offerId: offerByRequestId.get(id)?.id ?? null,
+        expiresAt: offerByRequestId.get(id)?.expires_at ?? null,
         pharmacyId: row.pharmacy_id ? String(row.pharmacy_id) : null,
         pharmacyName: 'Farmacia / Kiosco On-Demand',
         patientDni: String(row.care_country === 'BR' ? (row.patient_cpf ?? '') : (row.patient_dni ?? '')),
@@ -121,14 +181,26 @@ export const GET: APIRoute = async ({ request, locals }) => {
         patientPhone: String(row.patient_phone),
         reason: String(row.symptom_summary || 'Motivo no especificado'),
         status: row.status,
-        createdAt: String(row.created_at),
+        billingStatus: billing.billingStatus,
+        fundedByCredit: billing.fundedByCredit,
+        availableCreditsCount: billing.availableCreditsCount,
+        reservedCreditsCount: billing.reservedCreditsCount,
+        createdAt,
         minutesWaiting: Math.floor(diffMs / 60000),
       }
     })
 
+    const queueSummary = {
+      total: queue.length,
+      accreditedCount: queue.filter((item) => item.billingStatus === 'consulta_acreditada').length,
+      paidCount: queue.filter((item) => item.billingStatus === 'pagado').length,
+      pendingPaymentCount: queue.filter((item) => item.billingStatus === 'pago_pendiente').length,
+    }
+
     return jsonOk({
       queue,
       count: queue.length,
+      queueSummary,
       careCountry: doctor.care_country,
     })
   } catch (err) {

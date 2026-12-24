@@ -10,6 +10,7 @@ import { hasSecureGuestPaymentSecret } from '@/lib/pharmacy/payments/guest-payme
 import { logger } from '@autamedica/shared'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
+import { consultationCreditsService } from '@/lib/payments/consultation-credits.service'
 import { validCpf } from '@/lib/prescriptions/brazil/cpf'
 import { fetchAndPersistOfficialIdentity } from '@/lib/patients/services/patient-identity.service'
 
@@ -415,11 +416,56 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return serviceUnavailable('guest_queue_recovery_unavailable')
     }
 
+    let finalRequest: typeof data & {
+      payment_funding_source?: 'direct_payment' | 'consultation_credit'
+      credit_id?: string | null
+    } = data
+    let fundedByCredit = false
+    let creditId: string | null = null
+
+    // If the authenticated patient holds an available consultation credit for
+    // this country, reserve it atomically and enter searching via the Gen-2 engine.
+    // Any concurrent race or missing credit fails closed into pending_payment.
+    if (
+      context?.patientId
+      && countryPricing.require_payment_before_dispatch
+      && insertPayload.status === 'pending_payment'
+    ) {
+      try {
+        const reservation = await consultationCreditsService.reserveForDispatch(
+          supabase as unknown as SupabaseClient,
+          {
+            patientId: context.patientId,
+            dispatchRequestId: data.id,
+            careCountry: (context.careCountry ?? careCountry) as 'AR' | 'BR',
+          },
+        )
+        if (reservation.reserved && reservation.creditId) {
+          fundedByCredit = true
+          creditId = reservation.creditId
+          finalRequest = {
+            ...data,
+            status: 'searching' as const,
+            search_started_at: data.search_started_at ?? dispatchStartedAt,
+            payment_funding_source: 'consultation_credit',
+            credit_id: reservation.creditId,
+          }
+        }
+      } catch (creditError) {
+        logger.warn('[api/pharmacy/dispatch/request] consultation_credit_reserve_fallback_to_payment', {
+          requestId: data.id,
+          reason: creditError instanceof Error ? creditError.message : 'unknown',
+        })
+      }
+    }
+
     return jsonOk({
-      request: data,
+      request: finalRequest,
       cloudflare_room_id: cloudflareRoomId,
       accessToken,
       recoveryToken,
+      fundedByCredit,
+      creditId,
     })
   } catch (error) {
     // Keep clinical payloads out of logs while preserving a safe stack hint

@@ -192,6 +192,22 @@ export function DoctorOnDutyWidget({
                       <span className="text-[10px] text-slate-500">
                         {careCountry === "BR" ? "CPF" : "DNI"} •••• {item.patientDni.slice(-4)}
                       </span>
+                      {item.billingStatus === "consulta_acreditada" ? (
+                        <span className="inline-flex items-center rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-slate-900">
+                          Consulta acreditada
+                          {(item.availableCreditsCount ?? 0) + (item.reservedCreditsCount ?? 0) > 0
+                            ? ` (${(item.availableCreditsCount ?? 0) + (item.reservedCreditsCount ?? 0)})`
+                            : ""}
+                        </span>
+                      ) : item.billingStatus === "pagado" ? (
+                        <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-slate-800">
+                          {careCountry === "BR" ? "Pagamento confirmado" : "Pago confirmado"}
+                        </span>
+                      ) : item.billingStatus === "pago_pendiente" ? (
+                        <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                          {careCountry === "BR" ? "Pagamento pendente" : "Pago pendiente"}
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-600">
