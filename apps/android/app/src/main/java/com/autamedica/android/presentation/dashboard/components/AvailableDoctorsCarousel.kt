@@ -194,7 +194,7 @@ private fun DoctorCard(
     Surface(
         modifier = modifier
             .width(280.dp)
-            .height(180.dp)
+            .height(212.dp)
             .clip(AutamedicaTokens.Shapes.Dialog)
             .clickable(onClick = onClick),
         shape = AutamedicaTokens.Shapes.Dialog,
@@ -291,6 +291,30 @@ private fun DoctorCard(
                     if (formattedLicense.isNotBlank()) {
                         Text(
                             text = formattedLicense,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    if (doctor.isVademecumValidator) {
+                        Text(
+                            text = stringResource(R.string.patient_home_doctor_vademecum_validator),
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.RxText,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (doctor.rankPosition != null) {
+                        Text(
+                            text = stringResource(
+                                R.string.patient_home_doctor_rank_completed,
+                                doctor.rankPosition,
+                                doctor.completedConsultations,
+                            ),
                             style = AutamedicaTokens.Typography.Caption,
                             color = AutamedicaTokens.Colors.TextMuted,
                             maxLines = 1,

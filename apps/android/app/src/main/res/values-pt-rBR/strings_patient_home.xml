@@ -48,4 +48,6 @@
     <string name="patient_consult_segment_scheduled">Meus horários</string>
     <string name="patient_home_more_community_title">Comunidade</string>
     <string name="patient_home_more_community_desc">Grupos e experiências compartilhadas com outros pacientes</string>
+    <string name="patient_home_doctor_vademecum_validator">Validador do Vademécum</string>
+    <string name="patient_home_doctor_rank_completed">#%1$d · %2$d atendimentos</string>
 </resources>

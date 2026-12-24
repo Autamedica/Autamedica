@@ -257,4 +257,6 @@
     <string name="appointments_a11y_select_date">Selecionar %1$s</string>
     <string name="appointments_a11y_select_slot">Horário %1$s</string>
     <string name="appointments_a11y_selected">Selecionado</string>
+    <string name="appointments_doctor_vademecum_validator">Validador do Vademécum</string>
+    <string name="appointments_doctor_rank_completed">#%1$d · %2$d atendimentos</string>
 </resources>
