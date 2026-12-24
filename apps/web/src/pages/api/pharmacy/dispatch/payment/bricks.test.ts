@@ -1,0 +1,205 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { POST } from './bricks'
+
+const { supabaseMock, paymentAccessMock, reconcileMock } = vi.hoisted(() => ({
+  supabaseMock: { from: vi.fn(), rpc: vi.fn() },
+  paymentAccessMock: { authorize: vi.fn() },
+  reconcileMock: vi.fn(),
+}))
+
+vi.mock('@autamedica/shared', () => ({
+  logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
+}))
+
+vi.mock('@/lib/observability/sentry', () => ({
+  captureSentryException: vi.fn(),
+}))
+
+vi.mock('@/lib/supabase', () => ({
+  createAstroAdminClient: vi.fn(() => supabaseMock),
+}))
+
+vi.mock('@/lib/payments/mercadopago-broker-signature', () => ({
+  createMercadoPagoBrokerHeaders: vi.fn(async () => ({
+    'Content-Type': 'application/json',
+    'x-autamedica-broker-timestamp': '1794920000',
+    'x-autamedica-broker-signature': 'b'.repeat(64),
+  })),
+}))
+
+vi.mock('@/lib/pharmacy/payments/guest-payment-access', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/pharmacy/payments/guest-payment-access')>(),
+  authorizePharmacyPaymentRequest: paymentAccessMock.authorize,
+}))
+
+vi.mock('@/lib/pharmacy/payments/referral-finance', () => ({
+  reconcilePharmacyProviderPayment: reconcileMock,
+}))
+
+function buildChain(data: unknown, error: unknown = null) {
+  const chain: {
+    then: (resolve: (value: unknown) => void) => void
+    select: ReturnType<typeof vi.fn>
+    eq: ReturnType<typeof vi.fn>
+    maybeSingle: ReturnType<typeof vi.fn>
+    insert: ReturnType<typeof vi.fn>
+    update: ReturnType<typeof vi.fn>
+    single: ReturnType<typeof vi.fn>
+  } = {
+    then(resolve) {
+      resolve({ data, error })
+    },
+    select: vi.fn(),
+    eq: vi.fn(),
+    maybeSingle: vi.fn(),
+    insert: vi.fn(),
+    update: vi.fn(),
+    single: vi.fn(),
+  }
+  for (const method of ['select', 'eq', 'maybeSingle', 'insert', 'update', 'single'] as const) {
+    chain[method].mockReturnValue(chain)
+  }
+  return chain
+}
+
+const DISPATCH_ID = '11111111-1111-4111-8111-111111111111'
+
+function makeContext(overrideBody?: Record<string, unknown>): Parameters<typeof POST>[0] {
+  return {
+    request: new Request('https://autamedica.test/api/pharmacy/dispatch/payment/bricks', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        requestId: DISPATCH_ID,
+        accessToken: 'signed-test-token',
+        currency: 'ARS',
+        idempotencyKey: 'bricks_dispatch_1234567890',
+        formData: {
+          token: 'card-token-ar-1',
+          payment_method_id: 'visa',
+          installments: 1,
+        },
+        ...overrideBody,
+      }),
+    }),
+    locals: {
+      runtime: {
+        env: {
+          GUEST_TOKEN_SECRET: 'ab'.repeat(32),
+        },
+      },
+    },
+  } as unknown as Parameters<typeof POST>[0]
+}
+
+describe('API: /api/pharmacy/dispatch/payment/bricks', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: DISPATCH_ID,
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    reconcileMock.mockResolvedValue({ handled: true })
+  })
+
+  it('creates approved ARS Bricks payment idempotently and reconciles through shared ledger helper', async () => {
+    const chains = [
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({ doctor_fee_minor: 1500000, price_minor: 3800000, currency: 'ARS' }),
+      buildChain(null),
+      buildChain({ id: 'pay-bricks-1' }),
+      buildChain({ status: 'approved', provider_payment_id: '987654321' }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: {
+          found: true,
+          payment: {
+            id: '987654321',
+            status: 'approved',
+            transaction_amount: 38000,
+            currency_id: 'ARS',
+            external_reference: `pharm:${DISPATCH_ID}`,
+            date_approved: '2026-12-24T06:00:00Z',
+            metadata: { payment_type: 'pharmacy_consultation', dispatch_id: DISPATCH_ID },
+          },
+        },
+      }),
+    }))
+
+    const response = await POST(makeContext())
+    const json = await response.json() as { success: boolean; data: { status: string; paymentId: string } }
+
+    expect(response.status).toBe(200)
+    expect(json.success).toBe(true)
+    expect(json.data).toMatchObject({ status: 'approved', paymentId: '987654321' })
+    expect(reconcileMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('replays idempotently on duplicate submit with same idempotencyKey', async () => {
+    const chains = [
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({ doctor_fee_minor: 1500000, price_minor: 3800000, currency: 'ARS' }),
+      buildChain({
+        id: 'pay-bricks-1',
+        status: 'pending',
+        amount_minor: 3800000,
+        currency: 'ARS',
+        provider: 'mercadopago',
+        provider_payment_id: '987654321',
+        metadata: { bricks_idempotency_key: 'bricks_dispatch_1234567890' },
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await POST(makeContext())
+    const json = await response.json() as { success: boolean; data: { idempotentReplay?: boolean } }
+
+    expect(response.status).toBe(200)
+    expect(json.data.idempotentReplay).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('rejects mismatched currency without calling broker', async () => {
+    const chains = [
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({ doctor_fee_minor: 1500000, price_minor: 3800000, currency: 'ARS' }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await POST(makeContext({ currency: 'BRL' }))
+    expect(response.status).toBe(409)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
