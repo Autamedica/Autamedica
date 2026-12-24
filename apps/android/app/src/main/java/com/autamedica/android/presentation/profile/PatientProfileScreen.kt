@@ -17,14 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Cake
@@ -36,6 +33,8 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Wc
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,7 +42,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -63,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -92,17 +89,8 @@ import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.common.PatientMarketSelector
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
 import com.autamedica.android.presentation.dashboard.components.formatCents
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
-
-private val PatientSkyAccent = Color(0xFF0EA5E9)
-private val PatientSkyAccentText = Color(0xFF0369A1)
-private val PatientSkyTint = Color(0xFFF0F9FF)
-private val PatientSkyBorder = Color(0xFFBAE6FD)
-private val PatientBorderSubtle = Color(0xFFE2E8F0)
-private val PatientCanvas = Color(0xFFF8FAFC)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,8 +149,8 @@ fun PatientProfileScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.patient_profile_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.Title,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.semantics { heading() },
                     )
@@ -174,17 +162,17 @@ fun PatientProfileScreen(
                             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.common_back),
-                                tint = AuTextPrimary,
+                                tint = AutamedicaTokens.Colors.TextPrimary,
                             )
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Surface),
             )
         },
-        containerColor = PatientCanvas,
+        containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
         modifier = modifier,
     ) { innerPadding ->
         val screenState = resolvePatientProfileScreenState(
@@ -206,11 +194,11 @@ fun PatientProfileScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     ) {
-                        CircularProgressIndicator(color = PatientSkyAccent, strokeWidth = 2.5.dp)
+                        CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCeleste, strokeWidth = 2.5.dp)
                         Text(
                             text = stringResource(R.string.patient_ux_loading),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Body,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
@@ -265,9 +253,9 @@ fun PatientProfileScreen(
 
                     Text(
                         text = stringResource(R.string.patient_ux_modules_heading),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.SemiBold,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         modifier = Modifier
                             .padding(top = 4.dp, start = 4.dp)
                             .semantics { heading() },
@@ -293,8 +281,8 @@ fun PatientProfileScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.patient_ux_locale_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                         PatientMarketSelector()
                     }
@@ -420,22 +408,22 @@ fun PatientProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, PatientBorderSubtle),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.White,
-                            contentColor = AuTextPrimary,
+                            containerColor = AutamedicaTokens.Colors.Surface,
+                            contentColor = AutamedicaTokens.Colors.TextPrimary,
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                            imageVector = Icons.AutoMirrored.Rounded.ExitToApp,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.patient_profile_logout_button),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = AutamedicaTokens.Typography.BodyStrong,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -506,16 +494,16 @@ fun PatientProfileScreen(
             title = {
                 Text(
                     text = stringResource(R.string.patient_ux_deletion_confirm_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
             },
             text = {
                 Text(
                     text = stringResource(R.string.patient_ux_deletion_confirm_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             },
             confirmButton = {
@@ -526,8 +514,8 @@ fun PatientProfileScreen(
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PatientSkyAccent,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.SkyAction,
+                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
                     ),
                 ) {
                     Text(
@@ -541,11 +529,11 @@ fun PatientProfileScreen(
                     onClick = { showDeletionConfirmDialog = false },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+                    Text(stringResource(R.string.common_cancel), color = AutamedicaTokens.Colors.TextSecondary)
                 }
             },
-            shape = RoundedCornerShape(20.dp),
-            containerColor = Color.White,
+            shape = AutamedicaTokens.Shapes.Dialog,
+            containerColor = AutamedicaTokens.Colors.Surface,
         )
     }
 
@@ -556,16 +544,16 @@ fun PatientProfileScreen(
             title = {
                 Text(
                     text = stringResource(R.string.patient_logout_dialog_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
             },
             text = {
                 Text(
                     text = stringResource(R.string.patient_logout_dialog_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             },
             confirmButton = {
@@ -576,8 +564,8 @@ fun PatientProfileScreen(
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PatientSkyAccent,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.SkyAction,
+                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
                     ),
                 ) {
                     Text(
@@ -591,11 +579,11 @@ fun PatientProfileScreen(
                     onClick = { showLogoutDialog = false },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+                    Text(stringResource(R.string.common_cancel), color = AutamedicaTokens.Colors.TextSecondary)
                 }
             },
-            shape = RoundedCornerShape(20.dp),
-            containerColor = Color.White,
+            shape = AutamedicaTokens.Shapes.Dialog,
+            containerColor = AutamedicaTokens.Colors.Surface,
         )
     }
 }
@@ -613,9 +601,9 @@ private fun PatientProfileStateCard(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = Color.White,
-            border = BorderStroke(1.dp, PatientBorderSubtle),
+            shape = AutamedicaTokens.Shapes.Dialog,
+            color = AutamedicaTokens.Colors.Surface,
+            border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { liveRegion = LiveRegionMode.Polite },
@@ -626,30 +614,30 @@ private fun PatientProfileStateCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
                 Button(
                     onClick = onAction,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AutamedicaTokens.Shapes.Card,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PatientSkyAccent,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.SkyAction,
+                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
                     ),
                 ) {
                     Text(
                         text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -672,9 +660,9 @@ private fun PatientIdentityHeaderCard(
     val initial = displayName.firstOrNull()?.uppercase() ?: "P"
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, PatientBorderSubtle),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -688,7 +676,7 @@ private fun PatientIdentityHeaderCard(
                 ProfileAvatarBadge(
                     avatarUrl = user?.avatarUrl,
                     initials = initial,
-                    accentColor = PatientSkyAccent,
+                    accentColor = AutamedicaTokens.Colors.SkyAction,
                     isUploading = isUploadingAvatar,
                     size = 56.dp,
                     contentDescription = stringResource(R.string.profile_change_avatar_cd),
@@ -701,17 +689,17 @@ private fun PatientIdentityHeaderCard(
                 ) {
                     Text(
                         text = displayName,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
                         text = stringResource(R.string.patient_profile_role_tag),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PatientSkyAccentText,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.SkyAction,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -720,8 +708,8 @@ private fun PatientIdentityHeaderCard(
             if (saveSuccess) {
                 Text(
                     text = stringResource(R.string.profile_save_success),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PatientSkyAccentText,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.SkyAction,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
@@ -730,8 +718,8 @@ private fun PatientIdentityHeaderCard(
             if (!avatarError.isNullOrBlank()) {
                 Text(
                     text = avatarError,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.DangerText,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
@@ -754,11 +742,11 @@ private fun PatientExpandableSectionCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (expanded) PatientSkyBorder else PatientBorderSubtle,
+            color = if (expanded) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
         ),
         shadowElevation = if (expanded) 1.dp else 0.dp,
         modifier = modifier.fillMaxWidth(),
@@ -768,7 +756,7 @@ private fun PatientExpandableSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 64.dp)
-                    .background(if (expanded) PatientSkyTint else Color.White)
+                    .background(if (expanded) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.Surface)
                     .semantics(mergeDescendants = true) {
                         selected = expanded
                         stateDescription = stateText
@@ -781,14 +769,14 @@ private fun PatientExpandableSectionCard(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (expanded) Color.White else PatientCanvas),
+                        .clip(AutamedicaTokens.Shapes.Card)
+                        .background(if (expanded) AutamedicaTokens.Colors.Surface else AutamedicaTokens.Colors.SurfaceSubtle),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = if (expanded) PatientSkyAccentText else Color(0xFF475569),
+                        tint = if (expanded) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -799,25 +787,25 @@ private fun PatientExpandableSectionCard(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = summary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (expanded) PatientSkyAccentText else AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = if (expanded) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.TextSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
                 Icon(
-                    imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = if (expanded) PatientSkyAccentText else AuTextTertiary,
+                    tint = if (expanded) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -827,7 +815,7 @@ private fun PatientExpandableSectionCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(PatientSkyBorder),
+                        .background(AutamedicaTokens.Colors.RxBorder),
                 )
                 Column(
                     modifier = Modifier
@@ -898,8 +886,8 @@ private fun PatientPersonalDataContent(
             if (isIdentityLocked) {
                 Text(
                     text = stringResource(R.string.renaper_identity_locked_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
         }
@@ -910,10 +898,10 @@ private fun PatientPersonalDataContent(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = AutamedicaTokens.Shapes.Card,
         colors = ButtonDefaults.buttonColors(
-            containerColor = PatientSkyAccent,
-            contentColor = Color.White,
+            containerColor = AutamedicaTokens.Colors.SkyAction,
+            contentColor = AutamedicaTokens.Colors.OnSkyAction,
         ),
     ) {
         Icon(
@@ -924,7 +912,7 @@ private fun PatientPersonalDataContent(
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = stringResource(R.string.patient_profile_edit_button),
-            style = MaterialTheme.typography.labelLarge,
+            style = AutamedicaTokens.Typography.BodyStrong,
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -962,9 +950,9 @@ private fun PatientProfileEditorDialog(
         title = {
             Text(
                 text = stringResource(R.string.patient_profile_edit_title),
-                style = MaterialTheme.typography.titleMedium,
+                style = AutamedicaTokens.Typography.BodyStrong,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
         },
         text = {
@@ -1008,15 +996,15 @@ private fun PatientProfileEditorDialog(
                 )
                 Text(
                     text = stringResource(R.string.patient_profile_label_gender),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.SemiBold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 if (isGenderLocked) {
                     Text(
                         text = stringResource(R.string.renaper_identity_locked_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1042,8 +1030,8 @@ private fun PatientProfileEditorDialog(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(labelRes),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = AuTextPrimary,
+                                    style = AutamedicaTokens.Typography.Body,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                             }
                         }
@@ -1052,8 +1040,8 @@ private fun PatientProfileEditorDialog(
                 if (!errorMessage.isNullOrBlank()) {
                     Text(
                         text = errorMessage,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.DangerText,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
@@ -1065,13 +1053,13 @@ private fun PatientProfileEditorDialog(
                 enabled = !isSaving,
                 modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PatientSkyAccent,
-                    contentColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.SkyAction,
+                    contentColor = AutamedicaTokens.Colors.OnSkyAction,
                 ),
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
-                        color = Color.White,
+                        color = AutamedicaTokens.Colors.OnSkyAction,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(16.dp),
                     )
@@ -1089,11 +1077,11 @@ private fun PatientProfileEditorDialog(
                 enabled = !isSaving,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+                Text(stringResource(R.string.common_cancel), color = AutamedicaTokens.Colors.TextSecondary)
             }
         },
-        shape = RoundedCornerShape(20.dp),
-        containerColor = Color.White,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        containerColor = AutamedicaTokens.Colors.Surface,
     )
 }
 
@@ -1116,17 +1104,17 @@ private fun ArgentineIdentityEditorDialog(
         title = {
             Text(
                 text = stringResource(R.string.renaper_dni_editor_title),
-                style = MaterialTheme.typography.titleMedium,
+                style = AutamedicaTokens.Typography.BodyStrong,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = stringResource(R.string.renaper_dni_editor_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
                 OutlinedTextField(
                     value = dniInput,
@@ -1140,9 +1128,9 @@ private fun ArgentineIdentityEditorDialog(
                 )
                 Text(
                     text = stringResource(R.string.renaper_sex_label),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.SemiBold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 listOf(
                     RenaperSexId.FEMALE to R.string.renaper_sex_female,
@@ -1169,16 +1157,16 @@ private fun ArgentineIdentityEditorDialog(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(labelRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AuTextPrimary,
+                            style = AutamedicaTokens.Typography.Body,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 }
                 if (errorRes != null) {
                     Text(
                         text = stringResource(errorRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.DangerText,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
@@ -1190,13 +1178,13 @@ private fun ArgentineIdentityEditorDialog(
                 enabled = !isSaving,
                 modifier = Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PatientSkyAccent,
-                    contentColor = Color.White,
+                    containerColor = AutamedicaTokens.Colors.SkyAction,
+                    contentColor = AutamedicaTokens.Colors.OnSkyAction,
                 ),
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
-                        color = Color.White,
+                        color = AutamedicaTokens.Colors.OnSkyAction,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(16.dp),
                     )
@@ -1214,11 +1202,11 @@ private fun ArgentineIdentityEditorDialog(
                 enabled = !isSaving,
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.common_cancel), color = AuTextSecondary)
+                Text(stringResource(R.string.common_cancel), color = AutamedicaTokens.Colors.TextSecondary)
             }
         },
-        shape = RoundedCornerShape(20.dp),
-        containerColor = Color.White,
+        shape = AutamedicaTokens.Shapes.Dialog,
+        containerColor = AutamedicaTokens.Colors.Surface,
     )
 }
 
@@ -1239,14 +1227,14 @@ private fun ProfileInfoRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(PatientCanvas),
+                .clip(AutamedicaTokens.Shapes.Tag)
+                .background(AutamedicaTokens.Colors.SurfaceSubtle),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color(0xFF64748B),
+                tint = AutamedicaTokens.Colors.TextMuted,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -1254,14 +1242,14 @@ private fun ProfileInfoRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = AuTextTertiary,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.Colors.TextMuted,
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AutamedicaTokens.Typography.Body,
                 fontWeight = FontWeight.Medium,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1277,9 +1265,9 @@ private fun PatientWalletContent(
     onTopupClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = PatientCanvas,
-        border = BorderStroke(1.dp, PatientBorderSubtle),
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.Colors.SurfaceSubtle,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -1292,14 +1280,14 @@ private fun PatientWalletContent(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.patient_wallet_available_balance),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
                 Text(
                     text = formatCents(balanceCents, currency),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = AutamedicaTokens.Typography.Title,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
             }
         }
@@ -1311,15 +1299,15 @@ private fun PatientWalletContent(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = AutamedicaTokens.Shapes.Card,
         colors = ButtonDefaults.buttonColors(
-            containerColor = PatientSkyAccent,
-            contentColor = Color.White,
+            containerColor = AutamedicaTokens.Colors.SkyAction,
+            contentColor = AutamedicaTokens.Colors.OnSkyAction,
         ),
     ) {
         if (isLoading) {
             CircularProgressIndicator(
-                color = Color.White,
+                color = AutamedicaTokens.Colors.OnSkyAction,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(18.dp),
             )
@@ -1332,7 +1320,7 @@ private fun PatientWalletContent(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.patient_wallet_topup_button),
-                style = MaterialTheme.typography.labelLarge,
+                style = AutamedicaTokens.Typography.BodyStrong,
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -1345,8 +1333,8 @@ private fun PatientPrivacyContent(
 ) {
     Text(
         text = stringResource(R.string.patient_ux_privacy_body),
-        style = MaterialTheme.typography.bodyMedium,
-        color = AuTextSecondary,
+        style = AutamedicaTokens.Typography.Body,
+        color = AutamedicaTokens.Colors.TextSecondary,
     )
 
     Button(
@@ -1354,10 +1342,10 @@ private fun PatientPrivacyContent(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = AutamedicaTokens.Shapes.Card,
         colors = ButtonDefaults.buttonColors(
-            containerColor = PatientSkyAccent,
-            contentColor = Color.White,
+            containerColor = AutamedicaTokens.Colors.SkyAction,
+            contentColor = AutamedicaTokens.Colors.OnSkyAction,
         ),
     ) {
         Icon(
@@ -1368,7 +1356,7 @@ private fun PatientPrivacyContent(
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = stringResource(R.string.patient_deletion_request_button),
-            style = MaterialTheme.typography.labelLarge,
+            style = AutamedicaTokens.Typography.BodyStrong,
             fontWeight = FontWeight.SemiBold,
         )
     }

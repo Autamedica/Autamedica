@@ -1,12 +1,11 @@
 package com.autamedica.android.presentation.pharmacy
 
-import com.autamedica.android.presentation.theme.PortalPatientsAction
-import com.autamedica.android.presentation.theme.PrimaryContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,26 +26,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.LocalPharmacy
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -60,16 +55,21 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -78,39 +78,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.compose.foundation.Image
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ExplicitCurrency
-import com.autamedica.android.presentation.common.CareCountryPicker
-import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.domain.model.PatientDocumentKind
 import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import com.autamedica.android.presentation.theme.Primary
-import com.autamedica.android.presentation.theme.PrimaryDark
-import com.autamedica.android.presentation.theme.PrimaryLight
-import com.autamedica.android.presentation.theme.AuAccent
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDanger
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.AuTextTertiary
-import com.autamedica.android.presentation.theme.PortalPharmacists
-import com.autamedica.android.presentation.theme.PortalPharmacistsSoft
+import com.autamedica.android.presentation.common.CareCountryPicker
+import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.pharmacy.components.DispatchTelemetryTicker
 import com.autamedica.android.presentation.pharmacy.components.LiveMedicalPresenceRadar
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.util.CareCountryLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -220,9 +201,9 @@ private fun PharmacyIntakeContent(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = Primary.copy(alpha = 0.08f),
-                            border = BorderStroke(1.dp, Primary.copy(alpha = 0.2f)),
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                             modifier = Modifier.size(36.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -238,14 +219,14 @@ private fun PharmacyIntakeContent(
                         Column {
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_header_title),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = AutamedicaTokens.Typography.BodyStrong,
                                 fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                             )
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_header_subtitle),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                     }
@@ -262,18 +243,18 @@ private fun PharmacyIntakeContent(
                         }
                     }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.pharmacy_flow_back),
-                            tint = AuTextPrimary,
+                            tint = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
+                    containerColor = AutamedicaTokens.Colors.Background,
                 ),
             )
         },
-        containerColor = AuBackground,
+        containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier.imePadding(),
     ) { innerPadding ->
         if (uiState.activeRequestId != null) {
@@ -350,9 +331,9 @@ private fun PharmacyIntakeFormView(
         // 1. Motivo de Consulta (Focus principal del usuario)
         Text(
             text = stringResource(R.string.pharmacy_flow_reason_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = AutamedicaTokens.Typography.BodyStrong,
             fontWeight = FontWeight.Bold,
-            color = AuTextPrimary,
+            color = AutamedicaTokens.Colors.TextPrimary,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -375,21 +356,21 @@ private fun PharmacyIntakeFormView(
                     label = {
                         Text(
                             text = chip,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Primary,
-                        selectedLabelColor = Color.White,
-                        containerColor = AuSurface,
-                        labelColor = AuTextSecondary,
+                        selectedContainerColor = AutamedicaTokens.Colors.SkyAction,
+                        selectedLabelColor = AutamedicaTokens.Colors.OnSkyAction,
+                        containerColor = AutamedicaTokens.Colors.Surface,
+                        labelColor = AutamedicaTokens.Colors.TextSecondary,
                     ),
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (isSelected) Primary else AuBorder,
+                        color = if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border,
                     ),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = AutamedicaTokens.Shapes.Dialog,
                 )
             }
         }
@@ -405,12 +386,12 @@ private fun PharmacyIntakeFormView(
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
             maxLines = 4,
-            shape = RoundedCornerShape(12.dp),
+            shape = AutamedicaTokens.Shapes.Card,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Primary,
-                unfocusedBorderColor = AuBorder,
-                focusedContainerColor = AuSurface,
-                unfocusedContainerColor = AuSurface,
+                focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+                focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
             ),
         )
 
@@ -419,9 +400,9 @@ private fun PharmacyIntakeFormView(
         // 2. Datos del Paciente (Autocompletados y editables)
         Text(
             text = stringResource(R.string.pharmacy_flow_patient_title),
-            style = MaterialTheme.typography.titleMedium,
+            style = AutamedicaTokens.Typography.BodyStrong,
             fontWeight = FontWeight.Bold,
-            color = AuTextPrimary,
+            color = AutamedicaTokens.Colors.TextPrimary,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -433,21 +414,21 @@ private fun PharmacyIntakeFormView(
             label = { Text(stringResource(R.string.pharmacy_flow_patient_name)) },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Default.Person,
+                    imageVector = Icons.Rounded.Person,
                     contentDescription = null,
-                    tint = AuTextTertiary,
+                    tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(20.dp),
                 )
             },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = AutamedicaTokens.Shapes.Card,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Primary,
-                unfocusedBorderColor = AuBorder,
-                focusedContainerColor = AuSurface,
-                unfocusedContainerColor = AuSurface,
+                focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+                focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
             ),
         )
 
@@ -462,19 +443,19 @@ private fun PharmacyIntakeFormView(
                 Icon(
                     imageVector = Icons.Outlined.Badge,
                     contentDescription = null,
-                    tint = AuTextTertiary,
+                    tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(20.dp),
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = AutamedicaTokens.Shapes.Card,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Primary,
-                unfocusedBorderColor = AuBorder,
-                focusedContainerColor = AuSurface,
-                unfocusedContainerColor = AuSurface,
+                focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+                focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
             ),
         )
 
@@ -487,21 +468,21 @@ private fun PharmacyIntakeFormView(
             label = { Text(stringResource(R.string.pharmacy_flow_patient_phone)) },
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Default.Phone,
+                    imageVector = Icons.Rounded.Phone,
                     contentDescription = null,
-                    tint = AuTextTertiary,
+                    tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(20.dp),
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = AutamedicaTokens.Shapes.Card,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Primary,
-                unfocusedBorderColor = AuBorder,
-                focusedContainerColor = AuSurface,
-                unfocusedContainerColor = AuSurface,
+                focusedBorderColor = AutamedicaTokens.Colors.SkyAction,
+                unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+                focusedContainerColor = AutamedicaTokens.Colors.Surface,
+                unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
             ),
         )
 
@@ -511,8 +492,8 @@ private fun PharmacyIntakeFormView(
                 Checkbox(checked = uiState.hasAcceptedLgpdConsent, onCheckedChange = onLgpdConsentChanged)
                 Text(
                     text = stringResource(R.string.pharmacy_lgpd_consent),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AuTextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
         }
@@ -526,15 +507,15 @@ private fun PharmacyIntakeFormView(
             uiState.statusNotice?.let { notice ->
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = PrimaryContainer,
-                    border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.25f)),
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = localizedPharmacyMessage(notice),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.padding(12.dp),
                     )
                 }
@@ -550,15 +531,15 @@ private fun PharmacyIntakeFormView(
             uiState.error?.let { err ->
                 Spacer(modifier = Modifier.height(12.dp))
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color(0xFFFEF2F2),
-                    border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.3f)),
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.DangerSurface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.DangerBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = localizedPharmacyMessage(err),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuDanger,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.Danger,
                         modifier = Modifier.padding(12.dp),
                     )
                 }
@@ -575,18 +556,18 @@ private fun PharmacyIntakeFormView(
             },
             enabled = uiState.canSubmitRequest,
             colors = ButtonDefaults.buttonColors(
-                containerColor = Primary,
-                disabledContainerColor = Primary.copy(alpha = 0.4f),
-                contentColor = Color.White,
+                containerColor = AutamedicaTokens.Colors.SkyAction,
+                disabledContainerColor = AutamedicaTokens.Colors.SkyAction.copy(alpha = 0.4f),
+                contentColor = AutamedicaTokens.Colors.OnSkyAction,
             ),
-            shape = RoundedCornerShape(14.dp),
+            shape = AutamedicaTokens.Shapes.Card,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
         ) {
             if (uiState.isSubmitting || uiState.isPersistingCareCountry) {
                 CircularProgressIndicator(
-                    color = Color.White,
+                    color = AutamedicaTokens.Colors.OnSkyAction,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(22.dp),
                 )
@@ -596,12 +577,12 @@ private fun PharmacyIntakeFormView(
                         if (uiState.isPersistingCareCountry) R.string.pharmacy_flow_country_saving
                         else R.string.pharmacy_flow_submit_connecting
                     ),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Default.Videocam,
+                    imageVector = Icons.Rounded.Videocam,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
@@ -614,7 +595,7 @@ private fun PharmacyIntakeFormView(
                             R.string.pharmacy_flow_submit
                         }
                     ),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -648,15 +629,15 @@ private fun PharmacyWaitingRoomView(
     ) {
         if (uiState.statusNotice != null) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = PrimaryContainer,
-                border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.25f)),
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.Colors.RxSurface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = localizedPharmacyMessage(uiState.statusNotice),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AuTextPrimary,
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     modifier = Modifier.padding(14.dp),
                 )
             }
@@ -669,16 +650,16 @@ private fun PharmacyWaitingRoomView(
             ) {
                 Text(
                     text = if (uiState.careCountry == "BR") "Documentos da consulta" else "Documentos de la consulta",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 uiState.documents.forEach { document ->
                     val clipboardManager = LocalClipboardManager.current
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = AuSurface,
-                        border = BorderStroke(1.dp, AuBorder),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.Surface,
+                        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
@@ -691,8 +672,8 @@ private fun PharmacyWaitingRoomView(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(document.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(document.provider, style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+                                    Text(document.title, style = AutamedicaTokens.Typography.Body, fontWeight = FontWeight.SemiBold)
+                                    Text(document.provider, style = AutamedicaTokens.Typography.Caption, color = AutamedicaTokens.Colors.TextSecondary)
                                 }
                                 Button(onClick = {
                                     runCatching {
@@ -715,8 +696,8 @@ private fun PharmacyWaitingRoomView(
                                 ) {
                                     Text(
                                         text = if (uiState.careCountry == "BR") "Código de verificação: $code" else "Código de verificación: $code",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextSecondary,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextSecondary,
                                         modifier = Modifier.weight(1f),
                                     )
                                     TextButton(onClick = { clipboardManager.setText(AnnotatedString(code)) }) {
@@ -732,9 +713,9 @@ private fun PharmacyWaitingRoomView(
                                 ) {
                                     Text(
                                         text = if (uiState.careCountry == "BR") "Código de desbloqueio: $code" else "Código de desbloqueo: $code",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = AutamedicaTokens.Typography.Caption,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = AuTextPrimary,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                         modifier = Modifier.weight(1f),
                                     )
                                     TextButton(onClick = { clipboardManager.setText(AnnotatedString(code)) }) {
@@ -752,15 +733,15 @@ private fun PharmacyWaitingRoomView(
                         } else {
                             "El médico todavía puede estar finalizando los documentos."
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
                 if (uiState.isLoadingDocuments) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Buscando documentos...", style = MaterialTheme.typography.bodySmall)
+                        Text("Buscando documentos...", style = AutamedicaTokens.Typography.Caption)
                     }
                 } else {
                     Button(onClick = onRetryDocuments, modifier = Modifier.fillMaxWidth()) {
@@ -768,7 +749,7 @@ private fun PharmacyWaitingRoomView(
                     }
                 }
                 uiState.documentsError?.let {
-                    Text(stringResource(R.string.market_documents_error), style = MaterialTheme.typography.bodySmall, color = AuTextSecondary)
+                    Text(stringResource(R.string.market_documents_error), style = AutamedicaTokens.Typography.Caption, color = AutamedicaTokens.Colors.TextSecondary)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -779,9 +760,9 @@ private fun PharmacyWaitingRoomView(
         }
         if (uiState.requiresDispatchPayment || uiState.fundedByCredit) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = AuSurface,
-                border = BorderStroke(1.dp, AuBorder),
+                shape = AutamedicaTokens.Shapes.Dialog,
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -793,8 +774,8 @@ private fun PharmacyWaitingRoomView(
                         text = if (uiState.fundedByCredit) {
                             if (uiState.careCountry == "BR") "Consulta acreditada" else "Consulta acreditada"
                         } else consultationPrice?.let { stringResource(R.string.pharmacy_consultation_title, it) } ?: stringResource(R.string.pharmacy_consultation_title_default),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = AuTextPrimary,
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                     )
                     val confirmed = uiState.paymentStatus == "approved"
@@ -814,8 +795,8 @@ private fun PharmacyWaitingRoomView(
                             uiState.isExpiredWithoutConfirmedPayment -> stringResource(R.string.pharmacy_flow_notice_expired)
                             else -> stringResource(R.string.pharmacy_payment_waiting_doctor)
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                     if (!uiState.fundedByCredit && !confirmed && canStartCheckout) {
                         Button(onClick = onBeginPayment, enabled = !uiState.isPaymentLoading,
@@ -834,7 +815,7 @@ private fun PharmacyWaitingRoomView(
                         }
                     }
                     if (uiState.paymentError != null) {
-                        Text(uiState.paymentError.orEmpty(), style = MaterialTheme.typography.bodySmall, color = AuDanger)
+                        Text(uiState.paymentError.orEmpty(), style = AutamedicaTokens.Typography.Caption, color = AutamedicaTokens.Colors.Danger)
                     }
                 }
             }
@@ -845,9 +826,9 @@ private fun PharmacyWaitingRoomView(
 
             // Tarjeta de Médico Encontrado de Clase Mundial (Estilo Uber/Nubank)
             Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = AuSurface,
-                border = BorderStroke(1.5.dp, AuAccent.copy(alpha = 0.4f)),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(1.5.dp, AutamedicaTokens.Colors.RxVivid),
                 shadowElevation = 8.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -859,15 +840,15 @@ private fun PharmacyWaitingRoomView(
                     Box(contentAlignment = Alignment.Center) {
                         Surface(
                             shape = CircleShape,
-                            color = AuAccent.copy(alpha = 0.12f),
-                            border = BorderStroke(2.dp, AuAccent.copy(alpha = 0.5f)),
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(2.dp, AutamedicaTokens.Colors.RxVivid),
                             modifier = Modifier.size(80.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.CheckCircle,
+                                    imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
-                                    tint = AuAccent,
+                                    tint = AutamedicaTokens.Colors.SkyAction,
                                     modifier = Modifier.size(44.dp),
                                 )
                             }
@@ -878,9 +859,9 @@ private fun PharmacyWaitingRoomView(
 
                     // Badge de Estado Instantáneo
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = AuAccent.copy(alpha = 0.12f),
-                        border = BorderStroke(0.5.dp, AuAccent.copy(alpha = 0.3f)),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        color = AutamedicaTokens.Colors.RxSurface,
+                        border = BorderStroke(0.5.dp, AutamedicaTokens.Colors.RxBorder),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -891,13 +872,13 @@ private fun PharmacyWaitingRoomView(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(AuAccent)
+                                    .background(AutamedicaTokens.Colors.SkyAction)
                             )
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_ready_badge),
-                                style = MaterialTheme.typography.labelSmall,
+                                style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Bold,
-                                color = AuAccent,
+                                color = AutamedicaTokens.Colors.SkyAction,
                                 letterSpacing = 0.5.sp,
                             )
                         }
@@ -907,17 +888,17 @@ private fun PharmacyWaitingRoomView(
 
                     Text(
                         text = stringResource(R.string.pharmacy_flow_ready_title),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = AutamedicaTokens.Typography.Title,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = uiState.assignedDoctorName ?: stringResource(R.string.pharmacy_flow_on_duty),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.Bold,
-                        color = Primary,
+                        color = AutamedicaTokens.Colors.SkyAction,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
@@ -925,8 +906,8 @@ private fun PharmacyWaitingRoomView(
                         text = uiState.assignedDoctorSpecialty?.let {
                             com.autamedica.android.domain.model.ClinicalWorkspaceLogic.localizeSpecialty(it, uiState.careCountry == "BR")
                         } ?: stringResource(R.string.pharmacy_flow_video_consultation),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextTertiary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
                         textAlign = TextAlign.Center,
                     )
 
@@ -939,23 +920,23 @@ private fun PharmacyWaitingRoomView(
                             onJoinCall()
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AuAccent,
-                            contentColor = Color.White,
+                            containerColor = AutamedicaTokens.Colors.SkyAction,
+                            contentColor = AutamedicaTokens.Colors.OnSkyAction,
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = AutamedicaTokens.Shapes.Dialog,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(54.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Videocam,
+                            imageVector = Icons.Rounded.Videocam,
                             contentDescription = null,
                             modifier = Modifier.size(22.dp),
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = stringResource(R.string.pharmacy_flow_enter_call),
-                            style = MaterialTheme.typography.titleSmall,
+                            style = AutamedicaTokens.Typography.BodyStrong,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -987,9 +968,9 @@ private fun PharmacyWaitingRoomView(
 
             Text(
                 text = if (doctorAssigned) stringResource(R.string.pharmacy_flow_assigned) else stringResource(R.string.pharmacy_flow_in_queue),
-                style = MaterialTheme.typography.titleLarge,
+                style = AutamedicaTokens.Typography.Title,
                 fontWeight = FontWeight.Bold,
-                color = AuTextPrimary,
+                color = AutamedicaTokens.Colors.TextPrimary,
                 textAlign = TextAlign.Center,
             )
 
@@ -999,8 +980,8 @@ private fun PharmacyWaitingRoomView(
                     stringResource(R.string.pharmacy_flow_assigned_hint)
                 else
                     stringResource(R.string.pharmacy_flow_active_request, marketName),
-                style = MaterialTheme.typography.bodyMedium,
-                color = AuTextSecondary,
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.TextSecondary,
                 textAlign = TextAlign.Center,
             )
 
@@ -1019,9 +1000,9 @@ private fun PharmacyWaitingRoomView(
             // Estado explícito si no hay capacidad clínica habilitada para despacho (Cero Amarillo - Paleta Cyan / Slate)
             if (!hasDispatchCapacity && !doctorAssigned) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = PrimaryContainer,
-                    border = BorderStroke(1.dp, AuAccent.copy(alpha = 0.25f)),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 12.dp),
@@ -1033,7 +1014,7 @@ private fun PharmacyWaitingRoomView(
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = PortalPatientsAction,
+                            color = AutamedicaTokens.Colors.SkyAction,
                             strokeWidth = 2.dp,
                         )
                         Column {
@@ -1042,15 +1023,15 @@ private fun PharmacyWaitingRoomView(
                                     stringResource(R.string.pharmacy_flow_checking_capacity, marketName)
                                 else
                                     stringResource(R.string.pharmacy_flow_waiting_capacity, marketName),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AutamedicaTokens.Typography.Body,
                                 fontWeight = FontWeight.SemiBold,
-                                color = AuTextPrimary,
+                                color = AutamedicaTokens.Colors.TextPrimary,
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_request_registered),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                             )
                         }
                     }
@@ -1064,8 +1045,8 @@ private fun PharmacyWaitingRoomView(
                         availableDoctorCount ?: uiState.activeDoctors.count { it.isAvailable },
                         marketName,
                     ),
-                    color = AuTextSecondary,
-                    style = MaterialTheme.typography.bodySmall,
+                    color = AutamedicaTokens.Colors.TextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -1138,9 +1119,9 @@ private fun PharmacyWaitingRoomView(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuBorder),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.weight(1f),
                 ) {
                     Column(
@@ -1149,8 +1130,8 @@ private fun PharmacyWaitingRoomView(
                     ) {
                         Text(
                             text = stringResource(R.string.pharmacy_flow_queue_position),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
@@ -1159,25 +1140,25 @@ private fun PharmacyWaitingRoomView(
                                 QueuePositionDisplayMode.UNAVAILABLE -> stringResource(R.string.pharmacy_flow_queue_unavailable)
                                 QueuePositionDisplayMode.CALCULATING -> stringResource(R.string.pharmacy_flow_queue_calculating)
                             },
-                            style = MaterialTheme.typography.titleLarge,
+                            style = AutamedicaTokens.Typography.Title,
                             fontWeight = FontWeight.Bold,
-                            color = Primary,
+                            color = AutamedicaTokens.Colors.SkyAction,
                             textAlign = TextAlign.Center,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = positionBasisText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
                             textAlign = TextAlign.Center,
                         )
                     }
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = AuSurface,
-                    border = BorderStroke(1.dp, AuBorder),
+                    shape = AutamedicaTokens.Shapes.Card,
+                    color = AutamedicaTokens.Colors.Surface,
+                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.weight(1f),
                 ) {
                     Column(
@@ -1188,14 +1169,14 @@ private fun PharmacyWaitingRoomView(
                             Icon(
                                 imageVector = Icons.Outlined.Schedule,
                                 contentDescription = null,
-                                tint = AuTextTertiary,
+                                tint = AutamedicaTokens.Colors.TextMuted,
                                 modifier = Modifier.size(13.dp),
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_estimated_time),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AuTextTertiary,
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextMuted,
                             )
                         }
                         Spacer(modifier = Modifier.height(3.dp))
@@ -1205,16 +1186,16 @@ private fun PharmacyWaitingRoomView(
                                 QueuePositionDisplayMode.UNAVAILABLE -> stringResource(R.string.pharmacy_flow_estimate_unavailable)
                                 QueuePositionDisplayMode.CALCULATING -> stringResource(R.string.pharmacy_flow_estimate_calculating)
                             },
-                            style = MaterialTheme.typography.titleLarge,
+                            style = AutamedicaTokens.Typography.Title,
                             fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                             textAlign = TextAlign.Center,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = estimateBasisText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextTertiary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -1228,18 +1209,18 @@ private fun PharmacyWaitingRoomView(
             if (!doctorAssigned && uiState.canCancelRequest) OutlinedButton(
                 onClick = onCancelRequest,
                 enabled = !uiState.isSubmitting,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, Primary.copy(alpha = 0.35f)),
+                shape = AutamedicaTokens.Shapes.Card,
+                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxVivid),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Primary,
+                    contentColor = AutamedicaTokens.Colors.SkyAction,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .height(AutamedicaTokens.Sizing.ButtonHeight),
             ) {
                 Text(
                     text = if (uiState.isSubmitting) stringResource(R.string.pharmacy_flow_cancelling) else stringResource(R.string.pharmacy_flow_cancel_request),
-                    fontSize = 13.sp,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -1255,9 +1236,9 @@ private fun CaseDetailsCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = AuSurface,
-        border = BorderStroke(1.dp, AuBorder),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Surface,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         shadowElevation = 2.dp,
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -1271,7 +1252,7 @@ private fun CaseDetailsCard(
                     .width(36.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(AuBorder)
+                    .background(AutamedicaTokens.Colors.Border)
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -1284,9 +1265,9 @@ private fun CaseDetailsCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = uiState.patientName.ifBlank { stringResource(R.string.pharmacy_flow_patient) },
-                        style = MaterialTheme.typography.titleSmall,
+                        style = AutamedicaTokens.Typography.BodyStrong,
                         fontWeight = FontWeight.Bold,
-                        color = AuTextPrimary,
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1298,24 +1279,23 @@ private fun CaseDetailsCard(
                             uiState.patientDni,
                             uiState.effectiveReason,
                         ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = PrimaryContainer,
-                    border = BorderStroke(0.5.dp, AuAccent.copy(alpha = 0.3f)),
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(0.5.dp, AutamedicaTokens.Colors.RxBorder),
                 ) {
                     Text(
                         text = stringResource(R.string.pharmacy_flow_immediate),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.SemiBold,
-                        color = PortalPatientsAction,
-                        fontSize = 10.sp,
+                        color = AutamedicaTokens.Colors.SkyAction,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
