@@ -52,6 +52,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!['pending_payment','searching','matched','in_call'].includes(dispatch.status)) {
       return badRequest('pharmacy_payment_request_not_payable')
     }
+    if (dispatch.payment_funding_source === 'consultation_credit' || Boolean(dispatch.credit_id)) {
+      return jsonOk({
+        status: 'approved',
+        fundingSource: 'consultation_credit',
+        creditId: dispatch.credit_id ?? null,
+        checkoutUrl: null,
+        amountCents: 0,
+        currency: dispatch.care_country === 'BR' ? 'BRL' : 'ARS',
+      })
+    }
 
     // QR attribution is copied from the dispatch by the database trigger when
     // the QR-registry migration is installed. Avoid querying/writing that optional

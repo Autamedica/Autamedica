@@ -32,6 +32,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
       )
     if (!dispatch) return unauthorized('pharmacy_request_token_required')
 
+    if (dispatch.payment_funding_source === 'consultation_credit' || Boolean(dispatch.credit_id)) {
+      return jsonOk({
+        status: 'approved',
+        fundingSource: 'consultation_credit',
+        creditId: dispatch.credit_id ?? null,
+        amountCents: 0,
+        currency: dispatch.care_country === 'BR' ? 'BRL' : 'ARS',
+        manualApprovalRequired: false,
+      })
+    }
+
     const fetchPayment = async () => admin.from('pharmacy_dispatch_payments')
       .select('id,provider,provider_payment_id,provider_preference_id,status,amount_minor,currency,metadata')
       .eq('dispatch_request_id',dispatch.id)

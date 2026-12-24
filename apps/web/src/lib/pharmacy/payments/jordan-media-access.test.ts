@@ -96,4 +96,34 @@ describe('Country-scoped pharmacy media gate', () => {
     await expect(checkJordanMediaAccess(client(arDispatch, arPaid, { errors: ['pharmacy_dispatch_pricing_configs'] }).admin, 'tariff-error')).rejects.toThrow()
     await expect(checkJordanMediaAccess(client(arDispatch, arPaid, { errors: ['pharmacy_dispatch_payments'] }).admin, 'payment-error')).rejects.toThrow()
   })
+
+  it('allows media access when dispatch is backed by a verified reserved consultation credit', async () => {
+    const creditDispatch = {
+      ...arDispatch,
+      payment_funding_source: 'consultation_credit',
+      credit_id: 'credit-ar-1',
+    }
+    const from = vi.fn((table: string) => {
+      const data = table === 'pharmacy_dispatch_requests' ? creditDispatch
+        : table === 'commercial_referral_partners' ? jordan
+        : table === 'pharmacy_dispatch_pricing_configs' ? arTariff
+        : table === 'patient_consultation_credits' ? {
+            id: 'credit-ar-1',
+            status: 'reserved',
+            care_country: 'AR',
+            reserved_dispatch_request_id: 'dispatch-ar',
+            consumed_dispatch_request_id: null,
+          }
+        : null
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: async () => ({ data, error: null }),
+      }
+      return chain
+    })
+    expect(await checkJordanMediaAccess({ from } as unknown as SupabaseClient, 'credit-room-ar')).toBe('allowed')
+  })
 })

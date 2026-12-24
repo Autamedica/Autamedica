@@ -45,6 +45,11 @@ export interface DoctorOnDutyStatus {
   waitingQueueCount: number
 }
 
+export type OnDemandQueueBillingStatus =
+  | 'consulta_acreditada'
+  | 'pagado'
+  | 'pago_pendiente'
+
 export interface OnDemandQueueItem {
   id: string
   offerId?: string | null
@@ -55,6 +60,10 @@ export interface OnDemandQueueItem {
   patientName: string
   patientPhone: string
   reason: string
+  billingStatus?: OnDemandQueueBillingStatus
+  fundedByCredit?: boolean
+  availableCreditsCount?: number
+  reservedCreditsCount?: number
   /**
    * La cola se alimenta de dos fuentes: el endpoint legacy
    * `/api/doctors/on-duty/queue` (Gen-1, produce `pending`) y la consulta

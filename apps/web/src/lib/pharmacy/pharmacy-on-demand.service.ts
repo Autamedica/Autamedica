@@ -154,6 +154,8 @@ export interface DispatchRequest {
   tier_requested: DispatchTierCategory
   symptom_summary: string | null
   status: DispatchRequestStatus
+  payment_funding_source?: 'direct_payment' | 'consultation_credit' | null
+  credit_id?: string | null
   assigned_doctor_id: string | null
   previous_doctor_id: string | null
   cloudflare_room_id: string
