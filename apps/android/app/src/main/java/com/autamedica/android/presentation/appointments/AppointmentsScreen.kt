@@ -2311,6 +2311,25 @@ private fun DoctorPickerBottomSheet(
                                     color = AutamedicaTokens.Colors.RxText,
                                     fontWeight = FontWeight.SemiBold,
                                 )
+                                if (doctor.isVademecumValidator) {
+                                    Text(
+                                        text = stringResource(R.string.appointments_doctor_vademecum_validator),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.RxText,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                if (doctor.rankPosition != null) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.appointments_doctor_rank_completed,
+                                            doctor.rankPosition,
+                                            doctor.completedConsultations,
+                                        ),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextSecondary,
+                                    )
+                                }
                             }
 
                             if (isSelected) {

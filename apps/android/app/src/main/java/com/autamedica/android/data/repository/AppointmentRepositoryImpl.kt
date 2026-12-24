@@ -9,6 +9,7 @@ import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
 import com.autamedica.android.domain.model.DoctorBookingInfo
+import com.autamedica.android.domain.model.sortDoctorBookingInfos
 import com.autamedica.android.domain.repository.AppointmentPaymentExecution
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.logging.SecureLog
@@ -425,12 +426,14 @@ class AppointmentRepositoryImpl @Inject constructor(
                 availableSlots = emptyList(),
                 availableDays = activeDays,
                 sssValidationStatus = profile?.sssValidationStatus,
+                rankPosition = doc.rankPosition,
+                completedConsultations = doc.completedConsultations ?: 0,
+                overallScore = doc.overallScore ?: 0.0,
+                vademecumValidationsCount = doc.vademecumValidationsCount ?: 0,
+                isVademecumValidator = doc.isVademecumValidator == true ||
+                    (doc.vademecumValidationsCount ?: 0) > 0,
             )
-        }.sortedWith(
-            compareByDescending<DoctorBookingInfo> { it.avatarUrl != null }
-                .thenByDescending { it.name != "Médico Especialista" }
-                .thenBy { it.name }
-        )
+        }.let { sortDoctorBookingInfos(it) }
 
         if (!specialty.isNullOrBlank() && !specialty.equals("todas", ignoreCase = true) && !specialty.equals("all", ignoreCase = true)) {
             doctorList.filter { it.specialty.contains(specialty, ignoreCase = true) }
@@ -925,6 +928,11 @@ private data class DoctorBookingRowDto(
     val subspecialty: String? = null,
     @SerialName("consultation_fee") val consultationFee: Double? = null,
     val active: Boolean = true,
+    @SerialName("rank_position") val rankPosition: Int? = null,
+    @SerialName("completed_consultations") val completedConsultations: Int? = null,
+    @SerialName("overall_score") val overallScore: Double? = null,
+    @SerialName("vademecum_validations_count") val vademecumValidationsCount: Int? = null,
+    @SerialName("is_vademecum_validator") val isVademecumValidator: Boolean? = null,
 )
 
 @Serializable
