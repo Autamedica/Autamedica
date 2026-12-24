@@ -252,7 +252,7 @@ export async function getPatientPaymentsOverview(
 
   for (const pay of dispatchPayments) {
     const req = dispatchRequestMap.get(pay.dispatch_request_id)
-    if (!req || req.patient_id !== patientId) continue
+    if (req?.patient_id !== patientId) continue
 
     const careCountry: CareCountry =
       req.care_country === 'BR' || req.care_country === 'AR'
