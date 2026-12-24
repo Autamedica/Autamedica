@@ -309,8 +309,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     const insertPayload = {
       care_country: context?.careCountry ?? careCountry,
-      payment_started_at: fundingDecision.requiresPayment ? dispatchStartedAt : null,
-      search_started_at: fundingDecision.requiresPayment ? null : dispatchStartedAt,
+      payment_started_at: dispatchStartedAt,
+      search_started_at: fundingDecision.requiresPayment || useConsultationCredit ? null : dispatchStartedAt,
       patient_id: context?.patientId ?? null,
       ...(useConsultationCredit ? { payment_funding_source: 'consultation_credit' as const } : {}),
       ...(careCountry === 'BR' ? {
@@ -335,7 +335,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
       referral_source_code: referralSourceCode,
       symptom_summary: sanitizedSymptoms,
       cloudflare_room_id: cloudflareRoomId,
-      status: fundingDecision.initialRequestStatus,
+      // Insert credit-funded requests as pending_payment first so the insert trigger
+      // cannot notify on-duty doctors before reserve_patient_consultation_credit promotes
+      // the row atomically to searching with credit_id attached.
+      status: useConsultationCredit ? 'pending_payment' : fundingDecision.initialRequestStatus,
       // The database insert trigger owns the canonical search clock.
       requested_by_user_id: context?.userId ?? null,
     }
@@ -463,7 +466,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         }
         try {
           await (supabase as unknown as SupabaseClient).rpc('match_dispatch_doctors', {
-            p_request_id: data.id,
+            p_dispatch_id: data.id,
           })
         } catch (matchError) {
           logger.warn('[api/pharmacy/dispatch/request] credit_dispatch_match_deferred', {

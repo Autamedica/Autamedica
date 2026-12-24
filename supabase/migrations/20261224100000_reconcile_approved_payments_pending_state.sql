@@ -467,7 +467,8 @@ BEGIN
        SET status = 'confirmed',
            updated_at = now()
      WHERE id = NEW.appointment_id
-       AND status = 'payment_pending';
+       AND status = 'payment_pending'
+       AND start_time >= now();
   END IF;
 
   RETURN NEW;
@@ -803,6 +804,10 @@ BEGIN
       ) OR (v_call_status = 'connected');
 
       IF v_both_sessions_ready THEN
+        -- Atomically and idempotently consume the reserved consultation credit FIRST
+        -- (same transaction) before marking the request 'completed'.
+        v_credit_result := public.consume_patient_consultation_credit(v_target_request_id);
+
         UPDATE public.pharmacy_dispatch_requests
         SET status = 'completed',
             call_ended_at = COALESCE(call_ended_at, NOW())
@@ -819,9 +824,6 @@ BEGIN
               reason = COALESCE(reason, 'consultation_completed')
           WHERE id = v_req.call_id;
         END IF;
-
-        -- Atomically and idempotently consume the reserved consultation credit if present.
-        v_credit_result := public.consume_patient_consultation_credit(v_target_request_id);
       ELSE
         -- Connection never completed with both participants: do NOT consume credit
         -- and do NOT burn the paid request as 'completed'.
@@ -900,10 +902,12 @@ DECLARE
   v_credit_res jsonb;
 BEGIN
   -- 6a. Appointments stuck in payment_pending despite an approved payment -> confirmed.
+  -- Suppress historical email/WhatsApp confirmation notices for past appointments.
   UPDATE public.appointments a
      SET status = 'confirmed',
          updated_at = now()
    WHERE a.status = 'payment_pending'
+     AND a.start_time >= now()
      AND EXISTS (
        SELECT 1
        FROM public.appointment_payments ap
@@ -911,6 +915,20 @@ BEGIN
          AND ap.status = 'approved'
      );
   GET DIAGNOSTICS v_reconciled_appointments = ROW_COUNT;
+
+  PERFORM set_config('autamedica.suppress_historical_confirmation_notice', 'on', true);
+  UPDATE public.appointments a
+     SET status = 'confirmed',
+         updated_at = now()
+   WHERE a.status = 'payment_pending'
+     AND a.start_time < now()
+     AND EXISTS (
+       SELECT 1
+       FROM public.appointment_payments ap
+       WHERE ap.appointment_id = a.id
+         AND ap.status = 'approved'
+     );
+  PERFORM set_config('autamedica.suppress_historical_confirmation_notice', 'off', true);
 
   -- 6b. Pharmacy dispatch requests stuck in pending_payment despite an approved payment.
   FOR v_row IN
@@ -1446,5 +1464,275 @@ GRANT EXECUTE ON FUNCTION public.get_payment_reconciliation_report(integer)
 
 COMMENT ON TABLE public.patient_consultation_credits IS
   'Idempotent consultation credits granted for approved payments without a completed consultation (1 approved unattended payment = 1 credit; no money refund).';
+
+-- ---------------------------------------------------------------------------
+-- 8. Surgical patch: allow reserved consultation credits in existing matcher,
+--    doctor earning recognition, and suppress historical appointment notices.
+-- ---------------------------------------------------------------------------
+DO $patch_matcher_for_credit$
+DECLARE
+  v_definition text;
+  v_old text := $old$    AND (
+        (pay.provider='mercadopago' AND pay.provider_payment_id ~ '^[0-9]{1,20}$')
+        OR (left(COALESCE(pay.provider_payment_id,''),16)='MANUAL_OVERRIDE_'
+            AND NULLIF(pay.metadata->>'manual_override_by','') IS NOT NULL)
+      )
+  ) THEN
+    RETURN jsonb_build_object('success',false,'code','COUNTRY_PAYMENT_REQUIRED');
+  END IF;$old$;
+  v_new text := $new$    AND (
+        (pay.provider='mercadopago' AND pay.provider_payment_id ~ '^[0-9]{1,20}$')
+        OR (left(COALESCE(pay.provider_payment_id,''),16)='MANUAL_OVERRIDE_'
+            AND NULLIF(pay.metadata->>'manual_override_by','') IS NOT NULL)
+      )
+  ) AND NOT (
+    v_req.payment_funding_source='consultation_credit'
+    AND v_req.credit_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM public.patient_consultation_credits cc
+      WHERE cc.id=v_req.credit_id
+        AND cc.patient_id=v_req.patient_id
+        AND cc.care_country=v_req.care_country
+        AND cc.currency=v_req.currency
+        AND cc.status='reserved'
+        AND cc.reserved_dispatch_request_id=v_req.id
+    )
+  ) THEN
+    RETURN jsonb_build_object('success',false,'code','COUNTRY_PAYMENT_REQUIRED');
+  END IF;$new$;
+BEGIN
+  SELECT pg_catalog.pg_get_functiondef(
+    'app_private.match_dispatch_doctors_without_switch(uuid)'::regprocedure
+  ) INTO v_definition;
+
+  IF position('patient_consultation_credits' IN pg_catalog.lower(v_definition)) > 0 THEN
+    NULL; -- Idempotent replay.
+  ELSIF position(v_old IN v_definition) > 0 THEN
+    v_definition := pg_catalog.replace(v_definition, v_old, v_new);
+    EXECUTE v_definition;
+  ELSE
+    RAISE EXCEPTION 'Unexpected matcher payment guard; refusing unsafe credit patch';
+  END IF;
+END;
+$patch_matcher_for_credit$;
+
+REVOKE ALL ON FUNCTION app_private.match_dispatch_doctors_without_switch(uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION app_private.match_dispatch_doctors_without_switch(uuid)
+  TO service_role;
+
+CREATE OR REPLACE FUNCTION app_private.record_pharmacy_dispatch_doctor_earning()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_config public.pharmacy_dispatch_pricing_configs%ROWTYPE;
+  v_fee_minor integer;
+  v_currency text;
+  v_payment_provenance text;
+  v_manual_by text;
+  v_manual_at text;
+BEGIN
+  IF NEW.status::text <> 'completed'
+     OR OLD.status::text = 'completed'
+     OR NEW.assigned_doctor_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT * INTO v_config
+  FROM public.pharmacy_dispatch_pricing_configs
+  WHERE country_code = NEW.care_country;
+
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+
+  v_fee_minor := v_config.doctor_fee_minor;
+  v_currency := v_config.currency;
+
+  IF v_fee_minor IS NULL OR v_fee_minor <= 0 OR v_currency IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  SELECT
+    CASE
+      WHEN left(COALESCE(p.provider_payment_id, ''), 16) = 'MANUAL_OVERRIDE_'
+        THEN 'manual_override'
+      ELSE 'mercadopago'
+    END,
+    CASE WHEN left(COALESCE(p.provider_payment_id, ''), 16) = 'MANUAL_OVERRIDE_'
+      THEN p.metadata->>'manual_override_by' END,
+    CASE WHEN left(COALESCE(p.provider_payment_id, ''), 16) = 'MANUAL_OVERRIDE_'
+      THEN p.metadata->>'manual_override_at' END
+  INTO v_payment_provenance, v_manual_by, v_manual_at
+  FROM public.pharmacy_dispatch_payments p
+  WHERE p.dispatch_request_id = NEW.id
+    AND p.status = 'approved'
+    AND p.paid_at IS NOT NULL
+    AND p.currency = v_config.currency
+    AND p.amount_minor = v_config.consultation_price_minor
+    AND (
+      (p.provider = 'mercadopago' AND p.provider_payment_id ~ '^[0-9]{1,20}$')
+      OR (
+        p.provider = 'manual'
+        AND left(COALESCE(p.provider_payment_id, ''), 16) = 'MANUAL_OVERRIDE_'
+        AND NULLIF(p.metadata->>'manual_override_by', '') IS NOT NULL
+        AND NULLIF(p.metadata->>'manual_override_at', '') IS NOT NULL
+        AND NULLIF(p.metadata->>'manual_override_reason', '') IS NOT NULL
+        AND NULLIF(p.metadata->>'manual_override_evidence_reference', '') IS NOT NULL
+      )
+    )
+  ORDER BY p.paid_at DESC NULLS LAST, p.created_at DESC
+  LIMIT 1;
+
+  IF v_payment_provenance IS NULL
+     AND NEW.payment_funding_source = 'consultation_credit'
+     AND NEW.credit_id IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM public.patient_consultation_credits cc
+       WHERE cc.id = NEW.credit_id
+         AND cc.patient_id = NEW.patient_id
+         AND cc.care_country = NEW.care_country
+         AND cc.currency = v_config.currency
+         AND cc.status = 'consumed'
+         AND cc.consumed_dispatch_request_id = NEW.id
+     ) THEN
+    v_payment_provenance := 'consultation_credit';
+  END IF;
+
+  IF v_config.require_payment_before_dispatch AND v_payment_provenance IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  INSERT INTO public.doctor_earnings (
+    doctor_id, appointment_id, appointment_payment_id, dispatch_request_id,
+    gross_amount, platform_fee_amount, processor_fee_amount, net_amount,
+    currency, status, metadata, created_at, updated_at
+  ) VALUES (
+    NEW.assigned_doctor_id, NULL, NULL, NEW.id,
+    v_fee_minor, 0, 0, v_fee_minor,
+    v_currency, 'pending',
+    jsonb_build_object(
+      'source', 'pharmacy_dispatch',
+      'dispatch_request_id', NEW.id,
+      'care_country', NEW.care_country,
+      'doctor_fee_minor', v_fee_minor,
+      'currency', v_currency,
+      'payment_provenance', v_payment_provenance,
+      'manual_override_by', v_manual_by,
+      'manual_override_at', v_manual_at,
+      'pricing_config_country', v_config.country_code
+    ),
+    now(), now()
+  )
+  ON CONFLICT (dispatch_request_id) WHERE dispatch_request_id IS NOT NULL
+  DO NOTHING;
+
+  RETURN NEW;
+END;
+$function$;
+
+DO $patch_confirmed_notice_guard$
+DECLARE
+  v_definition text;
+  v_marker text := $old$  if tg_op = 'UPDATE' and coalesce(old.status, '') = 'confirmed' then
+    return new;
+  end if;$old$;
+  v_replacement text := $new$  if tg_op = 'UPDATE' and coalesce(old.status, '') = 'confirmed' then
+    return new;
+  end if;
+
+  if current_setting('autamedica.suppress_historical_confirmation_notice', true) = 'on' then
+    return new;
+  end if;$new$;
+BEGIN
+  SELECT pg_catalog.pg_get_functiondef(
+    'growth_os.enqueue_doctor_confirmed_appointment()'::regprocedure
+  ) INTO v_definition;
+
+  IF position('suppress_historical_confirmation_notice' IN v_definition) > 0 THEN
+    NULL; -- Idempotent replay.
+  ELSIF position(v_marker IN v_definition) > 0 THEN
+    v_definition := pg_catalog.replace(v_definition, v_marker, v_replacement);
+    EXECUTE v_definition;
+  END IF;
+END;
+$patch_confirmed_notice_guard$;
+
+-- ---------------------------------------------------------------------------
+-- 9. Read-only aggregate waiting-queue RPC (zero PII, zero phone numbers)
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.get_waiting_queue_aggregate_digest(
+  p_care_country text,
+  p_max_age_minutes integer DEFAULT 1440
+) RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $agg$
+DECLARE
+  v_country text := upper(btrim(COALESCE(p_care_country, '')));
+  v_currency text;
+  v_max_age integer := GREATEST(15, LEAST(COALESCE(p_max_age_minutes, 1440), 10080));
+  v_cutoff timestamptz := pg_catalog.now() - make_interval(mins => v_max_age);
+  v_waiting integer := 0;
+  v_credited integer := 0;
+  v_paid integer := 0;
+  v_total_minor bigint := 0;
+  v_oldest timestamptz;
+BEGIN
+  IF v_country NOT IN ('AR', 'BR') THEN
+    RAISE EXCEPTION 'invalid_care_country' USING ERRCODE = '22023';
+  END IF;
+
+  v_currency := CASE WHEN v_country = 'BR' THEN 'BRL' ELSE 'ARS' END;
+
+  SELECT
+    COUNT(*)::integer,
+    COUNT(*) FILTER (WHERE r.payment_funding_source = 'consultation_credit')::integer,
+    COUNT(*) FILTER (WHERE r.payment_funding_source <> 'consultation_credit')::integer,
+    COALESCE(SUM(
+      CASE
+        WHEN r.payment_funding_source = 'consultation_credit' THEN COALESCE(c.amount_minor, r.price_minor, 0)
+        ELSE COALESCE(p.amount_minor, r.price_minor, 0)
+      END
+    ), 0)::bigint,
+    MIN(COALESCE(r.search_started_at, r.created_at))
+  INTO v_waiting, v_credited, v_paid, v_total_minor, v_oldest
+  FROM public.pharmacy_dispatch_requests r
+  LEFT JOIN public.patient_consultation_credits c
+    ON c.id = r.credit_id
+  LEFT JOIN public.pharmacy_dispatch_payments p
+    ON p.dispatch_request_id = r.id
+   AND p.status = 'approved'
+  WHERE r.care_country = v_country
+    AND r.status = 'searching'
+    AND COALESCE(r.search_started_at, r.created_at) >= v_cutoff
+    AND (
+      r.payment_funding_source = 'consultation_credit'
+      OR p.id IS NOT NULL
+    );
+
+  RETURN jsonb_build_object(
+    'care_country', v_country,
+    'currency', v_currency,
+    'waiting_count', COALESCE(v_waiting, 0),
+    'credited_waiting_count', COALESCE(v_credited, 0),
+    'paid_waiting_count', COALESCE(v_paid, 0),
+    'total_accumulated_minor', COALESCE(v_total_minor, 0),
+    'oldest_waiting_at', v_oldest,
+    'max_age_minutes', v_max_age,
+    'computed_at', pg_catalog.now()
+  );
+END;
+$agg$;
+
+REVOKE ALL ON FUNCTION public.get_waiting_queue_aggregate_digest(text, integer)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_waiting_queue_aggregate_digest(text, integer)
+  TO service_role;
 
 COMMIT;

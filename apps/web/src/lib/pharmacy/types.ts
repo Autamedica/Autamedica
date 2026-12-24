@@ -75,6 +75,17 @@ export interface OnDemandQueueItem {
   reservedCreditsCount?: number
 }
 
+export interface DoctorQueueAggregateSummary {
+  careCountry: 'AR' | 'BR'
+  currency: 'ARS' | 'BRL'
+  waitingCount: number
+  creditedWaitingCount: number
+  paidWaitingCount: number
+  totalAccumulatedMinor: number
+  summaryEs: string
+  summaryPt: string
+}
+
 export interface AssignedDoctorInfo {
   id: string
   name: string

@@ -11,6 +11,7 @@ import {
 import {
   resolveDoctorQueueBillingState,
 } from '@/lib/payments/consultation-credits.service'
+import { buildDoctorQueueAggregateDigest } from '@/lib/payments/doctor-queue-digest'
 
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals)
@@ -98,7 +99,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     const { data, error } = await admin
       .from('pharmacy_dispatch_requests')
-      .select('id, pharmacy_id, patient_id, patient_dni, patient_cpf, patient_name, patient_phone, tier_requested, symptom_summary, status, created_at, care_country, payment_funding_source, credit_id')
+      .select('id, pharmacy_id, patient_id, patient_dni, patient_cpf, patient_name, patient_phone, tier_requested, symptom_summary, status, created_at, search_started_at, care_country, currency, price_minor, payment_funding_source, credit_id')
       .in('id', offeredRequestIds)
       .eq('status', 'searching')
       .eq('care_country', doctor.care_country)
@@ -120,13 +121,15 @@ export const GET: APIRoute = async ({ request, locals }) => {
     const requestIds = rows.map((row) => String(row.id))
 
     const creditsByPatientId = new Map<string, { available: number; reserved: number }>()
+    const creditAmountById = new Map<string, number>()
     const paymentStatusByDispatchId = new Map<string, string>()
+    const paymentAmountByDispatchId = new Map<string, { amountMinor: number; currency: string }>()
 
     if (patientIds.length > 0) {
       try {
         const { data: creditRows } = await dispatchAdmin
           .from('patient_consultation_credits')
-          .select('patient_id, status')
+          .select('id, patient_id, status, amount_minor')
           .in('patient_id', patientIds)
           .in('status', ['available', 'reserved'])
 
@@ -137,6 +140,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
           if (credit.status === 'available') bucket.available += 1
           if (credit.status === 'reserved') bucket.reserved += 1
           creditsByPatientId.set(pid, bucket)
+          if (typeof credit.id === 'string' && typeof credit.amount_minor === 'number' && Number.isFinite(credit.amount_minor)) {
+            creditAmountById.set(credit.id, credit.amount_minor)
+          }
         }
       } catch {
         // Optional credit enrichment degrades cleanly before migration or in minimal test mocks.
@@ -147,13 +153,19 @@ export const GET: APIRoute = async ({ request, locals }) => {
       try {
         const { data: paymentRows } = await dispatchAdmin
           .from('pharmacy_dispatch_payments')
-          .select('dispatch_request_id, status')
+          .select('dispatch_request_id, status, amount_minor, currency')
           .in('dispatch_request_id', requestIds)
 
         for (const pay of (paymentRows ?? []) as Array<Record<string, unknown>>) {
           const did = typeof pay.dispatch_request_id === 'string' ? pay.dispatch_request_id : ''
           if (did && typeof pay.status === 'string') {
             paymentStatusByDispatchId.set(did, pay.status)
+            if (typeof pay.amount_minor === 'number' && Number.isFinite(pay.amount_minor)) {
+              paymentAmountByDispatchId.set(did, {
+                amountMinor: pay.amount_minor,
+                currency: typeof pay.currency === 'string' ? pay.currency : (doctor.care_country === 'BR' ? 'BRL' : 'ARS'),
+              })
+            }
           }
         }
       } catch {
@@ -162,6 +174,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
     }
 
     const now = Date.now()
+    const doctorCountry: 'AR' | 'BR' = doctor.care_country
+    const defaultCurrency: 'ARS' | 'BRL' = doctorCountry === 'BR' ? 'BRL' : 'ARS'
+
     const queue = rows.map((row) => {
       const id = String(row.id)
       const createdTime = new Date(String(row.created_at)).getTime()
@@ -198,14 +213,53 @@ export const GET: APIRoute = async ({ request, locals }) => {
       }
     })
 
+    const queueAggregate = buildDoctorQueueAggregateDigest({
+      careCountry: doctorCountry,
+      nowMs: now,
+      rows: rows.map((row) => {
+        const id = String(row.id)
+        const creditId = typeof row.credit_id === 'string' ? row.credit_id : null
+        const payMeta = paymentAmountByDispatchId.get(id)
+        const rowPrice = typeof row.price_minor === 'number' && Number.isFinite(row.price_minor)
+          ? row.price_minor
+          : 0
+        const amountMinor = creditId
+          ? (creditAmountById.get(creditId) ?? payMeta?.amountMinor ?? rowPrice)
+          : (payMeta?.amountMinor ?? rowPrice)
+        const currencyRaw = (typeof row.currency === 'string' ? row.currency : payMeta?.currency ?? defaultCurrency).toUpperCase()
+        return {
+          id,
+          careCountry: doctorCountry,
+          currency: currencyRaw === 'BRL' ? 'BRL' : 'ARS',
+          status: typeof row.status === 'string' ? row.status : 'searching',
+          amountMinor,
+          fundedByCredit:
+            row.payment_funding_source === 'consultation_credit' || Boolean(creditId),
+          paymentApproved: paymentStatusByDispatchId.get(id) === 'approved',
+          createdAt: String(row.created_at),
+          searchStartedAt:
+            typeof row.search_started_at === 'string' ? row.search_started_at : null,
+        }
+      }),
+    })
+
     return jsonOk({
       queue,
       count: queue.length,
       careCountry: doctor.care_country,
+      queueAggregate: {
+        careCountry: queueAggregate.careCountry,
+        currency: queueAggregate.currency,
+        waitingCount: queueAggregate.waitingCount,
+        creditedWaitingCount: queueAggregate.creditedWaitingCount,
+        paidWaitingCount: queueAggregate.paidWaitingCount,
+        totalAccumulatedMinor: queueAggregate.totalAccumulatedMinor,
+        summaryEs: queueAggregate.summaryEs,
+        summaryPt: queueAggregate.summaryPt,
+      },
     })
   } catch (err) {
     logger.error('[api/doctors/on-duty/queue] GET error', err)
     return internalError('Error al obtener cola de solicitudes en farmacia')
   }
 }
-
