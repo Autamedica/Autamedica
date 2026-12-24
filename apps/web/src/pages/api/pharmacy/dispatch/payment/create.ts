@@ -53,6 +53,24 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return badRequest('pharmacy_payment_request_not_payable')
     }
 
+    const { data: dispatchFunding } = await (admin as any)
+      .from('pharmacy_dispatch_requests')
+      .select('payment_funding_source,credit_id,currency')
+      .eq('id', dispatch.id)
+      .maybeSingle()
+    if (
+      dispatchFunding?.payment_funding_source === 'consultation_credit' ||
+      Boolean(dispatchFunding?.credit_id)
+    ) {
+      return jsonOk({
+        status: 'approved',
+        fundedByCredit: true,
+        checkoutUrl: null,
+        amountCents: 0,
+        currency: dispatchFunding?.currency ?? (dispatch.care_country === 'BR' ? 'BRL' : 'ARS'),
+      })
+    }
+
     // QR attribution is copied from the dispatch by the database trigger when
     // the QR-registry migration is installed. Avoid querying/writing that optional
     // FK here so direct checkout remains compatible before that migration.

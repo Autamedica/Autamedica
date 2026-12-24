@@ -1095,6 +1095,15 @@ export const appointmentPaymentsService = {
     }
 
     if (transition.action === 'ignore_out_of_order' || transition.action === 'noop_idempotent') {
+      if (currentStatus === 'approved' && appointment.status === 'payment_pending') {
+        await updateAppointmentStatus(supabase, appointment.id, 'confirmed')
+        logger.info('[appointment-payments] Repaired appointment stuck in payment_pending for approved payment', {
+          appointmentId,
+          paymentId: payment.id,
+          reason: transition.reason,
+        })
+        return { handled: true, ignored: false, reason: 'repaired_appointment_pending_payment' }
+      }
       logger.info('[appointment-payments] Skipping non-advancing webhook state transition', {
         appointmentId,
         paymentId: payment.id,

@@ -69,6 +69,10 @@ export interface OnDemandQueueItem {
   status: PharmacyConsultationStatus | DispatchRequestStatus
   createdAt: string
   minutesWaiting: number
+  billingStatus?: 'consulta_acreditada' | 'pagado' | 'pago_pendiente'
+  fundedByCredit?: boolean
+  availableCreditsCount?: number
+  reservedCreditsCount?: number
 }
 
 export interface AssignedDoctorInfo {

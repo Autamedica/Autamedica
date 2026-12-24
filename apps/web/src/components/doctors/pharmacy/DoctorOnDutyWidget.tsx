@@ -7,6 +7,7 @@ import {
   Pill,
   Power,
   RefreshCw,
+  Ticket,
   User,
   Video,
 } from "lucide-react";
@@ -184,7 +185,7 @@ export function DoctorOnDutyWidget({
                   className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F2537]">
                         <User className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                         {item.patientName}
@@ -192,6 +193,36 @@ export function DoctorOnDutyWidget({
                       <span className="text-[10px] text-slate-500">
                         {careCountry === "BR" ? "CPF" : "DNI"} •••• {item.patientDni.slice(-4)}
                       </span>
+                      {item.billingStatus === "consulta_acreditada" ||
+                      item.fundedByCredit ||
+                      (item.availableCreditsCount ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10px] font-bold text-[#0369A1]">
+                          <Ticket className="h-3 w-3 text-[#0EA5E9]" aria-hidden="true" />
+                          <span>
+                            {careCountry === "BR" ? "Consulta creditada" : "Consulta acreditada"}
+                          </span>
+                          {(item.availableCreditsCount ?? 0) + (item.reservedCreditsCount ?? 0) > 0 ? (
+                            <span className="font-semibold text-slate-700">
+                              · {(item.availableCreditsCount ?? 0) + (item.reservedCreditsCount ?? 0)}{" "}
+                              {(item.availableCreditsCount ?? 0) + (item.reservedCreditsCount ?? 0) === 1
+                                ? careCountry === "BR"
+                                  ? "crédito"
+                                  : "crédito"
+                                : careCountry === "BR"
+                                  ? "créditos"
+                                  : "créditos"}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : item.billingStatus === "pago_pendiente" ? (
+                        <span className="inline-flex items-center rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                          {careCountry === "BR" ? "Pagamento pendente" : "Pago pendiente"}
+                        </span>
+                      ) : item.billingStatus === "pagado" ? (
+                        <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                          {careCountry === "BR" ? "Pagamento confirmado" : "Pago confirmado"}
+                        </span>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-600">

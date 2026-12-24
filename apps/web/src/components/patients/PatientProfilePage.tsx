@@ -40,6 +40,7 @@ import {
   type CareCountryCode,
 } from '@/i18n/patient-localization';
 import { PatientPrivacy } from './PatientPrivacy';
+import { PatientPaymentsHistorySection } from './PatientPaymentsHistorySection';
 import { maskOfficialAddress } from '@/lib/patients/services/renaper-display-privacy';
 import { getCountryLabel, getCountrySelectOptions } from '@/lib/identity/country-identity';
 import { MetricCard } from '@/components/shared/MetricCard';
@@ -828,6 +829,11 @@ function AuthenticatedPatientProfilePage({
                 </div>
               </div>
               </CardAM>
+
+            <PatientPaymentsHistorySection
+              locale={effectiveLocale}
+              timeZone={activeTimeZone}
+            />
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               <MetricCard

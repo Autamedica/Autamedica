@@ -12,6 +12,11 @@ import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
 import { validCpf } from '@/lib/prescriptions/brazil/cpf'
 import { fetchAndPersistOfficialIdentity } from '@/lib/patients/services/patient-identity.service'
+import {
+  decideImmediateCareFunding,
+  getAvailableConsultationCreditsCount,
+  reserveConsultationCreditForDispatch,
+} from '@/lib/payments/consultation-credits.service'
 
 const BR_TELEMEDICINE_CONSENT_VERSION = 'br-pharmacy-express-telemedicine-v1'
 
@@ -255,18 +260,31 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (capacity === 0) return conflict('no_doctors_available_now')
     }
 
-    if (countryPricing.require_payment_before_dispatch && !operationalSwitches?.global_pix_mp_payments_enabled) {
+    const availableCreditsCount = context?.patientId
+      ? await getAvailableConsultationCreditsCount(
+          supabase as unknown as SupabaseClient,
+          context.patientId,
+          careCountry,
+        )
+      : 0
+    const fundingDecision = decideImmediateCareFunding({
+      requirePaymentBeforeDispatch: countryPricing.require_payment_before_dispatch === true,
+      availableCreditsCount,
+    })
+    const useConsultationCredit = fundingDecision.mode === 'consultation_credit'
+
+    if (fundingDecision.requiresPayment && !operationalSwitches?.global_pix_mp_payments_enabled) {
       return serviceUnavailable('global_pix_mp_payments_disabled')
     }
 
-    if (countryPricing.require_payment_before_dispatch && !hasSecureGuestPaymentSecret(locals.runtime?.env)) {
+    if (fundingDecision.requiresPayment && !hasSecureGuestPaymentSecret(locals.runtime?.env)) {
       return serviceUnavailable('pharmacy_checkout_guest_security_not_configured')
     }
 
     const secret = resolveGuestSecret(locals.runtime?.env)
     if (!secret) {
       logger.error('[api/pharmacy/dispatch/request] GUEST_TOKEN_SECRET missing or invalid')
-      return serviceUnavailable(countryPricing.require_payment_before_dispatch
+      return serviceUnavailable(fundingDecision.requiresPayment
         ? 'pharmacy_checkout_guest_security_not_configured'
         : 'guest_token_not_configured')
     }
@@ -291,9 +309,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     const insertPayload = {
       care_country: context?.careCountry ?? careCountry,
-      payment_started_at: countryPricing.require_payment_before_dispatch ? dispatchStartedAt : null,
-      search_started_at: countryPricing.require_payment_before_dispatch ? null : dispatchStartedAt,
+      payment_started_at: fundingDecision.requiresPayment ? dispatchStartedAt : null,
+      search_started_at: fundingDecision.requiresPayment ? null : dispatchStartedAt,
       patient_id: context?.patientId ?? null,
+      ...(useConsultationCredit ? { payment_funding_source: 'consultation_credit' as const } : {}),
       ...(careCountry === 'BR' ? {
         lgpd_consent: lgpdConsent === true,
         ...(telemedicineConsentAccepted ? {
@@ -316,7 +335,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       referral_source_code: referralSourceCode,
       symptom_summary: sanitizedSymptoms,
       cloudflare_room_id: cloudflareRoomId,
-      status: countryPricing.require_payment_before_dispatch ? 'pending_payment' as const : 'searching' as const,
+      status: fundingDecision.initialRequestStatus,
       // The database insert trigger owns the canonical search clock.
       requested_by_user_id: context?.userId ?? null,
     }
@@ -415,11 +434,72 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return serviceUnavailable('guest_queue_recovery_unavailable')
     }
 
+    let fundedByCredit = false
+    let reservedCreditId: string | null = null
+    let remainingCreditsCount = availableCreditsCount
+    let finalRequestData = data
+
+    // Atomically reserve 1 consultation credit and trigger immediate matching.
+    // If a concurrent request consumed the last credit, fail closed to pending_payment.
+    if (useConsultationCredit && context?.patientId) {
+      const reservation = await reserveConsultationCreditForDispatch(
+        supabase as unknown as SupabaseClient,
+        {
+          patientId: context.patientId,
+          careCountry,
+          dispatchRequestId: data.id,
+        },
+      )
+
+      if (reservation.reserved) {
+        fundedByCredit = true
+        reservedCreditId = reservation.creditId
+        remainingCreditsCount = reservation.remainingCreditsCount
+        finalRequestData = {
+          ...data,
+          status: 'searching',
+          payment_funding_source: 'consultation_credit',
+          credit_id: reservation.creditId,
+        }
+        try {
+          await (supabase as unknown as SupabaseClient).rpc('match_dispatch_doctors', {
+            p_request_id: data.id,
+          })
+        } catch (matchError) {
+          logger.warn('[api/pharmacy/dispatch/request] credit_dispatch_match_deferred', {
+            code: matchError instanceof Error ? matchError.message : 'match_deferred',
+          })
+        }
+      } else {
+        remainingCreditsCount = 0
+        await (supabase as unknown as SupabaseClient)
+          .from('pharmacy_dispatch_requests')
+          .update({
+            status: 'pending_payment',
+            payment_funding_source: 'direct_payment',
+            payment_started_at: dispatchStartedAt,
+            search_started_at: null,
+          })
+          .eq('id', data.id)
+        finalRequestData = {
+          ...data,
+          status: 'pending_payment',
+        }
+      }
+    }
+
     return jsonOk({
-      request: data,
+      request: finalRequestData,
       cloudflare_room_id: cloudflareRoomId,
       accessToken,
       recoveryToken,
+      ...(fundedByCredit
+        ? {
+            fundedByCredit: true,
+            creditId: reservedCreditId,
+            remainingCreditsCount,
+          }
+        : {}),
     })
   } catch (error) {
     // Keep clinical payloads out of logs while preserving a safe stack hint

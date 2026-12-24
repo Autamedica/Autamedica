@@ -4,6 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Phone,
+  Ticket,
   User,
   Video,
   XCircle,
@@ -140,6 +141,8 @@ function PharmacyExpressConsultationContent({
   const [callRoomId, setCallRoomId] = useState<string | null>(null)
   const [isCallMediaConnected, setIsCallMediaConnected] = useState(false)
   const [countryPaymentApproved, setCountryPaymentApproved] = useState(false)
+  const [fundedByCredit, setFundedByCredit] = useState(false)
+  const [availableCreditsByCountry, setAvailableCreditsByCountry] = useState<{ AR: number; BR: number }>({ AR: 0, BR: 0 })
   const [onDutyDoctorCount, setOnDutyDoctorCount] = useState<number | null>(null)
   const [availabilityChecked, setAvailabilityChecked] = useState(false)
   const [availabilityLoading, setAvailabilityLoading] = useState(false)
@@ -153,6 +156,32 @@ function PharmacyExpressConsultationContent({
   const recoveryInProgress = useRef(false)
   const lastRecoveryAttemptAt = useRef(0)
   const autoRecoveryPromptHandled = useRef(false)
+
+  useEffect(() => {
+    if (step !== 'FORM') return
+    let active = true
+    const loadCredits = async () => {
+      try {
+        const res = await fetchApi<{
+          credits?: {
+            items?: Array<{ careCountry?: string; status?: string }>
+          }
+        }>('/api/patients/payments')
+        if (!active) return
+        const counts = { AR: 0, BR: 0 }
+        for (const item of res?.credits?.items ?? []) {
+          if (item.status === 'available' && (item.careCountry === 'AR' || item.careCountry === 'BR')) {
+            counts[item.careCountry] += 1
+          }
+        }
+        setAvailableCreditsByCountry(counts)
+      } catch {
+        // Guests or unauthenticated sessions simply continue with normal checkout.
+      }
+    }
+    void loadCredits()
+    return () => { active = false }
+  }, [step])
 
   useEffect(() => {
     if (!recoverPaidReturn || !sessionRestoreFinished || autoRecoveryPromptHandled.current) return
@@ -588,6 +617,8 @@ function PharmacyExpressConsultationContent({
         cloudflare_room_id: string
         accessToken: string
         recoveryToken?: string
+        fundedByCredit?: boolean
+        remainingCreditsCount?: number
       }>('/api/pharmacy/dispatch/request', {
         method: 'POST',
         body: {
@@ -610,17 +641,31 @@ function PharmacyExpressConsultationContent({
       const reqId = res.request.id
       const token = res.accessToken
       const roomId = res.cloudflare_room_id || res.request.cloudflare_room_id
+      const enteredWithCredit = res.fundedByCredit === true || res.request.status === 'searching'
 
       setRequestId(reqId)
       setAccessToken(token)
       setRecoveryToken(res.recoveryToken ?? null)
       setCallRoomId(roomId)
       setActiveRequestStatus(res.request.status)
+      setFundedByCredit(res.fundedByCredit === true)
+      if (enteredWithCredit) {
+        setCountryPaymentApproved(true)
+      }
       setQueueStatus(null)
       setQueueStatusLoaded(false)
       setQueueStatusError(false)
-      setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : null)
-      const activeSession = { requestId: reqId, guestToken: token, recoveryToken: res.recoveryToken ?? null, country: formData.careCountry, referralCode, partnerName: referralPartnerName, savedAt: Date.now() }
+      setWaitingStartedAt(res.request.search_started_at ? Date.parse(res.request.search_started_at) : Date.now())
+      const activeSession = {
+        requestId: reqId,
+        guestToken: token,
+        recoveryToken: res.recoveryToken ?? null,
+        country: formData.careCountry,
+        referralCode,
+        partnerName: referralPartnerName,
+        paymentApproved: enteredWithCredit,
+        savedAt: Date.now(),
+      }
       setStep('WAITING')
       // A storage failure cannot be reported as a failed POST: the request already exists.
       try { window.sessionStorage.setItem('autamedica:pharmacy-express:active-session', JSON.stringify(activeSession)) } catch { /* In-memory session */ }
@@ -701,7 +746,7 @@ function PharmacyExpressConsultationContent({
             onBackToQueue={() => setStep('WAITING')}
           />
         )}
-        {requiresCountryPayment && requestId && accessToken && currentPricing && (
+        {requiresCountryPayment && !fundedByCredit && requestId && accessToken && currentPricing && (
           <JordanPaymentWidget
             locale={locale}
             dispatchId={requestId}
@@ -907,7 +952,25 @@ function PharmacyExpressConsultationContent({
                     : 'Autorizo la realización de esta teleconsulta por medios digitales y acepto el tratamiento de mis datos personales y de salud para esta atención, conforme a la LGPD.'}</span>
                 </label>
               )}
-              {formData.careCountry && currentPricing && amountLabel && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>}
+              {formData.careCountry && availableCreditsByCountry[formData.careCountry] > 0 ? (
+                <div role="status" className="flex items-start gap-2.5 rounded-xl border border-sky-300 bg-sky-50 px-3.5 py-3 text-sm text-sky-900">
+                  <Ticket className="mt-0.5 h-4 w-4 shrink-0 text-[#0EA5E9]" aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">
+                      {isPtUi
+                        ? `Consulta creditada (${availableCreditsByCountry[formData.careCountry]} crédito${availableCreditsByCountry[formData.careCountry] > 1 ? 's' : ''} disponível${availableCreditsByCountry[formData.careCountry] > 1 ? 'is' : ''})`
+                        : `Consulta acreditada (${availableCreditsByCountry[formData.careCountry]} crédito${availableCreditsByCountry[formData.careCountry] > 1 ? 's' : ''} disponible${availableCreditsByCountry[formData.careCountry] > 1 ? 's' : ''})`}
+                    </p>
+                    <p className="mt-0.5 text-xs text-sky-800">
+                      {isPtUi
+                        ? 'Você entra direto na fila de atendimento imediato sem pagar novamente.'
+                        : 'Entrás directo a la fila de atención inmediata sin volver a pagar.'}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                formData.careCountry && currentPricing && amountLabel && <div className="flex items-center justify-between rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{isPtUi ? 'Valor da consulta' : 'Precio de la consulta'}</span><strong className="tabular-nums text-slate-900">{amountLabel}</strong></div>
+              )}
               {unavailable ? (
                 <p role="status" className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm">
                   {careCopy.pharmacyUnavailable}
@@ -995,8 +1058,18 @@ function PharmacyExpressConsultationContent({
                 showElapsed={false}
               />
             )}
+            {fundedByCredit && (
+              <div role="status" className="mb-3 flex items-center justify-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900">
+                <Ticket className="h-4 w-4 text-[#0EA5E9]" aria-hidden="true" />
+                <span>
+                  {isPtUi
+                    ? 'Consulta creditada · Você entrou direto na fila sem pagar novamente'
+                    : 'Consulta acreditada · Ingresaste directo a la fila sin volver a pagar'}
+                </span>
+              </div>
+            )}
             <div className="mb-4 rounded-xl bg-slate-50 px-3 py-2.5 text-left text-xs"><p className="font-semibold text-slate-900">{copy.patient}: {formData.name}</p>{reasonSummary && <p className="mt-1 text-slate-600">{copy.reasonLabel}: {reasonSummary}</p>}</div>
-            {requiresCountryPayment && requestId && accessToken && currentPricing && (
+            {requiresCountryPayment && !fundedByCredit && requestId && accessToken && currentPricing && (
               <div className="mb-4 w-full">
                 <JordanPaymentWidget
                   locale={locale}

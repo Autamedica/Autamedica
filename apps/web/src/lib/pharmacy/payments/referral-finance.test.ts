@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  classifyVerifiedPharmacyPayment, reconcilePharmacyProviderPayment, GENERAL_PHARMACY_BR_PRICE_CENTS,
-  JORDAN_REFERRAL_CENTS, JORDAN_DOCTOR_FEE_CENTS, JORDAN_PRE_COST_MARGIN_CENTS,
-  type LocalPharmacyPayment, type VerifiedPharmacyProviderPayment,
+  classifyVerifiedPharmacyPayment,
+  reconcilePharmacyProviderPayment,
+  resolveApprovedDispatchTargetStatus,
+  GENERAL_PHARMACY_BR_PRICE_CENTS,
+  JORDAN_REFERRAL_CENTS,
+  JORDAN_DOCTOR_FEE_CENTS,
+  JORDAN_PRE_COST_MARGIN_CENTS,
+  type LocalPharmacyPayment,
+  type VerifiedPharmacyProviderPayment,
 } from './referral-finance'
 
 const REQUEST = '11111111-1111-4111-8111-111111111111'
@@ -97,5 +103,212 @@ describe('Jordan commercial payment proof', () => {
     expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'rejected' })).toBe('rejected')
     expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'cancelled' })).toBe('cancelled')
     expect(classifyVerifiedPharmacyPayment(local, { ...approved, status: 'whatever' })).toBeNull()
+  })
+
+  it('resolves approved dispatch target status safely without reactivating expired historical requests', () => {
+    const nowMs = Date.parse('2026-12-24T06:30:00Z')
+
+    expect(
+      resolveApprovedDispatchTargetStatus({
+        requestStatus: 'pending_payment',
+        paidAt: '2026-12-11T15:00:00Z',
+        nowMs,
+      }),
+    ).toBe('expired')
+
+    expect(
+      resolveApprovedDispatchTargetStatus({
+        requestStatus: 'pending_payment',
+        paidAt: '2026-12-24T06:25:00Z',
+        nowMs,
+      }),
+    ).toBe('searching')
+
+    expect(
+      resolveApprovedDispatchTargetStatus({
+        requestStatus: 'expired',
+        paidAt: '2026-12-11T15:00:00Z',
+        nowMs,
+      }),
+    ).toBeNull()
+    expect(
+      resolveApprovedDispatchTargetStatus({
+        requestStatus: 'completed',
+        paidAt: '2026-12-10T15:00:00Z',
+        nowMs,
+      }),
+    ).toBeNull()
+  })
+
+  it('reconciles two approved historical ARS payments stuck in pending_payment idempotently and grants 2 consultation credits without live matching', async () => {
+    const patientId = '99999999-9999-4999-8999-999999999901'
+    const req1 = '11111111-1111-4111-8111-111111111101'
+    const req2 = '11111111-1111-4111-8111-111111111102'
+
+    const paymentsByDispatch: Record<string, LocalPharmacyPayment & { paid_at: string | null }> = {
+      [req1]: {
+        id: '22222222-2222-4222-8222-222222222201',
+        dispatch_request_id: req1,
+        provider_payment_id: '880000001',
+        amount_minor: 3800000,
+        currency: 'ARS',
+        provider: 'mercadopago',
+        status: 'approved',
+        paid_at: '2026-12-11T14:00:00Z',
+      },
+      [req2]: {
+        id: '22222222-2222-4222-8222-222222222202',
+        dispatch_request_id: req2,
+        provider_payment_id: '880000002',
+        amount_minor: 3800000,
+        currency: 'ARS',
+        provider: 'mercadopago',
+        status: 'approved',
+        paid_at: '2026-12-11T14:10:00Z',
+      },
+    }
+
+    const requestStateById: Record<
+      string,
+      {
+        id: string
+        patient_id: string
+        care_country: 'AR'
+        status: string
+        created_at: string
+        payment_started_at: string
+      }
+    > = {
+      [req1]: {
+        id: req1,
+        patient_id: patientId,
+        care_country: 'AR',
+        status: 'pending_payment',
+        created_at: '2026-12-11T13:58:00Z',
+        payment_started_at: '2026-12-11T13:59:00Z',
+      },
+      [req2]: {
+        id: req2,
+        patient_id: patientId,
+        care_country: 'AR',
+        status: 'pending_payment',
+        created_at: '2026-12-11T14:08:00Z',
+        payment_started_at: '2026-12-11T14:09:00Z',
+      },
+    }
+
+    const dispatchUpdates: Array<{ id: string; status: string; code?: string }> = []
+    const grantedCredits = new Set<string>()
+    const creditRpcCalls: Array<Record<string, unknown>> = []
+
+    const admin = {
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        if (fn === 'grant_consultation_credit_for_unattended_payment') {
+          creditRpcCalls.push(args)
+          const key = `${String(args.p_source_domain)}:${String(args.p_source_payment_id)}`
+          const isNew = !grantedCredits.has(key)
+          grantedCredits.add(key)
+          return {
+            data: {
+              success: true,
+              granted: isNew,
+              idempotent: !isNew,
+              credit_id: `credit-${grantedCredits.size}`,
+              available_credits_count: grantedCredits.size,
+            },
+            error: null,
+          }
+        }
+        return { data: null, error: null }
+      },
+      from: (table: string) => {
+        const filters: Record<string, string> = {}
+        let pendingUpdate: Record<string, unknown> | null = null
+
+        const builder = {
+          select: () => builder,
+          eq: (col: string, val: string) => {
+            filters[col] = val
+            return builder
+          },
+          update: (payload: Record<string, unknown>) => {
+            pendingUpdate = payload
+            return builder
+          },
+          in: async () => ({ error: null }),
+          maybeSingle: async () => {
+            if (table === 'pharmacy_dispatch_payments') {
+              return { data: paymentsByDispatch[filters.dispatch_request_id] ?? null, error: null }
+            }
+            if (table === 'pharmacy_dispatch_requests') {
+              return { data: requestStateById[filters.id] ?? null, error: null }
+            }
+            return { data: null, error: null }
+          },
+          then: (resolve: (value: { error: null }) => unknown) => {
+            if (table === 'pharmacy_dispatch_requests' && pendingUpdate) {
+              const target = requestStateById[filters.id]
+              if (target && (!filters.status || target.status === filters.status)) {
+                target.status = String(pendingUpdate.status)
+                const activation = pendingUpdate.dispatch_activation_result as
+                  | { code?: string }
+                  | undefined
+                dispatchUpdates.push({
+                  id: target.id,
+                  status: target.status,
+                  code: activation?.code,
+                })
+              }
+            }
+            return Promise.resolve({ error: null }).then(resolve)
+          },
+        }
+        return builder
+      },
+    } as unknown as SupabaseClient
+
+    const mpPayment1: VerifiedPharmacyProviderPayment = {
+      id: '880000001',
+      status: 'approved',
+      transaction_amount: 38000,
+      currency_id: 'ARS',
+      external_reference: `pharm:${req1}`,
+      date_approved: '2026-12-11T14:00:00Z',
+      metadata: { payment_type: 'pharmacy_consultation', dispatch_id: req1 },
+    }
+    const mpPayment2: VerifiedPharmacyProviderPayment = {
+      id: '880000002',
+      status: 'approved',
+      transaction_amount: 38000,
+      currency_id: 'ARS',
+      external_reference: `pharm:${req2}`,
+      date_approved: '2026-12-11T14:10:00Z',
+      metadata: { payment_type: 'pharmacy_consultation', dispatch_id: req2 },
+    }
+
+    const r1 = await reconcilePharmacyProviderPayment(admin, mpPayment1)
+    const r2 = await reconcilePharmacyProviderPayment(admin, mpPayment2)
+    // Idempotent replay after reconciliation must not mutate or mint a 3rd credit
+    const r1Replay = await reconcilePharmacyProviderPayment(admin, mpPayment1)
+
+    expect(r1).toEqual({ handled: true })
+    expect(r2).toEqual({ handled: true })
+    expect(r1Replay).toEqual({ handled: true })
+    expect(requestStateById[req1].status).toBe('expired')
+    expect(requestStateById[req2].status).toBe('expired')
+    expect(grantedCredits.size).toBe(2)
+    expect(creditRpcCalls).toHaveLength(2)
+    expect(dispatchUpdates).toEqual([
+      {
+        id: req1,
+        status: 'expired',
+        code: 'HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED',
+      },
+      {
+        id: req2,
+        status: 'expired',
+        code: 'HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED',
+      },
+    ])
   })
 })

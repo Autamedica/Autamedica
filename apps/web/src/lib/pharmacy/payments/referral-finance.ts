@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { grantConsultationCreditForUnattendedPayment } from '@/lib/payments/consultation-credits.service'
 
 /**
  * Commercial financial reconciliation only. No clinical records, patient PII,
@@ -11,6 +12,131 @@ export const JORDAN_REFERRAL_CENTS = 1000
 export const JORDAN_DOCTOR_FEE_CENTS = 4000
 export const JORDAN_PRE_COST_MARGIN_CENTS = GENERAL_PHARMACY_BR_PRICE_CENTS - JORDAN_REFERRAL_CENTS - JORDAN_DOCTOR_FEE_CENTS // first acquisition only
 export const DIRECT_PHARMACY_PRE_COST_MARGIN_CENTS = GENERAL_PHARMACY_BR_PRICE_CENTS - JORDAN_DOCTOR_FEE_CENTS
+export const PHARMACY_PAYMENT_LIVE_WINDOW_MS = 15 * 60 * 1000
+
+/**
+ * Resolves the target `pharmacy_dispatch_requests.status` when a payment is
+ * verified as `approved`. Never leaves an approved payment stuck in
+ * `pending_payment`, and never reactivates live doctor matching for expired
+ * historical requests outside the 15-minute live window.
+ */
+export function resolveApprovedDispatchTargetStatus(input: {
+  requestStatus: string | null | undefined
+  paidAt: string | null | undefined
+  requestCreatedAt?: string | null | undefined
+  paymentStartedAt?: string | null | undefined
+  nowMs?: number
+}): 'searching' | 'expired' | null {
+  if (input.requestStatus !== 'pending_payment') {
+    return null
+  }
+
+  const nowMs = typeof input.nowMs === 'number' && Number.isFinite(input.nowMs)
+    ? input.nowMs
+    : Date.now()
+
+  const referenceIso = input.paidAt ?? input.paymentStartedAt ?? input.requestCreatedAt ?? null
+  if (!referenceIso) {
+    return 'expired'
+  }
+
+  const referenceMs = Date.parse(referenceIso)
+  if (!Number.isFinite(referenceMs)) {
+    return 'expired'
+  }
+
+  return nowMs - referenceMs > PHARMACY_PAYMENT_LIVE_WINDOW_MS ? 'expired' : 'searching'
+}
+
+async function reconcileStuckPharmacyDispatchRequest(
+  admin: SupabaseClient,
+  input: {
+    dispatchId: string
+    paymentId: string
+    providerPaymentId: string
+    amountMinor: number
+    currency: string
+    paidAt: string | null
+    nowMs?: number
+  },
+): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = admin as any
+  const { data: dispatch, error: lookupError } = await db
+    .from('pharmacy_dispatch_requests')
+    .select('id,patient_id,care_country,status,created_at,payment_started_at')
+    .eq('id', input.dispatchId)
+    .maybeSingle()
+
+  if (lookupError || !dispatch || dispatch.status !== 'pending_payment') {
+    return
+  }
+
+  const nowMs = typeof input.nowMs === 'number' && Number.isFinite(input.nowMs)
+    ? input.nowMs
+    : Date.now()
+  const targetStatus = resolveApprovedDispatchTargetStatus({
+    requestStatus: dispatch.status,
+    paidAt: input.paidAt,
+    paymentStartedAt: typeof dispatch.payment_started_at === 'string' ? dispatch.payment_started_at : null,
+    requestCreatedAt: typeof dispatch.created_at === 'string' ? dispatch.created_at : null,
+    nowMs,
+  })
+
+  if (!targetStatus) return
+
+  const nowIso = new Date(nowMs).toISOString()
+  if (targetStatus === 'expired') {
+    await db
+      .from('pharmacy_dispatch_requests')
+      .update({
+        status: 'expired',
+        dispatch_activation_result: {
+          success: false,
+          code: 'HISTORICAL_PAID_DISPATCH_EXPIRED_CREDITED',
+          reconciled_from: 'pending_payment',
+          payment_id: input.paymentId,
+          mp_payment_id: input.providerPaymentId,
+          reconciled_at: nowIso,
+        },
+        updated_at: nowIso,
+      })
+      .eq('id', input.dispatchId)
+      .eq('status', 'pending_payment')
+
+    // Grant 1 consultation credit idempotently (no money refund) when patient_id is linked.
+    const patientId = typeof dispatch.patient_id === 'string' ? dispatch.patient_id : null
+    const careCountry = dispatch.care_country === 'BR' ? 'BR' : dispatch.care_country === 'AR' ? 'AR' : null
+    const currency = input.currency === 'BRL' ? 'BRL' : input.currency === 'ARS' ? 'ARS' : null
+    if (patientId && careCountry && currency && typeof db.rpc === 'function' && input.amountMinor > 0) {
+      await grantConsultationCreditForUnattendedPayment(admin, {
+        patientId,
+        careCountry,
+        currency,
+        amountMinor: input.amountMinor,
+        sourceDomain: 'pharmacy_dispatch',
+        sourcePaymentId: input.paymentId,
+        sourceEntityId: input.dispatchId,
+        providerPaymentId: input.providerPaymentId,
+        reason: 'paid_without_consultation',
+        metadata: { reconciled_from: 'pending_payment' },
+      })
+    }
+    return
+  }
+
+  const timeoutIso = new Date(nowMs + PHARMACY_PAYMENT_LIVE_WINDOW_MS).toISOString()
+  await db
+    .from('pharmacy_dispatch_requests')
+    .update({
+      status: 'searching',
+      search_started_at: nowIso,
+      search_timeout_at: timeoutIso,
+      updated_at: nowIso,
+    })
+    .eq('id', input.dispatchId)
+    .eq('status', 'pending_payment')
+}
 
 export interface VerifiedPharmacyProviderPayment {
   id: string | number
@@ -92,6 +218,16 @@ export async function reconcilePharmacyProviderPayment(
   if (row.status === 'refunded' || row.status === 'charged_back' ||
       (row.status === 'approved' && next === 'pending') ||
       (row.status === 'partially_refunded' && next === 'approved')) {
+    if (row.status === 'approved') {
+      await reconcileStuckPharmacyDispatchRequest(admin, {
+        dispatchId,
+        paymentId: String(row.id),
+        providerPaymentId: String(row.provider_payment_id ?? payment.id),
+        amountMinor: Number(row.amount_minor ?? 0),
+        currency: String(row.currency ?? payment.currency_id ?? 'ARS'),
+        paidAt: typeof row.paid_at === 'string' ? row.paid_at : payment.date_approved ?? null,
+      })
+    }
     return { handled: true }
   }
   // Reconciliation is idempotent via dispatch_request_id, provider_payment_id
@@ -109,6 +245,9 @@ export async function reconcilePharmacyProviderPayment(
     ? feeDetails.reduce((sum, fee) => sum + (typeof fee.amount === 'number' &&
         Number.isFinite(fee.amount) && fee.amount >= 0 ? Math.round(fee.amount * 100) : 0), 0)
     : null
+  const effectivePaidAt = ['approved', 'partially_refunded', 'refunded', 'charged_back'].includes(next)
+    ? payment.date_approved ?? row.paid_at ?? null
+    : null
   const { error: updateError } = await (admin as any).from('pharmacy_dispatch_payments')
     .update({
       status: next,
@@ -117,14 +256,24 @@ export async function reconcilePharmacyProviderPayment(
       provider_chargeback_minor: Math.max(Number(row.provider_chargeback_minor ?? 0), chargebackMinor),
       ...(feeMinor === null || row.provider_fee_minor != null
         ? {} : { provider_fee_minor: feeMinor }),
-      paid_at: ['approved', 'partially_refunded', 'refunded', 'charged_back'].includes(next)
-        ? payment.date_approved ?? row.paid_at ?? null : null,
+      paid_at: effectivePaidAt,
       updated_at: new Date().toISOString(),
     })
     .eq('id', row.id)
     .eq('dispatch_request_id', dispatchId)
     .in('status', ['initializing', 'pending', 'approved', 'partially_refunded', 'rejected', 'cancelled', 'failed'])
   if (updateError) throw updateError
+
+  if (next === 'approved') {
+    await reconcileStuckPharmacyDispatchRequest(admin, {
+      dispatchId,
+      paymentId: String(row.id),
+      providerPaymentId: String(payment.id),
+      amountMinor: Number(row.amount_minor ?? 0),
+      currency: String(row.currency ?? payment.currency_id ?? 'ARS'),
+      paidAt: effectivePaidAt,
+    })
+  }
 
   return { handled: true }
 }
