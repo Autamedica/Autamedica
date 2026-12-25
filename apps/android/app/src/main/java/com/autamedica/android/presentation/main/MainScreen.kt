@@ -142,6 +142,7 @@ fun MainScreen(
     onNavigateToCreateCertificate: () -> Unit = onNavigateToDoctorCertificates,
     onNavigateToCreateMedicalOrder: () -> Unit = onNavigateToDoctorMedicalOrders,
     onNavigateToDoctorOnDemand: () -> Unit = {},
+    onNavigateToDoctorVademecumValidator: () -> Unit = {},
     onNavigateToPatientProfile: () -> Unit = {},
     onNavigateToPharmacyIntake: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -374,6 +375,7 @@ fun MainScreen(
                                     onNavigateToDoctorOnDemand = onNavigateToDoctorOnDemand,
                                     onNavigateToDoctorAgenda = onNavigateToDoctorAgenda,
                                     onNavigateToDoctorMessages = { showDoctorMessages = true },
+                                    onNavigateToVademecumValidator = onNavigateToDoctorVademecumValidator,
                                 )
                                 DoctorBottomNavPolicy.TAB_PRESCRIPTIONS -> DoctorDocumentsTabScreen(
                                     access = access,
@@ -389,6 +391,7 @@ fun MainScreen(
                                 )
                                 DoctorBottomNavPolicy.TAB_PROFILE -> ProfileScreen(
                                     onLogout = viewModel::logout,
+                                    onNavigateToVademecumValidator = onNavigateToDoctorVademecumValidator,
                                 )
                             }
                         }

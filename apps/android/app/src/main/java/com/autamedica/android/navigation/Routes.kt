@@ -130,4 +130,7 @@ sealed interface Route {
 
     @Serializable
     data object DoctorOnDemand : Route
+
+    @Serializable
+    data object DoctorVademecumValidator : Route
 }

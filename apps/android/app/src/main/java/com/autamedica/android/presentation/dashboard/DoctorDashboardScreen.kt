@@ -94,6 +94,7 @@ fun DoctorDashboardScreen(
     onNavigateToDoctorOnDemand: () -> Unit = {},
     onNavigateToDoctorAgenda: () -> Unit = {},
     onNavigateToDoctorMessages: () -> Unit = {},
+    onNavigateToVademecumValidator: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: DoctorDashboardViewModel = hiltViewModel(),
 ) {
@@ -422,6 +423,12 @@ fun DoctorDashboardScreen(
                                     }
                                 }
                             }
+                        }
+
+                        item(key = "vademecum_validator_entry") {
+                            com.autamedica.android.presentation.doctors.vademecum.VademecumValidatorEntryCard(
+                                onClick = onNavigateToVademecumValidator,
+                            )
                         }
                     }
                 }

@@ -2,6 +2,9 @@ package com.autamedica.android.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.DoctorCredential
 import com.autamedica.android.presentation.doctors.common.DoctorClinicalRoute
 import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
@@ -269,6 +272,11 @@ private fun AppDestinations(
                 },
                 onNavigateToDoctorOnDemand = {
                     navController.navigate(Route.DoctorOnDemand) {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToDoctorVademecumValidator = {
+                    navController.navigate(Route.DoctorVademecumValidator) {
                         launchSingleTop = true
                     }
                 },
@@ -563,6 +571,33 @@ private fun AppDestinations(
             com.autamedica.android.presentation.doctors.accounting.DoctorAccountingScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
+        }
+
+        composable<Route.DoctorVademecumValidator> {
+            val routeViewModel: com.autamedica.android.presentation.doctors.common.DoctorRouteViewModel = hiltViewModel()
+            val session by routeViewModel.session.collectAsStateWithLifecycle()
+            com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn(routeViewModel::refresh)
+            com.autamedica.android.presentation.doctors.common.DoctorLocale(session.access.profile?.countryCode) {
+                com.autamedica.android.presentation.doctors.vademecum.VademecumValidationScreen(
+                    canPractice = session.access.canPractice,
+                    onBack = { navController.popBackStack() },
+                    onOpenVerification = {
+                        navController.navigate(Route.DoctorOnboarding) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onSessionExpired = {
+                        if (onSessionChanged != null) {
+                            onSessionChanged()
+                        } else {
+                            navController.navigate(Route.Login) {
+                                popUpTo(Route.Main) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                )
+            }
         }
 
         composable<Route.TdahEvaluation> {
