@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HealthAndSafety
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.IssuanceTwoFactorReason
 import com.autamedica.android.domain.model.StudyType
 import com.autamedica.android.presentation.common.StickySubmitBar
 import com.autamedica.android.presentation.common.StickySubmitVariant
@@ -76,6 +78,8 @@ fun CreateMedicalOrderScreen(
     LaunchedEffect(patientId) {
         viewModel.initCreateOrder(patientId)
     }
+
+    RefreshTwoFactorOnReturn(viewModel::loadTwoFactorStatus)
 
     LaunchedEffect(uiState.isDiagnosisValidationError) {
         if (uiState.isDiagnosisValidationError) {
@@ -147,6 +151,8 @@ fun CreateMedicalOrderScreen(
                         OrderErrorBanner(
                             message = err,
                             action = uiState.errorAction,
+                            twoFactorReason = uiState.twoFactorErrorReason,
+                            onOpenTwoFactorSetup = { openTwoFactorSetup(context) },
                             onActionClick = { action ->
                                 when (action) {
                                     ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
@@ -184,6 +190,16 @@ fun CreateMedicalOrderScreen(
                 .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
+            if (uiState.requiresTwoFactorSetup) {
+                OrderTwoFactorSetupCard(
+                    status = uiState.twoFactorStatus,
+                    isChecking = uiState.isCheckingTwoFactor,
+                    draftProtectedNote = true,
+                    onActivateClick = { openTwoFactorSetup(context) },
+                    onVerifyClick = viewModel::loadTwoFactorStatus,
+                )
+            }
+
             // 1. Selector de Paciente Elegible (Búsqueda remota paginada + Emisión rápida por DNI/CPF)
             EventualPatientDniSelectorCard(
                 selectedPatient = uiState.selectedPatient,
@@ -668,17 +684,27 @@ private fun OrderErrorBanner(
     message: String,
     action: ClinicalErrorAction,
     onActionClick: (ClinicalErrorAction) -> Unit,
+    twoFactorReason: IssuanceTwoFactorReason? = null,
+    onOpenTwoFactorSetup: () -> Unit = {},
 ) {
-    val actionLabelRes = when (action) {
-        ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
-        ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
-        ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
-        ClinicalErrorAction.NONE -> null
+    val isTwoFactorBanner = twoFactorReason != null
+    val actionLabelRes = when {
+        twoFactorReason == IssuanceTwoFactorReason.NOT_ENROLLED ||
+            twoFactorReason == IssuanceTwoFactorReason.REVOKED -> R.string.doctor_orders_2fa_action_activate_short
+        twoFactorReason == IssuanceTwoFactorReason.VERIFICATION_CANCELLED -> R.string.doctor_orders_2fa_action_activate_short
+        twoFactorReason == IssuanceTwoFactorReason.IN_PROGRESS -> null
+        action == ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
+        action == ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
+        action == ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
+        else -> null
     }
     Surface(
         shape = AutamedicaTokens.Shapes.Tag,
-        color = AutamedicaTokens.Colors.DangerTint,
-        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
+        color = if (isTwoFactorBanner) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.DangerTint,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (isTwoFactorBanner) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.DangerBorder,
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .semantics { liveRegion = LiveRegionMode.Assertive },
@@ -689,28 +715,30 @@ private fun OrderErrorBanner(
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
-                imageVector = Icons.Rounded.Warning,
+                imageVector = if (isTwoFactorBanner) Icons.Rounded.VerifiedUser else Icons.Rounded.Warning,
                 contentDescription = stringResource(R.string.a11y_error_banner_prefix),
-                tint = AutamedicaTokens.Colors.DangerVivid,
+                tint = if (isTwoFactorBanner) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.DangerVivid,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
-                color = AutamedicaTokens.Colors.DangerText,
+                color = if (isTwoFactorBanner) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.DangerText,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )
             if (actionLabelRes != null) {
                 TextButton(
-                    onClick = { onActionClick(action) },
+                    onClick = {
+                        if (isTwoFactorBanner) onOpenTwoFactorSetup() else onActionClick(action)
+                    },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                     contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                 ) {
                     Text(
                         text = stringResource(actionLabelRes),
                         style = MaterialTheme.typography.labelSmall,
-                        color = AutamedicaTokens.Colors.OrdersText,
+                        color = if (isTwoFactorBanner) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.OrdersText,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
