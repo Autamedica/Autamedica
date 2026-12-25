@@ -41,6 +41,7 @@ import {
   initClientSentry,
   initServerSentry,
   installClientErrorListeners,
+  isFacebookIabNoiseEvent,
   normalizeSentryRoute,
   resolveGenericRole,
   sanitizeEvent as sanitizeRuntimeEvent,
@@ -463,5 +464,52 @@ describe('Sentry route/role context, idempotency and single-report guarantees', 
       }),
     );
     expect(initOptions.beforeSend({ tags: {} }, { originalException: layoutError })).toBeNull();
+  });
+});
+
+describe('Facebook in-app browser (iabjs://) noise filter', () => {
+  afterEach(() => {
+    clearSentryGlobals();
+  });
+
+  const iabFrame = {
+    filename: 'iabjs://navigation_performance_logger_android',
+    function: 'postMessage',
+  };
+  const ownFrame = { filename: 'https://autamedica.com/_astro/MemedMobileRoute.abc123.js', function: 'send' };
+  const eventWith = (frames: Array<Record<string, string>>) => ({
+    exception: {
+      values: [{ type: 'Error', value: 'Error invoking postMessage: Java object is gone', stacktrace: { frames } }],
+    },
+  });
+
+  it('detects events whose stack or culprit is only iabjs://', () => {
+    expect(isFacebookIabNoiseEvent(eventWith([iabFrame]))).toBe(true);
+    expect(isFacebookIabNoiseEvent(eventWith([iabFrame, { abs_path: 'iabjs://other', filename: '' }]))).toBe(true);
+    expect(isFacebookIabNoiseEvent({ culprit: 'iabjs://navigation_performance_logger_android' })).toBe(true);
+    const rawStack = new Error('Error invoking postMessage: Java object is gone');
+    rawStack.stack = 'Error: x\n    at logger (iabjs://navigation_performance_logger_android:1:10)';
+    expect(isFacebookIabNoiseEvent({}, rawStack)).toBe(true);
+  });
+
+  it('keeps own errors, mixed stacks and events without location evidence', () => {
+    expect(isFacebookIabNoiseEvent(eventWith([ownFrame]))).toBe(false);
+    expect(isFacebookIabNoiseEvent(eventWith([iabFrame, ownFrame]))).toBe(false);
+    expect(isFacebookIabNoiseEvent({ culprit: 'https://autamedica.com/_astro/MemedMobileRoute.abc123.js' })).toBe(false);
+    expect(isFacebookIabNoiseEvent({ message: 'Error invoking postMessage: Java object is gone' })).toBe(false);
+    const ownStack = new Error('Error invoking postMessage: Java object is gone');
+    ownStack.stack = 'Error: x\n    at send (https://autamedica.com/_astro/MemedMobileRoute.abc123.js:1:10)';
+    expect(isFacebookIabNoiseEvent({}, ownStack)).toBe(false);
+  });
+
+  it('drops iabjs:// events in beforeSend but still sends own postMessage failures', () => {
+    initServerSentry({ PUBLIC_SENTRY_DSN: 'https://key@o1.ingest.sentry.io/1', PUBLIC_SENTRY_ENVIRONMENT: 'test' });
+    const initOptions = mocks.sentryInit.mock.calls[0]?.[0];
+
+    expect(initOptions.beforeSend(eventWith([iabFrame]), { originalException: new Error('Java object is gone') })).toBeNull();
+
+    const own = initOptions.beforeSend(eventWith([ownFrame]), { originalException: new Error('Java object is gone') });
+    expect(own).not.toBeNull();
+    expect(own.exception.values[0].stacktrace.frames[0].filename).toContain('MemedMobileRoute');
   });
 });

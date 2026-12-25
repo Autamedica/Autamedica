@@ -520,6 +520,60 @@ function sanitizeValue(value: unknown, depth = 0): unknown {
   return sanitized
 }
 
+const FACEBOOK_IAB_SCHEME = 'iabjs://'
+
+function isFacebookIabLocation(location: unknown): boolean {
+  return typeof location === 'string' && location.trim().toLowerCase().startsWith(FACEBOOK_IAB_SCHEME)
+}
+
+function collectFrameLocations(event: Record<string, unknown>): string[] {
+  const exception = isPlainObject(event.exception) ? event.exception : null
+  const values = Array.isArray(exception?.values) ? exception.values : []
+  const locations: string[] = []
+  for (const value of values) {
+    const stacktrace = isPlainObject(value) && isPlainObject(value.stacktrace) ? value.stacktrace : null
+    const frames = Array.isArray(stacktrace?.frames) ? stacktrace.frames : []
+    for (const frame of frames) {
+      if (!isPlainObject(frame)) continue
+      const location = frame.abs_path ?? frame.filename
+      if (typeof location === 'string' && location.length > 0) {
+        locations.push(location)
+      }
+    }
+  }
+  return locations
+}
+
+function collectRawStackLocations(error: unknown): string[] {
+  if (!(error instanceof Error) || typeof error.stack !== 'string') return []
+  const locations: string[] = []
+  for (const line of error.stack.split('\n')) {
+    const match = /((?:[a-z][a-z0-9+.-]*):\/\/[^\s)]+)/i.exec(line)
+    if (match?.[1]) locations.push(match[1])
+  }
+  return locations
+}
+
+/**
+ * Detects noise injected by the Facebook/Instagram in-app browser logger
+ * (`iabjs://navigation_performance_logger_android`). It is not application code.
+ * The event is dropped only when the culprit is iabjs:// or when EVERY stack
+ * location is iabjs://; any frame from our own bundles keeps the event.
+ */
+export function isFacebookIabNoiseEvent(event: unknown, originalException?: unknown): boolean {
+  if (!isPlainObject(event)) return false
+
+  if (isFacebookIabLocation(event.culprit)) return true
+
+  const frameLocations = collectFrameLocations(event)
+  if (frameLocations.length > 0) {
+    return frameLocations.every(isFacebookIabLocation)
+  }
+
+  const rawLocations = collectRawStackLocations(originalException)
+  return rawLocations.length > 0 && rawLocations.every(isFacebookIabLocation)
+}
+
 function sanitizeEvent<T>(event: T): T {
   if (!event || typeof event !== 'object') {
     return event
@@ -808,6 +862,9 @@ function buildRuntimeSentryOptions(
       return sanitizeValue(log)
     },
     beforeSend(event: unknown, hint?: { originalException?: unknown }) {
+      if (isFacebookIabNoiseEvent(event, hint?.originalException)) {
+        return null
+      }
       if (hint?.originalException && !markErrorDispatched(hint.originalException)) {
         return null
       }
