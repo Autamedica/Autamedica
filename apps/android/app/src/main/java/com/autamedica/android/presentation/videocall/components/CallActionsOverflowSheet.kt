@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,12 +55,9 @@ fun CallActionsOverflowSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF0F172A),
-        contentColor = Color.White,
-        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
     ) {
         Column(
             modifier = Modifier
@@ -71,9 +68,8 @@ fun CallActionsOverflowSheet(
         ) {
             Text(
                 text = stringResource(R.string.videocall_quality_indicator, "HD"),
-                color = Color.White,
-                fontSize = AutamedicaTokens.Typography.Section.fontSize,
-                fontWeight = FontWeight.Bold,
+                color = AutamedicaTokens.Colors.TextPrimary,
+                style = AutamedicaTokens.Typography.Section,
                 modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Xxs),
             )
 
@@ -88,7 +84,8 @@ fun CallActionsOverflowSheet(
                             R.string.videocall_camera_back_active_hint
                         },
                     ),
-                    accent = Color(0xFF38BDF8),
+                    accent = AutamedicaTokens.Colors.SkyAction,
+                    accentSurface = AutamedicaTokens.Colors.RxSurface,
                     onClick = onSwitchCamera,
                 )
 
@@ -99,7 +96,8 @@ fun CallActionsOverflowSheet(
                             if (isTorchEnabled) R.string.videocall_torch_on else R.string.videocall_torch_off,
                         ),
                         subtitle = stringResource(R.string.videocall_torch_hint),
-                        accent = if (isTorchEnabled) com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste else Color(0xFF94A3B8),
+                        accent = if (isTorchEnabled) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.TextSecondary,
+                        accentSurface = if (isTorchEnabled) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceMuted,
                         onClick = onToggleTorch,
                     )
                 }
@@ -109,7 +107,8 @@ fun CallActionsOverflowSheet(
                 icon = if (isAudioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
                 title = if (isAudioEnabled) stringResource(R.string.videocall_mute) else stringResource(R.string.videocall_unmute_mic),
                 subtitle = stringResource(R.string.videocall_mic_dsp_active),
-                accent = if (isAudioEnabled) Color(0xFF94A3B8) else Color(0xFFEF4444),
+                accent = if (isAudioEnabled) AutamedicaTokens.Colors.TextSecondary else AutamedicaTokens.Colors.DangerText,
+                accentSurface = if (isAudioEnabled) AutamedicaTokens.Colors.SurfaceMuted else AutamedicaTokens.Colors.DangerSurface,
                 onClick = onToggleAudio,
             )
 
@@ -117,7 +116,8 @@ fun CallActionsOverflowSheet(
                 icon = if (isVideoEnabled) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
                 title = if (isVideoEnabled) stringResource(R.string.videocall_camera_off) else stringResource(R.string.videocall_camera_on),
                 subtitle = stringResource(R.string.videocall_end),
-                accent = if (isVideoEnabled) Color(0xFF94A3B8) else Color(0xFFEF4444),
+                accent = if (isVideoEnabled) AutamedicaTokens.Colors.TextSecondary else AutamedicaTokens.Colors.DangerText,
+                accentSurface = if (isVideoEnabled) AutamedicaTokens.Colors.SurfaceMuted else AutamedicaTokens.Colors.DangerSurface,
                 onClick = onToggleVideo,
             )
 
@@ -127,7 +127,8 @@ fun CallActionsOverflowSheet(
                     if (isSpeakerOn) R.string.videocall_speaker_active else R.string.videocall_earpiece_active,
                 ),
                 subtitle = stringResource(R.string.videocall_audio_routing_hint),
-                accent = Color(0xFF94A3B8),
+                accent = AutamedicaTokens.Colors.TextSecondary,
+                accentSurface = AutamedicaTokens.Colors.SurfaceMuted,
                 onClick = onToggleSpeaker,
             )
 
@@ -139,7 +140,8 @@ fun CallActionsOverflowSheet(
                 } else {
                     stringResource(R.string.videocall_clinical_notes)
                 },
-                accent = if (unreadMessages > 0) Color(0xFFEF4444) else Color(0xFF38BDF8),
+                accent = if (unreadMessages > 0) AutamedicaTokens.Colors.DangerText else AutamedicaTokens.Colors.SkyAction,
+                accentSurface = if (unreadMessages > 0) AutamedicaTokens.Colors.DangerSurface else AutamedicaTokens.Colors.RxSurface,
                 onClick = {
                     onDismiss()
                     onToggleChat()
@@ -155,13 +157,14 @@ private fun OverflowActionRow(
     title: String,
     subtitle: String,
     accent: Color,
+    accentSurface: Color,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-        color = Color(0x14FFFFFF),
-        border = BorderStroke(1.dp, Color(0x1FFFFFFF)),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.SurfaceSubtle,
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
@@ -170,8 +173,8 @@ private fun OverflowActionRow(
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Surface(
-                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                color = accent.copy(alpha = 0.18f),
+                shape = AutamedicaTokens.Shapes.Card,
+                color = accentSurface,
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(
@@ -186,14 +189,13 @@ private fun OverflowActionRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    color = Color.White,
-                    fontSize = AutamedicaTokens.Typography.Body.fontSize,
-                    fontWeight = FontWeight.SemiBold,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                    style = AutamedicaTokens.Typography.BodyStrong,
                 )
                 Text(
                     text = subtitle,
-                    color = Color(0xFF94A3B8),
-                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
+                    color = AutamedicaTokens.Colors.TextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
                 )
             }
         }

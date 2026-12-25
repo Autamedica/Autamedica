@@ -19,12 +19,9 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +42,9 @@ import com.autamedica.android.domain.model.RenaperBlockReason
 import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
+import com.autamedica.android.presentation.common.AuCheckbox
+import com.autamedica.android.presentation.common.AuRadioButton
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
@@ -248,7 +248,7 @@ fun RenaperIdentityCard(
                         },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(
+                    AuRadioButton(
                         selected = sex == value,
                         enabled = !loading,
                         onClick = {
@@ -273,7 +273,7 @@ fun RenaperIdentityCard(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
+                AuCheckbox(
                     checked = consent,
                     enabled = !loading,
                     onCheckedChange = {
@@ -296,7 +296,7 @@ fun RenaperIdentityCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (loading) {
-                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                    AuSpinner(strokeWidth = 2.dp, size = 18.dp)
                 } else {
                     Text(stringResource(R.string.renaper_action))
                 }

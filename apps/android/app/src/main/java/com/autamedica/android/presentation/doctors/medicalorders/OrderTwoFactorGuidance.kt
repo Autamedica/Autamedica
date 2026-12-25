@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,6 +49,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.IssuanceTwoFactorStatus
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private val OrderTwoFactorSkyIcon = Color(0xFF0284C7)
@@ -223,10 +223,10 @@ internal fun OrderTwoFactorSetupCard(
                 ),
             ) {
                 if (isChecking) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
+                    AuSpinner(
+                        size = 18.dp,
                         color = AutamedicaTokens.Colors.SkyAction,
+                        strokeWidth = 2.dp,
                     )
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(

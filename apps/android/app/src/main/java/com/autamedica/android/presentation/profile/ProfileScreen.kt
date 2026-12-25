@@ -21,10 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuDestructiveConfirmDialog
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
 import com.autamedica.android.presentation.doctors.common.DoctorAccessPanel
 import com.autamedica.android.presentation.health.healthText
@@ -115,7 +116,7 @@ fun ProfileScreen(
             )
 
             when {
-                uiState.isLoading -> CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCeleste)
+                uiState.isLoading -> AuLoadingState()
                 user != null -> {
                     val launchAvatarPicker = rememberAvatarPickerLauncher(
                         onPicked = viewModel::uploadAvatar,
@@ -225,25 +226,18 @@ fun ProfileScreen(
         }
 
         if (showDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = { showDeleteDialog = false },
-                title = { Text(stringResource(R.string.profile_delete_dialog_title)) },
-                text = { Text(stringResource(R.string.profile_delete_dialog_message)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        showDeleteDialog = false
-                        runCatching {
-                            uriHandler.openUri(deletionMailto)
-                        }
-                    }) {
-                        Text(stringResource(R.string.profile_delete_dialog_confirm), color = AuDanger)
+            AuDestructiveConfirmDialog(
+                title = stringResource(R.string.profile_delete_dialog_title),
+                message = stringResource(R.string.profile_delete_dialog_message),
+                confirmLabel = stringResource(R.string.profile_delete_dialog_confirm),
+                dismissLabel = stringResource(R.string.common_cancel),
+                onConfirm = {
+                    showDeleteDialog = false
+                    runCatching {
+                        uriHandler.openUri(deletionMailto)
                     }
                 },
-                dismissButton = {
-                    TextButton(onClick = { showDeleteDialog = false }) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
-                }
+                onDismiss = { showDeleteDialog = false },
             )
         }
     }
@@ -359,8 +353,8 @@ private fun ProfileEditCard(
             ),
         ) {
             if (uiState.isSaving) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
+                AuSpinner(
+                    size = 20.dp,
                     strokeWidth = 2.dp,
                     color = AutamedicaTokens.Colors.OnBrandCeleste,
                 )

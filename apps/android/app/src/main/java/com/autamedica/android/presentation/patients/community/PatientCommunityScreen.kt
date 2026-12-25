@@ -23,8 +23,6 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuPrimaryAction
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -125,56 +124,35 @@ fun PatientCommunityScreen(
                 )
             }
 
-            val chipColors = FilterChipDefaults.filterChipColors(
-                containerColor = AutamedicaTokens.Colors.Surface,
-                labelColor = AutamedicaTokens.Colors.TextSecondary,
-                selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                selectedLabelColor = AutamedicaTokens.Colors.RxText,
-            )
-
             LazyRow(
                 contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 item {
-                    FilterChip(
+                    AuFilterChip(
                         selected = state.selectedGroupId == null,
                         onClick = { viewModel.selectGroup(null) },
+                        labelColor = AutamedicaTokens.Colors.TextSecondary,
                         label = {
                             Text(
                                 text = stringResource(R.string.community_chip_all),
                                 style = AutamedicaTokens.Typography.Caption,
                             )
                         },
-                        shape = AutamedicaTokens.Shapes.Pill,
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = state.selectedGroupId == null,
-                            borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = AutamedicaTokens.Colors.RxBorder,
-                        ),
                     )
                 }
                 items(state.groups) { group ->
                     val isSelected = state.selectedGroupId == group.id
-                    FilterChip(
+                    AuFilterChip(
                         selected = isSelected,
                         onClick = { viewModel.selectGroup(group.id) },
+                        labelColor = AutamedicaTokens.Colors.TextSecondary,
                         label = {
                             Text(
                                 text = group.name,
                                 style = AutamedicaTokens.Typography.Caption,
                             )
                         },
-                        shape = AutamedicaTokens.Shapes.Pill,
-                        colors = chipColors,
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = AutamedicaTokens.Colors.RxBorder,
-                        ),
                     )
                 }
             }

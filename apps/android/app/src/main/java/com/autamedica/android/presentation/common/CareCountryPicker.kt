@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import com.autamedica.android.domain.model.CareMarket
 import com.autamedica.android.presentation.main.PatientSession
@@ -157,7 +156,7 @@ internal fun PatientMarketContent(
         }
     }
     if (session.switchFailed) {
-        AlertDialog(
+        AuDialog(
             onDismissRequest = dismissError,
             title = { Text(stringResource(R.string.appointments_error_country_save)) },
             confirmButton = {
@@ -192,9 +191,8 @@ internal fun PatientMarketSelector() {
         }
     }
     if (expanded) {
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { expanded = false },
-            containerColor = Color.White,
             text = {
                 CareCountryPicker(market.name, { country ->
                     expanded = false

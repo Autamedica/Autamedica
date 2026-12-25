@@ -29,12 +29,9 @@ import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,6 +51,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.AuClinicalCredentialBadge
+import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.common.AuSwitch
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalDoctorsAction
 
@@ -342,13 +341,13 @@ fun DoctorCockpitHeader(
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
                     if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(28.dp),
+                        AuSpinner(
+                            size = 28.dp,
                             strokeWidth = 2.5.dp,
                             color = PortalDoctorsAction,
                         )
                     } else {
-                        Switch(
+                        AuSwitch(
                             checked = isOnDuty,
                             enabled = guardApproved == true || isOnDuty,
                             onCheckedChange = { isChecked ->
@@ -356,14 +355,7 @@ fun DoctorCockpitHeader(
                                 onToggleOnDuty(isChecked)
                             },
                             modifier = Modifier.scale(1.15f),
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = AutamedicaTokens.Colors.Success,
-                                uncheckedThumbColor = Color.White,
-                                uncheckedTrackColor = AutamedicaTokens.Colors.BorderStrong,
-                                checkedBorderColor = Color.Transparent,
-                                uncheckedBorderColor = Color.Transparent,
-                            ),
+                            checkedTrackColor = AutamedicaTokens.Colors.Success,
                         )
                     }
                 }

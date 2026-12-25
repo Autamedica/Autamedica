@@ -39,7 +39,6 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -80,6 +79,7 @@ import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.formatDoctorCredentialLabel
 import com.autamedica.android.domain.model.isProvisionalLicense
 import com.autamedica.android.presentation.health.healthText
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -327,10 +327,10 @@ internal fun DoctorAccessPanel(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
-                    CircularProgressIndicator(
+                    AuSpinner(
                         color = AutamedicaTokens.Colors.BrandCeleste,
                         strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(22.dp),
+                        size = 22.dp,
                     )
                     Text(
                         healthText("Un momento…", "Um instante…"),

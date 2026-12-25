@@ -24,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.chat.components.MessageBubble
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -238,8 +238,8 @@ fun ChatConversationScreen(
                 modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
             ) {
                 if (uiState.isSending) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    AuSpinner(
+                        size = AutamedicaTokens.Sizing.IconInline,
                         color = AutamedicaTokens.Colors.SkyAction,
                         strokeWidth = 2.dp,
                     )

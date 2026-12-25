@@ -34,10 +34,6 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +72,10 @@ import com.autamedica.android.presentation.common.AuButton
 import com.autamedica.android.presentation.common.AuButtonVariant
 import com.autamedica.android.presentation.common.AuCard
 import com.autamedica.android.presentation.common.AuCardTone
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTextField
 import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.common.StickySubmitBar
@@ -192,8 +192,8 @@ fun RxSafetyAlertsPanel(
                     modifier = Modifier.weight(1f),
                 )
                 if (uiState.isEvaluatingRegimen || uiState.isLoadingTreatmentContext) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
+                    AuSpinner(
+                        size = 16.dp,
                         strokeWidth = 2.dp,
                         color = AutamedicaTokens.Colors.TextSecondary,
                     )
@@ -724,10 +724,8 @@ fun RxSafetyAlertsPanel(
     }
 
     pendingReplacement?.takeIf { uiState.canReplaceDrug(it) }?.let { suggestion ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { pendingReplacement = null },
-            containerColor = AutamedicaTokens.Colors.Surface,
-            shape = AutamedicaTokens.Shapes.Dialog,
             title = {
                 Text(
                     text = stringResource(R.string.rx_alerts_confirm_title),
@@ -1157,16 +1155,18 @@ private fun SafetyContextFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    FilterChip(
+    AuFilterChip(
         selected = selected,
         onClick = onClick,
-        modifier = Modifier.minimumInteractiveComponentSize(),
+        accent = AuFilterChipAccent.NEUTRAL,
+        borderColor = AutamedicaTokens.Colors.BorderInteractive,
+        selectedBorderColor = AutamedicaTokens.Colors.TextPrimary,
         leadingIcon = if (selected) {
             {
                 Icon(
                     imageVector = Icons.Rounded.CheckCircle,
                     contentDescription = null,
-                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         } else {
@@ -1181,22 +1181,6 @@ private fun SafetyContextFilterChip(
                 softWrap = false,
             )
         },
-        shape = AutamedicaTokens.Shapes.Pill,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = AutamedicaTokens.Colors.Surface,
-            labelColor = AutamedicaTokens.Colors.TextPrimary,
-            selectedContainerColor = AutamedicaTokens.Colors.SurfaceMuted,
-            selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-            selectedLeadingIconColor = AutamedicaTokens.Colors.TextPrimary,
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = AutamedicaTokens.Colors.BorderInteractive,
-            selectedBorderColor = AutamedicaTokens.Colors.TextPrimary,
-            borderWidth = AutamedicaTokens.Sizing.BorderHairline,
-            selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
-        ),
     )
 }
 
@@ -1557,8 +1541,8 @@ private fun RxEmissionStatusLine(
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             if (isEvaluating) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
+                AuSpinner(
+                    size = 14.dp,
                     strokeWidth = 2.dp,
                     color = textColor,
                 )

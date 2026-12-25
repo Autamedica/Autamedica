@@ -3,6 +3,8 @@ package com.autamedica.android.presentation.videocall.components
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuModalBottomSheet
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
 import androidx.compose.foundation.BorderStroke
@@ -32,15 +34,12 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -165,14 +164,11 @@ fun SoapEvolutionSheet(
         }
     }
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = {
             if (!isSaving) onDismiss()
         },
         sheetState = sheetState,
-        containerColor = AuSurface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = AuBorder) },
-        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
         modifier = modifier,
     ) {
         Column(
@@ -540,8 +536,8 @@ fun SoapEvolutionSheet(
                     modifier = Modifier.weight(0.65f),
                 ) {
                     if (isSaving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
+                        AuSpinner(
+                            size = 18.dp,
                             color = Color.White,
                             strokeWidth = 2.dp,
                         )

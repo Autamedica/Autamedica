@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +43,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -67,6 +65,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.health.healthText
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSnackbarHost
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 // ── Design Tokens AutaMedica ──
@@ -102,7 +102,7 @@ fun ContinuityStatusScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = LightCanvasBg,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AuSnackbarHost(snackbarHostState) },
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -127,21 +127,9 @@ fun ContinuityStatusScreen(
                             tint = InkPrimary,
                         )
                     }
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
-                    ) {
-                        CircularProgressIndicator(
-                            color = SkyPrimary,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Text(
-                            text = stringResource(R.string.continuity_loading_sync),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AutamedicaTokens.Colors.TextMuted,
-                        )
-                    }
+                    AuLoadingState(
+                        message = stringResource(R.string.continuity_loading_sync),
+                    )
                 }
             } else if (uiState.error != null && uiState.request == null) {
                 ContinuityErrorState(

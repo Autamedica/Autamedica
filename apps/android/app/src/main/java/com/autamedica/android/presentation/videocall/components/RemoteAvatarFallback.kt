@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
@@ -118,9 +118,9 @@ fun RemoteAvatarFallback(
                             ),
                     ) {
                         if (isReconnecting || isConnecting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(44.dp),
-                                color = if (isReconnecting) Color(0xFFE2E8F0) else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste,
+                            AuSpinner(
+                                size = 44.dp,
+                                color = if (isReconnecting) Color(0xFFE2E8F0) else AutamedicaTokens.Colors.BrandCeleste,
                                 strokeWidth = 3.dp,
                             )
                         } else if (initials.isNotBlank() && initials != "?") {
@@ -171,9 +171,9 @@ fun RemoteAvatarFallback(
                             .size(28.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste,
+                            AuSpinner(
+                                size = 16.dp,
+                                color = AutamedicaTokens.Colors.BrandCeleste,
                                 strokeWidth = 2.dp,
                             )
                         }

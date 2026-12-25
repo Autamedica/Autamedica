@@ -33,14 +33,10 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MonetizationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,6 +62,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.ExplicitCurrency
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuModalBottomSheet
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.health.components.BenefitCategoryCard
 import com.autamedica.android.presentation.health.components.DetailedPlanCard
 import com.autamedica.android.presentation.health.components.FaqAccordionItem
@@ -771,7 +770,7 @@ fun HealthReserveDetailScreen(
                         ) {
                             listOf(1, 3, 6, 12).forEach { months ->
                                 val isSelected = simulatedMonths == months
-                                FilterChip(
+                                AuFilterChip(
                                     selected = isSelected,
                                     onClick = { simulatedMonths = months },
                                     label = {
@@ -785,17 +784,11 @@ fun HealthReserveDetailScreen(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         )
                                     },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = AutamedicaTokens.Colors.BrandCeleste,
-                                        selectedLabelColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                                        containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
-                                        labelColor = AutamedicaTokens.Colors.TextSecondary,
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
-                                        selected = isSelected,
-                                        borderColor = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Border,
-                                    ),
+                                    containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                                    labelColor = AutamedicaTokens.Colors.TextSecondary,
+                                    selectedContainerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                    selectedLabelColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                                    selectedBorderColor = AutamedicaTokens.Colors.BrandCeleste,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -976,14 +969,13 @@ fun HealthReserveDetailScreen(
     val planToActivate = selectedPlanForActivation
     if (planToActivate != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
+        AuModalBottomSheet(
             onDismissRequest = {
                 if (!isActivating) {
                     selectedPlanForActivation = null
                 }
             },
             sheetState = sheetState,
-            containerColor = AutamedicaTokens.Colors.Surface,
             scrimColor = AutamedicaTokens.VideoOverlay.Scrim,
         ) {
             Column(
@@ -1158,9 +1150,9 @@ fun HealthReserveDetailScreen(
                     ),
                 ) {
                     if (isActivating) {
-                        CircularProgressIndicator(
+                        AuSpinner(
                             color = confirmFg,
-                            modifier = Modifier.size(20.dp),
+                            size = 20.dp,
                             strokeWidth = 2.dp,
                         )
                         Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))

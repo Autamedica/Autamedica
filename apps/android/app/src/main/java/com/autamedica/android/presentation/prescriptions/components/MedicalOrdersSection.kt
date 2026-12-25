@@ -34,12 +34,10 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.prescriptions.MedicalOrderMoment
 import com.autamedica.android.presentation.prescriptions.MedicalOrderMomentKind
@@ -105,23 +105,12 @@ fun MedicalOrdersContentView(
     when {
         isLoading && orders.isEmpty() -> {
             Box(
-                modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = modifier,
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                ) {
-                    CircularProgressIndicator(
-                        color = OrderSkyPrimary,
-                        strokeWidth = 3.dp,
-                    )
-                    Text(
-                        text = stringResource(R.string.prescriptions_loading),
-                        style = AutamedicaTokens.Typography.Body,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                    )
-                }
+                AuLoadingState(
+                    message = stringResource(R.string.prescriptions_loading),
+                )
             }
         }
 
@@ -696,14 +685,9 @@ fun MedicalOrderDetailBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val moment = remember(order) { PatientDocumentMomentPolicy.resolveOrder(order) }
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = AutamedicaTokens.Colors.Surface,
-        shape = RoundedCornerShape(
-            topStart = AutamedicaTokens.Radius.Sheet,
-            topEnd = AutamedicaTokens.Radius.Sheet,
-        ),
     ) {
         Column(
             modifier = Modifier

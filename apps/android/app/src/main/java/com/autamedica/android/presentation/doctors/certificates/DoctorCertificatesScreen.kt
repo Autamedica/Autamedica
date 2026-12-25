@@ -38,6 +38,12 @@ import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
 import com.autamedica.android.presentation.common.AuButton
 import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuEmptyState
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSnackbarHost
 import com.autamedica.android.presentation.common.DocumentListCard
 import com.autamedica.android.presentation.common.DocumentListType
 import com.autamedica.android.presentation.common.DocumentViewerSource
@@ -144,7 +150,7 @@ fun DoctorCertificatesScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) TopAppBar(
                 title = {
@@ -233,74 +239,38 @@ fun DoctorCertificatesScreen(
                             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
-                            FilterChip(
+                            AuFilterChip(
                                 selected = uiState.selectedStatusFilter == "todos",
                                 onClick = { viewModel.onSelectStatusFilter("todos") },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                accent = AuFilterChipAccent.CERTIFICATE,
                                 label = {
                                     Text(
                                         stringResource(R.string.cert_filter_all, uiState.totalCount),
                                         fontWeight = if (uiState.selectedStatusFilter == "todos") FontWeight.Bold else FontWeight.Medium,
                                     )
                                 },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = AutamedicaTokens.Colors.Background,
-                                    labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                    selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                                    selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = uiState.selectedStatusFilter == "todos",
-                                    borderColor = AutamedicaTokens.Colors.Border,
-                                    selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                                ),
                             )
-                            FilterChip(
+                            AuFilterChip(
                                 selected = uiState.selectedStatusFilter == "validos",
                                 onClick = { viewModel.onSelectStatusFilter("validos") },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                accent = AuFilterChipAccent.CERTIFICATE,
                                 label = {
                                     Text(
                                         stringResource(R.string.cert_filter_valid, uiState.validCount),
                                         fontWeight = if (uiState.selectedStatusFilter == "validos") FontWeight.Bold else FontWeight.Medium,
                                     )
                                 },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = AutamedicaTokens.Colors.Background,
-                                    labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                    selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                                    selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = uiState.selectedStatusFilter == "validos",
-                                    borderColor = AutamedicaTokens.Colors.Border,
-                                    selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                                ),
                             )
-                            FilterChip(
+                            AuFilterChip(
                                 selected = uiState.selectedStatusFilter == "cancelados",
                                 onClick = { viewModel.onSelectStatusFilter("cancelados") },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
+                                accent = AuFilterChipAccent.CERTIFICATE,
                                 label = {
                                     Text(
                                         stringResource(R.string.cert_filter_cancelled, uiState.cancelledCount),
                                         fontWeight = if (uiState.selectedStatusFilter == "cancelados") FontWeight.Bold else FontWeight.Medium,
                                     )
                                 },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = AutamedicaTokens.Colors.Background,
-                                    labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                    selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                                    selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = uiState.selectedStatusFilter == "cancelados",
-                                    borderColor = AutamedicaTokens.Colors.Border,
-                                    selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                                ),
                             )
                         }
                     }
@@ -311,39 +281,28 @@ fun DoctorCertificatesScreen(
             if (uiState.isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.CertificateVivid, strokeWidth = 2.dp)
+                    AuLoadingState()
                 }
             } else if (uiState.filteredCertificates.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(AutamedicaTokens.Spacing.Xl),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Description,
-                            contentDescription = null,
-                            tint = AutamedicaTokens.Colors.TextMuted,
-                            modifier = Modifier.size(56.dp)
-                        )
-                        Text(
-                            text = if (uiState.searchQuery.isNotBlank()) stringResource(R.string.cert_empty_search_title) else stringResource(R.string.cert_empty_list_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = AutamedicaTokens.Colors.TextSecondary
-                        )
-                        Text(
-                            text = stringResource(R.string.cert_empty_list_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AutamedicaTokens.Colors.TextMuted
-                        )
-                    }
+                    AuEmptyState(
+                        icon = Icons.Outlined.Description,
+                        title = if (uiState.searchQuery.isNotBlank()) {
+                            stringResource(R.string.cert_empty_search_title)
+                        } else {
+                            stringResource(R.string.cert_empty_list_title)
+                        },
+                        description = stringResource(R.string.cert_empty_list_subtitle),
+                        accentContainer = AutamedicaTokens.Colors.CertificateTint,
+                        accentTint = AutamedicaTokens.Colors.CertificateText,
+                    )
                 }
             } else {
                 LazyColumn(
@@ -375,7 +334,7 @@ fun DoctorCertificatesScreen(
 
     // Detail Modal / Sheet
     selectedCertForDetail?.let { cert ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { selectedCertForDetail = null },
             title = {
                 Text(

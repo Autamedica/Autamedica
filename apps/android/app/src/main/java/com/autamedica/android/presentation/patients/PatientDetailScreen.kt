@@ -39,12 +39,9 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.NoteAlt
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,6 +92,10 @@ import com.autamedica.android.domain.model.VitalSignEntry
 import com.autamedica.android.presentation.dashboard.components.QuickClinicalActionsBar
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.health.isPortugueseUi
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSkeletonCard
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -154,7 +155,7 @@ fun PatientDetailScreen(
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
+                    AuLoadingState()
                 }
             }
 
@@ -520,10 +521,8 @@ private fun PrescriptionsTabContent(
         }
 
         if (isLoading && prescriptions.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(AutamedicaTokens.Spacing.Lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
-                }
+            items(2) {
+                AuSkeletonCard(lines = 2)
             }
         } else if (prescriptions.isEmpty()) {
             item {
@@ -636,10 +635,8 @@ private fun EvolutionsTabContent(
         }
 
         if (isLoading && notes.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(AutamedicaTokens.Spacing.Lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
-                }
+            items(2) {
+                AuSkeletonCard(lines = 2)
             }
         } else if (notes.isEmpty()) {
             item {
@@ -733,10 +730,8 @@ private fun MonitoringTabContent(
         }
 
         if (isLoading && vitals.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(AutamedicaTokens.Spacing.Md), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
-                }
+            items(2) {
+                AuSkeletonCard(lines = 2)
             }
         } else if (vitals.isEmpty()) {
             item {
@@ -905,7 +900,7 @@ private fun AddClinicalNoteDialog(
     var diagnosis by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.patient_detail_add_note_btn), fontWeight = FontWeight.Bold) },
         text = {
@@ -918,12 +913,12 @@ private fun AddClinicalNoteDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
-                    FilterChip(
+                    AuFilterChip(
                         selected = kind == "evolution",
                         onClick = { kind = "evolution" },
                         label = { Text(healthText("Evolución", "Evolução")) },
                     )
-                    FilterChip(
+                    AuFilterChip(
                         selected = kind == "soap",
                         onClick = { kind = "soap" },
                         label = { Text("SOAP") },
@@ -978,7 +973,7 @@ private fun RecordVitalsDialog(
     var pain by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.patient_detail_add_vitals_btn), fontWeight = FontWeight.Bold) },
         text = {
@@ -1042,19 +1037,19 @@ private fun ScheduleFollowupDialog(
     var objective by remember { mutableStateOf("") }
     var channel by remember { mutableStateOf("whatsapp") }
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.patient_detail_add_followup_btn), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     listOf(2L to "48h", 7L to "7d", 15L to "15d", 30L to "30d").forEach { (d, label) ->
-                        FilterChip(selected = daysAhead == d, onClick = { daysAhead = d }, label = { Text(label) })
+                        AuFilterChip(selected = daysAhead == d, onClick = { daysAhead = d }, label = { Text(label) })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     listOf("whatsapp" to "WhatsApp", "email" to "E-mail", "push" to "Push").forEach { (c, label) ->
-                        FilterChip(selected = channel == c, onClick = { channel = c }, label = { Text(label) })
+                        AuFilterChip(selected = channel == c, onClick = { channel = c }, label = { Text(label) })
                     }
                 }
                 OutlinedTextField(
