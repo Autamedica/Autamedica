@@ -763,9 +763,9 @@ private fun NextPatientHeroCard(
                     border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, SkyBorder),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
@@ -1007,7 +1007,7 @@ private fun ExpandablePatientRow(
                     if (lastAppointment != null) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.History,
@@ -1030,9 +1030,9 @@ private fun ExpandablePatientRow(
                             border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, SkyBorder),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.CalendarMonth,
@@ -1125,7 +1125,7 @@ private fun ExternalPatientPill() {
             style = AutamedicaTokens.Typography.Caption,
             color = SkyInk,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
         )
     }
 }

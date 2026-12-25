@@ -210,6 +210,38 @@ class AutamedicaTokensTest {
             .isEqualTo(AutamedicaTokens.SemanticRole.BRAND_IDENTITY_ONLY)
     }
 
+    @Test
+    fun `typography tokens and material theme follow the Figma scale`() {
+        val figma = listOf(
+            Triple(AutamedicaTokens.Typography.Title, 22f, 28f),
+            Triple(AutamedicaTokens.Typography.Section, 16f, 22f),
+            Triple(AutamedicaTokens.Typography.Body, 15f, 22f),
+            Triple(AutamedicaTokens.Typography.BodyStrong, 15f, 22f),
+            Triple(AutamedicaTokens.Typography.LabelButton, 15f, 20f),
+            Triple(AutamedicaTokens.Typography.Caption, 12f, 16f),
+            Triple(AutamedicaTokens.Typography.Badge, 11f, 14f),
+        )
+        figma.forEach { (style, size, line) ->
+            assertThat(style.fontSize.value).isEqualTo(size)
+            assertThat(style.lineHeight.value).isEqualTo(line)
+        }
+        val allowedSizes = setOf(22f, 16f, 15f, 12f, 11f)
+        val material = listOf(
+            AutamedicaTypography.headlineLarge,
+            AutamedicaTypography.headlineMedium,
+            AutamedicaTypography.titleLarge,
+            AutamedicaTypography.titleMedium,
+            AutamedicaTypography.titleSmall,
+            AutamedicaTypography.bodyLarge,
+            AutamedicaTypography.bodyMedium,
+            AutamedicaTypography.bodySmall,
+            AutamedicaTypography.labelLarge,
+            AutamedicaTypography.labelMedium,
+            AutamedicaTypography.labelSmall,
+        )
+        material.forEach { assertThat(allowedSizes).contains(it.fontSize.value) }
+    }
+
     private fun allUiPaletteColors(): List<Pair<String, Color>> = listOf(
         "BrandCyan" to AutamedicaTokens.Colors.BrandCyan,
         "BrandCyanPressed" to AutamedicaTokens.Colors.BrandCyanPressed,

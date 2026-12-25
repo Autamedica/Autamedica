@@ -227,7 +227,7 @@ fun InAppDocumentViewerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                            .padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(onClick = onDismiss) {
@@ -240,7 +240,7 @@ fun InAppDocumentViewerDialog(
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .padding(horizontal = 4.dp),
+                                .padding(horizontal = AutamedicaTokens.Spacing.Xxs),
                         ) {
                             Text(
                                 text = source.title.ifBlank { stringResource(R.string.doc_viewer_default_title) },
@@ -338,9 +338,9 @@ fun InAppDocumentViewerDialog(
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.Center)
-                                    .padding(24.dp),
+                                    .padding(AutamedicaTokens.Spacing.Lg),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
                                 CircularProgressIndicator(color = PortalPatients, strokeWidth = 3.dp)
                                 Text(
@@ -355,9 +355,9 @@ fun InAppDocumentViewerDialog(
                             Column(
                                 modifier = Modifier
                                     .align(Alignment.Center)
-                                    .padding(32.dp),
+                                    .padding(AutamedicaTokens.Spacing.Xl),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
                                 Surface(
                                     shape = CircleShape,
@@ -386,7 +386,7 @@ fun InAppDocumentViewerDialog(
                                     color = Color(0xFF94A3B8),
                                     textAlign = TextAlign.Center,
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                                 Button(
                                     onClick = { retryNonce++ },
                                     colors = ButtonDefaults.buttonColors(
@@ -400,7 +400,7 @@ fun InAppDocumentViewerDialog(
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                     Text(stringResource(R.string.doc_viewer_retry), fontWeight = FontWeight.SemiBold)
                                 }
                             }
@@ -438,17 +438,17 @@ fun InAppDocumentViewerDialog(
                             // Floating bottom controls (zoom & page counter)
                             Surface(
                                 color = Color(0xE6111827),
-                                shape = RoundedCornerShape(24.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                                 shadowElevation = 8.dp,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .navigationBarsPadding()
-                                    .padding(bottom = 16.dp),
+                                    .padding(bottom = AutamedicaTokens.Spacing.Md),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                                 ) {
                                     IconButton(
                                         onClick = {
@@ -490,17 +490,17 @@ fun InAppDocumentViewerDialog(
                                     }
 
                                     if (state.document.isPdf && totalPages > 0) {
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                         Surface(
                                             color = PortalPatients.copy(alpha = 0.22f),
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                         ) {
                                             Text(
                                                 text = "$currentPage / $totalPages",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = Color.White,
                                                 fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                                             )
                                         }
                                     }
@@ -637,8 +637,8 @@ private fun NativePdfRendererCanvas(
         LazyColumn(
             state = listState,
             userScrollEnabled = zoomScale <= 1.05f,
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 84.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = AutamedicaTokens.Spacing.Sm, end = AutamedicaTokens.Spacing.Sm, top = AutamedicaTokens.Spacing.Sm, bottom = 84.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -699,13 +699,13 @@ private fun PdfPageCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         color = Color.White,
         shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(aspectRatio)
-            .clip(RoundedCornerShape(10.dp)),
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md)),
     ) {
         val bmp = bitmap
         if (bmp != null) {
@@ -805,7 +805,7 @@ private fun NativeImageViewerCanvas(
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp)
+                .padding(AutamedicaTokens.Spacing.Sm)
                 .graphicsLayer {
                     scaleX = zoomScale
                     scaleY = zoomScale

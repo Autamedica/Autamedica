@@ -60,6 +60,7 @@ import com.autamedica.android.presentation.theme.AuSurfaceElevated
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
 
@@ -77,12 +78,12 @@ fun AuthLogoHeader(
             .size(96.dp)
             .shadow(
                 elevation = 16.dp,
-                shape = RoundedCornerShape(30.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                 clip = false,
                 ambientColor = AuShadowAmbient,
                 spotColor = AuShadowSpot,
             ),
-        shape = RoundedCornerShape(30.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = AuAccent,
         border = BorderStroke(1.dp, AuBorder),
         shadowElevation = 16.dp,
@@ -96,7 +97,7 @@ fun AuthLogoHeader(
                 contentDescription = "AutaMedica",
                 modifier = Modifier
                     .size(76.dp)
-                    .clip(RoundedCornerShape(16.dp)),
+                    .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg)),
                 contentScale = ContentScale.Fit,
             )
         }
@@ -121,8 +122,8 @@ fun PortalAccessBadge(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
         ) {
             Box(
                 modifier = Modifier
@@ -133,7 +134,7 @@ fun PortalAccessBadge(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.6.sp,
                 ),
@@ -166,15 +167,15 @@ fun RoleSegmentedPicker(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AuSurface,
         border = BorderStroke(1.dp, AuBorder),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(AutamedicaTokens.Spacing.Xxs),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             roles.forEach { (role, label, colorPair) ->
                 val (roleColor, roleSoft) = colorPair
@@ -184,19 +185,19 @@ fun RoleSegmentedPicker(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                         .background(if (isSelected) roleSoft else Color.Transparent)
                         .border(
                             width = 1.dp,
                             color = if (isSelected) roleColor.copy(alpha = 0.40f) else Color.Transparent,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                         )
                         .clickable { onRoleSelected(role) }
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = AutamedicaTokens.Spacing.Sm),
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         when (role) {
                             UserRole.PATIENT -> Icon(
@@ -227,7 +228,7 @@ fun RoleSegmentedPicker(
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 letterSpacing = 0.8.sp,
                             ),
                             fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
@@ -255,12 +256,12 @@ fun AuthCard(
             .fillMaxWidth()
             .shadow(
                 elevation = 8.dp,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 clip = false,
                 ambientColor = AuShadowAccentAmbient,
                 spotColor = AuShadowAccentSpot,
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AuSurfaceElevated,
         border = BorderStroke(1.dp, AuBorder),
         shadowElevation = 8.dp,
@@ -268,8 +269,8 @@ fun AuthCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(AutamedicaTokens.Spacing.Lg),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             content = content,
         )
     }
@@ -292,7 +293,7 @@ fun GoogleSignInButton(
             .fillMaxWidth()
             .height(48.dp),
         enabled = enabled && !isLoading,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         border = BorderStroke(1.dp, AuBorder),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = AuSurfaceElevated,
@@ -314,7 +315,7 @@ fun GoogleSignInButton(
                 modifier = Modifier.size(18.dp),
                 tint = Color.Unspecified,
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
             Text(
                 text = stringResource(R.string.auth_continue_google),
                 fontWeight = FontWeight.SemiBold,
@@ -348,7 +349,7 @@ fun AuthLabeledTextField(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -389,7 +390,7 @@ fun AuthLabeledTextField(
             keyboardActions = keyboardActions,
             singleLine = singleLine,
             enabled = enabled,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
             colors = textFieldColors,
             modifier = Modifier.fillMaxWidth(),
         )

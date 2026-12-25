@@ -274,7 +274,7 @@ internal fun DoctorAccessPanel(
     Surface(
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, visual.borderColor),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -314,7 +314,7 @@ internal fun DoctorAccessPanel(
                                 style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.SemiBold,
                                 color = visual.accentTextColor,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 3.dp),
                             )
                         }
                     }
@@ -561,7 +561,7 @@ internal fun DoctorSupport() {
                     tint = AutamedicaTokens.Colors.RxText,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     healthText("Soporte", "Suporte") + " · " + email,
                     style = AutamedicaTokens.Typography.Caption,

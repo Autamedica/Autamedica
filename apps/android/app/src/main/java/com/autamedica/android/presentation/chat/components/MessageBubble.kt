@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.AuthorType
 import com.autamedica.android.domain.model.MedicalMessage
@@ -23,6 +22,7 @@ import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun MessageBubble(
@@ -50,8 +50,8 @@ fun MessageBubble(
             Text(
                 text = message.senderName,
                 color = AuTextTertiary,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(start = 12.dp, bottom = 2.dp),
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                modifier = Modifier.padding(start = AutamedicaTokens.Spacing.Sm, bottom = 2.dp),
             )
         }
 
@@ -60,18 +60,18 @@ fun MessageBubble(
             Text(
                 text = message.content,
                 modifier = Modifier
-                    .padding(vertical = 4.dp)
-                    .background(bgColor, RoundedCornerShape(8.dp))
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(vertical = AutamedicaTokens.Spacing.Xxs)
+                    .background(bgColor, RoundedCornerShape(AutamedicaTokens.Radius.Sm))
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                 color = textColor,
-                fontSize = 12.sp,
+                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
             )
         } else {
             Column(
                 modifier = Modifier
                     .widthIn(max = 280.dp)
-                    .background(bgColor, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .background(bgColor, RoundedCornerShape(AutamedicaTokens.Radius.Lg))
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             ) {
                 // Content type indicator for non-text
                 if (message.contentType != MessageContentType.TEXT) {
@@ -85,8 +85,8 @@ fun MessageBubble(
                         Text(
                             text = typeLabel,
                             color = AuAccent,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(bottom = 4.dp),
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
+                            modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                 }
@@ -94,18 +94,18 @@ fun MessageBubble(
                 Text(
                     text = message.content,
                     color = textColor,
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
+                    fontSize = AutamedicaTokens.Typography.Body.fontSize,
+                    lineHeight = AutamedicaTokens.Typography.Body.lineHeight,
                 )
 
                 // Timestamp
                 Text(
                     text = formatMessageTime(message.createdAt),
                     color = AuTextTertiary,
-                    fontSize = 10.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     modifier = Modifier
                         .align(Alignment.End)
-                        .padding(top = 4.dp),
+                        .padding(top = AutamedicaTokens.Spacing.Xxs),
                 )
             }
         }

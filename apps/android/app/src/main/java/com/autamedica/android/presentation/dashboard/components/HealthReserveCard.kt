@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.health.healthText
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun HealthReserveCard(
@@ -77,7 +78,7 @@ fun HealthReserveCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.AutoAwesome,
@@ -85,10 +86,10 @@ fun HealthReserveCard(
                     modifier = Modifier.size(16.dp),
                     tint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = reservePillLabel,
-                    fontSize = 13.sp,
+                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     fontWeight = FontWeight.Bold,
                     color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                 )
@@ -106,8 +107,8 @@ fun HealthReserveCard(
         shadowElevation = com.autamedica.android.presentation.theme.AutamedicaTokens.Elevation.Card,
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -121,7 +122,7 @@ fun HealthReserveCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.MonetizationOn,
@@ -129,7 +130,7 @@ fun HealthReserveCard(
                             modifier = Modifier.size(13.dp),
                             tint = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Text(
                             text = reserveShortLabel,
                             style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
@@ -152,7 +153,7 @@ fun HealthReserveCard(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.health_reserve_title),
                     style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Title,
@@ -172,8 +173,8 @@ fun HealthReserveCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -197,23 +198,23 @@ fun HealthReserveCard(
 
                     Row(
                         verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Text(
                             text = benefitBalanceCredits.toString(),
-                            fontSize = 36.sp,
+                            fontSize = 36.sp, // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
                             fontWeight = FontWeight.Light,
                             color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                         )
                         Text(
                             text = healthText(es = "AUTA Créditos", pt = "Créditos AUTA"),
-                            fontSize = 14.sp,
+                            fontSize = AutamedicaTokens.Typography.Body.fontSize,
                             fontWeight = FontWeight.SemiBold,
                             color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
                         )
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -254,16 +255,16 @@ fun HealthReserveCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(top = AutamedicaTokens.Spacing.Xxs),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Text(
                         text = stringResource(R.string.health_reserve_cuidado_plan),
-                        fontSize = 15.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         fontWeight = FontWeight.Bold,
                         color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                     )
@@ -277,14 +278,14 @@ fun HealthReserveCard(
                             style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
                             color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                         )
                     }
                 }
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     listOf(
                         stringResource(R.string.health_reserve_tag_specialists),
@@ -301,7 +302,7 @@ fun HealthReserveCard(
                                 style = com.autamedica.android.presentation.theme.AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Medium,
                                 color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextSecondary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                             )
                         }
                     }
@@ -309,7 +310,7 @@ fun HealthReserveCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Button(
                         onClick = onSubscribeClick,
@@ -321,18 +322,18 @@ fun HealthReserveCard(
                         modifier = Modifier
                             .weight(1f)
                             .sizeIn(minHeight = 48.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = AutamedicaTokens.Spacing.Sm),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AutoAwesome,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = healthText(es = "Activar Plan Cuidado", pt = "Ativar Plano Cuidado"),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         )
                     }
 
@@ -348,16 +349,16 @@ fun HealthReserveCard(
                         ),
                         modifier = Modifier.sizeIn(minHeight = 48.dp),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 14.dp,
-                            vertical = 12.dp,
+                            horizontal = AutamedicaTokens.Spacing.Md,
+                            vertical = AutamedicaTokens.Spacing.Sm,
                         ),
                     ) {
                         Text(
                             text = stringResource(R.string.health_reserve_view_details),
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
@@ -370,7 +371,7 @@ fun HealthReserveCard(
             // Sub-information Tiles
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 HealthReserveSubTile(
                     icon = Icons.Outlined.MedicalServices,
@@ -410,12 +411,12 @@ private fun HealthReserveSubTile(
         modifier = modifier,
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Icon(
                     imageVector = icon,
@@ -425,16 +426,16 @@ private fun HealthReserveSubTile(
                 )
                 Text(
                     text = title,
-                    fontSize = 12.sp,
+                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     fontWeight = FontWeight.SemiBold,
                     color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextPrimary,
                 )
             }
             Text(
                 text = subtitle,
-                fontSize = 10.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.TextSecondary,
-                lineHeight = 14.sp,
+                lineHeight = AutamedicaTokens.Typography.Badge.lineHeight,
             )
         }
     }

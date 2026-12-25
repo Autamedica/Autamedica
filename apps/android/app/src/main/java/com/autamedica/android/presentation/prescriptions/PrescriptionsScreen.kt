@@ -590,7 +590,7 @@ private fun PrescriptionsFilterChips(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = 6.dp),
+            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
         horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
     ) {
         PrescriptionFilter.entries.forEach { filter ->
@@ -612,7 +612,7 @@ private fun PrescriptionsFilterChips(
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                 ) {
                     Text(
                         text = filter.localizedLabel(),
@@ -754,7 +754,7 @@ private fun PrescriptionCard(
                     .clip(AutamedicaTokens.Shapes.Tag)
                     .clickable(onClick = onToggleExpand)
                     .semantics { stateDescription = expandStateLabel }
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -788,7 +788,7 @@ private fun PrescriptionCard(
                             color = AutamedicaTokens.Colors.RxSurface,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
+                            Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm)) {
                                 Text(
                                     text = stringResource(R.string.prescriptions_indication_label),
                                     style = AutamedicaTokens.Typography.Caption,
@@ -934,13 +934,13 @@ private fun DocumentDatesStrip(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (!issuedLabel.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,
@@ -959,7 +959,7 @@ private fun DocumentDatesStrip(
             if (!validityLabel.isNullOrBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
@@ -1058,9 +1058,9 @@ private fun PrescriptionStatusBadge(
         modifier = modifier.semantics { stateDescription = style.label },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Icon(
                 imageVector = style.icon,
@@ -1134,9 +1134,9 @@ private fun PrescriptionNotUsableBanner(moment: PrescriptionMoment) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
                 imageVector = icon,
@@ -1236,7 +1236,7 @@ private fun PrescriptionDetailBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -1246,7 +1246,7 @@ private fun PrescriptionDetailBottomSheet(
                     .background(AutamedicaTokens.Colors.BorderStrong),
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1260,7 +1260,7 @@ private fun PrescriptionDetailBottomSheet(
                         color = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                     PrescriptionStatusBadge(moment = moment)
                 }
 
@@ -1334,7 +1334,7 @@ private fun PrescriptionDetailBottomSheet(
                                 )
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1346,7 +1346,7 @@ private fun PrescriptionDetailBottomSheet(
                                     tint = SkyPrimary,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 val rxJurisdiction = resolveRegulatoryJurisdiction(
                                     countryCode = prescription.countryCode,
                                     doctorLicense = prescription.doctorLicense,
@@ -1374,7 +1374,7 @@ private fun PrescriptionDetailBottomSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
@@ -1396,7 +1396,7 @@ private fun PrescriptionDetailBottomSheet(
                                         }
                                         OutlinedButton(
                                             onClick = { onCopyCuir(cuir) },
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                             shape = AutamedicaTokens.Shapes.Pill,
                                             border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
                                             modifier = Modifier.minimumInteractiveComponentSize(),
@@ -1407,7 +1407,7 @@ private fun PrescriptionDetailBottomSheet(
                                                 tint = AutamedicaTokens.Colors.RxText,
                                                 modifier = Modifier.size(16.dp),
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                                             Text(
                                                 text = stringResource(R.string.prescriptions_copy),
                                                 style = AutamedicaTokens.Typography.Caption,
@@ -1503,7 +1503,7 @@ private fun PrescriptionDetailBottomSheet(
                     border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                         if (prescription.dosage.isNotBlank() || prescription.frequency.isNotBlank() || prescription.duration.isNotBlank()) {
                             val posologyText = formatPosologySummary(
                                 dosage = prescription.dosage,
@@ -1537,7 +1537,7 @@ private fun PrescriptionDetailBottomSheet(
                                 color = AutamedicaTokens.Colors.RxSurface,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
+                                Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm)) {
                                     Text(
                                         text = stringResource(R.string.prescriptions_indication_label),
                                         style = AutamedicaTokens.Typography.Caption,
@@ -1564,7 +1564,7 @@ private fun PrescriptionDetailBottomSheet(
                         }
 
                         prescription.notes?.takeIf { it.isNotBlank() }?.let { notes ->
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.prescriptions_notes_format, notes),
                                 style = AutamedicaTokens.Typography.Caption,
@@ -1584,9 +1584,9 @@ private fun PrescriptionDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
@@ -1715,7 +1715,7 @@ private fun DocumentTabSelector(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AutamedicaTokens.Colors.SurfaceMuted,
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
         modifier = modifier
@@ -1776,11 +1776,11 @@ private fun DocumentSegmentButton(
     val unselectedStateLabel = stringResource(R.string.prescriptions_state_unselected)
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         color = if (selected) AutamedicaTokens.Colors.RxSurface else Color.Transparent,
         border = if (selected) BorderStroke(AutamedicaTokens.Sizing.BorderInteractive, SkyPrimary) else null,
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
             .heightIn(min = 56.dp)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics {
@@ -1791,7 +1791,7 @@ private fun DocumentSegmentButton(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Xxs, vertical = AutamedicaTokens.Spacing.Xs),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -2030,9 +2030,9 @@ private fun CertificateStatusBadge(
         modifier = modifier.semantics { stateDescription = style.label },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Icon(
                 imageVector = style.icon,
@@ -2085,9 +2085,9 @@ private fun CertificateNotUsableBanner(moment: CertificateMoment) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
                 imageVector = icon,
@@ -2216,7 +2216,7 @@ private fun CertificateCard(
                     .clip(AutamedicaTokens.Shapes.Tag)
                     .clickable(onClick = onToggleExpand)
                     .semantics { stateDescription = expandStateLabel }
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -2384,8 +2384,8 @@ private fun CertificateDetailBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 36.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
+                .padding(bottom = AutamedicaTokens.Spacing.Xl)
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(
@@ -2404,7 +2404,7 @@ private fun CertificateDetailBottomSheet(
                         color = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                     CertificateStatusBadge(moment = moment)
                 }
                 IconButton(
@@ -2448,7 +2448,7 @@ private fun CertificateDetailBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
@@ -2458,7 +2458,7 @@ private fun CertificateDetailBottomSheet(
                                 color = AutamedicaTokens.Colors.RxText,
                                 letterSpacing = 0.5.sp,
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                             QrCodeView(
                                 content = certificate.effectiveQrContent,
@@ -2472,7 +2472,7 @@ private fun CertificateDetailBottomSheet(
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.VerifiedUser,
@@ -2495,7 +2495,7 @@ private fun CertificateDetailBottomSheet(
                             }
 
                             if (moment.canCopyCode) {
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                                 Surface(
                                     shape = AutamedicaTokens.Shapes.Card,
                                     color = AutamedicaTokens.Colors.SurfaceSubtle,
@@ -2505,7 +2505,7 @@ private fun CertificateDetailBottomSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
@@ -2526,7 +2526,7 @@ private fun CertificateDetailBottomSheet(
                                         OutlinedButton(
                                             onClick = { onCopyCuir(certificate.cuir) },
                                             shape = AutamedicaTokens.Shapes.Pill,
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                             border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
                                             modifier = Modifier.minimumInteractiveComponentSize(),
                                         ) {
@@ -2536,7 +2536,7 @@ private fun CertificateDetailBottomSheet(
                                                 tint = AutamedicaTokens.Colors.RxText,
                                                 modifier = Modifier.size(16.dp),
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                                             Text(
                                                 text = stringResource(R.string.prescriptions_copy),
                                                 style = AutamedicaTokens.Typography.Caption,
@@ -2606,7 +2606,7 @@ private fun CertificateDetailBottomSheet(
                         text = stringResource(R.string.prescriptions_cert_provider_signature_note),
                         style = AutamedicaTokens.Typography.Caption,
                         color = AutamedicaTokens.Colors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
             } else {
@@ -2663,7 +2663,7 @@ private fun CertificateDetailBottomSheet(
                     border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                         if (certificate.daysOfRest > 0 || certificate.restHours > 0) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -2683,7 +2683,7 @@ private fun CertificateDetailBottomSheet(
                                     color = AutamedicaTokens.Colors.TextPrimary,
                                 )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                         }
 
                         val certDiagJurisdiction = resolveRegulatoryJurisdiction(
@@ -2724,7 +2724,7 @@ private fun CertificateDetailBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(

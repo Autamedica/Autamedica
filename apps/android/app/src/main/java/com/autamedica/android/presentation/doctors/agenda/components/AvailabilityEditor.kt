@@ -104,10 +104,10 @@ fun AvailabilityEditor(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
+        shadowElevation = AutamedicaTokens.Elevation.Subtle,
     ) {
         Column {
             // Header: Accordion toggle
@@ -115,24 +115,24 @@ fun AvailabilityEditor(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggleOpen)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Surface(
                         modifier = Modifier.size(36.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = if (hasSlots) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.WarningSurface,
                     ) {
                         Icon(
                             imageVector = if (hasSlots) Icons.Outlined.CheckCircle else Icons.Default.Warning,
                             contentDescription = null,
                             tint = if (hasSlots) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.WarningContent,
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                         )
                     }
 
@@ -142,7 +142,7 @@ fun AvailabilityEditor(
                             style = MaterialTheme.typography.labelSmall,
                             color = AuTextTertiary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             letterSpacing = 1.5.sp,
                         )
                         Text(
@@ -175,22 +175,22 @@ fun AvailabilityEditor(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm)
                 ) {
                     HorizontalDivider(color = Color(0xFFF1F5F9))
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                     // Alert if no availability
                     if (!hasSlots) {
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             color = AutamedicaTokens.Colors.WarningSurface,
                             border = BorderStroke(1.dp, AutamedicaTokens.Colors.WarningBorder),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
-                                modifier = Modifier.padding(14.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Warning,
@@ -215,7 +215,7 @@ fun AvailabilityEditor(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
                         // Quick templates
                         Text(
@@ -223,42 +223,42 @@ fun AvailabilityEditor(
                             style = MaterialTheme.typography.labelSmall,
                             color = AuTextTertiary,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             letterSpacing = 1.sp,
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
+                        Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                             OutlinedButton(
                                 onClick = { onApplyTemplate("weekdays") },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 border = BorderStroke(1.dp, PortalDoctors.copy(alpha = 0.4f)),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = PortalDoctors),
                             ) {
                                 Text(
                                     text = stringResource(R.string.doctor_agenda_availability_template_weekdays),
-                                    fontSize = 12.sp,
+                                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
                             OutlinedButton(
                                 onClick = { onApplyTemplate("weekdays_half") },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 border = BorderStroke(1.dp, PortalDoctors.copy(alpha = 0.4f)),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = PortalDoctors),
                             ) {
                                 Text(
                                     text = stringResource(R.string.doctor_agenda_availability_template_weekdays_half),
-                                    fontSize = 12.sp,
+                                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                     }
 
                     // Days Rows (0..6)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                         (0..6).forEach { day ->
                             val daySlots = slots.mapIndexed { index, slot -> index to slot }
                                 .filter { it.second.dayOfWeek == day }
@@ -266,7 +266,7 @@ fun AvailabilityEditor(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 // Day Label
@@ -275,7 +275,7 @@ fun AvailabilityEditor(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (daySlots.isNotEmpty()) AuTextPrimary else AuTextTertiary,
-                                    fontSize = 11.sp,
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                     modifier = Modifier.width(38.dp),
                                 )
 
@@ -290,23 +290,23 @@ fun AvailabilityEditor(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = AuTextTertiary.copy(alpha = 0.6f),
                                             fontStyle = FontStyle.Italic,
-                                            fontSize = 12.sp,
+                                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                         )
                                     } else {
                                         FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                                         ) {
                                             daySlots.forEach { (index, slot) ->
                                                 Surface(
-                                                    shape = RoundedCornerShape(8.dp),
+                                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                                                     color = Color(0xFFF8FAFC),
                                                     border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                                                 ) {
                                                     Row(
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                                                         verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                                                     ) {
                                                         Icon(
                                                             imageVector = Icons.Outlined.Schedule,
@@ -378,17 +378,17 @@ fun AvailabilityEditor(
 
                     // Error message banner
                     if (!errorMessage.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                             color = Color(0xFFFEF2F2),
                             border = BorderStroke(1.dp, Color(0xFFFECACA)),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
-                                modifier = Modifier.padding(10.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Warning,
@@ -412,7 +412,7 @@ fun AvailabilityEditor(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                     // Footer bar: Duración de turno & Botón Guardar
                     Row(
@@ -429,7 +429,7 @@ fun AvailabilityEditor(
                         Button(
                             onClick = onSave,
                             enabled = saveStatus != SaveStatus.SAVING,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = when (saveStatus) {
                                     SaveStatus.SAVED -> AutamedicaTokens.Colors.CertificateVivid
@@ -446,8 +446,8 @@ fun AvailabilityEditor(
                                         strokeWidth = 2.dp,
                                         color = Color.White,
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.doctor_agenda_availability_btn_saving), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                    Text(stringResource(R.string.doctor_agenda_availability_btn_saving), fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
                                 }
                                 SaveStatus.SAVED -> {
                                     Icon(
@@ -455,8 +455,8 @@ fun AvailabilityEditor(
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.doctor_agenda_availability_btn_saved), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                    Text(stringResource(R.string.doctor_agenda_availability_btn_saved), fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
                                 }
                                 else -> {
                                     Icon(
@@ -464,8 +464,8 @@ fun AvailabilityEditor(
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(stringResource(R.string.doctor_agenda_availability_btn_save), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                    Text(stringResource(R.string.doctor_agenda_availability_btn_save), fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
                                 }
                             }
                         }
@@ -489,7 +489,7 @@ fun AvailabilityEditor(
                     )
                 },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                         Text(
                             text = stringResource(R.string.doctor_agenda_availability_edit_format_hint),
                             style = MaterialTheme.typography.bodySmall,

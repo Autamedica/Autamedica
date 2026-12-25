@@ -96,7 +96,7 @@ internal fun DoctorCredentialFileCard(
 
     Surface(
         color = AutamedicaTokens.Colors.Surface,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, borderColor),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -115,7 +115,7 @@ internal fun DoctorCredentialFileCard(
                     iconSize = 20.dp,
                     cornerRadius = AutamedicaTokens.Radius.Md,
                 )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                     Text(
                         credentialLabel(item, state.careCountry),
                         style = AutamedicaTokens.Typography.BodyStrong,
@@ -128,7 +128,7 @@ internal fun DoctorCredentialFileCard(
                             fontWeight = FontWeight.SemiBold,
                             color = statusFg,
                             modifier = Modifier
-                                .padding(horizontal = 10.dp, vertical = 3.dp)
+                                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 3.dp)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }

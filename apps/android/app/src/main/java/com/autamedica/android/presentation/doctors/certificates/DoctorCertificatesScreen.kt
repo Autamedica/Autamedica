@@ -45,6 +45,7 @@ import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun getCertificateTypeDisplayName(
@@ -188,7 +189,7 @@ fun DoctorCertificatesScreen(
                 text = { Text(stringResource(R.string.cert_action_new_certificate), fontWeight = FontWeight.Bold) },
                 containerColor = AutamedicaTokens.Colors.CertificateBright,
                 contentColor = AutamedicaTokens.Colors.TextPrimary,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
             )
         }
     ) { paddingValues ->
@@ -205,8 +206,8 @@ fun DoctorCertificatesScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
                     ) {
                         OutlinedTextField(
                             value = uiState.searchQuery,
@@ -226,8 +227,8 @@ fun DoctorCertificatesScreen(
                         // Status Filter Chips
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             FilterChip(
                                 selected = uiState.selectedStatusFilter == "todos",
@@ -315,12 +316,12 @@ fun DoctorCertificatesScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(32.dp),
+                        .padding(AutamedicaTokens.Spacing.Xl),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Description,
@@ -343,8 +344,8 @@ fun DoctorCertificatesScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
                 ) {
                     items(
                         items = uiState.filteredCertificates,
@@ -382,7 +383,7 @@ fun DoctorCertificatesScreen(
             },
             text = {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (cert.isActive && cert.effectiveQrContent.isNotBlank()) {
@@ -449,7 +450,7 @@ fun DoctorCertificatesScreen(
             },
             confirmButton = {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (cert.source != "memed_br") {
@@ -466,10 +467,10 @@ fun DoctorCertificatesScreen(
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(8.dp)
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm)
                         ) {
                             Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(stringResource(R.string.cert_detail_download_pdf), fontWeight = FontWeight.Bold)
                         }
                     }
@@ -559,7 +560,7 @@ private fun DoctorCertificateCard(
                             isPending -> AutamedicaTokens.Colors.RxText
                             else -> AutamedicaTokens.Colors.DangerText
                         },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp)
                     )
                 }
             }
@@ -575,7 +576,7 @@ private fun DoctorCertificateCard(
                     doctorLicense = certificate.doctorLicense,
                 )
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -629,11 +630,11 @@ private fun DoctorCertificateCard(
                 TextButton(
                     onClick = onCopyCuir,
                     modifier = Modifier.minimumInteractiveComponentSize(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)
                     ) {
                         Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp), tint = AuTextSecondary)
                         Text(
@@ -647,7 +648,7 @@ private fun DoctorCertificateCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                 ) {
                     if (!isMemed) {
                         Button(
@@ -657,8 +658,8 @@ private fun DoctorCertificateCard(
                                 containerColor = AutamedicaTokens.Colors.CertificateBright,
                                 contentColor = AutamedicaTokens.Colors.TextPrimary
                             ),
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .heightIn(min = 48.dp)
@@ -668,7 +669,7 @@ private fun DoctorCertificateCard(
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(
                                 text = stringResource(R.string.clinical_ops_pdf),
                                 style = MaterialTheme.typography.labelSmall,
@@ -679,15 +680,15 @@ private fun DoctorCertificateCard(
 
                     FilledTonalButton(
                         onClick = onOpenDetail,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .heightIn(min = 48.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)
                         ) {
                             Icon(
                                 if (isMemed) Icons.Outlined.Description else Icons.Outlined.QrCode,

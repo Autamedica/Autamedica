@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.CallClinicalGuidance
 import com.autamedica.android.domain.model.SuggestedClinicalQuestion
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.delay
 
 // Translucent Clinical Glassmorphism palette (keeps patient visible through the HUD)
@@ -134,16 +135,16 @@ fun DoctorClinicalGuidePanel(
 
     if (isCollapsed) {
         Surface(
-            shape = RoundedCornerShape(999.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
             color = GlassHudSurface,
             border = BorderStroke(1.dp, GlassHudBorder),
             shadowElevation = 10.dp,
             modifier = modifier.clickable { isCollapsed = false },
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Description,
@@ -154,7 +155,7 @@ fun DoctorClinicalGuidePanel(
                 Text(
                     text = if (patientName.isNotBlank()) "$patientName • $motivo" else motivo,
                     color = Color.White,
-                    fontSize = 12.sp,
+                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -162,16 +163,16 @@ fun DoctorClinicalGuidePanel(
                 )
                 if (questions.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                         color = GlassInnerPill,
                         border = BorderStroke(1.dp, GlassInnerBorder),
                     ) {
                         Text(
                             text = "${checkedQuestions.size}/${questions.size}",
                             color = ClinicalSky,
-                            fontSize = 10.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                         )
                     }
                 }
@@ -187,7 +188,7 @@ fun DoctorClinicalGuidePanel(
     }
 
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = GlassHudSurface,
         border = BorderStroke(1.dp, GlassHudBorder),
         shadowElevation = 14.dp,
@@ -203,8 +204,8 @@ fun DoctorClinicalGuidePanel(
                         ),
                     ),
                 )
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             // 1. Single gesture handle pill + Header (tap to open full clinical sheet)
             Box(
@@ -217,7 +218,7 @@ fun DoctorClinicalGuidePanel(
                     modifier = Modifier
                         .width(36.dp)
                         .height(4.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Pill))
                         .background(Color(0x66E0F2FE)),
                 )
             }
@@ -225,7 +226,7 @@ fun DoctorClinicalGuidePanel(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Column(
                     modifier = Modifier
@@ -235,12 +236,12 @@ fun DoctorClinicalGuidePanel(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Text(
                             text = stringResource(R.string.videocall_guide_title),
                             color = ClinicalSky,
-                            fontSize = 10.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp,
                         )
@@ -248,7 +249,7 @@ fun DoctorClinicalGuidePanel(
                             Text(
                                 text = "• $patientName",
                                 color = Color(0xFFF1F5F9),
-                                fontSize = 11.5.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -257,14 +258,14 @@ fun DoctorClinicalGuidePanel(
                         Text(
                             text = stringResource(R.string.videocall_guide_view_chart),
                             color = ClinicalSky,
-                            fontSize = 10.5.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
                     Text(
                         text = motivo,
                         color = Color.White,
-                        fontSize = 14.5.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -273,7 +274,7 @@ fun DoctorClinicalGuidePanel(
                         Text(
                             text = patientDetail,
                             color = Color(0xFFCBD5E1),
-                            fontSize = 11.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -300,13 +301,13 @@ fun DoctorClinicalGuidePanel(
             // 2. Patient Quick Facts + Primary Red Flag in a single compact row
             if (patientQuickFacts.isNotEmpty() || primaryRedFlag != null) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
                     patientQuickFacts.take(4).forEach { fact ->
                         val isAlert = fact.startsWith("Alergia", ignoreCase = true)
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                             color = if (isAlert) Color(0x33EF4444) else GlassInnerPill,
                             border = BorderStroke(
                                 1.dp,
@@ -314,9 +315,9 @@ fun DoctorClinicalGuidePanel(
                             ),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                             ) {
                                 if (isAlert) {
                                     Icon(
@@ -329,7 +330,7 @@ fun DoctorClinicalGuidePanel(
                                 Text(
                                     text = fact,
                                     color = if (isAlert) Color(0xFFFECACA) else Color(0xFFE0F2FE),
-                                    fontSize = 10.5.sp,
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -339,18 +340,18 @@ fun DoctorClinicalGuidePanel(
                     }
                     if (primaryRedFlag != null && patientQuickFacts.none { it.contains(primaryRedFlag, ignoreCase = true) }) {
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                             color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxSurface.copy(alpha = 0.18f),
                             border = BorderStroke(1.dp, com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.BrandCeleste.copy(alpha = 0.45f)),
                         ) {
                             Text(
                                 text = primaryRedFlag,
                                 color = Color(0xFFE0F2FE),
-                                fontSize = 10.5.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.5.dp),
                             )
                         }
                     }
@@ -368,7 +369,7 @@ fun DoctorClinicalGuidePanel(
 
                 if (allCompleted) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                         color = Color(0x260D9488),
                         border = BorderStroke(1.dp, Color(0x665EEAD4)),
                         modifier = Modifier
@@ -376,13 +377,13 @@ fun DoctorClinicalGuidePanel(
                             .clickable(onClick = onOpenFicha),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
@@ -397,14 +398,14 @@ fun DoctorClinicalGuidePanel(
                                         questions.size,
                                     ),
                                     color = Color(0xFFCCFBF1),
-                                    fontSize = 12.sp,
+                                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
                             Text(
                                 text = stringResource(R.string.videocall_guide_reset),
                                 color = ClinicalSky,
-                                fontSize = 11.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clickable {
                                     checkedQuestions = emptySet()
@@ -415,7 +416,7 @@ fun DoctorClinicalGuidePanel(
                     }
                 } else {
                     val currentQuestion = questions[currentIdx]
-                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -423,7 +424,7 @@ fun DoctorClinicalGuidePanel(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 Text(
                                     text = stringResource(
@@ -432,10 +433,10 @@ fun DoctorClinicalGuidePanel(
                                         questions.size,
                                     ),
                                     color = Color(0xFFE0F2FE),
-                                    fontSize = 11.sp,
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                     fontWeight = FontWeight.Bold,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                                     questions.indices.forEach { idx ->
                                         val isDone = checkedQuestions.contains(idx)
                                         val isCurrent = idx == currentIdx
@@ -458,7 +459,7 @@ fun DoctorClinicalGuidePanel(
                             if (questions.size > 1) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
@@ -518,7 +519,7 @@ fun DoctorClinicalGuidePanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (onEmitPrescription != null) {
@@ -527,8 +528,8 @@ fun DoctorClinicalGuidePanel(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(36.dp),
-                            shape = RoundedCornerShape(11.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 0.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = ClinicalPrimary.copy(alpha = 0.85f),
                                 contentColor = Color.White,
@@ -539,10 +540,10 @@ fun DoctorClinicalGuidePanel(
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(
                                 text = prescriptionLabel,
-                                fontSize = 11.5.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                             )
@@ -555,8 +556,8 @@ fun DoctorClinicalGuidePanel(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(36.dp),
-                            shape = RoundedCornerShape(11.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 0.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = GlassInnerPill,
                                 contentColor = Color.White,
@@ -568,10 +569,10 @@ fun DoctorClinicalGuidePanel(
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(
                                 text = certificateLabel,
-                                fontSize = 11.5.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                             )
@@ -584,8 +585,8 @@ fun DoctorClinicalGuidePanel(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(36.dp),
-                            shape = RoundedCornerShape(11.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 0.dp),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = ClinicalTeal.copy(alpha = 0.30f),
                                 contentColor = Color(0xFFCCFBF1),
@@ -597,10 +598,10 @@ fun DoctorClinicalGuidePanel(
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(
                                 text = stringResource(R.string.videocall_guide_action_dictate_note),
-                                fontSize = 11.5.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                             )
@@ -625,7 +626,7 @@ private fun SingleStepQuestionCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = GlassInnerPill,
         border = BorderStroke(1.dp, priorityColor.copy(alpha = 0.55f)),
         modifier = Modifier
@@ -633,9 +634,9 @@ private fun SingleStepQuestionCard(
             .clickable(onClick = onAdvance),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Surface(
                 shape = CircleShape,
@@ -656,9 +657,9 @@ private fun SingleStepQuestionCard(
             Text(
                 text = question.question,
                 color = Color.White,
-                fontSize = 12.5.sp,
+                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                 fontWeight = FontWeight.Medium,
-                lineHeight = 17.sp,
+                lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -667,7 +668,7 @@ private fun SingleStepQuestionCard(
             Text(
                 text = stringResource(R.string.videocall_guide_next_action),
                 color = ClinicalSky,
-                fontSize = 10.5.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 fontWeight = FontWeight.Bold,
             )
         }

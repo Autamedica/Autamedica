@@ -178,7 +178,7 @@ private fun DoctorAgendaContent(
                                     stringResource(R.string.doctor_agenda_cd_view_timeline)
                                 },
                                 tint = if (uiState.isTimelineView) PortalDoctors else AuTextTertiary,
-                                modifier = Modifier.padding(7.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                             )
                         }
                     }
@@ -194,7 +194,7 @@ private fun DoctorAgendaContent(
                                 imageVector = Icons.Outlined.CalendarMonth,
                                 contentDescription = stringResource(R.string.doctor_agenda_cd_waffle_calendar),
                                 tint = if (uiState.showWaffleCalendar) PortalDoctors else AuTextTertiary,
-                                modifier = Modifier.padding(7.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                             )
                         }
                     }
@@ -207,7 +207,7 @@ private fun DoctorAgendaContent(
                 onClick = { viewModel.openCreateAppointment() },
                 containerColor = PortalDoctors,
                 contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.doctor_agenda_btn_new_appointment), fontWeight = FontWeight.Bold) },
             )
@@ -240,7 +240,7 @@ private fun DoctorAgendaContent(
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
                                 CircularProgressIndicator(color = PortalDoctors, strokeWidth = 2.dp)
                                 Text(
@@ -261,7 +261,7 @@ private fun DoctorAgendaContent(
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(32.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xl),
                             ) {
                                 Surface(
                                     modifier = Modifier.size(64.dp),
@@ -271,11 +271,11 @@ private fun DoctorAgendaContent(
                                     Icon(
                                         imageVector = Icons.Outlined.EventBusy,
                                         contentDescription = null,
-                                        modifier = Modifier.padding(16.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                                         tint = AuDanger,
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                                 Text(
                                     text = when (uiState.error) {
                                         "No se pudo cargar la agenda médica" -> stringResource(R.string.doctor_agenda_error_loading)
@@ -285,7 +285,7 @@ private fun DoctorAgendaContent(
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Medium,
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                                 Text(
                                     text = stringResource(R.string.doctor_agenda_swipe_retry),
                                     style = MaterialTheme.typography.bodySmall,
@@ -307,8 +307,8 @@ private fun DoctorAgendaContent(
                     else -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            contentPadding = PaddingValues(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md, top = AutamedicaTokens.Spacing.Xs, bottom = 120.dp),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                         ) {
                             // 1. Editor de Disponibilidad Semanal
                             item {
@@ -415,12 +415,12 @@ private fun DoctorAgendaContent(
                                 item {
                                     Surface(
                                         modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(20.dp),
+                                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                                         color = Color.White,
                                         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                                        shadowElevation = 1.dp,
+                                        shadowElevation = AutamedicaTokens.Elevation.Subtle,
                                     ) {
-                                        Column(modifier = Modifier.padding(16.dp)) {
+                                        Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -431,12 +431,12 @@ private fun DoctorAgendaContent(
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = AuTextTertiary,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 10.sp,
+                                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                                     letterSpacing = 1.5.sp,
                                                 )
 
                                                 Surface(
-                                                    shape = RoundedCornerShape(999.dp),
+                                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                                                     color = Color(0xFFF1F5F9),
                                                 ) {
                                                     Text(
@@ -448,23 +448,23 @@ private fun DoctorAgendaContent(
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = Color(0xFF475569),
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 10.sp,
-                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                                                     )
                                                 }
                                             }
 
-                                            Spacer(modifier = Modifier.height(12.dp))
+                                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                                             HorizontalDivider(color = Color(0xFFF1F5F9))
-                                            Spacer(modifier = Modifier.height(10.dp))
+                                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
                                             if (uiState.filteredAppointments.isEmpty()) {
                                                 Column(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(vertical = 32.dp),
+                                                        .padding(vertical = AutamedicaTokens.Spacing.Xl),
                                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.CalendarMonth,
@@ -485,7 +485,7 @@ private fun DoctorAgendaContent(
                                                     )
                                                 }
                                             } else {
-                                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                                                     uiState.filteredAppointments.forEach { appt ->
                                                         AppointmentListItem(
                                                             appointment = appt,
@@ -503,7 +503,7 @@ private fun DoctorAgendaContent(
                             }
 
                             item {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                             }
                         }
                     }

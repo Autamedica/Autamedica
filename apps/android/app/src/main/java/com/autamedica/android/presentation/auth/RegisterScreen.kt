@@ -173,8 +173,8 @@ fun RegisterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Lg),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Lg)) {
             OnboardingTopBar(
                 presentation = stepPresentation,
                 showBack = stepPresentation.canGoBack && uiState.successMessage == null,
@@ -249,7 +249,7 @@ fun RegisterScreen(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
         }
     }
 }
@@ -268,7 +268,7 @@ private fun OnboardingTopBar(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -303,7 +303,7 @@ private fun OnboardingTopBar(
                     style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.SemiBold,
                     color = OnboardingAccentText,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                 )
             }
         }
@@ -331,7 +331,7 @@ private fun OnboardingTopBar(
 private fun OnboardingBrandMark() {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         Surface(
             modifier = Modifier.size(44.dp),
@@ -378,9 +378,9 @@ private fun RoleStepContent(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
             Text(
                 text = stringResource(R.string.onboarding_ds_role_heading),
                 style = AutamedicaTokens.Typography.Title,
@@ -399,7 +399,7 @@ private fun RoleStepContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             OnboardingFlowPolicy.supportedRoles.forEach { role ->
                 val isSelected = selectedRole == role
@@ -413,7 +413,7 @@ private fun RoleStepContent(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
             TextButton(
                 onClick = onToggleDetails,
                 modifier = Modifier
@@ -421,7 +421,7 @@ private fun RoleStepContent(
                     .semantics {
                         stateDescription = if (detailsExpanded) expandedLabel else collapsedLabel
                     },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Sm),
             ) {
                 Text(
                     text = if (detailsExpanded) {
@@ -433,7 +433,7 @@ private fun RoleStepContent(
                     fontWeight = FontWeight.SemiBold,
                     color = OnboardingAccentText,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                 Icon(
                     imageVector = if (detailsExpanded) {
                         Icons.Rounded.ExpandLess
@@ -460,7 +460,7 @@ private fun RoleStepContent(
                         text = roleDetailsText(selectedRole),
                         style = AutamedicaTokens.Typography.Body,
                         color = AutamedicaTokens.Colors.TextPrimary,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                     )
                 }
             }
@@ -476,7 +476,7 @@ private fun RoleStepContent(
                 containerColor = OnboardingSkyAccent,
                 contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
             ),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
         ) {
             Text(
                 text = stringResource(R.string.onboarding_ds_continue),
@@ -523,9 +523,9 @@ private fun RoleOptionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -622,7 +622,7 @@ private fun AccountStepContent(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -633,13 +633,13 @@ private fun AccountStepContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Xs, top = AutamedicaTokens.Spacing.Xs, bottom = AutamedicaTokens.Spacing.Xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     modifier = Modifier.weight(1f),
                 ) {
                     RoleIcon(role = selectedRole, tint = OnboardingAccentText)
@@ -666,7 +666,7 @@ private fun AccountStepContent(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
             Text(
                 text = stringResource(R.string.onboarding_ds_account_heading),
                 style = AutamedicaTokens.Typography.Title,
@@ -696,7 +696,7 @@ private fun AccountStepContent(
                         .clip(AutamedicaTokens.Shapes.Card)
                         .background(AutamedicaTokens.Colors.DangerSurface)
                         .border(1.dp, AutamedicaTokens.Colors.DangerBorder, AutamedicaTokens.Shapes.Card)
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm)
                         .semantics(mergeDescendants = true) {
                             liveRegion = LiveRegionMode.Assertive
                         },
@@ -708,7 +708,7 @@ private fun AccountStepContent(
                         tint = AutamedicaTokens.Colors.Danger,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                     Text(
                         text = message,
                         color = AutamedicaTokens.Colors.Danger,
@@ -725,12 +725,12 @@ private fun AccountStepContent(
                     .fillMaxWidth()
                     .clip(AutamedicaTokens.Shapes.Card)
                     .background(AutamedicaTokens.Colors.RxSurface)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm)
                     .semantics(mergeDescendants = true) {
                         liveRegion = LiveRegionMode.Polite
                     },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
@@ -759,8 +759,8 @@ private fun AccountStepContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 if (accessMode == OnboardingAccessMode.QUICK) {
                     Button(
@@ -776,7 +776,7 @@ private fun AccountStepContent(
                             disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
                             disabledContentColor = AutamedicaTokens.Colors.TextMuted,
                         ),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                     ) {
                         if (isGoogleLoading) {
                             CircularProgressIndicator(
@@ -799,7 +799,7 @@ private fun AccountStepContent(
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                             Text(
                                 text = stringResource(R.string.register_continue_google),
                                 style = AutamedicaTokens.Typography.BodyStrong,
@@ -821,7 +821,7 @@ private fun AccountStepContent(
                             containerColor = AutamedicaTokens.Colors.Background,
                             contentColor = AutamedicaTokens.Colors.TextPrimary,
                         ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Email,
@@ -829,7 +829,7 @@ private fun AccountStepContent(
                             tint = OnboardingAccentText,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.onboarding_ds_use_email),
                             style = AutamedicaTokens.Typography.BodyStrong,
@@ -998,7 +998,7 @@ private fun AccountStepContent(
                                 .semantics {
                                     stateDescription = if (acceptedTerms) selectedLabel else notSelectedLabel
                                 }
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(
@@ -1010,7 +1010,7 @@ private fun AccountStepContent(
                                     checkmarkColor = AutamedicaTokens.Colors.OnBrandCeleste,
                                 ),
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = "${stringResource(R.string.register_accept_terms_prefix)} ${stringResource(R.string.register_terms_link)} ${stringResource(R.string.register_terms_and)} ${stringResource(R.string.register_privacy_link)}",
                                 style = AutamedicaTokens.Typography.Caption,
@@ -1020,12 +1020,12 @@ private fun AccountStepContent(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             TextButton(
                                 onClick = onTermsClick,
                                 modifier = Modifier.heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Sm),
                             ) {
                                 Text(
                                     text = stringResource(R.string.register_terms_link),
@@ -1037,7 +1037,7 @@ private fun AccountStepContent(
                             TextButton(
                                 onClick = onPrivacyClick,
                                 modifier = Modifier.heightIn(min = 48.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                                contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Sm),
                             ) {
                                 Text(
                                     text = stringResource(R.string.register_privacy_link),
@@ -1070,7 +1070,7 @@ private fun AccountStepContent(
                             disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
                             disabledContentColor = AutamedicaTokens.Colors.TextMuted,
                         ),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
@@ -1101,7 +1101,7 @@ private fun AccountStepContent(
                             modifier = Modifier.size(16.dp),
                             tint = Color.Unspecified,
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.onboarding_ds_use_google),
                             style = AutamedicaTokens.Typography.BodyStrong,
@@ -1135,8 +1135,8 @@ private fun OnboardingConfirmationCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(AutamedicaTokens.Spacing.Lg),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Icon(
                 imageVector = Icons.Outlined.CheckCircle,
@@ -1196,7 +1196,7 @@ private fun LoginShortcutRow(
         TextButton(
             onClick = onNavigateToLogin,
             modifier = Modifier.heightIn(min = 48.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Sm),
         ) {
             Text(
                 text = stringResource(R.string.register_login_link),

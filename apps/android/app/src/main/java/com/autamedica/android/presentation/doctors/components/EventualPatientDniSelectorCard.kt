@@ -93,7 +93,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientSearchNormalizer
@@ -169,7 +168,7 @@ fun EventualPatientDniSelectorCard(
                 Row(
                     modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     PatientSmallAvatar(
                         fullName = selectedPatient.fullName,
@@ -180,7 +179,7 @@ fun EventualPatientDniSelectorCard(
                     Row(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Text(
                             text = selectedPatient.fullName,
@@ -231,7 +230,7 @@ fun EventualPatientDniSelectorCard(
         }
     } else {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
             color = AutamedicaTokens.Colors.Background,
             border = BorderStroke(
                 width = AutamedicaTokens.Sizing.BorderHairline,
@@ -240,13 +239,13 @@ fun EventualPatientDniSelectorCard(
             modifier = modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Box(
                         modifier = Modifier
@@ -288,7 +287,7 @@ fun EventualPatientDniSelectorCard(
 
                 if (!showDniQuickForm) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = AutamedicaTokens.Colors.Background,
                         border = BorderStroke(
                             AutamedicaTokens.Sizing.BorderInteractive,
@@ -298,7 +297,7 @@ fun EventualPatientDniSelectorCard(
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .heightIn(min = 56.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                             .semantics {
                                 role = Role.Button
                                 stateDescription = notSelectedStateText
@@ -306,9 +305,9 @@ fun EventualPatientDniSelectorCard(
                             .clickable { onExpandedChange(true) },
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -360,7 +359,7 @@ fun EventualPatientDniSelectorCard(
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                                     .background(AutamedicaTokens.Colors.RxSurface),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -383,7 +382,7 @@ fun EventualPatientDniSelectorCard(
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         border = BorderStroke(
                             AutamedicaTokens.Sizing.BorderHairline,
                             AutamedicaTokens.Colors.BorderStrong,
@@ -399,7 +398,7 @@ fun EventualPatientDniSelectorCard(
                             tint = AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.doctor_dni_quick_add_btn),
                             fontWeight = FontWeight.SemiBold,
@@ -413,14 +412,14 @@ fun EventualPatientDniSelectorCard(
                 // Expandable DNI/CPF + Sex + WhatsApp/Email panel for non-registered people
                 AnimatedVisibility(visible = showDniQuickForm) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     color = AuBackground,
                     border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.40f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -430,7 +429,7 @@ fun EventualPatientDniSelectorCard(
                             Row(
                                 modifier = Modifier.weight(1f),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
                                 PatientSmallAvatar(
                                     fullName = manualNameInput.ifBlank { if (isBrazil) "CPF" else "DNI" },
@@ -487,7 +486,7 @@ fun EventualPatientDniSelectorCard(
                             ),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = PrimaryDark,
                                 unfocusedBorderColor = AuInputBorder,
@@ -512,7 +511,7 @@ fun EventualPatientDniSelectorCard(
                             )
                         }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                             Text(
                                 text = stringResource(R.string.doctor_dni_field_sex),
                                 style = MaterialTheme.typography.labelSmall,
@@ -521,7 +520,7 @@ fun EventualPatientDniSelectorCard(
                             )
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 sexOptions.forEach { (code, label) ->
                                     val selected = genderInput == code
@@ -593,7 +592,7 @@ fun EventualPatientDniSelectorCard(
                             },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = PrimaryDark,
                                 unfocusedBorderColor = AuInputBorder,
@@ -613,7 +612,7 @@ fun EventualPatientDniSelectorCard(
                                 placeholder = { Text(stringResource(R.string.doctor_dni_placeholder_full_name)) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = PrimaryDark,
                                     unfocusedBorderColor = AuInputBorder,
@@ -628,7 +627,7 @@ fun EventualPatientDniSelectorCard(
 
                         dniLookupError?.takeIf { it.isNotBlank() }?.let { err ->
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 color = ErrorContainer,
                                 border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.45f)),
                                 modifier = Modifier
@@ -640,7 +639,7 @@ fun EventualPatientDniSelectorCard(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = AuDangerText,
                                     fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                 )
                             }
                         }
@@ -665,7 +664,7 @@ fun EventualPatientDniSelectorCard(
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = PrimaryDark,
                                 contentColor = Color.White,
@@ -677,11 +676,11 @@ fun EventualPatientDniSelectorCard(
                                     color = Color.White,
                                     strokeWidth = 2.dp,
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(stringResource(R.string.doctor_dni_searching_btn), fontWeight = FontWeight.Bold)
                             } else {
                                 Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(stringResource(R.string.doctor_dni_submit_btn), fontWeight = FontWeight.Bold)
                             }
                         }
@@ -773,7 +772,7 @@ private fun PatientSelectorModalSheet(
         sheetState = sheetState,
         containerColor = AuBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = AuInputBorder.copy(alpha = 0.45f)) },
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
     ) {
         Column(
             modifier = Modifier
@@ -786,8 +785,8 @@ private fun PatientSelectorModalSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -845,7 +844,7 @@ private fun PatientSelectorModalSheet(
                             if (selectorState.isSearching) {
                                 CircularProgressIndicator(
                                     modifier = Modifier
-                                        .padding(end = if (searchQuery.isNotEmpty()) 4.dp else 12.dp)
+                                        .padding(end = if (searchQuery.isNotEmpty()) AutamedicaTokens.Spacing.Xxs else AutamedicaTokens.Spacing.Sm)
                                         .size(18.dp),
                                     color = PrimaryDark,
                                     strokeWidth = 2.dp,
@@ -869,7 +868,7 @@ private fun PatientSelectorModalSheet(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = PrimaryDark,
                         unfocusedBorderColor = AuInputBorder,
@@ -921,7 +920,7 @@ private fun PatientSelectorModalSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(24.dp)
+                                .padding(AutamedicaTokens.Spacing.Lg)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -931,7 +930,7 @@ private fun PatientSelectorModalSheet(
                                 strokeWidth = 2.5.dp,
                                 modifier = Modifier.size(34.dp),
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                             Text(
                                 text = stringResource(R.string.doctor_dni_loading_initial),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -947,13 +946,13 @@ private fun PatientSelectorModalSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(20.dp)
+                                .padding(AutamedicaTokens.Spacing.Lg)
                                 .semantics { liveRegion = LiveRegionMode.Assertive },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                                 color = if (isOffline) AuSurface else ErrorContainer,
                                 border = BorderStroke(
                                     1.dp,
@@ -962,9 +961,9 @@ private fun PatientSelectorModalSheet(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(20.dp),
+                                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -1005,7 +1004,7 @@ private fun PatientSelectorModalSheet(
                                             .fillMaxWidth()
                                             .minimumInteractiveComponentSize()
                                             .heightIn(min = 48.dp),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = PrimaryDark,
                                             contentColor = Color.White,
@@ -1026,21 +1025,21 @@ private fun PatientSelectorModalSheet(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(20.dp)
+                                .padding(AutamedicaTokens.Spacing.Lg)
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                                 color = AuSurface,
                                 border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(20.dp),
+                                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                                     horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                                 ) {
                                     Box(
                                         modifier = Modifier
@@ -1089,7 +1088,7 @@ private fun PatientSelectorModalSheet(
                                             .fillMaxWidth()
                                             .minimumInteractiveComponentSize()
                                             .heightIn(min = 48.dp),
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = PrimaryDark,
                                             contentColor = Color.White,
@@ -1100,7 +1099,7 @@ private fun PatientSelectorModalSheet(
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                         Text(
                                             text = stringResource(
                                                 if (isBrazil) R.string.reg_patient_quick_add_btn_br
@@ -1118,8 +1117,8 @@ private fun PatientSelectorModalSheet(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             items(
                                 items = selectorState.items,
@@ -1142,7 +1141,7 @@ private fun PatientSelectorModalSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 12.dp),
+                                            .padding(vertical = AutamedicaTokens.Spacing.Sm),
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
@@ -1151,7 +1150,7 @@ private fun PatientSelectorModalSheet(
                                             color = PrimaryDark,
                                             strokeWidth = 2.dp,
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                         Text(
                                             text = stringResource(R.string.doctor_dni_loading_more),
                                             style = MaterialTheme.typography.labelMedium,
@@ -1162,13 +1161,13 @@ private fun PatientSelectorModalSheet(
                             } else if (selectorState.loadMoreErrorKind != null) {
                                 item(key = "pagination_error") {
                                     Surface(
-                                        shape = RoundedCornerShape(12.dp),
+                                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                         color = ErrorContainer,
                                         border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.4f)),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                         ) {
@@ -1184,7 +1183,7 @@ private fun PatientSelectorModalSheet(
                                                 modifier = Modifier
                                                     .minimumInteractiveComponentSize()
                                                     .heightIn(min = 48.dp),
-                                                shape = RoundedCornerShape(10.dp),
+                                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                                 border = BorderStroke(1.dp, PrimaryDark),
                                             ) {
                                                 Text(
@@ -1212,10 +1211,10 @@ private fun PatientSelectorModalSheet(
                         onClick = { onOpenQuickAddWithQuery(searchQuery.trim()) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm)
                             .minimumInteractiveComponentSize()
                             .heightIn(min = 48.dp),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         border = BorderStroke(1.dp, PrimaryDark),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryDark),
                     ) {
@@ -1225,7 +1224,7 @@ private fun PatientSelectorModalSheet(
                             tint = PrimaryDark,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(
                                 if (isBrazil) R.string.reg_patient_quick_add_btn_br
@@ -1253,7 +1252,7 @@ private fun SelectablePatientRowCard(
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = if (isSelected) PrimaryContainer else AuSurface,
         border = BorderStroke(
             width = if (isSelected) 2.dp else 1.dp,
@@ -1263,7 +1262,7 @@ private fun SelectablePatientRowCard(
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
             .heightIn(min = 64.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg))
             .selectable(
                 selected = isSelected,
                 role = Role.RadioButton,
@@ -1274,9 +1273,9 @@ private fun SelectablePatientRowCard(
             },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             PatientSmallAvatar(
                 fullName = patient.fullName,
@@ -1428,12 +1427,12 @@ fun ShareDocumentToPatientButton(
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
             .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         border = BorderStroke(1.5.dp, PrimaryDark),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryDark),
     ) {
         Icon(Icons.Outlined.Share, contentDescription = null, tint = PrimaryDark, modifier = Modifier.size(18.dp))
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
         Text(
             text = if (contact.isNotBlank()) {
                 stringResource(R.string.doctor_dni_share_direct_btn, contact)

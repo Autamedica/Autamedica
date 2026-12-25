@@ -70,7 +70,7 @@ fun QuickClinicalActionsBar(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         Text(
             text = stringResource(R.string.ui_clinical_tools),
@@ -89,9 +89,9 @@ fun QuickClinicalActionsBar(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Lock,
@@ -133,7 +133,7 @@ fun QuickClinicalActionsBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 72.dp),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
             colors = CardDefaults.cardColors(
                 containerColor = AutamedicaTokens.Colors.Surface,
                 disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
@@ -146,14 +146,14 @@ fun QuickClinicalActionsBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg))
                         .background(
                             if (prescriptionEnabled) PrimaryRxIconContainer
                             else AutamedicaTokens.Colors.SurfaceMuted,
@@ -194,7 +194,7 @@ fun QuickClinicalActionsBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             SecondaryClinicalActionCard(
                 label = stringResource(R.string.ui_clinical_certificate),
@@ -245,7 +245,7 @@ private fun SecondaryClinicalActionCard(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 104.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         colors = CardDefaults.cardColors(
             containerColor = AutamedicaTokens.Colors.Surface,
             disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
@@ -255,14 +255,14 @@ private fun SecondaryClinicalActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 16.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Md),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                     .background(
                         if (enabled) iconContainer else AutamedicaTokens.Colors.SurfaceMuted,
                     ),
@@ -275,7 +275,7 @@ private fun SecondaryClinicalActionCard(
                     modifier = Modifier.size(22.dp),
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
             Text(
                 text = label,
                 style = MaterialTheme.typography.titleSmall,
@@ -286,7 +286,7 @@ private fun SecondaryClinicalActionCard(
                 textAlign = TextAlign.Center,
             )
             if (!enabled) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                 PendingActionBadge(label = pendingLabel)
             }
         }
@@ -300,9 +300,9 @@ private fun PendingActionBadge(label: String) {
         color = AutamedicaTokens.Colors.SurfaceMuted,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Icon(
                 imageVector = Icons.Outlined.Lock,

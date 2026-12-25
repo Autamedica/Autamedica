@@ -1187,7 +1187,7 @@ private fun SeverityBadge(kind: SafetyAlertKind) {
         Row(
             modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Icon(
                 imageVector = icon,
@@ -1252,7 +1252,7 @@ private fun DrugReplacementUndoBanner(
                     tint = AutamedicaTokens.Colors.SuccessText,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(AutamedicaTokens.Spacing.Xxs))
                 Text(
                     text = stringResource(R.string.rx_alerts_undo),
                     style = AutamedicaTokens.Typography.Caption,

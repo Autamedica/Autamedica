@@ -186,12 +186,12 @@ fun PatientProfileScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(24.dp),
+                        .padding(AutamedicaTokens.Spacing.Lg),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     ) {
                         CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCeleste, strokeWidth = 2.5.dp)
@@ -234,8 +234,8 @@ fun PatientProfileScreen(
                         .fillMaxSize()
                         .padding(innerPadding)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Lg),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                 ) {
                     val launchAvatarPicker = rememberAvatarPickerLauncher(
                         onPicked = viewModel::uploadAvatar,
@@ -257,7 +257,7 @@ fun PatientProfileScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = AutamedicaTokens.Colors.TextSecondary,
                         modifier = Modifier
-                            .padding(top = 4.dp, start = 4.dp)
+                            .padding(top = AutamedicaTokens.Spacing.Xxs, start = AutamedicaTokens.Spacing.Xxs)
                             .semantics { heading() },
                     )
 
@@ -394,7 +394,7 @@ fun PatientProfileScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
                     // 6. Cierre de sesión (acción secundaria separada, con confirmación explícita)
                     OutlinedButton(
@@ -420,7 +420,7 @@ fun PatientProfileScreen(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.patient_profile_logout_button),
                             style = AutamedicaTokens.Typography.BodyStrong,
@@ -428,7 +428,7 @@ fun PatientProfileScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                 }
             }
         }
@@ -597,7 +597,7 @@ private fun PatientProfileStateCard(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier.padding(AutamedicaTokens.Spacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -609,8 +609,8 @@ private fun PatientProfileStateCard(
                 .semantics { liveRegion = LiveRegionMode.Polite },
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Text(
                     text = title,
@@ -666,12 +666,12 @@ private fun PatientIdentityHeaderCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 ProfileAvatarBadge(
                     avatarUrl = user?.avatarUrl,
@@ -748,7 +748,7 @@ private fun PatientExpandableSectionCard(
             width = 1.dp,
             color = if (expanded) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
         ),
-        shadowElevation = if (expanded) 1.dp else 0.dp,
+        shadowElevation = if (expanded) AutamedicaTokens.Elevation.Subtle else AutamedicaTokens.Elevation.None,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -762,9 +762,9 @@ private fun PatientExpandableSectionCard(
                         stateDescription = stateText
                     }
                     .clickable(role = Role.Button, onClick = onToggle)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Box(
                     modifier = Modifier
@@ -820,8 +820,8 @@ private fun PatientExpandableSectionCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                 ) {
                     content()
                 }
@@ -841,7 +841,7 @@ private fun PatientPersonalDataContent(
     val notRegistered = stringResource(R.string.patient_profile_not_registered)
     val notRegisteredFem = stringResource(R.string.patient_profile_not_registered_fem)
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
         ProfileInfoRow(
             icon = Icons.Outlined.Person,
             label = stringResource(R.string.patient_profile_label_full_name),
@@ -909,7 +909,7 @@ private fun PatientPersonalDataContent(
             contentDescription = null,
             modifier = Modifier.size(18.dp),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
         Text(
             text = stringResource(R.string.patient_profile_edit_button),
             style = AutamedicaTokens.Typography.BodyStrong,
@@ -958,7 +958,7 @@ private fun PatientProfileEditorDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 OutlinedTextField(
                     value = firstName,
@@ -1027,7 +1027,7 @@ private fun PatientProfileEditorDialog(
                                     onClick = null,
                                     enabled = !isSaving,
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = stringResource(labelRes),
                                     style = AutamedicaTokens.Typography.Body,
@@ -1110,7 +1110,7 @@ private fun ArgentineIdentityEditorDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                 Text(
                     text = stringResource(R.string.renaper_dni_editor_subtitle),
                     style = AutamedicaTokens.Typography.Caption,
@@ -1154,7 +1154,7 @@ private fun ArgentineIdentityEditorDialog(
                             enabled = !isSaving,
                             onClick = null,
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(labelRes),
                             style = AutamedicaTokens.Typography.Body,
@@ -1221,7 +1221,7 @@ private fun ProfileInfoRow(
         modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -1273,7 +1273,7 @@ private fun PatientWalletContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1317,7 +1317,7 @@ private fun PatientWalletContent(
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = stringResource(R.string.patient_wallet_topup_button),
                 style = AutamedicaTokens.Typography.BodyStrong,
@@ -1353,7 +1353,7 @@ private fun PatientPrivacyContent(
             contentDescription = null,
             modifier = Modifier.size(18.dp),
         )
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
         Text(
             text = stringResource(R.string.patient_deletion_request_button),
             style = AutamedicaTokens.Typography.BodyStrong,

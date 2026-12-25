@@ -85,6 +85,7 @@ import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.Primary
 import com.autamedica.android.presentation.theme.SuccessContainer
 import kotlinx.coroutines.delay
@@ -417,7 +418,7 @@ private fun DoctorRadarNode(
                 ) {
                     Text(
                         text = doctor.initials,
-                        fontSize = 11.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         fontWeight = FontWeight.Bold,
                         color = Primary,
                     )
@@ -442,16 +443,16 @@ private fun DoctorRadarNode(
 
         // Nombre corto del médico (e.g. Dr. Méndez)
         Surface(
-            shape = RoundedCornerShape(6.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
             color = AuSurface.copy(alpha = 0.9f),
             border = BorderStroke(0.5.dp, AuBorder),
         ) {
             Text(
                 text = doctor.shortName,
-                fontSize = 9.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 fontWeight = FontWeight.Medium,
                 color = AuTextPrimary,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xxs, vertical = 1.dp),
                 maxLines = 1,
             )
         }
@@ -476,7 +477,7 @@ fun ActiveMedicalNetworkPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Xxs),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -488,7 +489,7 @@ fun ActiveMedicalNetworkPanel(
                         .clip(CircleShape)
                         .background(if (hasOnlineDoctors) AuEmerald else AuCyan)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.pharmacy_flow_capacity_title),
                     style = MaterialTheme.typography.labelSmall,
@@ -499,7 +500,7 @@ fun ActiveMedicalNetworkPanel(
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 color = if (hasOnlineDoctors) Primary.copy(alpha = 0.08f) else AuCyanSoft,
                 border = BorderStroke(
                     0.5.dp,
@@ -512,24 +513,24 @@ fun ActiveMedicalNetworkPanel(
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = if (hasOnlineDoctors) Primary else AuCyanDeep,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
         if (!hasOnlineDoctors) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = AuSurface,
                 border = BorderStroke(1.dp, AuBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Box(
                         modifier = Modifier
@@ -559,7 +560,7 @@ fun ActiveMedicalNetworkPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(scrollState),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 onlineDoctors.forEach { doctor ->
                     DoctorDutyCard(doctor = doctor)
@@ -578,13 +579,13 @@ private fun DoctorDutyCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AuSurface,
         border = BorderStroke(1.dp, Primary.copy(alpha = 0.15f)),
-        shadowElevation = 1.dp,
+        shadowElevation = AutamedicaTokens.Elevation.Subtle,
         modifier = modifier.width(220.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Avatar con iniciales
                 Surface(
@@ -603,7 +604,7 @@ private fun DoctorDutyCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -624,7 +625,7 @@ private fun DoctorDutyCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
             // Badge de estado de presencia
             Row(
@@ -633,7 +634,7 @@ private fun DoctorDutyCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                     color = if (doctor.isAvailable) SuccessContainer else AuHover,
                     border = BorderStroke(
                         width = 0.5.dp,
@@ -641,7 +642,7 @@ private fun DoctorDutyCard(
                     ),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -650,13 +651,13 @@ private fun DoctorDutyCard(
                                 .clip(CircleShape)
                                 .background(if (doctor.isAvailable) AuSuccess else Primary)
                         )
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Text(
                             text = doctor.statusText,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
                             color = if (doctor.isAvailable) Color(0xFF065F46) else AuTextSecondary,
-                            fontSize = 10.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         )
                     }
                 }
@@ -665,7 +666,7 @@ private fun DoctorDutyCard(
                     text = doctor.registration.substringBefore(" •"),
                     style = MaterialTheme.typography.labelSmall,
                     color = AuTextTertiary,
-                    fontSize = 10.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 )
             }
         }
@@ -710,13 +711,13 @@ fun DispatchTelemetryTicker(
     }
 
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         color = Primary.copy(alpha = 0.05f),
         border = BorderStroke(1.dp, Primary.copy(alpha = 0.15f)),
         modifier = modifier.fillMaxWidth(),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             contentAlignment = Alignment.Center,
         ) {
             AnimatedContent(
@@ -738,7 +739,7 @@ fun DispatchTelemetryTicker(
                         tint = Color.Unspecified,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = item.message,
                         style = MaterialTheme.typography.bodySmall,

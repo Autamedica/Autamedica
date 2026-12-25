@@ -48,6 +48,7 @@ import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.presentation.doctors.components.EventualPatientDniSelectorCard
 import com.autamedica.android.presentation.theme.*
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -247,7 +248,7 @@ fun CreateMedicalOrderScreen(
                 onNotesChange = { viewModel.onNotesChange(it) },
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
     }
 
@@ -263,7 +264,7 @@ fun CreateMedicalOrderScreen(
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     Text(
                         text = stringResource(R.string.doctor_create_order_subtitle),
                         style = MaterialTheme.typography.bodySmall,
@@ -446,8 +447,8 @@ private fun DynamicPracticesCard(
                 )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     suggestions.forEach { suggestion ->
                         val isSelected = practices.any { it.trim().equals(suggestion, ignoreCase = true) }
@@ -510,7 +511,7 @@ private fun DynamicPracticesCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     OutlinedTextField(
                         value = practiceText,
@@ -557,7 +558,7 @@ private fun DynamicPracticesCard(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.OrdersText),
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.doctor_create_order_add_practice),
                     fontWeight = FontWeight.SemiBold,
@@ -589,7 +590,7 @@ private fun DiagnosisCard(
     ) {
         Column(
             modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Text(
                 text = stringResource(R.string.doctor_create_order_diagnosis_title),
@@ -645,7 +646,7 @@ private fun PreparationNotesCard(
     ) {
         Column(
             modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Text(
                 text = stringResource(R.string.doctor_create_order_notes_title),
@@ -697,9 +698,9 @@ private fun OrderErrorBanner(
             .semantics { liveRegion = LiveRegionMode.Assertive },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
                 imageVector = Icons.Default.Warning,
@@ -718,7 +719,7 @@ private fun OrderErrorBanner(
                 TextButton(
                     onClick = { onActionClick(action) },
                     modifier = Modifier.minimumInteractiveComponentSize(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                 ) {
                     Text(
                         text = stringResource(actionLabelRes),
@@ -741,8 +742,8 @@ private fun CreateMedicalOrderPreviewNormal() {
         Column(
             modifier = Modifier
                 .background(AuBackground)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             DynamicPracticesCard(
                 studyType = StudyType.IMAGING,
@@ -767,8 +768,8 @@ private fun CreateMedicalOrderPreviewError() {
         Column(
             modifier = Modifier
                 .background(AuBackground)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             DiagnosisCard(
                 diagnosis = "",

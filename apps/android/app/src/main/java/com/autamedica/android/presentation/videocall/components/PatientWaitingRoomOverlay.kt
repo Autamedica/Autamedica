@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private val GlassSurface = Color(0xEB0A1324)
 private val GlassBorder = Color(0x1FFFFFFF)
@@ -147,9 +148,9 @@ fun PatientWaitingRoomOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs)
                 .align(Alignment.TopCenter),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             // Row 1: Exit Button + AutaMedica Brand [Left] | "En espera" Status [Right]
             Row(
@@ -159,7 +160,7 @@ fun PatientWaitingRoomOverlay(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     IconButton(
                         onClick = onExit,
@@ -180,21 +181,21 @@ fun PatientWaitingRoomOverlay(
                         text = "AutaMedica",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
+                        fontSize = AutamedicaTokens.Typography.Section.fontSize,
                         letterSpacing = (-0.3).sp,
                     )
                 }
 
                 // Minimalist Room Status (Green Dot / Cyan Pulsing + Text)
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     color = Color(0x66000000),
                     border = BorderStroke(1.dp, if (isConnecting) Color(0x4D38BDF8) else Color(0x33FFFFFF)),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Box(
                             modifier = Modifier
@@ -205,7 +206,7 @@ fun PatientWaitingRoomOverlay(
                         Text(
                             text = if (isConnecting) stringResource(R.string.videocall_connecting_ellipsis) else stringResource(R.string.videocall_waiting),
                             color = Color(0xFFF1F5F9),
-                            fontSize = 11.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -214,7 +215,7 @@ fun PatientWaitingRoomOverlay(
 
             // Row 2: Doctor Identity Strip (Clean Frosted Glass Pill)
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = Color(0x88000000),
                 border = BorderStroke(1.dp, Color(0x26FFFFFF)),
                 modifier = Modifier.fillMaxWidth(),
@@ -222,13 +223,13 @@ fun PatientWaitingRoomOverlay(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         modifier = Modifier.weight(1f),
                     ) {
                         Surface(
@@ -251,19 +252,19 @@ fun PatientWaitingRoomOverlay(
                             Text(
                                 text = doctorName,
                                 color = Color.White,
-                                fontSize = 14.sp,
+                                fontSize = AutamedicaTokens.Typography.Body.fontSize,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                             ) {
                                 Text(
                                     text = doctorRole,
                                     color = Color(0xFF38BDF8),
-                                    fontSize = 11.sp,
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -274,7 +275,7 @@ fun PatientWaitingRoomOverlay(
                                         text = "• $doctorCrm",
                                         color = Color(0xFF94A3B8),
                                         fontFamily = FontFamily.Monospace,
-                                        fontSize = 10.sp,
+                                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                         maxLines = 1,
                                     )
                                 }
@@ -336,23 +337,23 @@ fun PatientWaitingRoomOverlay(
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 // Floating Media Control Pill (iOS / Nubank level)
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     color = GlassSurface,
                     border = BorderStroke(1.dp, GlassBorder),
                     shadowElevation = 16.dp,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xs),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconButton(
@@ -405,7 +406,7 @@ fun PatientWaitingRoomOverlay(
                 // Preconsultation Summary Button / Pill
                 Surface(
                     onClick = { showPreconsultationSection = true },
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     color = GlassSurface,
                     border = BorderStroke(
                         1.dp,
@@ -414,13 +415,13 @@ fun PatientWaitingRoomOverlay(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             modifier = Modifier.weight(1f, fill = false),
                         ) {
                             Icon(
@@ -440,7 +441,7 @@ fun PatientWaitingRoomOverlay(
                                     stringResource(R.string.videocall_medical_record_optional)
                                 },
                                 color = Color.White,
-                                fontSize = 11.5.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -449,7 +450,7 @@ fun PatientWaitingRoomOverlay(
                         Text(
                             text = if (isPreconsultationSaved) stringResource(R.string.videocall_edit) else stringResource(R.string.videocall_complete),
                             color = Color(0xFF38BDF8),
-                            fontSize = 11.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -458,15 +459,15 @@ fun PatientWaitingRoomOverlay(
                 // Feedback claro del estado de la sala / conexión
                 if (!statusMessage.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                         color = Color(0xCC0F172A),
                         border = BorderStroke(1.dp, if (isConnecting) Color(0x4D38BDF8) else Color(0x26FFFFFF)),
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             if (isConnecting) {
                                 CircularProgressIndicator(
@@ -485,7 +486,7 @@ fun PatientWaitingRoomOverlay(
                             Text(
                                 text = statusMessage,
                                 color = if (isConnecting) Color(0xFFE2E8F0) else Color(0xFF94A3B8),
-                                fontSize = 11.5.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center,
                             )
@@ -500,7 +501,7 @@ fun PatientWaitingRoomOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFDC2626),
                             contentColor = Color.White,
@@ -511,10 +512,10 @@ fun PatientWaitingRoomOverlay(
                             contentDescription = stringResource(R.string.videocall_cancel_call),
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.videocall_cancel_call),
-                            fontSize = 13.5.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -524,7 +525,7 @@ fun PatientWaitingRoomOverlay(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PrimarySky,
                             contentColor = Color.White,
@@ -535,10 +536,10 @@ fun PatientWaitingRoomOverlay(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.videocall_call_doctor),
-                            fontSize = 13.5.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -548,10 +549,10 @@ fun PatientWaitingRoomOverlay(
                 Text(
                     text = stringResource(R.string.videocall_terms_notice),
                     color = Color(0xFF94A3B8),
-                    fontSize = 9.5.sp,
-                    lineHeight = 12.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                    lineHeight = AutamedicaTokens.Typography.Badge.lineHeight,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md),
                 )
             }
         }

@@ -101,7 +101,7 @@ fun DoctorDashboardScreen(
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         Box(
                             modifier = Modifier
@@ -284,8 +284,8 @@ fun DoctorDashboardScreen(
                     }
 
                     LazyColumn(
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 140.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        contentPadding = PaddingValues(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md, top = AutamedicaTokens.Spacing.Md, bottom = 140.dp),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Lg),
                     ) {
                         if (!uiState.acceptedDispatchRoomId.isNullOrBlank()) {
                             item(key = "resume_accepted_call") {
@@ -396,7 +396,7 @@ fun DoctorDashboardScreen(
 
                                 DoctorDashboardSection.QUICK_ACTIONS -> {
                                     item(key = "quick_actions") {
-                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                                             Text(
                                                 text = stringResource(R.string.doctor_moment_actions_title),
                                                 style = MaterialTheme.typography.titleMedium.copy(
@@ -438,8 +438,8 @@ private fun DoctorMomentResumeCallCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Text(
                 text = stringResource(R.string.doctor_moment_resume_call_title),
@@ -482,9 +482,9 @@ private fun DispatchAlertReadinessBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Box(
                 modifier = Modifier

@@ -58,7 +58,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -139,10 +138,10 @@ fun VideoCallScreen(
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                 modifier = Modifier
                     .safeDrawingPadding()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Lg),
             ) {
                 Text(
                     text = stringResource(R.string.ui_video_permissions_required),
@@ -294,10 +293,10 @@ fun VideoCallScreen(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                             color = AutamedicaTokens.VideoOverlay.GlassBorder,
                             border = BorderStroke(1.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
                             modifier = Modifier.size(64.dp),
@@ -314,7 +313,7 @@ fun VideoCallScreen(
                         Text(
                             text = stringResource(R.string.ui_video_camera_off),
                             color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
-                            fontSize = 13.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             fontWeight = FontWeight.Medium,
                         )
                     }
@@ -442,23 +441,23 @@ fun VideoCallScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .statusBarsPadding()
-                            .padding(top = 60.dp, start = 16.dp, end = 16.dp),
+                            .padding(top = 60.dp, start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Text(
                                 text = lightingText,
                                 color = AutamedicaTokens.VideoOverlay.OnScrim,
-                                fontSize = 11.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.Medium,
                             )
                             if (!uiState.isFrontCamera) {
                                 TextButton(
                                     onClick = viewModel::toggleTorch,
-                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                                    contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                                 ) {
                                     Text(
                                         text = stringResource(
@@ -466,7 +465,7 @@ fun VideoCallScreen(
                                             else R.string.ui_video_flash_on
                                         ),
                                         color = AutamedicaTokens.Colors.BrandCeleste,
-                                        fontSize = 11.sp,
+                                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
@@ -483,24 +482,24 @@ fun VideoCallScreen(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .statusBarsPadding()
-                            .padding(top = 100.dp, start = 16.dp, end = 16.dp),
+                            .padding(top = 100.dp, start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Text(
                                 text = stringResource(R.string.ui_video_connection_weak),
                                 color = AutamedicaTokens.VideoOverlay.OnScrim,
-                                fontSize = 12.sp,
+                                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(
                                 onClick = { viewModel.reactivateVideo() },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                             ) {
-                                Text(stringResource(R.string.ui_video_reactivate), color = AutamedicaTokens.VideoOverlay.OnScrim, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(stringResource(R.string.ui_video_reactivate), color = AutamedicaTokens.VideoOverlay.OnScrim, fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
                             }
                         }
                     }
@@ -514,9 +513,9 @@ fun VideoCallScreen(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .navigationBarsPadding()
-                            .padding(bottom = pipBottomPadding, end = 16.dp)
+                            .padding(bottom = pipBottomPadding, end = AutamedicaTokens.Spacing.Md)
                             .size(width = 110.dp, height = 154.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sheet))
                             .background(AutamedicaTokens.VideoOverlay.GlassBorder),
                     ) {
                     if (localTrack != null && uiState.isVideoEnabled) {
@@ -546,7 +545,7 @@ fun VideoCallScreen(
 
                     // Border overlay
                     Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                         color = Color.Transparent,
                         border = BorderStroke(1.5.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
                         modifier = Modifier.fillMaxSize(),
@@ -557,8 +556,8 @@ fun VideoCallScreen(
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                .padding(AutamedicaTokens.Spacing.Xxs),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                         ) {
                             if (!uiState.isFrontCamera) {
                                 IconButton(
@@ -595,11 +594,11 @@ fun VideoCallScreen(
 
                     // Bottom-left "TÚ" Pill
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                         color = AutamedicaTokens.VideoOverlay.ScrimStrong,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(6.dp),
+                            .padding(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Text(
                             text = if (uiState.cameraZoomRatio > 1.05f) {
@@ -608,9 +607,9 @@ fun VideoCallScreen(
                                 stringResource(R.string.video_self_label)
                             },
                             color = AutamedicaTokens.VideoOverlay.OnScrim,
-                            fontSize = 9.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                         )
                     }
                 }
@@ -648,7 +647,7 @@ fun VideoCallScreen(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 84.dp),
+                            .padding(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md, bottom = 84.dp),
                     ) {
                         ClinicalHudLayer(
                             panel = uiState.clinicalSheetPanel,

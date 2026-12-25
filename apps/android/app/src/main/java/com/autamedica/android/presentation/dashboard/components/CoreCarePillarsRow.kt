@@ -32,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
@@ -102,7 +101,7 @@ private fun CorePillarCard(
         shape = AutamedicaTokens.Shapes.Card,
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-        shadowElevation = 0.dp,
+        shadowElevation = AutamedicaTokens.Elevation.None,
     ) {
         Column(
             modifier = Modifier
@@ -131,7 +130,7 @@ private fun CorePillarCard(
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = title,
-                style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = AutamedicaTokens.Typography.Caption.fontSize, lineHeight = AutamedicaTokens.Typography.Caption.lineHeight),
                 color = AutamedicaTokens.Colors.TextPrimary,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

@@ -39,8 +39,8 @@ import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.presentation.theme.AuCrimson
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private val DockSurface = Color(0xA80F172A)
 private val DockBorder = Color(0x4DE0F2FE)
@@ -71,18 +71,18 @@ fun CallControlsBar(
     onToggleChat: (() -> Unit)? = null,
 ) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
         color = DockSurface,
         border = BorderStroke(1.dp, DockBorder),
         shadowElevation = 20.dp,
         modifier = modifier
             .navigationBarsPadding()
-            .padding(bottom = 16.dp),
+            .padding(bottom = AutamedicaTokens.Spacing.Md),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             if (isDoctor) {
                 // Jerarquía clínica: ficha/guía + medios (overflow) + colgar.
@@ -177,7 +177,7 @@ fun CallControlsBar(
             )
 
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = DangerRed,
                 shadowElevation = 8.dp,
                 modifier = Modifier.size(width = 56.dp, height = 44.dp),
@@ -227,7 +227,7 @@ private fun UnreadBadge(
         Text(
             text = if (count > 9) "9+" else count.toString(),
             color = Color.White,
-            fontSize = 9.sp,
+            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
             fontWeight = FontWeight.Bold,
         )
     }

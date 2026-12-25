@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuAccent
@@ -44,6 +43,7 @@ import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalPatients
 
 @Composable
@@ -72,7 +72,7 @@ fun PatientDashboardHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -82,12 +82,12 @@ fun PatientDashboardHeader(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                     .clickable(
                         onClickLabel = "Ver perfil de $firstName",
                         onClick = onProfileClick,
                     )
-                    .padding(4.dp),
+                    .padding(AutamedicaTokens.Spacing.Xxs),
             ) {
                 Box(
                     modifier = Modifier
@@ -99,12 +99,12 @@ fun PatientDashboardHeader(
                     Text(
                         text = initial,
                         color = Color.White,
-                        fontSize = 16.sp,
+                        fontSize = AutamedicaTokens.Typography.Section.fontSize,
                         fontWeight = FontWeight.Bold,
                     )
                 }
 
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
                 Text(
                     text = firstName,
@@ -120,18 +120,18 @@ fun PatientDashboardHeader(
             // Right: Wallet Button + Notification Bell
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 val walletText = formatCents(walletBalanceCents, walletCurrency)
 
                 // Wallet chip (48dp min touch target)
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     color = Color(0xFFF8FAFC),
                     border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier
                         .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Pill))
                         .clickable(
                             onClickLabel = healthText(
                                 "Ver saldo disponible en billetera",
@@ -142,7 +142,7 @@ fun PatientDashboardHeader(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.AccountBalanceWallet,
@@ -150,10 +150,10 @@ fun PatientDashboardHeader(
                             modifier = Modifier.size(16.dp),
                             tint = Color(0xFF475569),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = walletText,
-                            fontSize = 12.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF050505),
                         )
@@ -187,7 +187,7 @@ fun PatientDashboardHeader(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(top = 4.dp, end = 4.dp)
+                                .padding(top = AutamedicaTokens.Spacing.Xxs, end = AutamedicaTokens.Spacing.Xxs)
                                 .sizeIn(minWidth = 16.dp, minHeight = 16.dp)
                                 .clip(CircleShape)
                                 .background(Color(0xFF0EA5E9)),
@@ -196,7 +196,7 @@ fun PatientDashboardHeader(
                             Text(
                                 text = if (unreadNotificationsCount > 9) "9+" else unreadNotificationsCount.toString(),
                                 color = Color.White,
-                                fontSize = 10.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 3.dp),
                             )
@@ -206,7 +206,7 @@ fun PatientDashboardHeader(
                             modifier = Modifier
                                 .size(8.dp)
                                 .align(Alignment.TopEnd)
-                                .padding(top = 8.dp, end = 8.dp)
+                                .padding(top = AutamedicaTokens.Spacing.Xs, end = AutamedicaTokens.Spacing.Xs)
                                 .clip(CircleShape)
                                 .background(AuAccent),
                         )

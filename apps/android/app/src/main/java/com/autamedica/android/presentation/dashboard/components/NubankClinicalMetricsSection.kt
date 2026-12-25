@@ -29,6 +29,7 @@ import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalPatientsAction
 
 /**
@@ -49,12 +50,12 @@ fun NubankClinicalMetricsSection(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         Text(
             text = stringResource(R.string.ui_clinical_metrics_title),
             style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
             ),
@@ -65,7 +66,7 @@ fun NubankClinicalMetricsSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             CompactClinicalMetricPill(
                 label = stringResource(R.string.doctor_cockpit_metric_today),
@@ -100,21 +101,21 @@ private fun CompactClinicalMetricPill(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, AuBorder),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 22.sp,
+                    fontSize = AutamedicaTokens.Typography.Title.fontSize,
                     fontWeight = FontWeight.ExtraBold,
                 ),
                 color = PortalPatientsAction,
@@ -124,7 +125,7 @@ private fun CompactClinicalMetricPill(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.5.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = AuTextSecondary,

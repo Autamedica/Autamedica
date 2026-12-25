@@ -45,6 +45,7 @@ import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -166,7 +167,7 @@ fun DoctorMedicalOrdersScreen(
                 onClick = onNavigateToCreateOrder,
                 containerColor = AutamedicaTokens.Colors.OrdersVivid,
                 contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.doctor_orders_action_new), fontWeight = FontWeight.Bold) },
             )
@@ -184,7 +185,7 @@ fun DoctorMedicalOrdersScreen(
                     onValueChange = { viewModel.onSearchQueryChange(it) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                     placeholder = { Text(stringResource(R.string.doctor_orders_search_placeholder)) },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = null, tint = AuTextSecondary)
@@ -218,9 +219,9 @@ fun DoctorMedicalOrdersScreen(
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xxs),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     OrderFilter.entries.forEach { filter ->
                         val isSelected = uiState.selectedFilter == filter
@@ -264,7 +265,7 @@ fun DoctorMedicalOrdersScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             }
 
             // Order List Content
@@ -273,7 +274,7 @@ fun DoctorMedicalOrdersScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(32.dp),
+                            .padding(AutamedicaTokens.Spacing.Xl),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(color = AutamedicaTokens.Colors.OrdersVivid)
@@ -283,12 +284,12 @@ fun DoctorMedicalOrdersScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(32.dp),
+                            .padding(AutamedicaTokens.Spacing.Xl),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Description,
@@ -311,8 +312,8 @@ fun DoctorMedicalOrdersScreen(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         items(uiState.filteredOrders, key = { it.id }) { order ->
                             MedicalOrderCard(
@@ -353,7 +354,7 @@ fun DoctorMedicalOrdersScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
                 ) {
                     val qrContent = order.qrCodeContent ?: order.cuir?.let { "https://autamedica.com/verify/$it" } ?: ""
                     if (qrContent.isNotEmpty()) {
@@ -365,13 +366,13 @@ fun DoctorMedicalOrdersScreen(
 
                     order.cuir?.let { cuir ->
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                             color = AuSurfaceHover,
                             border = BorderStroke(1.dp, AuBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(10.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
@@ -452,7 +453,7 @@ fun MedicalOrderCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             // Header Row: Study Type Chip and Status Badge
             Row(
@@ -470,7 +471,7 @@ fun MedicalOrderCard(
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = studyLabelColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
 
@@ -479,9 +480,9 @@ fun MedicalOrderCard(
                     color = badgeBg,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Box(
                             modifier = Modifier
@@ -531,7 +532,7 @@ fun MedicalOrderCard(
             HorizontalDivider(color = AutamedicaTokens.Colors.Border)
 
             // Practices List
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                 Text(
                     text = stringResource(R.string.doctor_orders_practices_header),
                     style = MaterialTheme.typography.labelSmall,
@@ -541,7 +542,7 @@ fun MedicalOrderCard(
                 order.practices.forEach { practice ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Box(
                             modifier = Modifier
@@ -572,7 +573,7 @@ fun MedicalOrderCard(
             // Notes / Preparation Instructions
             if (!order.notes.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                     color = AuSurfaceHover,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -580,7 +581,7 @@ fun MedicalOrderCard(
                         text = stringResource(R.string.doctor_orders_notes_prefix, order.notes),
                         style = MaterialTheme.typography.bodySmall,
                         color = AuTextSecondary,
-                        modifier = Modifier.padding(8.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                     )
                 }
             }
@@ -594,7 +595,7 @@ fun MedicalOrderCard(
                 if (!order.cuir.isNullOrBlank()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Text(
                             text = stringResource(R.string.doctor_orders_cuir_prefix, order.cuir),
@@ -623,7 +624,7 @@ fun MedicalOrderCard(
                     Spacer(modifier = Modifier.width(1.dp))
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                     // QR button
                     IconButton(
                         onClick = onShowQr,

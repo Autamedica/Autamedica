@@ -144,9 +144,9 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // ── AutaMedica Branding ──
             AutamedicaHeader()
@@ -186,7 +186,7 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = AutamedicaTokens.Spacing.Xxs),
             ) {
                 Text(
                     text = stringResource(R.string.auth_no_account) + " ",
@@ -288,8 +288,8 @@ private fun RoleSegmentedPicker(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(AutamedicaTokens.Spacing.Xxs),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             roles.forEach { (role, label, colorPair) ->
                 val (roleColor, roleSoft) = colorPair
@@ -308,11 +308,11 @@ private fun RoleSegmentedPicker(
                         )
                         .clickable { onRoleSelected(role) }
                         .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
-                        .padding(vertical = 10.dp),
+                        .padding(vertical = AutamedicaTokens.Spacing.Sm),
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         when (role) {
                             UserRole.PATIENT -> Icon(
@@ -384,8 +384,8 @@ private fun LoginFormCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             // Google Sign-In
             OutlinedButton(
@@ -416,7 +416,7 @@ private fun LoginFormCard(
                         modifier = Modifier.size(18.dp),
                         tint = Color.Unspecified,
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                     Text(
                         text = stringResource(R.string.auth_login_with_google),
                         fontWeight = FontWeight.Medium,
@@ -433,7 +433,7 @@ private fun LoginFormCard(
                 HorizontalDivider(modifier = Modifier.weight(1f), color = AutamedicaTokens.Colors.Border)
                 Text(
                     text = stringResource(R.string.auth_or_with_email),
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm),
                     style = AutamedicaTokens.Typography.Caption,
                     color = AutamedicaTokens.Colors.TextMuted,
                 )
@@ -478,7 +478,7 @@ private fun LoginFormCard(
             // Password section with top label row matching web layout
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -557,7 +557,7 @@ private fun LoginFormCard(
                             .clip(AutamedicaTokens.Shapes.Card)
                             .background(AutamedicaTokens.Colors.DangerSurface)
                             .border(1.dp, AutamedicaTokens.Colors.DangerBorder, AutamedicaTokens.Shapes.Card)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -566,7 +566,7 @@ private fun LoginFormCard(
                             tint = AutamedicaTokens.Colors.Danger,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = error,
                             color = AutamedicaTokens.Colors.Danger,
@@ -630,7 +630,7 @@ private fun WelcomeLoadingState(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 28.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Xl),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -656,7 +656,7 @@ private fun WelcomeLoadingState(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
             Text(
                 text = "AutaMedica",
@@ -665,7 +665,7 @@ private fun WelcomeLoadingState(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.8).sp,
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = stringResource(R.string.auth_logging_in),
                 style = AutamedicaTokens.Typography.Body,
@@ -673,7 +673,7 @@ private fun WelcomeLoadingState(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
             CircularProgressIndicator(
                 color = AutamedicaTokens.Colors.BrandCeleste,

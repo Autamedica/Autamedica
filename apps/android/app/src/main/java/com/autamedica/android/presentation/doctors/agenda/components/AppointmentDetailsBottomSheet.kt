@@ -106,7 +106,7 @@ fun AppointmentDetailsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 12.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Sm)
         ) {
             // Header: Status Badges & Delete Button
             Row(
@@ -116,12 +116,12 @@ fun AppointmentDetailsBottomSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     AppointmentStatusBadge(status = appointment.status)
                     if (isGuest) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                             color = Color(0xFFE0F2FE),
                             border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
                         ) {
@@ -130,8 +130,8 @@ fun AppointmentDetailsBottomSheet(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFF0369A1),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                             )
                         }
                     }
@@ -152,7 +152,7 @@ fun AppointmentDetailsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
             // Patient Name
             Text(
@@ -162,16 +162,16 @@ fun AppointmentDetailsBottomSheet(
                 color = AuTextPrimary,
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             // Date & Time
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CalendarMonth,
@@ -189,7 +189,7 @@ fun AppointmentDetailsBottomSheet(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
@@ -206,9 +206,9 @@ fun AppointmentDetailsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
             HorizontalDivider(color = Color(0xFFF1F5F9))
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Section: DETALLES DE LA CONSULTA
             Text(
@@ -216,39 +216,39 @@ fun AppointmentDetailsBottomSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = AuTextTertiary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 letterSpacing = 1.5.sp,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = Color(0xFFF8FAFC),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         Surface(
                             modifier = Modifier.size(32.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                             color = Color(0xFFE2E8F0),
                         ) {
                             Icon(
                                 imageVector = if (isTelemed) Icons.Default.Videocam else Icons.Default.Person,
                                 contentDescription = null,
                                 tint = Color(0xFF475569),
-                                modifier = Modifier.padding(6.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                             )
                         }
                         Column {
-                            Text(stringResource(R.string.doctor_agenda_details_modality_label), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = 10.sp)
+                            Text(stringResource(R.string.doctor_agenda_details_modality_label), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = AutamedicaTokens.Typography.Badge.fontSize)
                             Text(
                                 if (isTelemed) stringResource(R.string.doctor_agenda_details_modality_videocall) else stringResource(R.string.doctor_agenda_details_modality_in_person),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -262,22 +262,22 @@ fun AppointmentDetailsBottomSheet(
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         Surface(
                             modifier = Modifier.size(32.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                             color = Color(0xFFE2E8F0),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Place,
                                 contentDescription = null,
                                 tint = Color(0xFF475569),
-                                modifier = Modifier.padding(6.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                             )
                         }
                         Column {
-                            Text(stringResource(R.string.doctor_agenda_details_location_label), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = 10.sp)
+                            Text(stringResource(R.string.doctor_agenda_details_location_label), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = AutamedicaTokens.Typography.Badge.fontSize)
                             Text(
                                 if (isTelemed) stringResource(R.string.doctor_agenda_details_location_virtual) else stringResource(R.string.doctor_agenda_details_location_office),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -289,7 +289,7 @@ fun AppointmentDetailsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Section: NOTAS CLÍNICAS
             Text(
@@ -297,19 +297,19 @@ fun AppointmentDetailsBottomSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = AuTextTertiary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 letterSpacing = 1.5.sp,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 color = Color(0xFFF8FAFC),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Description,
@@ -325,7 +325,7 @@ fun AppointmentDetailsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Section: CONTEXTO DEL PACIENTE
             Text(
@@ -333,17 +333,17 @@ fun AppointmentDetailsBottomSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = AuTextTertiary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 letterSpacing = 1.5.sp,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = Color(0xFFF8FAFC),
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                     ClinicalContextSummary(
                         context = patientContext,
                         fallbackReason = cleanNotes,
@@ -357,29 +357,29 @@ fun AppointmentDetailsBottomSheet(
 
             // Section: TELEMEDICINA
             if (isTelemed) {
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                 Text(
                     text = stringResource(R.string.doctor_agenda_details_telemed_title),
                     style = MaterialTheme.typography.labelSmall,
                     color = AuTextTertiary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     letterSpacing = 1.5.sp,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     color = AutamedicaTokens.Colors.CertificateTint,
                     border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
+                    Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
                         Text(
                             text = stringResource(R.string.doctor_agenda_details_connection_window),
                             style = MaterialTheme.typography.labelSmall,
                             color = AuTextTertiary,
-                            fontSize = 10.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         )
                         Text(
                             text = stringResource(R.string.doctor_agenda_details_telemed_ready),
@@ -387,42 +387,42 @@ fun AppointmentDetailsBottomSheet(
                             fontWeight = FontWeight.Bold,
                             color = AutamedicaTokens.Colors.CertificateText,
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                         Button(
                             onClick = {
                                 onDismiss()
                                 onStartCall()
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(Icons.Default.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(stringResource(R.string.doctor_agenda_details_btn_enter_telemed), fontWeight = FontWeight.Bold)
                         }
 
                         // Guest share
                         if (isGuest) {
                             val guestWhatsappMsg = stringResource(R.string.doctor_agenda_details_guest_whatsapp_message, patientName, guestLink)
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                             HorizontalDivider(color = AutamedicaTokens.Colors.SuccessBorder)
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_details_guest_share_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AutamedicaTokens.Colors.CertificateText,
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
+                            Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                                 OutlinedButton(
                                     onClick = {
                                         clipboardManager.setText(AnnotatedString(guestLink))
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                     modifier = Modifier.weight(1f),
                                 ) {
-                                    Text(stringResource(R.string.doctor_agenda_details_btn_copy_link), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.doctor_agenda_details_btn_copy_link), fontSize = AutamedicaTokens.Typography.Badge.fontSize, fontWeight = FontWeight.Bold)
                                 }
                                 Button(
                                     onClick = {
@@ -431,13 +431,13 @@ fun AppointmentDetailsBottomSheet(
                                         }
                                         context.startActivity(sendIntent)
                                     },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                     colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.CertificateVivid),
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(stringResource(R.string.doctor_agenda_details_btn_whatsapp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
+                                    Text(stringResource(R.string.doctor_agenda_details_btn_whatsapp), fontSize = AutamedicaTokens.Typography.Badge.fontSize, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -445,7 +445,7 @@ fun AppointmentDetailsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
             // Section: COCKPIT CLÍNICO (ACTO MÉDICO)
             Text(
@@ -453,22 +453,22 @@ fun AppointmentDetailsBottomSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = AuTextTertiary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 letterSpacing = 1.5.sp,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     // Receta
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = Color(0xFFF8FAFC),
                         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
@@ -481,7 +481,7 @@ fun AppointmentDetailsBottomSheet(
                             },
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
                         ) {
@@ -491,7 +491,7 @@ fun AppointmentDetailsBottomSheet(
                                 tint = if (appointment.patientId != null) PortalDoctors else AuTextTertiary,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_details_btn_issue_prescription),
                                 style = MaterialTheme.typography.labelSmall,
@@ -503,7 +503,7 @@ fun AppointmentDetailsBottomSheet(
 
                     // Orden Médica
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = Color(0xFFF8FAFC),
                         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
@@ -516,7 +516,7 @@ fun AppointmentDetailsBottomSheet(
                             },
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
                         ) {
@@ -526,7 +526,7 @@ fun AppointmentDetailsBottomSheet(
                                 tint = if (appointment.patientId != null) PortalDoctors else AuTextTertiary,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_details_btn_create_medical_order),
                                 style = MaterialTheme.typography.labelSmall,
@@ -539,11 +539,11 @@ fun AppointmentDetailsBottomSheet(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     // Certificado
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = Color(0xFFF8FAFC),
                         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
@@ -556,7 +556,7 @@ fun AppointmentDetailsBottomSheet(
                             },
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
                         ) {
@@ -566,7 +566,7 @@ fun AppointmentDetailsBottomSheet(
                                 tint = if (appointment.patientId != null) PortalDoctors else AuTextTertiary,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_details_btn_create_certificate),
                                 style = MaterialTheme.typography.labelSmall,
@@ -578,7 +578,7 @@ fun AppointmentDetailsBottomSheet(
 
                     // Evolución SOAP / Reporte
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = Color(0xFFF8FAFC),
                         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                         modifier = Modifier
@@ -589,7 +589,7 @@ fun AppointmentDetailsBottomSheet(
                             },
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
                         ) {
@@ -599,7 +599,7 @@ fun AppointmentDetailsBottomSheet(
                                 tint = PortalDoctors,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_details_btn_soap_evolution),
                                 style = MaterialTheme.typography.labelSmall,
@@ -620,7 +620,7 @@ fun AppointmentDetailsBottomSheet(
                         context.startActivity(sendIntent)
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                 ) {
                     Icon(
@@ -629,7 +629,7 @@ fun AppointmentDetailsBottomSheet(
                         tint = AutamedicaTokens.Colors.WarningContent,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.doctor_agenda_details_btn_notify_delay),
                         style = MaterialTheme.typography.labelSmall,
@@ -639,7 +639,7 @@ fun AppointmentDetailsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
             // Section: ACCIONES RÁPIDAS
             val validTransitions = AppointmentTransitionRules.getValidTransitions(appointment.status)
@@ -649,10 +649,10 @@ fun AppointmentDetailsBottomSheet(
                     style = MaterialTheme.typography.labelSmall,
                     color = AuTextTertiary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     letterSpacing = 1.5.sp,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
                 val hasStatusRow = AppointmentStatus.CONFIRMED in validTransitions ||
                     AppointmentStatus.IN_PROGRESS in validTransitions ||
@@ -660,13 +660,13 @@ fun AppointmentDetailsBottomSheet(
                 if (hasStatusRow) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         if (validTransitions.contains(AppointmentStatus.CONFIRMED)) {
                             OutlinedButton(
                                 onClick = { onStatusChange(AppointmentStatus.CONFIRMED) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                             ) {
                                 Text(
@@ -681,7 +681,7 @@ fun AppointmentDetailsBottomSheet(
                             OutlinedButton(
                                 onClick = { onStatusChange(AppointmentStatus.IN_PROGRESS) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                             ) {
                                 Text(
@@ -696,7 +696,7 @@ fun AppointmentDetailsBottomSheet(
                             OutlinedButton(
                                 onClick = { onStatusChange(AppointmentStatus.COMPLETED) },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
                             ) {
                                 Text(
@@ -708,14 +708,14 @@ fun AppointmentDetailsBottomSheet(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                 }
 
                 if (validTransitions.contains(AppointmentStatus.NO_SHOW)) {
                     OutlinedButton(
                         onClick = { onStatusChange(AppointmentStatus.NO_SHOW) },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.4f)),
                     ) {
                         Icon(
@@ -724,7 +724,7 @@ fun AppointmentDetailsBottomSheet(
                             modifier = Modifier.size(16.dp),
                             tint = AuDanger,
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.doctor_agenda_details_action_no_show),
                             fontWeight = FontWeight.Bold,
@@ -734,7 +734,7 @@ fun AppointmentDetailsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
         }
     }
 }

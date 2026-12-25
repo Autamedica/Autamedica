@@ -41,6 +41,7 @@ import com.autamedica.android.R
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,24 +60,24 @@ fun PatientWalletBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
         modifier = modifier,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // Header
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg))
                         .background(Color(0xFFF1F5F9)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -90,14 +91,14 @@ fun PatientWalletBottomSheet(
                 Column {
                     Text(
                         text = stringResource(R.string.wallet_heading),
-                        fontSize = 11.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         fontWeight = FontWeight.Bold,
                         color = AuTextTertiary,
                         letterSpacing = 0.8.sp,
                     )
                     Text(
                         text = stringResource(R.string.wallet_subheading),
-                        fontSize = 14.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         fontWeight = FontWeight.Bold,
                         color = AuTextPrimary,
                     )
@@ -105,10 +106,10 @@ fun PatientWalletBottomSheet(
             }
 
             // Balances Info Grid
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                 // Available Balance
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     color = Color(0xFFF8FAFC),
                     border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier.fillMaxWidth(),
@@ -116,13 +117,13 @@ fun PatientWalletBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(AutamedicaTokens.Spacing.Md),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.CreditCard,
@@ -132,7 +133,7 @@ fun PatientWalletBottomSheet(
                             )
                             Text(
                                 text = stringResource(R.string.wallet_balance_label),
-                                fontSize = 14.sp,
+                                fontSize = AutamedicaTokens.Typography.Body.fontSize,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF334155),
                             )
@@ -140,7 +141,7 @@ fun PatientWalletBottomSheet(
                         val formattedBalance = formatCents(walletBalanceCents, walletCurrency)
                         Text(
                             text = formattedBalance,
-                            fontSize = 17.sp,
+                            fontSize = AutamedicaTokens.Typography.Section.fontSize,
                             fontWeight = FontWeight.Bold,
                             color = AuTextPrimary,
                         )
@@ -149,7 +150,7 @@ fun PatientWalletBottomSheet(
 
                 // Gift Consultations
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     color = Color(0xFFF8FAFC),
                     border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
                     modifier = Modifier.fillMaxWidth(),
@@ -157,13 +158,13 @@ fun PatientWalletBottomSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(AutamedicaTokens.Spacing.Md),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.CardGiftcard,
@@ -173,7 +174,7 @@ fun PatientWalletBottomSheet(
                             )
                             Text(
                                 text = stringResource(R.string.wallet_free_consultations_label),
-                                fontSize = 14.sp,
+                                fontSize = AutamedicaTokens.Typography.Body.fontSize,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFF334155),
                             )
@@ -184,7 +185,7 @@ fun PatientWalletBottomSheet(
                             } else {
                                 stringResource(R.string.wallet_no_consultations)
                             },
-                            fontSize = 14.sp,
+                            fontSize = AutamedicaTokens.Typography.Body.fontSize,
                             fontWeight = FontWeight.Bold,
                             color = if (freeConsultationsCount > 0) Color(0xFF0284C7) else AuTextTertiary,
                         )
@@ -193,13 +194,13 @@ fun PatientWalletBottomSheet(
             }
 
             // Action Buttons
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                 Button(
                     onClick = {
                         onDismiss()
                         onReserveClick()
                     },
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF0284C7),
                         contentColor = Color.White,
@@ -207,17 +208,17 @@ fun PatientWalletBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .sizeIn(minHeight = 48.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = AutamedicaTokens.Spacing.Md),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.AutoAwesome,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.wallet_health_reserve),
-                        fontSize = 14.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -227,7 +228,7 @@ fun PatientWalletBottomSheet(
                         onDismiss()
                         onTopupClick()
                     },
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFF1F5F9),
                         contentColor = Color(0xFF050505),
@@ -235,23 +236,23 @@ fun PatientWalletBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .sizeIn(minHeight = 48.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = AutamedicaTokens.Spacing.Md),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.wallet_topup),
-                        fontSize = 14.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         fontWeight = FontWeight.Bold,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
     }
 }

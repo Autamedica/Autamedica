@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentType
@@ -69,14 +68,14 @@ fun AppointmentListItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = cardBg,
         border = borderStroke,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -84,7 +83,7 @@ fun AppointmentListItem(
             Row(
                 modifier = Modifier.width(96.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Icon(
                     imageVector = if (isTelemed) Icons.Default.Videocam else Icons.Default.Person,
@@ -106,7 +105,7 @@ fun AppointmentListItem(
                             text = stringResource(R.string.doctor_agenda_list_item_video_badge),
                             style = MaterialTheme.typography.labelSmall,
                             color = PortalDoctors,
-                            fontSize = 9.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             softWrap = false,
@@ -115,7 +114,7 @@ fun AppointmentListItem(
                 }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
 
             // Center: Patient Name & Notes
             Column(modifier = Modifier.weight(1f)) {
@@ -134,12 +133,12 @@ fun AppointmentListItem(
                         color = AuTextTertiary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontSize = 11.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
 
             // Right: Status Badge
             AppointmentStatusBadge(status = appointment.status)

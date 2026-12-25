@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -136,9 +135,9 @@ fun ClinicalServicesGrid(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
             Text(
                 text = stringResource(R.string.ui_services_heading),
                 style = MaterialTheme.typography.titleMedium,
@@ -153,11 +152,11 @@ fun ClinicalServicesGrid(
         }
 
         // 2-Column Responsive Layout
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
             services.chunked(2).forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     rowItems.forEach { item ->
                         ServiceCard(
@@ -194,7 +193,7 @@ private fun ServiceCard(
         shadowElevation = AutamedicaTokens.Elevation.Subtle,
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             // Top Row: Sky-blue Icon Container + Arrow
@@ -235,16 +234,16 @@ private fun ServiceCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Bottom Content
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                 Text(
                     text = item.title,
-                    fontSize = 14.sp,
+                    fontSize = AutamedicaTokens.Typography.Body.fontSize,
                     fontWeight = FontWeight.Bold,
                     color = AutamedicaTokens.Colors.TextPrimary,
-                    lineHeight = 18.sp,
+                    lineHeight = AutamedicaTokens.Typography.Body.lineHeight,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -252,7 +251,7 @@ private fun ServiceCard(
                     text = item.description,
                     style = AutamedicaTokens.Typography.Caption,
                     color = AutamedicaTokens.Colors.TextSecondary,
-                    lineHeight = 16.sp,
+                    lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )

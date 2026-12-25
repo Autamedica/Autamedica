@@ -44,6 +44,7 @@ import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.Primary
 
 /**
@@ -69,12 +70,12 @@ fun CareCountryPicker(
                 fontWeight = FontWeight.Bold,
                 color = AuTextPrimary,
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             listOf(Triple("AR", "🇦🇷", "Argentina"), Triple("BR", "🇧🇷", "Brasil")).forEach { (country, flag, label) ->
                 val selected = selectedCountry == country
@@ -89,7 +90,7 @@ fun CareCountryPicker(
                         .weight(1f)
                         .height(116.dp)
                         .semantics { contentDescription = accessibilityLabel },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     color = if (selected) Primary.copy(alpha = 0.08f) else AuSurface,
                     border = BorderStroke(
                         if (selected) 2.dp else 1.dp,
@@ -99,10 +100,10 @@ fun CareCountryPicker(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                     ) {
-                        Text(text = flag, fontSize = 32.sp)
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = flag, fontSize = 32.sp) // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = label,
@@ -111,7 +112,7 @@ fun CareCountryPicker(
                                 color = AuTextPrimary,
                             )
                             if (selected) {
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
@@ -147,7 +148,7 @@ internal fun PatientMarketContent(
     content: @Composable () -> Unit,
 ) {
     if (session.patient != null && session.market == null) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 72.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = 72.dp)) {
             CareCountryPicker(null, select)
         }
     } else {
@@ -174,20 +175,20 @@ internal fun PatientMarketSelector() {
     Surface(
         onClick = { expanded = true },
         color = Color(0xFFF0F9FF),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = 3.dp),
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 if (market == CareMarket.BR) "🇧🇷 Brasil · Português · BRL" else "🇦🇷 Argentina · Español · ARS",
-                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0369A1),
+                fontSize = AutamedicaTokens.Typography.Caption.fontSize, fontWeight = FontWeight.SemiBold, color = Color(0xFF0369A1),
                 modifier = Modifier.weight(1f),
             )
-            Text(stringResource(R.string.patient_market_change), fontSize = 13.sp, color = Color(0xFF0284C7))
+            Text(stringResource(R.string.patient_market_change), fontSize = AutamedicaTokens.Typography.Caption.fontSize, color = Color(0xFF0284C7))
         }
     }
     if (expanded) {

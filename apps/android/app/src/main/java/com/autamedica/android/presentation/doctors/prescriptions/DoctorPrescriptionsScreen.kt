@@ -185,7 +185,7 @@ fun DoctorPrescriptionsScreen(
                     active = uiState.activeCount,
                     dispensed = uiState.dispensedCount,
                     cancelled = uiState.cancelledCount,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm)
                 )
 
                 // 2. Search Box
@@ -194,7 +194,7 @@ fun DoctorPrescriptionsScreen(
                     onValueChange = viewModel::onSearchQueryChanged,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md),
                     placeholder = { Text(stringResource(R.string.doctor_rx_search_placeholder), color = AutamedicaTokens.Colors.TextSecondary) },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = stringResource(R.string.doctor_rx_search_desc), tint = AutamedicaTokens.Colors.TextSecondary)
@@ -224,9 +224,9 @@ fun DoctorPrescriptionsScreen(
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     FilterChipItem(
                         label = stringResource(R.string.doctor_rx_filter_all, uiState.totalCount),
@@ -280,8 +280,8 @@ fun DoctorPrescriptionsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp, top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md, bottom = 88.dp, top = AutamedicaTokens.Spacing.Xxs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
                 ) {
                     items(uiState.filteredPrescriptions, key = { it.id }) { rx ->
                         DoctorPrescriptionCard(
@@ -314,7 +314,7 @@ fun DoctorPrescriptionsScreen(
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     val defaultPatient = stringResource(R.string.doctor_rx_card_default_patient)
                     Text(
                         text = stringResource(
@@ -330,7 +330,7 @@ fun DoctorPrescriptionsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = AutamedicaTokens.Colors.TextMuted,
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                     OutlinedTextField(
                         value = cancellationReasonText,
                         onValueChange = { cancellationReasonText = it },
@@ -369,7 +369,7 @@ fun DoctorPrescriptionsScreen(
                             color = Color.White,
                             strokeWidth = 2.dp
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     }
                     Text(stringResource(R.string.doctor_rx_cancel_dialog_confirm))
                 }
@@ -403,7 +403,7 @@ private fun MetricsHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 8.dp),
+                .padding(vertical = AutamedicaTokens.Spacing.Sm, horizontal = AutamedicaTokens.Spacing.Xs),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -457,7 +457,7 @@ private fun FilterChipItem(
     ) {
         Text(
             text = label,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) accentColor else AutamedicaTokens.Colors.TextSecondary,
@@ -503,7 +503,7 @@ private fun DoctorPrescriptionCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
@@ -565,14 +565,14 @@ private fun DoctorPrescriptionCard(
             // Diagnosis
             prescription.diagnosis?.takeIf { it.isNotBlank() }?.let { diag ->
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                     color = AutamedicaTokens.Colors.SurfaceSubtle,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                     ) {
                         Text(
                             text = stringResource(R.string.doctor_rx_card_diagnosis_label),
@@ -592,7 +592,7 @@ private fun DoctorPrescriptionCard(
             }
 
             // Medications Multi-Item List
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.doctor_rx_card_medications_title, prescription.displayItems.size),
                     style = MaterialTheme.typography.labelSmall,
@@ -630,7 +630,7 @@ private fun DoctorPrescriptionCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                 ) {
                     val pdfUrl = prescription.signedPdfUrl?.takeIf { it.isNotBlank() }
                         ?: prescription.cuir?.takeIf { it.isNotBlank() }?.let { "https://autamedica.com/verify/$it" }
@@ -643,7 +643,7 @@ private fun DoctorPrescriptionCard(
                                 contentColor = AutamedicaTokens.Colors.OnBrandCeleste
                             ),
                             shape = AutamedicaTokens.Shapes.Pill,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight)
@@ -653,7 +653,7 @@ private fun DoctorPrescriptionCard(
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(
                                 text = stringResource(R.string.doctor_rx_card_download_pdf),
                                 style = AutamedicaTokens.Typography.Caption,
@@ -667,7 +667,7 @@ private fun DoctorPrescriptionCard(
                             onClick = onRequestCancel,
                             modifier = Modifier.minimumInteractiveComponentSize(),
                             colors = ButtonDefaults.textButtonColors(contentColor = AutamedicaTokens.Colors.DangerText),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs)
                         ) {
                             Text(
                                 text = stringResource(R.string.doctor_rx_card_cancel_action),
@@ -685,17 +685,17 @@ private fun DoctorPrescriptionCard(
 @Composable
 private fun MedicationItemRow(item: PrescriptionItem, index: Int) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
         color = AutamedicaTokens.Colors.SurfaceSubtle,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Medication,
@@ -748,12 +748,12 @@ private fun StatusBadge(prescription: Prescription) {
     }
 
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
         color = bg,
     ) {
         Text(
             text = label,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = fg,
@@ -769,7 +769,7 @@ private fun EmptyPrescriptionsState(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier.padding(AutamedicaTokens.Spacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
         AuEmptyState(

@@ -56,7 +56,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
@@ -102,8 +101,8 @@ fun ConsultationHubScreen(
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                 ) {
                     // 1. Payment confirmation banner
                     uiState.paymentMessage?.let { msg ->
@@ -115,9 +114,9 @@ fun ConsultationHubScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.CheckCircle,
@@ -185,7 +184,7 @@ fun ConsultationHubScreen(
                     }
 
                     item {
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                     }
                 }
             }
@@ -240,9 +239,9 @@ private fun DoctorRadarActionCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // Animated AutaMedica Sky Radar Emblem
             Box(
@@ -285,9 +284,9 @@ private fun DoctorRadarActionCard(
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Box(
                         modifier = Modifier
@@ -312,7 +311,7 @@ private fun DoctorRadarActionCard(
             // Clear street-readable copy
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Text(
                     text = stringResource(R.string.consult_radar_title),
@@ -326,7 +325,7 @@ private fun DoctorRadarActionCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = AutamedicaTokens.Colors.TextSecondary,
                     textAlign = TextAlign.Center,
-                    lineHeight = 20.sp,
+                    lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
                 )
             }
 
@@ -342,7 +341,7 @@ private fun DoctorRadarActionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -350,7 +349,7 @@ private fun DoctorRadarActionCard(
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.consultation_emergency_connecting),
                         fontWeight = FontWeight.Bold,
@@ -359,11 +358,11 @@ private fun DoctorRadarActionCard(
                     Text(
                         text = stringResource(R.string.consult_radar_cta),
                         style = MaterialTheme.typography.labelLarge,
-                        fontSize = 15.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
@@ -389,12 +388,12 @@ private fun ScheduleConsultationCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Box(
                     modifier = Modifier
@@ -446,7 +445,7 @@ private fun ScheduleConsultationCard(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.consult_schedule_card_cta),
                     style = MaterialTheme.typography.labelLarge,
@@ -471,8 +470,8 @@ private fun ActiveTelemedicineCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Surface(
                 shape = AutamedicaTokens.Shapes.Pill,
@@ -480,9 +479,9 @@ private fun ActiveTelemedicineCard(
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Box(
                         modifier = Modifier
@@ -523,7 +522,7 @@ private fun ActiveTelemedicineCard(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.consult_active_room_cta),
                     fontWeight = FontWeight.Bold,
@@ -546,12 +545,12 @@ private fun PendingPaymentBanner(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Box(
                     modifier = Modifier

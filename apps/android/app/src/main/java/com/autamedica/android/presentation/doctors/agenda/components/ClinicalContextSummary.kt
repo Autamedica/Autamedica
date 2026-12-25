@@ -56,7 +56,7 @@ fun ClinicalContextSummary(
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -65,7 +65,7 @@ fun ClinicalContextSummary(
                 strokeWidth = 2.dp,
                 color = PortalDoctors,
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = stringResource(R.string.doctor_agenda_clinical_loading),
                 style = MaterialTheme.typography.bodySmall,
@@ -91,12 +91,12 @@ fun ClinicalContextSummary(
 
     Column(modifier = modifier.fillMaxWidth()) {
         // 3 Blocks (Motivo, Antecedentes, Medicación)
-        Column(verticalArrangement = Arrangement.spacedBy(if (dense) 12.dp else 16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (dense) AutamedicaTokens.Spacing.Sm else AutamedicaTokens.Spacing.Md)) {
             // 1. Motivo de consulta
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.MedicalServices,
@@ -109,7 +109,7 @@ fun ClinicalContextSummary(
                         style = MaterialTheme.typography.labelSmall,
                         color = PortalDoctors,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         letterSpacing = 1.sp,
                     )
                 }
@@ -122,10 +122,10 @@ fun ClinicalContextSummary(
             }
 
             // 2. Antecedentes relevantes
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
@@ -138,19 +138,19 @@ fun ClinicalContextSummary(
                         style = MaterialTheme.typography.labelSmall,
                         color = PortalDoctors,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         letterSpacing = 1.sp,
                     )
                 }
 
                 if (hasHistory) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         chronicDiseases.forEach { disease ->
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                                 color = AutamedicaTokens.Colors.OrdersSurface,
                                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.OrdersBorder),
                             ) {
@@ -159,15 +159,15 @@ fun ClinicalContextSummary(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = AutamedicaTokens.Colors.OrdersText,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                                 )
                             }
                         }
 
                         allergies.forEach { allergy ->
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                                 color = Color(0xFFFEF2F2), // red-50
                                 border = BorderStroke(1.dp, Color(0xFFFECACA)), // red-200
                             ) {
@@ -176,8 +176,8 @@ fun ClinicalContextSummary(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFB91C1C), // red-700
                                     fontWeight = FontWeight.Medium,
-                                    fontSize = 11.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                                 )
                             }
                         }
@@ -193,10 +193,10 @@ fun ClinicalContextSummary(
             }
 
             // 3. Medicación actual
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Medication,
@@ -209,7 +209,7 @@ fun ClinicalContextSummary(
                         style = MaterialTheme.typography.labelSmall,
                         color = PortalDoctors,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         letterSpacing = 1.sp,
                     )
                 }
@@ -226,9 +226,9 @@ fun ClinicalContextSummary(
 
         // Anamnesis link button
         if (context?.hasAnamnesis == true && onOpenAnamnesis != null) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                 color = Color.Transparent,
             ) {
                 TextButton(
@@ -241,15 +241,15 @@ fun ClinicalContextSummary(
                         tint = PortalDoctors,
                         modifier = Modifier.size(15.dp),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.doctor_agenda_clinical_btn_view_anamnesis),
                         style = MaterialTheme.typography.labelSmall,
                         color = PortalDoctors,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,

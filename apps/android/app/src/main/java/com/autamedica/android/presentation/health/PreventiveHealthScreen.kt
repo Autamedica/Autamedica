@@ -213,8 +213,8 @@ fun PreventiveHealthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             item {
                 HeroCard()
@@ -247,11 +247,11 @@ fun PreventiveHealthScreen(
             }
 
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                     stats.chunked(2).forEach { row ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             row.forEach { stat ->
                                 PreventiveStatCardView(
@@ -317,13 +317,13 @@ fun PreventiveHealthScreen(
 private fun HeroCard(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Surface(
                 modifier = Modifier.size(56.dp),
@@ -334,11 +334,11 @@ private fun HeroCard(modifier: Modifier = Modifier) {
                     imageVector = Icons.Outlined.HealthAndSafety,
                     contentDescription = null,
                     tint = AutamedicaTokens.Colors.SkyAction,
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = healthText(
                         es = "Chequeos y vacunas según tu edad",
@@ -369,13 +369,13 @@ private fun InfoBanner(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AutamedicaTokens.Colors.RxSurface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.Top,
         ) {
             Icon(
@@ -383,7 +383,7 @@ private fun InfoBanner(
                 contentDescription = null,
                 tint = AutamedicaTokens.Colors.RxVivid,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
@@ -408,13 +408,13 @@ private fun ErrorBanner(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AutamedicaTokens.Colors.DangerSurface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.Danger.copy(alpha = 0.35f)),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Text(
                 text = healthText(
@@ -444,13 +444,13 @@ private fun PreventiveStatCardView(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = card.containerColor,
         border = BorderStroke(1.dp, card.accentColor.copy(alpha = 0.2f)),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Text(
                 text = card.title,
@@ -481,13 +481,13 @@ private fun TabSelector(
     val isPortuguese = isPortugueseUi()
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         items(PreventiveHealthTab.entries) { tab ->
             val isSelected = selectedTab == tab
             Surface(
                 onClick = { onSelect(tab) },
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                 color = if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Surface,
                 border = BorderStroke(
                     1.dp,
@@ -499,7 +499,7 @@ private fun TabSelector(
                     style = MaterialTheme.typography.labelLarge,
                     color = if (isSelected) AutamedicaTokens.Colors.Background else AutamedicaTokens.Colors.TextSecondary,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                 )
             }
         }
@@ -526,15 +526,15 @@ private fun CalculatorTabContent(
     val groupedScreenings = groupRecommendedScreeningsByCategory(recommendedScreenings)
     val canCalculate = draftAge.toIntOrNull()?.let { it in 1..120 } == true && draftGender != null
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
             color = AutamedicaTokens.Colors.Surface,
             border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -548,7 +548,7 @@ private fun CalculatorTabContent(
                             color = AutamedicaTokens.Colors.TextPrimary,
                             fontWeight = FontWeight.Bold,
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                         Text(
                             text = if (calculatedAge != null && calculatedGender != null) {
                                 val yearsLabel = if (isPortuguese) "anos" else "años"
@@ -572,7 +572,7 @@ private fun CalculatorTabContent(
                 }
 
                 AnimatedVisibility(visible = !isFormCollapsed || calculatedAge == null || calculatedGender == null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)) {
                         val textFieldColors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
                             unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
@@ -593,13 +593,13 @@ private fun CalculatorTabContent(
                             placeholder = { Text(stringResource(com.autamedica.android.R.string.health_age_example)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                             colors = textFieldColors,
                         )
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             PreventiveChoiceChip(
                                 label = PreventiveGender.Male.localizedLabel(isPortuguese),
@@ -619,7 +619,7 @@ private fun CalculatorTabContent(
                             onClick = onCalculate,
                             enabled = canCalculate,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AutamedicaTokens.Colors.SkyAction,
                                 contentColor = AutamedicaTokens.Colors.Background,
@@ -633,7 +633,7 @@ private fun CalculatorTabContent(
                                     pt = "Ver meus exames recomendados",
                                 ),
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = 4.dp),
+                                modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Xxs),
                             )
                         }
                     }
@@ -644,7 +644,7 @@ private fun CalculatorTabContent(
         if (recommendedScreenings.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 CompactSummaryCard(
                     title = healthText("Prioritarios", "Prioritários"),
@@ -696,13 +696,13 @@ private fun CalculatorTabContent(
         groupedScreenings.forEach { (category, screenings) ->
             val palette = paletteFor(category)
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = AutamedicaTokens.Colors.Surface,
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Text(
                         text = "${category.localizedLabel(isPortuguese)} (${screenings.size})",
@@ -726,13 +726,13 @@ private fun CalculatorTabContent(
 
         if (recommendedScreenings.isNotEmpty()) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                 color = AutamedicaTokens.Colors.Surface,
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Text(
                         text = healthText("Siguiente paso", "Próximo passo"),
@@ -764,7 +764,7 @@ private fun PreventiveChoiceChip(
     Surface(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = if (selected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Surface,
         border = BorderStroke(1.dp, if (selected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border),
     ) {
@@ -773,7 +773,7 @@ private fun PreventiveChoiceChip(
             style = MaterialTheme.typography.labelLarge,
             color = if (selected) AutamedicaTokens.Colors.Background else AutamedicaTokens.Colors.TextSecondary,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
         )
     }
 }
@@ -788,13 +788,13 @@ private fun CompactSummaryCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = container,
         border = BorderStroke(1.dp, accent.copy(alpha = 0.2f)),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Text(
                 text = title,
@@ -821,13 +821,13 @@ private fun ScreeningCard(
     val localized = screening.localized(isPortuguese)
     val palette = paletteFor(localized.category)
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = palette.container,
         border = BorderStroke(1.dp, palette.border),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -836,7 +836,7 @@ private fun ScreeningCard(
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CategoryBadge(category = localized.category)
@@ -857,7 +857,7 @@ private fun ScreeningCard(
 
                 if (localized.urgency == PreventiveUrgency.High) {
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                         color = AutamedicaTokens.Colors.DangerSurface,
                     ) {
                         Text(
@@ -865,7 +865,7 @@ private fun ScreeningCard(
                             style = MaterialTheme.typography.labelSmall,
                             color = AutamedicaTokens.Colors.Danger,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                 }
@@ -873,7 +873,7 @@ private fun ScreeningCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 ScreeningMeta(text = localized.frequency, modifier = Modifier.weight(1f))
                 ScreeningMeta(
@@ -911,15 +911,15 @@ private fun ScreeningCard(
             }
 
             AnimatedVisibility(visible = expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                     localized.benefits.take(3).forEach { benefit ->
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             verticalAlignment = Alignment.Top,
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .padding(top = 6.dp)
+                                    .padding(top = AutamedicaTokens.Spacing.Xs)
                                     .size(6.dp)
                                     .background(color = palette.accent, shape = CircleShape),
                             )
@@ -933,7 +933,7 @@ private fun ScreeningCard(
 
                     localized.specialCase?.let { note ->
                         Surface(
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             color = AutamedicaTokens.Colors.Surface.copy(alpha = 0.65f),
                             border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                         ) {
@@ -941,7 +941,7 @@ private fun ScreeningCard(
                                 text = "Nota: $note",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AutamedicaTokens.Colors.TextSecondary,
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             )
                         }
                     }
@@ -967,7 +967,7 @@ private fun CategoryBadge(
             imageVector = icon,
             contentDescription = null,
             tint = palette.accent,
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
         )
     }
 }
@@ -979,14 +979,14 @@ private fun ScreeningMeta(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         color = AutamedicaTokens.Colors.Surface.copy(alpha = 0.7f),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall,
             color = AutamedicaTokens.Colors.TextSecondary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
         )
     }
 }
@@ -1002,17 +1002,17 @@ private fun TimelineTabContent(
         getScreeningsStartingAtAge(age, gender).isNotEmpty() || getScreeningsEndingAtAge(age, gender).isNotEmpty()
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
             color = AutamedicaTokens.Colors.Surface,
             border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     Text(
                         text = healthText(
                             es = "Línea de tiempo preventiva",
@@ -1032,11 +1032,11 @@ private fun TimelineTabContent(
                     )
                 }
 
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     items(PreventiveCategory.entries) { category ->
                         val palette = paletteFor(category)
                         Surface(
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                             color = palette.container,
                             border = BorderStroke(1.dp, palette.border),
                         ) {
@@ -1045,7 +1045,7 @@ private fun TimelineTabContent(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = palette.accent,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                             )
                         }
                     }
@@ -1060,7 +1060,7 @@ private fun TimelineTabContent(
             val isCurrentAge = currentAge == age
             val isPastAge = currentAge != null && age < currentAge
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.width(60.dp),
@@ -1097,13 +1097,13 @@ private fun TimelineTabContent(
                     onClick = {
                         expandedMilestones[age] = expandedMilestones[age] != true
                     },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     color = AutamedicaTokens.Colors.Surface,
                     border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         Text(
                             text = buildString {
@@ -1151,7 +1151,7 @@ private fun TimelineTabContent(
                         )
 
                         AnimatedVisibility(visible = isExpanded) {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                                 if (starting.isNotEmpty()) {
                                     TimelineGroup(
                                         title = healthText("Comienzan a esta edad", "Começam nesta idade"),
@@ -1188,7 +1188,7 @@ private fun TimelineGroup(
     screenings: List<PreventiveScreening>,
 ) {
     val isPortuguese = isPortugueseUi()
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
@@ -1199,13 +1199,13 @@ private fun TimelineGroup(
             val screening = rawScreening.localized(isPortuguese)
             val palette = paletteFor(screening.category)
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = palette.container,
                 border = BorderStroke(1.dp, palette.border),
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
                     Text(
                         text = screening.shortName,
@@ -1240,15 +1240,15 @@ private fun TimelineGroup(
 private fun EducationTabContent() {
     val isPortuguese = isPortugueseUi()
     val items = getPreventiveEducationItems(isPortuguese)
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
             color = AutamedicaTokens.Colors.Surface,
             border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Text(
                     text = healthText("Educación preventiva", "Educação preventiva"),
@@ -1269,13 +1269,13 @@ private fun EducationTabContent() {
 
         items.forEach { item ->
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = AutamedicaTokens.Colors.Surface,
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Text(
                         text = item.title,

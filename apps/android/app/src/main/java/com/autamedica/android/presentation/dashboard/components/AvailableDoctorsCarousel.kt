@@ -44,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
@@ -101,7 +100,7 @@ fun AvailableDoctorsCarousel(
             ) {
                 Text(
                     text = stringResource(R.string.patient_home_doctors_title),
-                    style = AutamedicaTokens.Typography.Title.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                    style = AutamedicaTokens.Typography.Title.copy(fontSize = AutamedicaTokens.Typography.Section.fontSize, lineHeight = AutamedicaTokens.Typography.Section.lineHeight),
                     color = AutamedicaTokens.Colors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -132,7 +131,7 @@ fun AvailableDoctorsCarousel(
             ) {
                 Text(
                     text = viewAllLabel,
-                    style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 14.sp),
+                    style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = AutamedicaTokens.Typography.Body.fontSize),
                     color = AutamedicaTokens.Colors.RxText,
                     maxLines = 1,
                     softWrap = false,
@@ -203,7 +202,7 @@ private fun DoctorCard(
             AutamedicaTokens.Sizing.BorderHairline,
             AutamedicaTokens.Colors.Border,
         ),
-        shadowElevation = 0.dp,
+        shadowElevation = AutamedicaTokens.Elevation.None,
     ) {
         Column(
             modifier = Modifier
@@ -254,8 +253,8 @@ private fun DoctorCard(
                         Text(
                             text = doctor.name,
                             style = AutamedicaTokens.Typography.BodyStrong.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 18.sp,
+                                fontSize = AutamedicaTokens.Typography.Body.fontSize,
+                                lineHeight = AutamedicaTokens.Typography.Body.lineHeight,
                                 fontWeight = FontWeight.Bold,
                             ),
                             color = AutamedicaTokens.Colors.TextPrimary,
@@ -376,7 +375,7 @@ private fun DoctorCard(
                 ) {
                     Text(
                         text = stringResource(R.string.patient_home_doctor_book_action),
-                        style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 13.sp),
+                        style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = AutamedicaTokens.Typography.Caption.fontSize),
                         maxLines = 1,
                         softWrap = false,
                     )

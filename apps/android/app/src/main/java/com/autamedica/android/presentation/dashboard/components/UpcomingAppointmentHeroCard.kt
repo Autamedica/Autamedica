@@ -83,7 +83,7 @@ fun UpcomingAppointmentHeroCard(
             width = if (isJoinableNow) AutamedicaTokens.Sizing.BorderInteractive else AutamedicaTokens.Sizing.BorderHairline,
             color = if (isJoinableNow) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.Border,
         ),
-        shadowElevation = 0.dp,
+        shadowElevation = AutamedicaTokens.Elevation.None,
     ) {
         Column(
             modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),

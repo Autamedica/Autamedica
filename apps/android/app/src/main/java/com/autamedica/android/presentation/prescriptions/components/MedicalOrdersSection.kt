@@ -364,9 +364,9 @@ private fun MedicalOrderCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
@@ -417,7 +417,7 @@ private fun MedicalOrderCard(
                     .clip(AutamedicaTokens.Shapes.Tag)
                     .clickable(onClick = onToggleExpand)
                     .semantics { stateDescription = expandStateLabel }
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -593,9 +593,9 @@ private fun OrderNotUsableBanner(moment: MedicalOrderMoment) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
                 imageVector = icon,
@@ -662,9 +662,9 @@ private fun MedicalOrderStatusBadge(moment: MedicalOrderMoment) {
         modifier = Modifier.semantics { stateDescription = label },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Icon(
                 imageVector = icon,
@@ -710,8 +710,8 @@ fun MedicalOrderDetailBottomSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
+                .padding(bottom = AutamedicaTokens.Spacing.Lg),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
@@ -736,7 +736,7 @@ fun MedicalOrderDetailBottomSheet(
             }
 
             if (order.practices.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     Text(
                         text = stringResource(R.string.docs_order_practices_label),
                         style = AutamedicaTokens.Typography.Caption,
@@ -801,7 +801,7 @@ fun MedicalOrderDetailBottomSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

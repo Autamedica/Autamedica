@@ -37,8 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.ChatMessage
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun ChatPanel(
@@ -60,14 +60,14 @@ fun ChatPanel(
     Column(
         modifier = modifier
             .background(Color.Black.copy(alpha = 0.85f))
-            .padding(8.dp),
+            .padding(AutamedicaTokens.Spacing.Xs),
     ) {
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             items(messages, key = { it.id }) { message ->
                 ChatBubble(
@@ -77,7 +77,7 @@ fun ChatPanel(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -110,10 +110,10 @@ fun ChatPanel(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = Color.Gray,
                 ),
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
             )
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
 
             IconButton(
                 onClick = {
@@ -156,8 +156,8 @@ private fun ChatBubble(
             Text(
                 text = message.senderName,
                 color = Color.LightGray,
-                fontSize = 10.sp,
-                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp),
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                modifier = Modifier.padding(start = AutamedicaTokens.Spacing.Xs, bottom = 2.dp),
             )
         }
 
@@ -165,10 +165,10 @@ private fun ChatBubble(
             text = message.text,
             modifier = Modifier
                 .widthIn(max = 240.dp)
-                .background(bgColor, RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .background(bgColor, RoundedCornerShape(AutamedicaTokens.Radius.Md))
+                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
             color = Color.White,
-            fontSize = 14.sp,
+            fontSize = AutamedicaTokens.Typography.Body.fontSize,
         )
     }
 }
