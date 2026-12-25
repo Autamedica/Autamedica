@@ -48,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -64,6 +63,7 @@ import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.navigation.NotificationRouteResolver
 import com.autamedica.android.presentation.theme.AutamedicaTheme
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import com.autamedica.android.service.IncomingCallNotificationManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -256,7 +256,7 @@ private fun IncomingCallContent(
             Spacer(Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             Text(
-                text = "Videollamada para tu consulta",
+                text = androidx.compose.ui.res.stringResource(R.string.incoming_call_subtitle_consultation),
                 color = MutedText,
                 fontSize = AutamedicaTokens.Typography.Section.fontSize,
             )
@@ -355,7 +355,7 @@ private fun AutamedicaBrandLockup() {
                     .background(SuccessDot),
             )
             Text(
-                text = "Llamada entrante",
+                text = androidx.compose.ui.res.stringResource(R.string.incoming_call_badge_incoming),
                 color = PillText,
                 fontSize = AutamedicaTokens.Typography.Body.fontSize,
                 fontWeight = FontWeight.Medium,
@@ -369,40 +369,39 @@ private fun CallerAvatar(
     avatarBitmap: Bitmap?,
     callerName: String,
 ) {
-    val transition = rememberInfiniteTransition(label = "caller_pulse")
-    val pulseAlpha by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "caller_pulse_alpha",
-    )
+    val reducedMotion = LocalReducedMotion.current
+    val pulseAlpha = if (reducedMotion) {
+        0.25f
+    } else {
+        val transition = rememberInfiniteTransition(label = "caller_pulse")
+        val animated by transition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1600),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "caller_pulse_alpha",
+        )
+        animated
+    }
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(200.dp),
+        modifier = Modifier.size(124.dp),
     ) {
-        // Pulsing halo rings (telemedicine presence)
         Box(
             modifier = Modifier
-                .size(180.dp)
-                .border(2.dp, CallHighlight.copy(alpha = pulseAlpha * 0.6f), CircleShape),
-        )
-        Box(
-            modifier = Modifier
-                .size(150.dp)
-                .border(2.dp, CallHighlight.copy(alpha = pulseAlpha * 0.9f), CircleShape),
+                .size(116.dp)
+                .border(2.dp, CallHighlight.copy(alpha = pulseAlpha * 0.8f), CircleShape),
         )
 
         Box(
             modifier = Modifier
-                .size(120.dp)
+                .size(96.dp)
                 .clip(CircleShape)
                 .background(CallAvatarFill)
-                .border(3.dp, CallHighlight.copy(alpha = 0.9f), CircleShape),
+                .border(2.dp, CallHighlight.copy(alpha = 0.9f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             val bitmap = avatarBitmap
@@ -436,9 +435,8 @@ private fun CallerAvatar(
                     Text(
                         text = initials,
                         color = CallAvatarInitials,
-                        fontSize = 38.sp, // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
+                        style = AutamedicaTokens.Typography.Title,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
                     )
                 }
             }
@@ -464,7 +462,7 @@ private fun SecureCallPill() {
             tint = CallHighlight,
         )
         Text(
-            text = "Videollamada segura · cifrada",
+            text = androidx.compose.ui.res.stringResource(R.string.incoming_call_secure_encrypted),
             color = MutedText,
             fontSize = AutamedicaTokens.Typography.Caption.fontSize,
             fontWeight = FontWeight.Medium,

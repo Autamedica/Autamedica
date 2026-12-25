@@ -64,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.dispatchTierLabel
 import com.autamedica.android.presentation.dashboard.cleanPatientName
@@ -102,11 +104,12 @@ fun UberIncomingDispatchAlert(
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
+    val reducedMotion = LocalReducedMotion.current
 
     AnimatedVisibility(
         visible = request != null,
-        enter = fadeIn() + slideInVertically { it },
-        exit = fadeOut() + slideOutVertically { it },
+        enter = if (reducedMotion) fadeIn(AutamedicaMotion.microTween(true)) else fadeIn() + slideInVertically { it },
+        exit = if (reducedMotion) fadeOut(AutamedicaMotion.microTween(true)) else fadeOut() + slideOutVertically { it },
         modifier = modifier,
     ) {
         if (request == null) return@AnimatedVisibility
@@ -236,8 +239,8 @@ fun UberIncomingDispatchAlert(
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onAccept(request.id)
                             },
-                            modifier = Modifier.height(36.dp),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                            modifier = Modifier.height(AutamedicaTokens.Sizing.ButtonHeight),
+                            shape = AutamedicaTokens.Shapes.Pill,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AutamedicaTokens.Colors.Success,
                                 contentColor = AutamedicaTokens.Colors.OnSuccess,
@@ -259,13 +262,13 @@ fun UberIncomingDispatchAlert(
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onDismiss()
                             },
-                            modifier = Modifier.size(34.dp),
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.ui_uber_close),
                                 tint = UberInkMuted,
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                             )
                         }
                     }
@@ -353,13 +356,13 @@ fun UberIncomingDispatchAlert(
 
                         IconButton(
                             onClick = { isMinimized = true },
-                            modifier = Modifier.size(34.dp),
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.ExpandMore,
                                 contentDescription = stringResource(R.string.ui_uber_minimize),
                                 tint = UberInkMuted,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                             )
                         }
                     }
