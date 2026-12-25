@@ -1,25 +1,20 @@
-# Android E2E quality contract
+# AutaMedica Android E2E Quality Contract & QA Toolkit
 
-The Android UI runner must treat these helpers as the final assertion and reporting boundary.
+Este directorio contiene el contrato de calidad Android E2E (`qa_contract.py`), el toolkit versionado actualizado a la app vigente (`toolkit/`) y los tests automáticos ejecutados por GitHub Actions (`.github/workflows/android-e2e-quality-contract.yml`).
 
-## Assertions
+## Reglas operativas
 
-- Call `evaluate_patient_detail(screen_text, patient_data_rendered=True)` after opening the patient record. Any detected visible error produces `FAIL`; data not verified produces `WARN`.
-- Call `evaluate_emission_flow` for recipes and certificates. Opening the patient selector alone is `NOT_TESTED`; a submit without verified persistence is `FAIL`; only a completed, persisted emission is `PASS`.
-- Name the tab exercise `TC06_Repeated_Tab_Navigation`. A five-tab loop measures navigation only. Its performance status remains `NOT_TESTED` until memory, CPU, ANR, crash and network measurements are supplied.
+- **Dry-run por defecto:** `python3 scripts/android-e2e/toolkit/qa_runner.py` genera el plan y el reporte con denominador real (`0/N` ejecutados en vivo) sin tocar teléfono, ADB, login, pagos, guardia ni producción.
+- **Live solo supervisado:** ejecutar contra dispositivo requiere `--live --run` más las compuertas explícitas (`--allow-writes`, `--allow-payment`, `--supervised` con frase fechada de Eduardo).
+- **Mergeado ≠ APTO:** ningún merge de PR ni corrida dry-run equivale a `APTO`. `APTO` requiere corrida live supervisada con evidencia completa y screenshot final inspeccionado (`final_screenshot_inspected=true`).
+- **Validación en CI:** prohibido compilar o correr la suite en el teléfono; validar siempre vía GitHub Actions (`python -m unittest discover -s scripts/android-e2e -p "test_*.py" -v`).
+- **Cero PII / secretos:** toda salida pasa por `redact_text`, `redact_payload` y `redact_screenshot`.
 
-## Privacy and reporting
+## Estructura
 
-- Run captured text through `redact_text` before any log sink.
-- Pass every PII rectangle from the UI hierarchy to `redact_screenshot` and attach only the redacted output to the report.
-- Use `build_report` and `write_report` for the JSON output. The report always carries commit SHA, APK version, device, resolution and locale fields; missing metadata is explicitly marked as incomplete rather than guessed.
-- The supported statuses are `PASS`, `FAIL`, `WARN`, `BLOCKED` and `NOT_TESTED`.
-
-## Local contract tests
-
-```bash
-python -m pip install -r scripts/android-e2e/requirements.txt
-python -m unittest discover -s scripts/android-e2e -p "test_*.py" -v
-```
-
-The package supplies the reusable contract and its tests. The externally supplied runner ZIP is not checked into this repository, so its device-specific capture steps must import these helpers rather than assuming an unavailable local runner implementation.
+- `qa_contract.py` — contrato compartido de aserciones, estados (`PASS`, `FAIL`, `WARN`, `BLOCKED`, `NOT_TESTED`), redacción PII y contexto de corrida.
+- `test_qa_contract.py` — tests del contrato base, i18n/copys por rol y privacidad.
+- `test_qa_toolkit.py` — tests en seco del toolkit v3 (`matrix.json`, `qa_runner.py`, compuertas, selectores de accesibilidad, WebView 0-labels, inspección obligatoria de screenshot final, fricción UI/Motion/semántica y redacción PII).
+- `toolkit/matrix.json` — matriz QA v3 (8 flujos, 9 cuentas QA sin credenciales, cobertura actualizada al estado actual de la app).
+- `toolkit/qa_runner.py` — runner modular con soporte para `--app-version`, `--main-sha`, `--qa-account`, `--layer`, selectores de accesibilidad/test IDs y fricción semántica/Motion.
+- `toolkit/playbooks/` — 8 playbooks operativos (`receta.md`, `certificado.md`, `examenes.md`, `pago-admin.md`, `pago-credito.md`, `dispatch-escalera.md`, `vademecum.md`, `videollamada.md`).
