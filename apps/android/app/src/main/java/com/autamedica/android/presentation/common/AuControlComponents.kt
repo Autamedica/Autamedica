@@ -71,6 +71,7 @@ fun AuCheckbox(
     enabled: Boolean = true,
     checkedColor: Color = AutamedicaTokens.Colors.SkyAction,
     checkmarkColor: Color = AutamedicaTokens.Colors.OnSkyAction,
+    uncheckedColor: Color = AutamedicaTokens.Colors.BorderInteractive,
 ) {
     val interactiveModifier = if (onCheckedChange != null) {
         modifier.minimumInteractiveComponentSize()
@@ -85,7 +86,7 @@ fun AuCheckbox(
         enabled = enabled,
         colors = CheckboxDefaults.colors(
             checkedColor = checkedColor,
-            uncheckedColor = AutamedicaTokens.Colors.BorderInteractive,
+            uncheckedColor = uncheckedColor,
             checkmarkColor = checkmarkColor,
             disabledCheckedColor = AutamedicaTokens.Colors.DisabledContent,
             disabledUncheckedColor = AutamedicaTokens.Colors.DisabledBorder,

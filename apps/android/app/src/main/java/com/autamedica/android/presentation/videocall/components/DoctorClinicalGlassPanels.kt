@@ -47,8 +47,6 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -85,6 +83,7 @@ import com.autamedica.android.domain.model.InCallDocumentPolicy
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.domain.model.PracticeItem
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.AuCheckbox
 import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -806,14 +805,12 @@ private fun CertificateGlassContent(
             .clickable { onUpdateDraft(draft.copy(hideDiagnosis = !draft.hideDiagnosis)) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(
+        AuCheckbox(
             checked = draft.hideDiagnosis,
             onCheckedChange = { onUpdateDraft(draft.copy(hideDiagnosis = it)) },
-            colors = CheckboxDefaults.colors(
-                checkedColor = AutamedicaTokens.Colors.CertificateVivid,
-                uncheckedColor = ClinicalGlassTextSecondary,
-                checkmarkColor = Color.White,
-            ),
+            checkedColor = AutamedicaTokens.Colors.CertificateVivid,
+            uncheckedColor = ClinicalGlassTextSecondary,
+            checkmarkColor = Color.White,
         )
         Text(
             text = stringResource(R.string.in_call_hide_diagnosis),
