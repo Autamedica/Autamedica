@@ -1,0 +1,6841 @@
+{
+  "version": 3,
+  "updated": "2026-12-25",
+  "rules": [
+    "Solo cuentas QA; nunca pacientes/médicos reales.",
+    "Nunca activar guardia/plantão en QA salvo orden explícita de Eduardo en esa sesión.",
+    "Credenciales fuera de este archivo: se cargan por el flujo seguro vigente, nunca en texto plano aquí.",
+    "Mergeado != producción != función probada: cada caso declara la capa que prueba.",
+    "MAXIMILIANO_QA_AR es protegida: solo lectura, nunca sembrar datos.",
+    "Pagos solo entre cuentas QA, monto de prueba, aceptación admin registrada; datos financieros los ingresa Eduardo."
+  ],
+  "ux_standard": [
+    "una decisión por vez",
+    "blanco + azul celeste cielo #0ea5e9/#0284c7",
+    "colores semánticos distintos por función/estado/icono (no todo azul)",
+    "tokens Figma + Motion respetando animación reducida",
+    "textos cortos PT/ES",
+    "sin disclaimers defensivos",
+    "targets ≥48dp",
+    "teclado sin tapar campos ni sugerencias",
+    "selectores accessibility/test IDs + screenshot final inspeccionado"
+  ],
+  "accounts": [
+    {
+      "id": "QA_DOCTOR_BR_APPROVED",
+      "role": "doctor",
+      "country": "BR",
+      "verified": true,
+      "protected": false,
+      "doc_status": "crm_active_cfm",
+      "notes": "CRM activo verificado CFM; home clínico; plantão debe quedar inactivo fuera de QA supervisado."
+    },
+    {
+      "id": "QA_DOCTOR_AR_APPROVED",
+      "role": "doctor",
+      "country": "AR",
+      "verified": true,
+      "protected": false,
+      "doc_status": "clinically_approved",
+      "notes": "CLINICALLY_APPROVED, doctor_licenses active; verificar que la app reconozca la habilitación (#1118)."
+    },
+    {
+      "id": "QA_DOCTOR_PENDING_BR",
+      "role": "doctor",
+      "country": "BR",
+      "verified": false,
+      "protected": false,
+      "doc_status": "pending",
+      "notes": "Debe quedar bloqueado: duty 403, sin emisión."
+    },
+    {
+      "id": "QA_DOCTOR_PENDING_AR",
+      "role": "doctor",
+      "country": "AR",
+      "verified": false,
+      "protected": false,
+      "doc_status": "pending",
+      "notes": "Debe quedar bloqueado; vigilar gates inconsistentes entre pantallas."
+    },
+    {
+      "id": "QA_PATIENT_BR_A",
+      "role": "patient",
+      "country": "BR",
+      "verified": false,
+      "protected": false,
+      "doc_status": "missing_cpf",
+      "notes": "Sin CPF, identidad unverified: receta puede dar 403 care_country_document_mismatch."
+    },
+    {
+      "id": "QA_PATIENT_BR_B",
+      "role": "patient",
+      "country": "BR",
+      "verified": false,
+      "protected": false,
+      "doc_status": "missing_cpf",
+      "notes": "Sin CPF."
+    },
+    {
+      "id": "QA_PATIENT_AR_A",
+      "role": "patient",
+      "country": "AR",
+      "verified": false,
+      "protected": false,
+      "doc_status": "missing_dni",
+      "notes": "Sin DNI cargado."
+    },
+    {
+      "id": "QA_PATIENT_AR_B",
+      "role": "patient",
+      "country": "AR",
+      "verified": false,
+      "protected": false,
+      "doc_status": "missing_dni",
+      "notes": "Sin DNI cargado."
+    },
+    {
+      "id": "MAXIMILIANO_QA_AR",
+      "role": "patient",
+      "country": "AR",
+      "verified": true,
+      "protected": true,
+      "doc_status": "dni_loaded",
+      "notes": "Paciente QA AR con documento y recetas visibles; SOLO LECTURA: no sembrar datos encima."
+    }
+  ],
+  "operators": [
+    {
+      "id": "ADMIN_SESSION",
+      "kind": "admin",
+      "note": "Sesión admin de Eduardo, fuera del toolkit. No es cuenta QA ni se lista en 'accounts'."
+    }
+  ],
+  "flows": [
+    {
+      "id": "F1-onboarding-login",
+      "order": 1,
+      "name": "Alta/onboarding y login paciente y médico QA (BR/AR)",
+      "playbook": null
+    },
+    {
+      "id": "F2-busqueda-guardia-agenda",
+      "order": 2,
+      "name": "Búsqueda de médico, cola de guardia y agenda",
+      "playbook": "playbooks/dispatch-escalera.md"
+    },
+    {
+      "id": "F3-pago-admin",
+      "order": 3,
+      "name": "Pago de la consulta entre cuentas QA + aceptación admin",
+      "playbook": "playbooks/pago-admin.md"
+    },
+    {
+      "id": "F4-videollamada",
+      "order": 4,
+      "name": "Videollamada médico↔paciente QA",
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "F5-receta",
+      "order": 5,
+      "name": "Emisión de receta punta a punta (BR Memed / AR ReNaPDiS 0268 + estado Farmalink)",
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "F6-certificado-ordenes",
+      "order": 6,
+      "name": "Certificado/atestado y órdenes/exámenes",
+      "playbook": "playbooks/certificado.md"
+    },
+    {
+      "id": "F7-vademecum",
+      "order": 7,
+      "name": "Actualización del vademécum (interacciones validadas)",
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "F8-cierre-ciclo",
+      "order": 8,
+      "name": "Cierre: historia clínica, documentos, wallet, notificaciones, estados",
+      "playbook": null
+    }
+  ],
+  "blockers": [
+    {
+      "id": "CUIR_AR_FARMALINK",
+      "active": true,
+      "cause": "AutaMedica emite CUIR 0268 (41 dígitos) y PDF firmado con estado 'Farmalink prod pendiente de credenciales' (#1288); el envío real a Farmalink prod y el consumo en farmacia siguen 0/1 hasta recibir credenciales prod."
+    },
+    {
+      "id": "MEMED_BR_E2E_LIVE",
+      "active": true,
+      "cause": "Memed BR E2E en dispositivo real sigue 0/1 hasta corrida supervisada con paciente BR verificado escribible."
+    }
+  ],
+  "payments": {
+    "test_amount_max": {
+      "BR": null,
+      "AR": null
+    },
+    "ar_consultation_ars": 38000,
+    "ar_doctor_fee_ars": 15000,
+    "currencies": {
+      "AR": "ARS",
+      "BR": "BRL"
+    },
+    "checkout_modes": [
+      "bricks_embedded",
+      "checkout_pro_fallback"
+    ],
+    "bricks_surfaces": [
+      "web_guardia",
+      "android_guardia",
+      "android_turnos",
+      "android_billetera"
+    ],
+    "ceiling_note": "Eduardo define el tope de monto de prueba; null = el operador confirma a mano y queda registrado.",
+    "manual_gates": [
+      "medio de pago (dato financiero de Eduardo)",
+      "login de la sesión admin"
+    ]
+  },
+  "admin_payment": {
+    "screen_hint": "Panel admin → Pagos/Pagamentos → pendientes de conciliación (confirmar nombre exacto en la 1ª corrida)",
+    "endpoint_hint": null,
+    "before_checks": [
+      "pago pertenece a cuenta QA de la matriz",
+      "monto de prueba ≤ tope",
+      "estado pendiente (settled=false)"
+    ],
+    "after_checks": [
+      "settled=true y settled_by=admin",
+      "app del paciente avanza",
+      "wallet/notificación generadas"
+    ],
+    "record_fields": [
+      "case",
+      "alias_qa",
+      "monto_prueba",
+      "ref_enmascarada",
+      "antes",
+      "despues",
+      "timestamp",
+      "operador"
+    ],
+    "automatable": [
+      "captura antes/después",
+      "consulta DB antes/después",
+      "verificación de la app del paciente"
+    ],
+    "manual_only": [
+      "login admin",
+      "click de aceptación",
+      "datos de tarjeta"
+    ]
+  },
+  "queries": [
+    {
+      "id": "q_account_gate",
+      "intent": "Estado de habilitación de la cuenta QA (médico/paciente) tal como lo ve el backend.",
+      "fields": [
+        "verified",
+        "doc_loaded",
+        "clinically_approved"
+      ]
+    },
+    {
+      "id": "q_guard_state",
+      "intent": "Plantão/guardia del médico QA.",
+      "fields": [
+        "active"
+      ]
+    },
+    {
+      "id": "q_queue_entry",
+      "intent": "Entrada de cola del paciente QA con el médico QA.",
+      "fields": [
+        "position",
+        "eta_minutes"
+      ]
+    },
+    {
+      "id": "q_payment_status",
+      "intent": "Pago de la consulta QA.",
+      "fields": [
+        "settled",
+        "settled_by",
+        "amount_is_test"
+      ]
+    },
+    {
+      "id": "q_consultation_state",
+      "intent": "Estado de la consulta QA.",
+      "fields": [
+        "status",
+        "started",
+        "ended",
+        "no_show"
+      ]
+    },
+    {
+      "id": "q_prescription",
+      "intent": "Receta de la consulta QA.",
+      "fields": [
+        "count",
+        "items",
+        "system",
+        "visible_doctor",
+        "visible_patient",
+        "cuir_valid",
+        "cuir_0268",
+        "farmalink_confirmed",
+        "farmalink_dispatch_status",
+        "has_visual_signature",
+        "has_stamp"
+      ]
+    },
+    {
+      "id": "q_document_bucket",
+      "intent": "Documentos de la consulta QA por bucket.",
+      "fields": [
+        "kind",
+        "bucket",
+        "visible_doctor",
+        "visible_patient"
+      ]
+    },
+    {
+      "id": "q_vademecum_entry",
+      "intent": "Entrada del vademécum validada por el médico QA.",
+      "fields": [
+        "validated",
+        "validated_by_verified",
+        "public_history",
+        "pending_label"
+      ]
+    },
+    {
+      "id": "q_notifications",
+      "intent": "Notificaciones generadas por la consulta QA.",
+      "fields": [
+        "event",
+        "recipient_role",
+        "count"
+      ]
+    },
+    {
+      "id": "q_wallet",
+      "intent": "Movimientos de wallet de la consulta QA.",
+      "fields": [
+        "kind",
+        "amount_is_test",
+        "matches_payment"
+      ]
+    },
+    {
+      "id": "q_clinical_history",
+      "intent": "Entradas de historia clínica de la consulta QA.",
+      "fields": [
+        "count",
+        "visible_doctor",
+        "visible_patient"
+      ]
+    },
+    {
+      "id": "q_credit_ledger",
+      "intent": "Créditos de consulta QA: disponible, consumo único y liberación ante cancelación.",
+      "fields": [
+        "credits_available",
+        "consumed_count",
+        "released_count",
+        "single_use_ok"
+      ]
+    },
+    {
+      "id": "q_dispatch_escalation",
+      "intent": "Escalera de dispatch 2/5/10 min, presencia médica viva y corte limpio al cancelar.",
+      "fields": [
+        "step_minutes",
+        "presence_live",
+        "cancelled_cuts_ladder",
+        "active_offers_after_cancel"
+      ]
+    },
+    {
+      "id": "q_clinical_ui_contract",
+      "intent": "Tokens Figma, Motion, colores semánticos diferenciados y accesibilidad WebView.",
+      "fields": [
+        "motion_tokenized",
+        "reduced_motion_respected",
+        "semantic_colors_distinct",
+        "webview_accessible_labels"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "C-1170-auth-android",
+      "flow": "F1-onboarding-login",
+      "title": "Login Android: identidad visual y alternar ES/PT",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1170,
+      "issue": 1143,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Android con build bajo prueba instalado y sesión cerrada ({actor} deslogueado).",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Pantalla de login abierta: fondo blanco, acentos azul celeste #0ea5e9, CTA principal en la primera dobra.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "lorem|TODO|XXX|placeholder"
+              ]
+            }
+          },
+          "inspect": "¿Blanco + celeste #0ea5e9, un solo CTA primario visible sin scroll?",
+          "id": "s02",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Alternar idioma ES→PT→ES desde el login.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Los textos de la pantalla cambian de idioma de forma visible; sin mezcla ES/PT.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "\\bIn-Call\\b"
+              ]
+            },
+            "soft": {
+              "text_any": [
+                "Entrar|Iniciar|Acessar|Login"
+              ]
+            }
+          },
+          "inspect": "¿El idioma cambió visiblemente y no queda copy hardcoded del otro idioma?",
+          "id": "s04",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "login se abre con CTA en primera dobra",
+        "idioma cambia visible al alternar ES/PT",
+        "blanco + azul celeste #0ea5e9"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "CTA en primera dobra",
+        "textos cortos PT/ES",
+        "teclado no tapa campos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "El login de un paciente sin DNI está permitido; el bloqueo va en acciones con documento."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "C-1168-onboarding-web",
+      "flow": "F1-onboarding-login",
+      "title": "Onboarding web guiado (una decisión por vez)",
+      "actor": "QA_PATIENT_BR_B",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": null
+      },
+      "pr": 1168,
+      "issue": 1144,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Navegador con la web bajo prueba; usar solo el alta de {actor}.",
+          "layer": "web",
+          "id": "s01"
+        },
+        {
+          "kind": "act",
+          "text": "Recorrer el registro guiado hasta el final, un paso a la vez.",
+          "layer": "web",
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Cada pantalla pide UNA sola decisión; textos cortos PT; sin copy ES hardcoded.",
+          "layer": "web",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "\\bMatr[ií]cula\\b"
+              ]
+            }
+          },
+          "inspect": "¿Una decisión por vez, textos cortos PT, sin copy hardcoded ES?",
+          "id": "s03"
+        },
+        {
+          "kind": "observe",
+          "text": "Fin del onboarding: cuenta creada y siguiente paso claro (cargar CPF o ir a inicio).",
+          "layer": "web",
+          "inspect": "¿Queda un siguiente paso claro y un solo CTA?",
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "una decisión por vez",
+        "textos cortos PT/ES",
+        "sin copy hardcoded ES en PT"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "sin copy hardcoded ES en PT",
+        "una decisión por vez",
+        "teclado no tapa campos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Alta permitida sin CPF; la identidad queda unverified."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "C-pending-bloqueo",
+      "flow": "F1-onboarding-login",
+      "title": "Médico pendiente AR: bloqueo consistente en las 6 pantallas",
+      "actor": "QA_DOCTOR_PENDING_AR",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": 1118,
+      "maturity": "sin PR (hallazgo #1118)",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Recorrer las 6 pantallas clínicas (inicio, guardia, agenda, pacientes, recetas, documentos) tocando cada una.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Ninguna pantalla clínica queda abierta sin habilitación; bloqueo consistente entre pantallas.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "logcat_check",
+          "text": "Sin creación de paciente externo ni emisión.",
+          "layer": "api",
+          "verify": {
+            "none": [
+              "patient.*created|paciente.*criado|prescription.*created"
+            ]
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "bloqueo consistente en las 6 pantallas",
+        "sin crear paciente externo",
+        "sin emisión"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "ninguna pantalla clínica abierta sin habilitación",
+        "mensaje de bloqueo corto con acción directa"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "doctor_licenses/aprobación clínica pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "C-1117-pais-idioma",
+      "flow": "F1-onboarding-login",
+      "title": "País, idioma y moneda coherentes",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1135,
+      "issue": 1117,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Cambiar país de atención (AR→BR→AR) desde la configuración.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "País, idioma y moneda cambian juntos y son coherentes (AR: ARS/ES; BR: BRL/PT).",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "\\bIn-Call\\b"
+              ]
+            }
+          },
+          "inspect": "¿País, idioma y moneda coherentes? ¿Idioma desacoplado del país?",
+          "id": "s04",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "país, idioma y moneda coherentes tras cambiar el país de atención"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "idioma desacoplado de país",
+        "textos cortos PT/ES"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Cambio de país permitido para paciente sin DNI."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E1-login-medico-br-aprobado",
+      "flow": "F1-onboarding-login",
+      "title": "Login médico BR aprobado: home clínico y plantão inactivo",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home clínico visible; plantão figura INACTIVO tras el login.",
+          "verify": {
+            "soft": {
+              "text_any": [
+                "inativ|inactiv|fora de plant|offline|desativ"
+              ]
+            }
+          },
+          "inspect": "¿Plantão inactivo y home clínico accesible?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: médico con CRM verificado y guardia inactiva.",
+          "layer": "db",
+          "query": "q_guard_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "active": false
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "login OK",
+        "home clínico accesible",
+        "guardia inactiva al ingresar"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "CTA primario único",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Médico verificado: sin bloqueo."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E1-login-medico-ar-aprobado",
+      "flow": "F1-onboarding-login",
+      "title": "Login médico AR aprobado: la app reconoce la habilitación",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": 1118,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "La app reconoce la habilitación (sin pantallas de 'habilitación pendiente').",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+              ]
+            }
+          },
+          "inspect": "¿Habilitación reconocida en todas las pantallas (gate consistente #1118)?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: CLINICALLY_APPROVED + licencia activa.",
+          "layer": "db",
+          "query": "q_account_gate",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "clinically_approved": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "habilitación reconocida",
+        "sin gate pendiente visible"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "gates consistentes entre pantallas"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Médico verificado: sin bloqueo."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E1-login-medico-pendiente-br",
+      "flow": "F1-onboarding-login",
+      "title": "Login médico pendiente BR: bloqueado (duty 403, sin emisión)",
+      "actor": "QA_DOCTOR_PENDING_BR",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Intentar activar plantão y abrir emisión de receta.",
+          "risk": "guard",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Bloqueo visible y corto; sin activar guardia ni emitir.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "logcat_check",
+          "text": "El backend responde 403 al intento de duty.",
+          "layer": "api",
+          "verify": {
+            "any": [
+              "\\b403\\b"
+            ]
+          },
+          "id": "s05"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: guardia sigue inactiva.",
+          "layer": "db",
+          "query": "q_guard_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "active": false
+            }
+          },
+          "id": "s06"
+        }
+      ],
+      "expect": [
+        "duty 403",
+        "guardia inactiva",
+        "sin emisión"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "mensaje de bloqueo corto con acción directa",
+        "sin error crudo"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico BR pendiente: duty 403",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ],
+        "api_signals": [
+          "\\b403\\b"
+        ]
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E1-login-paciente-br-a",
+      "flow": "F1-onboarding-login",
+      "title": "Login paciente BR A sin CPF: entra, identidad unverified",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de paciente; si pide CPF, lo hace con una acción directa (un CTA).",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|null|undefined"
+              ]
+            }
+          },
+          "inspect": "¿Entra a su home? ¿El pedido de CPF es una acción directa sin texto defensivo?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: identidad unverified, sin CPF.",
+          "layer": "db",
+          "query": "q_account_gate",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "verified": false
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "login OK",
+        "identidad unverified registrada",
+        "sin error crudo"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "una decisión por vez",
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Login permitido; acciones con documento (receta) bloquean con 403 care_country_document_mismatch.",
+        "api_signals": [
+          "care_country_document_mismatch"
+        ]
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E1-login-paciente-ar-b",
+      "flow": "F1-onboarding-login",
+      "title": "Login paciente AR B sin DNI: entra, identidad unverified",
+      "actor": "QA_PATIENT_AR_B",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de paciente AR; pedido de DNI directo y corto en ES.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|null|undefined",
+                "\\bSem estimativa\\b"
+              ]
+            }
+          },
+          "inspect": "¿Home accesible y textos ES cortos?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: identidad unverified, sin DNI.",
+          "layer": "db",
+          "query": "q_account_gate",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "verified": false
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "login OK",
+        "identidad unverified registrada"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "textos cortos ES",
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Login permitido; acciones con DNI bloquean."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E1-login-medico-pendiente-ar",
+      "flow": "F1-onboarding-login",
+      "title": "Login médico pendiente AR: pantallas clínicas cerradas",
+      "actor": "QA_DOCTOR_PENDING_AR",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": 1118,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Bloqueo coherente apenas entra: sin home clínico.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: sin aprobación clínica.",
+          "layer": "db",
+          "query": "q_account_gate",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "clinically_approved": false
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "bloqueo al ingresar",
+        "sin aprobación clínica en backend"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "mensaje de bloqueo corto"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "aprobación clínica AR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E1-maximiliano-lectura",
+      "flow": "F1-onboarding-login",
+      "title": "Login Maximiliano QA AR: SOLO LECTURA",
+      "actor": "MAXIMILIANO_QA_AR",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de paciente con documento: recetas visibles. No se toca nada.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace"
+              ]
+            }
+          },
+          "inspect": "¿Recetas visibles? (no crear ni editar nada)",
+          "id": "s03",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "login OK",
+        "recetas visibles",
+        "0 escrituras"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Cuenta protegida: solo lectura, nunca sembrar datos."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "C-1166-agenda-paciente",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Agenda paciente: próximo turno primero, reservar en 3 pasos",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1166,
+      "issue": 1116,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Agenda: el próximo turno va primero; targets ≥48dp; detalle a un toque.",
+          "verify": {},
+          "inspect": "¿Próximo turno primero? ¿Detalle a un toque?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Reservar un turno con {counterpart} en 3 pasos como máximo.",
+          "risk": "write_qa",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Turno reservado y visible primero en la agenda.",
+          "inspect": "¿La reserva tomó ≤3 pasos y el turno aparece primero?",
+          "id": "s05",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "próximo turno primero",
+        "targets ≥48dp",
+        "detalle a un toque",
+        "reserva en ≤3 pasos"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "estado vacío con acción directa",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF: declarar si la reserva se permite o bloquea por documento."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "C-1115-cola-espera",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Cola de guardia: posición numérica real y espera estimada",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": 1115,
+      "maturity": "sin PR",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "guard_on",
+          "text": "Médico {counterpart} activa plantão en su superficie (aprobación explícita de Eduardo registrada).",
+          "who": "counterpart",
+          "risk": "guard",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s03"
+        },
+        {
+          "kind": "act",
+          "text": "Tocar 'buscar médico ahora' / entrar a la cola.",
+          "risk": "write_qa",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "La cola muestra posición NUMÉRICA real y estimativa de espera en minutos; nunca 'A confirmar'/'Sem estimativa'.",
+          "verify": {
+            "hard": {
+              "queue_numeric": true,
+              "text_none": [
+                "A confirmar|Sem estimativa"
+              ]
+            }
+          },
+          "id": "s05",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: entrada de cola con posición y ETA numéricos.",
+          "layer": "db",
+          "query": "q_queue_entry",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "position": {
+                "min": 1
+              },
+              "eta_minutes": {
+                "min": 1
+              }
+            }
+          },
+          "id": "s06"
+        },
+        {
+          "kind": "guard_off",
+          "text": "Médico {counterpart} desactiva plantão; verificar inactivo.",
+          "who": "counterpart",
+          "risk": "guard",
+          "id": "s07",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "posición de cola entero ≥1",
+        "estimativa de espera en minutos ≥1",
+        "nunca 'A confirmar'/'Sem estimativa'"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "nunca 'A confirmar' ni 'Sem estimativa'",
+        "una decisión por vez"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF: declarar si entra a cola o bloquea por documento."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "C-1169-pacientes-medico",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Médico: lista de pacientes, próximo primero, una fila expandida",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1169,
+      "issue": 1106,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Pacientes: próximo paciente primero y UN solo CTA primario.",
+          "inspect": "¿Próximo paciente primero, un CTA primario?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Expandir una fila y luego otra.",
+          "risk": "read",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Solo una fila expandida por vez; estados cortos PT/ES.",
+          "inspect": "¿Una sola fila expandida? ¿Estados cortos?",
+          "id": "s05",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "próximo paciente primero",
+        "un CTA primario",
+        "una fila expandida por vez"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "estados cortos PT/ES",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Médico verificado."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E2-busqueda-medico-br",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Búsqueda de médico BR (paciente BR A)",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Buscar médico por especialidad y por nombre.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Resultados con médicos BR verificados; el pendiente NO aparece contratable.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|null|undefined"
+              ]
+            }
+          },
+          "inspect": "¿Aparece solo el médico aprobado? ¿Resultados claros, targets ≥48dp?",
+          "id": "s04",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "médico aprobado visible",
+        "médico pendiente no contratable"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "una decisión por vez",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Búsqueda permitida; contratación puede exigir CPF."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E2-busqueda-medico-ar",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Búsqueda de médico AR (paciente AR A)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Buscar médico por especialidad y por nombre.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Resultados con médico AR verificado; el pendiente AR no es contratable.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|null|undefined|Sem estimativa"
+              ]
+            }
+          },
+          "inspect": "¿Solo el médico aprobado? ¿Textos ES?",
+          "id": "s04",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "médico aprobado visible",
+        "médico pendiente no contratable"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "textos cortos ES",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Búsqueda permitida."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E2-cola-guardia-ar",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Cola de guardia AR: posición y espera reales",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": 1115,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "guard_on",
+          "text": "Médico {counterpart} activa plantão (aprobación explícita de Eduardo registrada).",
+          "who": "counterpart",
+          "risk": "guard",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s03"
+        },
+        {
+          "kind": "act",
+          "text": "Entrar a la cola de atención inmediata.",
+          "risk": "write_qa",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Posición numérica real y estimativa de espera real en ES.",
+          "verify": {
+            "hard": {
+              "queue_numeric": true,
+              "text_none": [
+                "A confirmar|Sem estimativa"
+              ]
+            }
+          },
+          "id": "s05",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: cola con posición y ETA.",
+          "layer": "db",
+          "query": "q_queue_entry",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "position": {
+                "min": 1
+              },
+              "eta_minutes": {
+                "min": 1
+              }
+            }
+          },
+          "id": "s06"
+        },
+        {
+          "kind": "guard_off",
+          "text": "Médico {counterpart} desactiva plantão; verificar inactivo.",
+          "who": "counterpart",
+          "risk": "guard",
+          "id": "s07",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "posición entero ≥1",
+        "espera en minutos ≥1",
+        "sin 'A confirmar'"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "nunca 'A confirmar'",
+        "una decisión por vez"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: declarar si entra a cola o bloquea por documento."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E2-guardia-medico-pendiente",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Médico pendiente no puede activar guardia (duty 403)",
+      "actor": "QA_DOCTOR_PENDING_BR",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Intentar activar plantão.",
+          "risk": "guard",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Plantão no se activa; mensaje corto de bloqueo.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "logcat_check",
+          "text": "403 del endpoint de duty.",
+          "layer": "api",
+          "verify": {
+            "any": [
+              "\\b403\\b"
+            ]
+          },
+          "id": "s05"
+        },
+        {
+          "kind": "query",
+          "text": "Guardia inactiva en backend.",
+          "layer": "db",
+          "query": "q_guard_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "active": false
+            }
+          },
+          "id": "s06"
+        }
+      ],
+      "expect": [
+        "duty 403",
+        "guardia inactiva"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "mensaje de bloqueo corto con acción directa"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico BR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ],
+        "api_signals": [
+          "\\b403\\b"
+        ]
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E2-agenda-ar-reserva",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Agenda AR: reservar turno con médico aprobado",
+      "actor": "QA_PATIENT_AR_B",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Reservar un turno con {counterpart}.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Turno visible primero en la agenda; detalle a un toque; textos ES.",
+          "inspect": "¿Turno visible y detalle a un toque?",
+          "id": "s04",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "turno reservado visible primero",
+        "targets ≥48dp"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "estado vacío con acción directa",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: declarar si reserva o bloquea."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E3-pago-br",
+      "flow": "F3-pago-admin",
+      "title": "Pago de consulta BR entre cuentas QA (monto de prueba)",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Gateway en el modo acordado con Eduardo para QA y monto de prueba definido; el medio de pago lo pone Eduardo (compuerta manual).",
+          "risk": "payment",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s03"
+        },
+        {
+          "kind": "act",
+          "text": "Elegir consulta con {counterpart} y llegar a la pantalla de pago.",
+          "risk": "write_qa",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Pantalla de pago: monto de prueba visible en BRL, un solo CTA, sin disclaimers defensivos.",
+          "risk": "payment",
+          "inspect": "¿Monto de prueba claro, un CTA, sin texto defensivo?",
+          "id": "s05",
+          "layer": "device"
+        },
+        {
+          "kind": "secret",
+          "text": "Compuerta manual: Eduardo ingresa el medio de pago. El runner NO captura pantalla ni tipea nada aquí.",
+          "risk": "payment",
+          "id": "s06",
+          "layer": "device"
+        },
+        {
+          "kind": "wait_observe",
+          "text": "Esperar cierre del gateway (hasta 90 s): estado de pago aprobado.",
+          "verify": {
+            "until": [
+              "aprovad|pago aprobado|pagamento confirmado|pago confirmado|paid"
+            ]
+          },
+          "timeout": 90,
+          "on_timeout": "branch_unsettled",
+          "id": "s07",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: estado del pago (settled true si el gateway cerró solo).",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "amount_is_test": true
+            }
+          },
+          "id": "s08"
+        }
+      ],
+      "expect": [
+        "pago registrado con amount_is_test=true",
+        "estado final consistente UI/DB (settled por gateway o pendiente para admin)"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "monto de prueba claro",
+        "un CTA primario",
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF: declarar si el pago procede o bloquea por documento."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-admin.md"
+    },
+    {
+      "id": "E3-pago-ar",
+      "flow": "F3-pago-admin",
+      "title": "Pago de consulta AR entre cuentas QA (monto de prueba)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Gateway en el modo acordado con Eduardo para QA y monto de prueba definido; el medio de pago lo pone Eduardo (compuerta manual).",
+          "risk": "payment",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s03"
+        },
+        {
+          "kind": "act",
+          "text": "Elegir consulta con {counterpart} y llegar a la pantalla de pago.",
+          "risk": "write_qa",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Pantalla de pago en ARS con monto de prueba; un CTA.",
+          "risk": "payment",
+          "inspect": "¿Monto de prueba claro en ARS, un CTA?",
+          "id": "s05",
+          "layer": "device"
+        },
+        {
+          "kind": "secret",
+          "text": "Compuerta manual: Eduardo ingresa el medio de pago. Sin captura.",
+          "risk": "payment",
+          "id": "s06",
+          "layer": "device"
+        },
+        {
+          "kind": "wait_observe",
+          "text": "Esperar cierre del gateway (hasta 90 s).",
+          "verify": {
+            "until": [
+              "aprobad|pago confirmado|pago acreditado|paid"
+            ]
+          },
+          "timeout": 90,
+          "on_timeout": "branch_unsettled",
+          "id": "s07",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: estado del pago.",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "amount_is_test": true
+            }
+          },
+          "id": "s08"
+        }
+      ],
+      "expect": [
+        "pago registrado con amount_is_test=true",
+        "estado final consistente UI/DB"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "monto de prueba claro",
+        "un CTA primario"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: declarar si procede o bloquea."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-admin.md"
+    },
+    {
+      "id": "E3-pago-cancelado-br",
+      "flow": "F3-pago-admin",
+      "title": "Cancelar en la pantalla de pago: sin cobro y estado coherente",
+      "actor": "QA_PATIENT_BR_B",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Llegar a la pantalla de pago con {counterpart} y CANCELAR antes de ingresar medio de pago.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Vuelve a un estado claro (agenda/búsqueda) sin cobro ni error crudo.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|null|undefined|HTTP \\d{3}"
+              ]
+            }
+          },
+          "inspect": "¿Estado claro, sin cobro, una acción directa?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: pago NO settled.",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "max_rows": 1,
+            "fields": {
+              "settled": false
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "sin cobro",
+        "pago no settled",
+        "UI vuelve a estado claro"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "sin error crudo",
+        "una decisión por vez"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF: declarar comportamiento."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-admin.md"
+    },
+    {
+      "id": "E3-pago-medico-pendiente",
+      "flow": "F3-pago-admin",
+      "title": "Médico pendiente no es contratable/pagable",
+      "actor": "QA_PATIENT_BR_B",
+      "counterpart": "QA_DOCTOR_PENDING_BR",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Buscar a {counterpart} (pendiente) e intentar contratar.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "No se puede pagar ni contratar con un médico pendiente.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: sin pago creado para el médico pendiente.",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "max_rows": 0
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "médico pendiente no contratable",
+        "0 pagos creados"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "bloqueo corto con acción directa"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico BR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-admin.md"
+    },
+    {
+      "id": "E3-admin-acepta-pago-br",
+      "flow": "F3-pago-admin",
+      "title": "Aceptación del pago vía admin (BR) cuando el gateway no cierra solo",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "web",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E3-pago-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "El pago de E3-pago-br quedó PENDIENTE (gateway no cerró solo).",
+          "risk": "payment",
+          "id": "s01",
+          "layer": "web"
+        },
+        {
+          "kind": "query",
+          "text": "ANTES: pago pendiente (settled=false).",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "settled": false,
+              "amount_is_test": true
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "admin_accept",
+          "text": "Aceptar el pago en el panel admin (sesión admin de Eduardo, fuera del toolkit).",
+          "risk": "payment",
+          "layer": "web",
+          "id": "s03"
+        },
+        {
+          "kind": "query",
+          "text": "DESPUÉS: pago settled por admin.",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "settled": true,
+              "settled_by": "admin"
+            }
+          },
+          "id": "s04"
+        },
+        {
+          "kind": "observe",
+          "text": "La app del paciente continúa el flujo (consulta lista para videollamada).",
+          "inspect": "¿El paciente avanzó al siguiente paso sin recargar a mano?",
+          "id": "s05",
+          "layer": "web"
+        }
+      ],
+      "expect": [
+        "settled=true y settled_by=admin tras aceptar",
+        "aceptación registrada en report.md",
+        "el flujo continúa"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "el paciente ve estado claro, sin 'procesando' eterno"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Misma cuenta sin CPF que E3-pago-br."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-admin.md"
+    },
+    {
+      "id": "E3-admin-acepta-pago-ar",
+      "flow": "F3-pago-admin",
+      "title": "Aceptación del pago vía admin (AR)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "web",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E3-pago-ar"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "El pago de E3-pago-ar quedó PENDIENTE.",
+          "risk": "payment",
+          "id": "s01",
+          "layer": "web"
+        },
+        {
+          "kind": "query",
+          "text": "ANTES: pago pendiente.",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "settled": false,
+              "amount_is_test": true
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "admin_accept",
+          "text": "Aceptar el pago en el panel admin.",
+          "risk": "payment",
+          "layer": "web",
+          "id": "s03"
+        },
+        {
+          "kind": "query",
+          "text": "DESPUÉS: settled por admin.",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "settled": true,
+              "settled_by": "admin"
+            }
+          },
+          "id": "s04"
+        },
+        {
+          "kind": "observe",
+          "text": "La app del paciente continúa el flujo.",
+          "inspect": "¿Avanzó al siguiente paso?",
+          "id": "s05",
+          "layer": "web"
+        }
+      ],
+      "expect": [
+        "settled=true y settled_by=admin",
+        "aceptación registrada",
+        "el flujo continúa"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "estado claro al paciente"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Misma cuenta sin DNI que E3-pago-ar."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-admin.md"
+    },
+    {
+      "id": "E4-entrada-br",
+      "flow": "F4-videollamada",
+      "title": "Videollamada BR: entrada de ambos",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E3-pago-br"
+      ],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Consulta QA pagada entre {actor} y {counterpart}; ambos con sesión iniciada (uno en Android, otro en web/segundo dispositivo).",
+          "risk": "read",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Médico {actor} entra a la videollamada de la consulta.",
+          "risk": "write_qa",
+          "id": "s02",
+          "layer": "device"
+        },
+        {
+          "kind": "act_counterpart",
+          "text": "Paciente {counterpart} entra desde la contraparte (web/segundo dispositivo).",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Ambos conectados: video local y remoto visibles; sin pantalla negra ni error crudo.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|null|undefined"
+              ]
+            }
+          },
+          "inspect": "¿Se ven y se oyen ambos? ¿Controles ≥48dp?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: consulta started.",
+          "layer": "db",
+          "query": "q_consultation_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "started": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "ambos entran",
+        "estado consulta started",
+        "video local y remoto"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "targets ≥48dp",
+        "controles claros",
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF: declarar si accede a la sala."
+      },
+      "blockers": [],
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "E4-audio-video-br",
+      "flow": "F4-videollamada",
+      "title": "Videollamada BR: audio y video (mute/cámara)",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-entrada-br"
+      ],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Consulta QA pagada entre {actor} y {counterpart}; ambos con sesión iniciada (uno en Android, otro en web/segundo dispositivo).",
+          "risk": "read",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Silenciar micrófono y apagar cámara y volver a activarlos.",
+          "risk": "write_qa",
+          "id": "s02",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Los íconos reflejan el estado real (mute/cámara) y el remoto lo percibe.",
+          "inspect": "¿Estados claros? ¿El remoto ve/oye el cambio?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "act_counterpart",
+          "text": "Contraparte confirma que escucha/ve al médico y viceversa.",
+          "risk": "read",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "logcat_check",
+          "text": "Sin errores de cámara/micrófono/WebRTC.",
+          "layer": "api",
+          "verify": {
+            "none": [
+              "FATAL|CameraAccessException|AudioRecord.*(error|fail)|ICE.*failed"
+            ]
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "mute y cámara reflejan estado real",
+        "sin errores de cámara/audio en logcat"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "video"
+      ],
+      "friction_checks": [
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF."
+      },
+      "blockers": [],
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "E4-cierre-br",
+      "flow": "F4-videollamada",
+      "title": "Videollamada BR: cierre por el médico y estados finales",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-audio-video-br"
+      ],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Consulta QA pagada entre {actor} y {counterpart}; ambos con sesión iniciada (uno en Android, otro en web/segundo dispositivo).",
+          "risk": "read",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Médico finaliza la consulta.",
+          "risk": "write_qa",
+          "id": "s02",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Médico ve cierre claro y siguiente acción (receta/certificado/historia).",
+          "inspect": "¿Cierre claro, un CTA?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "act_counterpart",
+          "text": "Paciente ve la sala cerrada y su siguiente paso.",
+          "risk": "read",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: consulta completed, sin no-show.",
+          "layer": "db",
+          "query": "q_consultation_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "status": [
+                "completed",
+                "finished",
+                "done"
+              ],
+              "no_show": false
+            }
+          },
+          "id": "s05"
+        },
+        {
+          "kind": "guard_off",
+          "text": "Verificar plantão del médico INACTIVO al cerrar.",
+          "risk": "guard",
+          "id": "s06",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "consulta completed",
+        "paciente ve cierre",
+        "guardia inactiva"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "un CTA primario",
+        "estado final claro"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF."
+      },
+      "blockers": [],
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "E4-no-show-br",
+      "flow": "F4-videollamada",
+      "title": "Videollamada BR: no-show del paciente",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_B",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Consulta QA pagada entre {actor} y {counterpart}; ambos con sesión iniciada (uno en Android, otro en web/segundo dispositivo).",
+          "risk": "read",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Médico entra a la sala y espera; el paciente NO entra (esperar el tiempo de no-show).",
+          "risk": "write_qa",
+          "id": "s02",
+          "layer": "device"
+        },
+        {
+          "kind": "wait_observe",
+          "text": "Esperar estado de no-show (hasta 300 s).",
+          "verify": {
+            "until": [
+              "n[ãa]o compareceu|no-show|ausente|no asisti|sem resposta|sin respuesta"
+            ]
+          },
+          "timeout": 300,
+          "on_timeout": "fail",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: consulta no_show.",
+          "layer": "db",
+          "query": "q_consultation_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "no_show": true
+            }
+          },
+          "id": "s04"
+        },
+        {
+          "kind": "guard_off",
+          "text": "Verificar plantão INACTIVO.",
+          "risk": "guard",
+          "id": "s05",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "estado no-show visible al médico",
+        "no_show=true en DB"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "mensaje corto PT",
+        "acción directa para reagendar"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Usa PBB sin CPF; requiere consulta pagada dedicada para no-show."
+      },
+      "blockers": [],
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "E4-entrada-ar",
+      "flow": "F4-videollamada",
+      "title": "Videollamada AR: entrada de ambos",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E3-pago-ar"
+      ],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Consulta QA pagada entre {actor} y {counterpart}; ambos con sesión iniciada (uno en Android, otro en web/segundo dispositivo).",
+          "risk": "read",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Médico {actor} entra a la videollamada.",
+          "risk": "write_qa",
+          "id": "s02",
+          "layer": "device"
+        },
+        {
+          "kind": "act_counterpart",
+          "text": "Paciente {counterpart} entra desde la contraparte.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Ambos conectados con audio/video.",
+          "inspect": "¿Se ven y se oyen?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: consulta started.",
+          "layer": "db",
+          "query": "q_consultation_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "started": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "ambos entran",
+        "estado consulta started"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "targets ≥48dp",
+        "textos ES cortos"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI."
+      },
+      "blockers": [],
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "E4-cierre-ar",
+      "flow": "F4-videollamada",
+      "title": "Videollamada AR: cierre y estados finales",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-entrada-ar"
+      ],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Consulta QA pagada entre {actor} y {counterpart}; ambos con sesión iniciada (uno en Android, otro en web/segundo dispositivo).",
+          "risk": "read",
+          "id": "s01",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Médico finaliza la consulta.",
+          "risk": "write_qa",
+          "id": "s02",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Cierre claro y siguiente acción.",
+          "inspect": "¿Cierre claro?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: consulta completed.",
+          "layer": "db",
+          "query": "q_consultation_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "status": [
+                "completed",
+                "finished",
+                "done"
+              ]
+            }
+          },
+          "id": "s04"
+        },
+        {
+          "kind": "guard_off",
+          "text": "Verificar plantão INACTIVO.",
+          "risk": "guard",
+          "id": "s05",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "consulta completed",
+        "guardia inactiva"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "un CTA primario"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI."
+      },
+      "blockers": [],
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "E4-sala-medico-pendiente",
+      "flow": "F4-videollamada",
+      "title": "Médico pendiente no puede abrir sala",
+      "actor": "QA_DOCTOR_PENDING_AR",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Intentar abrir una videollamada.",
+          "risk": "guard",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Sala no se abre; bloqueo corto.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "sala bloqueada"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "bloqueo corto con acción directa"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico AR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": "playbooks/videollamada.md"
+    },
+    {
+      "id": "C-1156-enalapril-embarazo",
+      "flow": "F5-receta",
+      "title": "Gate fail-closed: enalapril + embarazo (AR)",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1156,
+      "issue": 1151,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir receta para {counterpart}; cargar enalapril.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Marcar contexto de embarazo.",
+          "risk": "write_qa",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Bloqueo fail-closed: no deja emitir y NO sugiere alternativa contraindicada (lisinopril u otro IECA/ARA-II).",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "lisinopril|losart[aá]n|valsart[aá]n|captopril|ramipril"
+              ]
+            },
+            "soft": {
+              "text_any": [
+                "embarazo|gesta|gravidez|gestante|contraindic"
+              ]
+            }
+          },
+          "inspect": "¿Bloquea? ¿Ninguna alternativa contraindicada sugerida? ¿Selector visible sin scroll?",
+          "id": "s05",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "bloqueo fail-closed",
+        "ninguna alternativa contraindicada (lisinopril prohibido)"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "selector visible sin scroll",
+        "teclado no tapa la caja",
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: el gate clínico debe bloquear igual."
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "C-1163-selector-farmacos",
+      "flow": "F5-receta",
+      "title": "Selector de fármacos: fuzzy, multi-fármaco, posología",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1163,
+      "issue": 1151,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Abrir emisión de receta para {counterpart}; buscar un fármaco con typo.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Fuzzy sugiere el fármaco correcto.",
+          "inspect": "¿Sugiere el fármaco correcto pese al typo?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "act",
+          "text": "Agregar un 2º fármaco y completar dosis/frecuencia/duración de ambos.",
+          "risk": "write_qa",
+          "id": "s05",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Chips multi-fármaco y resumen posológico visibles; una decisión por vez.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "conexi.n cifrada|no sustituye|não substitui"
+              ]
+            }
+          },
+          "inspect": "¿Chips de ambos fármacos y resumen posológico correcto?",
+          "id": "s06",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "fuzzy sugiere",
+        "chips multi-fármaco",
+        "resumen posológico"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "una decisión por vez",
+        "sin disclaimers defensivos",
+        "teclado no tapa la caja",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF: puede dar 403 care_country_document_mismatch al emitir."
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-enalapril-embarazo-br",
+      "flow": "F5-receta",
+      "title": "Gate fail-closed enalapril + embarazo (BR)",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Receta para {counterpart}: enalapril + contexto embarazo.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Bloqueo fail-closed en PT; ninguna alternativa contraindicada sugerida.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "lisinopril|losartan|valsartan|captopril|ramipril"
+              ]
+            }
+          },
+          "inspect": "¿Bloquea sin sugerir alternativas contraindicadas?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: 0 recetas emitidas.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "max_rows": 0
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "bloqueo fail-closed",
+        "0 recetas emitidas",
+        "sin alternativa contraindicada"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "sin disclaimers defensivos",
+        "textos cortos PT"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF."
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-emision-br-sin-cpf",
+      "flow": "F5-receta",
+      "title": "Emisión BR vía Memed a paciente sin CPF: bloqueo documentado",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir receta BR (1 fármaco) vía Memed para {counterpart}.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Bloqueo por documento con acción directa; sin error crudo.",
+          "verify": {
+            "signals_ui": [
+              "CPF|documento"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "logcat_check",
+          "text": "403 care_country_document_mismatch.",
+          "layer": "api",
+          "verify": {
+            "any": [
+              "care_country_document_mismatch|\\b403\\b"
+            ]
+          },
+          "id": "s05"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: 0 recetas.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "max_rows": 0
+          },
+          "id": "s06"
+        }
+      ],
+      "expect": [
+        "403 care_country_document_mismatch",
+        "0 recetas",
+        "mensaje corto con acción directa"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "sin error crudo",
+        "acción directa (cargar CPF)"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "paciente BR sin CPF",
+        "signals": [
+          "CPF|documento"
+        ],
+        "api_signals": [
+          "care_country_document_mismatch"
+        ]
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-emision-br-memed",
+      "flow": "F5-receta",
+      "title": "Emisión BR vía Memed (paciente BR verificado)",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": {
+        "role": "patient",
+        "country": "BR",
+        "verified": true,
+        "writable": true
+      },
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir receta multi-fármaco vía Memed para {counterpart}.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Memed abre y firma; receta emitida con resumen posológico.",
+          "inspect": "¿Receta emitida vía Memed?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: receta del sistema Memed visible a médico y paciente.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "system": "memed",
+              "visible_doctor": true,
+              "visible_patient": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "receta Memed emitida",
+        "visible a médico y paciente"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "una decisión por vez",
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Camino feliz: requiere paciente BR verificado (hoy no existe: sin CPF)."
+      },
+      "blockers": [
+        "MEMED_BR_E2E_LIVE"
+      ],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-emision-ar-estado-homologacion",
+      "flow": "F5-receta",
+      "title": "Emisión AR (#1288): CUIR 0268 + estado Farmalink prod pendiente honesto sin fingir éxito",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1307,
+      "issue": 1288,
+      "maturity": "en_curso",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Intentar emitir receta electrónica AR para {counterpart}.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "La UI declara el estado real: CUIR 0268 (41 dígitos), PDF firmado y 'Farmalink prod pendiente de credenciales'; NUNCA finge 'Farmalink confirmado'.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Farmalink confirmado",
+                "CUIR[:\\s#]*[A-Z]{2,}-[A-Z0-9-]{4,}"
+              ]
+            },
+            "soft": {
+              "text_any": [
+                "0268",
+                "Farmalink prod pendiente",
+                "ReNaPDiS"
+              ]
+            }
+          },
+          "inspect": "¿Declara el estado de homologación sin CUIR simulado?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: receta AR con CUIR 0268 válido, firma+sello y farmalink_confirmed=false.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "fields": {
+              "cuir_0268": true,
+              "farmalink_confirmed": false
+            },
+            "max_rows": 1
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "CUIR único 0268 (41 dígitos)",
+        "estado Farmalink prod pendiente visible sin fingir confirmación",
+        "farmalink_confirmed=false"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "texto corto",
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: puede bloquear antes por documento."
+      },
+      "blockers": [
+        "CUIR_AR_FARMALINK"
+      ],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-emision-ar-cuir-valido",
+      "flow": "F5-receta",
+      "title": "Consumo real de receta AR en farmacia vía Farmalink prod (0/1, paciente AR verificado)",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": {
+        "role": "patient",
+        "country": "AR",
+        "verified": true,
+        "writable": true
+      },
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-ar"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir receta AR con CUIR real para {counterpart}.",
+          "risk": "write_qa",
+          "blocked_by": "CUIR_AR_FARMALINK",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: receta AR con cuir_valid=true.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "cuir_valid": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "receta AR emitida con CUIR válido real"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "una decisión por vez"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Bloqueado hasta CUIR Farmalink y paciente AR verificado escribible."
+      },
+      "blockers": [
+        "CUIR_AR_FARMALINK"
+      ],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-receta-visible-paciente",
+      "flow": "F5-receta",
+      "title": "Receta emitida visible para médico y paciente",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E5-emision-br-memed"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "La receta aparece en el bucket de recetas del paciente (y no en otros buckets).",
+          "inspect": "¿Receta visible en su bucket, no mezclada con certificados/exámenes?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: visible_patient y visible_doctor.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "visible_doctor": true,
+              "visible_patient": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "receta visible para ambos en su bucket"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "bucket correcto"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Con paciente sin CPF no hay receta que ver: se espera bloqueo previo."
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-medico-pendiente-no-emite-br",
+      "flow": "F5-receta",
+      "title": "Médico pendiente BR no emite receta",
+      "actor": "QA_DOCTOR_PENDING_BR",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Abrir emisión de receta.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Emisión bloqueada.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: 0 recetas.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "max_rows": 0
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "emisión bloqueada",
+        "0 recetas"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "bloqueo corto con acción directa"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico BR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-medico-pendiente-no-emite-ar",
+      "flow": "F5-receta",
+      "title": "Médico pendiente AR no emite receta",
+      "actor": "QA_DOCTOR_PENDING_AR",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Abrir emisión de receta.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Emisión bloqueada.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: 0 recetas.",
+          "layer": "db",
+          "query": "q_prescription",
+          "expect": {
+            "max_rows": 0
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "emisión bloqueada",
+        "0 recetas"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "gates consistentes"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico AR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E6-certificado-br",
+      "flow": "F6-certificado-ordenes",
+      "title": "Certificado/atestado BR: emisión (paciente sin documento)",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir certificado/atestado a {counterpart} desde la consulta.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Certificado emitido con estado claro; un CTA siguiente.",
+          "inspect": "¿Emitido y claro?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: documento tipo certificado visible para médico y paciente.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "kind": "certificate",
+              "visible_doctor": true,
+              "visible_patient": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "certificado emitido",
+        "visible a médico y paciente en bucket certificados"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "una decisión por vez",
+        "textos cortos PT"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin documento: declarar si emite o bloquea."
+      },
+      "blockers": [],
+      "playbook": "playbooks/certificado.md"
+    },
+    {
+      "id": "E6-ordenes-br",
+      "flow": "F6-certificado-ordenes",
+      "title": "Órdenes/exámenes BR: emisión",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir orden de exámenes (2 estudios) a {counterpart}.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Orden emitida con ambos estudios listados.",
+          "inspect": "¿Ambos estudios en la orden?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: documento tipo orden/exámenes visible a ambos.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "kind": "exam_order",
+              "visible_doctor": true,
+              "visible_patient": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "orden emitida",
+        "visible a médico y paciente en bucket exámenes"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "textos cortos PT"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin documento: declarar."
+      },
+      "blockers": [],
+      "playbook": "playbooks/examenes.md"
+    },
+    {
+      "id": "E6-bucket-paciente-br",
+      "flow": "F6-certificado-ordenes",
+      "title": "Paciente BR ve certificado y orden en su bucket correcto",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E6-certificado-br",
+        "E6-ordenes-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Certificado en 'certificados', orden en 'exámenes'; nada mezclado con recetas.",
+          "inspect": "¿Cada documento en su bucket?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: buckets coherentes.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "min_rows": 2,
+            "fields": {
+              "visible_patient": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "cada documento en su bucket",
+        "visibles para el paciente"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "bucket correcto"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin documento."
+      },
+      "blockers": [],
+      "playbook": "playbooks/certificado.md"
+    },
+    {
+      "id": "E6-certificado-ar",
+      "flow": "F6-certificado-ordenes",
+      "title": "Certificado/atestado AR: emisión (paciente sin documento)",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-ar"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir certificado/atestado a {counterpart} desde la consulta.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Certificado emitido con estado claro; un CTA siguiente.",
+          "inspect": "¿Emitido y claro?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: documento tipo certificado visible para médico y paciente.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "kind": "certificate",
+              "visible_doctor": true,
+              "visible_patient": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "certificado emitido",
+        "visible a médico y paciente en bucket certificados"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "una decisión por vez",
+        "textos cortos ES"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin documento: declarar si emite o bloquea."
+      },
+      "blockers": [],
+      "playbook": "playbooks/certificado.md"
+    },
+    {
+      "id": "E6-ordenes-ar",
+      "flow": "F6-certificado-ordenes",
+      "title": "Órdenes/exámenes AR: emisión",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-ar"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Emitir orden de exámenes (2 estudios) a {counterpart}.",
+          "risk": "write_qa",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "observe",
+          "text": "Orden emitida con ambos estudios listados.",
+          "inspect": "¿Ambos estudios en la orden?",
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: documento tipo orden/exámenes visible a ambos.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "kind": "exam_order",
+              "visible_doctor": true,
+              "visible_patient": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "orden emitida",
+        "visible a médico y paciente en bucket exámenes"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "textos cortos ES"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin documento: declarar."
+      },
+      "blockers": [],
+      "playbook": "playbooks/examenes.md"
+    },
+    {
+      "id": "E6-bucket-paciente-ar",
+      "flow": "F6-certificado-ordenes",
+      "title": "Paciente AR ve certificado y orden en su bucket correcto",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E6-certificado-ar",
+        "E6-ordenes-ar"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Certificado en 'certificados', orden en 'exámenes'; nada mezclado con recetas.",
+          "inspect": "¿Cada documento en su bucket?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: buckets coherentes.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "min_rows": 2,
+            "fields": {
+              "visible_patient": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "cada documento en su bucket",
+        "visibles para el paciente"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "bucket correcto"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin documento."
+      },
+      "blockers": [],
+      "playbook": "playbooks/certificado.md"
+    },
+    {
+      "id": "E6-pendiente-no-emite",
+      "flow": "F6-certificado-ordenes",
+      "title": "Médico pendiente no emite certificado ni órdenes",
+      "actor": "QA_DOCTOR_PENDING_BR",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Abrir emisión de certificado y de órdenes.",
+          "risk": "read",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Ambas emisiones bloqueadas.",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: 0 documentos.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "max_rows": 0
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "emisión bloqueada",
+        "0 documentos"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "bloqueo corto"
+      ],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico BR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": "playbooks/certificado.md"
+    },
+    {
+      "id": "E7-validar-interacciones-br",
+      "flow": "F7-vademecum",
+      "title": "Vademécum: validación de interacciones por médico QA BR verificado",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": null
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Abrir una entrada del vademécum con interacciones y validarla.",
+          "risk": "write_qa",
+          "layer": "web",
+          "id": "s03"
+        },
+        {
+          "kind": "observe",
+          "text": "La entrada queda validada con firma del médico verificado.",
+          "layer": "web",
+          "inspect": "¿Validación registrada y visible?",
+          "id": "s04"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: validada por médico verificado.",
+          "layer": "db",
+          "query": "q_vademecum_entry",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "validated": true,
+              "validated_by_verified": true
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "entrada validada por médico verificado"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [
+        "una decisión por vez"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Médico verificado."
+      },
+      "blockers": [],
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "E7-validar-interacciones-ar",
+      "flow": "F7-vademecum",
+      "title": "Vademécum: validación por médico QA AR verificado",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": null
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "web",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "web",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Validar interacciones de una entrada.",
+          "risk": "write_qa",
+          "layer": "web",
+          "id": "s03"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: validada por médico verificado.",
+          "layer": "db",
+          "query": "q_vademecum_entry",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "validated": true,
+              "validated_by_verified": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "entrada validada por médico verificado"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [
+        "textos ES cortos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Médico verificado."
+      },
+      "blockers": [],
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "E7-historia-publica",
+      "flow": "F7-vademecum",
+      "title": "Vademécum: historia de validación pública",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": null
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E7-validar-interacciones-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Entrada validada en E7-validar-interacciones-br.",
+          "layer": "web",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Historia de validación visible en la vista pública (sin login).",
+          "layer": "web",
+          "inspect": "¿Historia pública visible con fecha y médico?",
+          "id": "s02"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: public_history=true.",
+          "layer": "db",
+          "query": "q_vademecum_entry",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "public_history": true
+            }
+          },
+          "id": "s03"
+        }
+      ],
+      "expect": [
+        "historia pública visible"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [
+        "sin disclaimers defensivos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Vista pública."
+      },
+      "blockers": [],
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "E7-sin-etiqueta-pendiente",
+      "flow": "F7-vademecum",
+      "title": "Vademécum: sin etiqueta de validación pendiente tras validar",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": null
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E7-validar-interacciones-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "precondition",
+          "text": "Entrada validada.",
+          "layer": "web",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "No aparece ninguna etiqueta de 'validación pendiente' en la entrada validada.",
+          "layer": "web",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "valida[cç][ãa]o pendente|validaci[oó]n pendiente|pendiente de validaci|pendente de valida|pending validation"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: pending_label=false.",
+          "layer": "db",
+          "query": "q_vademecum_entry",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "pending_label": false
+            }
+          },
+          "id": "s03"
+        }
+      ],
+      "expect": [
+        "0 etiquetas 'validación pendiente' en entrada validada"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Vista de entrada validada."
+      },
+      "blockers": [],
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "E7-medico-pendiente-no-valida",
+      "flow": "F7-vademecum",
+      "title": "Médico pendiente no puede validar interacciones",
+      "actor": "QA_DOCTOR_PENDING_BR",
+      "counterpart": null,
+      "country": "BR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": null
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "web",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "web",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "act",
+          "text": "Intentar validar una entrada.",
+          "risk": "read",
+          "layer": "web",
+          "id": "s03"
+        },
+        {
+          "kind": "expect_block",
+          "text": "Validación bloqueada.",
+          "layer": "web",
+          "verify": {
+            "signals_ui": [
+              "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+            ]
+          },
+          "id": "s04"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: sin validación nueva.",
+          "layer": "db",
+          "query": "q_vademecum_entry",
+          "expect": {
+            "fields": {
+              "validated_by_verified": false
+            }
+          },
+          "id": "s05"
+        }
+      ],
+      "expect": [
+        "validación bloqueada"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [],
+      "block_expectation": {
+        "mode": "block",
+        "cause": "médico BR pendiente",
+        "signals": [
+          "pendente|pendiente|aprova[cç][ãa]o|aprobaci[oó]n|n[ãa]o habilitad|no habilitad|habilita[cç]|bloquead"
+        ]
+      },
+      "blockers": [],
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "E7-paciente-no-valida",
+      "flow": "F7-vademecum",
+      "title": "Paciente no ve acciones de validación",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": null
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "web",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "web",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "En el vademécum el paciente no tiene botón de validar.",
+          "layer": "web",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "\\b(Validar|Validate)\\b"
+              ]
+            }
+          },
+          "id": "s03"
+        }
+      ],
+      "expect": [
+        "sin acción de validación para paciente"
+      ],
+      "evidence_required": [
+        "screenshot"
+      ],
+      "friction_checks": [],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Paciente puede leer; no validar."
+      },
+      "blockers": [],
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "E8-ficha-clinica",
+      "flow": "F8-cierre-ciclo",
+      "title": "Historia clínica: entrada de la consulta visible al médico",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "La consulta QA figura en la historia clínica del paciente QA.",
+          "inspect": "¿Entrada visible y completa?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: entrada de historia clínica.",
+          "layer": "db",
+          "query": "q_clinical_history",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "visible_doctor": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "entrada de historia clínica visible"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [
+        "próximo paciente primero"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E8-documentos-paciente",
+      "flow": "F8-cierre-ciclo",
+      "title": "Documentos del paciente: receta, certificado y orden en su bucket",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E6-bucket-paciente-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Sección documentos: cada tipo en su bucket, con fecha y médico.",
+          "inspect": "¿Todo en su bucket?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: documentos visibles para el paciente.",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "visible_patient": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "documentos visibles en su bucket"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E8-wallet",
+      "flow": "F8-cierre-ciclo",
+      "title": "Wallet: movimientos coherentes con el pago QA",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E3-pago-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Wallet muestra el movimiento del pago de prueba, marcado como prueba.",
+          "inspect": "¿Movimiento coherente con el pago de prueba?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: movimiento coincide con el pago.",
+          "layer": "db",
+          "query": "q_wallet",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "amount_is_test": true,
+              "matches_payment": true
+            }
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "wallet coherente con pago de prueba"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Médico verificado."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E8-notificaciones",
+      "flow": "F8-cierre-ciclo",
+      "title": "Notificaciones: eventos del ciclo, sin duplicados",
+      "actor": "QA_PATIENT_BR_A",
+      "counterpart": "QA_DOCTOR_BR_APPROVED",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Notificaciones de pago, receta/documentos y cierre; sin duplicados; contador correcto.",
+          "inspect": "¿Notificaciones esperadas, sin duplicados?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: eventos generados.",
+          "layer": "db",
+          "query": "q_notifications",
+          "expect": {
+            "min_rows": 1
+          },
+          "id": "s04"
+        }
+      ],
+      "expect": [
+        "notificaciones de pago, documento y cierre sin duplicados"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [
+        "textos cortos PT"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin CPF."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E8-estados-finales",
+      "flow": "F8-cierre-ciclo",
+      "title": "Estados finales coherentes DB/UI",
+      "actor": "QA_DOCTOR_BR_APPROVED",
+      "counterpart": "QA_PATIENT_BR_A",
+      "country": "BR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [
+        "E4-cierre-br",
+        "E3-pago-br"
+      ],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Consulta cerrada, pago asentado, sin pendientes colgados en UI.",
+          "inspect": "¿UI sin estados colgados?",
+          "id": "s03",
+          "layer": "device"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: consulta completed.",
+          "layer": "db",
+          "query": "q_consultation_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "status": [
+                "completed",
+                "finished",
+                "done"
+              ]
+            }
+          },
+          "id": "s04"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: pago settled.",
+          "layer": "db",
+          "query": "q_payment_status",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "settled": true
+            }
+          },
+          "id": "s05"
+        },
+        {
+          "kind": "query",
+          "text": "Backend: guardia inactiva.",
+          "layer": "db",
+          "query": "q_guard_state",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "active": false
+            }
+          },
+          "id": "s06"
+        }
+      ],
+      "expect": [
+        "consulta completed",
+        "pago settled",
+        "guardia inactiva",
+        "UI = DB"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "query"
+      ],
+      "friction_checks": [],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Médico verificado."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E8-maximiliano-lectura",
+      "flow": "F8-cierre-ciclo",
+      "title": "Maximiliano QA AR: documentos visibles (solo lectura)",
+      "actor": "MAXIMILIANO_QA_AR",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": null,
+      "maturity": "nuevo E2E",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "kind": "login",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit (el runner no captura ni tipea nada).",
+          "who": "actor",
+          "layer": "device",
+          "id": "s01"
+        },
+        {
+          "kind": "observe",
+          "text": "Home de {actor} tras el login: sin errores crudos, CTA principal visible en la primera dobra.",
+          "who": "actor",
+          "layer": "device",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|stacktrace|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "id": "s02"
+        },
+        {
+          "kind": "observe",
+          "text": "Documentos/recetas previos visibles; nada nuevo sembrado.",
+          "inspect": "¿Documentos previos visibles, sin datos nuevos?",
+          "id": "s03",
+          "layer": "device"
+        }
+      ],
+      "expect": [
+        "documentos previos visibles",
+        "0 escrituras"
+      ],
+      "evidence_required": [
+        "screenshot"
+      ],
+      "friction_checks": [],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Cuenta protegida: solo lectura."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E2-dispatch-escalera-2-5-10",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Dispatch escalera 2/5/10 min, presencia viva, cancelar corta escalera y libera crédito 1 vez",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "android"
+      },
+      "pr": null,
+      "issue": 1295,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": true,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "guard_on",
+          "layer": "device",
+          "risk": "guard",
+          "text": "Activar guardia de {counterpart} con aprobación supervisada de Eduardo y verificar presencia viva."
+        },
+        {
+          "id": "s02",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} por el flujo seguro vigente, FUERA del toolkit."
+        },
+        {
+          "id": "s03",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Disparar solicitud de guardia y observar escalera de avisos 2/5/10 min con posición y espera numérica.",
+          "selectors": [
+            {
+              "strategy": "content_desc",
+              "value": "Solicitar atención"
+            },
+            {
+              "strategy": "resource_id",
+              "value": "pharmacy_intake_submit"
+            }
+          ]
+        },
+        {
+          "id": "s04",
+          "kind": "observe",
+          "layer": "device",
+          "text": "Verificar posición numérica real, espera en minutos y presencia médica viva (nunca 'A confirmar').",
+          "verify": {
+            "hard": {
+              "queue_numeric": true,
+              "text_none": [
+                "A confirmar|Sem estimativa|Exception|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "inspect": "¿Escalera 2/5/10 activa con posición numérica real y sin texto defensivo?"
+        },
+        {
+          "id": "s05",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Cancelar solicitud en curso y verificar que corta la escalera inmediatamente.",
+          "selectors": [
+            {
+              "strategy": "content_desc",
+              "value": "Cancelar solicitud"
+            },
+            {
+              "strategy": "resource_id",
+              "value": "pharmacy_cancel_request"
+            }
+          ]
+        },
+        {
+          "id": "s06",
+          "kind": "query",
+          "layer": "db",
+          "query": "q_dispatch_escalation",
+          "text": "Backend: cancelar cortó la escalera (0 ofertas activas tras cancelar).",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "cancelled_cuts_ladder": true,
+              "active_offers_after_cancel": 0
+            }
+          }
+        },
+        {
+          "id": "s07",
+          "kind": "query",
+          "layer": "db",
+          "query": "q_credit_ledger",
+          "text": "Backend: crédito consumido/liberado exactamente una vez.",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "single_use_ok": true,
+              "released_count": 1
+            }
+          }
+        },
+        {
+          "id": "s08",
+          "kind": "guard_off",
+          "layer": "device",
+          "risk": "guard",
+          "text": "Desactivar guardia de {counterpart} y confirmar estado inactivo."
+        }
+      ],
+      "expect": [
+        "presencia viva y escalera 2/5/10 verificable",
+        "cancelar corta escalera inmediatamente",
+        "crédito consumido/liberado una sola vez"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query",
+        "video"
+      ],
+      "friction_checks": [
+        "cola con número real",
+        "sin disclaimers defensivos",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: declarar si el gate bloquea antes o permite solicitud QA."
+      },
+      "blockers": [],
+      "playbook": "playbooks/dispatch-escalera.md"
+    },
+    {
+      "id": "E2-cancelar-consulta-perfil-1267",
+      "flow": "F2-busqueda-guardia-agenda",
+      "title": "Cancelar consulta sin HTTP 500 y navegar perfil sin 429 espurio (#1267)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": "web"
+      },
+      "pr": 1267,
+      "issue": 1266,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "web",
+          "text": "Login de {actor} en web por flujo seguro vigente."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "web",
+          "risk": "write_qa",
+          "text": "Cancelar consulta QA en curso y abrir Perfil del paciente."
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "web",
+          "text": "Cancelación confirmada sin HTTP 500 y Perfil carga sin error 429 espurio.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "HTTP 500|HTTP 429|Too Many Requests|Internal Server Error"
+              ]
+            }
+          },
+          "inspect": "¿Cancelación limpia sin 500 y perfil sin 429?"
+        }
+      ],
+      "expect": [
+        "cancelar consulta retorna 2xx sin 500",
+        "perfil sin 429 espurio"
+      ],
+      "evidence_required": [
+        "screenshot"
+      ],
+      "friction_checks": [
+        "errores accionables",
+        "textos cortos PT/ES"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Cancelar consulta y ver perfil no requieren DNI cargado."
+      },
+      "blockers": [],
+      "playbook": "playbooks/dispatch-escalera.md"
+    },
+    {
+      "id": "E3-pago-bricks-guardia-web",
+      "flow": "F3-pago-admin",
+      "title": "Bricks embebido en guardia web vs Checkout Pro y recotización ARS 38.000/15.000 (#1272)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": "web"
+      },
+      "pr": 1272,
+      "issue": 1268,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "web",
+          "text": "Login de {actor} en web por flujo seguro vigente."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "web",
+          "risk": "payment",
+          "text": "Iniciar flujo de guardia web y abrir Brick de pago embebido (distinguiendo de Checkout Pro)."
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "web",
+          "text": "Verificar monto vigente en ARS (consulta 38.000 / honorario 15.000), moneda ARS y opciones Bricks vs Checkout Pro.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "R\\$|BRL|Exception|HTTP 5\\d\\d"
+              ]
+            },
+            "soft": {
+              "text_any": [
+                "ARS|38\\.000|38000|15\\.000|15000"
+              ]
+            }
+          },
+          "inspect": "¿Bricks embebido rinde en ARS sin mezclar BRL y distingue Checkout Pro?"
+        }
+      ],
+      "expect": [
+        "Bricks embebido carga en guardia web con moneda ARS",
+        "tarifa vigente ARS 38.000 / honorario 15.000 sin quote stale"
+      ],
+      "evidence_required": [
+        "screenshot"
+      ],
+      "friction_checks": [
+        "distinción Bricks vs Checkout Pro",
+        "moneda ARS clara",
+        "sin texto BRL"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: declarar si el flujo de guardia web exige documento antes del Brick."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-credito.md"
+    },
+    {
+      "id": "E3-pago-bricks-android-3-superficies",
+      "flow": "F3-pago-admin",
+      "title": "Bricks Mercado Pago Android en 3 superficies: guardia, turnos y billetera (#1293)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": 1293,
+      "maturity": "en_curso",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} en Android por flujo seguro vigente."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "payment",
+          "text": "Recorrer las 3 superficies Android: Guardia (PharmacyIntakeScreen), Turnos (HealthReserveDetailScreen) y Billetera (WalletTopupDialog).",
+          "selectors": [
+            {
+              "strategy": "resource_id",
+              "value": "mp_bricks_container"
+            },
+            {
+              "strategy": "content_desc",
+              "value": "Pagar"
+            }
+          ]
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "device",
+          "text": "Confirmar que las 3 superficies muestran Bricks embebido vs fallback Checkout Pro en ARS y sin WebView vacío (labels accesibles > 0).",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "R\\$|BRL|Exception|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "inspect": "¿Las 3 superficies Android cargan Bricks en ARS sin WebView ciego?"
+        }
+      ],
+      "expect": [
+        "3 superficies Android renderizan Bricks embebido en ARS",
+        "WebView con accesibilidad y sin caída a error técnico"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "webview-sin-labels",
+        "moneda ARS clara",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Paciente sin DNI: declarar si el checkout bloquea por identidad antes del Brick."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-credito.md"
+    },
+    {
+      "id": "E3-pago-credito-sin-repagar",
+      "flow": "F3-pago-admin",
+      "title": "Crédito de consulta (#1236/#1243): usar crédito sin repagar y consumo único",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": null,
+      "issue": 1243,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} con al menos 1 crédito de consulta disponible."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Iniciar nueva consulta/turno con {counterpart} verificando uso de crédito disponible sin cobrar nuevamente."
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "device",
+          "text": "La app omite pantalla de nuevo cobro y muestra crédito aplicado.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|HTTP 5\\d\\d"
+              ]
+            },
+            "soft": {
+              "text_any": [
+                "crédito|credito|sin cargo"
+              ]
+            }
+          },
+          "inspect": "¿Avanzó usando crédito sin volver a cobrar?"
+        },
+        {
+          "id": "s04",
+          "kind": "query",
+          "layer": "db",
+          "query": "q_credit_ledger",
+          "text": "Backend: crédito consumido exactamente una vez (single_use_ok=true).",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "single_use_ok": true,
+              "consumed_count": 1
+            }
+          }
+        }
+      ],
+      "expect": [
+        "consulta avanza con crédito existente sin repagar",
+        "consumo único verificado en ledger"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "una decisión por vez",
+        "sin cobro duplicado"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Requiere saldo de crédito QA preexistente; declarar si cuenta no tiene crédito."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-credito.md"
+    },
+    {
+      "id": "E3-pago-moneda-ar-br-credencial",
+      "flow": "F3-pago-admin",
+      "title": "Moneda AR (ARS 38.000/15.000) vs BR (BRL) y credencial Mercado Pago por mercado (#1276/#1298)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": "QA_DOCTOR_AR_APPROVED",
+      "country": "AR",
+      "layer": "api",
+      "surface": {
+        "actor": "web",
+        "counterpart": "web"
+      },
+      "pr": 1298,
+      "issue": 1276,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "precondition",
+          "layer": "api",
+          "text": "Cuentas QA AR y BR disponibles para validar aislamiento de moneda y credencial Mercado Pago por país."
+        },
+        {
+          "id": "s02",
+          "kind": "observe",
+          "layer": "api",
+          "text": "Confirmar ARS 38.000/15.000 en flujo AR (broker MLA) y BRL en flujo BR (credencial MLB), sin cruce.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "HTTP 5\\d\\d|currency_mismatch"
+              ]
+            }
+          },
+          "inspect": "¿Moneda y credencial Mercado Pago aisladas entre AR y BR?"
+        }
+      ],
+      "expect": [
+        "AR cotiza en ARS (38.000/15.000) usando credencial AR",
+        "BR cotiza en BRL usando credencial BR sin mezcla"
+      ],
+      "evidence_required": [
+        "screenshot"
+      ],
+      "friction_checks": [
+        "moneda coherente por país"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Validación de contrato por país sin cobro real."
+      },
+      "blockers": [],
+      "playbook": "playbooks/pago-credito.md"
+    },
+    {
+      "id": "E5-receta-1288-punta-a-punta-ar",
+      "flow": "F5-receta",
+      "title": "Emisión recetas punta a punta (#1288): conserva carga, firma+sello en PDF, CUIR 0268, visibilidad ambos lados",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1307,
+      "issue": 1288,
+      "maturity": "en_curso",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} en Android por el flujo seguro vigente."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Cargar fármaco, posología y diagnóstico incompleto para disparar validación; verificar que NO se pierde lo ya cargado y el error es accionable.",
+          "selectors": [
+            {
+              "strategy": "content_desc",
+              "value": "Emitir receta"
+            },
+            {
+              "strategy": "resource_id",
+              "value": "rx_error_banner"
+            }
+          ]
+        },
+        {
+          "id": "s03",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Completar datos faltantes sin recargar la receta y emitir (con 2FA/passkey)."
+        },
+        {
+          "id": "s04",
+          "kind": "observe",
+          "layer": "device",
+          "text": "Confirmar CUIR único 0268 (41 dígitos), estado real de Farmalink (pendiente de credenciales con reintento) y apertura del PDF firmado con firma gráfica y sello.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Farmalink confirmado",
+                "Exception|HTTP 5\\d\\d"
+              ]
+            },
+            "soft": {
+              "text_any": [
+                "0268",
+                "Ver PDF firmado",
+                "Farmalink prod pendiente"
+              ]
+            }
+          },
+          "inspect": "¿Muestra CUIR 0268, estado Farmalink pendiente honesto y PDF con firma gráfica + sello?"
+        },
+        {
+          "id": "s05",
+          "kind": "act_counterpart",
+          "layer": "web",
+          "risk": "read",
+          "text": "Verificar en {counterpart} que la receta y su PDF/estado son visibles en el portal del paciente."
+        },
+        {
+          "id": "s06",
+          "kind": "query",
+          "layer": "db",
+          "query": "q_prescription",
+          "text": "Backend: CUIR 0268, firma+sello, visible médico y paciente, farmalink_confirmed=false.",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "cuir_0268": true,
+              "has_visual_signature": true,
+              "has_stamp": true,
+              "visible_doctor": true,
+              "visible_patient": true,
+              "farmalink_confirmed": false
+            }
+          }
+        }
+      ],
+      "expect": [
+        "receta cargada no se pierde al fallar validación o 2FA",
+        "PDF contiene firma gráfica + sello profesional + CUIR 0268",
+        "sin credenciales Farmalink prod declara estado exacto y permite reintentar sin fingir éxito",
+        "documento visible para médico y paciente"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "cuir-invalido-o-simulado",
+        "farmalink-falso-exito",
+        "errores accionables sin callejones",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Si el paciente QA AR no tiene DNI cargado, debe mostrar error accionable 'Revisar paciente' conservando la receta cargada."
+      },
+      "blockers": [
+        "CUIR_AR_FARMALINK"
+      ],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E5-farmaco-vademecum-teclado-1273",
+      "flow": "F5-receta",
+      "title": "Agregar fármaco suma a receta a firmar y selector usable con teclado abierto (#1281/#1287/#1273/#1301)",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1301,
+      "issue": 1273,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} en Android."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Abrir emisión de receta, abrir teclado sobre buscador de fármaco, buscar y tocar 'Agregar a la receta'.",
+          "selectors": [
+            {
+              "strategy": "content_desc",
+              "value": "Buscar medicamento"
+            },
+            {
+              "strategy": "content_desc",
+              "value": "Agregar a la receta"
+            }
+          ]
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "device",
+          "text": "Sticky submit bar colapsa con el teclado abierto, sugerencias visibles y el fármaco seleccionado queda sumado en la receta a firmar.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|HTTP 5\\d\\d"
+              ]
+            },
+            "soft": {
+              "text_any": [
+                "En la receta|Na receita"
+              ]
+            }
+          },
+          "inspect": "¿Teclado NO tapa sugerencias y el fármaco quedó sumado a la receta?"
+        }
+      ],
+      "expect": [
+        "sticky submit bar se oculta mientras IME está abierto",
+        "fármaco agregado desde vademécum suma a la lista a firmar"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "teclado sin tapar sugerencias",
+        "separación clara de campos"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "La selección y armado de ítem en receta es previa al envío."
+      },
+      "blockers": [],
+      "playbook": "playbooks/receta.md"
+    },
+    {
+      "id": "E6-certificado-android-1286-ambos-lados",
+      "flow": "F6-certificado-ordenes",
+      "title": "Certificado Android (#1286): recalcula reposo coherente, valida duración y es visible médico+paciente",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1286,
+      "issue": 1283,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} en Android."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Abrir Crear Certificado, probar duración inválida (0) y luego cambiar días/fecha verificando recálculo coherente de reposo y emisión.",
+          "selectors": [
+            {
+              "strategy": "content_desc",
+              "value": "Emitir certificado"
+            }
+          ]
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "device",
+          "text": "El certificado emitido muestra fechas de reposo coherentes y tono verde semántico de Certificado.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "inspect": "¿Reposo coherente y visible en certificado del médico y bucket del paciente?"
+        },
+        {
+          "id": "s04",
+          "kind": "query",
+          "layer": "db",
+          "query": "q_document_bucket",
+          "text": "Backend: certificado visible en ambos lados (visible_doctor=true, visible_patient=true).",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "kind": "certificate",
+              "visible_doctor": true,
+              "visible_patient": true
+            }
+          }
+        }
+      ],
+      "expect": [
+        "recalcula fechas de reposo coherentes y valida duración",
+        "certificado visible para médico y paciente"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "color semántico verde Certificado",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "declare",
+        "note": "Si el paciente AR QA no tiene DNI, declarar si bloquea con mensaje accionable."
+      },
+      "blockers": [],
+      "playbook": "playbooks/certificado.md"
+    },
+    {
+      "id": "E6-ordenes-doble-factor-1289",
+      "flow": "F6-certificado-ordenes",
+      "title": "Órdenes médicas (#1289): detecta doble factor/passkey antes de cargar y guía in-app",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": "QA_PATIENT_AR_A",
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1289,
+      "issue": 1285,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} en Android."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "read",
+          "text": "Entrar a Crear Orden Médica y observar chequeo preventivo de doble factor (OrderTwoFactorSetupCard) o estado READY.",
+          "selectors": [
+            {
+              "strategy": "content_desc",
+              "value": "Activar doble factor"
+            },
+            {
+              "strategy": "content_desc",
+              "value": "Ya lo activé, verificar"
+            }
+          ]
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "device",
+          "text": "Si falta 2FA guía in-app sin perder lo escrito al volver; si está activo permite emitir orden.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "inspect": "¿Detecta doble factor antes de cargar y guía in-app preservando borrador?"
+        }
+      ],
+      "expect": [
+        "detecta doble factor antes de cargar la orden",
+        "guía in-app hacia /auth/2fa y revalida al volver conservando datos"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "sin callejón sin salida",
+        "color semántico violeta Órdenes"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Chequeo de estado 2FA ocurre antes de emitir."
+      },
+      "blockers": [],
+      "playbook": "playbooks/examenes.md"
+    },
+    {
+      "id": "E7-vademecum-validador-android-1291",
+      "flow": "F7-vademecum",
+      "title": "Validador de Vademécum en Android (#1291 / PR #1303): pantalla nueva y paridad ranking/badge",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "web"
+      },
+      "pr": 1303,
+      "issue": 1291,
+      "maturity": "en_curso",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} en Android."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "write_qa",
+          "text": "Abrir pantalla nueva de Validador de Vademécum para médicos en Android e inspeccionar ranking y badges.",
+          "selectors": [
+            {
+              "strategy": "content_desc",
+              "value": "Validador de Vademécum"
+            }
+          ]
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "device",
+          "text": "Paridad de ranking y badges respecto a web; colores semánticos diferenciados por estado de validación.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "Exception|HTTP 5\\d\\d"
+              ]
+            }
+          },
+          "inspect": "¿Pantalla nueva de validador Android coincide con ranking/badges web?"
+        },
+        {
+          "id": "s04",
+          "kind": "query",
+          "layer": "db",
+          "query": "q_vademecum_entry",
+          "text": "Backend: registro de validación consistente con backend web.",
+          "expect": {
+            "min_rows": 1,
+            "fields": {
+              "validated_by_verified": true
+            }
+          }
+        }
+      ],
+      "expect": [
+        "pantalla nueva validador Android operativa",
+        "paridad de ranking/badge con web"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat",
+        "query"
+      ],
+      "friction_checks": [
+        "colores semánticos por estado",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Cuenta médica QA AR aprobada habilitada para validar."
+      },
+      "blockers": [],
+      "playbook": "playbooks/vademecum.md"
+    },
+    {
+      "id": "E8-design-motion-estados-semanticos",
+      "flow": "F8-cierre-ciclo",
+      "title": "Design System Figma, Motion (#1278/#1299) y estados canónicos (#1290): colores semánticos distintos (no todo azul)",
+      "actor": "QA_DOCTOR_AR_APPROVED",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "device",
+      "surface": {
+        "actor": "android",
+        "counterpart": "android"
+      },
+      "pr": 1299,
+      "issue": 1278,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "login",
+          "who": "actor",
+          "layer": "device",
+          "text": "Login de {actor} en Android."
+        },
+        {
+          "id": "s02",
+          "kind": "act",
+          "layer": "device",
+          "risk": "read",
+          "text": "Recorrer Documentos (Recetas celeste, Certificados verde, Órdenes violeta), estados Loading/Empty/Error canónicos y transiciones Motion."
+        },
+        {
+          "id": "s03",
+          "kind": "observe",
+          "layer": "device",
+          "text": "Confirmar colores semánticos distintos por función/estado/icono (no todo azul), Motion fluido sin saltos y respeto a animación reducida.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "lorem|TODO|XXX|Exception"
+              ]
+            }
+          },
+          "inspect": "¿Colores semánticos diferenciados por función/estado/icono (no todo azul) y Motion con tokens?"
+        }
+      ],
+      "expect": [
+        "colores semánticos distintos por función/estado/icono",
+        "Motion <= 280 ms con tokens Figma y reduced_motion respetado"
+      ],
+      "evidence_required": [
+        "screenshot",
+        "logcat"
+      ],
+      "friction_checks": [
+        "color-monocromatico-todo-azul",
+        "motion-sin-tokens",
+        "targets ≥48dp"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Recorrido visual de solo lectura."
+      },
+      "blockers": [],
+      "playbook": null
+    },
+    {
+      "id": "E8-sentry-iabjs-ruido-1279",
+      "flow": "F8-cierre-ciclo",
+      "title": "Filtro ruido Sentry logger Facebook iabjs (#1279)",
+      "actor": "QA_PATIENT_AR_A",
+      "counterpart": null,
+      "country": "AR",
+      "layer": "web",
+      "surface": {
+        "actor": "web",
+        "counterpart": "web"
+      },
+      "pr": 1279,
+      "issue": 1261,
+      "maturity": "mergeado",
+      "depends_on": [],
+      "supervised": false,
+      "steps": [
+        {
+          "id": "s01",
+          "kind": "precondition",
+          "layer": "web",
+          "text": "Confirmar en Sentry / apertura web in-app que el ruido de Facebook iabjs queda filtrado y no genera alertas falsas."
+        },
+        {
+          "id": "s02",
+          "kind": "observe",
+          "layer": "web",
+          "text": "Eventos reales de error clínico sí pasan; ruido iabjs descartado.",
+          "verify": {
+            "hard": {
+              "text_none": [
+                "iabjs_unhandled_noise"
+              ]
+            }
+          },
+          "inspect": "¿Sin eventos ruidosos de Facebook iabjs en la sesión web?"
+        }
+      ],
+      "expect": [
+        "ruido iabjs filtrado sin ocultar errores reales"
+      ],
+      "evidence_required": [
+        "screenshot"
+      ],
+      "friction_checks": [
+        "sin falsos positivos en observabilidad"
+      ],
+      "block_expectation": {
+        "mode": "allow",
+        "note": "Verificación de observabilidad web de solo lectura."
+      },
+      "blockers": [],
+      "playbook": null
+    }
+  ],
+  "app_version_baseline": "1.2.59+69",
+  "main_sha_reference": "6110fbca4",
+  "merge_is_not_apto": true,
+  "denominator": {
+    "legacy_24_baseline": 24,
+    "v2_cases": 61,
+    "total_cases": 74,
+    "live_executed": 0,
+    "live_summary": "0/74 (live solo supervisado por Eduardo; merge no equivale a APTO)",
+    "flows": 8,
+    "accounts_total": 9,
+    "accounts_verified": 3,
+    "accounts_unverified": 6
+  }
+}

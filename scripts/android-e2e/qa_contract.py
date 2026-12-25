@@ -216,6 +216,67 @@ def build_report(
     return redact_payload(report)
 
 
+_SKY_MONOCHROME_HEXES = frozenset({"#0ea5e9", "#0284c7", "#0095e8", "#0369a1", "#075985"})
+
+
+def collect_live_run_context(
+    *,
+    app_version: str | None = None,
+    main_sha: str | None = None,
+    qa_account: str | None = None,
+    layer: str | None = None,
+    final_screenshot_path: str | None = None,
+    final_screenshot_inspected: bool = False,
+) -> dict[str, Any]:
+    """Collect explicit run-context metadata without altering collect_metadata()'s 5-key contract."""
+    values = {
+        "app_version": (app_version or os.getenv("APK_VERSION") or "unknown").strip() or "unknown",
+        "main_sha": (main_sha or os.getenv("GITHUB_SHA") or "unknown").strip() or "unknown",
+        "qa_account": (qa_account or "unknown").strip() or "unknown",
+        "layer": (layer or "unknown").strip() or "unknown",
+        "final_screenshot_path": (final_screenshot_path or "").strip() or None,
+        "final_screenshot_inspected": bool(final_screenshot_inspected),
+        "merge_is_apto": False,
+    }
+    values["context_complete"] = (
+        all(values[k] != "unknown" for k in ("app_version", "main_sha", "qa_account", "layer"))
+        and bool(values["final_screenshot_path"])
+        and values["final_screenshot_inspected"]
+    )
+    return redact_payload(values)
+
+
+def evaluate_final_screenshot(
+    screenshot_path: str | Path | None,
+    inspected: bool,
+) -> CaseStatus:
+    """Never award PASS unless a final screenshot exists and was explicitly inspected."""
+    if not screenshot_path:
+        return CaseStatus.NOT_TESTED
+    if not inspected:
+        return CaseStatus.WARN
+    return CaseStatus.PASS
+
+
+def check_semantic_color_monochrome(color_by_function: Mapping[str, str]) -> list[str]:
+    """Flag UI evidence where >=3 distinct clinical functions/states collapse to the same sky-blue hex."""
+    normalized: dict[str, str] = {}
+    for fn, hex_color in color_by_function.items():
+        clean_fn = str(fn).strip()
+        clean_hex = str(hex_color).strip().lower()
+        if clean_fn and clean_hex:
+            normalized[clean_fn] = clean_hex
+    if len(normalized) < 3:
+        return []
+    distinct_colors = set(normalized.values())
+    if len(distinct_colors) == 1 and next(iter(distinct_colors)) in _SKY_MONOCHROME_HEXES:
+        fn_list = ", ".join(sorted(normalized))
+        return [
+            f"monochrome_all_blue:{next(iter(distinct_colors))} across [{fn_list}]"
+        ]
+    return []
+
+
 def write_report(report: Mapping[str, Any], path: str | Path) -> Path:
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
