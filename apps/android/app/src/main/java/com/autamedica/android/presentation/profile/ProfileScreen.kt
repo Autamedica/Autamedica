@@ -54,6 +54,7 @@ import com.autamedica.android.R
 import com.autamedica.android.presentation.common.AuDestructiveConfirmDialog
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
 import com.autamedica.android.presentation.doctors.common.DoctorAccessPanel
 import com.autamedica.android.presentation.health.healthText
@@ -85,17 +86,8 @@ fun ProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.profile_title),
-                        color = AuTextPrimary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
-                ),
+            AuTopAppBar(
+                title = stringResource(R.string.profile_title),
             )
         },
         containerColor = AuBackground,
@@ -116,7 +108,7 @@ fun ProfileScreen(
             )
 
             when {
-                uiState.isLoading -> AuLoadingState()
+                uiState.isLoading -> AuLoadingState(modifier = Modifier.fillMaxWidth())
                 user != null -> {
                     val launchAvatarPicker = rememberAvatarPickerLauncher(
                         onPicked = viewModel::uploadAvatar,

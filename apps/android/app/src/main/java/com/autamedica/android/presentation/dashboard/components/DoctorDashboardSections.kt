@@ -1,6 +1,5 @@
 package com.autamedica.android.presentation.dashboard.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,6 +71,7 @@ import com.autamedica.android.presentation.dashboard.QueuedPatient
 import com.autamedica.android.presentation.dashboard.TriageLevel
 import com.autamedica.android.presentation.dashboard.cleanPatientName
 import com.autamedica.android.presentation.dashboard.scheduledAppointmentsForLocalDay
+import com.autamedica.android.presentation.theme.AuExpandableContent
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -366,7 +366,7 @@ private fun UberEatsLiveRowItem(
             }
         }
 
-        AnimatedVisibility(visible = isExpanded) {
+        AuExpandableContent(visible = isExpanded, label = "AgendaRowDetailExpand") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -575,7 +575,7 @@ internal fun HeroNextInQueueCard(
                 )
             }
 
-            AnimatedVisibility(visible = detailExpanded) {
+            AuExpandableContent(visible = detailExpanded, label = "HeroNextDetailExpand") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

@@ -64,9 +64,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
-import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.common.AuSnackbarHost
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 // ── Design Tokens AutaMedica ──
@@ -109,44 +110,59 @@ fun ContinuityStatusScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-            if (uiState.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .statusBarsPadding()
-                            .padding(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.continuity_back_cd),
-                            tint = InkPrimary,
+            val continuityStateKey = when {
+                uiState.isLoading -> 0
+                uiState.error != null && uiState.request == null -> 1
+                uiState.status == "none" || uiState.request == null -> 2
+                else -> 3
+            }
+            AuStateTransition(
+                targetState = continuityStateKey,
+                label = "ContinuityStatusStateTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { stateKey ->
+                when (stateKey) {
+                    0 -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .statusBarsPadding()
+                                    .padding(AutamedicaTokens.Spacing.Xs),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.continuity_back_cd),
+                                    tint = InkPrimary,
+                                )
+                            }
+                            AuLoadingState(
+                                message = stringResource(R.string.continuity_loading_sync),
+                            )
+                        }
+                    }
+                    1 -> {
+                        ContinuityErrorState(
+                            message = uiState.error.orEmpty(),
+                            onRetry = viewModel::fetchStatus,
+                            onBack = onBack,
                         )
                     }
-                    AuLoadingState(
-                        message = stringResource(R.string.continuity_loading_sync),
-                    )
-                }
-            } else if (uiState.error != null && uiState.request == null) {
-                ContinuityErrorState(
-                    message = uiState.error!!,
-                    onRetry = viewModel::fetchStatus,
-                    onBack = onBack,
-                )
-            } else if (uiState.status == "none" || uiState.request == null) {
-                // ── ESTADO VACÍO CLÍNICO IMPECABLE ──
-                EmptyContinuityState(
-                    onBack = onBack,
-                    onRequestNew = viewModel::requestNewContinuity,
-                )
-            } else {
-                val request = uiState.request!!
+                    2 -> {
+                        // ── ESTADO VACÍO CLÍNICO IMPECABLE ──
+                        EmptyContinuityState(
+                            onBack = onBack,
+                            onRequestNew = viewModel::requestNewContinuity,
+                        )
+                    }
+                    else -> {
+                        val request = uiState.request ?: return@AuStateTransition
 
-                LazyColumn(
+                        LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = AutamedicaTokens.Spacing.Xxl),
                 ) {
@@ -204,6 +220,8 @@ fun ContinuityStatusScreen(
                                 assignedDoctor = request.assignedDoctor,
                             )
                         }
+                    }
+                }
                     }
                 }
             }

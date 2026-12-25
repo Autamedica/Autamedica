@@ -1,6 +1,5 @@
 package com.autamedica.android.presentation.health
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,6 +63,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuTopAppBar
+import com.autamedica.android.presentation.theme.AuExpandableContent
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private enum class PreventiveHealthTab {
@@ -173,25 +174,10 @@ fun PreventiveHealthScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = healthText("Salud Preventiva", "Saúde Preventiva"),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = healthText("Volver", "Voltar"),
-                            tint = AutamedicaTokens.Colors.TextPrimary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
+            AuTopAppBar(
+                title = healthText("Salud Preventiva", "Saúde Preventiva"),
+                onBack = onBack,
+                backContentDescription = healthText("Volver", "Voltar"),
             )
         },
         containerColor = AutamedicaTokens.Colors.Background,
@@ -571,7 +557,10 @@ private fun CalculatorTabContent(
                     }
                 }
 
-                AnimatedVisibility(visible = !isFormCollapsed || calculatedAge == null || calculatedGender == null) {
+                AuExpandableContent(
+                    visible = !isFormCollapsed || calculatedAge == null || calculatedGender == null,
+                    label = "PreventiveCalculatorFormExpand",
+                ) {
                     Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)) {
                         val textFieldColors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
@@ -910,7 +899,10 @@ private fun ScreeningCard(
                 )
             }
 
-            AnimatedVisibility(visible = expanded) {
+            AuExpandableContent(
+                visible = expanded,
+                label = "PreventiveScreeningDetailExpand",
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                     localized.benefits.take(3).forEach { benefit ->
                         Row(
@@ -1150,7 +1142,10 @@ private fun TimelineTabContent(
                             fontWeight = FontWeight.SemiBold,
                         )
 
-                        AnimatedVisibility(visible = isExpanded) {
+                        AuExpandableContent(
+                            visible = isExpanded,
+                            label = "PreventiveMilestoneDetailExpand",
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                                 if (starting.isNotEmpty()) {
                                     TimelineGroup(

@@ -58,6 +58,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.presentation.common.AuCard
+import com.autamedica.android.presentation.common.AuCardTone
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuPrimaryAction
@@ -71,6 +73,7 @@ import com.autamedica.android.presentation.dashboard.components.UberIncomingDisp
 import com.autamedica.android.presentation.dashboard.components.appointmentTypeLabel
 import com.autamedica.android.presentation.dashboard.components.resolveConsultationReason
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.service.DispatchAlertReadiness
 import com.autamedica.android.service.DispatchAlertReadinessStatus
@@ -219,13 +222,17 @@ fun DoctorDashboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                !uiState.access.canPractice -> DoctorAccessScreen(
-                    access = uiState.access,
-                    onRetry = viewModel::refresh,
-                )
-
-                else -> {
+            AuStateTransition(
+                targetState = uiState.access.canPractice,
+                label = "DoctorDashboardAccessTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { canPractice ->
+                if (!canPractice) {
+                    DoctorAccessScreen(
+                        access = uiState.access,
+                        onRetry = viewModel::refresh,
+                    )
+                } else {
                     // The next patient must be an actual appointment, never a synthetic one.
                     val nextInQueue = selectNextActiveAppointment(uiState.todayAppointments)
                     val nextSummary = nextInQueue?.patientId?.let { uiState.patientsMap[it] }
@@ -471,18 +478,19 @@ private fun DispatchAlertReadinessBanner(
             stringResource(R.string.doctor_guard_alert_readiness_body_battery)
     }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { liveRegion = LiveRegionMode.Polite },
+    AuCard(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        tone = AuCardTone.DEFAULT,
         shape = AutamedicaTokens.Shapes.Dialog,
-        color = AutamedicaTokens.Colors.RxSurface,
-        border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
+        borderColor = AutamedicaTokens.Colors.WarningBorder,
+        shadowElevation = AutamedicaTokens.Elevation.None,
+        contentPadding = PaddingValues(
+            horizontal = AutamedicaTokens.Spacing.Md,
+            vertical = AutamedicaTokens.Spacing.Sm,
+        ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
@@ -490,13 +498,13 @@ private fun DispatchAlertReadinessBanner(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(AutamedicaTokens.Shapes.Tag)
-                    .background(AutamedicaTokens.Colors.Surface),
+                    .background(AutamedicaTokens.Colors.WarningSurface),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.NotificationsActive,
                     contentDescription = null,
-                    tint = AutamedicaTokens.Colors.RxText,
+                    tint = AutamedicaTokens.Colors.WarningContent,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -506,13 +514,13 @@ private fun DispatchAlertReadinessBanner(
             ) {
                 Text(
                     text = stringResource(R.string.doctor_guard_alert_readiness_title),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = AutamedicaTokens.Colors.TextPrimary,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.Colors.WarningContent,
                 )
                 Text(
                     text = bodyText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AutamedicaTokens.Colors.TextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.WarningSecondaryText,
                 )
             }
             TextButton(
@@ -521,8 +529,9 @@ private fun DispatchAlertReadinessBanner(
             ) {
                 Text(
                     text = stringResource(R.string.doctor_guard_alert_readiness_cta),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = AutamedicaTokens.Colors.RxText,
+                    style = AutamedicaTokens.Typography.Caption,
+                    fontWeight = FontWeight.Bold,
+                    color = AutamedicaTokens.Colors.SkyAction,
                 )
             }
         }

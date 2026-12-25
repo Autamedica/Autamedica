@@ -93,6 +93,7 @@ import com.autamedica.android.presentation.common.CareCountryPicker
 import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.pharmacy.components.DispatchTelemetryTicker
 import com.autamedica.android.presentation.pharmacy.components.LiveMedicalPresenceRadar
+import com.autamedica.android.presentation.theme.AuExpandableContent
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.util.CareCountryLocale
 
@@ -493,10 +494,9 @@ private fun PharmacyIntakeFormView(
         }
 
         // Ended/cancelled legacy requests are an informational state, not a red error.
-        AnimatedVisibility(
+        AuExpandableContent(
             visible = uiState.statusNotice != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            label = "PharmacyStatusNotice",
         ) {
             uiState.statusNotice?.let { notice ->
                 Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
@@ -517,10 +517,9 @@ private fun PharmacyIntakeFormView(
         }
 
         // Error Banner (only validation, auth and real technical failures)
-        AnimatedVisibility(
+        AuExpandableContent(
             visible = uiState.error != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            label = "PharmacyErrorBanner",
         ) {
             uiState.error?.let { err ->
                 Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))

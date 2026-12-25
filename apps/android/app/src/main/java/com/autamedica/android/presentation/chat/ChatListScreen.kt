@@ -24,7 +24,10 @@ import com.autamedica.android.R
 import com.autamedica.android.presentation.chat.components.ChatListItem
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.theme.AuStateTransition
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 
 @Composable
 fun ChatListScreen(
@@ -35,6 +38,7 @@ fun ChatListScreen(
     viewModel: ChatListViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val reducedMotion = LocalReducedMotion.current
 
     Column(
         modifier = modifier
@@ -54,58 +58,74 @@ fun ChatListScreen(
             ),
         )
 
-        when {
-            uiState.isLoading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AuLoadingState()
+        val chatStateKey = when {
+            uiState.isLoading -> 0
+            uiState.chats.isEmpty() -> 1
+            else -> 2
+        }
+        AuStateTransition(
+            targetState = chatStateKey,
+            label = "ChatListStateTransition",
+            modifier = Modifier.fillMaxSize(),
+        ) { stateKey ->
+            when (stateKey) {
+                0 -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AuLoadingState()
+                    }
                 }
-            }
 
-            uiState.chats.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = AutamedicaTokens.Spacing.Md),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AuEmptyState(
-                        icon = Icons.Outlined.ChatBubbleOutline,
-                        title = stringResource(
-                            if (isDoctor) R.string.doctor_chat_list_empty_title
-                            else R.string.chat_list_empty_title,
-                        ),
-                        description = stringResource(
-                            if (isDoctor) R.string.doctor_chat_list_empty_subtitle
-                            else R.string.chat_list_empty_subtitle,
-                        ),
-                        actionLabel = if (isDoctor) {
-                            stringResource(R.string.doctor_chat_empty_choose_patient)
-                        } else {
-                            null
-                        },
-                        onAction = if (isDoctor) onNavigateToPatients else null,
-                        accentContainer = AutamedicaTokens.Colors.RxSurface,
-                        accentTint = AutamedicaTokens.Colors.RxText,
-                    )
-                }
-            }
-
-            else -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        horizontal = AutamedicaTokens.Spacing.Sm,
-                        vertical = AutamedicaTokens.Spacing.Xxs,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
-                ) {
-                    items(uiState.chats, key = { it.id }) { chat ->
-                        ChatListItem(
-                            chat = chat,
-                            onClick = { onNavigateToConversation(chat.id) },
+                1 -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = AutamedicaTokens.Spacing.Md),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AuEmptyState(
+                            icon = Icons.Outlined.ChatBubbleOutline,
+                            title = stringResource(
+                                if (isDoctor) R.string.doctor_chat_list_empty_title
+                                else R.string.chat_list_empty_title,
+                            ),
+                            description = stringResource(
+                                if (isDoctor) R.string.doctor_chat_list_empty_subtitle
+                                else R.string.chat_list_empty_subtitle,
+                            ),
+                            actionLabel = if (isDoctor) {
+                                stringResource(R.string.doctor_chat_empty_choose_patient)
+                            } else {
+                                null
+                            },
+                            onAction = if (isDoctor) onNavigateToPatients else null,
+                            accentContainer = AutamedicaTokens.Colors.OrdersSurface,
+                            accentTint = AutamedicaTokens.Colors.OrdersText,
                         )
+                    }
+                }
+
+                else -> {
+                    LazyColumn(
+                        contentPadding = PaddingValues(
+                            horizontal = AutamedicaTokens.Spacing.Sm,
+                            vertical = AutamedicaTokens.Spacing.Xxs,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                    ) {
+                        items(uiState.chats, key = { it.id }) { chat ->
+                            ChatListItem(
+                                chat = chat,
+                                onClick = { onNavigateToConversation(chat.id) },
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = AutamedicaMotion.listFadeInSpec(reducedMotion),
+                                    placementSpec = AutamedicaMotion.listPlacementSpec(reducedMotion),
+                                    fadeOutSpec = AutamedicaMotion.listFadeOutSpec(reducedMotion),
+                                ),
+                            )
+                        }
                     }
                 }
             }

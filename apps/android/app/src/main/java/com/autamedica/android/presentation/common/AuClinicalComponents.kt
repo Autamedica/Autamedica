@@ -41,11 +41,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.autamedica.android.presentation.theme.AuExpandableContent
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
@@ -590,8 +592,16 @@ fun VademecumCard(
                         modifier = Modifier.size(16.dp),
                     )
                 }
-                if (state.expanded && detailContent != null) {
-                    detailContent()
+                if (detailContent != null) {
+                    AuExpandableContent(
+                        visible = state.expanded,
+                        label = "VademecumRamExpand",
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            content = detailContent,
+                        )
+                    }
                 }
             }
         }
@@ -635,6 +645,10 @@ enum class DocumentListType {
  * Canonical clinical document list card (Figma 03B · DocumentListCard):
  * 40 dp vivid function squircle, clean title/subtitle without resting CPF/DNI clutter,
  * trailing [SeverityBadge], and optional detail slots to preserve rich clinical actions.
+ *
+ * When [expanded] is provided, the card stays compact at rest (allowing >= 5 documents visible per
+ * viewport without text overlap) and smoothly reveals [topContent]/[bodyContent] using
+ * [AuExpandableContent] when tapped.
  */
 @Composable
 fun DocumentListCard(
@@ -645,25 +659,40 @@ fun DocumentListCard(
     statusLabel: String? = null,
     statusLevel: SeverityBadgeLevel = SeverityBadgeLevel.INFO,
     borderColor: Color = AutamedicaTokens.Colors.Border,
+    expanded: Boolean? = null,
+    expandStateDescription: String? = null,
     onClick: (() -> Unit)? = null,
     topContent: (@Composable ColumnScope.() -> Unit)? = null,
     trailingBadge: (@Composable () -> Unit)? = null,
     bodyContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
+    val isCollapsible = expanded != null
+    val isExpanded = expanded == true
+    val cardModifier = if (isCollapsible) {
+        modifier.semantics {
+            selected = isExpanded
+            if (!expandStateDescription.isNullOrBlank()) {
+                stateDescription = expandStateDescription
+            }
+        }
+    } else {
+        modifier
+    }
+
     AuCard(
-        modifier = modifier,
+        modifier = cardModifier,
         tone = AuCardTone.DEFAULT,
         shape = AutamedicaTokens.Shapes.Dialog,
         borderColor = borderColor,
         shadowElevation = AutamedicaTokens.Elevation.Card,
         contentPadding = PaddingValues(
             horizontal = 14.dp,
-            vertical = AutamedicaTokens.Spacing.Sm,
+            vertical = if (isCollapsible) 10.dp else AutamedicaTokens.Spacing.Sm,
         ),
         onClick = onClick,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
-            if (topContent != null) {
+            if (!isCollapsible && topContent != null) {
                 topContent()
                 HorizontalDivider(
                     thickness = AutamedicaTokens.Sizing.BorderHairline,
@@ -713,16 +742,48 @@ fun DocumentListCard(
                     }
                 }
 
-                when {
-                    trailingBadge != null -> trailingBadge()
-                    !statusLabel.isNullOrBlank() -> SeverityBadge(
-                        label = statusLabel,
-                        level = statusLevel,
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                ) {
+                    when {
+                        trailingBadge != null -> trailingBadge()
+                        !statusLabel.isNullOrBlank() -> SeverityBadge(
+                            label = statusLabel,
+                            level = statusLevel,
+                        )
+                    }
+                    if (isCollapsible) {
+                        Icon(
+                            imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
 
-            bodyContent?.invoke(this)
+            if (isCollapsible) {
+                AuExpandableContent(
+                    visible = isExpanded,
+                    label = "DocumentListCardDetail",
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                    ) {
+                        HorizontalDivider(
+                            thickness = AutamedicaTokens.Sizing.BorderHairline,
+                            color = AutamedicaTokens.Colors.Border,
+                        )
+                        topContent?.invoke(this)
+                        bodyContent?.invoke(this)
+                    }
+                }
+            } else {
+                bodyContent?.invoke(this)
+            }
         }
     }
 }

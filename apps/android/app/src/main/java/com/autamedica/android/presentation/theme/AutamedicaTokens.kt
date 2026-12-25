@@ -14,14 +14,19 @@ import androidx.compose.ui.unit.dp
  * Centralized Design System foundation for the AutaMedica Android UI redesign (Phase 0).
  *
  * Non-negotiable brand & visual hierarchy contracts:
- * - Pure white app canvas ([Colors.Background]) with mostly neutral grays so semantic colors read clearly.
- * - Electric cyan ([Colors.BrandCyan], calibrated from the luminous cross in `logo_autamedica.png`)
- *   is reserved strictly for the single primary CTA per screen. Nothing else uses cyan.
+ * - Pure white app canvas ([Colors.Background]) with crisp neutral grays so vivid semantic colors
+ *   read cleanly with generous breathing room and hierarchy.
+ * - Brand sky blue ([Colors.BrandCeleste] / [Colors.SkyAction]) anchors primary brand and
+ *   prescription actions — NEVER cyan, teal, or emerald.
+ * - Distinct semantic colors per clinical document and function (Figma file `6DprZ1ick6ODeG9iwEVFxp`):
+ *   sky blue for Receitas ([Colors.RxVivid]), vivid green for Atestados ([Colors.CertificateVivid]),
+ *   vivid violet for Exames/Orders ([Colors.OrdersVivid]), vivid cobalt for Imaging ([Colors.ImagingVivid]),
+ *   vivid crimson for Cardiology ([Colors.CardioVivid]), and vivid magenta for Other orders ([Colors.OtherOrdersVivid]).
  * - Deep logo navy ([BrandIdentity.DeepNavy], `#001B61`) is isolated to logo, splash, and brand
- *   identity only — NEVER as a screen background or interactive button.
- * - Green ([Colors.Success]) is strictly affirmative / success.
+ *   identity only — NEVER as a screen background, card surface, or interactive button.
+ * - Green ([Colors.Success]) is strictly affirmative / success / certificates.
  * - Red ([Colors.Danger]) is strictly negative / destructive / danger (hangup is filled red, largest).
- * - Warning / pending carries NO amber or custom warning color: neutral light surface + bold dark ink
+ * - Warning / pending carries NO amber or yellow: neutral light surface + bold dark ink
  *   + warning icon ([Colors.WarningSurface], [Colors.WarningBorder], [Colors.WarningContent]).
  * - No UI gradients and no decorative per-screen accent colors. Color is meaning, not decoration.
  * - Every status pairs icon + text label (never color-only).
@@ -52,15 +57,24 @@ object AutamedicaTokens {
      */
     @Immutable
     object Colors {
-        // ── Brand Primary Accent (Electric Cyan — strictly 1 primary CTA per screen) ──
-        /** Electric cyan calibrated from the logo cross (`3.11:1` vs white, `6.55:1` with [OnBrandCyan]). */
-        val BrandCyan: Color = Color(0xFF009CD8)
+        // ── Brand Primary Sky Accent (strictly sky blue, zero cyan/teal) ──
+        /** Vivid sky celeste primary CTA (`#0095E8`, `3.25:1` vs white, `6.27:1` with [OnBrandCeleste]). */
+        val BrandCeleste: Color = Color(0xFF0095E8)
 
-        /** Pressed state for the primary electric cyan CTA (`4.33:1` vs white, `4.71:1` with [OnBrandCyan]). */
-        val BrandCyanPressed: Color = Color(0xFF0082B4)
+        /** Pressed sky-600 state for primary celeste CTA (`#0284C7`, `4.10:1` vs white, `4.98:1` with [OnBrandCeleste]). */
+        val BrandCelestePressed: Color = Color(0xFF0284C7)
 
-        /** High-contrast ink label & icon placed on [BrandCyan] (`6.55:1` WCAG AA). */
-        val OnBrandCyan: Color = Color(0xFF050505)
+        /** High-contrast dark ink placed on [BrandCeleste] (`6.27:1` WCAG AA). */
+        val OnBrandCeleste: Color = Color(0xFF050505)
+
+        /** Compatibility alias pointing to [BrandCeleste] (zero cyan). */
+        val BrandCyan: Color = BrandCeleste
+
+        /** Compatibility alias pointing to [BrandCelestePressed] (zero cyan). */
+        val BrandCyanPressed: Color = BrandCelestePressed
+
+        /** Compatibility alias pointing to [OnBrandCeleste]. */
+        val OnBrandCyan: Color = OnBrandCeleste
 
         // ── Semantic: Affirmative / Success (confirm, accept, save, available, paid, created) ──
         /** Filled affirmative action & strong indicator (`5.02:1` with [OnSuccess]). */
@@ -125,18 +139,9 @@ object AutamedicaTokens {
         /** Muted caption & inactive icon/label ink (`7.6:1` on white, `7.1:1` on [SurfaceSubtle]). */
         val TextMuted: Color = Color(0xFF475569)
 
-        // ── Figma v3 Vivid Functional Tokens (Issue #1110) ──
-        /** Primary Celeste CTA alias (`#009CD8`). */
-        val BrandCeleste: Color = BrandCyan
-
-        /** Pressed Celeste CTA alias (`#0082B4`). */
-        val BrandCelestePressed: Color = BrandCyanPressed
-
-        /** Near-black high-contrast ink over [BrandCeleste] (`#050505`). */
-        val OnBrandCeleste: Color = OnBrandCyan
-
+        // ── Figma Vivid Functional Tokens (file 6DprZ1ick6ODeG9iwEVFxp) ──
         /** Vivid sky celeste icon badge for Prescriptions (`#0095E8`). */
-        val RxVivid: Color = Color(0xFF0095E8)
+        val RxVivid: Color = BrandCeleste
 
         /** Soft celeste chip/banner surface (`#E0F2FE`). */
         val RxSurface: Color = Color(0xFFE0F2FE)
@@ -171,8 +176,8 @@ object AutamedicaTokens {
         /** WCAG AAA dark violet text on light surfaces (`#5B21B6`). */
         val OrdersText: Color = Color(0xFF5B21B6)
 
-        /** Vivid electric celeste-aqua icon badge for Imaging orders (`#00A3C4`). */
-        val ImagingVivid: Color = Color(0xFF00A3C4)
+        /** Vivid cobalt blue icon badge for Imaging orders & consultations (`#2563EB`, 5.17:1 with white, zero cyan). */
+        val ImagingVivid: Color = Color(0xFF2563EB)
 
         /** Vivid crimson icon badge for Cardiology orders (`#E60039`). */
         val CardioVivid: Color = Color(0xFFE60039)
@@ -472,11 +477,19 @@ object AutamedicaTokens {
 val LocalAutamedicaTokens = staticCompositionLocalOf { AutamedicaTokens }
 
 /**
- * Convenience accessor for [AutamedicaTokens] inside Compose UI trees.
+ * Convenience accessor for [AutamedicaTokens] and [AutamedicaMotion] inside Compose UI trees.
  */
 object AutamedicaDesign {
     val tokens: AutamedicaTokens
         @Composable
         @ReadOnlyComposable
         get() = LocalAutamedicaTokens.current
+
+    val motion: AutamedicaMotion
+        get() = AutamedicaMotion
+
+    val reducedMotion: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalReducedMotion.current
 }

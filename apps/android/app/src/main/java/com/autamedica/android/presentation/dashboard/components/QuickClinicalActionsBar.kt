@@ -4,8 +4,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,20 +16,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Biotech
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.Biotech
+import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,14 +43,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.presentation.common.AuCard
+import com.autamedica.android.presentation.common.AuCardTone
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
 import com.autamedica.android.presentation.doctors.common.credentialLabel
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
-private val PrimaryRxIconTint = AutamedicaTokens.Colors.RxVivid
-private val PrimaryRxIconContainer = AutamedicaTokens.Colors.RxSurface
-private val PrimaryRxCardBorder = AutamedicaTokens.Colors.RxBorder
+private val WideActionsBreakpoint = 560.dp
 
 @Composable
 fun QuickClinicalActionsBar(
@@ -66,6 +66,8 @@ fun QuickClinicalActionsBar(
     val prescriptionEnabled = enabled && access.canIssuePrescription
     val openEditor = LocalDoctorCredentialEditor.current
     val rxLabel = stringResource(R.string.ui_clinical_prescription)
+    val certLabel = stringResource(R.string.ui_clinical_certificate)
+    val ordersLabel = stringResource(R.string.ui_clinical_orders)
     val pendingLabel = stringResource(R.string.doctor_quick_action_pending_cta)
 
     Column(
@@ -74,22 +76,23 @@ fun QuickClinicalActionsBar(
     ) {
         Text(
             text = stringResource(R.string.ui_clinical_tools),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
+            style = AutamedicaTokens.Typography.BodyStrong,
             color = AutamedicaTokens.Colors.TextSecondary,
         )
 
         if (access.canPractice && !prescriptionEnabled) {
             val missing = access.missingForIssuance(prescription = true)
             val labels = missing.map { credentialLabel(it, access.profile?.countryCode) }.joinToString(", ")
-            Surface(
+            AuCard(
+                tone = AuCardTone.SUBTLE,
                 shape = AutamedicaTokens.Shapes.Card,
-                color = AutamedicaTokens.Colors.WarningSurface,
-                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.WarningBorder),
-                modifier = Modifier.fillMaxWidth(),
+                borderColor = AutamedicaTokens.Colors.WarningBorder,
+                contentPadding = PaddingValues(
+                    horizontal = AutamedicaTokens.Spacing.Sm,
+                    vertical = AutamedicaTokens.Spacing.Xs,
+                ),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
@@ -123,109 +126,221 @@ fun QuickClinicalActionsBar(
             }
         }
 
-        // Primary daily clinical action: Digital prescription
-        Card(
-            onClick = {
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onNavigateToPrescriptions()
-            },
-            enabled = prescriptionEnabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 72.dp),
-            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-            colors = CardDefaults.cardColors(
-                containerColor = AutamedicaTokens.Colors.Surface,
-                disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
-            ),
-            border = BorderStroke(
-                1.dp,
-                if (prescriptionEnabled) PrimaryRxCardBorder else AutamedicaTokens.Colors.Border,
-            ),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
-            ) {
-                Box(
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val isWideLayout = maxWidth >= WideActionsBreakpoint
+            if (isWideLayout) {
+                Row(
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg))
-                        .background(
-                            if (prescriptionEnabled) PrimaryRxIconContainer
-                            else AutamedicaTokens.Colors.SurfaceMuted,
-                        ),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Medication,
-                        contentDescription = null,
-                        tint = if (prescriptionEnabled) PrimaryRxIconTint else AutamedicaTokens.Colors.DisabledContent,
-                        modifier = Modifier.size(24.dp),
+                    PrimaryPrescriptionActionCard(
+                        label = rxLabel,
+                        enabled = prescriptionEnabled,
+                        pendingLabel = pendingLabel,
+                        compactHorizontal = true,
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigateToPrescriptions()
+                        },
+                        modifier = Modifier
+                            .weight(1.75f)
+                            .fillMaxHeight(),
+                    )
+                    SecondaryClinicalActionCard(
+                        label = certLabel,
+                        icon = Icons.Rounded.VerifiedUser,
+                        iconTint = Color.White,
+                        iconContainer = AutamedicaTokens.Colors.CertificateVivid,
+                        borderColor = AutamedicaTokens.Colors.SuccessBorder,
+                        enabled = enabled,
+                        pendingLabel = pendingLabel,
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigateToCertificates()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    )
+                    SecondaryClinicalActionCard(
+                        label = ordersLabel,
+                        icon = Icons.Rounded.Biotech,
+                        iconTint = Color.White,
+                        iconContainer = AutamedicaTokens.Colors.OrdersVivid,
+                        borderColor = AutamedicaTokens.Colors.OrdersBorder,
+                        enabled = enabled,
+                        pendingLabel = pendingLabel,
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigateToMedicalOrders()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                 }
-                Text(
-                    text = rxLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (prescriptionEnabled) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (!prescriptionEnabled) {
-                    PendingActionBadge(label = pendingLabel)
-                } else {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = rxLabel,
-                        tint = PrimaryRxIconTint,
-                        modifier = Modifier.size(20.dp),
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                ) {
+                    PrimaryPrescriptionActionCard(
+                        label = rxLabel,
+                        enabled = prescriptionEnabled,
+                        pendingLabel = pendingLabel,
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigateToPrescriptions()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                    ) {
+                        SecondaryClinicalActionCard(
+                            label = certLabel,
+                            icon = Icons.Rounded.VerifiedUser,
+                            iconTint = Color.White,
+                            iconContainer = AutamedicaTokens.Colors.CertificateVivid,
+                            borderColor = AutamedicaTokens.Colors.SuccessBorder,
+                            enabled = enabled,
+                            pendingLabel = pendingLabel,
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onNavigateToCertificates()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                        SecondaryClinicalActionCard(
+                            label = ordersLabel,
+                            icon = Icons.Rounded.Biotech,
+                            iconTint = Color.White,
+                            iconContainer = AutamedicaTokens.Colors.OrdersVivid,
+                            borderColor = AutamedicaTokens.Colors.OrdersBorder,
+                            enabled = enabled,
+                            pendingLabel = pendingLabel,
+                            onClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onNavigateToMedicalOrders()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        )
+                    }
                 }
             }
         }
+    }
+}
 
-        // Secondary clinical actions: Certificates & Medical Orders
+/**
+ * Primary emission hero card for digital prescriptions: solid WCAG AA sky-blue container
+ * ([AutamedicaTokens.Colors.SkyAction]), crisp white squircle badge with solid rounded
+ * medication icon, and bold Title typography so it commands visual hierarchy in ER / guardia.
+ */
+@Composable
+private fun PrimaryPrescriptionActionCard(
+    label: String,
+    enabled: Boolean,
+    pendingLabel: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compactHorizontal: Boolean = false,
+) {
+    val containerColor = if (enabled) {
+        AutamedicaTokens.Colors.SkyAction
+    } else {
+        AutamedicaTokens.Colors.DisabledSurface
+    }
+    val contentColor = if (enabled) {
+        AutamedicaTokens.Colors.OnSkyAction
+    } else {
+        AutamedicaTokens.Colors.DisabledContent
+    }
+    val border = if (enabled) {
+        BorderStroke(AutamedicaTokens.Sizing.BorderInteractive, AutamedicaTokens.Colors.SkyActionPressed)
+    } else {
+        BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DisabledBorder)
+    }
+    val innerHorizontalPadding = if (compactHorizontal) AutamedicaTokens.Spacing.Sm else AutamedicaTokens.Spacing.Md
+    val innerGap = if (compactHorizontal) AutamedicaTokens.Spacing.Sm else AutamedicaTokens.Spacing.Md
+    val badgeSize = if (compactHorizontal) 48.dp else 52.dp
+    val iconSize = if (compactHorizontal) 26.dp else 28.dp
+
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .heightIn(min = 84.dp),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = containerColor,
+        contentColor = contentColor,
+        border = border,
+        shadowElevation = if (enabled) AutamedicaTokens.Elevation.Card else AutamedicaTokens.Elevation.None,
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                .padding(
+                    horizontal = innerHorizontalPadding,
+                    vertical = AutamedicaTokens.Spacing.Md,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(innerGap),
         ) {
-            SecondaryClinicalActionCard(
-                label = stringResource(R.string.ui_clinical_certificate),
-                icon = Icons.Outlined.VerifiedUser,
-                iconTint = AutamedicaTokens.Colors.CertificateVivid,
-                iconContainer = AutamedicaTokens.Colors.CertificateTint,
-                enabled = enabled,
-                pendingLabel = pendingLabel,
-                onClick = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onNavigateToCertificates()
-                },
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                    .size(badgeSize)
+                    .clip(AutamedicaTokens.Shapes.Card)
+                    .background(
+                        if (enabled) AutamedicaTokens.Colors.Surface
+                        else AutamedicaTokens.Colors.SurfaceMuted,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Medication,
+                    contentDescription = null,
+                    tint = if (enabled) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.DisabledContent,
+                    modifier = Modifier.size(iconSize),
+                )
+            }
+            Text(
+                text = label,
+                style = AutamedicaTokens.Typography.Title,
+                color = contentColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
-            SecondaryClinicalActionCard(
-                label = stringResource(R.string.ui_clinical_orders),
-                icon = Icons.Outlined.Biotech,
-                iconTint = AutamedicaTokens.Colors.OrdersVivid,
-                iconContainer = AutamedicaTokens.Colors.OrdersSurface,
-                enabled = enabled,
-                pendingLabel = pendingLabel,
-                onClick = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onNavigateToMedicalOrders()
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-            )
+            if (!enabled) {
+                PendingActionBadge(label = pendingLabel)
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(AutamedicaTokens.Colors.OnSkyAction.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = label,
+                        tint = AutamedicaTokens.Colors.OnSkyAction,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                }
+            }
         }
     }
 }
@@ -236,33 +351,40 @@ private fun SecondaryClinicalActionCard(
     icon: ImageVector,
     iconTint: Color,
     iconContainer: Color,
+    borderColor: Color,
     enabled: Boolean,
     pendingLabel: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 104.dp),
-        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-        colors = CardDefaults.cardColors(
-            containerColor = AutamedicaTokens.Colors.Surface,
-            disabledContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .heightIn(min = 96.dp),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = if (enabled) AutamedicaTokens.Colors.Surface else AutamedicaTokens.Colors.DisabledSurface,
+        border = BorderStroke(
+            width = AutamedicaTokens.Sizing.BorderHairline,
+            color = if (enabled) borderColor else AutamedicaTokens.Colors.DisabledBorder,
         ),
-        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
+        shadowElevation = if (enabled) AutamedicaTokens.Elevation.Subtle else AutamedicaTokens.Elevation.None,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Md),
+                .padding(
+                    horizontal = AutamedicaTokens.Spacing.Sm,
+                    vertical = AutamedicaTokens.Spacing.Md,
+                ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
+                    .clip(AutamedicaTokens.Shapes.Card)
                     .background(
                         if (enabled) iconContainer else AutamedicaTokens.Colors.SurfaceMuted,
                     ),
@@ -275,12 +397,11 @@ private fun SecondaryClinicalActionCard(
                     modifier = Modifier.size(22.dp),
                 )
             }
-            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (enabled) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.TextMuted,
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = if (enabled) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.DisabledContent,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,

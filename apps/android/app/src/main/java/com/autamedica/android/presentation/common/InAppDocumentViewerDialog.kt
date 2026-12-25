@@ -213,12 +213,12 @@ fun InAppDocumentViewerDialog(
 
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = Color(0xFF0F172A),
+            color = AutamedicaTokens.VideoOverlay.Backdrop,
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 // Top bar with proper status-bar inset handling (edge-to-edge safe)
                 Surface(
-                    color = Color(0xFF111827),
+                    color = Color(0xFF18181B),
                     shadowElevation = 4.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -330,7 +330,7 @@ fun InAppDocumentViewerDialog(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .background(Color(0xFF0F172A)),
+                        .background(AutamedicaTokens.VideoOverlay.Backdrop),
                 ) {
                     when (val state = loadState) {
                         ViewerLoadState.Loading -> {
@@ -436,7 +436,7 @@ fun InAppDocumentViewerDialog(
 
                             // Floating bottom controls (zoom & page counter)
                             Surface(
-                                color = Color(0xE6111827),
+                                color = Color(0xE618181B),
                                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                                 shadowElevation = 8.dp,
                                 modifier = Modifier

@@ -44,6 +44,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.AnamnesisSummary
+import com.autamedica.android.presentation.common.AuCard
+import com.autamedica.android.presentation.common.AuCardTone
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private data class HealthFeature(
@@ -53,6 +56,8 @@ private data class HealthFeature(
     val icon: ImageVector,
     val iconColor: Color,
     val iconBgColor: Color,
+    val badgeBgColor: Color,
+    val badgeTextColor: Color,
     val statusLabelRes: Int = R.string.ui_health_feature_soon_badge,
     val isEnabled: Boolean = false,
 )
@@ -63,8 +68,10 @@ private val otherHealthFeatures = listOf(
         titleRes = R.string.ui_health_feature_rx_title,
         descriptionRes = R.string.ui_health_feature_rx_desc,
         icon = Icons.Outlined.Medication,
-        iconColor = AutamedicaTokens.Colors.RxText,
-        iconBgColor = AutamedicaTokens.Colors.RxSurface,
+        iconColor = Color.White,
+        iconBgColor = AutamedicaTokens.Colors.RxVivid,
+        badgeBgColor = AutamedicaTokens.Colors.RxSurface,
+        badgeTextColor = AutamedicaTokens.Colors.RxText,
         statusLabelRes = R.string.ui_health_feature_rx_badge,
         isEnabled = true,
     ),
@@ -73,8 +80,10 @@ private val otherHealthFeatures = listOf(
         titleRes = R.string.ui_health_feature_docs_title,
         descriptionRes = R.string.ui_health_feature_docs_desc,
         icon = Icons.Outlined.Description,
-        iconColor = AutamedicaTokens.Colors.RxText,
-        iconBgColor = AutamedicaTokens.Colors.RxSurface,
+        iconColor = Color.White,
+        iconBgColor = AutamedicaTokens.Colors.OrdersVivid,
+        badgeBgColor = AutamedicaTokens.Colors.OrdersSurface,
+        badgeTextColor = AutamedicaTokens.Colors.OrdersText,
         statusLabelRes = R.string.ui_health_feature_docs_badge,
         isEnabled = true,
     ),
@@ -83,8 +92,10 @@ private val otherHealthFeatures = listOf(
         titleRes = R.string.ui_health_feature_prev_title,
         descriptionRes = R.string.ui_health_feature_prev_desc,
         icon = Icons.Outlined.HealthAndSafety,
-        iconColor = AutamedicaTokens.Colors.SuccessText,
-        iconBgColor = AutamedicaTokens.Colors.SuccessSurface,
+        iconColor = Color.White,
+        iconBgColor = AutamedicaTokens.Colors.CertificateVivid,
+        badgeBgColor = AutamedicaTokens.Colors.CertificateTint,
+        badgeTextColor = AutamedicaTokens.Colors.CertificateText,
         statusLabelRes = R.string.ui_health_feature_prev_badge,
         isEnabled = true,
     ),
@@ -95,6 +106,8 @@ private val otherHealthFeatures = listOf(
         icon = Icons.Outlined.Vaccines,
         iconColor = AutamedicaTokens.Colors.TextMuted,
         iconBgColor = AutamedicaTokens.Colors.SurfaceMuted,
+        badgeBgColor = AutamedicaTokens.Colors.SurfaceMuted,
+        badgeTextColor = AutamedicaTokens.Colors.TextMuted,
     ),
 )
 
@@ -112,18 +125,8 @@ fun HealthScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.ui_health_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AutamedicaTokens.Colors.Background,
-                ),
+            AuTopAppBar(
+                title = stringResource(R.string.ui_health_title),
             )
         },
         containerColor = AutamedicaTokens.Colors.Background,
@@ -171,32 +174,21 @@ private fun HealthFeatureCard(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth(),
-            shape = AutamedicaTokens.Shapes.Card,
-            color = AutamedicaTokens.Colors.Surface,
-            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-        ) {
-            HealthFeatureCardContent(feature = feature)
-        }
-    } else {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = AutamedicaTokens.Shapes.Card,
-            color = AutamedicaTokens.Colors.Surface,
-            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-        ) {
-            HealthFeatureCardContent(feature = feature)
-        }
+    AuCard(
+        modifier = modifier,
+        tone = AuCardTone.DEFAULT,
+        shape = AutamedicaTokens.Shapes.Card,
+        shadowElevation = AutamedicaTokens.Elevation.None,
+        contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
+        onClick = onClick,
+    ) {
+        HealthFeatureCardContent(feature = feature)
     }
 }
 
 @Composable
 private fun HealthFeatureCardContent(feature: HealthFeature) {
     Row(
-        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
@@ -231,12 +223,12 @@ private fun HealthFeatureCardContent(feature: HealthFeature) {
 
         Surface(
             shape = AutamedicaTokens.Shapes.Tag,
-            color = if (feature.isEnabled) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceMuted,
+            color = feature.badgeBgColor,
         ) {
             Text(
                 text = stringResource(feature.statusLabelRes),
                 style = AutamedicaTokens.Typography.Caption,
-                color = if (feature.isEnabled) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
+                color = feature.badgeTextColor,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
             )
@@ -288,13 +280,13 @@ private fun AnamnesisFeatureCard(
                 Surface(
                     modifier = Modifier.size(48.dp),
                     shape = CircleShape,
-                    color = AutamedicaTokens.Colors.RxSurface,
+                    color = AutamedicaTokens.Colors.CardioVivid,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Description,
                         contentDescription = null,
                         modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                        tint = AutamedicaTokens.Colors.RxText,
+                        tint = Color.White,
                     )
                 }
 

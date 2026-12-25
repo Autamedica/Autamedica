@@ -59,9 +59,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.presentation.common.AuButton
+import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuCard
+import com.autamedica.android.presentation.common.AuCardTone
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,12 +99,14 @@ fun ConsultationHubScreen(
             .fillMaxSize()
             .background(AutamedicaTokens.Colors.Background),
     ) {
-        when {
-            uiState.isLoading -> {
+        AuStateTransition(
+            targetState = uiState.isLoading,
+            label = "ConsultationHubStateTransition",
+            modifier = Modifier.fillMaxSize(),
+        ) { isLoading ->
+            if (isLoading) {
                 AuLoadingState(modifier = Modifier.fillMaxSize())
-            }
-
-            else -> {
+            } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
@@ -198,34 +206,44 @@ private fun DoctorRadarActionCard(
     isLoading: Boolean,
     onStartConsultation: () -> Unit,
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "doctor_radar")
-    val outerScale by infiniteTransition.animateFloat(
-        initialValue = 0.86f,
-        targetValue = 1.24f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "outer_scale",
-    )
-    val outerAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.34f,
-        targetValue = 0.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "outer_alpha",
-    )
-    val innerScale by infiniteTransition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.12f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "inner_scale",
-    )
+    val reducedMotion = LocalReducedMotion.current
+    val outerScale: Float
+    val outerAlpha: Float
+    val innerScale: Float
+    if (reducedMotion) {
+        outerScale = 1f
+        outerAlpha = 0.16f
+        innerScale = 1f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "doctor_radar")
+        outerScale = infiniteTransition.animateFloat(
+            initialValue = 0.86f,
+            targetValue = 1.24f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "outer_scale",
+        ).value
+        outerAlpha = infiniteTransition.animateFloat(
+            initialValue = 0.34f,
+            targetValue = 0.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "outer_alpha",
+        ).value
+        innerScale = infiniteTransition.animateFloat(
+            initialValue = 0.92f,
+            targetValue = 1.12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "inner_scale",
+        ).value
+    }
 
     val hasDoctorsOnline = availableDoctorsCount > 0
 
@@ -378,17 +396,15 @@ private fun DoctorRadarActionCard(
 private fun ScheduleConsultationCard(
     onScheduleClick: () -> Unit,
 ) {
-    Surface(
+    AuCard(
+        tone = AuCardTone.DEFAULT,
         shape = AutamedicaTokens.Shapes.Dialog,
-        color = AutamedicaTokens.Colors.Surface,
-        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
+        borderColor = AutamedicaTokens.Colors.SuccessBorder,
         shadowElevation = AutamedicaTokens.Elevation.Subtle,
-        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AutamedicaTokens.Spacing.Md),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             Row(
@@ -399,13 +415,13 @@ private fun ScheduleConsultationCard(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(AutamedicaTokens.Colors.RxSurface),
+                        .background(AutamedicaTokens.Colors.CertificateVivid),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CalendarMonth,
                         contentDescription = null,
-                        tint = AutamedicaTokens.Colors.RxText,
+                        tint = Color.White,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -428,31 +444,17 @@ private fun ScheduleConsultationCard(
                 }
             }
 
-            OutlinedButton(
+            AuButton(
+                text = stringResource(R.string.consult_schedule_card_cta),
                 onClick = onScheduleClick,
+                variant = AuButtonVariant.SECONDARY,
+                leadingIcon = Icons.Outlined.CalendarMonth,
                 shape = AutamedicaTokens.Shapes.Pill,
-                border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = AutamedicaTokens.Colors.RxSurface,
-                    contentColor = AutamedicaTokens.Colors.RxText,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                Text(
-                    text = stringResource(R.string.consult_schedule_card_cta),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                )
-            }
+                borderColorOverride = AutamedicaTokens.Colors.SuccessBorder,
+                contentColorOverride = AutamedicaTokens.Colors.CertificateText,
+                maxLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

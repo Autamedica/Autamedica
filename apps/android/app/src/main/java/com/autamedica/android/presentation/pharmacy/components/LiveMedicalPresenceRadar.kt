@@ -655,7 +655,7 @@ private fun DoctorDutyCard(
                             text = doctor.statusText,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
-                            color = if (doctor.isAvailable) Color(0xFF065F46) else AuTextSecondary,
+                            color = if (doctor.isAvailable) AutamedicaTokens.Colors.SuccessText else AuTextSecondary,
                             fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         )
                     }

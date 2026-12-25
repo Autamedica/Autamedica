@@ -53,6 +53,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuFloatingActionButton
+import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.dashboard.components.DoctorPharmacyOnDutyCard
 import com.autamedica.android.presentation.doctors.agenda.components.AppointmentDetailsBottomSheet
 import com.autamedica.android.presentation.doctors.agenda.components.AppointmentListItem
@@ -66,7 +70,7 @@ import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
 import com.autamedica.android.presentation.health.healthText
-import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBackground
@@ -202,14 +206,14 @@ private fun DoctorAgendaContent(
             )
         },
         floatingActionButton = {
-            if (uiState.canCreateAppointment) ExtendedFloatingActionButton(
-                onClick = { viewModel.openCreateAppointment() },
-                containerColor = PortalDoctors,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.doctor_agenda_btn_new_appointment), fontWeight = FontWeight.Bold) },
-            )
+            if (uiState.canCreateAppointment) {
+                AuFloatingActionButton(
+                    text = stringResource(R.string.doctor_agenda_btn_new_appointment),
+                    onClick = { viewModel.openCreateAppointment() },
+                    variant = AuButtonVariant.SKY_ACTION,
+                    icon = Icons.Rounded.Add,
+                )
+            }
         },
         containerColor = AuBackground,
         modifier = modifier,
@@ -231,69 +235,47 @@ private fun DoctorAgendaContent(
                 onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                when {
-                    uiState.isLoading && uiState.appointments.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AuLoadingState(
-                                message = stringResource(R.string.doctor_agenda_loading_sync),
-                            )
-                        }
-                    }
-
-                    uiState.error != null && uiState.appointments.isEmpty() -> {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xl),
+                val agendaStateKey = when {
+                    uiState.isLoading && uiState.appointments.isEmpty() -> 0
+                    uiState.error != null && uiState.appointments.isEmpty() -> 1
+                    else -> 2
+                }
+                AuStateTransition(
+                    targetState = agendaStateKey,
+                    label = "DoctorAgendaStateTransition",
+                    modifier = Modifier.fillMaxSize(),
+                ) { stateKey ->
+                    when (stateKey) {
+                        0 -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Surface(
-                                    modifier = Modifier.size(64.dp),
-                                    shape = CircleShape,
-                                    color = ErrorContainer,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.EventBusy,
-                                        contentDescription = null,
-                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-                                        tint = AuDanger,
-                                    )
-                                }
-                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-                                Text(
-                                    text = when (uiState.error) {
+                                AuLoadingState(
+                                    message = stringResource(R.string.doctor_agenda_loading_sync),
+                                )
+                            }
+                        }
+
+                        1 -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(AutamedicaTokens.Spacing.Lg),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AuErrorState(
+                                    message = when (uiState.error) {
                                         "No se pudo cargar la agenda médica" -> stringResource(R.string.doctor_agenda_error_loading)
                                         else -> uiState.error.orEmpty()
                                     },
-                                    color = AuDanger,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
+                                    retryLabel = stringResource(R.string.doctor_agenda_retry),
+                                    onRetry = viewModel::refresh,
                                 )
-                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
-                                Text(
-                                    text = stringResource(R.string.doctor_agenda_swipe_retry),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = AuTextTertiary,
-                                )
-                                Button(
-                                    onClick = viewModel::refresh,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = PortalDoctors,
-                                        contentColor = Color.White,
-                                    ),
-                                ) {
-                                    Text(stringResource(R.string.doctor_agenda_retry))
-                                }
                             }
                         }
-                    }
 
-                    else -> {
+                        else -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md, top = AutamedicaTokens.Spacing.Xs, bottom = 120.dp),
@@ -496,6 +478,7 @@ private fun DoctorAgendaContent(
                             }
                         }
                     }
+                }
                 }
             }
         }
