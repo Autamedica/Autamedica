@@ -363,7 +363,7 @@ BEGIN
     RAISE EXCEPTION 'care_team_access_denied' USING ERRCODE = '42501';
   END IF;
 
-  PERFORM pg_catalog.nullif(pg_catalog.btrim(COALESCE(p_notes, '')), '');
+  PERFORM NULLIF(pg_catalog.btrim(COALESCE(p_notes, '')), '');
 
   v_role := CASE COALESCE(p_role, 'primary')
     WHEN 'primary_doctor' THEN 'primary'
