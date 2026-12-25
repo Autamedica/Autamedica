@@ -108,11 +108,11 @@
     <string name="doctor_dni_sheet_scale_hint">Mostrando primeros resultados · Escribí nombre o DNI para filtrar al instante</string>
 
     <string name="in_call_memed_rx_title">Emisión digital de receta (Brasil)</string>
-    <string name="in_call_memed_rx_description">Emití recetas digitales de Brasil con firma cualificada ICP-Brasil sin salir de la videollamada.</string>
+    <string name="in_call_memed_rx_description">Emití recetas digitales de Brasil en Memed sin salir de la videollamada.</string>
     <string name="in_call_memed_rx_opening">Abriendo emisor digital…</string>
     <string name="in_call_memed_rx_open_action">Emitir receta digital</string>
     <string name="in_call_memed_cert_title">Emisión digital de certificado (Brasil)</string>
-    <string name="in_call_memed_cert_description">Emití certificados digitales de Brasil con firma cualificada ICP-Brasil sin salir de la videollamada.</string>
+    <string name="in_call_memed_cert_description">Emití certificados digitales de Brasil en Memed sin salir de la videollamada.</string>
     <string name="in_call_memed_cert_opening">Abriendo emisor digital…</string>
     <string name="in_call_memed_cert_open_action">Emitir certificado digital</string>
 

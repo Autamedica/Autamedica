@@ -2,6 +2,7 @@ package com.autamedica.android.presentation.videocall.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,999 +11,1412 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Medication
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import com.autamedica.android.R
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.autamedica.android.R
+import com.autamedica.android.domain.model.COMMON_DOSAGE_PRESETS
+import com.autamedica.android.domain.model.COMMON_FREQUENCY_PRESETS
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.InCallDocumentPolicy
-import androidx.compose.material.icons.outlined.Lock
-import com.autamedica.android.presentation.common.AuModalBottomSheet
+import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
+import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.presentation.common.AuCheckbox
 import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.doctors.prescriptions.searchDrugMatches
+import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AutamedicaTokens
-import com.autamedica.android.presentation.theme.AuBackground
-import com.autamedica.android.presentation.theme.AuBorder
-import com.autamedica.android.presentation.theme.AuDangerText
-import com.autamedica.android.presentation.theme.AuInputBorder
-import com.autamedica.android.presentation.theme.AuSuccessText
-import com.autamedica.android.presentation.theme.AuSurface
-import com.autamedica.android.presentation.theme.AuTextPrimary
-import com.autamedica.android.presentation.theme.AuTextSecondary
-import com.autamedica.android.presentation.theme.ErrorContainer
-import com.autamedica.android.presentation.theme.PrimaryContainer
-import com.autamedica.android.presentation.theme.PrimaryDark
-import com.autamedica.android.presentation.theme.SuccessContainer
+import com.autamedica.android.presentation.videocall.InCallCertificateDraft
+import com.autamedica.android.presentation.videocall.InCallOrderDraft
+import com.autamedica.android.presentation.videocall.InCallPrescriptionDraft
+import com.autamedica.android.presentation.videocall.InCallPrescriptionDraftItem
 
 enum class InCallClinicalMode {
     PRESCRIPTION,
     CERTIFICATE,
+    ORDERS,
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * Frosted-glass in-call Prescription overlay (Celeste semantic identity).
+ * Floats over the lower portion of the full-bleed patient video so the patient remains visible
+ * throughout drug selection, dosing, adding/removing medications, signature verification, and issuance.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun InCallClinicalBottomSheet(
-    initialMode: InCallClinicalMode = InCallClinicalMode.PRESCRIPTION,
+fun InCallPrescriptionGlassPanel(
+    draft: InCallPrescriptionDraft,
     patientName: String,
-    chiefComplaint: String? = null,
-    countryCode: String? = null,
-    canIssueDocuments: Boolean = false,
-    canIssuePrescription: Boolean = false,
-    patientCareCountryCode: String? = null,
-    patientLinked: Boolean = false,
-    memedEncounterAvailable: Boolean = patientLinked,
+    countryCode: String?,
+    patientCareCountryCode: String?,
+    canIssueDocuments: Boolean,
+    canIssuePrescription: Boolean,
+    patientLinked: Boolean,
+    memedEncounterAvailable: Boolean,
     isSubmitting: Boolean,
-    onOpenMemed: (() -> Unit)? = null,
-    memedLaunchError: String? = null,
-    memedLaunchNotice: String? = null,
-    isVerifyingMemedPrescription: Boolean = false,
-    onIssuePrescription: (medicationName: String, dosage: String, instructions: String, diagnosis: String, onResult: (Boolean, String?) -> Unit) -> Unit,
-    onIssueCertificate: (type: CertificateType, daysOfRest: Int, diagnosis: String, hideDiagnosis: Boolean, onResult: (Boolean, String?) -> Unit) -> Unit,
+    isVerifyingMemedPrescription: Boolean,
+    memedLaunchError: String?,
+    memedLaunchNotice: String?,
+    onOpenMemed: (() -> Unit)?,
+    onUpdateDraft: ((InCallPrescriptionDraft) -> InCallPrescriptionDraft) -> Unit,
+    onUpdateItem: (Int, (InCallPrescriptionDraftItem) -> InCallPrescriptionDraftItem) -> Unit,
+    onAddItem: () -> Unit,
+    onRemoveItem: (Int) -> Unit,
+    onResetDraft: () -> Unit,
+    onSubmitPrescription: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var currentMode by remember { mutableStateOf(initialMode) }
-
-    // Prescription form state
-    var medicationName by remember { mutableStateOf("") }
-    var dosage by remember { mutableStateOf("") }
-    var prescriptionDiagnosis by remember { mutableStateOf("") }
-    var instructions by remember { mutableStateOf("") }
-
-    // Certificate form state
-    var selectedCertType by remember { mutableStateOf(CertificateType.REPOSO_LABORAL) }
-    var daysOfRest by remember { mutableIntStateOf(2) }
-    var diagnosis by remember { mutableStateOf(chiefComplaint.orEmpty()) }
-    var hideDiagnosis by remember(countryCode) { mutableStateOf(countryCode == "BR") }
-
-    // Feedback state
-    var successCuir by remember { mutableStateOf<String?>(null) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
     val medicationFocusRequester = remember { FocusRequester() }
-    val prescriptionDiagnosisFocusRequester = remember { FocusRequester() }
-    val certDiagnosisFocusRequester = remember { FocusRequester() }
+    val diagnosisFocusRequester = remember { FocusRequester() }
     val successFocusRequester = remember { FocusRequester() }
-    val validationMedicationDiagnosisMessage = stringResource(R.string.in_call_validation_medication_diagnosis)
-    val prescriptionIssueErrorMessage = stringResource(R.string.in_call_prescription_error)
-    val certificateIssueErrorMessage = stringResource(R.string.in_call_certificate_error)
-    val eligible = canIssueDocuments && (currentMode != InCallClinicalMode.PRESCRIPTION || canIssuePrescription)
+    val eligible = canIssueDocuments && canIssuePrescription
     val countriesMatch = InCallDocumentPolicy.countriesMatchForDocumentIssuance(countryCode, patientCareCountryCode)
+    val isBrazil = countryCode == "BR"
+    val accent = AutamedicaTokens.Colors.SkyAction
 
-    LaunchedEffect(successCuir) {
-        if (successCuir != null) {
+    LaunchedEffect(draft.lastIssuedCuir) {
+        if (draft.lastIssuedCuir != null) {
             runCatching { successFocusRequester.requestFocus() }
         }
     }
 
-    AuModalBottomSheet(
-        onDismissRequest = {
-            if (!isSubmitting) onDismiss()
-        },
-        sheetState = sheetState,
+    FrostedDocumentPanelShell(
+        icon = Icons.Outlined.Medication,
+        accentColor = accent,
+        title = stringResource(R.string.videocall_in_call_rx_title),
+        patientName = patientName,
+        showDraftBadge = draft.hasDraftContent && draft.lastIssuedCuir == null,
+        isSubmitting = isSubmitting,
+        onDismiss = onDismiss,
         modifier = modifier,
+    ) {
+        ClinicalEligibilityBanners(
+            patientLinked = patientLinked,
+            eligible = eligible,
+            countriesMatch = countriesMatch,
+        )
+
+        if (draft.lastIssuedCuir != null) {
+            FrostedDocumentSuccessCard(
+                title = stringResource(R.string.in_call_prescription_issued),
+                referenceCode = draft.lastIssuedCuir,
+                accentColor = accent,
+                focusRequester = successFocusRequester,
+                onBackToCall = onDismiss,
+                onPrepareAnother = onResetDraft,
+            )
+        } else {
+            if (!draft.errorMessage.isNullOrBlank()) {
+                FrostedErrorBanner(message = draft.errorMessage)
+            }
+
+            if (isBrazil) {
+                Text(
+                    text = stringResource(R.string.in_call_memed_rx_title),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.VideoOverlay.OnScrim,
+                )
+                Text(
+                    text = stringResource(R.string.in_call_memed_rx_description),
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                )
+                if (!memedLaunchError.isNullOrBlank()) {
+                    FrostedErrorBanner(message = memedLaunchError)
+                }
+                if (!memedLaunchNotice.isNullOrBlank()) {
+                    FrostedNoticeBanner(message = memedLaunchNotice, accentColor = accent)
+                }
+                Button(
+                    onClick = { onOpenMemed?.invoke() },
+                    enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch && eligible,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
+                    ),
+                ) {
+                    if (isSubmitting || isVerifyingMemedPrescription) {
+                        AuSpinner(
+                            size = 20.dp,
+                            color = AutamedicaTokens.Colors.OnSkyAction,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                    }
+                    Text(
+                        text = if (isSubmitting || isVerifyingMemedPrescription) {
+                            stringResource(R.string.in_call_memed_rx_opening)
+                        } else {
+                            stringResource(R.string.in_call_memed_rx_open_action)
+                        },
+                        style = AutamedicaTokens.Typography.LabelButton,
+                    )
+                }
+            } else {
+                draft.items.forEachIndexed { index, item ->
+                    val drugMatches = remember(item.medicationName) {
+                        if (item.medicationName.trim().length >= 2) {
+                            searchDrugMatches(item.medicationName, limit = 4)
+                        } else {
+                            emptyList()
+                        }
+                    }
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Dialog,
+                        color = AutamedicaTokens.VideoOverlay.GlassCard,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.VideoOverlay.GlassBorder,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.videocall_in_call_rx_drug_item_label, index + 1),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AutamedicaTokens.Colors.BrandCeleste,
+                                )
+                                if (draft.items.size > 1) {
+                                    IconButton(
+                                        onClick = { onRemoveItem(index) },
+                                        enabled = !isSubmitting,
+                                        modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Delete,
+                                            contentDescription = stringResource(R.string.videocall_in_call_rx_remove_drug_cd),
+                                            tint = AutamedicaTokens.VideoOverlay.AlertText,
+                                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                                        )
+                                    }
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = item.medicationName,
+                                onValueChange = { value ->
+                                    onUpdateItem(index) { it.copy(medicationName = value) }
+                                },
+                                label = { Text(stringResource(R.string.in_call_medication_label)) },
+                                placeholder = { Text(stringResource(R.string.videocall_in_call_rx_search_hint)) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (index == 0) Modifier.focusRequester(medicationFocusRequester) else Modifier),
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                colors = frostedTextFieldColors(accent),
+                                shape = AutamedicaTokens.Shapes.Card,
+                            )
+
+                            if (drugMatches.isNotEmpty() && drugMatches.none { it.option.name.equals(item.medicationName.trim(), ignoreCase = true) }) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    drugMatches.forEach { match ->
+                                        val label = if (!match.matchedBrand.isNullOrBlank()) {
+                                            "${match.option.name} (${match.matchedBrand})"
+                                        } else {
+                                            match.option.name
+                                        }
+                                        Surface(
+                                            shape = AutamedicaTokens.Shapes.Pill,
+                                            color = AutamedicaTokens.VideoOverlay.GlassControl,
+                                            border = BorderStroke(
+                                                AutamedicaTokens.Sizing.BorderHairline,
+                                                AutamedicaTokens.Colors.BrandCeleste,
+                                            ),
+                                            modifier = Modifier
+                                                .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
+                                                .clickable(enabled = !isSubmitting) {
+                                                    val defaultDose = match.option.defaultDosage
+                                                    onUpdateItem(index) { current ->
+                                                        current.copy(
+                                                            medicationName = match.option.name,
+                                                            dosage = current.dosage.ifBlank { defaultDose },
+                                                        )
+                                                    }
+                                                },
+                                        ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier.padding(
+                                                    horizontal = AutamedicaTokens.Spacing.Sm,
+                                                    vertical = AutamedicaTokens.Spacing.Xs,
+                                                ),
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    style = AutamedicaTokens.Typography.Caption,
+                                                    color = AutamedicaTokens.VideoOverlay.OnScrim,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = item.dosage,
+                                onValueChange = { value ->
+                                    onUpdateItem(index) { it.copy(dosage = value) }
+                                },
+                                label = { Text(stringResource(R.string.in_call_dosage_label)) },
+                                placeholder = { Text(stringResource(R.string.in_call_dosage_placeholder)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                colors = frostedTextFieldColors(accent),
+                                shape = AutamedicaTokens.Shapes.Card,
+                            )
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            ) {
+                                COMMON_DOSAGE_PRESETS.take(5).forEach { dose ->
+                                    val selected = item.dosage.equals(dose, ignoreCase = true)
+                                    FrostedChoiceChip(
+                                        label = dose,
+                                        selected = selected,
+                                        accentColor = accent,
+                                        enabled = !isSubmitting,
+                                        onClick = { onUpdateItem(index) { it.copy(dosage = dose) } },
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = item.frequency,
+                                onValueChange = { value ->
+                                    onUpdateItem(index) { it.copy(frequency = value) }
+                                },
+                                label = { Text(stringResource(R.string.videocall_in_call_rx_frequency_label)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                colors = frostedTextFieldColors(accent),
+                                shape = AutamedicaTokens.Shapes.Card,
+                            )
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            ) {
+                                COMMON_FREQUENCY_PRESETS.take(3).forEach { freq ->
+                                    val selected = item.frequency.equals(freq, ignoreCase = true)
+                                    FrostedChoiceChip(
+                                        label = freq,
+                                        selected = selected,
+                                        accentColor = accent,
+                                        enabled = !isSubmitting,
+                                        onClick = { onUpdateItem(index) { it.copy(frequency = freq) } },
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = item.instructions,
+                                onValueChange = { value ->
+                                    onUpdateItem(index) { it.copy(instructions = value) }
+                                },
+                                label = { Text(stringResource(R.string.in_call_instructions_label)) },
+                                placeholder = { Text(stringResource(R.string.in_call_instructions_placeholder)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 2,
+                                maxLines = 4,
+                                enabled = !isSubmitting,
+                                colors = frostedTextFieldColors(accent),
+                                shape = AutamedicaTokens.Shapes.Card,
+                            )
+                        }
+                    }
+                }
+
+                if (draft.items.size < 5) {
+                    OutlinedButton(
+                        onClick = onAddItem,
+                        enabled = !isSubmitting,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.Colors.BrandCeleste,
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = AutamedicaTokens.VideoOverlay.OnScrim,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(
+                            text = stringResource(R.string.videocall_in_call_rx_add_drug),
+                            style = AutamedicaTokens.Typography.LabelButton,
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = draft.diagnosis,
+                    onValueChange = { value -> onUpdateDraft { it.copy(diagnosis = value) } },
+                    label = { Text(stringResource(R.string.in_call_diagnosis_required)) },
+                    placeholder = { Text(stringResource(R.string.in_call_diagnosis_placeholder)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(diagnosisFocusRequester),
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    colors = frostedTextFieldColors(accent),
+                    shape = AutamedicaTokens.Shapes.Card,
+                )
+
+                if (countryCode !in setOf("AR", "BR")) {
+                    Text(
+                        text = stringResource(R.string.in_call_country_unavailable),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.VideoOverlay.AlertText,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+                    )
+                }
+
+                val hasValidDrug = draft.items.any { it.medicationName.isNotBlank() }
+                Button(
+                    onClick = {
+                        if (!hasValidDrug) {
+                            runCatching { medicationFocusRequester.requestFocus() }
+                        } else if (draft.diagnosis.isBlank()) {
+                            runCatching { diagnosisFocusRequester.requestFocus() }
+                        }
+                        onSubmitPrescription()
+                    },
+                    enabled = !isSubmitting && hasValidDrug && draft.diagnosis.isNotBlank() &&
+                        countryCode in setOf("AR", "BR") && patientLinked && countriesMatch && eligible,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
+                    ),
+                ) {
+                    if (isSubmitting) {
+                        AuSpinner(
+                            size = 20.dp,
+                            color = AutamedicaTokens.Colors.OnSkyAction,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(
+                            text = stringResource(R.string.in_call_prescription_issuing),
+                            style = AutamedicaTokens.Typography.LabelButton,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Medication,
+                            contentDescription = null,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(
+                            text = stringResource(R.string.in_call_prescription_submit),
+                            style = AutamedicaTokens.Typography.LabelButton,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Frosted-glass in-call Certificate / Atestado overlay (Green semantic identity).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun InCallCertificateGlassPanel(
+    draft: InCallCertificateDraft,
+    patientName: String,
+    countryCode: String?,
+    patientCareCountryCode: String?,
+    canIssueDocuments: Boolean,
+    patientLinked: Boolean,
+    memedEncounterAvailable: Boolean,
+    isSubmitting: Boolean,
+    isVerifyingMemedPrescription: Boolean,
+    memedLaunchError: String?,
+    memedLaunchNotice: String?,
+    onOpenMemed: (() -> Unit)?,
+    onUpdateDraft: ((InCallCertificateDraft) -> InCallCertificateDraft) -> Unit,
+    onResetDraft: () -> Unit,
+    onSubmitCertificate: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val certDiagnosisFocusRequester = remember { FocusRequester() }
+    val successFocusRequester = remember { FocusRequester() }
+    val countriesMatch = InCallDocumentPolicy.countriesMatchForDocumentIssuance(countryCode, patientCareCountryCode)
+    val isBrazil = countryCode == "BR"
+    val accent = AutamedicaTokens.Colors.Success
+
+    LaunchedEffect(draft.lastIssuedCuir) {
+        if (draft.lastIssuedCuir != null) {
+            runCatching { successFocusRequester.requestFocus() }
+        }
+    }
+
+    FrostedDocumentPanelShell(
+        icon = Icons.Outlined.Description,
+        accentColor = accent,
+        title = stringResource(R.string.in_call_tab_certificate),
+        patientName = patientName,
+        showDraftBadge = draft.hasDraftContent && draft.lastIssuedCuir == null,
+        isSubmitting = isSubmitting,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    ) {
+        ClinicalEligibilityBanners(
+            patientLinked = patientLinked,
+            eligible = canIssueDocuments,
+            countriesMatch = countriesMatch,
+        )
+
+        if (draft.lastIssuedCuir != null) {
+            FrostedDocumentSuccessCard(
+                title = stringResource(R.string.in_call_certificate_draft_saved),
+                referenceCode = draft.lastIssuedCuir,
+                accentColor = accent,
+                focusRequester = successFocusRequester,
+                onBackToCall = onDismiss,
+                onPrepareAnother = onResetDraft,
+            )
+        } else {
+            if (!draft.errorMessage.isNullOrBlank()) {
+                FrostedErrorBanner(message = draft.errorMessage)
+            }
+
+            if (isBrazil) {
+                Text(
+                    text = stringResource(R.string.in_call_memed_cert_title),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.VideoOverlay.OnScrim,
+                )
+                Text(
+                    text = stringResource(R.string.in_call_memed_cert_description),
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                )
+                if (!memedLaunchError.isNullOrBlank()) {
+                    FrostedErrorBanner(message = memedLaunchError)
+                }
+                if (!memedLaunchNotice.isNullOrBlank()) {
+                    FrostedNoticeBanner(message = memedLaunchNotice, accentColor = accent)
+                }
+                Button(
+                    onClick = { onOpenMemed?.invoke() },
+                    enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch && canIssueDocuments,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = AutamedicaTokens.Colors.OnSuccess,
+                    ),
+                ) {
+                    if (isSubmitting || isVerifyingMemedPrescription) {
+                        AuSpinner(
+                            size = 20.dp,
+                            color = AutamedicaTokens.Colors.OnSuccess,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                    }
+                    Text(
+                        text = if (isSubmitting || isVerifyingMemedPrescription) {
+                            stringResource(R.string.in_call_memed_cert_opening)
+                        } else {
+                            stringResource(R.string.in_call_memed_cert_open_action)
+                        },
+                        style = AutamedicaTokens.Typography.LabelButton,
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.in_call_certificate_type),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.VideoOverlay.OnScrim,
+                )
+                val inCallJurisdiction = resolveRegulatoryJurisdiction(countryCode = countryCode)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    listOf(
+                        CertificateType.REPOSO_LABORAL,
+                        CertificateType.REPOSO_ESCOLAR,
+                        CertificateType.APTITUD_FISICA,
+                        CertificateType.CONSTANCIA_ATENCION,
+                        CertificateType.TRATAMIENTO,
+                    ).forEach { type ->
+                        val label = stringResource(
+                            when (type) {
+                                CertificateType.REPOSO_LABORAL ->
+                                    RegulatoryJurisdictionCopy.certificateWorkLeaveLabelRes(inCallJurisdiction)
+                                CertificateType.REPOSO_ESCOLAR -> R.string.cert_type_reposo_escolar
+                                CertificateType.APTITUD_FISICA -> R.string.cert_type_aptitud_fisica
+                                CertificateType.CONSTANCIA_ATENCION -> R.string.cert_type_constancia_atencion
+                                CertificateType.TRATAMIENTO -> R.string.cert_type_tratamiento
+                                CertificateType.OTRO -> R.string.cert_type_otro
+                            },
+                        )
+                        FrostedRadioChip(
+                            label = label,
+                            selected = draft.type == type,
+                            accentColor = accent,
+                            enabled = !isSubmitting,
+                            onClick = { onUpdateDraft { it.copy(type = type) } },
+                        )
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.in_call_rest_days),
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.VideoOverlay.OnScrim,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    listOf(0, 1, 2, 3, 5, 7, 10, 14).forEach { days ->
+                        val label = if (days == 0) {
+                            stringResource(R.string.cert_no_rest)
+                        } else {
+                            stringResource(R.string.cert_rest_days_format, days)
+                        }
+                        FrostedRadioChip(
+                            label = label,
+                            selected = draft.daysOfRest == days,
+                            accentColor = accent,
+                            enabled = !isSubmitting,
+                            onClick = { onUpdateDraft { it.copy(daysOfRest = days) } },
+                        )
+                    }
+                }
+
+                OutlinedTextField(
+                    value = draft.diagnosis,
+                    onValueChange = { value -> onUpdateDraft { it.copy(diagnosis = value) } },
+                    label = { Text(stringResource(R.string.in_call_certificate_diagnosis)) },
+                    placeholder = { Text(stringResource(R.string.in_call_certificate_diagnosis_placeholder)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(certDiagnosisFocusRequester),
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    colors = frostedTextFieldColors(accent),
+                    shape = AutamedicaTokens.Shapes.Card,
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
+                        .clickable(enabled = !isSubmitting) {
+                            onUpdateDraft { it.copy(hideDiagnosis = !it.hideDiagnosis) }
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                ) {
+                    AuCheckbox(
+                        checked = draft.hideDiagnosis,
+                        onCheckedChange = { checked -> onUpdateDraft { it.copy(hideDiagnosis = checked) } },
+                        enabled = !isSubmitting,
+                        checkedColor = accent,
+                        checkmarkColor = AutamedicaTokens.Colors.OnSuccess,
+                    )
+                    Text(
+                        text = stringResource(R.string.in_call_hide_diagnosis),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.VideoOverlay.OnScrim,
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        if (draft.daysOfRest > 0 && draft.diagnosis.isBlank()) {
+                            runCatching { certDiagnosisFocusRequester.requestFocus() }
+                        }
+                        onSubmitCertificate()
+                    },
+                    enabled = !isSubmitting && patientLinked && countriesMatch && canIssueDocuments,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = AutamedicaTokens.Colors.OnSuccess,
+                    ),
+                ) {
+                    if (isSubmitting) {
+                        AuSpinner(
+                            size = 20.dp,
+                            color = AutamedicaTokens.Colors.OnSuccess,
+                            strokeWidth = 2.dp,
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(
+                            text = stringResource(R.string.in_call_certificate_saving),
+                            style = AutamedicaTokens.Typography.LabelButton,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Description,
+                            contentDescription = null,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(
+                            text = stringResource(R.string.in_call_certificate_submit),
+                            style = AutamedicaTokens.Typography.LabelButton,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Frosted-glass in-call Medical Orders / Exames overlay (Violet semantic identity).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun InCallOrdersGlassPanel(
+    draft: InCallOrderDraft,
+    patientName: String,
+    countryCode: String?,
+    patientCareCountryCode: String?,
+    canIssueDocuments: Boolean,
+    patientLinked: Boolean,
+    isSubmitting: Boolean,
+    onUpdateDraft: ((InCallOrderDraft) -> InCallOrderDraft) -> Unit,
+    onUpdatePractice: (Int, String) -> Unit,
+    onAddPractice: () -> Unit,
+    onRemovePractice: (Int) -> Unit,
+    onResetDraft: () -> Unit,
+    onSubmitOrder: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val diagnosisFocusRequester = remember { FocusRequester() }
+    val successFocusRequester = remember { FocusRequester() }
+    val countriesMatch = InCallDocumentPolicy.countriesMatchForDocumentIssuance(countryCode, patientCareCountryCode)
+    val accent = AutamedicaTokens.Colors.OrdersVivid
+
+    LaunchedEffect(draft.lastIssuedCuir) {
+        if (draft.lastIssuedCuir != null) {
+            runCatching { successFocusRequester.requestFocus() }
+        }
+    }
+
+    FrostedDocumentPanelShell(
+        icon = Icons.Outlined.Science,
+        accentColor = accent,
+        title = stringResource(R.string.videocall_in_call_order_title),
+        patientName = patientName,
+        showDraftBadge = draft.hasDraftContent && draft.lastIssuedCuir == null,
+        isSubmitting = isSubmitting,
+        onDismiss = onDismiss,
+        modifier = modifier,
+    ) {
+        ClinicalEligibilityBanners(
+            patientLinked = patientLinked,
+            eligible = canIssueDocuments,
+            countriesMatch = countriesMatch,
+        )
+
+        if (draft.lastIssuedCuir != null) {
+            FrostedDocumentSuccessCard(
+                title = stringResource(R.string.videocall_in_call_order_issued),
+                referenceCode = draft.lastIssuedCuir,
+                accentColor = accent,
+                focusRequester = successFocusRequester,
+                onBackToCall = onDismiss,
+                onPrepareAnother = onResetDraft,
+            )
+        } else {
+            if (!draft.errorMessage.isNullOrBlank()) {
+                FrostedErrorBanner(message = draft.errorMessage)
+            }
+
+            Text(
+                text = stringResource(R.string.videocall_in_call_order_study_type),
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = AutamedicaTokens.VideoOverlay.OnScrim,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                StudyType.entries.forEach { studyType ->
+                    val label = stringResource(
+                        when (studyType) {
+                            StudyType.LABORATORY -> R.string.docs_study_type_lab
+                            StudyType.IMAGING -> R.string.docs_study_type_imaging
+                            StudyType.CARDIOLOGY -> R.string.docs_study_type_cardiology
+                            StudyType.OTHER -> R.string.docs_study_type_other
+                        },
+                    )
+                    FrostedRadioChip(
+                        label = label,
+                        selected = draft.studyType == studyType,
+                        accentColor = accent,
+                        enabled = !isSubmitting,
+                        onClick = { onUpdateDraft { it.copy(studyType = studyType) } },
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.videocall_in_call_order_practices_label),
+                style = AutamedicaTokens.Typography.BodyStrong,
+                color = AutamedicaTokens.VideoOverlay.OnScrim,
+            )
+
+            draft.practices.forEachIndexed { index, practice ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                ) {
+                    OutlinedTextField(
+                        value = practice,
+                        onValueChange = { onUpdatePractice(index, it) },
+                        placeholder = { Text(stringResource(R.string.videocall_in_call_order_practice_placeholder)) },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        enabled = !isSubmitting,
+                        colors = frostedTextFieldColors(accent),
+                        shape = AutamedicaTokens.Shapes.Card,
+                    )
+                    if (draft.practices.size > 1) {
+                        IconButton(
+                            onClick = { onRemovePractice(index) },
+                            enabled = !isSubmitting,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = stringResource(R.string.videocall_in_call_order_remove_practice_cd),
+                                tint = AutamedicaTokens.VideoOverlay.AlertText,
+                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (draft.practices.size < 8) {
+                OutlinedButton(
+                    onClick = onAddPractice,
+                    enabled = !isSubmitting,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    border = BorderStroke(
+                        AutamedicaTokens.Sizing.BorderHairline,
+                        AutamedicaTokens.Colors.OrdersBorder,
+                    ),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = AutamedicaTokens.VideoOverlay.OnScrim,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                    Text(
+                        text = stringResource(R.string.videocall_in_call_order_add_practice),
+                        style = AutamedicaTokens.Typography.LabelButton,
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = draft.diagnosis,
+                onValueChange = { value -> onUpdateDraft { it.copy(diagnosis = value) } },
+                label = { Text(stringResource(R.string.videocall_in_call_order_diagnosis_label)) },
+                placeholder = { Text(stringResource(R.string.in_call_diagnosis_placeholder)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(diagnosisFocusRequester),
+                singleLine = true,
+                enabled = !isSubmitting,
+                colors = frostedTextFieldColors(accent),
+                shape = AutamedicaTokens.Shapes.Card,
+            )
+
+            OutlinedTextField(
+                value = draft.notes,
+                onValueChange = { value -> onUpdateDraft { it.copy(notes = value) } },
+                label = { Text(stringResource(R.string.videocall_in_call_order_notes_label)) },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                maxLines = 3,
+                enabled = !isSubmitting,
+                colors = frostedTextFieldColors(accent),
+                shape = AutamedicaTokens.Shapes.Card,
+            )
+
+            val hasPractice = draft.practices.any { it.isNotBlank() }
+            Button(
+                onClick = {
+                    if (draft.diagnosis.isBlank()) {
+                        runCatching { diagnosisFocusRequester.requestFocus() }
+                    }
+                    onSubmitOrder()
+                },
+                enabled = !isSubmitting && hasPractice && draft.diagnosis.isNotBlank() &&
+                    patientLinked && countriesMatch && canIssueDocuments,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                shape = AutamedicaTokens.Shapes.Pill,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accent,
+                    contentColor = AutamedicaTokens.Colors.OnSuccess,
+                ),
+            ) {
+                if (isSubmitting) {
+                    AuSpinner(
+                        size = 20.dp,
+                        color = AutamedicaTokens.Colors.OnSuccess,
+                        strokeWidth = 2.dp,
+                    )
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                    Text(
+                        text = stringResource(R.string.videocall_in_call_order_issuing),
+                        style = AutamedicaTokens.Typography.LabelButton,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Outlined.Science,
+                        contentDescription = null,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                    Text(
+                        text = stringResource(R.string.videocall_in_call_order_submit),
+                        style = AutamedicaTokens.Typography.LabelButton,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FrostedDocumentPanelShell(
+    icon: ImageVector,
+    accentColor: Color,
+    title: String,
+    patientName: String,
+    showDraftBadge: Boolean,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        shape = AutamedicaTokens.Shapes.Sheet,
+        color = AutamedicaTokens.VideoOverlay.GlassPanel,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.VideoOverlay.GlassBorder,
+        ),
+        shadowElevation = AutamedicaTokens.Elevation.None,
+        modifier = modifier
+            .fillMaxWidth()
+            .floatingGlassShadow(
+                shape = AutamedicaTokens.Shapes.Sheet,
+                elevation = AutamedicaTokens.VideoOverlay.FloatingPanelShadowElevation,
+            ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.92f)
-                .navigationBarsPadding()
-                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
+                .verticalScroll(rememberScrollState())
+                .padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
-            // Header: Title & Close
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                Surface(
+                    shape = CircleShape,
+                    color = accentColor,
+                    modifier = Modifier.size(40.dp),
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        color = PrimaryContainer,
-                        modifier = Modifier.size(38.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (currentMode == InCallClinicalMode.PRESCRIPTION) {
-                                    Icons.Outlined.Medication
-                                } else {
-                                    Icons.Outlined.Description
-                                },
-                                contentDescription = null,
-                                tint = PrimaryDark,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = stringResource(R.string.in_call_clinical_ops_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = AuTextPrimary,
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.OnSuccess,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .background(AuSuccessText, CircleShape)
-                            )
-                            Text(
-                                text = stringResource(R.string.in_call_clinical_ops_status),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary,
-                            )
-                        }
                     }
                 }
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    ) {
+                        Text(
+                            text = title,
+                            style = AutamedicaTokens.Typography.Section,
+                            color = AutamedicaTokens.VideoOverlay.OnScrim,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (showDraftBadge) {
+                            Surface(
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                color = AutamedicaTokens.VideoOverlay.GlassCard,
+                                border = BorderStroke(
+                                    AutamedicaTokens.Sizing.BorderHairline,
+                                    AutamedicaTokens.VideoOverlay.GlassBorder,
+                                ),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.videocall_in_call_rx_draft_active_badge),
+                                    style = AutamedicaTokens.Typography.Badge,
+                                    color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                                    modifier = Modifier.padding(
+                                        horizontal = AutamedicaTokens.Spacing.Xs,
+                                        vertical = 2.dp,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        text = patientName.ifBlank { stringResource(R.string.in_call_patient_fallback) },
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
                 IconButton(
                     onClick = onDismiss,
                     enabled = !isSubmitting,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
+                    modifier = Modifier
+                        .size(AutamedicaTokens.Sizing.MinTouchTarget)
+                        .clip(CircleShape)
+                        .background(AutamedicaTokens.VideoOverlay.GlassControl),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.in_call_close),
-                        tint = AuTextSecondary,
+                        tint = AutamedicaTokens.VideoOverlay.OnScrim,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                     )
                 }
             }
 
-            // Patient Banner
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                color = AuBackground,
-                border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = null,
-                        tint = PrimaryDark,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Column {
-                        Text(
-                            text = patientName.ifBlank { stringResource(R.string.in_call_patient_fallback) },
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
-                        )
-                        if (!chiefComplaint.isNullOrBlank()) {
-                            Text(
-                                text = stringResource(R.string.in_call_complaint_prefix, chiefComplaint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuTextSecondary,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (!patientLinked) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Assertive },
-                    color = ErrorContainer,
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                    border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
-                ) {
-                    Text(
-                        stringResource(R.string.in_call_patient_link_required),
-                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuDangerText,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
-
-            if (!eligible) {
-                Surface(
-                    shape = AutamedicaTokens.Shapes.Card,
-                    color = AutamedicaTokens.Colors.WarningSurface,
-                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.WarningBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Assertive },
-                ) {
-                    Row(
-                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Lock,
-                            contentDescription = null,
-                            tint = AutamedicaTokens.Colors.WarningContent,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            com.autamedica.android.presentation.health.healthText(
-                                "Completá tu perfil médico para emitir.",
-                                "Complete seu perfil médico para emitir.",
-                            ),
-                            style = AutamedicaTokens.Typography.BodyStrong,
-                            color = AutamedicaTokens.Colors.WarningContent,
-                        )
-                    }
-                }
-            } else if (patientLinked && !countriesMatch) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Assertive },
-                    color = ErrorContainer,
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                    border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
-                ) {
-                    Text(
-                        stringResource(R.string.in_call_country_mismatch),
-                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuDangerText,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
-
-            // Mode Selector Tabs (Receta vs Certificado)
-            TabRow(
-                selectedTabIndex = if (currentMode == InCallClinicalMode.PRESCRIPTION) 0 else 1,
-                containerColor = AuBackground,
-                contentColor = PrimaryDark,
-                indicator = { tabPositions ->
-                    TabRowDefaults.SecondaryIndicator(
-                        modifier = Modifier.tabIndicatorOffset(
-                            tabPositions[if (currentMode == InCallClinicalMode.PRESCRIPTION) 0 else 1]
-                        ),
-                        color = PrimaryDark,
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(AuBackground, RoundedCornerShape(AutamedicaTokens.Radius.Md)),
-            ) {
-                Tab(
-                    selected = currentMode == InCallClinicalMode.PRESCRIPTION,
-                    onClick = {
-                        currentMode = InCallClinicalMode.PRESCRIPTION
-                        errorMessage = null
-                        successCuir = null
-                    },
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        ) {
-                            Icon(Icons.Outlined.Medication, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.in_call_tab_prescription), fontWeight = FontWeight.SemiBold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
-                        }
-                    },
-                    selectedContentColor = PrimaryDark,
-                    unselectedContentColor = AuTextSecondary,
-                )
-                Tab(
-                    selected = currentMode == InCallClinicalMode.CERTIFICATE,
-                    onClick = {
-                        currentMode = InCallClinicalMode.CERTIFICATE
-                        errorMessage = null
-                        successCuir = null
-                    },
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        ) {
-                            Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.in_call_tab_certificate), fontWeight = FontWeight.SemiBold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
-                        }
-                    },
-                    selectedContentColor = PrimaryDark,
-                    unselectedContentColor = AuTextSecondary,
-                )
-            }
-
-            // Success feedback
-            if (successCuir != null) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(successFocusRequester)
-                        .focusable()
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                    color = SuccessContainer,
-                    border = BorderStroke(1.dp, AuSuccessText.copy(alpha = 0.35f)),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = AuSuccessText,
-                                modifier = Modifier.size(22.dp),
-                            )
-                            Text(
-                                text = if (currentMode == InCallClinicalMode.CERTIFICATE) stringResource(R.string.in_call_certificate_draft_saved) else stringResource(R.string.in_call_prescription_issued),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = AuSuccessText,
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.in_call_document_reference, successCuir.orEmpty()),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
-                        )
-                        Text(
-                            text = stringResource(R.string.in_call_chat_recorded),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        ) {
-                            Button(
-                                onClick = onDismiss,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = PrimaryDark,
-                                    contentColor = Color.White,
-                                ),
-                            ) {
-                                Text(stringResource(R.string.in_call_back_to_call))
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    successCuir = null
-                                    medicationName = ""
-                                    dosage = ""
-                                    instructions = ""
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.5f)),
-                            ) {
-                                Text(stringResource(R.string.in_call_prepare_another), color = AuTextPrimary)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Error feedback
-            if (errorMessage != null) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Assertive },
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                    color = ErrorContainer,
-                    border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ErrorOutline,
-                            contentDescription = null,
-                            tint = AuDangerText,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            text = errorMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuDangerText,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-
-            // Form Content according to mode
-            if (successCuir == null) {
-                when (currentMode) {
-                    InCallClinicalMode.PRESCRIPTION -> {
-                        if (countryCode == "BR") {
-                            Text(
-                                text = stringResource(R.string.in_call_memed_rx_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
-                            )
-                            Text(
-                                text = stringResource(R.string.in_call_memed_rx_description),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AuTextSecondary,
-                            )
-                            if (memedLaunchError != null) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .semantics { liveRegion = LiveRegionMode.Assertive },
-                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                    color = ErrorContainer,
-                                    border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
-                                ) {
-                                    Text(
-                                        text = memedLaunchError,
-                                        color = AuDangerText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                                    )
-                                }
-                            }
-                            if (memedLaunchNotice != null) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .semantics { liveRegion = LiveRegionMode.Polite },
-                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                    color = PrimaryContainer,
-                                    border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.35f)),
-                                ) {
-                                    Text(
-                                        text = memedLaunchNotice,
-                                        color = PrimaryDark,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                                    )
-                                }
-                            }
-                            Button(
-                                onClick = { onOpenMemed?.invoke() },
-                                enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch && eligible,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 50.dp),
-                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = PrimaryDark,
-                                    contentColor = Color.White,
-                                ),
-                            ) {
-                                if (isSubmitting || isVerifyingMemedPrescription) {
-                                    AuSpinner(
-                                        size = 20.dp,
-                                        color = Color.White,
-                                        strokeWidth = 2.dp,
-                                    )
-                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                                }
-                                Text(
-                                    if (isSubmitting || isVerifyingMemedPrescription) {
-                                        stringResource(R.string.in_call_memed_rx_opening)
-                                    } else {
-                                        stringResource(R.string.in_call_memed_rx_open_action)
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        } else {
-                        // Medicamento
-                        OutlinedTextField(
-                            value = medicationName,
-                            onValueChange = { medicationName = it },
-                            label = { Text(stringResource(R.string.in_call_medication_label)) },
-                            placeholder = { Text(stringResource(R.string.in_call_medication_placeholder)) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(medicationFocusRequester),
-                            singleLine = true,
-                            enabled = !isSubmitting,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PrimaryDark,
-                                unfocusedBorderColor = AuInputBorder,
-                                focusedLabelColor = PrimaryDark,
-                                unfocusedLabelColor = AuTextSecondary,
-                                unfocusedPlaceholderColor = AuTextSecondary,
-                                unfocusedContainerColor = AuBackground,
-                                focusedContainerColor = AuBackground,
-                            ),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        )
-
-                        // Dosis / Frecuencia
-                        OutlinedTextField(
-                            value = dosage,
-                            onValueChange = { dosage = it },
-                            label = { Text(stringResource(R.string.in_call_dosage_label)) },
-                            placeholder = { Text(stringResource(R.string.in_call_dosage_placeholder)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            enabled = !isSubmitting,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PrimaryDark,
-                                unfocusedBorderColor = AuInputBorder,
-                                focusedLabelColor = PrimaryDark,
-                                unfocusedLabelColor = AuTextSecondary,
-                                unfocusedPlaceholderColor = AuTextSecondary,
-                                unfocusedContainerColor = AuBackground,
-                                focusedContainerColor = AuBackground,
-                            ),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        )
-
-                        // In-call clinical diagnosis must be explicitly entered by the physician.
-                        OutlinedTextField(
-                            value = prescriptionDiagnosis,
-                            onValueChange = { prescriptionDiagnosis = it },
-                            label = { Text(stringResource(R.string.in_call_diagnosis_required)) },
-                            placeholder = { Text(stringResource(R.string.in_call_diagnosis_placeholder)) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(prescriptionDiagnosisFocusRequester),
-                            singleLine = true,
-                            enabled = !isSubmitting,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PrimaryDark,
-                                unfocusedBorderColor = AuInputBorder,
-                                focusedLabelColor = PrimaryDark,
-                                unfocusedLabelColor = AuTextSecondary,
-                                unfocusedPlaceholderColor = AuTextSecondary,
-                                unfocusedContainerColor = AuBackground,
-                                focusedContainerColor = AuBackground,
-                            ),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        )
-
-                        // Instrucciones
-                        OutlinedTextField(
-                            value = instructions,
-                            onValueChange = { instructions = it },
-                            label = { Text(stringResource(R.string.in_call_instructions_label)) },
-                            placeholder = { Text(stringResource(R.string.in_call_instructions_placeholder)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 3,
-                            maxLines = 5,
-                            enabled = !isSubmitting,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PrimaryDark,
-                                unfocusedBorderColor = AuInputBorder,
-                                focusedLabelColor = PrimaryDark,
-                                unfocusedLabelColor = AuTextSecondary,
-                                unfocusedPlaceholderColor = AuTextSecondary,
-                                unfocusedContainerColor = AuBackground,
-                                focusedContainerColor = AuBackground,
-                            ),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        )
-
-                        if (countryCode !in setOf("AR", "BR")) {
-                            Text(
-                                text = stringResource(R.string.in_call_country_unavailable),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AuDangerText,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                            )
-                        }
-
-                        // Registrar receta solo en Argentina, por emisor autorizado.
-                        Button(
-                            onClick = {
-                                if (medicationName.isBlank()) {
-                                    errorMessage = validationMedicationDiagnosisMessage
-                                    runCatching { medicationFocusRequester.requestFocus() }
-                                    return@Button
-                                }
-                                if (prescriptionDiagnosis.isBlank()) {
-                                    errorMessage = validationMedicationDiagnosisMessage
-                                    runCatching { prescriptionDiagnosisFocusRequester.requestFocus() }
-                                    return@Button
-                                }
-                                errorMessage = null
-                                onIssuePrescription(medicationName, dosage, instructions, prescriptionDiagnosis) { ok, result ->
-                                    if (ok) {
-                                        successCuir = result
-                                    } else {
-                                        errorMessage = result ?: prescriptionIssueErrorMessage
-                                    }
-                                }
-                            },
-                            enabled = !isSubmitting && medicationName.isNotBlank() &&
-                                prescriptionDiagnosis.isNotBlank() && countryCode in setOf("AR", "BR") && patientLinked && countriesMatch && eligible,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .heightIn(min = 50.dp),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PrimaryDark,
-                                contentColor = Color.White,
-                            ),
-                        ) {
-                            if (isSubmitting) {
-                                AuSpinner(
-                                    size = 20.dp,
-                                    color = Color.White,
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                                Text(stringResource(R.string.in_call_prescription_issuing), fontSize = AutamedicaTokens.Typography.Body.fontSize)
-                            } else {
-                                Icon(Icons.Outlined.Medication, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                                Text(stringResource(R.string.in_call_prescription_submit), fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Body.fontSize)
-                            }
-                        }
-                        }
-                    }
-
-                    InCallClinicalMode.CERTIFICATE -> {
-                        if (countryCode == "BR") {
-                            Text(
-                                text = stringResource(R.string.in_call_memed_cert_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = AuTextPrimary,
-                            )
-                            Text(
-                                text = stringResource(R.string.in_call_memed_cert_description),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AuTextSecondary,
-                            )
-                            if (memedLaunchError != null) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .semantics { liveRegion = LiveRegionMode.Assertive },
-                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                    color = ErrorContainer,
-                                    border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
-                                ) {
-                                    Text(
-                                        text = memedLaunchError,
-                                        color = AuDangerText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                                    )
-                                }
-                            }
-                            if (memedLaunchNotice != null) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .semantics { liveRegion = LiveRegionMode.Polite },
-                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                    color = PrimaryContainer,
-                                    border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.35f)),
-                                ) {
-                                    Text(
-                                        text = memedLaunchNotice,
-                                        color = PrimaryDark,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                                    )
-                                }
-                            }
-                            Button(
-                                onClick = { onOpenMemed?.invoke() },
-                                enabled = onOpenMemed != null && !isSubmitting && memedEncounterAvailable && countriesMatch && eligible,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .minimumInteractiveComponentSize()
-                                    .heightIn(min = 50.dp),
-                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = PrimaryDark,
-                                    contentColor = Color.White,
-                                ),
-                            ) {
-                                if (isSubmitting || isVerifyingMemedPrescription) {
-                                    AuSpinner(
-                                        size = 20.dp,
-                                        color = Color.White,
-                                        strokeWidth = 2.dp,
-                                    )
-                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                                }
-                                Text(
-                                    if (isSubmitting || isVerifyingMemedPrescription) {
-                                        stringResource(R.string.in_call_memed_cert_opening)
-                                    } else {
-                                        stringResource(R.string.in_call_memed_cert_open_action)
-                                    },
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        } else {
-                        // Tipo de certificado (Chips)
-                        Text(
-                            text = stringResource(R.string.in_call_certificate_type),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            listOf(
-                                CertificateType.REPOSO_LABORAL,
-                                CertificateType.REPOSO_ESCOLAR,
-                                CertificateType.APTITUD_FISICA,
-                                CertificateType.CONSTANCIA_ATENCION,
-                                CertificateType.TRATAMIENTO,
-                            ).forEach { type ->
-                                val isSelected = selectedCertType == type
-                                Surface(
-                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                                    color = if (isSelected) PrimaryContainer else AuBackground,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (isSelected) PrimaryDark else AuInputBorder.copy(alpha = 0.5f),
-                                    ),
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .selectable(
-                                            selected = isSelected,
-                                            enabled = !isSubmitting,
-                                            role = Role.RadioButton,
-                                            onClick = { selectedCertType = type },
-                                        )
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                                    ) {
-                                        if (isSelected) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = null,
-                                                tint = PrimaryDark,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                        }
-                                        val inCallJurisdiction = com.autamedica.android.domain.model.resolveRegulatoryJurisdiction(
-                                            countryCode = countryCode,
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                when (type) {
-                                                    CertificateType.REPOSO_LABORAL ->
-                                                        com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
-                                                            .certificateWorkLeaveLabelRes(inCallJurisdiction)
-                                                    CertificateType.REPOSO_ESCOLAR -> R.string.cert_type_reposo_escolar
-                                                    CertificateType.APTITUD_FISICA -> R.string.cert_type_aptitud_fisica
-                                                    CertificateType.CONSTANCIA_ATENCION -> R.string.cert_type_constancia_atencion
-                                                    CertificateType.TRATAMIENTO -> R.string.cert_type_tratamiento
-                                                    CertificateType.OTRO -> R.string.cert_type_otro
-                                                },
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) PrimaryDark else AuTextPrimary,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Días de reposo (Chips rápidos)
-                        Text(
-                            text = stringResource(R.string.in_call_rest_days),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AuTextPrimary,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            listOf(0, 1, 2, 3, 5, 7, 10, 14).forEach { days ->
-                                val isSelected = daysOfRest == days
-                                val label = if (days == 0) stringResource(R.string.cert_no_rest)
-                                else stringResource(R.string.cert_rest_days_format, days)
-                                Surface(
-                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                                    color = if (isSelected) PrimaryDark else AuBackground,
-                                    border = BorderStroke(1.dp, if (isSelected) PrimaryDark else AuInputBorder.copy(alpha = 0.5f)),
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .selectable(
-                                            selected = isSelected,
-                                            enabled = !isSubmitting,
-                                            role = Role.RadioButton,
-                                            onClick = { daysOfRest = days },
-                                        )
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) Color.White else AuTextPrimary,
-                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
-                                    )
-                                }
-                            }
-                        }
-
-                        // Diagnóstico
-                        OutlinedTextField(
-                            value = diagnosis,
-                            onValueChange = { diagnosis = it },
-                            label = { Text(stringResource(R.string.in_call_certificate_diagnosis)) },
-                            placeholder = { Text(stringResource(R.string.in_call_certificate_diagnosis_placeholder)) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(certDiagnosisFocusRequester),
-                            singleLine = true,
-                            enabled = !isSubmitting,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = PrimaryDark,
-                                unfocusedBorderColor = AuInputBorder,
-                                focusedLabelColor = PrimaryDark,
-                                unfocusedLabelColor = AuTextSecondary,
-                                unfocusedPlaceholderColor = AuTextSecondary,
-                                unfocusedContainerColor = AuBackground,
-                                focusedContainerColor = AuBackground,
-                            ),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        )
-
-                        // Botón emitir certificado
-                        Button(
-                            onClick = {
-                                errorMessage = null
-                                onIssueCertificate(selectedCertType, daysOfRest, diagnosis, hideDiagnosis) { ok, result ->
-                                    if (ok) {
-                                        successCuir = result
-                                    } else {
-                                        errorMessage = result ?: certificateIssueErrorMessage
-                                        if (diagnosis.isBlank()) {
-                                            runCatching { certDiagnosisFocusRequester.requestFocus() }
-                                        }
-                                    }
-                                }
-                            },
-                            enabled = !isSubmitting && patientLinked && countriesMatch && eligible,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .heightIn(min = 50.dp),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PrimaryDark,
-                                contentColor = Color.White,
-                            ),
-                        ) {
-                            if (isSubmitting) {
-                                AuSpinner(
-                                    size = 20.dp,
-                                    color = Color.White,
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                                Text(stringResource(R.string.in_call_certificate_saving), fontSize = AutamedicaTokens.Typography.Body.fontSize)
-                            } else {
-                                Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                                Text(stringResource(R.string.in_call_certificate_submit), fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Body.fontSize)
-                            }
-                        }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+            content()
         }
     }
 }
+
+@Composable
+private fun ClinicalEligibilityBanners(
+    patientLinked: Boolean,
+    eligible: Boolean,
+    countriesMatch: Boolean,
+) {
+    if (!patientLinked) {
+        FrostedErrorBanner(message = stringResource(R.string.in_call_patient_link_required))
+    }
+    if (!eligible) {
+        Surface(
+            shape = AutamedicaTokens.Shapes.Card,
+            color = AutamedicaTokens.VideoOverlay.GlassCard,
+            border = BorderStroke(
+                AutamedicaTokens.Sizing.BorderHairline,
+                AutamedicaTokens.VideoOverlay.GlassBorderStrong,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Assertive },
+        ) {
+            Row(
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = AutamedicaTokens.VideoOverlay.OnScrim,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                )
+                Text(
+                    text = healthText(
+                        "Completá tu perfil médico para emitir.",
+                        "Complete seu perfil médico para emitir.",
+                    ),
+                    style = AutamedicaTokens.Typography.Caption,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AutamedicaTokens.VideoOverlay.OnScrim,
+                )
+            }
+        }
+    } else if (patientLinked && !countriesMatch) {
+        FrostedErrorBanner(message = stringResource(R.string.in_call_country_mismatch))
+    }
+}
+
+@Composable
+private fun FrostedErrorBanner(message: String) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Assertive },
+        shape = AutamedicaTokens.Shapes.Card,
+        color = AutamedicaTokens.VideoOverlay.AlertSurface,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.VideoOverlay.AlertBorder,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = AutamedicaTokens.VideoOverlay.AlertText,
+                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+            )
+            Text(
+                text = message,
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.VideoOverlay.AlertText,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FrostedNoticeBanner(message: String, accentColor: Color) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = AutamedicaTokens.Shapes.Card,
+        color = accentColor.copy(alpha = 0.25f),
+        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, accentColor),
+    ) {
+        Text(
+            text = message,
+            style = AutamedicaTokens.Typography.Caption,
+            color = AutamedicaTokens.VideoOverlay.OnScrim,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+        )
+    }
+}
+
+@Composable
+private fun FrostedDocumentSuccessCard(
+    title: String,
+    referenceCode: String,
+    accentColor: Color,
+    focusRequester: FocusRequester,
+    onBackToCall: () -> Unit,
+    onPrepareAnother: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester)
+            .focusable()
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        shape = AutamedicaTokens.Shapes.Dialog,
+        color = AutamedicaTokens.Colors.Success.copy(alpha = 0.28f),
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.Colors.SuccessBorder,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    tint = AutamedicaTokens.Colors.SuccessBorder,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
+                )
+                Text(
+                    text = title,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.VideoOverlay.OnScrim,
+                )
+            }
+            Text(
+                text = stringResource(R.string.in_call_document_reference, referenceCode),
+                style = AutamedicaTokens.Typography.Caption,
+                fontWeight = FontWeight.SemiBold,
+                color = AutamedicaTokens.VideoOverlay.OnScrim,
+            )
+            Text(
+                text = stringResource(R.string.in_call_chat_recorded),
+                style = AutamedicaTokens.Typography.Caption,
+                color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            ) {
+                Button(
+                    onClick = onBackToCall,
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accentColor,
+                        contentColor = AutamedicaTokens.Colors.OnSuccess,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(R.string.in_call_back_to_call),
+                        style = AutamedicaTokens.Typography.Caption,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                OutlinedButton(
+                    onClick = onPrepareAnother,
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    border = BorderStroke(
+                        AutamedicaTokens.Sizing.BorderHairline,
+                        AutamedicaTokens.VideoOverlay.GlassBorderStrong,
+                    ),
+                ) {
+                    Text(
+                        text = stringResource(R.string.in_call_prepare_another),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.VideoOverlay.OnScrim,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FrostedRadioChip(
+    label: String,
+    selected: Boolean,
+    accentColor: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = AutamedicaTokens.Shapes.Pill,
+        color = if (selected) accentColor else AutamedicaTokens.VideoOverlay.GlassCard,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (selected) AutamedicaTokens.VideoOverlay.GlassBorderStrong else AutamedicaTokens.VideoOverlay.GlassBorder,
+        ),
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick,
+            ),
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = AutamedicaTokens.Spacing.Sm,
+                vertical = AutamedicaTokens.Spacing.Sm,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+        ) {
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = AutamedicaTokens.Colors.OnSuccess,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = AutamedicaTokens.Typography.Caption,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = AutamedicaTokens.VideoOverlay.OnScrim,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FrostedChoiceChip(
+    label: String,
+    selected: Boolean,
+    accentColor: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = AutamedicaTokens.Shapes.Pill,
+        color = if (selected) accentColor else AutamedicaTokens.VideoOverlay.GlassControl,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (selected) AutamedicaTokens.VideoOverlay.GlassBorderStrong else AutamedicaTokens.VideoOverlay.GlassBorder,
+        ),
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(
+                horizontal = AutamedicaTokens.Spacing.Sm,
+                vertical = AutamedicaTokens.Spacing.Xs,
+            ),
+        ) {
+            Text(
+                text = label,
+                style = AutamedicaTokens.Typography.Badge,
+                color = AutamedicaTokens.VideoOverlay.OnScrim,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun frostedTextFieldColors(accentColor: Color) = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = AutamedicaTokens.VideoOverlay.OnScrim,
+    unfocusedTextColor = AutamedicaTokens.VideoOverlay.OnScrim,
+    disabledTextColor = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+    focusedContainerColor = AutamedicaTokens.VideoOverlay.GlassControl,
+    unfocusedContainerColor = AutamedicaTokens.VideoOverlay.GlassControl,
+    disabledContainerColor = AutamedicaTokens.VideoOverlay.GlassControl,
+    focusedBorderColor = accentColor,
+    unfocusedBorderColor = AutamedicaTokens.VideoOverlay.GlassBorder,
+    focusedLabelColor = AutamedicaTokens.VideoOverlay.OnScrim,
+    unfocusedLabelColor = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+    focusedPlaceholderColor = AutamedicaTokens.VideoOverlay.OnScrimSubtle,
+    unfocusedPlaceholderColor = AutamedicaTokens.VideoOverlay.OnScrimSubtle,
+    cursorColor = accentColor,
+)

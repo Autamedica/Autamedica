@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,7 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.presentation.theme.AuBackground
@@ -222,6 +222,7 @@ fun SoapEvolutionSheet(
                 IconButton(
                     onClick = onDismiss,
                     enabled = !isSaving,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
@@ -303,7 +304,7 @@ fun SoapEvolutionSheet(
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "A",
-                                    color = Color.White,
+                                    color = AutamedicaTokens.Colors.OnSuccess,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -514,9 +515,11 @@ fun SoapEvolutionSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     enabled = !isSaving,
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                    shape = AutamedicaTokens.Shapes.Pill,
                     border = BorderStroke(1.dp, AuBorderHover),
-                    modifier = Modifier.weight(0.35f),
+                    modifier = Modifier
+                        .weight(0.35f)
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                 ) {
                     Text(
                         text = stringResource(R.string.videocall_soap_exit),
@@ -528,17 +531,19 @@ fun SoapEvolutionSheet(
                 Button(
                     onClick = onSaveAndFinish,
                     enabled = !isSaving,
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                    shape = AutamedicaTokens.Shapes.Pill,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalDoctor,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.ImagingVivid,
+                        contentColor = AutamedicaTokens.Colors.OnSuccess,
                     ),
-                    modifier = Modifier.weight(0.65f),
+                    modifier = Modifier
+                        .weight(0.65f)
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                 ) {
                     if (isSaving) {
                         AuSpinner(
                             size = 18.dp,
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.OnSuccess,
                             strokeWidth = 2.dp,
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -551,7 +556,7 @@ fun SoapEvolutionSheet(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = AutamedicaTokens.Colors.OnSuccess,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -564,7 +569,7 @@ fun SoapEvolutionSheet(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = AutamedicaTokens.Colors.OnSuccess,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -612,7 +617,7 @@ private fun SoapSectionCard(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = letter,
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.OnSuccess,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                         )
