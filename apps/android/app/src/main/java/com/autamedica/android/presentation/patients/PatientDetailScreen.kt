@@ -39,12 +39,9 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.NoteAlt
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,8 +54,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -92,9 +87,19 @@ import com.autamedica.android.domain.model.RenewalStatus
 import com.autamedica.android.domain.model.VitalAlertSeverity
 import com.autamedica.android.domain.model.VitalSignAlert
 import com.autamedica.android.domain.model.VitalSignEntry
+import com.autamedica.android.presentation.common.AuButton
+import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.dashboard.components.QuickClinicalActionsBar
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.health.isPortugueseUi
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuSkeletonCard
+import com.autamedica.android.presentation.theme.AuStateTransition
+import com.autamedica.android.presentation.theme.AuTabTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -121,218 +126,200 @@ fun PatientDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = uiState.patient?.displayName?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.patient_detail_title_fallback),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.patient_detail_back_cd),
-                            tint = AutamedicaTokens.Colors.TextPrimary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
+            AuTopAppBar(
+                title = uiState.patient?.displayName?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.patient_detail_title_fallback),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.patient_detail_back_cd),
             )
         },
         containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
+        val screenStateKey = when {
+            uiState.isLoading -> 0
+            uiState.errorMessageRes != null -> 1
+            uiState.patient != null -> 2
+            else -> 3
+        }
+        AuStateTransition(
+            targetState = screenStateKey,
+            label = "PatientDetailStateTransition",
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) { stateKey ->
+            when (stateKey) {
+                0 -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AuLoadingState()
+                    }
                 }
-            }
 
-            uiState.errorMessageRes != null -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
+                1 -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(AutamedicaTokens.Spacing.Lg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AuErrorState(
+                            message = stringResource(uiState.errorMessageRes ?: R.string.patient_detail_error_generic),
+                            retryLabel = stringResource(R.string.patient_detail_retry),
+                            onRetry = viewModel::refresh,
+                        )
+                    }
+                }
+
+                2 -> {
+                    val patient = uiState.patient ?: return@AuStateTransition
+                    val tabTitles = listOf(
+                        stringResource(R.string.patient_detail_tab_summary),
+                        stringResource(R.string.patient_detail_tab_prescriptions),
+                        stringResource(R.string.patient_detail_tab_evolutions),
+                        stringResource(R.string.patient_detail_tab_monitoring),
+                    )
+
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Xl),
+                        modifier = Modifier.fillMaxSize(),
                     ) {
-                        Surface(
-                            modifier = Modifier.size(64.dp),
-                            shape = CircleShape,
-                            color = AutamedicaTokens.Colors.DangerSurface,
+                        SecondaryScrollableTabRow(
+                            selectedTabIndex = selectedTab,
+                            containerColor = AutamedicaTokens.Colors.Surface,
+                            contentColor = AutamedicaTokens.Colors.SkyAction,
+                            edgePadding = 12.dp,
                         ) {
-                            Icon(
-                                Icons.Outlined.EventBusy,
-                                contentDescription = null,
-                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-                                tint = AutamedicaTokens.Colors.Danger,
-                            )
+                            tabTitles.forEachIndexed { idx, title ->
+                                Tab(
+                                    selected = selectedTab == idx,
+                                    onClick = { selectedTab = idx },
+                                    text = {
+                                        Text(
+                                            text = title,
+                                            maxLines = 1,
+                                            fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Medium,
+                                        )
+                                    },
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-                        Text(
-                            text = stringResource(uiState.errorMessageRes ?: R.string.patient_detail_error_generic),
-                            color = AutamedicaTokens.Colors.Danger,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-                        Button(
-                            onClick = viewModel::refresh,
-                            colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
-                        ) {
-                            Text(stringResource(R.string.patient_detail_retry))
+
+                        uiState.workspaceActionMessage?.let { msg ->
+                            Surface(
+                                color = AutamedicaTokens.Colors.SuccessSurface,
+                                border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                            ) {
+                                Text(
+                                    text = msg,
+                                    color = AutamedicaTokens.Colors.SuccessText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                )
+                            }
+                        }
+
+                        uiState.workspaceActionError?.let { err ->
+                            Surface(
+                                color = AutamedicaTokens.Colors.DangerSurface,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                            ) {
+                                Text(
+                                    text = err,
+                                    color = AutamedicaTokens.Colors.Danger,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                )
+                            }
+                        }
+
+                        AuTabTransition(
+                            targetState = selectedTab,
+                            orderOf = { it },
+                            label = "PatientDetailTabTransition",
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        ) { tab ->
+                            when (tab) {
+                                0 -> SummaryTabContent(
+                                    access = access,
+                                    patient = patient,
+                                    isPt = isPt,
+                                    uiState = uiState,
+                                    onNavigateToVideoCall = onNavigateToVideoCall,
+                                    onNavigateToCreatePrescription = { onNavigateToCreatePrescription(patient.id, "") },
+                                    onNavigateToCreateCertificate = { onNavigateToCreateCertificate(patient.id) },
+                                    onNavigateToCreateMedicalOrder = { onNavigateToCreateMedicalOrder(patient.id) },
+                                )
+                                1 -> PrescriptionsTabContent(
+                                    prescriptions = uiState.prescriptions,
+                                    isLoading = uiState.isWorkspaceLoading,
+                                    onNewPrescription = { onNavigateToCreatePrescription(patient.id, "") },
+                                    onRenewPrescription = { rxId -> onNavigateToCreatePrescription(patient.id, rxId) },
+                                )
+                                2 -> EvolutionsTabContent(
+                                    notes = uiState.clinicalNotes,
+                                    isLoading = uiState.isWorkspaceLoading,
+                                    onAddNote = {
+                                        viewModel.clearFeedback()
+                                        showNoteDialog = true
+                                    },
+                                )
+                                3 -> MonitoringTabContent(
+                                    vitals = uiState.vitals,
+                                    alerts = uiState.vitalAlerts,
+                                    followups = uiState.followups,
+                                    isPt = isPt,
+                                    isLoading = uiState.isWorkspaceLoading,
+                                    onAddVitals = {
+                                        viewModel.clearFeedback()
+                                        showVitalsDialog = true
+                                    },
+                                    onAddFollowup = {
+                                        viewModel.clearFeedback()
+                                        showFollowupDialog = true
+                                    },
+                                    onCompleteFollowup = { id -> viewModel.updateFollowup(id, "complete") },
+                                    onCancelFollowup = { id -> viewModel.updateFollowup(id, "cancel") },
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            uiState.patient != null -> {
-                val patient = uiState.patient ?: return@Scaffold
-                val tabTitles = listOf(
-                    stringResource(R.string.patient_detail_tab_summary),
-                    stringResource(R.string.patient_detail_tab_prescriptions),
-                    stringResource(R.string.patient_detail_tab_evolutions),
-                    stringResource(R.string.patient_detail_tab_monitoring),
-                )
-
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                ) {
-                    SecondaryScrollableTabRow(
-                        selectedTabIndex = selectedTab,
-                        containerColor = AutamedicaTokens.Colors.Surface,
-                        contentColor = AutamedicaTokens.Colors.SkyAction,
-                        edgePadding = 12.dp,
+                else -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        tabTitles.forEachIndexed { idx, title ->
-                            Tab(
-                                selected = selectedTab == idx,
-                                onClick = { selectedTab = idx },
-                                text = {
-                                    Text(
-                                        text = title,
-                                        maxLines = 1,
-                                        fontWeight = if (selectedTab == idx) FontWeight.Bold else FontWeight.Medium,
-                                    )
-                                },
-                            )
-                        }
-                    }
-
-                    uiState.workspaceActionMessage?.let { msg ->
-                        Surface(
-                            color = AutamedicaTokens.Colors.SuccessSurface,
-                            border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(AutamedicaTokens.Spacing.Xl)) {
                             Text(
-                                text = msg,
-                                color = AutamedicaTokens.Colors.SuccessText,
-                                style = MaterialTheme.typography.bodySmall,
+                                text = stringResource(R.string.patient_detail_empty_title),
+                                color = AutamedicaTokens.Colors.TextPrimary,
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             )
-                        }
-                    }
-
-                    uiState.workspaceActionError?.let { err ->
-                        Surface(
-                            color = AutamedicaTokens.Colors.DangerSurface,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                        ) {
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Text(
-                                text = err,
-                                color = AutamedicaTokens.Colors.Danger,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                text = stringResource(R.string.patient_detail_empty_desc),
+                                color = AutamedicaTokens.Colors.TextMuted,
+                                style = MaterialTheme.typography.bodyMedium,
                             )
-                        }
-                    }
-
-                    when (selectedTab) {
-                        0 -> SummaryTabContent(
-                            access = access,
-                            patient = patient,
-                            isPt = isPt,
-                            uiState = uiState,
-                            onNavigateToVideoCall = onNavigateToVideoCall,
-                            onNavigateToCreatePrescription = { onNavigateToCreatePrescription(patient.id, "") },
-                            onNavigateToCreateCertificate = { onNavigateToCreateCertificate(patient.id) },
-                            onNavigateToCreateMedicalOrder = { onNavigateToCreateMedicalOrder(patient.id) },
-                        )
-                        1 -> PrescriptionsTabContent(
-                            prescriptions = uiState.prescriptions,
-                            isLoading = uiState.isWorkspaceLoading,
-                            onNewPrescription = { onNavigateToCreatePrescription(patient.id, "") },
-                            onRenewPrescription = { rxId -> onNavigateToCreatePrescription(patient.id, rxId) },
-                        )
-                        2 -> EvolutionsTabContent(
-                            notes = uiState.clinicalNotes,
-                            isLoading = uiState.isWorkspaceLoading,
-                            onAddNote = {
-                                viewModel.clearFeedback()
-                                showNoteDialog = true
-                            },
-                        )
-                        3 -> MonitoringTabContent(
-                            vitals = uiState.vitals,
-                            alerts = uiState.vitalAlerts,
-                            followups = uiState.followups,
-                            isPt = isPt,
-                            isLoading = uiState.isWorkspaceLoading,
-                            onAddVitals = {
-                                viewModel.clearFeedback()
-                                showVitalsDialog = true
-                            },
-                            onAddFollowup = {
-                                viewModel.clearFeedback()
-                                showFollowupDialog = true
-                            },
-                            onCompleteFollowup = { id -> viewModel.updateFollowup(id, "complete") },
-                            onCancelFollowup = { id -> viewModel.updateFollowup(id, "cancel") },
-                        )
-                    }
-                }
-            }
-
-            else -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(AutamedicaTokens.Spacing.Xl)) {
-                        Text(
-                            text = stringResource(R.string.patient_detail_empty_title),
-                            color = AutamedicaTokens.Colors.TextPrimary,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
-                        Text(
-                            text = stringResource(R.string.patient_detail_empty_desc),
-                            color = AutamedicaTokens.Colors.TextMuted,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-                        Button(
-                            onClick = viewModel::refresh,
-                            colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
-                        ) {
-                            Text(stringResource(R.string.patient_detail_retry))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
+                            Button(
+                                onClick = viewModel::refresh,
+                                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
+                            ) {
+                                Text(stringResource(R.string.patient_detail_retry))
+                            }
                         }
                     }
                 }
@@ -507,23 +494,19 @@ private fun PrescriptionsTabContent(
         verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         item {
-            Button(
+            AuButton(
+                text = stringResource(R.string.patient_detail_new_rx_btn),
                 onClick = onNewPrescription,
+                variant = AuButtonVariant.PRIMARY_RECEITA,
+                leadingIcon = Icons.Rounded.Add,
+                shape = AutamedicaTokens.Shapes.Dialog,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                Text(stringResource(R.string.patient_detail_new_rx_btn), fontWeight = FontWeight.Bold)
-            }
+            )
         }
 
         if (isLoading && prescriptions.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(AutamedicaTokens.Spacing.Lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
-                }
+            items(2) {
+                AuSkeletonCard(lines = 2)
             }
         } else if (prescriptions.isEmpty()) {
             item {
@@ -623,23 +606,19 @@ private fun EvolutionsTabContent(
         verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         item {
-            Button(
+            AuButton(
+                text = stringResource(R.string.patient_detail_add_note_btn),
                 onClick = onAddNote,
+                variant = AuButtonVariant.PRIMARY_PEDIDO,
+                leadingIcon = Icons.Rounded.Add,
+                shape = AutamedicaTokens.Shapes.Dialog,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                Text(stringResource(R.string.patient_detail_add_note_btn), fontWeight = FontWeight.Bold)
-            }
+            )
         }
 
         if (isLoading && notes.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(AutamedicaTokens.Spacing.Lg), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
-                }
+            items(2) {
+                AuSkeletonCard(lines = 2)
             }
         } else if (notes.isEmpty()) {
             item {
@@ -700,26 +679,24 @@ private fun MonitoringTabContent(
 
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
-                Button(
+                AuButton(
+                    text = stringResource(R.string.patient_detail_add_vitals_btn),
                     onClick = onAddVitals,
+                    variant = AuButtonVariant.SKY_ACTION,
+                    leadingIcon = Icons.Outlined.FavoriteBorder,
+                    shape = AutamedicaTokens.Shapes.Dialog,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                    colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
-                ) {
-                    Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                    Text(stringResource(R.string.patient_detail_add_vitals_btn), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedButton(
+                )
+                AuButton(
+                    text = stringResource(R.string.patient_detail_add_followup_btn),
                     onClick = onAddFollowup,
+                    variant = AuButtonVariant.SECONDARY,
+                    leadingIcon = Icons.Outlined.CalendarMonth,
+                    shape = AutamedicaTokens.Shapes.Dialog,
+                    borderColorOverride = AutamedicaTokens.Colors.SuccessBorder,
+                    contentColorOverride = AutamedicaTokens.Colors.CertificateText,
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.SkyAction),
-                ) {
-                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, tint = AutamedicaTokens.Colors.SkyAction, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                    Text(stringResource(R.string.patient_detail_add_followup_btn), color = AutamedicaTokens.Colors.SkyAction, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                )
             }
         }
 
@@ -733,10 +710,8 @@ private fun MonitoringTabContent(
         }
 
         if (isLoading && vitals.isEmpty()) {
-            item {
-                Box(modifier = Modifier.fillMaxWidth().padding(AutamedicaTokens.Spacing.Md), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction, strokeWidth = 2.dp)
-                }
+            items(2) {
+                AuSkeletonCard(lines = 2)
             }
         } else if (vitals.isEmpty()) {
             item {
@@ -905,7 +880,7 @@ private fun AddClinicalNoteDialog(
     var diagnosis by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.patient_detail_add_note_btn), fontWeight = FontWeight.Bold) },
         text = {
@@ -918,12 +893,12 @@ private fun AddClinicalNoteDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
-                    FilterChip(
+                    AuFilterChip(
                         selected = kind == "evolution",
                         onClick = { kind = "evolution" },
                         label = { Text(healthText("Evolución", "Evolução")) },
                     )
-                    FilterChip(
+                    AuFilterChip(
                         selected = kind == "soap",
                         onClick = { kind = "soap" },
                         label = { Text("SOAP") },
@@ -978,7 +953,7 @@ private fun RecordVitalsDialog(
     var pain by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.patient_detail_add_vitals_btn), fontWeight = FontWeight.Bold) },
         text = {
@@ -1042,19 +1017,19 @@ private fun ScheduleFollowupDialog(
     var objective by remember { mutableStateOf("") }
     var channel by remember { mutableStateOf("whatsapp") }
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.patient_detail_add_followup_btn), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     listOf(2L to "48h", 7L to "7d", 15L to "15d", 30L to "30d").forEach { (d, label) ->
-                        FilterChip(selected = daysAhead == d, onClick = { daysAhead = d }, label = { Text(label) })
+                        AuFilterChip(selected = daysAhead == d, onClick = { daysAhead = d }, label = { Text(label) })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     listOf("whatsapp" to "WhatsApp", "email" to "E-mail", "push" to "Push").forEach { (c, label) ->
-                        FilterChip(selected = channel == c, onClick = { channel = c }, label = { Text(label) })
+                        AuFilterChip(selected = channel == c, onClick = { channel = c }, label = { Text(label) })
                     }
                 }
                 OutlinedTextField(

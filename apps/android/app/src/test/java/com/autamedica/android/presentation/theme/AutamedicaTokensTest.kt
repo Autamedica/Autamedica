@@ -44,6 +44,10 @@ class AutamedicaTokensTest {
             assertWithMessage("$name must not use amber/yellow (hue=$hue, sat=$sat)")
                 .that(isAmberOrYellow)
                 .isFalse()
+            val isCyanTealOrEmerald = sat > 0.25 && hue in 150.0..195.0
+            assertWithMessage("$name must not use cyan/teal/emerald (hue=$hue, sat=$sat)")
+                .that(isCyanTealOrEmerald)
+                .isFalse()
         }
     }
 
@@ -63,11 +67,13 @@ class AutamedicaTokensTest {
         assertThat(contrastRatio(AutamedicaTokens.Colors.OnBrandCyan, AutamedicaTokens.Colors.BrandCyanPressed))
             .isAtLeast(4.5)
 
-        // Vivid Certificate & Order CTAs + domain badge contrast
+        // Vivid Certificate, Order & Imaging CTAs + domain badge contrast
         assertThat(contrastRatio(AutamedicaTokens.Colors.TextPrimary, AutamedicaTokens.Colors.CertificateBright))
             .isAtLeast(7.0)
         assertThat(contrastRatio(AutamedicaTokens.Colors.OnDanger, AutamedicaTokens.Colors.OrdersVivid))
             .isAtLeast(7.0)
+        assertThat(contrastRatio(AutamedicaTokens.Colors.OnDanger, AutamedicaTokens.Colors.ImagingVivid))
+            .isAtLeast(4.5)
         assertThat(contrastRatio(AutamedicaTokens.Colors.OnDanger, AutamedicaTokens.Colors.DangerVivid))
             .isAtLeast(4.5)
         assertThat(contrastRatio(AutamedicaTokens.Colors.CertificateText, AutamedicaTokens.Colors.CertificateTint))

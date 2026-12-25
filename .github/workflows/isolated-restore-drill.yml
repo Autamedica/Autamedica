@@ -1,0 +1,121 @@
+name: Isolated restore drill and smoke (synthetic only)
+
+# Ref #1054: Manual/PR-only isolated synthetic backup/restore smoke harness.
+# - Schedule is intentionally DISABLED by default (requires explicit approval
+#   from Eduardo to activate periodic scheduling).
+# - Production backup/restore is DISABLED by default and excluded from this
+#   workflow: zero production credentials, zero remote DB/Storage/R2 access.
+# - Exercises all 8 surfaces (BD schema/data/RLS+grants/functions/ledger,
+#   Storage metadata+objects, non-secret config) plus GFS retention and
+#   simulated failure/RPO alert checks on 100% synthetic disposable data.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Isolated drill mode (synthetic_only; production disabled by default)
+        type: choice
+        default: synthetic_only
+        options:
+          - synthetic_only
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - scripts/db/anon_rpc_allowlist.json
+      - scripts/db/backup_retention.py
+      - scripts/db/test_backup_retention.py
+      - scripts/db/config_manifest.py
+      - scripts/db/test_config_manifest.py
+      - scripts/db/verify_post_restore.py
+      - scripts/db/test_verify_post_restore.py
+      - scripts/db/isolated_restore_smoke.py
+      - scripts/db/test_isolated_restore_smoke.py
+      - docs/database/BACKUP_RESTORE_RUNBOOK.md
+      - .github/workflows/isolated-restore-drill.yml
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: isolated-restore-drill-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-guards:
+    if: >-
+      github.actor != 'coderabbitai[bot]' &&
+      github.actor != 'circleci-app[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    name: Backup, retention, config and post-restore unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONPATH: scripts/db
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify zero production credentials are exposed
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "${SUPABASE_DB_URL:-}"
+          test -z "${SUPABASE_SERVICE_ROLE_KEY:-}"
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${R2_ACCESS_KEY_ID:-}"
+          test -z "${R2_SECRET_ACCESS_KEY:-}"
+
+      - name: Run backup, config manifest, post-restore and smoke unit tests
+        run: >-
+          python3 -m unittest -v
+          test_backup_retention
+          test_config_manifest
+          test_verify_post_restore
+          test_isolated_restore_smoke
+
+      - name: Verify repository non-secret configuration manifest
+        run: |
+          set -euo pipefail
+          python3 scripts/db/config_manifest.py capture --repo-root . --output "$RUNNER_TEMP/config-manifest.json"
+          python3 scripts/db/config_manifest.py verify --repo-root . --manifest "$RUNNER_TEMP/config-manifest.json"
+          rm -f "$RUNNER_TEMP/config-manifest.json"
+
+  isolated-synthetic-restore:
+    needs: [unit-guards]
+    if: >-
+      github.actor != 'coderabbitai[bot]' &&
+      github.actor != 'circleci-app[bot]' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
+    name: End-to-end isolated synthetic backup/restore smoke (8/8 surfaces)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: scripts/db
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@b60b5899c73b63a2d2d651b1e90db8d4c9392f51 # v1.6.0
+        with:
+          version: 2.122.0
+
+      - name: Authenticate GHCR for pinned Supabase Postgres image
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Run isolated synthetic backup, destroy, restore and post-restore smoke
+        run: python3 scripts/db/isolated_restore_smoke.py --repo-root .
+
+      - name: Verify no disposable recovery container remains
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker ps -a --format '{{.Names}}' | grep -q '^supabase_db_autamedica-recovery-drill$'; then
+            echo "::error::Disposable recovery container was not cleaned up"
+            exit 1
+          fi

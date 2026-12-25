@@ -189,6 +189,77 @@ class BackupRetentionTests(unittest.TestCase):
                 2,
             )
 
+    def test_record_restore_test_updates_registry_and_promotes_to_verified(self):
+        now = datetime(2026, 12, 25, 10, 0, tzinfo=timezone.utc)
+        rec = make_record("b-restore", now - timedelta(hours=2))
+        with tempfile.TemporaryDirectory() as tmp:
+            idx = Path(tmp) / "index.json"
+            idx.write_text(json.dumps({"schema_version": 1, "backups": [rec]}), encoding="utf-8")
+            outcome = br.record_restore_test(
+                idx,
+                "b-restore",
+                tested_at=br.format_utc(now),
+                restore_result={"passed": True, "verified_tables": 228, "verified_storage_objects": 2},
+            )
+            self.assertEqual(outcome["status"], "verified")
+            self.assertTrue(outcome["passed"])
+            saved = json.loads(idx.read_text(encoding="utf-8"))["backups"][0]
+            self.assertEqual(saved["restore_tested_at"], br.format_utc(now))
+            self.assertEqual(saved["restore_result"]["verified_tables"], 228)
+            # Re-evaluating retention with restore_tested_at + restore_result succeeds.
+            plan = br.evaluate_retention([saved], now=now)
+            self.assertTrue(plan["rpo_ok"])
+
+    def test_rejects_missing_or_credential_bearing_restore_result(self):
+        now = datetime(2026, 12, 25, 10, 0, tzinfo=timezone.utc)
+        bad_missing = make_record("b-missing", now - timedelta(hours=1))
+        bad_missing["restore_tested_at"] = br.format_utc(now)
+        with self.assertRaisesRegex(ValueError, "requires restore_result"):
+            br.evaluate_retention([bad_missing], now=now)
+
+        bad_cred = make_record("b-cred", now - timedelta(hours=1))
+        bad_cred["restore_tested_at"] = br.format_utc(now)
+        bad_cred["restore_result"] = {"note": "https://user:pass@db.example.invalid/postgres"}
+        with self.assertRaisesRegex(ValueError, "must not contain credentials"):
+            br.evaluate_retention([bad_cred], now=now)
+
+    def test_check_alert_fires_on_simulated_backup_failure_or_rpo_delay(self):
+        now = datetime(2026, 12, 25, 10, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as tmp:
+            # Healthy: latest run succeeded within RPO.
+            ok_idx = Path(tmp) / "ok.json"
+            ok_idx.write_text(
+                json.dumps([make_record("ok-1", now - timedelta(hours=3))]),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                br.main(["check-alert", "--index", str(ok_idx), "--now", br.format_utc(now)]),
+                0,
+            )
+
+            # Simulated failure: even when an older valid backup is within RPO,
+            # a failed latest run MUST trigger alert exit code 2.
+            fail_records = [
+                make_record("valid-prev", now - timedelta(hours=6)),
+                make_record("failed-now", now - timedelta(minutes=15), status="failed", checksum=None),
+            ]
+            alert = br.evaluate_alert(fail_records, now=now, max_rpo_hours=26.0)
+            self.assertTrue(alert["alert_required"])
+            self.assertIn("latest_backup_failed", alert["reasons"])
+            self.assertTrue(alert["pii_redacted"])
+            fail_idx = Path(tmp) / "fail.json"
+            fail_idx.write_text(json.dumps(fail_records), encoding="utf-8")
+            self.assertEqual(
+                br.main(["check-alert", "--index", str(fail_idx), "--now", br.format_utc(now)]),
+                2,
+            )
+
+            # RPO delay without failure also triggers alert exit code 2.
+            stale_records = [make_record("stale-valid", now - timedelta(hours=30))]
+            stale_alert = br.evaluate_alert(stale_records, now=now, max_rpo_hours=26.0)
+            self.assertTrue(stale_alert["alert_required"])
+            self.assertIn("rpo_threshold_exceeded", stale_alert["reasons"])
+
 
 if __name__ == "__main__":
     unittest.main()

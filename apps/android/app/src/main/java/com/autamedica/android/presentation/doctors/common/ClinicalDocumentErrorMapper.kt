@@ -3,6 +3,7 @@ package com.autamedica.android.presentation.doctors.common
 import androidx.annotation.StringRes
 import com.autamedica.android.R
 import com.autamedica.android.data.remote.EdgeFunctionException
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -53,6 +54,13 @@ internal fun mapClinicalDocumentError(
         return MappedClinicalError(
             messageResId = R.string.clinical_err_network,
             action = ClinicalErrorAction.RETRY,
+        )
+    }
+
+    if (error is IssuanceTwoFactorRequiredException) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_passkey_required,
+            action = ClinicalErrorAction.CONFIGURE_PASSKEY,
         )
     }
 

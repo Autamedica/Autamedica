@@ -772,6 +772,261 @@ class DoctorPrescriptionsViewModelTest {
         assertThat(viewModel.onApplyDrugReplacement(replacement)).isFalse()
         assertThat(viewModel.uiState.value.items).isEqualTo(before)
     }
+
+    @Test
+    fun selectingVademecumCatalogMedicationAddsItToPrescriptionAndNeverAsksForSelectedName() = runTest {
+        val pat = samplePatients.first()
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+        viewModel.onDiagnosisChanged("Cefalea", "R51")
+
+        val furosemida = VademecumCatalogItem(
+            medicationId = "DRG-FUROSEMIDA",
+            displayName = "Furosemida",
+            activeIngredients = listOf("Furosemida"),
+        )
+        viewModel.onSelectCatalogMedicationForPrescription(furosemida)
+
+        val afterSelect = viewModel.uiState.value
+        assertThat(afterSelect.items.first().medicationName).isEqualTo("Furosemida")
+        assertThat(afterSelect.items.first().genericName).isEqualTo("Furosemida")
+        assertThat(afterSelect.items.first().vademecumDrugId).isEqualTo("DRG-FUROSEMIDA")
+        assertThat(afterSelect.manualComedications).isEmpty()
+
+        // Submit without dosage -> asks specifically for dosage of Furosemida with DOSAGE focus target, never name
+        viewModel.onSubmitPrescription()
+        val missingDosageState = viewModel.uiState.value
+        assertThat(missingDosageState.createErrorResId)
+            .isEqualTo(com.autamedica.android.R.string.doctor_rx_val_dosage_required)
+        assertThat(missingDosageState.createErrorArgs).containsExactly("Furosemida")
+        assertThat(missingDosageState.validationError?.field).isEqualTo(PrescriptionValidationField.DOSAGE)
+        assertThat(missingDosageState.validationError?.itemIndex).isEqualTo(0)
+
+        // Fill dosage, submit without frequency -> asks specifically for frequency of Furosemida with FREQUENCY focus target
+        viewModel.onDosageChanged(0, "40 mg")
+        assertThat(viewModel.uiState.value.validationError).isNull()
+        viewModel.onSubmitPrescription()
+        val missingFreqState = viewModel.uiState.value
+        assertThat(missingFreqState.createErrorResId)
+            .isEqualTo(com.autamedica.android.R.string.doctor_rx_val_frequency_required)
+        assertThat(missingFreqState.createErrorArgs).containsExactly("Furosemida")
+        assertThat(missingFreqState.validationError?.field).isEqualTo(PrescriptionValidationField.FREQUENCY)
+        assertThat(missingFreqState.validationError?.itemIndex).isEqualTo(0)
+
+        // Complete frequency -> submits cleanly and issues CUIR
+        viewModel.onFrequencyChanged(0, "Cada 24 horas")
+        viewModel.onSubmitPrescription()
+        val emitted = viewModel.uiState.value.createdPrescription
+        assertThat(emitted).isNotNull()
+        assertThat(emitted?.items?.first()?.medicationName).isEqualTo("Furosemida")
+        assertThat(emitted?.items?.first()?.dosage).isEqualTo("40 mg")
+        assertThat(emitted?.items?.first()?.frequency).isEqualTo("Cada 24 horas")
+    }
+
+    @Test
+    fun promotingHabitualMedicationMovesManualComedToPrescriptionAndPreservesBaseline() = runTest {
+        val pat = samplePatients.first()
+        fakeRepository.treatmentContextByPatient[pat.patientId] = PatientActiveTreatmentContext(
+            patientId = pat.patientId,
+            activePrescriptions = listOf(
+                ActiveBaselinePrescription(
+                    prescriptionId = "rx-base-1",
+                    status = "signed",
+                    items = listOf(
+                        ActiveBaselinePrescriptionItem(
+                            medicationName = "Enalapril",
+                            genericName = "Enalapril",
+                            dosage = "10 mg",
+                            vademecumDrugId = "DRG-ENALAPRIL",
+                        ),
+                    ),
+                ),
+            ),
+        )
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+
+        viewModel.onAddManualComedication("Furosemida", "DRG-FUROSEMIDA")
+        assertThat(viewModel.uiState.value.manualComedications).hasSize(1)
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEmpty()
+
+        // Promote manual habitual drug -> enters prescription and leaves manualComedications to avoid self-duplication
+        viewModel.onPromoteHabitualMedicationToPrescription(
+            rawName = "Furosemida",
+            drugId = "DRG-FUROSEMIDA",
+            removeManualComedIndex = 0,
+        )
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEqualTo("Furosemida")
+        assertThat(viewModel.uiState.value.items.first().vademecumDrugId).isEqualTo("DRG-FUROSEMIDA")
+        assertThat(viewModel.uiState.value.manualComedications).isEmpty()
+
+        // Promote baseline habitual drug -> fills prescription + dosage while keeping baseline read-only
+        val baseline = viewModel.uiState.value.baselineComedications.single()
+        viewModel.onPromoteHabitualMedicationToPrescription(
+            rawName = baseline.rawName,
+            drugId = baseline.drugId,
+            dosage = baseline.dosage,
+            removeManualComedIndex = null,
+        )
+        assertThat(viewModel.uiState.value.items.first().medicationName).isEqualTo("Enalapril")
+        assertThat(viewModel.uiState.value.items.first().dosage).isEqualTo("10 mg")
+        assertThat(viewModel.uiState.value.baselineComedications).hasSize(1)
+    }
+
+    @Test
+    fun switchingCatalogMedicationClearsStalePosologyWhileReselectingSameDrugPreservesIt() = runTest {
+        val pat = samplePatients.first()
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+
+        val enalapril = VademecumCatalogItem(
+            medicationId = "DRG-ENALAPRIL",
+            displayName = "Enalapril",
+            activeIngredients = listOf("Enalapril"),
+            strengthText = "10 mg",
+        )
+        val furosemida = VademecumCatalogItem(
+            medicationId = "DRG-FUROSEMIDA",
+            displayName = "Furosemida",
+            activeIngredients = listOf("Furosemida"),
+            strengthText = "40 mg",
+        )
+
+        viewModel.onSelectCatalogMedicationForPrescription(enalapril)
+        viewModel.onFrequencyChanged(0, "Cada 12 horas")
+        viewModel.onDurationChanged(0, "Por 30 días")
+
+        // Re-selecting same drug preserves posology
+        viewModel.onSelectCatalogMedicationForPrescription(enalapril)
+        assertThat(viewModel.uiState.value.items.first().dosage).isEqualTo("10 mg")
+        assertThat(viewModel.uiState.value.items.first().frequency).isEqualTo("Cada 12 horas")
+        assertThat(viewModel.uiState.value.items.first().duration).isEqualTo("Por 30 días")
+
+        // Switching to a different drug applies new strengthText and clears stale frequency/duration
+        viewModel.onSelectCatalogMedicationForPrescription(furosemida)
+        val switched = viewModel.uiState.value.items.first()
+        assertThat(switched.medicationName).isEqualTo("Furosemida")
+        assertThat(switched.dosage).isEqualTo("40 mg")
+        assertThat(switched.frequency).isEmpty()
+        assertThat(switched.duration).isEmpty()
+    }
+
+    @Test
+    fun repeatedValidationFailuresEmitMonotonicTriggerIdsForFocus() = runTest {
+        val pat = samplePatients.first()
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+
+        viewModel.onSubmitPrescription()
+        val firstErr = checkNotNull(viewModel.uiState.value.validationError)
+        assertThat(firstErr.field).isEqualTo(PrescriptionValidationField.MEDICATION_NAME)
+
+        viewModel.onSubmitPrescription()
+        val secondErr = checkNotNull(viewModel.uiState.value.validationError)
+        assertThat(secondErr.field).isEqualTo(PrescriptionValidationField.MEDICATION_NAME)
+        assertThat(secondErr.triggerId).isGreaterThan(firstErr.triggerId)
+    }
+
+    @Test
+    fun comedicationSearchRanksFurosemidaFirstForFuAndRecoversMisspelledQueries() = runTest {
+        val pat = samplePatients.first()
+        val formoterol = VademecumIngredientSuggestion(
+            id = "DRG-FORMOTEROL",
+            innEs = "Formoterol",
+            innEn = "Formoterol",
+            dcbPt = "Formoterol",
+            category = "Agonista beta2 adrenergico de accion prolongada e inicio rapido (LABA)",
+        )
+        val furosemida = VademecumIngredientSuggestion(
+            id = "DRG-FUROSEMIDA",
+            innEs = "Furosemida",
+            innEn = "Furosemide",
+            dcbPt = "Furosemida",
+            category = "Diurético de asa (inhibidor NKCC2)",
+        )
+        val nitrofurantoina = VademecumIngredientSuggestion(
+            id = "DRG-NITROFURANTOINA",
+            innEs = "Nitrofurantoína",
+            innEn = "Nitrofurantoin",
+            dcbPt = "Nitrofurantoína",
+            category = "Antiséptico urinario nitrofurano",
+        )
+        fakeRepository.customIngredientSearchResponder = { query, _ ->
+            when (query.lowercase(Locale.ROOT)) {
+                "fu" -> Result.success(listOf(formoterol, nitrofurantoina, furosemida))
+                "furosemida" -> Result.success(listOf(furosemida))
+                else -> Result.success(emptyList())
+            }
+        }
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+
+        // Searching "fu" puts Furosemida first and drops salt-only Formoterol noise
+        viewModel.onManualComedicationQueryChanged("fu")
+        val stateFu = viewModel.uiState.value
+        assertThat(stateFu.isSearchingComedications).isFalse()
+        assertThat(stateFu.comedicationSearchError).isFalse()
+        assertThat(stateFu.comedicationSuggestions.map { it.id })
+            .containsExactly("DRG-FUROSEMIDA", "DRG-NITROFURANTOINA")
+            .inOrder()
+
+        // Misspelled query recovers Furosemida via orthographic fallback
+        viewModel.onManualComedicationQueryChanged("furocemida")
+        val stateTypo = viewModel.uiState.value
+        assertThat(stateTypo.isSearchingComedications).isFalse()
+        assertThat(stateTypo.comedicationSearchError).isFalse()
+        assertThat(stateTypo.comedicationCorrectedQuery).isEqualTo("Furosemida")
+        assertThat(stateTypo.comedicationSuggestions.map { it.id }).containsExactly("DRG-FUROSEMIDA")
+
+        // No-results state is explicit when catalog returns nothing
+        viewModel.onManualComedicationQueryChanged("zxqdrug")
+        val stateEmpty = viewModel.uiState.value
+        assertThat(stateEmpty.comedicationSuggestions).isEmpty()
+        assertThat(stateEmpty.comedicationSearchError).isFalse()
+        assertThat(stateEmpty.comedicationSearchQuery).isEqualTo("zxqdrug")
+    }
+
+    @Test
+    fun comedicationSearchErrorRetriesAndAddRemoveDeduplicatesAccentsAndDoubleTaps() = runTest {
+        val pat = samplePatients.first()
+        val losartan = VademecumIngredientSuggestion(
+            id = "DRG-LOSARTAN",
+            innEs = "Losartán",
+            dcbPt = "Losartana",
+            category = "Antagonista selectivo receptor AT1 (ARA2)",
+        )
+        var shouldFail = true
+        fakeRepository.customIngredientSearchResponder = { _, _ ->
+            if (shouldFail) Result.failure(IllegalStateException("network_timeout"))
+            else Result.success(listOf(losartan))
+        }
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+
+        // Error state
+        viewModel.onManualComedicationQueryChanged("los")
+        assertThat(viewModel.uiState.value.comedicationSearchError).isTrue()
+        assertThat(viewModel.uiState.value.comedicationSuggestions).isEmpty()
+
+        // Retry recovers cleanly
+        shouldFail = false
+        viewModel.onRetryComedicationSearch()
+        assertThat(viewModel.uiState.value.comedicationSearchError).isFalse()
+        assertThat(viewModel.uiState.value.comedicationSuggestions.map { it.id }).containsExactly("DRG-LOSARTAN")
+
+        // Add -> clears search & suggestions; duplicate tap or accent variant does not duplicate
+        viewModel.onAddManualComedication("Losartán", "DRG-LOSARTAN")
+        viewModel.onAddManualComedication("Losartán", "DRG-LOSARTAN")
+        viewModel.onAddManualComedication("losartan", null)
+        assertThat(viewModel.uiState.value.manualComedications).hasSize(1)
+        assertThat(viewModel.uiState.value.manualComedicationInput).isEmpty()
+        assertThat(viewModel.uiState.value.comedicationSuggestions).isEmpty()
+        assertThat(viewModel.uiState.value.comedicationSearchQuery).isEmpty()
+
+        // Remove works cleanly
+        viewModel.onRemoveManualComedication(0)
+        assertThat(viewModel.uiState.value.manualComedications).isEmpty()
+    }
 }
 
 private class FakeDoctorPrescriptionRepository(
@@ -784,6 +1039,7 @@ private class FakeDoctorPrescriptionRepository(
     var doctorEligibility = DoctorEligibility(isEligible = true, doctorLicense = "MN 12345", validationStatus = "valid")
     val treatmentContextByPatient = mutableMapOf<String, PatientActiveTreatmentContext>()
     var searchResults: List<VademecumIngredientSuggestion> = emptyList()
+    var customIngredientSearchResponder: ((String, Int) -> Result<List<VademecumIngredientSuggestion>>)? = null
     var lastEvaluationRequest: RegimenEvaluationRequest? = null
     var evaluationResponder: (RegimenEvaluationRequest) -> RegimenEvaluationResult = {
         RegimenEvaluationResult(overallDecision = GuardiaDecisionTier.CLEAR, resolvedCount = it.candidateDrugs.size)
@@ -872,9 +1128,10 @@ private class FakeDoctorPrescriptionRepository(
         query: String,
         limit: Int,
     ): Result<List<VademecumIngredientSuggestion>> =
-        Result.success(searchResults.filter {
-            it.innEs.contains(query, ignoreCase = true) || it.innEn.contains(query, ignoreCase = true)
-        })
+        customIngredientSearchResponder?.invoke(query, limit)
+            ?: Result.success(searchResults.filter {
+                it.innEs.contains(query, ignoreCase = true) || it.innEn.contains(query, ignoreCase = true)
+            })
 
     override suspend fun getPatientActiveTreatmentContext(
         patientId: String,

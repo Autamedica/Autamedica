@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.LocalPharmacy
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.dispatchTierLabel
@@ -619,10 +619,10 @@ fun UberIncomingDispatchAlert(
                                 ),
                         ) {
                             if (isClaiming) {
-                                CircularProgressIndicator(
+                                AuSpinner(
                                     color = AutamedicaTokens.Colors.OnSuccess,
                                     strokeWidth = 2.dp,
-                                    modifier = Modifier.size(20.dp),
+                                    size = 20.dp,
                                 )
                             } else {
                                 Icon(

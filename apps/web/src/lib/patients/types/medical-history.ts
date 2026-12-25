@@ -91,6 +91,7 @@ export interface PatientPrescription {
     cuir: string | null;
     vendor_name: string | null;
     vendor_id: string | null;
+    signature_method?: string | null;
     qr_code_content: string | null;
     signed_pdf_url: string | null;
     access_code: string | null;

@@ -1,5 +1,6 @@
 package com.autamedica.android.data.repository
 
+import com.autamedica.android.domain.model.IssuanceTwoFactorStatus
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -55,6 +56,45 @@ class IssuancePasskeyTest {
             }.exceptionOrNull()
             assertThat(failure?.message).isEqualTo("cancelled")
             assertThat(server.requestCount).isEqualTo(1)
+        }
+    }
+
+    @Test
+    fun `status endpoint distinguishes ready, not enrolled, and revoked passkeys`() = runTest {
+        val client = OkHttpClient()
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse().setBody("""{"verified":false,"passkey":false,"totp":false,"canEnroll":true,"revoked":false,"admin":false}"""))
+            server.enqueue(MockResponse().setBody("""{"verified":false,"passkey":true,"totp":false,"canEnroll":false,"revoked":false,"admin":false}"""))
+            server.enqueue(MockResponse().setBody("""{"verified":false,"passkey":false,"totp":false,"canEnroll":false,"revoked":true,"admin":false}"""))
+
+            val notEnrolled = requestIssuanceTwoFactorStatus(client, server.url("/").toString(), "session-1")
+            val ready = requestIssuanceTwoFactorStatus(client, server.url("/").toString(), "session-2")
+            val revoked = requestIssuanceTwoFactorStatus(client, server.url("/").toString(), "session-3")
+
+            assertThat(notEnrolled).isEqualTo(IssuanceTwoFactorStatus.NOT_ENROLLED)
+            assertThat(ready).isEqualTo(IssuanceTwoFactorStatus.READY)
+            assertThat(revoked).isEqualTo(IssuanceTwoFactorStatus.REVOKED)
+
+            val req = server.takeRequest()
+            assertThat(req.path).isEqualTo("/api/auth/2fa")
+            assertThat(req.getHeader("Authorization")).isEqualTo("Bearer session-1")
+            assertThat(Json.parseToJsonElement(req.body.readUtf8()).jsonObject["action"]?.jsonPrimitive?.content)
+                .isEqualTo("status")
+        }
+    }
+
+    @Test
+    fun `status endpoint fails closed on non-2xx server response`() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse().setResponseCode(503).setBody("""{"error":"unavailable"}"""))
+
+            val failure = runCatching {
+                requestIssuanceTwoFactorStatus(OkHttpClient(), server.url("/").toString(), "session")
+            }.exceptionOrNull()
+
+            assertThat(failure).isInstanceOf(IllegalStateException::class.java)
         }
     }
 }

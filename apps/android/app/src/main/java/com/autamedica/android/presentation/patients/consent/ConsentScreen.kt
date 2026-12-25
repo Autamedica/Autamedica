@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuCheckbox
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuPrimaryAction
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -104,17 +103,12 @@ fun ConsentScreen(
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(
+                    AuCheckbox(
                         checked = uiState.isAccepted,
                         onCheckedChange = {
                             viewModel.onAcceptedChanged(it)
                             viewModel.onReadConsentChanged(it)
                         },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = AutamedicaTokens.Colors.SkyAction,
-                            checkmarkColor = AutamedicaTokens.Colors.OnSkyAction,
-                            uncheckedColor = AutamedicaTokens.Colors.BorderInteractive,
-                        ),
                         enabled = !uiState.isLoading,
                     )
                     Text(

@@ -1,4 +1,4 @@
-import { assertEquals } from '@std/assert'
+import { assertEquals } from 'jsr:@std/assert'
 import { handler } from '../mobile-payments-webhook/index.ts'
 import { paymentAmountCents, verifyMercadoPagoMarketSignature } from '../_shared/mercadopago-webhook-verify.ts'
 

@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - 'supabase/config.toml'
+      - 'scripts/db/anon_rpc_allowlist.json'
       - 'scripts/db/verify_post_restore.py'
       - '.github/workflows/migration-replay-audit.yml'
   workflow_dispatch:
@@ -101,8 +102,16 @@ jobs:
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/vademecum_public_seo_contract.sql
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/vademecum_dispatch_boost_contract.sql
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_agenda_guest_and_eventual_patient_appointments.sql
+          PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/care_links_self_authorization_regression.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/ops_backup_runs_ledger_contract.sql
           python3 scripts/db/verify_post_restore.py \
             --dsn postgresql://postgres:postgres@127.0.0.1:54322/postgres \
             --migrations-dir supabase/migrations \
+            --anon-allowlist scripts/db/anon_rpc_allowlist.json \
+            --require-all-public-rls \
             --require-ops-ledger
+          python3 scripts/db/audit_migration_ledger.py \
+            --migrations-dir supabase/migrations \
+            --environment disposable_local \
+            --local-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+            --fail-on-divergence

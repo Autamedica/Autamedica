@@ -25,9 +25,23 @@ object InCallDocumentPolicy {
         return license
     }
 
+    /**
+     * Inclusive last day of rest persisted in `medical_certificates.end_date`.
+     * Example: start 2026-12-24 + 5 days -> rests 24..28 -> end_date = 2026-12-28.
+     */
     fun inclusiveEndDate(startDate: LocalDate, daysOfRest: Int): LocalDate? {
         require(daysOfRest in 0..365) { "invalid_days_of_rest" }
         return if (daysOfRest == 0) null else startDate.plusDays(daysOfRest.toLong() - 1)
+    }
+
+    /**
+     * Expected return-to-work/school date ("Reintegro previsto") displayed to the doctor.
+     * Always coherent with [inclusiveEndDate]: startDate + daysOfRest = inclusiveEndDate + 1 day.
+     * Example: start 2026-12-24 + 5 days -> returnDate = 2026-12-29.
+     */
+    fun returnDate(startDate: LocalDate, daysOfRest: Int): LocalDate? {
+        require(daysOfRest in 0..365) { "invalid_days_of_rest" }
+        return if (daysOfRest == 0) null else startDate.plusDays(daysOfRest.toLong())
     }
 
     /** Country isolation is not optional when issuing a clinical document. */

@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -33,6 +31,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuTextPrimary
@@ -75,10 +75,9 @@ fun WalletTopupDialog(
     val currencyPrefix = walletCurrencyPrefixFor(currency)
     val chipSymbol = currencyPrefix.orEmpty()
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
         shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
-        containerColor = Color.White,
         modifier = modifier,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
@@ -209,8 +208,8 @@ fun WalletTopupDialog(
                 modifier = Modifier.sizeIn(minHeight = 48.dp),
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
+                    AuSpinner(
+                        size = 18.dp,
                         strokeWidth = 2.dp,
                         color = Color.White,
                     )

@@ -35,16 +35,13 @@ import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Wc
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -85,6 +82,13 @@ import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
+import com.autamedica.android.presentation.common.AuDestructiveConfirmDialog
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuDisabledExplainedNotice
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuRadioButton
+import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.common.PatientMarketSelector
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
@@ -145,31 +149,10 @@ fun PatientProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.patient_profile_title),
-                        style = AutamedicaTokens.Typography.Title,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    if (showBackButton) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back),
-                                tint = AutamedicaTokens.Colors.TextPrimary,
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Surface),
+            AuTopAppBar(
+                title = stringResource(R.string.patient_profile_title),
+                onBack = if (showBackButton) onBack else null,
+                backContentDescription = stringResource(R.string.common_back),
             )
         },
         containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
@@ -189,18 +172,9 @@ fun PatientProfileScreen(
                         .padding(AutamedicaTokens.Spacing.Lg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    ) {
-                        CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCeleste, strokeWidth = 2.5.dp)
-                        Text(
-                            text = stringResource(R.string.patient_ux_loading),
-                            style = AutamedicaTokens.Typography.Body,
-                            color = AutamedicaTokens.Colors.TextSecondary,
-                        )
-                    }
+                    AuLoadingState(
+                        message = stringResource(R.string.patient_ux_loading),
+                    )
                 }
             }
 
@@ -489,101 +463,31 @@ fun PatientProfileScreen(
 
     // Confirmación explícita para acción sensible de privacidad (solicitud de baja)
     if (showDeletionConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeletionConfirmDialog = false },
-            title = {
-                Text(
-                    text = stringResource(R.string.patient_ux_deletion_confirm_title),
-                    style = AutamedicaTokens.Typography.BodyStrong,
-                    fontWeight = FontWeight.Bold,
-                    color = AutamedicaTokens.Colors.TextPrimary,
-                )
+        AuDestructiveConfirmDialog(
+            title = stringResource(R.string.patient_ux_deletion_confirm_title),
+            message = stringResource(R.string.patient_ux_deletion_confirm_message),
+            confirmLabel = stringResource(R.string.patient_ux_deletion_confirm_action),
+            dismissLabel = stringResource(R.string.common_cancel),
+            onConfirm = {
+                showDeletionConfirmDialog = false
+                runCatching { uriHandler.openUri(deletionMailto) }
             },
-            text = {
-                Text(
-                    text = stringResource(R.string.patient_ux_deletion_confirm_message),
-                    style = AutamedicaTokens.Typography.Body,
-                    color = AutamedicaTokens.Colors.TextSecondary,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeletionConfirmDialog = false
-                        runCatching { uriHandler.openUri(deletionMailto) }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AutamedicaTokens.Colors.SkyAction,
-                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.patient_ux_deletion_confirm_action),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDeletionConfirmDialog = false },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.common_cancel), color = AutamedicaTokens.Colors.TextSecondary)
-                }
-            },
-            shape = AutamedicaTokens.Shapes.Dialog,
-            containerColor = AutamedicaTokens.Colors.Surface,
+            onDismiss = { showDeletionConfirmDialog = false },
         )
     }
 
     // Diálogo de confirmación de cierre de sesión
     if (showLogoutDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = {
-                Text(
-                    text = stringResource(R.string.patient_logout_dialog_title),
-                    style = AutamedicaTokens.Typography.BodyStrong,
-                    fontWeight = FontWeight.Bold,
-                    color = AutamedicaTokens.Colors.TextPrimary,
-                )
+        AuDestructiveConfirmDialog(
+            title = stringResource(R.string.patient_logout_dialog_title),
+            message = stringResource(R.string.patient_logout_dialog_message),
+            confirmLabel = stringResource(R.string.patient_profile_logout_button),
+            dismissLabel = stringResource(R.string.common_cancel),
+            onConfirm = {
+                showLogoutDialog = false
+                viewModel.logout { onLogout() }
             },
-            text = {
-                Text(
-                    text = stringResource(R.string.patient_logout_dialog_message),
-                    style = AutamedicaTokens.Typography.Body,
-                    color = AutamedicaTokens.Colors.TextSecondary,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showLogoutDialog = false
-                        viewModel.logout { onLogout() }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AutamedicaTokens.Colors.SkyAction,
-                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.patient_profile_logout_button),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showLogoutDialog = false },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text(stringResource(R.string.common_cancel), color = AutamedicaTokens.Colors.TextSecondary)
-                }
-            },
-            shape = AutamedicaTokens.Shapes.Dialog,
-            containerColor = AutamedicaTokens.Colors.Surface,
+            onDismiss = { showLogoutDialog = false },
         )
     }
 }
@@ -945,7 +849,7 @@ private fun PatientProfileEditorDialog(
     val selectedStateLabel = stringResource(R.string.patient_ux_option_selected)
     val notSelectedStateLabel = stringResource(R.string.patient_ux_option_not_selected)
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = {
             Text(
@@ -1001,10 +905,8 @@ private fun PatientProfileEditorDialog(
                     color = AutamedicaTokens.Colors.TextPrimary,
                 )
                 if (isGenderLocked) {
-                    Text(
-                        text = stringResource(R.string.renaper_identity_locked_hint),
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextSecondary,
+                    AuDisabledExplainedNotice(
+                        reason = stringResource(R.string.renaper_identity_locked_hint),
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1022,7 +924,7 @@ private fun PatientProfileEditorDialog(
                                     .clickable(enabled = !isSaving, role = Role.RadioButton) { onGenderChange(key) }
                                     .padding(vertical = 2.dp),
                             ) {
-                                RadioButton(
+                                AuRadioButton(
                                     selected = isSelected,
                                     onClick = null,
                                     enabled = !isSaving,
@@ -1058,10 +960,10 @@ private fun PatientProfileEditorDialog(
                 ),
             ) {
                 if (isSaving) {
-                    CircularProgressIndicator(
+                    AuSpinner(
                         color = AutamedicaTokens.Colors.OnSkyAction,
                         strokeWidth = 2.dp,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 } else {
                     Text(
@@ -1099,7 +1001,7 @@ private fun ArgentineIdentityEditorDialog(
     val selectedStateLabel = stringResource(R.string.patient_ux_option_selected)
     val notSelectedStateLabel = stringResource(R.string.patient_ux_option_not_selected)
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = {
             Text(
@@ -1149,7 +1051,7 @@ private fun ArgentineIdentityEditorDialog(
                             .clickable(enabled = !isSaving, role = Role.RadioButton) { onSexChange(value) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(
+                        AuRadioButton(
                             selected = isSelected,
                             enabled = !isSaving,
                             onClick = null,
@@ -1183,10 +1085,10 @@ private fun ArgentineIdentityEditorDialog(
                 ),
             ) {
                 if (isSaving) {
-                    CircularProgressIndicator(
+                    AuSpinner(
                         color = AutamedicaTokens.Colors.OnSkyAction,
                         strokeWidth = 2.dp,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                 } else {
                     Text(
@@ -1306,10 +1208,10 @@ private fun PatientWalletContent(
         ),
     ) {
         if (isLoading) {
-            CircularProgressIndicator(
+            AuSpinner(
                 color = AutamedicaTokens.Colors.OnSkyAction,
                 strokeWidth = 2.dp,
-                modifier = Modifier.size(18.dp),
+                size = 18.dp,
             )
         } else {
             Icon(

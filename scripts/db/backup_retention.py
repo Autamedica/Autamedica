@@ -93,6 +93,20 @@ def _validate_record(raw):
     elif checksum is not None and (not isinstance(checksum, str) or not SHA256_RE.fullmatch(checksum)):
         raise ValueError(f"Backup record {rec_id} has invalid checksum format")
     retention_until = parse_utc(raw["retention_until"], "retention_until") if raw.get("retention_until") else None
+    restore_tested_at = (
+        parse_utc(raw["restore_tested_at"], "restore_tested_at")
+        if raw.get("restore_tested_at")
+        else None
+    )
+    restore_result = raw.get("restore_result")
+    if restore_tested_at is not None and restore_result is None:
+        raise ValueError(f"Backup record {rec_id} requires restore_result when restore_tested_at is set")
+    if restore_result is not None:
+        if not isinstance(restore_result, dict):
+            raise ValueError(f"Backup record {rec_id} restore_result must be a JSON object")
+        serialized_result = json.dumps(restore_result, sort_keys=True)
+        if CREDENTIAL_URL_RE.search(serialized_result):
+            raise ValueError(f"Backup record {rec_id} restore_result must not contain credentials")
     return {
         "id": rec_id.strip(),
         "environment": str(raw.get("environment") or "production"),
@@ -104,6 +118,8 @@ def _validate_record(raw):
         "size_bytes": raw.get("size_bytes"),
         "retention_until": retention_until,
         "storage_location": location,
+        "restore_tested_at": restore_tested_at,
+        "restore_result": restore_result,
         "pinned": bool(raw.get("pinned", False)),
     }
 
@@ -326,6 +342,95 @@ def record_index_entry(index_path, entry):
     return {"recorded_id": entry["id"], "total_records": len(records), "updated": updated}
 
 
+def record_restore_test(
+    index_path,
+    backup_id,
+    *,
+    tested_at,
+    restore_result,
+    promote_verified=True,
+):
+    """Record isolated restore verification outcome on an existing backup record."""
+    if not isinstance(backup_id, str) or not backup_id.strip():
+        raise ValueError("backup_id is required")
+    tested_dt = parse_utc(tested_at, "restore_tested_at") if isinstance(tested_at, str) else tested_at.astimezone(timezone.utc)
+    if not isinstance(restore_result, dict):
+        raise ValueError("restore_result must be a JSON object")
+    if CREDENTIAL_URL_RE.search(json.dumps(restore_result, sort_keys=True)):
+        raise ValueError("restore_result must not contain credentials")
+
+    path = Path(index_path)
+    wrapper, records = load_index(path)
+    target = None
+    for rec in records:
+        if rec.get("id") == backup_id.strip():
+            target = rec
+            break
+    if target is None:
+        raise ValueError(f"Backup id not found in index: {backup_id}")
+
+    updated_entry = dict(target)
+    updated_entry["restore_tested_at"] = format_utc(tested_dt)
+    updated_entry["restore_result"] = restore_result
+    if promote_verified and restore_result.get("passed") is True and updated_entry.get("status") == "completed":
+        updated_entry["status"] = "verified"
+    _validate_record(updated_entry)
+
+    for idx, rec in enumerate(records):
+        if rec.get("id") == backup_id.strip():
+            records[idx] = updated_entry
+            break
+    save_index(path, wrapper, records)
+    return {
+        "backup_id": updated_entry["id"],
+        "status": updated_entry["status"],
+        "restore_tested_at": updated_entry["restore_tested_at"],
+        "passed": bool(restore_result.get("passed", False)),
+    }
+
+
+def evaluate_alert(
+    records,
+    *,
+    now=None,
+    max_rpo_hours=26.0,
+    environment=None,
+):
+    """Evaluate whether a backup failure or RPO delay alert must fire."""
+    now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    plan = evaluate_retention(
+        records,
+        now=now_utc,
+        max_rpo_hours=max_rpo_hours,
+        environment=environment,
+    )
+    validated = [_validate_record(r) for r in records]
+    if environment is not None:
+        validated = [r for r in validated if r["environment"] == environment]
+    validated.sort(key=lambda r: (r["started_at"], r["id"]), reverse=True)
+
+    reasons = []
+    latest_run = validated[0] if validated else None
+    if latest_run is not None and latest_run["status"] == "failed":
+        reasons.append("latest_backup_failed")
+    if not plan["rpo_ok"]:
+        reasons.append(plan["rpo_reason"])
+
+    return {
+        "evaluated_at": plan["evaluated_at"],
+        "environment": plan["environment"],
+        "alert_required": len(reasons) > 0,
+        "reasons": reasons,
+        "rpo_ok": plan["rpo_ok"],
+        "latest_run_id": latest_run["id"] if latest_run else None,
+        "latest_run_status": latest_run["status"] if latest_run else None,
+        "latest_valid_id": plan["protected_last_valid_id"],
+        "latest_valid_age_hours": plan["latest_valid_age_hours"],
+        "max_rpo_hours": max_rpo_hours,
+        "pii_redacted": True,
+    }
+
+
 def apply_prune(plan, index_path, *, r2_endpoint, bucket, prefix_root, apply_changes=False):
     if not r2_endpoint.startswith("https://"):
         raise ValueError("r2_endpoint must use https://")
@@ -387,7 +492,7 @@ def main(argv=None):
     p_cls.add_argument("--keep-weekly", type=int, default=4)
     p_cls.add_argument("--keep-monthly", type=int, default=12)
 
-    for name in ("plan", "check-rpo", "prune"):
+    for name in ("plan", "check-rpo", "check-alert", "prune"):
         p = sub.add_parser(name)
         p.add_argument("--index", required=True)
         p.add_argument("--now", help="Override UTC timestamp (ISO-8601) for deterministic runs")
@@ -405,6 +510,13 @@ def main(argv=None):
     p_rec = sub.add_parser("record-index", help="Record or update a backup entry in index JSON")
     p_rec.add_argument("--index", required=True)
     p_rec.add_argument("--entry-json", required=True, help="JSON string or @path to JSON file")
+
+    p_rst = sub.add_parser("record-restore-test", help="Record isolated restore verification result in index JSON")
+    p_rst.add_argument("--index", required=True)
+    p_rst.add_argument("--backup-id", required=True)
+    p_rst.add_argument("--tested-at", required=True)
+    p_rst.add_argument("--result-json", required=True, help="JSON string or @path to JSON file")
+    p_rst.add_argument("--no-promote", action="store_true", help="Do not promote completed -> verified on pass")
 
     args = parser.parse_args(argv)
 
@@ -429,8 +541,34 @@ def main(argv=None):
         print(json.dumps(out, sort_keys=True))
         return 0
 
+    if args.command == "record-restore-test":
+        raw_result = args.result_json
+        if raw_result.startswith("@"):
+            result_obj = json.loads(Path(raw_result[1:]).read_text(encoding="utf-8"))
+        else:
+            result_obj = json.loads(raw_result)
+        out = record_restore_test(
+            args.index,
+            args.backup_id,
+            tested_at=args.tested_at,
+            restore_result=result_obj,
+            promote_verified=not args.no_promote,
+        )
+        print(json.dumps(out, sort_keys=True))
+        return 0
+
     _, records = load_index(args.index)
     now_dt = parse_utc(args.now, "now") if args.now else datetime.now(timezone.utc)
+    if args.command == "check-alert":
+        alert = evaluate_alert(
+            records,
+            now=now_dt,
+            max_rpo_hours=args.max_rpo_hours,
+            environment=args.environment,
+        )
+        print(json.dumps(alert, indent=2, sort_keys=True))
+        return 2 if alert["alert_required"] else 0
+
     plan = evaluate_retention(
         records,
         now=now_dt,

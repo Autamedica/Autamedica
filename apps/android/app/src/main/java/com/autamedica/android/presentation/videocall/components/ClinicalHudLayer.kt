@@ -43,7 +43,6 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -77,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.CallClinicalGuidance
 import com.autamedica.android.domain.model.PatientClinicalContext
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.videocall.ClinicalSheetPanel
 import java.util.Locale
@@ -400,7 +400,7 @@ private fun SheetHeader(
                     letterSpacing = 1.sp,
                 )
                 if (isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(10.dp), strokeWidth = 1.5.dp, color = HudAccent)
+                    AuSpinner(size = 10.dp, strokeWidth = 1.5.dp, color = HudAccent)
                 }
             }
             Text(
@@ -932,7 +932,7 @@ private fun SheetNotas(
                     colors = ButtonDefaults.buttonColors(containerColor = HudTeal, contentColor = Color.White),
                 ) {
                     if (isSaving) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
+                        AuSpinner(size = 16.dp, color = Color.White, strokeWidth = 2.dp)
                     } else {
                         Text(stringResource(R.string.videocall_save_evolution), fontSize = AutamedicaTokens.Typography.Caption.fontSize, fontWeight = FontWeight.SemiBold)
                     }

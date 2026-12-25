@@ -21,13 +21,11 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -50,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.presentation.common.AuModalBottomSheet
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuDanger
 import com.autamedica.android.presentation.theme.AuTextPrimary
@@ -121,11 +121,9 @@ fun CreateDoctorAppointmentBottomSheet(
         Triple("emergency", stringResource(R.string.doctor_agenda_create_type_urgencia), "Prioridad"),
     )
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
     ) {
         Column(
             modifier = Modifier
@@ -508,10 +506,10 @@ fun CreateDoctorAppointmentBottomSheet(
                 ),
             ) {
                 if (isSubmitting) {
-                    CircularProgressIndicator(
+                    AuSpinner(
                         color = Color.White,
                         strokeWidth = 2.dp,
-                        modifier = Modifier.size(20.dp),
+                        size = 20.dp,
                     )
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(stringResource(R.string.doctor_agenda_create_submitting), fontWeight = FontWeight.Bold)

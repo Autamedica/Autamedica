@@ -36,6 +36,13 @@ class AuCanonicalComponentsContractTest {
             "fun VademecumCard(",
             "fun DocumentListCard(",
             "fun StickySubmitBar(",
+            "fun AuFilterChip(",
+            "fun AuFilterBar(",
+            "fun AuSearchField(",
+            "fun AuFloatingActionButton(",
+            "fun AuListRow(",
+            "fun AuSegmentedBar(",
+            "fun AuSegmentedTab(",
         )
         canonicalDeclarations.forEach { decl ->
             assertWithMessage("Missing canonical declaration: $decl")
@@ -67,6 +74,60 @@ class AuCanonicalComponentsContractTest {
         assertThat(rxList).contains("DocumentListCard(")
         assertThat(certList).contains("DocumentListCard(")
         assertThat(orderList).contains("DocumentListCard(")
+
+        // Issue #1278: Receitas, Atestados, and Exames share canonical card, filter, search, FAB, and states
+        listOf(
+            "DoctorPrescriptionsScreen" to rxList,
+            "DoctorCertificatesScreen" to certList,
+            "DoctorMedicalOrdersScreen" to orderList,
+        ).forEach { (name, src) ->
+            assertWithMessage("$name must consume AuSearchField").that(src).contains("AuSearchField(")
+            assertWithMessage("$name must consume AuFilterBar").that(src).contains("AuFilterBar")
+            assertWithMessage("$name must consume AuFilterChip").that(src).contains("AuFilterChip(")
+            assertWithMessage("$name must consume AuFloatingActionButton").that(src).contains("AuFloatingActionButton(")
+            assertWithMessage("$name must consume AuLoadingState").that(src).contains("AuLoadingState(")
+            assertWithMessage("$name must consume AuEmptyState").that(src).contains("AuEmptyState(")
+            assertWithMessage("$name must collapse cards by default for 5+ visible docs").that(src).contains("expanded = isExpanded")
+        }
+
+        // Issue #1278 / #1274: no duplicate MetricsHeader in Receitas, AuListRow adopted, and no raw English DRAFT badge
+        assertThat(rxList).doesNotContain("private fun MetricsHeader(")
+        assertThat(rxList).contains("R.string.doctor_orders_badge_draft")
+        assertThat(rxList).contains("AuListRow(")
+        assertThat(orderList).contains("AuListRow(")
+
+        // Issue #1278: Document semantic colors preserved on BOTH doctor and patient hubs (blue Receitas, green Atestados, violet Exames)
+        val doctorDocTabs = File(androidMainDir, "presentation/doctors/prescriptions/DoctorDocumentsTabScreen.kt").readText()
+        val patientDocs = File(androidMainDir, "presentation/prescriptions/PrescriptionsScreen.kt").readText()
+        val patientOrders = File(androidMainDir, "presentation/prescriptions/components/MedicalOrdersSection.kt").readText()
+
+        assertThat(doctorDocTabs).contains("AuSegmentedBar")
+        assertThat(doctorDocTabs).contains("AuSegmentedTab(")
+        assertThat(patientDocs).contains("AuSegmentedBar")
+        assertThat(patientDocs).contains("AuSegmentedTab(")
+        assertThat(patientDocs).contains("AutamedicaTokens.Colors.CertificateVivid")
+        assertThat(patientDocs).contains("AutamedicaTokens.Colors.OrdersVivid")
+        assertThat(patientDocs).contains("AuButtonVariant.PRIMARY_ATESTADO")
+        assertThat(patientOrders).contains("AutamedicaTokens.Colors.OrdersText")
+        assertThat(patientOrders).contains("AuButtonVariant.PRIMARY_PEDIDO")
+        assertThat(patientOrders).contains("AuStateTransition(")
+        assertThat(patientOrders).contains("AuExpandableContent(")
+    }
+
+    @Test
+    fun `primary Receita emission action has vivid sky hierarchy without losing document colors`() {
+        val quickActions = File(androidMainDir, "presentation/dashboard/components/QuickClinicalActionsBar.kt").readText()
+        val doctorDashboard = File(androidMainDir, "presentation/dashboard/DoctorDashboardScreen.kt").readText()
+
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.SkyAction")
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.OnSkyAction")
+        assertThat(quickActions).contains("Icons.Rounded.Medication")
+        assertThat(quickActions).contains("AutamedicaTokens.Typography.Title")
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.CertificateVivid")
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.OrdersVivid")
+        assertThat(quickActions).contains("BoxWithConstraints(")
+        assertThat(doctorDashboard).contains("AutamedicaTokens.Colors.WarningSurface")
+        assertThat(doctorDashboard).contains("AutamedicaTokens.Colors.WarningBorder")
     }
 
     @Test
@@ -133,6 +194,10 @@ class AuCanonicalComponentsContractTest {
         val isAmberOrYellow = sat > 0.15 && hue in 25.0..65.0
         assertWithMessage("$name must not use amber/yellow (hue=$hue, sat=$sat)")
             .that(isAmberOrYellow)
+            .isFalse()
+        val isCyanTealOrEmerald = sat > 0.25 && hue in 150.0..195.0
+        assertWithMessage("$name must not use cyan/teal/emerald (hue=$hue, sat=$sat)")
+            .that(isCyanTealOrEmerald)
             .isFalse()
     }
 

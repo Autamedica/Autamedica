@@ -25,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -60,6 +59,7 @@ import com.autamedica.android.presentation.theme.AuSurfaceElevated
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalDoctors
 import com.autamedica.android.presentation.theme.PortalPatients
@@ -303,8 +303,8 @@ fun GoogleSignInButton(
         ),
     ) {
         if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
+            AuSpinner(
+                size = 18.dp,
                 color = AuTextSecondary,
                 strokeWidth = 2.dp,
             )

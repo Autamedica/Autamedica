@@ -1,8 +1,13 @@
 import { createClient } from '@supabase/supabase-js'
 import { corsHeaders } from '../_shared/cors.ts'
 import { resolveBillingCurrency } from '../_shared/billing-currency.ts'
-import { getMercadoPagoMarketToken } from '../_shared/mercadopago-market-token.ts'
-import { withEdgeSentry } from '../_shared/sentry.ts';
+import {
+  createArgentinaBrokerPreference,
+  DEFAULT_PATIENT_RETURN_ORIGIN,
+  getMercadoPagoMarketToken,
+  resolveMercadoPagoMarketExecution,
+} from '../_shared/mercadopago-market-token.ts'
+import { captureEdgeException, withEdgeSentry } from '../_shared/sentry.ts';
 
 interface TopupRequestBody {
   currency?: unknown
@@ -226,70 +231,162 @@ export async function handler(req: Request): Promise<Response> {
       }
     }
 
-    // 4. MercadoPago Preference
-    const mpAccessToken = getMercadoPagoMarketToken(billingCurrency)
-    if (!mpAccessToken) {
-      console.error('[patients-wallet-topup] Market-specific MercadoPago credential is missing')
+    // 4. MercadoPago Preference via unified market execution (ADR-0004)
+    const marketExecution = resolveMercadoPagoMarketExecution(billingCurrency)
+    if (!marketExecution.ok) {
       return new Response(
-        JSON.stringify({ error: 'MercadoPago token for selected market is not configured' }),
+        JSON.stringify({
+          error: marketExecution.error,
+          code: marketExecution.error,
+          retryable: false,
+        }),
         {
-          status: 500,
+          status: 409,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       )
     }
 
-    const appUrl = (Deno.env.get('APP_URL') ?? 'https://www.autamedica.com').replace(/\/+$/, '')
+    let mpData: MercadoPagoPreferenceResponse
 
-    const mpPayload = {
-      items: [
-        {
-          title: 'AutaMedica - Carga de Saldo',
-          description: 'Carga de credito virtual en billetera para consultas medicas en AutaMedica',
-          quantity: 1,
-          unit_price: amount,
-          currency_id: billingCurrency,
+    if (marketExecution.boundary === 'argentina_company_broker_mla') {
+      const appUrl = (Deno.env.get('APP_URL') ?? DEFAULT_PATIENT_RETURN_ORIGIN).replace(/\/+$/, '')
+      const brokerResult = await createArgentinaBrokerPreference({
+        action: 'create_wallet_topup_preference',
+        patientId,
+        amountMinor: amountCents,
+        payerEmail,
+        returnBaseUrl: appUrl,
+      })
+
+      if (!brokerResult.ok) {
+        const isConfigError = brokerResult.code === 'mercadopago_broker_signing_secret_missing'
+        const errorCode = isConfigError
+          ? 'mercadopago_broker_signing_secret_missing'
+          : brokerResult.code === 'argentina_broker_response_invalid'
+            ? 'argentina_wallet_topup_broker_response_invalid'
+            : 'argentina_wallet_topup_broker_unavailable'
+        console.error('[patients-wallet-topup] Argentina broker topup failed:', {
+          code: errorCode,
+          httpStatus: brokerResult.httpStatus ?? null,
+          brokerErrorCode: brokerResult.brokerErrorCode ?? null,
+        })
+        await captureEdgeException(new Error(errorCode), {
+          layer: 'edge-runtime',
+          surface: 'patients-wallet-topup',
+          owner: 'billing',
+          tags: {
+            market: 'AR',
+            currency: 'ARS',
+            failure_stage: isConfigError ? 'argentina_broker_signature' : 'argentina_broker_http',
+            secret_name: marketExecution.secretName,
+            broker_http_status: brokerResult.httpStatus ?? null,
+            broker_error_code: brokerResult.brokerErrorCode ?? null,
+          },
+        })
+        return new Response(
+          JSON.stringify({
+            error: errorCode,
+            code: errorCode,
+            market: 'AR',
+            currency: 'ARS',
+            retryable: !isConfigError,
+          }),
+          {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      }
+
+      mpData = {
+        id: brokerResult.id,
+        init_point: brokerResult.init_point,
+      }
+    } else {
+      const mpAccessToken = getMercadoPagoMarketToken('BRL')
+      if (!mpAccessToken) {
+        console.error('[patients-wallet-topup] Brazil MercadoPago credential is missing:', {
+          secretName: marketExecution.secretName,
+        })
+        await captureEdgeException(new Error('mercadopago_br_token_missing'), {
+          layer: 'edge-runtime',
+          surface: 'patients-wallet-topup',
+          owner: 'billing',
+          tags: {
+            market: 'BR',
+            currency: 'BRL',
+            failure_stage: 'resolve_market_token',
+            secret_name: marketExecution.secretName,
+          },
+        })
+        return new Response(
+          JSON.stringify({
+            error: 'mercadopago_br_token_missing',
+            code: 'mercadopago_br_token_missing',
+            market: 'BR',
+            currency: 'BRL',
+            retryable: false,
+          }),
+          {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      }
+
+      const appUrl = (Deno.env.get('APP_URL') ?? 'https://www.autamedica.com').replace(/\/+$/, '')
+
+      const mpPayload = {
+        items: [
+          {
+            title: 'AutaMedica - Carga de Saldo',
+            description: 'Carga de credito virtual en billetera para consultas medicas en AutaMedica',
+            quantity: 1,
+            unit_price: amount,
+            currency_id: billingCurrency,
+          },
+        ],
+        payer: { email: payerEmail },
+        back_urls: {
+          success: `${appUrl}/patients/appointments?payment=success&type=wallet_topup`,
+          failure: `${appUrl}/patients/appointments?payment=failure&type=wallet_topup`,
+          pending: `${appUrl}/patients/appointments?payment=pending&type=wallet_topup`,
         },
-      ],
-      payer: { email: payerEmail },
-      back_urls: {
-        success: `${appUrl}/patients/appointments?payment=success&type=wallet_topup`,
-        failure: `${appUrl}/patients/appointments?payment=failure&type=wallet_topup`,
-        pending: `${appUrl}/patients/appointments?payment=pending&type=wallet_topup`,
-      },
-      auto_return: 'approved',
-      statement_descriptor: 'AUTAMEDICA',
-      notification_url: `${supabaseUrl}/functions/v1/mobile-payments-webhook?market=${billingCurrency === 'BRL' ? 'BR' : 'AR'}`,
-      metadata: {
-        type: 'wallet_topup',
-        patient_id: patientId,
-        amount_cents: amountCents,
-        currency: billingCurrency,
-      },
+        auto_return: 'approved',
+        statement_descriptor: 'AUTAMEDICA',
+        notification_url: `${supabaseUrl}/functions/v1/mobile-payments-webhook?market=BR`,
+        metadata: {
+          type: 'wallet_topup',
+          patient_id: patientId,
+          amount_cents: amountCents,
+          currency: billingCurrency,
+        },
+      }
+
+      const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${mpAccessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(mpPayload),
+      })
+
+      if (!mpResponse.ok) {
+        const errorText = await mpResponse.text()
+        console.error('[patients-wallet-topup] MercadoPago API error:', mpResponse.status, errorText)
+        return new Response(
+          JSON.stringify({ error: 'Failed to create MercadoPago preference', details: errorText }),
+          {
+            status: 502,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      }
+
+      mpData = await mpResponse.json() as MercadoPagoPreferenceResponse
     }
-
-    const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${mpAccessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(mpPayload),
-    })
-
-    if (!mpResponse.ok) {
-      const errorText = await mpResponse.text()
-      console.error('[patients-wallet-topup] MercadoPago API error:', mpResponse.status, errorText)
-      return new Response(
-        JSON.stringify({ error: 'Failed to create MercadoPago preference', details: errorText }),
-        {
-          status: 502,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      )
-    }
-
-    const mpData = await mpResponse.json() as MercadoPagoPreferenceResponse
 
     return new Response(
       JSON.stringify({
@@ -316,4 +413,6 @@ export async function handler(req: Request): Promise<Response> {
   }
 }
 
-Deno.serve(withEdgeSentry('patients-wallet-topup', handler))
+if (import.meta.main) {
+  Deno.serve(withEdgeSentry('patients-wallet-topup', handler))
+}

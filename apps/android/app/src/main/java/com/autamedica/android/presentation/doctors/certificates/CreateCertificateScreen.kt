@@ -5,7 +5,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +43,10 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
+import com.autamedica.android.presentation.common.AuSwitch
 import com.autamedica.android.presentation.common.StickySubmitBar
 import com.autamedica.android.presentation.common.StickySubmitVariant
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
@@ -52,8 +59,6 @@ import com.autamedica.android.presentation.doctors.components.ShareDocumentToPat
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
 import com.autamedica.android.presentation.theme.AutamedicaTokens
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 private val COMMON_CERT_DIAGNOSES_RES = listOf(
     R.string.cert_diag_gastroenteritis,
@@ -66,7 +71,7 @@ private val COMMON_CERT_DIAGNOSES_RES = listOf(
     R.string.cert_diag_pharyngitis,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun CreateCertificateScreen(
     patientId: String,
@@ -78,6 +83,7 @@ fun CreateCertificateScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val diagnosisFocusRequester = remember { FocusRequester() }
+    val restPeriodBringIntoViewRequester = remember { BringIntoViewRequester() }
     var showRegulatoryInfoDialog by remember { mutableStateOf(false) }
 
     val jurisdictionState = resolveClinicalJurisdictionState(
@@ -89,6 +95,12 @@ fun CreateCertificateScreen(
 
     LaunchedEffect(patientId) {
         viewModel.initCreateCertificate(patientId)
+    }
+
+    LaunchedEffect(uiState.isDurationValidationError, uiState.isStartDateValidationError, uiState.createErrorRes) {
+        if ((uiState.isDurationValidationError || uiState.isStartDateValidationError) && uiState.createErrorRes != null) {
+            runCatching { restPeriodBringIntoViewRequester.bringIntoView() }
+        }
     }
 
     LaunchedEffect(uiState.isDiagnosisValidationError) {
@@ -301,16 +313,25 @@ fun CreateCertificateScreen(
                 )
 
                 // 4. Days of Rest & Period (if applicable)
+                val durationErrorMessage = uiState.durationErrorRes?.let { stringResource(it) } ?: uiState.durationError
+                val startDateErrorMessage = uiState.startDateErrorRes?.let { stringResource(it) } ?: uiState.startDateError
                 DaysOfRestSection(
                     daysOfRest = uiState.daysOfRest,
                     restHours = uiState.restHours,
                     restPeriodUnit = uiState.restPeriodUnit,
                     startDate = uiState.startDate,
-                    endDate = uiState.endDate,
+                    todayStr = uiState.todayDate,
+                    yesterdayStr = uiState.yesterdayDate,
+                    returnDate = uiState.returnDate,
+                    isDurationError = uiState.isDurationValidationError,
+                    durationErrorMessage = durationErrorMessage,
+                    isStartDateError = uiState.isStartDateValidationError,
+                    startDateErrorMessage = startDateErrorMessage,
                     onRestPeriodUnitChange = { viewModel.onRestPeriodUnitChange(it) },
                     onDaysChange = { viewModel.onDaysOfRestChange(it) },
                     onHoursChange = { viewModel.onRestHoursChange(it) },
-                    onStartDateChange = { viewModel.onStartDateChange(it) }
+                    onStartDateChange = { viewModel.onStartDateChange(it) },
+                    modifier = Modifier.bringIntoViewRequester(restPeriodBringIntoViewRequester),
                 )
 
                 // 5. Clinical Diagnosis & Secreto Médico Toggle
@@ -374,7 +395,7 @@ fun CreateCertificateScreen(
             countryCode = uiState.doctorEligibility?.countryCode,
             doctorLicense = uiState.doctorEligibility?.doctorLicense,
         )
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { showRegulatoryInfoDialog = false },
             title = {
                 Text(
@@ -424,7 +445,7 @@ fun CreateCertificateScreen(
 
     // Success Dialog
     uiState.createdCertificate?.let { created ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = {
                 viewModel.clearCreatedCertificate()
                 onBack()
@@ -611,15 +632,13 @@ private fun CertificateTypeSelectorSection(
             ) {
                 CertificateType.entries.forEach { type ->
                     val isSelected = selectedType == type
-                    FilterChip(
+                    AuFilterChip(
                         selected = isSelected,
                         onClick = { onSelectType(type) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = 48.dp)
-                            .semantics {
-                                // Expose clear radio-button semantics without breaking Material3 FilterChip state
-                            },
+                        accent = AuFilterChipAccent.CERTIFICATE,
+                        modifier = Modifier.semantics {
+                            // Expose clear radio-button semantics without breaking Material3 FilterChip state
+                        },
                         label = {
                             Text(
                                 getCertificateTypeDisplayName(type),
@@ -629,21 +648,6 @@ private fun CertificateTypeSelectorSection(
                         leadingIcon = if (isSelected) {
                             { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = AutamedicaTokens.Colors.Background,
-                            labelColor = AutamedicaTokens.Colors.TextPrimary,
-                            selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                            selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                            selectedLeadingIconColor = AutamedicaTokens.Colors.TextPrimary,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                            borderWidth = AutamedicaTokens.Sizing.BorderHairline,
-                            selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
-                        ),
                     )
                 }
             }
@@ -658,24 +662,39 @@ private fun DaysOfRestSection(
     restHours: Int,
     restPeriodUnit: String,
     startDate: String,
-    endDate: String?,
+    todayStr: String,
+    yesterdayStr: String,
+    returnDate: String?,
+    isDurationError: Boolean,
+    durationErrorMessage: String?,
+    isStartDateError: Boolean,
+    startDateErrorMessage: String?,
     onRestPeriodUnitChange: (String) -> Unit,
     onDaysChange: (Int) -> Unit,
     onHoursChange: (Int) -> Unit,
     onStartDateChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val presetDays = listOf(1, 2, 3, 5, 7, 14, 30)
     val presetHours = listOf(1, 2, 4, 6, 8, 12, 24)
-    val todayDate = remember { LocalDate.now() }
-    val yesterdayDate = remember(todayDate) { todayDate.minusDays(1) }
-    val todayStr = remember(todayDate) { todayDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
-    val yesterdayStr = remember(yesterdayDate) { yesterdayDate.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+    val hasSectionError = isDurationError || isStartDateError
 
     Surface(
         shape = AutamedicaTokens.Shapes.Card,
         color = AutamedicaTokens.Colors.Surface,
-        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-        modifier = Modifier.fillMaxWidth()
+        border = BorderStroke(
+            width = if (hasSectionError) {
+                AutamedicaTokens.Sizing.BorderInteractive
+            } else {
+                AutamedicaTokens.Sizing.BorderHairline
+            },
+            color = if (hasSectionError) {
+                AutamedicaTokens.Colors.DangerVivid
+            } else {
+                AutamedicaTokens.Colors.Border
+            },
+        ),
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
@@ -692,7 +711,7 @@ private fun DaysOfRestSection(
                     fontWeight = FontWeight.Bold,
                     color = AutamedicaTokens.Colors.TextPrimary,
                 )
-                if (restPeriodUnit == "days" && daysOfRest > 0 && endDate != null) {
+                if (restPeriodUnit == "days" && daysOfRest > 0 && returnDate != null) {
                     Surface(
                         shape = AutamedicaTokens.Shapes.Pill,
                         color = AutamedicaTokens.Colors.CertificateTint,
@@ -702,7 +721,7 @@ private fun DaysOfRestSection(
                         ),
                     ) {
                         Text(
-                            text = stringResource(R.string.cert_return_badge, endDate),
+                            text = stringResource(R.string.cert_return_badge, returnDate),
                             style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
                             color = AutamedicaTokens.Colors.CertificateText,
@@ -723,74 +742,38 @@ private fun DaysOfRestSection(
                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
-                FilterChip(
+                AuFilterChip(
                     selected = restPeriodUnit == "days",
                     onClick = { onRestPeriodUnitChange("days") },
-                    modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
+                    accent = AuFilterChipAccent.CERTIFICATE,
                     label = {
                         Text(
                             stringResource(R.string.cert_rest_unit_days),
                             fontWeight = if (restPeriodUnit == "days") FontWeight.Bold else FontWeight.Medium,
                         )
                     },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = AutamedicaTokens.Colors.Background,
-                        labelColor = AutamedicaTokens.Colors.TextPrimary,
-                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                        selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = restPeriodUnit == "days",
-                        borderColor = AutamedicaTokens.Colors.Border,
-                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                    ),
                 )
-                FilterChip(
+                AuFilterChip(
                     selected = restPeriodUnit == "hours",
                     onClick = { onRestPeriodUnitChange("hours") },
-                    modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
+                    accent = AuFilterChipAccent.CERTIFICATE,
                     label = {
                         Text(
                             stringResource(R.string.cert_rest_unit_hours),
                             fontWeight = if (restPeriodUnit == "hours") FontWeight.Bold else FontWeight.Medium,
                         )
                     },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = AutamedicaTokens.Colors.Background,
-                        labelColor = AutamedicaTokens.Colors.TextPrimary,
-                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                        selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = restPeriodUnit == "hours",
-                        borderColor = AutamedicaTokens.Colors.Border,
-                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                    ),
                 )
-                FilterChip(
+                AuFilterChip(
                     selected = restPeriodUnit == "none",
                     onClick = { onRestPeriodUnitChange("none") },
-                    modifier = Modifier.minimumInteractiveComponentSize().heightIn(min = 48.dp),
+                    accent = AuFilterChipAccent.CERTIFICATE,
                     label = {
                         Text(
                             stringResource(R.string.cert_rest_unit_none),
                             fontWeight = if (restPeriodUnit == "none") FontWeight.Bold else FontWeight.Medium,
                         )
                     },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = AutamedicaTokens.Colors.Background,
-                        labelColor = AutamedicaTokens.Colors.TextPrimary,
-                        selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                        selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = restPeriodUnit == "none",
-                        borderColor = AutamedicaTokens.Colors.Border,
-                        selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                    ),
                 )
             }
 
@@ -807,28 +790,21 @@ private fun DaysOfRestSection(
                             else -> stringResource(R.string.cert_rest_days_format, days)
                         }
                         val isDaySelected = daysOfRest == days
-                        FilterChip(
+                        AuFilterChip(
                             selected = isDaySelected,
                             onClick = { onDaysChange(days) },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            accent = AuFilterChipAccent.CERTIFICATE,
+                            borderColor = if (isDurationError) {
+                                AutamedicaTokens.Colors.DangerBorder
+                            } else {
+                                AutamedicaTokens.Colors.Border
+                            },
                             label = {
                                 Text(
                                     chipText,
                                     fontWeight = if (isDaySelected) FontWeight.Bold else FontWeight.Medium,
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = AutamedicaTokens.Colors.Background,
-                                labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isDaySelected,
-                                borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                            ),
                         )
                     }
                 }
@@ -839,31 +815,28 @@ private fun DaysOfRestSection(
                 ) {
                     presetHours.forEach { hours ->
                         val isHourSelected = restHours == hours
-                        FilterChip(
+                        AuFilterChip(
                             selected = isHourSelected,
                             onClick = { onHoursChange(hours) },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            accent = AuFilterChipAccent.CERTIFICATE,
+                            borderColor = if (isDurationError) {
+                                AutamedicaTokens.Colors.DangerBorder
+                            } else {
+                                AutamedicaTokens.Colors.Border
+                            },
                             label = {
                                 Text(
                                     stringResource(R.string.cert_rest_hours_format, hours),
                                     fontWeight = if (isHourSelected) FontWeight.Bold else FontWeight.Medium,
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = AutamedicaTokens.Colors.Background,
-                                labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isHourSelected,
-                                borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                            ),
                         )
                     }
                 }
+            }
+
+            if (isDurationError && !durationErrorMessage.isNullOrBlank()) {
+                InlineRestFieldError(message = durationErrorMessage)
             }
 
             if (restPeriodUnit == "days" || restPeriodUnit == "hours") {
@@ -872,74 +845,101 @@ private fun DaysOfRestSection(
                         text = stringResource(R.string.cert_start_section_title),
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = AutamedicaTokens.Colors.TextSecondary,
+                        color = if (isStartDateError) {
+                            AutamedicaTokens.Colors.DangerText
+                        } else {
+                            AutamedicaTokens.Colors.TextSecondary
+                        },
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
-                        FilterChip(
+                        AuFilterChip(
                             selected = startDate == todayStr,
                             onClick = { onStartDateChange(todayStr) },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            accent = AuFilterChipAccent.CERTIFICATE,
+                            borderColor = if (isStartDateError) {
+                                AutamedicaTokens.Colors.DangerBorder
+                            } else {
+                                AutamedicaTokens.Colors.Border
+                            },
                             label = {
                                 Text(
                                     stringResource(R.string.cert_start_today),
                                     fontWeight = if (startDate == todayStr) FontWeight.Bold else FontWeight.Medium,
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = AutamedicaTokens.Colors.Background,
-                                labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = startDate == todayStr,
-                                borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                            ),
                         )
-                        FilterChip(
+                        AuFilterChip(
                             selected = startDate == yesterdayStr,
                             onClick = { onStartDateChange(yesterdayStr) },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            accent = AuFilterChipAccent.CERTIFICATE,
+                            borderColor = if (isStartDateError) {
+                                AutamedicaTokens.Colors.DangerBorder
+                            } else {
+                                AutamedicaTokens.Colors.Border
+                            },
                             label = {
                                 Text(
                                     stringResource(R.string.cert_start_yesterday),
                                     fontWeight = if (startDate == yesterdayStr) FontWeight.Bold else FontWeight.Medium,
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = AutamedicaTokens.Colors.Background,
-                                labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                                selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = startDate == yesterdayStr,
-                                borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                            ),
                         )
+                    }
+                    if (isStartDateError && !startDateErrorMessage.isNullOrBlank()) {
+                        InlineRestFieldError(message = startDateErrorMessage)
                     }
                 }
             }
 
-            Surface(
-                shape = AutamedicaTokens.Shapes.Tag,
-                color = AutamedicaTokens.Colors.SurfaceMuted,
-                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
-                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)
+            if (restPeriodUnit == "days" || restPeriodUnit == "hours") {
+                Surface(
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = if (hasSectionError) {
+                        AutamedicaTokens.Colors.DangerTint
+                    } else {
+                        AutamedicaTokens.Colors.SurfaceMuted
+                    },
+                    border = BorderStroke(
+                        AutamedicaTokens.Sizing.BorderHairline,
+                        if (hasSectionError) {
+                            AutamedicaTokens.Colors.DangerBorder
+                        } else {
+                            AutamedicaTokens.Colors.Border
+                        },
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    if (restPeriodUnit == "days" || restPeriodUnit == "hours") {
+                    Column(
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)
+                    ) {
+                        if (restPeriodUnit == "days" && daysOfRest > 0) {
+                            val activeDurationText = when (daysOfRest) {
+                                1 -> stringResource(R.string.cert_rest_24h)
+                                2 -> stringResource(R.string.cert_rest_48h)
+                                else -> stringResource(R.string.cert_rest_days_format, daysOfRest)
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    stringResource(R.string.cert_rest_duration_label),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AutamedicaTokens.Colors.TextSecondary
+                                )
+                                Text(
+                                    activeDurationText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AutamedicaTokens.Colors.TextPrimary
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
@@ -953,13 +953,15 @@ private fun DaysOfRestSection(
                                 startDate,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold,
-                                color = AutamedicaTokens.Colors.TextPrimary
+                                color = if (isStartDateError) {
+                                    AutamedicaTokens.Colors.DangerText
+                                } else {
+                                    AutamedicaTokens.Colors.TextPrimary
+                                }
                             )
                         }
-                    }
-                    when (restPeriodUnit) {
-                        "days" -> if (daysOfRest > 0 && endDate != null) {
-                            Row(
+                        when (restPeriodUnit) {
+                            "days" -> Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -969,32 +971,91 @@ private fun DaysOfRestSection(
                                     color = AutamedicaTokens.Colors.TextSecondary
                                 )
                                 Text(
-                                    endDate,
+                                    text = if (daysOfRest > 0 && returnDate != null) {
+                                        returnDate
+                                    } else {
+                                        stringResource(R.string.cert_rest_select_duration_to_calculate)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = AutamedicaTokens.Colors.CertificateText
+                                    color = if (daysOfRest > 0 && returnDate != null) {
+                                        AutamedicaTokens.Colors.CertificateText
+                                    } else if (isDurationError) {
+                                        AutamedicaTokens.Colors.DangerText
+                                    } else {
+                                        AutamedicaTokens.Colors.TextSecondary
+                                    }
                                 )
                             }
-                        }
-                        "hours" -> Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                stringResource(R.string.cert_rest_unit_hours),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AutamedicaTokens.Colors.TextSecondary
-                            )
-                            Text(
-                                stringResource(R.string.cert_rest_hours_format, restHours),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = AutamedicaTokens.Colors.CertificateText
-                            )
+                            "hours" -> Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    stringResource(R.string.cert_rest_unit_hours),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AutamedicaTokens.Colors.TextSecondary
+                                )
+                                Text(
+                                    text = if (restHours > 0) {
+                                        stringResource(R.string.cert_rest_hours_format, restHours)
+                                    } else {
+                                        stringResource(R.string.cert_rest_select_duration_to_calculate)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (restHours > 0) {
+                                        AutamedicaTokens.Colors.CertificateText
+                                    } else if (isDurationError) {
+                                        AutamedicaTokens.Colors.DangerText
+                                    } else {
+                                        AutamedicaTokens.Colors.TextSecondary
+                                    }
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun InlineRestFieldError(
+    message: String,
+) {
+    Surface(
+        shape = AutamedicaTokens.Shapes.Tag,
+        color = AutamedicaTokens.Colors.DangerTint,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.Colors.DangerBorder,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Assertive }
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                horizontal = AutamedicaTokens.Spacing.Sm,
+                vertical = AutamedicaTokens.Spacing.Xs,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Warning,
+                contentDescription = null,
+                tint = AutamedicaTokens.Colors.DangerVivid,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = AutamedicaTokens.Colors.DangerText,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
@@ -1038,10 +1099,10 @@ private fun DiagnosisAndPrivacySection(
                 COMMON_CERT_DIAGNOSES_RES.take(4).forEach { resId ->
                     val diagText = stringResource(resId)
                     val isSelected = diagnosis == diagText
-                    FilterChip(
+                    AuFilterChip(
                         selected = isSelected,
                         onClick = { onDiagnosisChange(diagText) },
-                        modifier = Modifier.minimumInteractiveComponentSize(),
+                        accent = AuFilterChipAccent.CERTIFICATE,
                         label = {
                             Text(
                                 diagText,
@@ -1049,18 +1110,6 @@ private fun DiagnosisAndPrivacySection(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             )
                         },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = AutamedicaTokens.Colors.Background,
-                            labelColor = AutamedicaTokens.Colors.TextPrimary,
-                            selectedContainerColor = AutamedicaTokens.Colors.CertificateBright,
-                            selectedLabelColor = AutamedicaTokens.Colors.TextPrimary,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
-                        ),
                     )
                 }
             }
@@ -1151,13 +1200,10 @@ private fun DiagnosisAndPrivacySection(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Switch(
+                    AuSwitch(
                         checked = hideDiagnosis,
                         onCheckedChange = null,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = AutamedicaTokens.Colors.CertificateVivid,
-                        )
+                        checkedTrackColor = AutamedicaTokens.Colors.CertificateVivid,
                     )
                 }
             }

@@ -49,7 +49,6 @@
     <string name="doctor_rx_badge_dispensed">DISPENSADA</string>
     <string name="doctor_rx_badge_active">ATIVA</string>
     <string name="doctor_rx_badge_expired">VENCIDA</string>
-    <string name="doctor_rx_badge_draft">RASCUNHO</string>
     <string name="doctor_rx_dispatch_renapdis_pending_farmalink">ReNaPDiS 0268 · Farmalink prod pendente de credenciais</string>
     <string name="doctor_rx_dispatch_farmalink_confirmed">Farmalink confirmado</string>
 
@@ -317,9 +316,27 @@
     <string name="doctor_create_rx_safety_incomplete_coverage">Cobertura incompleta para: %1$s. Valide manualmente antes de emitir.</string>
     <string name="doctor_create_rx_safety_verified_clear">Sem alertas (%1$d avaliados)</string>
     <string name="doctor_create_rx_no_med_selected">Nenhum medicamento selecionado</string>
+    <string name="doctor_create_rx_vademecum_selected">Na receita · Preencha dose e posologia</string>
     <string name="doctor_create_rx_vademecum_validated">Validado no Vademécum clínico</string>
-    <string name="doctor_create_rx_vademecum_hint">Busque e valide o medicamento no painel Vademécum clínico acima.</string>
+    <string name="doctor_create_rx_vademecum_hint">Busque e selecione o medicamento no Vademécum clínico acima.</string>
     <string name="doctor_create_rx_med_change">Trocar</string>
+    <string name="doctor_create_rx_dosage_error_supporting">Falta informar a dose para %1$s</string>
+    <string name="doctor_create_rx_frequency_error_supporting">Falta informar a frequência para %1$s</string>
+    <string name="doctor_create_rx_med_name_error_supporting">Busque e selecione um medicamento no Vademécum acima</string>
     <string name="issuer_passkey_confirm">Confirme com sua chave de acesso</string>
     <string name="issuer_passkey_required">Use sua chave de acesso. Ative em autamedica.com/auth/2fa.</string>
+    <string name="doctor_orders_2fa_badge">Requisito de segurança</string>
+    <string name="doctor_orders_2fa_title_not_enrolled">Ative a verificação em duas etapas para emitir pedidos</string>
+    <string name="doctor_orders_2fa_title_revoked">Reative sua verificação em duas etapas para emitir pedidos</string>
+    <string name="doctor_orders_2fa_body_not_enrolled">Para assinar e emitir pedidos médicos, você precisa ter uma chave de acesso (verificação em duas etapas) ativa na sua conta. Ela protege sua assinatura profissional em cada emissão.</string>
+    <string name="doctor_orders_2fa_body_not_enrolled_draft">Para assinar e emitir pedidos médicos, você precisa ter uma chave de acesso (verificação em duas etapas) ativa na sua conta. Você pode ativá-la agora e voltar direto para este pedido sem perder o que escreveu.</string>
+    <string name="doctor_orders_2fa_body_revoked">Sua chave de acesso anterior foi revogada. Recupere o acesso e ative uma nova chave na AutaMedica para voltar a assinar e emitir pedidos médicos.</string>
+    <string name="doctor_orders_2fa_body_revoked_draft">Sua chave de acesso anterior foi revogada. Recupere o acesso e ative uma nova chave na AutaMedica; ao voltar, seu pedido continua preenchido sem perder o que escreveu.</string>
+    <string name="doctor_orders_2fa_action_activate">Ativar verificação em duas etapas</string>
+    <string name="doctor_orders_2fa_action_activate_short">Ativar 2FA</string>
+    <string name="doctor_orders_2fa_action_verify">Já ativei, verificar</string>
+    <string name="doctor_orders_2fa_checking">Verificando status…</string>
+    <string name="doctor_orders_2fa_err_not_enrolled">Falta ativar sua chave de acesso (verificação em duas etapas) para assinar este pedido. Seus dados continuam salvos ao voltar.</string>
+    <string name="doctor_orders_2fa_err_revoked">Sua chave de acesso foi revogada. Reative-a na AutaMedica para emitir este pedido; seus dados continuam salvos.</string>
+    <string name="doctor_orders_2fa_err_verification_cancelled">Confirme com sua chave de acesso para emitir o pedido. Se ainda não configurou neste celular, ative agora sem perder seus dados.</string>
 </resources>

@@ -243,6 +243,31 @@ SELECT jsonb_build_object(
       AND c.relkind IN ('r', 'p')
       AND c.relname <> 'spatial_ref_sys'
       AND NOT c.relrowsecurity
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_class'::regclass
+          AND d.objid = c.oid
+          AND d.deptype = 'e'
+      )
+  ), '[]'::jsonb),
+  'anon_protected_table_privileges', coalesce((
+    SELECT jsonb_agg(n.nspname || '.' || c.relname ORDER BY n.nspname, c.relname)
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND c.relname IN (
+        'pharmacy_consultation_requests', 'pharmacy_dispatch_requests',
+        'patients', 'profiles', 'doctors', 'medical_record_authorizations',
+        'appointments', 'conversation_sessions', 'conversation_events',
+        'doctor_patient', 'patient_care_team', 'clinical_case_states',
+        'patient_private_identities', 'dispatch_offers', 'doctor_duty_status',
+        'patient_screenings', 'user_roles'
+      )
+      AND (
+        has_any_column_privilege('anon', c.oid, 'SELECT,INSERT,UPDATE')
+        OR has_table_privilege('anon', c.oid, 'DELETE')
+      )
   ), '[]'::jsonb),
   'exposed_private_tables', coalesce((
     SELECT jsonb_agg(n.nspname || '.' || c.relname ORDER BY n.nspname, c.relname)
@@ -297,15 +322,44 @@ SELECT jsonb_build_object(
   END,
   'anon_executable_functions', coalesce((
     SELECT jsonb_agg(
-      n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')'
-      ORDER BY n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)
+      n.nspname || '.' || p.proname || '(' || oidvectortypes(p.proargtypes) || ')'
+      ORDER BY n.nspname, p.proname, oidvectortypes(p.proargtypes)
     )
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname IN ('public', 'app_private')
+    WHERE n.nspname IN ('public', 'app_private', 'auth', 'storage')
       AND p.prokind IN ('f', 'p')
+      AND NOT (
+        n.nspname IN ('auth', 'storage')
+        AND pg_get_userbyid(p.proowner) IN ('supabase_admin', 'supabase_auth_admin', 'supabase_storage_admin')
+      )
       AND has_schema_privilege('anon', n.oid, 'USAGE')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_depend d
+        WHERE d.classid = 'pg_proc'::regclass
+          AND d.objid = p.oid
+          AND d.deptype = 'e'
+      )
+  ), '[]'::jsonb),
+  'public_executable_functions', coalesce((
+    SELECT jsonb_agg(
+      n.nspname || '.' || p.proname || '(' || oidvectortypes(p.proargtypes) || ')'
+      ORDER BY n.nspname, p.proname, oidvectortypes(p.proargtypes)
+    )
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname IN ('public', 'auth', 'storage')
+      AND p.prokind = 'f'
+      AND NOT (
+        n.nspname IN ('auth', 'storage')
+        AND pg_get_userbyid(p.proowner) IN ('supabase_admin', 'supabase_auth_admin', 'supabase_storage_admin')
+      )
+      AND EXISTS (
+        SELECT 1
+        FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+        WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+      )
       AND NOT EXISTS (
         SELECT 1 FROM pg_depend d
         WHERE d.classid = 'pg_proc'::regclass
@@ -404,6 +458,21 @@ def db_migrations_sql():
     return """
 SELECT jsonb_build_object(
   'table_present', to_regclass('supabase_migrations.schema_migrations') IS NOT NULL,
+  'ledger_locked_down', CASE
+    WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN NULL
+    ELSE (
+      NOT has_schema_privilege('anon', 'supabase_migrations', 'USAGE')
+      AND NOT has_schema_privilege('authenticated', 'supabase_migrations', 'USAGE')
+      AND NOT has_table_privilege('anon', to_regclass('supabase_migrations.schema_migrations'), 'SELECT')
+      AND NOT has_table_privilege('anon', to_regclass('supabase_migrations.schema_migrations'), 'INSERT')
+      AND NOT has_table_privilege('anon', to_regclass('supabase_migrations.schema_migrations'), 'UPDATE')
+      AND NOT has_table_privilege('anon', to_regclass('supabase_migrations.schema_migrations'), 'DELETE')
+      AND NOT has_table_privilege('authenticated', to_regclass('supabase_migrations.schema_migrations'), 'SELECT')
+      AND NOT has_table_privilege('authenticated', to_regclass('supabase_migrations.schema_migrations'), 'INSERT')
+      AND NOT has_table_privilege('authenticated', to_regclass('supabase_migrations.schema_migrations'), 'UPDATE')
+      AND NOT has_table_privilege('authenticated', to_regclass('supabase_migrations.schema_migrations'), 'DELETE')
+    )
+  END,
   'versions', CASE
     WHEN to_regclass('supabase_migrations.schema_migrations') IS NULL THEN '[]'::jsonb
     ELSE coalesce((
@@ -469,6 +538,64 @@ def compare_storage_buckets(actual_buckets, expected_buckets):
     return divergences
 
 
+def compare_storage_objects_vs_metadata(actual_buckets, storage_files):
+    """Reconcile captured Storage binary files against restored storage.objects metadata.
+
+    Emits only aggregated per-bucket counts and bytes; never logs object names or PII.
+    """
+    captured_by_bucket = {}
+    for item in storage_files:
+        bid = item.get("bucket_id")
+        size = item.get("bytes")
+        if not isinstance(bid, str) or not bid or type(size) is not int or size < 0:
+            raise ValueError("Invalid storage_files entry in bundle manifest")
+        agg = captured_by_bucket.setdefault(bid, {"object_count": 0, "total_bytes": 0})
+        agg["object_count"] += 1
+        agg["total_bytes"] += size
+
+    actual_map = {b["bucket_id"]: b for b in actual_buckets}
+    divergences = []
+    all_buckets = sorted(set(captured_by_bucket) | set(actual_map))
+    for bid in all_buckets:
+        expected = captured_by_bucket.get(bid, {"object_count": 0, "total_bytes": 0})
+        actual = actual_map.get(bid)
+        if actual is None:
+            divergences.append({
+                "bucket_id": bid,
+                "reason": "bucket_missing_in_db_metadata",
+                "expected_objects": expected["object_count"],
+                "actual_objects": 0,
+            })
+            continue
+        if int(actual["object_count"]) != expected["object_count"]:
+            divergences.append({
+                "bucket_id": bid,
+                "reason": "storage_objects_vs_metadata_count_mismatch",
+                "expected_objects": expected["object_count"],
+                "actual_objects": int(actual["object_count"]),
+            })
+        if int(actual["total_bytes"]) != expected["total_bytes"]:
+            divergences.append({
+                "bucket_id": bid,
+                "reason": "storage_objects_vs_metadata_bytes_mismatch",
+                "expected_bytes": expected["total_bytes"],
+                "actual_bytes": int(actual["total_bytes"]),
+            })
+        if int(actual.get("missing_size_metadata_count", 0)) > 0:
+            divergences.append({
+                "bucket_id": bid,
+                "reason": "missing_size_metadata",
+                "count": int(actual["missing_size_metadata_count"]),
+            })
+        if int(actual.get("missing_etag_metadata_count", 0)) > 0:
+            divergences.append({
+                "bucket_id": bid,
+                "reason": "missing_etag_metadata",
+                "count": int(actual["missing_etag_metadata_count"]),
+            })
+    return divergences
+
+
 def evaluate_report(
     *,
     table_counts,
@@ -479,6 +606,7 @@ def evaluate_report(
     migrations_info,
     repo_versions=None,
     expected_manifest=None,
+    storage_bundle_files=None,
     anon_allowlist=None,
     require_all_public_rls=False,
     require_all_private_rls=False,
@@ -489,6 +617,7 @@ def evaluate_report(
 
     table_divergences = []
     bucket_divergences = []
+    storage_objects_divergences = []
     if expected_manifest:
         if "tables" in expected_manifest:
             table_divergences = compare_table_counts(table_counts, expected_manifest["tables"])
@@ -500,6 +629,15 @@ def evaluate_report(
             )
             if bucket_divergences:
                 failures.append("storage_bucket_divergences")
+        if storage_bundle_files is None and "storage_files" in expected_manifest:
+            storage_bundle_files = expected_manifest["storage_files"]
+
+    if storage_bundle_files is not None:
+        storage_objects_divergences = compare_storage_objects_vs_metadata(
+            storage_info.get("buckets", []), storage_bundle_files
+        )
+        if storage_objects_divergences:
+            failures.append("storage_objects_metadata_divergences")
 
     orphans = int(storage_info.get("orphan_objects_without_bucket", 0))
     if not storage_info.get("storage_schema_present"):
@@ -510,6 +648,10 @@ def evaluate_report(
     dangerous_privs = security_info.get("dangerous_table_privileges", [])
     if dangerous_privs:
         failures.append("dangerous_table_privileges")
+
+    anon_protected_tables = security_info.get("anon_protected_table_privileges", [])
+    if anon_protected_tables:
+        failures.append("anon_protected_table_privileges")
 
     exposed_private = security_info.get("exposed_private_tables", [])
     if exposed_private:
@@ -534,6 +676,7 @@ def evaluate_report(
         failures.append("ops_backup_runs_not_locked_down")
 
     anon_funcs = [normalize_signature(f) for f in security_info.get("anon_executable_functions", [])]
+    public_funcs = [normalize_signature(f) for f in security_info.get("public_executable_functions", [])]
     anon_private_funcs = [f for f in anon_funcs if f.startswith("app_private.")]
     anon_critical_violations = sorted(set(anon_funcs) & CRITICAL_ANON_DENYLIST)
     anon_allowlist_violations = []
@@ -547,22 +690,28 @@ def evaluate_report(
         failures.append("anon_executable_critical_rpcs")
     if anon_allowlist_violations:
         failures.append("anon_executable_functions_outside_allowlist")
+    if public_funcs:
+        failures.append("public_executable_functions")
 
     if int(fk_violations) > 0:
         failures.append("foreign_key_violations")
 
     missing_migrations = []
     extra_migrations = []
+    ledger_locked_down = migrations_info.get("ledger_locked_down")
     if not skip_migrations_check:
         if not migrations_info.get("table_present"):
             failures.append("schema_migrations_table_missing")
-        elif repo_versions is not None:
-            db_versions = set(migrations_info.get("versions", []))
-            repo_set = set(repo_versions)
-            missing_migrations = sorted(repo_set - db_versions)
-            extra_migrations = sorted(db_versions - repo_set)
-            if missing_migrations or extra_migrations:
-                failures.append("migration_ledger_drift")
+        else:
+            if ledger_locked_down is False:
+                failures.append("migration_ledger_exposed")
+            if repo_versions is not None:
+                db_versions = set(migrations_info.get("versions", []))
+                repo_set = set(repo_versions)
+                missing_migrations = sorted(repo_set - db_versions)
+                extra_migrations = sorted(db_versions - repo_set)
+                if missing_migrations or extra_migrations:
+                    failures.append("migration_ledger_drift")
 
     total_rows = sum(int(t["row_count"]) for t in table_counts)
     buckets = storage_info.get("buckets", [])
@@ -576,16 +725,21 @@ def evaluate_report(
         "divergences_count": (
             len(table_divergences)
             + len(bucket_divergences)
+            + len(storage_objects_divergences)
             + orphans
             + len(missing_migrations)
             + len(extra_migrations)
+            + (1 if not skip_migrations_check and ledger_locked_down is False else 0)
             + int(fk_violations)
             + len(dangerous_privs)
+            + len(anon_protected_tables)
             + len(exposed_private)
+            + (len(public_no_rls) if require_all_public_rls else 0)
             + (len(private_no_rls) if require_all_private_rls else 0)
             + len(anon_private_funcs)
             + len(anon_critical_violations)
             + len(anon_allowlist_violations)
+            + len(public_funcs)
         ),
         "tables": {
             "count": len(table_counts),
@@ -601,9 +755,12 @@ def evaluate_report(
             "orphan_objects_without_bucket": orphans,
             "per_bucket": buckets,
             "divergences": bucket_divergences,
+            "objects_vs_metadata_checked": storage_bundle_files is not None,
+            "objects_vs_metadata_divergences": storage_objects_divergences,
         },
         "security": {
             "dangerous_table_privileges": dangerous_privs,
+            "anon_protected_table_privileges": anon_protected_tables,
             "exposed_private_tables": exposed_private,
             "tables_without_rls_public_count": len(public_no_rls),
             "tables_without_rls_public": public_no_rls,
@@ -615,6 +772,7 @@ def evaluate_report(
             "anon_executable_app_private_functions": anon_private_funcs,
             "anon_critical_rpc_violations": anon_critical_violations,
             "anon_allowlist_violations": anon_allowlist_violations,
+            "public_executable_functions": public_funcs,
         },
         "referential_integrity": {
             "validated_fk_count": len(fk_info.get("validated_fks", [])),
@@ -624,6 +782,7 @@ def evaluate_report(
         "migrations": {
             "checked": not skip_migrations_check,
             "table_present": bool(migrations_info.get("table_present")),
+            "ledger_locked_down": ledger_locked_down,
             "repo_count": len(repo_versions) if repo_versions is not None else None,
             "db_count": len(migrations_info.get("versions", [])),
             "missing_in_db": missing_migrations,
@@ -644,7 +803,8 @@ def main(argv=None):
     )
     parser.add_argument("--migrations-dir", default="supabase/migrations")
     parser.add_argument("--skip-migrations-check", action="store_true")
-    parser.add_argument("--expected-manifest", help="Optional JSON manifest with expected tables/storage_buckets")
+    parser.add_argument("--expected-manifest", help="Optional JSON manifest with expected tables/storage_buckets/storage_files")
+    parser.add_argument("--storage-bundle-manifest", help="Optional recovery.json manifest to reconcile captured Storage binary objects against DB metadata")
     parser.add_argument("--anon-allowlist", help="Optional JSON list of allowed anon-executable function signatures")
     parser.add_argument("--require-all-public-rls", action="store_true")
     parser.add_argument("--require-all-private-rls", action="store_true")
@@ -689,6 +849,12 @@ def main(argv=None):
         if args.expected_manifest
         else None
     )
+    storage_bundle_files = None
+    if args.storage_bundle_manifest:
+        bundle_manifest = json.loads(Path(args.storage_bundle_manifest).read_text(encoding="utf-8"))
+        if not isinstance(bundle_manifest.get("storage_files"), list):
+            raise ValueError("storage-bundle-manifest missing storage_files list")
+        storage_bundle_files = bundle_manifest["storage_files"]
     anon_allowlist = (
         json.loads(Path(args.anon_allowlist).read_text(encoding="utf-8"))
         if args.anon_allowlist
@@ -704,6 +870,7 @@ def main(argv=None):
         migrations_info=migrations_info,
         repo_versions=repo_versions,
         expected_manifest=expected_manifest,
+        storage_bundle_files=storage_bundle_files,
         anon_allowlist=anon_allowlist,
         require_all_public_rls=args.require_all_public_rls,
         require_all_private_rls=args.require_all_private_rls,

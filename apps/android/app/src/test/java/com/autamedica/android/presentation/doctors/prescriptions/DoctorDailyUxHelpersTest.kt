@@ -7,7 +7,9 @@ import com.autamedica.android.domain.model.ClinicalSeverity
 import com.autamedica.android.domain.model.DrugSearchMatchKind
 import com.autamedica.android.domain.model.GuardiaPatientContextInput
 import com.autamedica.android.domain.model.VademecumCatalogItem
+import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.google.common.truth.Truth.assertThat
+import java.util.Locale
 import org.junit.Test
 
 class DoctorDailyUxHelpersTest {
@@ -251,5 +253,78 @@ class DoctorDailyUxHelpersTest {
             "Actron 400 mg",
             "Ibupirac 400 mg",
         ).inOrder()
+    }
+
+    @Test
+    fun `rankVademecumIngredientSuggestions puts Furosemida first for fu and excludes salt synonym noise`() {
+        val ptBr = Locale.forLanguageTag("pt-BR")
+        val rawFromBackend = listOf(
+            VademecumIngredientSuggestion(
+                id = "DRG-FORMOTEROL",
+                innEs = "Formoterol",
+                innEn = "Formoterol",
+                dcbPt = "Formoterol",
+                category = "Agonista beta2 adrenergico de accion prolongada e inicio rapido (LABA)",
+            ),
+            VademecumIngredientSuggestion(
+                id = "DRG-NITROFURANTOINA",
+                innEs = "Nitrofurantoína",
+                innEn = "Nitrofurantoin",
+                dcbPt = "Nitrofurantoína",
+                category = "Antiséptico urinario nitrofurano",
+            ),
+            VademecumIngredientSuggestion(
+                id = "DRG-FUROSEMIDA",
+                innEs = "Furosemida",
+                innEn = "Furosemide",
+                dcbPt = "Furosemida",
+                category = "Diurético de asa (inhibidor NKCC2)",
+            ),
+            VademecumIngredientSuggestion(
+                id = "DRG-CEFUROXIMA",
+                innEs = "Cefuroxima",
+                innEn = "Cefuroxime",
+                dcbPt = "Cefuroxima",
+                category = "Cefalosporina de segunda generación oral",
+            ),
+        )
+
+        val ranked = rankVademecumIngredientSuggestions("fu", rawFromBackend, locale = ptBr)
+        assertThat(ranked.map { it.id }).containsExactly(
+            "DRG-FUROSEMIDA",
+            "DRG-CEFUROXIMA",
+            "DRG-NITROFURANTOINA",
+        ).inOrder()
+        assertThat(ranked.map { it.id }).doesNotContain("DRG-FORMOTEROL")
+    }
+
+    @Test
+    fun `rankVademecumIngredientSuggestions handles typos and preserves brand lookup for 3 plus chars`() {
+        val ptBr = Locale.forLanguageTag("pt-BR")
+        val candidates = listOf(
+            VademecumIngredientSuggestion(id = "DRG-FORMOTEROL", innEs = "Formoterol", dcbPt = "Formoterol"),
+            VademecumIngredientSuggestion(id = "DRG-FUROSEMIDA", innEs = "Furosemida", dcbPt = "Furosemida"),
+            VademecumIngredientSuggestion(id = "DRG-ENALAPRIL", innEs = "Enalapril", dcbPt = "Maleato de enalapril"),
+        )
+
+        assertThat(rankVademecumIngredientSuggestions("furocemida", candidates, ptBr).first().id)
+            .isEqualTo("DRG-FUROSEMIDA")
+        assertThat(rankVademecumIngredientSuggestions("furosmida", candidates, ptBr).first().id)
+            .isEqualTo("DRG-FUROSEMIDA")
+        assertThat(rankVademecumIngredientSuggestions("fuorsemida", candidates, ptBr).first().id)
+            .isEqualTo("DRG-FUROSEMIDA")
+        assertThat(rankVademecumIngredientSuggestions("enlapril", candidates, ptBr).first().id)
+            .isEqualTo("DRG-ENALAPRIL")
+
+        // Brand / synonym match returned by backend for >= 3 char query stays available
+        val lasixResult = listOf(
+            VademecumIngredientSuggestion(id = "DRG-FUROSEMIDA", innEs = "Furosemida", dcbPt = "Furosemida"),
+        )
+        assertThat(rankVademecumIngredientSuggestions("lasix", lasixResult, ptBr).map { it.id })
+            .containsExactly("DRG-FUROSEMIDA")
+
+        // Orthographic typo helper recovers Furosemida stem
+        assertThat(suggestTypoCorrectedQuery("furocemida")).isEqualTo("Furosemida")
+        assertThat(suggestTypoCorrectedQuery("furosmida")).isEqualTo("Furosemida")
     }
 }

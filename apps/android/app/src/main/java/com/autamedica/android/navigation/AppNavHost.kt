@@ -27,6 +27,8 @@ import com.autamedica.android.presentation.patients.reproductive.ReproductiveHea
 import com.autamedica.android.presentation.patients.community.PatientCommunityScreen
 
 import com.autamedica.android.presentation.profile.PatientProfileScreen
+import com.autamedica.android.presentation.theme.AutamedicaMotion
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import com.autamedica.android.presentation.videocall.VideoCallScreen
 
 @Composable
@@ -104,9 +106,14 @@ private fun AppDestinations(
     modifier: Modifier,
     onSessionChanged: (() -> Unit)?,
 ) {
+    val reducedMotion = LocalReducedMotion.current
     NavHost(
         navController = navController,
         startDestination = startDestination,
+        enterTransition = { AutamedicaMotion.detailScreenEnter(reducedMotion) },
+        exitTransition = { AutamedicaMotion.detailScreenExit(reducedMotion) },
+        popEnterTransition = { AutamedicaMotion.detailScreenPopEnter(reducedMotion) },
+        popExitTransition = { AutamedicaMotion.detailScreenPopExit(reducedMotion) },
         modifier = modifier,
     ) {
         composable<Route.Login> {

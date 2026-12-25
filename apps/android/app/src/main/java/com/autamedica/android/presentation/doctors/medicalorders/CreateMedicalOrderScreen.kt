@@ -1,8 +1,6 @@
 package com.autamedica.android.presentation.doctors.medicalorders
 
-import android.net.Uri
 import android.widget.Toast
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HealthAndSafety
@@ -38,9 +37,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.IssuanceTwoFactorReason
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
 import com.autamedica.android.presentation.common.StickySubmitBar
 import com.autamedica.android.presentation.common.StickySubmitVariant
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
@@ -79,6 +81,8 @@ fun CreateMedicalOrderScreen(
     LaunchedEffect(patientId) {
         viewModel.initCreateOrder(patientId)
     }
+
+    RefreshTwoFactorOnReturn(viewModel::loadTwoFactorStatus)
 
     LaunchedEffect(uiState.isDiagnosisValidationError) {
         if (uiState.isDiagnosisValidationError) {
@@ -150,21 +154,12 @@ fun CreateMedicalOrderScreen(
                         OrderErrorBanner(
                             message = err,
                             action = uiState.errorAction,
+                            twoFactorReason = uiState.twoFactorErrorReason,
+                            onOpenTwoFactorSetup = { openTwoFactorSetup(context) },
                             onActionClick = { action ->
                                 when (action) {
                                     ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
-                                    ClinicalErrorAction.CONFIGURE_PASSKEY -> {
-                                        val url = "${BuildConfig.WEB_API_URL.trimEnd('/')}/auth/2fa"
-                                        runCatching {
-                                            CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
-                                        }.onFailure {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.issuer_passkey_required),
-                                                Toast.LENGTH_LONG,
-                                            ).show()
-                                        }
-                                    }
+                                    ClinicalErrorAction.CONFIGURE_PASSKEY -> openTwoFactorSetup(context)
                                     ClinicalErrorAction.REVIEW_PATIENT -> {
                                         viewModel.onPatientSelectorExpandedChange(true)
                                         coroutineScope.launch { scrollState.animateScrollTo(0) }
@@ -199,6 +194,16 @@ fun CreateMedicalOrderScreen(
                 .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
+            if (uiState.requiresTwoFactorSetup) {
+                OrderTwoFactorSetupCard(
+                    status = uiState.twoFactorStatus,
+                    isChecking = uiState.isCheckingTwoFactor,
+                    draftProtectedNote = true,
+                    onActivateClick = { openTwoFactorSetup(context) },
+                    onVerifyClick = viewModel::loadTwoFactorStatus,
+                )
+            }
+
             // 1. Selector de Paciente Elegible (Búsqueda remota paginada + Emisión rápida por DNI/CPF)
             EventualPatientDniSelectorCard(
                 selectedPatient = uiState.selectedPatient,
@@ -256,7 +261,7 @@ fun CreateMedicalOrderScreen(
     if (showCredentialInfoDialog) {
         val license = uiState.doctorEligibility?.doctorLicense
             ?: stringResource(R.string.doctor_create_rx_regulatory_registered)
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { showCredentialInfoDialog = false },
             title = {
                 Text(
@@ -453,7 +458,7 @@ private fun DynamicPracticesCard(
                 ) {
                     suggestions.forEach { suggestion ->
                         val isSelected = practices.any { it.trim().equals(suggestion, ignoreCase = true) }
-                        FilterChip(
+                        AuFilterChip(
                             selected = isSelected,
                             onClick = {
                                 val existingIdx = practices.indexOfFirst { it.trim().equals(suggestion, ignoreCase = true) }
@@ -468,9 +473,10 @@ private fun DynamicPracticesCard(
                                     }
                                 }
                             },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .heightIn(min = 48.dp),
+                            accent = AuFilterChipAccent.ORDER_SOFT,
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            iconColor = AutamedicaTokens.Colors.OrdersVivid,
+                            selectedIconColor = AutamedicaTokens.Colors.OrdersVivid,
                             leadingIcon = {
                                 Icon(
                                     imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
@@ -485,23 +491,6 @@ private fun DynamicPracticesCard(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 )
                             },
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = AutamedicaTokens.Colors.Background,
-                                labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                iconColor = AutamedicaTokens.Colors.OrdersVivid,
-                                selectedContainerColor = AutamedicaTokens.Colors.OrdersSurface,
-                                selectedLabelColor = AutamedicaTokens.Colors.OrdersText,
-                                selectedLeadingIconColor = AutamedicaTokens.Colors.OrdersVivid,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
-                                borderWidth = AutamedicaTokens.Sizing.BorderHairline,
-                                selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
-                            ),
                         )
                     }
                 }
@@ -683,18 +672,28 @@ private fun OrderErrorBanner(
     message: String,
     action: ClinicalErrorAction,
     onActionClick: (ClinicalErrorAction) -> Unit,
+    twoFactorReason: IssuanceTwoFactorReason? = null,
+    onOpenTwoFactorSetup: () -> Unit = {},
 ) {
-    val actionLabelRes = when (action) {
-        ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
-        ClinicalErrorAction.CONFIGURE_PASSKEY -> R.string.clinical_err_action_configure_passkey
-        ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
-        ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
-        ClinicalErrorAction.NONE -> null
+    val isTwoFactorBanner = twoFactorReason != null
+    val actionLabelRes = when {
+        twoFactorReason == IssuanceTwoFactorReason.NOT_ENROLLED ||
+            twoFactorReason == IssuanceTwoFactorReason.REVOKED -> R.string.doctor_orders_2fa_action_activate_short
+        twoFactorReason == IssuanceTwoFactorReason.VERIFICATION_CANCELLED -> R.string.doctor_orders_2fa_action_activate_short
+        twoFactorReason == IssuanceTwoFactorReason.IN_PROGRESS -> null
+        action == ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
+        action == ClinicalErrorAction.CONFIGURE_PASSKEY -> R.string.clinical_err_action_configure_passkey
+        action == ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
+        action == ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
+        else -> null
     }
     Surface(
         shape = AutamedicaTokens.Shapes.Tag,
-        color = AutamedicaTokens.Colors.DangerTint,
-        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
+        color = if (isTwoFactorBanner) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.DangerTint,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            if (isTwoFactorBanner) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.DangerBorder,
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .semantics { liveRegion = LiveRegionMode.Assertive },
@@ -705,28 +704,30 @@ private fun OrderErrorBanner(
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
-                imageVector = Icons.Rounded.Warning,
+                imageVector = if (isTwoFactorBanner) Icons.Rounded.VerifiedUser else Icons.Rounded.Warning,
                 contentDescription = stringResource(R.string.a11y_error_banner_prefix),
-                tint = AutamedicaTokens.Colors.DangerVivid,
+                tint = if (isTwoFactorBanner) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.DangerVivid,
                 modifier = Modifier.size(18.dp),
             )
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
-                color = AutamedicaTokens.Colors.DangerText,
+                color = if (isTwoFactorBanner) AutamedicaTokens.Colors.TextPrimary else AutamedicaTokens.Colors.DangerText,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )
             if (actionLabelRes != null) {
                 TextButton(
-                    onClick = { onActionClick(action) },
+                    onClick = {
+                        if (isTwoFactorBanner) onOpenTwoFactorSetup() else onActionClick(action)
+                    },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                     contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                 ) {
                     Text(
                         text = stringResource(actionLabelRes),
                         style = MaterialTheme.typography.labelSmall,
-                        color = AutamedicaTokens.Colors.OrdersText,
+                        color = if (isTwoFactorBanner) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.OrdersText,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         softWrap = false,
