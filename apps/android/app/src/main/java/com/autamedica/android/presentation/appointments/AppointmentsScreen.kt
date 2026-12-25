@@ -413,17 +413,23 @@ fun AppointmentsScreen(
                         }
 
                         uiState.bookingErrorMessage?.let { errorMsg ->
-                            item(key = "banner_error") {
-                                AgendaStatusBanner(
-                                    icon = Icons.Rounded.Info,
-                                    iconTint = AutamedicaTokens.Colors.Danger,
-                                    text = localizedAppointmentMessage(errorMsg),
-                                    textColor = AutamedicaTokens.Colors.DangerText,
-                                    containerColor = AutamedicaTokens.Colors.DangerTint,
-                                    borderColor = AutamedicaTokens.Colors.DangerBorder,
-                                    liveRegionMode = LiveRegionMode.Assertive,
-                                    onDismiss = viewModel::dismissBookingMessages,
-                                )
+                            val isSchedulingConflict = errorMsg == SCHEDULING_CONFLICT_ERROR_KEY
+                            val showInlineInBookingCard = isSchedulingConflict &&
+                                uiState.isBookingExpanded &&
+                                uiState.selectedDoctor != null
+                            if (!showInlineInBookingCard) {
+                                item(key = "banner_error") {
+                                    AgendaStatusBanner(
+                                        icon = if (isSchedulingConflict) Icons.Outlined.EventBusy else Icons.Rounded.Info,
+                                        iconTint = if (isSchedulingConflict) AutamedicaTokens.Colors.WarningContent else AutamedicaTokens.Colors.Danger,
+                                        text = localizedAppointmentMessage(errorMsg),
+                                        textColor = if (isSchedulingConflict) AutamedicaTokens.Colors.WarningContent else AutamedicaTokens.Colors.DangerText,
+                                        containerColor = if (isSchedulingConflict) AutamedicaTokens.Colors.WarningSurface else AutamedicaTokens.Colors.DangerTint,
+                                        borderColor = if (isSchedulingConflict) AutamedicaTokens.Colors.WarningBorder else AutamedicaTokens.Colors.DangerBorder,
+                                        liveRegionMode = LiveRegionMode.Assertive,
+                                        onDismiss = viewModel::dismissBookingMessages,
+                                    )
+                                }
                             }
                         }
 
@@ -478,6 +484,12 @@ fun AppointmentsScreen(
                                 isBooking = uiState.isBooking,
                                 isExpanded = uiState.isBookingExpanded,
                                 isLoadingSlots = uiState.isLoadingSlots,
+                                conflictMessage = if (uiState.bookingErrorMessage == SCHEDULING_CONFLICT_ERROR_KEY) {
+                                    stringResource(R.string.appointments_error_scheduling_conflict)
+                                } else {
+                                    null
+                                },
+                                onDismissConflict = viewModel::dismissBookingMessages,
                                 onToggleExpanded = viewModel::toggleBookingSection,
                                 onSelectDate = viewModel::selectDate,
                                 onSelectSlot = viewModel::selectSlot,
@@ -1304,6 +1316,8 @@ private fun BookingCalendarCard(
     isBooking: Boolean,
     isExpanded: Boolean,
     isLoadingSlots: Boolean,
+    conflictMessage: String?,
+    onDismissConflict: () -> Unit,
     onToggleExpanded: () -> Unit,
     onSelectDate: (LocalDate) -> Unit,
     onSelectSlot: (String) -> Unit,
@@ -1613,6 +1627,24 @@ private fun BookingCalendarCard(
                         }
 
                         Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
+                            AuExpandableContent(
+                                visible = !conflictMessage.isNullOrBlank(),
+                                label = "BookingSchedulingConflictNotice",
+                            ) {
+                                if (!conflictMessage.isNullOrBlank()) {
+                                    AgendaStatusBanner(
+                                        icon = Icons.Outlined.EventBusy,
+                                        iconTint = AutamedicaTokens.Colors.WarningContent,
+                                        text = conflictMessage,
+                                        textColor = AutamedicaTokens.Colors.WarningContent,
+                                        containerColor = AutamedicaTokens.Colors.WarningSurface,
+                                        borderColor = AutamedicaTokens.Colors.WarningBorder,
+                                        liveRegionMode = LiveRegionMode.Assertive,
+                                        onDismiss = onDismissConflict,
+                                    )
+                                }
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -2744,6 +2776,7 @@ private fun localizedAppointmentMessage(message: String): String = when (message
     "appointments_error_reschedule" -> stringResource(R.string.appointments_error_reschedule)
     "appointments_error_doctor_required" -> stringResource(R.string.appointments_error_doctor_required)
     "appointments_error_booking" -> stringResource(R.string.appointments_error_booking)
+    SCHEDULING_CONFLICT_ERROR_KEY -> stringResource(R.string.appointments_error_scheduling_conflict)
     "appointments_error_unexpected" -> stringResource(R.string.appointments_error_unexpected)
     "appointments_error_country_lookup" -> stringResource(R.string.appointments_error_country_lookup)
     else -> message

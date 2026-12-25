@@ -1,5 +1,8 @@
 package com.autamedica.android.logging
 
+import io.sentry.Breadcrumb
+import io.sentry.Sentry
+import io.sentry.SentryLevel
 import timber.log.Timber
 
 private val bearerTokenRegex = Regex("Bearer\\s+[A-Za-z0-9._~+/=-]+", RegexOption.IGNORE_CASE)
@@ -46,6 +49,22 @@ object SecureLog {
 
     fun info(message: String) {
         Timber.i(sanitize(message))
+    }
+
+    /**
+     * Records an expected operational event at INFO level plus a sanitized
+     * Sentry breadcrumb without triggering error/exception capture.
+     */
+    fun breadcrumb(category: String, message: String) {
+        val safeMessage = sanitize(message)
+        Timber.i("[%s] %s", category, safeMessage)
+        runCatching {
+            val crumb = Breadcrumb(safeMessage).apply {
+                this.category = category
+                this.level = SentryLevel.INFO
+            }
+            Sentry.addBreadcrumb(crumb)
+        }
     }
 
     private fun safeThrowableMessage(throwable: Throwable): String {

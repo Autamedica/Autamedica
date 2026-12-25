@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.data.repository.PatientClinicStore
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES
 import com.autamedica.android.domain.model.DoctorBookingInfo
+import com.autamedica.android.domain.model.SchedulingConflictException
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.logging.SecureLog
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +28,8 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import com.autamedica.android.presentation.common.UiErrorMapper
 import javax.inject.Inject
+
+internal const val SCHEDULING_CONFLICT_ERROR_KEY = "appointments_error_scheduling_conflict"
 
 data class AppointmentsUiState(
     // Datos compartidos con Consultar (fuente única: PatientClinicStore)
@@ -68,6 +73,9 @@ class AppointmentsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AppointmentsUiState())
     val uiState: StateFlow<AppointmentsUiState> = _uiState.asStateFlow()
     private var appointmentPaymentPollingJob: Job? = null
+    private var slotsLoadJob: Job? = null
+    private var rescheduleSlotsLoadJob: Job? = null
+    private var isRescheduling: Boolean = false
 
     init {
         loadUserInfo()
@@ -121,6 +129,11 @@ class AppointmentsViewModel @Inject constructor(
     fun refresh() {
         _uiState.update { it.copy(isRefreshing = true) }
         clinicStore.refresh()
+        val state = _uiState.value
+        val selectedDoctor = state.selectedDoctor
+        if (selectedDoctor != null) {
+            loadSlotsForDoctorAndDate(selectedDoctor.id, state.selectedDate)
+        }
     }
 
     fun cancelAppointment(appointment: Appointment) {
@@ -159,53 +172,86 @@ class AppointmentsViewModel @Inject constructor(
             _uiState.update { it.copy(bookingErrorMessage = "appointments_error_slot_required") }
             return
         }
+        if (isRescheduling) return
+        isRescheduling = true
         viewModelScope.launch {
-            val timeParts = newSlot.split(":")
-            val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 9
-            val minute = timeParts.getOrNull(1)?.toIntOrNull() ?: 0
+            try {
+                val timeParts = newSlot.split(":")
+                val hour = timeParts.getOrNull(0)?.toIntOrNull() ?: 9
+                val minute = timeParts.getOrNull(1)?.toIntOrNull() ?: 0
 
-            val argZone = careZone(_uiState.value.careCountry)
-            val startDateTime = newDate.atTime(hour, minute).atZone(argZone).toOffsetDateTime()
-            val durationMinutes = appointment.durationMinutes ?: 45
-            val endDateTime = startDateTime.plusMinutes(durationMinutes.toLong())
+                val argZone = careZone(_uiState.value.careCountry)
+                val startDateTime = newDate.atTime(hour, minute).atZone(argZone).toOffsetDateTime()
+                val durationMinutes = appointment.durationMinutes ?: DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES.toInt()
+                val endDateTime = startDateTime.plusMinutes(durationMinutes.toLong())
 
-            val startTimeIso = startDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-            val endTimeIso = endDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                val startTimeIso = startDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                val endTimeIso = endDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
-            appointmentRepository.rescheduleAppointment(appointment.id, startTimeIso, endTimeIso)
-                .onSuccess {
-                    clinicStore.refresh()
-                    _uiState.update {
-                        it.copy(
-                            bookingSuccessMessage = formatRescheduleSuccessMessage(
-                                dateLabel = formatConfirmationDate(newDate),
-                                slot = newSlot,
-                                careCountry = it.careCountry,
-                            ),
-                        )
+                appointmentRepository.rescheduleAppointment(appointment.id, startTimeIso, endTimeIso)
+                    .onSuccess {
+                        clinicStore.refresh()
+                        _uiState.update {
+                            it.copy(
+                                bookingErrorMessage = null,
+                                bookingSuccessMessage = formatRescheduleSuccessMessage(
+                                    dateLabel = formatConfirmationDate(newDate),
+                                    slot = newSlot,
+                                    careCountry = it.careCountry,
+                                ),
+                            )
+                        }
                     }
-                }
-                .onFailure { err ->
-                    SecureLog.error("[AppointmentsVM] Failed rescheduling appointment", err)
-                    _uiState.update {
-                        it.copy(bookingErrorMessage = UiErrorMapper.map(err, "appointments_error_reschedule"))
+                    .onFailure { err ->
+                        if (err is CancellationException) throw err
+                        if (SchedulingConflictException.isSchedulingConflict(err)) {
+                            SecureLog.breadcrumb(
+                                "appointments.reschedule",
+                                "[AppointmentsVM] Reschedule slot conflict; refreshing availability",
+                            )
+                            _uiState.update {
+                                it.copy(
+                                    bookingSuccessMessage = null,
+                                    bookingErrorMessage = SCHEDULING_CONFLICT_ERROR_KEY,
+                                )
+                            }
+                            loadRescheduleSlots(appointment.doctorId, newDate)
+                        } else {
+                            SecureLog.error("[AppointmentsVM] Failed rescheduling appointment", err)
+                            _uiState.update {
+                                it.copy(bookingErrorMessage = UiErrorMapper.map(err, "appointments_error_reschedule"))
+                            }
+                        }
                     }
-                }
+            } finally {
+                isRescheduling = false
+            }
         }
     }
 
     fun toggleBookingSection() {
+        var doctorToLoad: Pair<String, LocalDate>? = null
         _uiState.update { current ->
             val nextExpanded = !current.isBookingExpanded
-            if (nextExpanded && current.selectedDoctor != null) {
-                loadSlotsForDoctorAndDate(current.selectedDoctor.id, current.selectedDate)
+            doctorToLoad = if (nextExpanded && current.selectedDoctor != null) {
+                current.selectedDoctor.id to current.selectedDate
+            } else {
+                null
             }
             current.copy(isBookingExpanded = nextExpanded)
+        }
+        doctorToLoad?.let { (doctorId, date) ->
+            loadSlotsForDoctorAndDate(doctorId, date)
         }
     }
 
     fun selectDate(date: LocalDate) {
-        _uiState.update { it.copy(selectedDate = date) }
+        _uiState.update { state ->
+            state.copy(
+                selectedDate = date,
+                bookingErrorMessage = state.bookingErrorMessage.takeUnless { it == SCHEDULING_CONFLICT_ERROR_KEY },
+            )
+        }
         val doctor = _uiState.value.selectedDoctor
         if (doctor != null) {
             loadSlotsForDoctorAndDate(doctor.id, date)
@@ -213,12 +259,23 @@ class AppointmentsViewModel @Inject constructor(
     }
 
     fun selectSlot(slot: String) {
-        _uiState.update { it.copy(selectedSlot = slot) }
+        _uiState.update { state ->
+            state.copy(
+                selectedSlot = slot,
+                bookingErrorMessage = state.bookingErrorMessage.takeUnless { it == SCHEDULING_CONFLICT_ERROR_KEY },
+            )
+        }
     }
 
     fun selectDoctor(doctor: DoctorBookingInfo) {
         val targetDate = resolveBestDateForDoctor(doctor, _uiState.value.selectedDate, _uiState.value.availableDates)
-        _uiState.update { it.copy(selectedDoctor = doctor, selectedDate = targetDate) }
+        _uiState.update { state ->
+            state.copy(
+                selectedDoctor = doctor,
+                selectedDate = targetDate,
+                bookingErrorMessage = state.bookingErrorMessage.takeUnless { it == SCHEDULING_CONFLICT_ERROR_KEY },
+            )
+        }
         loadSlotsForDoctorAndDate(doctor.id, targetDate)
     }
 
@@ -246,11 +303,15 @@ class AppointmentsViewModel @Inject constructor(
     }
 
     fun loadSlotsForDoctorAndDate(doctorId: String, date: LocalDate) {
-        viewModelScope.launch {
+        slotsLoadJob?.cancel()
+        slotsLoadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoadingSlots = true, selectedSlot = null) }
             appointmentRepository.getAvailableSlots(doctorId, date.toString())
                 .onSuccess { slots ->
                     _uiState.update { state ->
+                        if (state.selectedDoctor?.id != doctorId || state.selectedDate != date) {
+                            return@update state
+                        }
                         state.copy(
                             availableSlots = slots,
                             selectedSlot = slots.firstOrNull(),
@@ -259,9 +320,13 @@ class AppointmentsViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     SecureLog.warn("[AppointmentsVM] Error loading real slots: ${error.message}")
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        if (state.selectedDoctor?.id != doctorId || state.selectedDate != date) {
+                            return@update state
+                        }
+                        state.copy(
                             availableSlots = emptyList(),
                             selectedSlot = null,
                             isLoadingSlots = false,
@@ -284,11 +349,13 @@ class AppointmentsViewModel @Inject constructor(
 
     fun loadRescheduleSlots(doctorId: String?, date: LocalDate) {
         if (doctorId == null) return
-        viewModelScope.launch {
+        rescheduleSlotsLoadJob?.cancel()
+        rescheduleSlotsLoadJob = viewModelScope.launch {
             _uiState.update { it.copy(rescheduleLoading = true, rescheduleSelectedSlot = null, rescheduleSelectedDate = date) }
             appointmentRepository.getAvailableSlots(doctorId, date.toString())
                 .onSuccess { slots ->
                     _uiState.update { state ->
+                        if (state.rescheduleSelectedDate != date) return@update state
                         state.copy(
                             rescheduleSlots = slots,
                             rescheduleSelectedSlot = slots.firstOrNull(),
@@ -297,9 +364,11 @@ class AppointmentsViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    if (error is CancellationException) throw error
                     SecureLog.warn("[AppointmentsVM] Error loading reschedule slots: ${error.message}")
-                    _uiState.update {
-                        it.copy(
+                    _uiState.update { state ->
+                        if (state.rescheduleSelectedDate != date) return@update state
+                        state.copy(
                             rescheduleSlots = emptyList(),
                             rescheduleSelectedSlot = null,
                             rescheduleLoading = false,
@@ -365,7 +434,7 @@ class AppointmentsViewModel @Inject constructor(
 
                 val argZone = careZone(state.careCountry)
                 val startDateTime = state.selectedDate.atTime(hour, minute).atZone(argZone).toOffsetDateTime()
-                val endDateTime = startDateTime.plusMinutes(45)
+                val endDateTime = startDateTime.plusMinutes(DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES)
 
                 val startTimeIso = startDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
                 val endTimeIso = endDateTime.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
@@ -490,29 +559,51 @@ class AppointmentsViewModel @Inject constructor(
                     }
                     clinicStore.refresh()
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                SecureLog.error("[AppointmentsVM] Failed creating booking/payment", e)
-                if (createdAppointment != null && paymentRequired) {
-                    clinicStore.refresh()
+                if (createdAppointment == null && SchedulingConflictException.isSchedulingConflict(e)) {
+                    SecureLog.breadcrumb(
+                        "appointments.booking",
+                        "[AppointmentsVM] Booking slot conflict; refreshing availability",
+                    )
                     _uiState.update { current ->
                         current.copy(
                             isBooking = false,
-                            isBookingExpanded = false,
+                            isBookingExpanded = true,
                             bookingSuccessMessage = null,
                             bookingPaymentMessage = null,
-                            bookingErrorMessage = if (isPortugueseBookingContext(state.careCountry)) {
-                                "A reserva ficou pendente. Não foi possível iniciar o pagamento; tente novamente em Consultar."
-                            } else {
-                                "La reserva quedó pendiente. No se pudo iniciar el pago; reintentá desde Consultar."
-                            },
+                            bookingErrorMessage = SCHEDULING_CONFLICT_ERROR_KEY,
+                            checkoutUrlToLaunch = null,
+                            availableSlots = current.availableSlots.filter { it != slot },
+                            selectedSlot = null,
                         )
                     }
+                    loadSlotsForDoctorAndDate(doctor.id, state.selectedDate)
                 } else {
-                    _uiState.update {
-                        it.copy(
-                            isBooking = false,
-                            bookingErrorMessage = UiErrorMapper.map(e, "appointments_error_booking"),
-                        )
+                    SecureLog.error("[AppointmentsVM] Failed creating booking/payment", e)
+                    if (createdAppointment != null && paymentRequired) {
+                        clinicStore.refresh()
+                        _uiState.update { current ->
+                            current.copy(
+                                isBooking = false,
+                                isBookingExpanded = false,
+                                bookingSuccessMessage = null,
+                                bookingPaymentMessage = null,
+                                bookingErrorMessage = if (isPortugueseBookingContext(state.careCountry)) {
+                                    "A reserva ficou pendente. Não foi possível iniciar o pagamento; tente novamente em Consultar."
+                                } else {
+                                    "La reserva quedó pendiente. No se pudo iniciar el pago; reintentá desde Consultar."
+                                },
+                            )
+                        }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isBooking = false,
+                                bookingErrorMessage = UiErrorMapper.map(e, "appointments_error_booking"),
+                            )
+                        }
                     }
                 }
             }

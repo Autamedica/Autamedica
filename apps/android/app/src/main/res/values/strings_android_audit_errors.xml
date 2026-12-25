@@ -5,6 +5,7 @@
 <string name="appointments_error_reschedule">No se pudo reprogramar el turno. Reintentá.</string>
 <string name="appointments_error_doctor_required">Seleccioná un profesional médico para tu consulta.</string>
 <string name="appointments_error_booking">No se pudo confirmar el turno. Reintentá.</string>
+<string name="appointments_error_scheduling_conflict">Ese horario ya se ocupó. Actualizamos los horarios disponibles para que elijas otro.</string>
 <string name="appointments_error_unexpected">Ocurrió un error inesperado al agendar.</string>
 <string name="appointments_error_country_lookup">No se pudo consultar el país de atención.</string>
 <string name="pharmacy_error_cpf_checksum">Ingresá un CPF válido con dígitos verificadores correctos.</string>
