@@ -35,9 +35,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Card
@@ -224,7 +224,7 @@ fun LivePatientRadarDrawer(
                     }
 
                     Icon(
-                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = stringResource(R.string.ui_medical_radar_toggle),
                         tint = AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(22.dp),
@@ -262,7 +262,7 @@ fun LivePatientRadarDrawer(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Sensors,
+                                    imageVector = Icons.Rounded.Sensors,
                                     contentDescription = null,
                                     tint = AutamedicaTokens.Colors.RxText,
                                     modifier = Modifier.size(24.dp),

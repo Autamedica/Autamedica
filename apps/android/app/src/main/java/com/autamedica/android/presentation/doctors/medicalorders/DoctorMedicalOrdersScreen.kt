@@ -12,12 +12,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode
@@ -139,7 +139,7 @@ fun DoctorMedicalOrdersScreen(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.doctor_orders_action_back),
                             tint = AutamedicaTokens.Colors.TextPrimary,
                         )
@@ -154,7 +154,7 @@ fun DoctorMedicalOrdersScreen(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.doctor_orders_action_refresh),
                             tint = AutamedicaTokens.Colors.TextSecondary,
                         )
@@ -169,7 +169,7 @@ fun DoctorMedicalOrdersScreen(
                 containerColor = AutamedicaTokens.Colors.OrdersVivid,
                 contentColor = Color.White,
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.doctor_orders_action_new), fontWeight = FontWeight.Bold) },
             )
         }
@@ -189,7 +189,7 @@ fun DoctorMedicalOrdersScreen(
                         .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                     placeholder = { Text(stringResource(R.string.doctor_orders_search_placeholder)) },
                     leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = null, tint = AuTextSecondary)
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = AuTextSecondary)
                     },
                     trailingIcon = {
                         if (uiState.searchQuery.isNotEmpty()) {
@@ -198,7 +198,7 @@ fun DoctorMedicalOrdersScreen(
                                 modifier = Modifier.minimumInteractiveComponentSize(),
                             ) {
                                 Icon(
-                                    Icons.Default.Clear,
+                                    Icons.Rounded.Clear,
                                     contentDescription = stringResource(R.string.doctor_orders_clear_search_desc),
                                     tint = AuTextSecondary
                                 )
@@ -399,7 +399,7 @@ fun DoctorMedicalOrdersScreen(
                                     modifier = Modifier.minimumInteractiveComponentSize(),
                                 ) {
                                     Icon(
-                                        Icons.Default.ContentCopy,
+                                        Icons.Rounded.ContentCopy,
                                         contentDescription = stringResource(R.string.doctor_orders_qr_dialog_copy_desc),
                                         tint = PrimaryDark,
                                     )
@@ -556,7 +556,7 @@ fun MedicalOrderCard(
                             modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
                             Icon(
-                                Icons.Default.ContentCopy,
+                                Icons.Rounded.ContentCopy,
                                 contentDescription = stringResource(R.string.doctor_orders_copy_cuir_desc),
                                 tint = AuTextSecondary,
                                 modifier = Modifier.size(16.dp),

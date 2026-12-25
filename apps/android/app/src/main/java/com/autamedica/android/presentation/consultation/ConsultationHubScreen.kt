@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CreditCard
@@ -270,7 +270,7 @@ private fun DoctorRadarActionCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Videocam,
+                        imageVector = Icons.Rounded.Videocam,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(28.dp),
@@ -364,7 +364,7 @@ private fun DoctorRadarActionCard(
                     )
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -518,7 +518,7 @@ private fun ActiveTelemedicineCard(
                     .heightIn(min = 50.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Videocam,
+                    imageVector = Icons.Rounded.Videocam,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

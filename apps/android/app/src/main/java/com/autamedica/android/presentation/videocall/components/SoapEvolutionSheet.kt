@@ -26,9 +26,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -228,7 +228,7 @@ fun SoapEvolutionSheet(
                     enabled = !isSaving,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.videocall_close),
                         tint = AuTextTertiary,
                     )
@@ -375,7 +375,7 @@ fun SoapEvolutionSheet(
                         },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                imageVector = Icons.Rounded.Search,
                                 contentDescription = null,
                                 tint = AuTextTertiary,
                             )
@@ -384,7 +384,7 @@ fun SoapEvolutionSheet(
                             if (cie10SearchQuery.isNotEmpty()) {
                                 IconButton(onClick = { cie10SearchQuery = "" }) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.videocall_soap_clear_search),
                                         tint = AuTextTertiary,
                                         modifier = Modifier.size(18.dp),
@@ -553,7 +553,7 @@ fun SoapEvolutionSheet(
                         )
                     } else if (isSaved) {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            imageVector = Icons.Rounded.Check,
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),

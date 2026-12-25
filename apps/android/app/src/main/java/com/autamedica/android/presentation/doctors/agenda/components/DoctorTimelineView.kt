@@ -21,8 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.VideoCall
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.VideoCall
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -349,7 +349,7 @@ private fun TimelineAppointmentCard(
                         horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.VideoCall,
+                            imageVector = Icons.Rounded.VideoCall,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
@@ -402,7 +402,7 @@ private fun EmptyTimelineSlot(
                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = null,
                     tint = PortalDoctors,
                     modifier = Modifier.size(14.dp),

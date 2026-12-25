@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -197,7 +197,7 @@ fun TurnoActualHeroCard(
             ) {
                 if (isTelemed) {
                     Icon(
-                        imageVector = Icons.Default.Videocam,
+                        imageVector = Icons.Rounded.Videocam,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )

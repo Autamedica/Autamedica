@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -74,7 +74,7 @@ fun ClinicalServicesGrid(
         ServiceItem(
             title = stringResource(R.string.ui_service_online_title),
             description = stringResource(R.string.ui_service_online_desc),
-            icon = Icons.Default.Videocam,
+            icon = Icons.Rounded.Videocam,
             onClick = onOnlineDoctorClick,
         ),
         ServiceItem(
@@ -86,7 +86,7 @@ fun ClinicalServicesGrid(
         ServiceItem(
             title = stringResource(R.string.ui_service_agenda_title),
             description = stringResource(R.string.ui_service_agenda_desc),
-            icon = Icons.Default.CalendarMonth,
+            icon = Icons.Rounded.CalendarMonth,
             onClick = onScheduleClick,
         ),
         ServiceItem(
@@ -122,13 +122,13 @@ fun ClinicalServicesGrid(
         ServiceItem(
             title = stringResource(R.string.ui_service_reproductive_title),
             description = stringResource(R.string.ui_service_reproductive_desc),
-            icon = Icons.Default.Favorite,
+            icon = Icons.Rounded.Favorite,
             onClick = onReproductiveHealthClick,
         ),
         ServiceItem(
             title = stringResource(R.string.ui_service_community_title),
             description = stringResource(R.string.ui_service_community_desc),
-            icon = Icons.Default.Groups,
+            icon = Icons.Rounded.Groups,
             onClick = onCommunityClick,
         ),
     )
@@ -226,7 +226,7 @@ private fun ServiceCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
                         tint = AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(13.dp),

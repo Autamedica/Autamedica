@@ -29,14 +29,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.Button
@@ -240,7 +240,7 @@ fun PatientWaitingRoomOverlay(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Filled.Person,
+                                    imageVector = Icons.Rounded.Person,
                                     contentDescription = null,
                                     tint = Color(0xFF38BDF8),
                                     modifier = Modifier.size(20.dp),
@@ -364,7 +364,7 @@ fun PatientWaitingRoomOverlay(
                                 .background(if (isAudioEnabled) Color(0x26FFFFFF) else Color(0xFFDC2626)),
                         ) {
                             Icon(
-                                imageVector = if (isAudioEnabled) Icons.Filled.Mic else Icons.Filled.MicOff,
+                                imageVector = if (isAudioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
                                 contentDescription = stringResource(R.string.videocall_audio_control),
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp),
@@ -379,7 +379,7 @@ fun PatientWaitingRoomOverlay(
                                 .background(if (isVideoEnabled) Color(0x26FFFFFF) else Color(0xFFDC2626)),
                         ) {
                             Icon(
-                                imageVector = if (isVideoEnabled) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
+                                imageVector = if (isVideoEnabled) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
                                 contentDescription = stringResource(R.string.videocall_video_control),
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp),
@@ -394,7 +394,7 @@ fun PatientWaitingRoomOverlay(
                                 .background(Color(0x26FFFFFF)),
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Refresh,
+                                imageVector = Icons.Rounded.Refresh,
                                 contentDescription = stringResource(R.string.videocall_switch_camera),
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp),
@@ -425,7 +425,7 @@ fun PatientWaitingRoomOverlay(
                             modifier = Modifier.weight(1f, fill = false),
                         ) {
                             Icon(
-                                imageVector = if (isPreconsultationSaved) Icons.Filled.Check else Icons.Outlined.Description,
+                                imageVector = if (isPreconsultationSaved) Icons.Rounded.Check else Icons.Outlined.Description,
                                 contentDescription = null,
                                 tint = if (isPreconsultationSaved) Color(0xFF10B981) else Color(0xFF38BDF8),
                                 modifier = Modifier.size(15.dp),
@@ -508,7 +508,7 @@ fun PatientWaitingRoomOverlay(
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CallEnd,
+                            imageVector = Icons.Rounded.CallEnd,
                             contentDescription = stringResource(R.string.videocall_cancel_call),
                             modifier = Modifier.size(18.dp),
                         )
@@ -532,7 +532,7 @@ fun PatientWaitingRoomOverlay(
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Videocam,
+                            imageVector = Icons.Rounded.Videocam,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )

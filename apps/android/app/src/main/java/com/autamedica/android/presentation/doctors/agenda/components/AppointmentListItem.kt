@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -86,7 +86,7 @@ fun AppointmentListItem(
                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Icon(
-                    imageVector = if (isTelemed) Icons.Default.Videocam else Icons.Default.Person,
+                    imageVector = if (isTelemed) Icons.Rounded.Videocam else Icons.Rounded.Person,
                     contentDescription = null,
                     tint = if (isTelemed) PortalDoctors else AuTextTertiary,
                     modifier = Modifier.size(16.dp),

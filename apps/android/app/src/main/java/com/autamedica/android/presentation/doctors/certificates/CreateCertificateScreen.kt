@@ -11,9 +11,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HealthAndSafety
@@ -206,7 +206,7 @@ fun CreateCertificateScreen(
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                             ) {
                                 Icon(
-                                    Icons.Default.Warning,
+                                    Icons.Rounded.Warning,
                                     contentDescription = null,
                                     tint = AutamedicaTokens.Colors.DangerVivid,
                                     modifier = Modifier.size(16.dp),
@@ -496,7 +496,7 @@ fun CreateCertificateScreen(
                                 modifier = Modifier.minimumInteractiveComponentSize(),
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp), tint = PrimaryDark)
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp), tint = PrimaryDark)
                                     Text(
                                         text = stringResource(R.string.clinical_ops_copy),
                                         style = MaterialTheme.typography.labelSmall,
@@ -627,7 +627,7 @@ private fun CertificateTypeSelectorSection(
                             )
                         },
                         leadingIcon = if (isSelected) {
-                            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                            { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                         } else null,
                         colors = FilterChipDefaults.filterChipColors(
                             containerColor = AutamedicaTokens.Colors.Background,

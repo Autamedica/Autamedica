@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -97,7 +97,7 @@ fun OnboardingChecklistSection(
                             ) {
                                 if (item.isCompleted) {
                                     Icon(
-                                        imageVector = Icons.Default.Check,
+                                        imageVector = Icons.Rounded.Check,
                                         contentDescription = stringResource(R.string.ui_onboarding_completed_cd),
                                         tint = AutamedicaTokens.Colors.OnSuccess,
                                         modifier = Modifier.padding(AutamedicaTokens.Spacing.Xxs),
@@ -118,7 +118,7 @@ fun OnboardingChecklistSection(
                         }
 
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = null,
                             tint = AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.size(16.dp),

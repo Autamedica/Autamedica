@@ -30,10 +30,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.FlashOff
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.IconButton
 import com.autamedica.android.presentation.videocall.webrtc.LightingAlert
 import androidx.compose.material3.Button
@@ -303,7 +303,7 @@ fun VideoCallScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Filled.Person,
+                                    imageVector = Icons.Rounded.Person,
                                     contentDescription = null,
                                     tint = AutamedicaTokens.VideoOverlay.OnScrimMuted,
                                     modifier = Modifier.size(32.dp),
@@ -535,7 +535,7 @@ fun VideoCallScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Person,
+                                imageVector = Icons.Rounded.Person,
                                 contentDescription = null,
                                 tint = AutamedicaTokens.VideoOverlay.OnScrimMuted,
                                 modifier = Modifier.size(36.dp),
@@ -568,7 +568,7 @@ fun VideoCallScreen(
                                         .background(if (uiState.isTorchEnabled) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.VideoOverlay.ScrimStrong),
                                 ) {
                                     Icon(
-                                        imageVector = if (uiState.isTorchEnabled) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                                        imageVector = if (uiState.isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
                                         contentDescription = stringResource(R.string.ui_video_torch_cd),
                                         tint = AutamedicaTokens.VideoOverlay.OnScrim,
                                         modifier = Modifier.size(14.dp),
@@ -583,7 +583,7 @@ fun VideoCallScreen(
                                     .background(AutamedicaTokens.VideoOverlay.ScrimStrong),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Refresh,
+                                    imageVector = Icons.Rounded.Refresh,
                                     contentDescription = stringResource(R.string.videocall_switch_camera),
                                     tint = AutamedicaTokens.VideoOverlay.OnScrim,
                                     modifier = Modifier.size(14.dp),

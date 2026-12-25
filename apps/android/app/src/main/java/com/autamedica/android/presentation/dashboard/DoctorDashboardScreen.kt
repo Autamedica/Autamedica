@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,7 +111,7 @@ fun DoctorDashboardScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.MedicalServices,
+                                imageVector = Icons.Rounded.MedicalServices,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp),
@@ -147,7 +147,7 @@ fun DoctorDashboardScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Default.CalendarMonth,
+                                imageVector = Icons.Rounded.CalendarMonth,
                                 contentDescription = stringResource(R.string.doctor_header_agenda_cd),
                                 tint = AutamedicaTokens.Colors.RxText,
                                 modifier = Modifier.size(20.dp),
@@ -450,7 +450,7 @@ private fun DoctorMomentResumeCallCard(
             AuPrimaryAction(
                 text = stringResource(R.string.ui_doctor_retry_video),
                 onClick = onRetryCall,
-                icon = Icons.Filled.Videocam,
+                icon = Icons.Rounded.Videocam,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

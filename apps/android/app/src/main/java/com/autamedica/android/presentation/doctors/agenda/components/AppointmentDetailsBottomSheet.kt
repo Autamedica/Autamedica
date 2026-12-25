@@ -17,11 +17,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Place
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.EventBusy
@@ -143,7 +143,7 @@ fun AppointmentDetailsBottomSheet(
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Delete,
+                            imageVector = Icons.Rounded.Delete,
                             contentDescription = stringResource(R.string.doctor_agenda_details_cancel_appointment_cd),
                             tint = AuDanger,
                             modifier = Modifier.size(20.dp),
@@ -241,7 +241,7 @@ fun AppointmentDetailsBottomSheet(
                             color = Color(0xFFE2E8F0),
                         ) {
                             Icon(
-                                imageVector = if (isTelemed) Icons.Default.Videocam else Icons.Default.Person,
+                                imageVector = if (isTelemed) Icons.Rounded.Videocam else Icons.Rounded.Person,
                                 contentDescription = null,
                                 tint = Color(0xFF475569),
                                 modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
@@ -270,7 +270,7 @@ fun AppointmentDetailsBottomSheet(
                             color = Color(0xFFE2E8F0),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Place,
+                                imageVector = Icons.Rounded.Place,
                                 contentDescription = null,
                                 tint = Color(0xFF475569),
                                 modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
@@ -397,7 +397,7 @@ fun AppointmentDetailsBottomSheet(
                             colors = ButtonDefaults.buttonColors(containerColor = PortalDoctors),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Icon(Icons.Default.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Videocam, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(stringResource(R.string.doctor_agenda_details_btn_enter_telemed), fontWeight = FontWeight.Bold)
                         }
@@ -435,7 +435,7 @@ fun AppointmentDetailsBottomSheet(
                                     colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.CertificateVivid),
                                     modifier = Modifier.weight(1f),
                                 ) {
-                                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                                     Text(stringResource(R.string.doctor_agenda_details_btn_whatsapp), fontSize = AutamedicaTokens.Typography.Badge.fontSize, fontWeight = FontWeight.Bold)
                                 }

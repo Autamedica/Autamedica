@@ -22,9 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -133,7 +133,7 @@ fun RemoteAvatarFallback(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Filled.Person,
+                                imageVector = Icons.Rounded.Person,
                                 contentDescription = null,
                                 tint = Color(0xFF94A3B8),
                                 modifier = Modifier.size(48.dp),
@@ -154,7 +154,7 @@ fun RemoteAvatarFallback(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.VideocamOff,
+                                imageVector = Icons.Rounded.VideocamOff,
                                 contentDescription = stringResource(R.string.videocall_camera_turned_off),
                                 tint = Color(0xFFF43F5E),
                                 modifier = Modifier.size(15.dp),
@@ -240,7 +240,7 @@ fun RemoteAvatarFallback(
                     shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.CallEnd,
+                        imageVector = Icons.Rounded.CallEnd,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = Color.White,

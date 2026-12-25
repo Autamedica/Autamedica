@@ -17,9 +17,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -121,7 +121,7 @@ private fun DoctorOnboardingForm(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.doctor_onboarding_back),
                             tint = AutamedicaTokens.Colors.TextPrimary,
                         )
@@ -171,7 +171,7 @@ private fun DoctorOnboardingForm(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
-                                        imageVector = Icons.Filled.CheckCircle,
+                                        imageVector = Icons.Rounded.CheckCircle,
                                         contentDescription = null,
                                         tint = AutamedicaTokens.Colors.Success,
                                         modifier = Modifier.size(36.dp),
@@ -440,7 +440,7 @@ private fun DoctorOnboardingForm(
                                         label = { Text(stringResource(R.string.doctor_onboarding_uf_label)) },
                                         trailingIcon = {
                                             Icon(
-                                                imageVector = Icons.Filled.ArrowDropDown,
+                                                imageVector = Icons.Rounded.ArrowDropDown,
                                                 contentDescription = null,
                                             )
                                         },

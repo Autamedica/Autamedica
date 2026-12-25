@@ -22,12 +22,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -172,7 +172,7 @@ internal fun UberEatsLiveAgendaSection(
                         border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(18.dp),
@@ -238,7 +238,7 @@ internal fun UberEatsLiveAgendaSection(
                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.doctor_schedule_create_appointment_cd),
                     tint = AutamedicaTokens.Colors.RxText,
                     modifier = Modifier.size(18.dp),
@@ -359,7 +359,7 @@ private fun UberEatsLiveRowItem(
                     color = if (isJoinable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                 )
                 Icon(
-                    imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
                     tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(18.dp),
@@ -406,7 +406,7 @@ private fun UberEatsLiveRowItem(
                     AuPrimaryAction(
                         text = stringResource(R.string.doctor_consult_start_now),
                         onClick = onJoinCall,
-                        icon = Icons.Filled.Videocam,
+                        icon = Icons.Rounded.Videocam,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
@@ -479,7 +479,7 @@ internal fun HeroNextInQueueCard(
                     horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.MedicalServices,
+                        imageVector = Icons.Rounded.MedicalServices,
                         contentDescription = null,
                         tint = AutamedicaTokens.Colors.RxText,
                         modifier = Modifier.size(16.dp),
@@ -569,7 +569,7 @@ internal fun HeroNextInQueueCard(
                 }
 
                 Icon(
-                    imageVector = if (detailExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    imageVector = if (detailExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                     contentDescription = null,
                     tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(20.dp),
@@ -609,7 +609,7 @@ internal fun HeroNextInQueueCard(
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                     onJoinCall()
                 },
-                icon = Icons.Filled.Videocam,
+                icon = Icons.Rounded.Videocam,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -668,7 +668,7 @@ internal fun PreConsultationBottomSheet(
                     modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.doctor_moment_close),
                         tint = AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(20.dp),

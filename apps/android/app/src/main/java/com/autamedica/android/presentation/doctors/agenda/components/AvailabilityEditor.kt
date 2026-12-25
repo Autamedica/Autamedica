@@ -16,13 +16,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Schedule
@@ -129,7 +128,7 @@ fun AvailabilityEditor(
                         color = if (hasSlots) AutamedicaTokens.Colors.CertificateTint else AutamedicaTokens.Colors.WarningSurface,
                     ) {
                         Icon(
-                            imageVector = if (hasSlots) Icons.Outlined.CheckCircle else Icons.Default.Warning,
+                            imageVector = if (hasSlots) Icons.Outlined.CheckCircle else Icons.Rounded.Warning,
                             contentDescription = null,
                             tint = if (hasSlots) AutamedicaTokens.Colors.CertificateText else AutamedicaTokens.Colors.WarningContent,
                             modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
@@ -164,7 +163,7 @@ fun AvailabilityEditor(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = if (isOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        imageVector = if (isOpen) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
                         contentDescription = null,
                         tint = AuTextTertiary,
                     )
@@ -193,7 +192,7 @@ fun AvailabilityEditor(
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Warning,
+                                    imageVector = Icons.Rounded.Warning,
                                     contentDescription = null,
                                     tint = AutamedicaTokens.Colors.WarningContent,
                                     modifier = Modifier.size(20.dp),
@@ -343,7 +342,7 @@ fun AvailabilityEditor(
                                                         )
                                                         Spacer(modifier = Modifier.width(2.dp))
                                                         Icon(
-                                                            imageVector = Icons.Default.Delete,
+                                                            imageVector = Icons.Rounded.Delete,
                                                             contentDescription = stringResource(R.string.doctor_agenda_availability_delete_slot_cd),
                                                             tint = Color(0xFFEF4444),
                                                             modifier = Modifier
@@ -363,7 +362,7 @@ fun AvailabilityEditor(
                                     modifier = Modifier.size(28.dp),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Add,
+                                        imageVector = Icons.Rounded.Add,
                                         contentDescription = stringResource(
                                             R.string.doctor_agenda_availability_add_slot_for_day,
                                             stringResource(DAY_FULL_RES_IDS[day])
@@ -391,7 +390,7 @@ fun AvailabilityEditor(
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Warning,
+                                    imageVector = Icons.Rounded.Warning,
                                     contentDescription = null,
                                     tint = AuDanger,
                                     modifier = Modifier.size(16.dp),
@@ -451,7 +450,7 @@ fun AvailabilityEditor(
                                 }
                                 SaveStatus.SAVED -> {
                                     Icon(
-                                        imageVector = Icons.Default.CheckCircle,
+                                        imageVector = Icons.Rounded.CheckCircle,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                     )

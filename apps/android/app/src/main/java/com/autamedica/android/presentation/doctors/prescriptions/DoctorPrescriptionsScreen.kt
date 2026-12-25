@@ -13,12 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode
@@ -142,7 +142,7 @@ fun DoctorPrescriptionsScreen(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.doctor_rx_action_back),
                             tint = AutamedicaTokens.Colors.TextPrimary,
                         )
@@ -157,7 +157,7 @@ fun DoctorPrescriptionsScreen(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.doctor_rx_action_refresh),
                             tint = AutamedicaTokens.Colors.TextSecondary,
                         )
@@ -171,7 +171,7 @@ fun DoctorPrescriptionsScreen(
                 onClick = onNavigateToCreatePrescription,
                 containerColor = AutamedicaTokens.Colors.BrandCeleste,
                 contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.doctor_rx_action_new), fontWeight = FontWeight.Bold) },
             )
         }
@@ -200,7 +200,7 @@ fun DoctorPrescriptionsScreen(
                         .padding(horizontal = AutamedicaTokens.Spacing.Md),
                     placeholder = { Text(stringResource(R.string.doctor_rx_search_placeholder), color = AutamedicaTokens.Colors.TextSecondary) },
                     leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.doctor_rx_search_desc), tint = AutamedicaTokens.Colors.TextSecondary)
+                        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.doctor_rx_search_desc), tint = AutamedicaTokens.Colors.TextSecondary)
                     },
                     trailingIcon = {
                         if (uiState.searchQuery.isNotBlank()) {
@@ -208,7 +208,7 @@ fun DoctorPrescriptionsScreen(
                                 onClick = { viewModel.onSearchQueryChanged("") },
                                 modifier = Modifier.minimumInteractiveComponentSize(),
                             ) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.doctor_rx_clear_search_desc), tint = AutamedicaTokens.Colors.TextSecondary)
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.doctor_rx_clear_search_desc), tint = AutamedicaTokens.Colors.TextSecondary)
                             }
                         }
                     },
@@ -526,7 +526,7 @@ private fun DoctorPrescriptionCard(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.ContentCopy,
+                            imageVector = Icons.Rounded.ContentCopy,
                             contentDescription = stringResource(R.string.doctor_rx_card_copy_cuir),
                             modifier = Modifier.size(16.dp),
                             tint = AutamedicaTokens.Colors.TextSecondary,
