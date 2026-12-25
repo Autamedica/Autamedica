@@ -5,6 +5,7 @@ import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.DoctorBookingInfo
+import com.autamedica.android.domain.model.SchedulingConflictException
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.AppointmentRepository
@@ -14,6 +15,7 @@ import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.domain.repository.TelemedicineSessionInfo
 import com.autamedica.android.domain.repository.UserRegistrationResult
 import com.google.common.truth.Truth.assertThat
+import timber.log.Timber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -45,7 +47,9 @@ private class TestAppointmentRepository : AppointmentRepository {
         )
     )
     var availableSlotsResult: Result<List<String>> = Result.success(listOf("09:00", "10:00", "11:00"))
+    var availableSlotsCalls = 0
     var bookAppointmentResult: Result<Appointment>? = null
+    var rescheduleAppointmentResult: Result<Unit> = Result.success(Unit)
     var paymentResult: Result<AppointmentPaymentExecution> =
         Result.success(AppointmentPaymentExecution(status = "approved"))
     var paymentCalls = 0
@@ -59,7 +63,16 @@ private class TestAppointmentRepository : AppointmentRepository {
     override suspend fun updateAppointmentStatus(id: String, status: AppointmentStatus): Result<Unit> = Result.success(Unit)
     override suspend fun clearCachedAppointmentsForCurrentUser(): Result<Unit> = Result.success(Unit)
     override suspend fun getAvailableDoctors(specialty: String?): Result<List<DoctorBookingInfo>> = availableDoctorsResult
-    override suspend fun getAvailableSlots(doctorId: String, date: String): Result<List<String>> = availableSlotsResult
+    override suspend fun getAvailableSlots(doctorId: String, date: String): Result<List<String>> {
+        availableSlotsCalls += 1
+        return availableSlotsResult
+    }
+
+    override suspend fun rescheduleAppointment(
+        id: String,
+        newStartTime: String,
+        newEndTime: String,
+    ): Result<Unit> = rescheduleAppointmentResult
 
     override suspend fun bookAppointment(
         doctorId: String,
@@ -419,4 +432,112 @@ class AppointmentsViewModelTest {
         assertThat(formatCancelSuccessMessage("BR")).contains("cancelada com sucesso")
         assertThat(formatCancelSuccessMessage("AR")).contains("Turno cancelado")
     }
+
+    @Test
+    fun `confirmQuickBooking on SCHEDULING_CONFLICT refreshes slots, keeps booking flow open, and logs info only`() =
+        runTest(testDispatcher) {
+            val recordedErrors = mutableListOf<String>()
+            val recordedInfos = mutableListOf<String>()
+            val recordingTree = object : Timber.Tree() {
+                override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                    if (priority >= 6) recordedErrors.add(message)
+                    if (priority == 4) recordedInfos.add(message)
+                }
+            }
+            Timber.plant(recordingTree)
+            try {
+                val viewModel = createViewModel()
+                advanceUntilIdle()
+                viewModel.toggleBookingSection()
+                val doctor = viewModel.uiState.value.availableDoctors.first()
+                viewModel.selectDoctor(doctor)
+                advanceUntilIdle()
+                val selectedDate = viewModel.uiState.value.selectedDate
+                val initialSlotCalls = appointmentRepository.availableSlotsCalls
+
+                // Simulate DB scheduling conflict and server returning refreshed slots without 09:00
+                appointmentRepository.bookAppointmentResult = Result.failure(
+                    SchedulingConflictException("SCHEDULING_CONFLICT: El doctor ya tiene una cita en ese horario"),
+                )
+                appointmentRepository.availableSlotsResult = Result.success(listOf("10:00", "11:00"))
+
+                viewModel.confirmQuickBooking()
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertThat(state.isBooking).isFalse()
+                assertThat(state.isBookingExpanded).isTrue()
+                assertThat(state.selectedDoctor).isEqualTo(doctor)
+                assertThat(state.selectedDate).isEqualTo(selectedDate)
+                assertThat(state.bookingErrorMessage).isEqualTo(SCHEDULING_CONFLICT_ERROR_KEY)
+                assertThat(state.bookingSuccessMessage).isNull()
+                assertThat(state.availableSlots).containsExactly("10:00", "11:00").inOrder()
+                assertThat(state.selectedSlot).isEqualTo("10:00")
+                assertThat(appointmentRepository.availableSlotsCalls).isGreaterThan(initialSlotCalls)
+                assertThat(appointmentRepository.paymentCalls).isEqualTo(0)
+                assertThat(recordedErrors).isEmpty()
+                assertThat(recordedInfos).isNotEmpty()
+            } finally {
+                Timber.uproot(recordingTree)
+            }
+        }
+
+    @Test
+    fun `refresh reloads available slots when a doctor is selected`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val doctor = viewModel.uiState.value.availableDoctors.first()
+        viewModel.selectDoctor(doctor)
+        advanceUntilIdle()
+
+        appointmentRepository.availableSlotsResult = Result.success(listOf("11:00"))
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.availableSlots).containsExactly("11:00")
+        assertThat(viewModel.uiState.value.selectedSlot).isEqualTo("11:00")
+    }
+
+    @Test
+    fun `rescheduleAppointment on SCHEDULING_CONFLICT refreshes reschedule slots and logs info only`() =
+        runTest(testDispatcher) {
+            val recordedErrors = mutableListOf<String>()
+            val recordingTree = object : Timber.Tree() {
+                override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                    if (priority >= 6) recordedErrors.add(message)
+                }
+            }
+            Timber.plant(recordingTree)
+            try {
+                val viewModel = createViewModel()
+                advanceUntilIdle()
+                val targetDate = LocalDate.now().plusDays(1)
+                val existing = Appointment(
+                    id = "apt-existing-1",
+                    patientId = "patient-1",
+                    doctorId = "doc-1",
+                    startTime = "2026-12-25T12:00:00Z",
+                    endTime = "2026-12-25T12:45:00Z",
+                    durationMinutes = 45,
+                    type = AppointmentType.TELEMEDICINE,
+                    status = AppointmentStatus.CONFIRMED,
+                    notes = null,
+                    meetingUrl = "room-test",
+                )
+                appointmentRepository.rescheduleAppointmentResult = Result.failure(
+                    IllegalStateException("PostgrestRestException: SCHEDULING_CONFLICT: El doctor ya tiene una cita en ese horario"),
+                )
+                appointmentRepository.availableSlotsResult = Result.success(listOf("10:30", "11:00"))
+
+                viewModel.rescheduleAppointment(existing, targetDate, "09:00")
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertThat(state.bookingErrorMessage).isEqualTo(SCHEDULING_CONFLICT_ERROR_KEY)
+                assertThat(state.rescheduleSlots).containsExactly("10:30", "11:00").inOrder()
+                assertThat(recordedErrors).isEmpty()
+            } finally {
+                Timber.uproot(recordingTree)
+            }
+        }
 }

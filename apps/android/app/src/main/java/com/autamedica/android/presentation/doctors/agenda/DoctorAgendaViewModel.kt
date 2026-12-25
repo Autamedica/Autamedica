@@ -14,6 +14,7 @@ import com.autamedica.android.domain.model.DoctorAvailabilitySlot
 import com.autamedica.android.domain.model.DoctorOnDutyPharmacyState
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.domain.model.SchedulingConflictException
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorRepository
@@ -436,7 +437,14 @@ class DoctorAgendaViewModel @Inject constructor(
                 }
                 loadAppointments()
             }.onFailure { err ->
-                SecureLog.error("[DoctorAgenda] Failed creating appointment", err)
+                if (SchedulingConflictException.isSchedulingConflict(err)) {
+                    SecureLog.breadcrumb(
+                        "appointments.doctor_create",
+                        "[DoctorAgenda] Slot conflict creating appointment (SCHEDULING_CONFLICT)",
+                    )
+                } else {
+                    SecureLog.error("[DoctorAgenda] Failed creating appointment", err)
+                }
                 _uiState.update {
                     it.copy(
                         isSubmittingAppointment = false,

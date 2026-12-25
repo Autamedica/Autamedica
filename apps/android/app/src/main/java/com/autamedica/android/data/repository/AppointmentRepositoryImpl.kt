@@ -8,14 +8,15 @@ import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
+import com.autamedica.android.domain.model.DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES
 import com.autamedica.android.domain.model.DoctorBookingInfo
+import com.autamedica.android.domain.model.SchedulingConflictException
 import com.autamedica.android.domain.model.sortDoctorBookingInfos
 import com.autamedica.android.domain.repository.AppointmentPaymentExecution
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.logging.SecureLog
 import java.time.OffsetDateTime
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.DayOfWeek
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -262,8 +263,8 @@ class AppointmentRepositoryImpl @Inject constructor(
         val busy = runCatching {
             val params = buildJsonObject {
                 put("p_doctor_id", doctorId)
-                put("p_start_date", newStart.toLocalDate().toString())
-                put("p_end_date", newStart.toLocalDate().toString())
+                put("p_start_date", newStart.toLocalDate().minusDays(1).toString())
+                put("p_end_date", newStart.toLocalDate().plusDays(1).toString())
             }
             supabaseClient.postgrest
                 .rpc("get_doctor_busy_slots", params)
@@ -274,23 +275,40 @@ class AppointmentRepositoryImpl @Inject constructor(
             newStart, newEnd, busy.map { it.startTime to it.endTime },
         )
         if (hasConflict) {
-            throw IllegalStateException("El profesional tiene una cita conflictiva en el horario solicitado")
+            throw SchedulingConflictException("SCHEDULING_CONFLICT")
         }
 
-        supabaseClient.postgrest
-            .from("appointments")
-            .update(
-                mapOf(
-                    "start_time" to newStartTime,
-                    "end_time" to newEndTime,
-                ),
-            ) {
-                filter { eq("id", id) }
+        try {
+            supabaseClient.postgrest
+                .from("appointments")
+                .update(
+                    mapOf(
+                        "start_time" to newStartTime,
+                        "end_time" to newEndTime,
+                    ),
+                ) {
+                    filter { eq("id", id) }
+                }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (SchedulingConflictException.isSchedulingConflict(e)) {
+                throw SchedulingConflictException("SCHEDULING_CONFLICT", e)
             }
+            throw e
+        }
         appointmentDao.clearAppointmentsForUser(userId)
         Unit
     }.onFailure {
-        SecureLog.error("[Appointments] Failed rescheduling appointment", it)
+        if (it is CancellationException) throw it
+        if (SchedulingConflictException.isSchedulingConflict(it)) {
+            SecureLog.breadcrumb(
+                "appointments.reschedule",
+                "[Appointments] Slot already booked during reschedule (SCHEDULING_CONFLICT)",
+            )
+        } else {
+            SecureLog.error("[Appointments] Failed rescheduling appointment", it)
+        }
     }
 
     override suspend fun clearCachedAppointmentsForCurrentUser(): Result<Unit> = runCatching {
@@ -499,25 +517,34 @@ class AppointmentRepositoryImpl @Inject constructor(
 
         val roomId = "room-${UUID.randomUUID()}"
 
-        val dto = supabaseClient.postgrest
-            .from("appointments")
-            .insert(
-                CreateAppointmentDto(
-                    patientId = patientId,
-                    doctorId = doctorId,
-                    startTime = startTime,
-                    endTime = endTime,
-                    // Paid reservations remain invisible as confirmed until the payment
-                    // backend confirms the wallet charge or Mercado Pago webhook.
-                    status = if (paymentRequired) "payment_pending" else "scheduled",
-                    type = type,
-                    notes = reason,
-                    meetingUrl = roomId,
-                )
-            ) {
-                select(Columns.ALL)
+        val dto = try {
+            supabaseClient.postgrest
+                .from("appointments")
+                .insert(
+                    CreateAppointmentDto(
+                        patientId = patientId,
+                        doctorId = doctorId,
+                        startTime = startTime,
+                        endTime = endTime,
+                        // Paid reservations remain invisible as confirmed until the payment
+                        // backend confirms the wallet charge or Mercado Pago webhook.
+                        status = if (paymentRequired) "payment_pending" else "scheduled",
+                        type = type,
+                        notes = reason,
+                        meetingUrl = roomId,
+                    )
+                ) {
+                    select(Columns.ALL)
+                }
+                .decodeSingle<AppointmentDto>()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (SchedulingConflictException.isSchedulingConflict(e)) {
+                throw SchedulingConflictException("SCHEDULING_CONFLICT", e)
             }
-            .decodeSingle<AppointmentDto>()
+            throw e
+        }
 
         val domain = dto.toDomain()
 
@@ -529,7 +556,15 @@ class AppointmentRepositoryImpl @Inject constructor(
 
         domain
     }.onFailure {
-        SecureLog.error("[Appointments] Failed booking appointment", it)
+        if (it is CancellationException) throw it
+        if (SchedulingConflictException.isSchedulingConflict(it)) {
+            SecureLog.breadcrumb(
+                "appointments.booking",
+                "[Appointments] Slot already booked (SCHEDULING_CONFLICT)",
+            )
+        } else {
+            SecureLog.error("[Appointments] Failed booking appointment", it)
+        }
     }
 
     override suspend fun createDoctorAppointment(
@@ -562,23 +597,32 @@ class AppointmentRepositoryImpl @Inject constructor(
 
         val roomId = "room-${UUID.randomUUID()}"
 
-        val dto = supabaseClient.postgrest
-            .from("appointments")
-            .insert(
-                CreateAppointmentDto(
-                    patientId = patientId,
-                    doctorId = doctorId,
-                    startTime = startTime,
-                    endTime = endTime,
-                    status = "confirmed",
-                    type = type,
-                    notes = formattedNotes,
-                    meetingUrl = roomId,
-                )
-            ) {
-                select(Columns.ALL)
+        val dto = try {
+            supabaseClient.postgrest
+                .from("appointments")
+                .insert(
+                    CreateAppointmentDto(
+                        patientId = patientId,
+                        doctorId = doctorId,
+                        startTime = startTime,
+                        endTime = endTime,
+                        status = "confirmed",
+                        type = type,
+                        notes = formattedNotes,
+                        meetingUrl = roomId,
+                    )
+                ) {
+                    select(Columns.ALL)
+                }
+                .decodeSingle<AppointmentDto>()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (SchedulingConflictException.isSchedulingConflict(e)) {
+                throw SchedulingConflictException("SCHEDULING_CONFLICT", e)
             }
-            .decodeSingle<AppointmentDto>()
+            throw e
+        }
 
         val domain = dto.toDomain()
 
@@ -590,7 +634,15 @@ class AppointmentRepositoryImpl @Inject constructor(
 
         domain
     }.onFailure {
-        SecureLog.error("[Appointments] Failed creating doctor appointment", it)
+        if (it is CancellationException) throw it
+        if (SchedulingConflictException.isSchedulingConflict(it)) {
+            SecureLog.breadcrumb(
+                "appointments.doctor_create",
+                "[Appointments] Slot already booked during doctor creation (SCHEDULING_CONFLICT)",
+            )
+        } else {
+            SecureLog.error("[Appointments] Failed creating doctor appointment", it)
+        }
     }
 
     override suspend fun getAvailableSlots(
@@ -673,12 +725,14 @@ class AppointmentRepositoryImpl @Inject constructor(
             return@runCatching emptyList()
         }
 
-        // 3. Fetch busy ranges (appointments already booked)
+        // 3. Fetch busy ranges (appointments already booked).
+        // Query [targetDate - 1, targetDate + 1] because get_doctor_busy_slots filters by UTC
+        // dates while AR/BR (-03:00) evening slots roll over into the next UTC calendar day.
         val busyRanges = try {
             val params = buildJsonObject {
                 put("p_doctor_id", doctorId)
-                put("p_start_date", date)
-                put("p_end_date", date)
+                put("p_start_date", targetDate.minusDays(1).toString())
+                put("p_end_date", targetDate.plusDays(1).toString())
             }
             supabaseClient.postgrest
                 .rpc("get_doctor_busy_slots", params)
@@ -689,40 +743,19 @@ class AppointmentRepositoryImpl @Inject constructor(
         }
 
         val argZone = ZoneId.of("America/Argentina/Buenos_Aires")
-        val bookedTimeWindows = AppointmentScheduleGuard.bookedLocalTimes(
-            busyRanges.map { it.startTime to it.endTime }, argZone,
+        val generatedSlots = AppointmentScheduleGuard.generateAvailableSlots(
+            targetDate = targetDate,
+            windows = timeRanges.map { avail ->
+                AppointmentScheduleGuard.AvailabilityWindow(
+                    startTime = avail.startTime,
+                    endTime = avail.endTime,
+                    slotDurationMinutes = avail.slotDuration,
+                )
+            },
+            busyIntervals = busyRanges.map { it.startTime to it.endTime },
+            zone = argZone,
+            bookingDurationMinutes = DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES,
         )
-
-        val generatedSlots = mutableListOf<String>()
-
-        for (avail in timeRanges) {
-            val startParts = avail.startTime.split(":")
-            val endParts = avail.endTime.split(":")
-            val startH = startParts.getOrNull(0)?.toIntOrNull() ?: 9
-            val startM = startParts.getOrNull(1)?.toIntOrNull() ?: 0
-            val endH = endParts.getOrNull(0)?.toIntOrNull() ?: 18
-            val endM = endParts.getOrNull(1)?.toIntOrNull() ?: 0
-
-            var current = LocalTime.of(startH, startM)
-            val end = LocalTime.of(endH, endM)
-            val durationMinutes = if (avail.slotDuration > 0) avail.slotDuration.toLong() else 30L
-
-            while (current.plusMinutes(durationMinutes) <= end) {
-                val slotStart = current
-                val slotEnd = current.plusMinutes(durationMinutes)
-
-                val isBusy = bookedTimeWindows.any { (busyStart, busyEnd) ->
-                    slotStart < busyEnd && slotEnd > busyStart
-                }
-
-                if (!isBusy) {
-                    val formattedSlot = "%02d:%02d".format(slotStart.hour, slotStart.minute)
-                    generatedSlots.add(formattedSlot)
-                }
-
-                current = slotEnd
-            }
-        }
 
         val nowInArg = ZonedDateTime.now(argZone)
         val filtered = if (targetDate == nowInArg.toLocalDate()) {

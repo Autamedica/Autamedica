@@ -5,6 +5,7 @@
 <string name="appointments_error_reschedule">Não foi possível remarcar a consulta. Tente novamente.</string>
 <string name="appointments_error_doctor_required">Selecione um profissional para sua consulta.</string>
 <string name="appointments_error_booking">Não foi possível confirmar a consulta. Tente novamente.</string>
+<string name="appointments_error_scheduling_conflict">Esse horário já foi ocupado. Atualizamos os horários disponíveis para você escolher outro.</string>
 <string name="appointments_error_unexpected">Ocorreu um erro inesperado ao agendar.</string>
 <string name="appointments_error_country_lookup">Não foi possível consultar o país de atendimento.</string>
 <string name="pharmacy_error_cpf_checksum">Informe um CPF válido com dígitos verificadores corretos.</string>
