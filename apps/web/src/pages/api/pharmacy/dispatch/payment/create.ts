@@ -3,6 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { badRequest, conflict, internalError, jsonFail, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
+import {
+  getMercadoPagoMarketToken,
+  resolveMercadoPagoMarketExecution,
+} from '@/lib/payments/billing-currency'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
 import { authorizePharmacyPaymentRequest, hasSecureGuestPaymentSecret } from '@/lib/pharmacy/payments/guest-payment-access'
 import { logger } from '@autamedica/shared'
@@ -280,11 +284,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     failureStage = 'payment_initialization'
     const amountCents = Number(pricing.consultation_price_minor)
     const currency = pricing.currency as 'BRL' | 'ARS'
+    const marketExecution = resolveMercadoPagoMarketExecution(currency)
+    if (!marketExecution.ok) return conflict(marketExecution.error)
     // Brazil uses the MLB token in this patient portal. Argentina's MLA
     // token lives in the company Pages environment and is never read here.
-    const providerToken = dispatch.care_country === 'BR'
-      ? (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)
-        ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
+    const providerToken = dispatch.care_country === 'BR' && marketExecution.boundary === 'brazil_web_mlb'
+      ? getMercadoPagoMarketToken(
+        'BRL',
+        (name) => (locals.runtime?.env?.[name] as string | undefined) ?? getRuntimeEnvValue(name),
+      ) ?? undefined
       : undefined
     const { data: old, error: oldError } = await admin.from('pharmacy_dispatch_payments')
       .select('id,status,checkout_url,amount_minor,currency,provider,provider_preference_id,provider_payment_id,referral_source_code,metadata')
@@ -343,19 +351,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (recoverError) throw recoverError
         if (!recovered) return serviceUnavailable('checkout_already_initializing')
         initializedPaymentId = old.id
-      } else if (old.status === 'failed' && currency === 'ARS' &&
+      } else if (old.status === 'failed' && marketExecution.boundary === 'argentina_company_broker_mla' &&
           !old.provider_preference_id && !old.provider_payment_id && !old.checkout_url) {
         // A failed AR checkout with no stored preference/payment cannot be shown to the patient.
         // Reconcile the provider's payment ledger before retrying; this prevents a second
         // preference when an earlier payment actually exists while unblocking transient failures.
         failureStage = 'argentina_reconcile_signature'
-        const brokerPath = '/api/ops/mercadopago/argentina-broker'
+        const brokerPath = marketExecution.brokerPath
         const reconcileBody = JSON.stringify({ action: 'search_payment', dispatchId: dispatch.id })
         const reconcileHeaders = await createMercadoPagoBrokerHeaders(
           'POST', brokerPath, reconcileBody, locals.runtime?.env,
         )
         failureStage = 'argentina_reconcile_http'
-        const reconcileResponse = await fetch('https://empresa.autamedica.com' + brokerPath, {
+        const reconcileResponse = await fetch(marketExecution.brokerUrl, {
           method: 'POST', headers: reconcileHeaders, body: reconcileBody,
           signal: AbortSignal.timeout(18000),
         })
@@ -451,11 +459,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
       initializedPaymentId = created.id
     }
     let checkout: CheckoutPreference
-    if (dispatch.care_country === 'AR') {
+    if (dispatch.care_country === 'AR' && marketExecution.boundary === 'argentina_company_broker_mla') {
       failureStage = 'argentina_broker_signature'
-      // ARS is always created by the MLA account hosted in empresa.autamedica.com.
+      // ARS is always created by the MLA account hosted at https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker.
       // The patient portal never reads or forwards its local MLB token for AR.
-      const brokerPath = '/api/ops/mercadopago/argentina-broker'
+      const brokerPath = marketExecution.brokerPath
       const brokerBody = JSON.stringify({
         action: 'create_preference',
         dispatchId: dispatch.id,
@@ -465,7 +473,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         'POST', brokerPath, brokerBody, locals.runtime?.env,
       )
       failureStage = 'argentina_broker_http'
-      const brokerResponse = await fetch('https://empresa.autamedica.com' + brokerPath, {
+      const brokerResponse = await fetch(marketExecution.brokerUrl, {
         method: 'POST',
         headers: brokerHeaders,
         body: brokerBody,

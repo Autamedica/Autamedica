@@ -1,4 +1,4 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals } from "jsr:@std/assert";
 import { handler } from "../patients-wallet-topup/index.ts";
 
 Deno.test("patients-wallet-topup - OPTIONS preflight", async () => {
@@ -154,19 +154,26 @@ Deno.test("patients-wallet-topup - Successful preference creation", async () => 
   }
 });
 
-Deno.test("patients-wallet-topup - Successful ARS preference creation", async () => {
+Deno.test("patients-wallet-topup - Successful ARS preference creation routes via empresa.autamedica.com broker", async () => {
+  const testBrokerSecret = "ab".repeat(32);
+  const patientId = "22222222-2222-4222-8222-222222222222";
   Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
   Deno.env.set("SUPABASE_ANON_KEY", "dummy_anon");
   Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "dummy_service_role");
-  Deno.env.set("MERCADOPAGO_ACCESS_TOKEN_AR", "mp_ar_test_token");
-  Deno.env.set("APP_URL", "https://www.autamedica.com");
+  Deno.env.delete("MERCADOPAGO_ACCESS_TOKEN_AR");
+  Deno.env.delete("MERCADOPAGO_ACCESS_TOKEN");
+  Deno.env.set("GUEST_TOKEN_SECRET", testBrokerSecret);
+  Deno.env.set("APP_URL", "https://paciente.autamedica.com");
 
-  let mpPayloadSent: Record<string, unknown> | null = null;
+  let brokerPayloadSent: Record<string, unknown> | null = null;
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const method = init?.method ?? "GET";
 
+    if (url.includes("sentry.io")) {
+      return new Response(JSON.stringify({ id: "synthetic-sentry" }), { status: 200 });
+    }
     if (url.includes("/auth/v1/user")) {
       return new Response(
         JSON.stringify({
@@ -179,7 +186,7 @@ Deno.test("patients-wallet-topup - Successful ARS preference creation", async ()
     }
     if (url.includes("/rest/v1/patients")) {
       return new Response(
-        JSON.stringify({ id: "patient-123", user_id: "user-123", care_country: "AR" }),
+        JSON.stringify({ id: patientId, user_id: "user-123", care_country: "AR" }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
@@ -194,14 +201,24 @@ Deno.test("patients-wallet-topup - Successful ARS preference creation", async ()
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
-    if (url.includes("api.mercadopago.com/checkout/preferences") && method === "POST") {
-      mpPayloadSent = JSON.parse(init?.body as string);
+    if (url.includes("api.mercadopago.com")) {
+      throw new Error("AR wallet topup must route through empresa.autamedica.com broker");
+    }
+    if (url === "https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker" && method === "POST") {
+      const headers = new Headers(init?.headers);
+      assertEquals(/^\d{10}$/.test(headers.get("x-autamedica-broker-timestamp") ?? ""), true);
+      assertEquals(/^[0-9a-f]{64}$/.test(headers.get("x-autamedica-broker-signature") ?? ""), true);
+      brokerPayloadSent = JSON.parse(init?.body as string);
       return new Response(
         JSON.stringify({
-          id: "pref-topup-456",
-          init_point: "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=pref-topup-456",
+          success: true,
+          data: {
+            id: "pref-topup-456",
+            init_point: "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=pref-topup-456",
+            currency: "ARS",
+          },
         }),
-        { status: 201, headers: { "Content-Type": "application/json" } }
+        { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -226,16 +243,15 @@ Deno.test("patients-wallet-topup - Successful ARS preference creation", async ()
     assertEquals(data.amountCents, 250050);
     assertEquals(data.currency, "ARS");
 
-    // Check payload sent to MP
-    const sent = mpPayloadSent as Record<string, unknown> | null;
-    assertEquals(sent?.payer, { email: "profile@example.com" });
-    const metadata = sent?.metadata as Record<string, unknown>;
-    assertEquals(metadata?.type, "wallet_topup");
-    assertEquals(metadata?.patient_id, "patient-123");
-    assertEquals(metadata?.amount_cents, 250050);
-    const items = sent?.items as Array<{ currency_id?: string }>;
-    assertEquals(items?.[0]?.currency_id, "ARS");
+    assertEquals(brokerPayloadSent, {
+      action: "create_wallet_topup_preference",
+      patientId,
+      amountMinor: 250050,
+      payerEmail: "profile@example.com",
+      returnBaseUrl: "https://paciente.autamedica.com",
+    });
   } finally {
+    Deno.env.delete("GUEST_TOKEN_SECRET");
     globalThis.fetch = originalFetch;
   }
 });

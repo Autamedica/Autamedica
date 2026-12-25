@@ -4,6 +4,10 @@ import { internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { authorizePharmacyPaymentRequest } from '@/lib/pharmacy/payments/guest-payment-access'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
+import {
+  getMercadoPagoMarketToken,
+  resolveMercadoPagoMarketExecution,
+} from '@/lib/payments/billing-currency'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
 import {
   classifyVerifiedPharmacyPayment,
@@ -65,17 +69,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
       ? body.paymentId.trim()
       : null
     if (local.provider === 'mercadopago' && !isManualOverride) {
-      if (dispatch.care_country === 'AR') {
+      const marketExecution = resolveMercadoPagoMarketExecution(dispatch.care_country)
+      if (marketExecution.ok && marketExecution.boundary === 'argentina_company_broker_mla') {
         // Resolve ARS exclusively through the MLA broker hosted by the company portal.
         // When the local row is still pending/unconfirmed, prefer searching by external_reference
         // and preferenceId so an approved payment is always found even if the webhook was missed.
-        const brokerPath = '/api/ops/mercadopago/argentina-broker'
+        const brokerPath = marketExecution.brokerPath
+        const brokerUrl = marketExecution.brokerUrl
         const callArBroker = async (payload: Record<string, unknown>) => {
           const brokerBody = JSON.stringify(payload)
           const brokerHeaders = await createMercadoPagoBrokerHeaders(
             'POST', brokerPath, brokerBody, locals.runtime?.env,
           )
-          return fetch('https://empresa.autamedica.com' + brokerPath, {
+          return fetch(brokerUrl, {
             method: 'POST',
             headers: brokerHeaders,
             body: brokerBody,
@@ -128,9 +134,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
           const result = await reconcilePharmacyProviderPayment(admin, verifiedArPayment)
           if (!result.handled) logger.warn('[pharmacy-payment/status] AR PSP evidence rejected', { reason: result.reason })
         }
-      } else if (dispatch.care_country === 'BR') {
-        const accessToken = (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)
-          ?? getRuntimeEnvValue('MERCADOPAGO_ACCESS_TOKEN')
+      } else if (marketExecution.ok && marketExecution.boundary === 'brazil_web_mlb') {
+        const accessToken = getMercadoPagoMarketToken(
+          'BRL',
+          (name) => (locals.runtime?.env?.[name] as string | undefined) ?? getRuntimeEnvValue(name),
+        )
         if (accessToken) {
           let providerPayments: VerifiedPharmacyProviderPayment[] = []
           if (local.provider_payment_id) {

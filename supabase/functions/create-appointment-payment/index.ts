@@ -1,8 +1,13 @@
-import { withEdgeSentry } from '../_shared/sentry.ts';
+import { captureEdgeException, withEdgeSentry } from '../_shared/sentry.ts';
 import { createClient } from '@supabase/supabase-js'
 import { corsHeaders } from '../_shared/cors.ts'
 import { resolveBillingCurrency } from '../_shared/billing-currency.ts'
-import { getMercadoPagoMarketToken } from '../_shared/mercadopago-market-token.ts'
+import {
+  createArgentinaBrokerPreference,
+  DEFAULT_PATIENT_RETURN_ORIGIN,
+  getMercadoPagoMarketToken,
+  resolveMercadoPagoMarketExecution,
+} from '../_shared/mercadopago-market-token.ts'
 
 interface CreatePaymentBody {
   currency?: unknown
@@ -22,6 +27,7 @@ interface AppointmentRow {
   patient_id: string
   doctor_id: string | null
   status: string
+  type?: string | null
   doctor?: DoctorRow | DoctorRow[] | null
 }
 
@@ -167,6 +173,7 @@ export async function handler(req: Request): Promise<Response> {
         patient_id,
         doctor_id,
         status,
+        type,
         doctor:doctors!appointments_doctor_id_fkey (
           id,
           consultation_fee,
@@ -284,47 +291,51 @@ export async function handler(req: Request): Promise<Response> {
         status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })
     }
-    if (existingPayment) {
-      if (existingPayment.status === 'approved') {
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            status: 'approved',
-            appointment_payment_id: existingPayment.id,
-            currency: existingPayment.currency,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        )
-      }
-
-      if (existingPayment.status === 'pending' && existingPayment.checkout_url) {
-        return new Response(
-          JSON.stringify({
-            ok: true,
-            status: 'pending',
-            payment_source: 'mercadopago',
-            checkout_url: existingPayment.checkout_url,
-            preference_id: existingPayment.provider_preference_id,
-            appointment_payment_id: existingPayment.id,
-          }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        )
-      }
+    if (existingPayment?.status === 'approved') {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          status: 'approved',
+          appointment_payment_id: existingPayment.id,
+          currency: existingPayment.currency,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
     }
 
-    // 6. Calculate fee amount in cents
+    // 6. Calculate authoritative server fee amount in cents
     const amountCents = Math.round(Number(doctor.consultation_fee ?? 0))
     if (amountCents <= 0) {
       return new Response(
         JSON.stringify({ error: 'Doctor consultation fee must be greater than zero' }),
         {
           status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      )
+    }
+
+    if (
+      existingPayment?.status === 'pending' &&
+      existingPayment.checkout_url &&
+      existingPayment.provider_preference_id &&
+      (existingPayment.gross_amount == null || Number(existingPayment.gross_amount) === amountCents)
+    ) {
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          status: 'pending',
+          payment_source: 'mercadopago',
+          checkout_url: existingPayment.checkout_url,
+          preference_id: existingPayment.provider_preference_id,
+          appointment_payment_id: existingPayment.id,
+          currency: existingPayment.currency,
+        }),
+        {
+          status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       )
@@ -415,68 +426,178 @@ export async function handler(req: Request): Promise<Response> {
       console.warn('[create-appointment-payment] Wallet payment returned unsuccess:', walletPayResult)
     }
 
-    // 9. Wallet insufficient: create preference in MercadoPago
-    const mpAccessToken = getMercadoPagoMarketToken(billingCurrency)
-    if (!mpAccessToken) {
-      console.error('[create-appointment-payment] Market-specific MercadoPago credential is missing')
+    // 9. Wallet insufficient: resolve unified market execution path (ADR-0004).
+    // - AR (ARS / MLA): HMAC-signed broker on autamedica-companies (empresa.autamedica.com)
+    //   using GUEST_TOKEN_SECRET (same path as immediate attention & web appointments).
+    // - BR (BRL / MLB): direct Mercado Pago API using MERCADOPAGO_ACCESS_TOKEN_BR.
+    const marketExecution = resolveMercadoPagoMarketExecution(billingCurrency)
+    if (!marketExecution.ok) {
       return new Response(
-        JSON.stringify({ error: 'MercadoPago token for selected market is not configured' }),
+        JSON.stringify({
+          error: marketExecution.error,
+          code: marketExecution.error,
+          retryable: false,
+        }),
         {
-          status: 500,
+          status: 409,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       )
     }
 
-    const mpPayload = {
-      items: [
-        {
-          title: 'AutaMedica - Consulta medica',
-          quantity: 1,
-          unit_price: amountCents / 100,
-          currency_id: billingCurrency,
+    let mpData: { id: string; init_point: string }
+
+    if (marketExecution.boundary === 'argentina_company_broker_mla') {
+      const brokerResult = await createArgentinaBrokerPreference({
+        action: 'create_appointment_preference',
+        appointmentId,
+        patientId: patient.id,
+        doctorId: appointment.doctor_id,
+        amountMinor: amountCents,
+        appointmentType: appointment.type ?? 'consultation',
+        returnBaseUrl: DEFAULT_PATIENT_RETURN_ORIGIN,
+      })
+
+      if (!brokerResult.ok) {
+        const isConfigError = brokerResult.code === 'mercadopago_broker_signing_secret_missing'
+        const errorCode = isConfigError
+          ? 'mercadopago_broker_signing_secret_missing'
+          : brokerResult.code === 'argentina_broker_response_invalid'
+            ? 'argentina_appointment_broker_response_invalid'
+            : 'argentina_appointment_broker_unavailable'
+        const errorDetails = brokerResult.brokerErrorCode
+          ?? (brokerResult.httpStatus ? `broker_http_${brokerResult.httpStatus}` : errorCode)
+        console.error('[create-appointment-payment] Argentina broker checkout failed:', {
+          code: errorCode,
+          httpStatus: brokerResult.httpStatus ?? null,
+          brokerErrorCode: brokerResult.brokerErrorCode ?? null,
+        })
+        await captureEdgeException(new Error(errorCode), {
+          layer: 'edge-runtime',
+          surface: 'create-appointment-payment',
+          owner: 'billing',
+          tags: {
+            market: 'AR',
+            currency: 'ARS',
+            failure_stage: isConfigError ? 'argentina_broker_signature' : 'argentina_broker_http',
+            secret_name: marketExecution.secretName,
+            broker_http_status: brokerResult.httpStatus ?? null,
+            broker_error_code: brokerResult.brokerErrorCode ?? null,
+          },
+        })
+        return new Response(
+          JSON.stringify({
+            error: errorCode,
+            code: errorCode,
+            details: errorDetails,
+            market: 'AR',
+            currency: 'ARS',
+            retryable: !isConfigError,
+            message: isConfigError
+              ? 'El servicio de pagos de Argentina no está disponible por configuración. Tu turno sigue reservado; contactá a soporte con este código.'
+              : 'No pudimos conectar con Mercado Pago Argentina en este momento. Tu turno sigue reservado; reintentá en unos instantes.',
+          }),
+          {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      }
+
+      mpData = {
+        id: brokerResult.id,
+        init_point: brokerResult.init_point,
+      }
+    } else {
+      const mpAccessToken = getMercadoPagoMarketToken('BRL')
+      if (!mpAccessToken) {
+        console.error('[create-appointment-payment] Brazil MercadoPago credential is missing:', {
+          secretName: marketExecution.secretName,
+        })
+        await captureEdgeException(new Error('mercadopago_br_token_missing'), {
+          layer: 'edge-runtime',
+          surface: 'create-appointment-payment',
+          owner: 'billing',
+          tags: {
+            market: 'BR',
+            currency: 'BRL',
+            failure_stage: 'resolve_market_token',
+            secret_name: marketExecution.secretName,
+          },
+        })
+        return new Response(
+          JSON.stringify({
+            error: 'mercadopago_br_token_missing',
+            code: 'mercadopago_br_token_missing',
+            market: 'BR',
+            currency: 'BRL',
+            retryable: false,
+            message: 'O serviço de pagamentos do Brasil não está disponível por configuração. Seu agendamento continua reservado.',
+          }),
+          {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      }
+
+      const mpPayload = {
+        items: [
+          {
+            title: 'AutaMedica - Consulta medica',
+            quantity: 1,
+            unit_price: amountCents / 100,
+            currency_id: billingCurrency,
+          },
+        ],
+        back_urls: {
+          success: `https://www.autamedica.com/patients/appointments?payment=success&appointmentId=${appointmentId}`,
+          failure: `https://www.autamedica.com/patients/appointments?payment=failure&appointmentId=${appointmentId}`,
+          pending: `https://www.autamedica.com/patients/appointments?payment=pending&appointmentId=${appointmentId}`,
         },
-      ],
-      back_urls: {
-        success: `https://www.autamedica.com/patients/appointments?payment=success&appointmentId=${appointmentId}`,
-        failure: `https://www.autamedica.com/patients/appointments?payment=failure&appointmentId=${appointmentId}`,
-        pending: `https://www.autamedica.com/patients/appointments?payment=pending&appointmentId=${appointmentId}`,
-      },
-      auto_return: 'approved',
-      statement_descriptor: 'AUTAMEDICA',
-      external_reference: appointmentId,
-      notification_url: `${supabaseUrl}/functions/v1/mobile-payments-webhook?market=${billingCurrency === 'BRL' ? 'BR' : 'AR'}`,
-      metadata: {
-        appointment_id: appointmentId,
-        patient_id: patient.id,
-        doctor_id: appointment.doctor_id,
-      },
-    }
+        auto_return: 'approved',
+        statement_descriptor: 'AUTAMEDICA',
+        external_reference: appointmentId,
+        notification_url: `${supabaseUrl}/functions/v1/mobile-payments-webhook?market=BR`,
+        metadata: {
+          appointment_id: appointmentId,
+          patient_id: patient.id,
+          doctor_id: appointment.doctor_id,
+        },
+      }
 
-    const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${mpAccessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(mpPayload),
-    })
+      const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${mpAccessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(mpPayload),
+      })
 
-    if (!mpResponse.ok) {
-      const errorText = await mpResponse.text()
-      console.error('[create-appointment-payment] MercadoPago API error:', mpResponse.status, errorText)
-      return new Response(
-        JSON.stringify({ error: 'Failed to create MercadoPago preference', details: errorText }),
-        {
-          status: 502,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      )
-    }
+      if (!mpResponse.ok) {
+        const errorText = await mpResponse.text()
+        console.error('[create-appointment-payment] MercadoPago API error:', mpResponse.status, errorText)
+        return new Response(
+          JSON.stringify({
+            error: 'Failed to create MercadoPago preference',
+            code: 'mercadopago_preference_failed',
+            details: errorText,
+            market: 'BR',
+            currency: 'BRL',
+            retryable: true,
+          }),
+          {
+            status: 502,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        )
+      }
 
-    const mpData = await mpResponse.json() as {
-      id: string
-      init_point: string
+      mpData = await mpResponse.json() as {
+        id: string
+        init_point: string
+      }
     }
 
     // 10. Upsert appointment_payments record
@@ -493,11 +614,14 @@ export async function handler(req: Request): Promise<Response> {
           provider: 'mercadopago',
           provider_preference_id: mpData.id,
           checkout_url: mpData.init_point,
+          idempotency_key: `appointment_payment:${appointmentId}`,
           metadata: {
             appointment_id: appointmentId,
             patient_id: patient.id,
             doctor_id: appointment.doctor_id,
             currency: billingCurrency,
+            country_code: marketExecution.market,
+            market_boundary: marketExecution.boundary,
           },
           updated_at: new Date().toISOString(),
         },
@@ -555,4 +679,6 @@ export async function handler(req: Request): Promise<Response> {
   }
 };
 
-Deno.serve(withEdgeSentry('create-appointment-payment', handler));
+if (import.meta.main) {
+  Deno.serve(withEdgeSentry('create-appointment-payment', handler));
+}

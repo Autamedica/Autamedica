@@ -146,4 +146,6 @@ export async function handler(req: Request): Promise<Response> {
   }
 }
 
-Deno.serve(withEdgeSentry('mobile-payments-webhook', handler))
+if (import.meta.main) {
+  Deno.serve(withEdgeSentry('mobile-payments-webhook', handler))
+}
