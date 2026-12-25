@@ -300,9 +300,13 @@
     <string name="doctor_create_rx_safety_incomplete_coverage">Cobertura incompleta para: %1$s. Validá manualmente antes de emitir.</string>
     <string name="doctor_create_rx_safety_verified_clear">Sin alertas (%1$d evaluados)</string>
     <string name="doctor_create_rx_no_med_selected">Sin medicamento seleccionado</string>
+    <string name="doctor_create_rx_vademecum_selected">En la receta · Completá dosis y posología</string>
     <string name="doctor_create_rx_vademecum_validated">Validado en Vademécum clínico</string>
-    <string name="doctor_create_rx_vademecum_hint">Buscá y validá el medicamento en el panel Vademécum clínico arriba.</string>
+    <string name="doctor_create_rx_vademecum_hint">Buscá y seleccioná el medicamento en el Vademécum clínico arriba.</string>
     <string name="doctor_create_rx_med_change">Cambiar</string>
+    <string name="doctor_create_rx_dosage_error_supporting">Falta indicar la dosis para %1$s</string>
+    <string name="doctor_create_rx_frequency_error_supporting">Falta indicar la frecuencia para %1$s</string>
+    <string name="doctor_create_rx_med_name_error_supporting">Buscá y seleccioná un medicamento en el Vademécum arriba</string>
     <string name="issuer_passkey_confirm">Confirmá con tu llave de acceso</string>
     <string name="issuer_passkey_required">Usá tu llave de acceso. Activala en autamedica.com/auth/2fa.</string>
 </resources>
