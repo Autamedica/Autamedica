@@ -114,6 +114,7 @@ fun CreatePrescriptionScreen(
     )
     val isBrazil = jurisdictionState == ClinicalJurisdictionResolution.BR
     val isArgentina = jurisdictionState == ClinicalJurisdictionResolution.AR
+    val isImeVisible = WindowInsets.isImeVisible
     val effectivePatientId = uiState.selectedPatient?.patientId
         ?: uiState.patientId.takeIf { it.isNotBlank() }
 
@@ -208,15 +209,20 @@ fun CreatePrescriptionScreen(
             val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
                 .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
 
-            RxPreSubmitSummaryAndCtaBar(
-                uiState = uiState,
-                jurisdictionState = jurisdictionState,
-                canIssue = canIssue,
-                isBrazil = isBrazil,
-                createErrorText = createErrorText,
-                contentModifier = Modifier
-                    .navigationBarsPadding()
-                    .imePadding(),
+            // Collapse the sticky summary + submit bar while the IME is open so drug suggestions
+            // and active inputs always have full breathing room above the keyboard (Issue #1273).
+            AuExpandableContent(
+                visible = !isImeVisible,
+                label = "RxStickySubmitBarVisibility",
+            ) {
+                RxPreSubmitSummaryAndCtaBar(
+                    uiState = uiState,
+                    jurisdictionState = jurisdictionState,
+                    canIssue = canIssue,
+                    isBrazil = isBrazil,
+                    createErrorText = createErrorText,
+                    contentModifier = Modifier
+                        .navigationBarsPadding(),
                 onErrorActionClick = { action ->
                     when (action) {
                         ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
@@ -253,6 +259,7 @@ fun CreatePrescriptionScreen(
                     )
                 },
             )
+            }
         }
     ) { paddingValues ->
         val resolvedDniError = uiState.dniLookupErrorResId?.let { stringResource(it) } ?: uiState.dniLookupError
@@ -298,6 +305,7 @@ fun CreatePrescriptionScreen(
                     onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
                     onAddComedication = viewModel::onAddManualComedication,
                     onRemoveManualComedication = viewModel::onRemoveManualComedication,
+                    onRetryComedicationSearch = viewModel::onRetryComedicationSearch,
                     onUpdateSafetyContext = viewModel::onUpdatePatientSafetyContext,
                     onOverrideReasonChange = viewModel::onSafetyOverrideReasonChanged,
                     onApplyDrugReplacement = viewModel::onApplyDrugReplacement,
@@ -519,6 +527,7 @@ fun CreatePrescriptionScreen(
                     onComedicationQueryChange = viewModel::onManualComedicationQueryChanged,
                     onAddComedication = viewModel::onAddManualComedication,
                     onRemoveManualComedication = viewModel::onRemoveManualComedication,
+                    onRetryComedicationSearch = viewModel::onRetryComedicationSearch,
                     onUpdateSafetyContext = viewModel::onUpdatePatientSafetyContext,
                     onOverrideReasonChange = viewModel::onSafetyOverrideReasonChanged,
                     onApplyDrugReplacement = viewModel::onApplyDrugReplacement,

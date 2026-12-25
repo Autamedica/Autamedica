@@ -228,4 +228,43 @@ class VademecumGuardiaLocalizerTest {
         assertThat(localized.actionNow).doesNotContain("evaluar")
         assertThat(localized.actionNow).doesNotContain("acorde")
     }
+
+    @Test
+    fun `pharmacologicalClass localizes diuretics and beta2 agonists with proper accents in pt BR and es AR`() {
+        val furoClassPt = VademecumGuardiaLocalizer.pharmacologicalClass(
+            "Diurético de asa (inhibidor NKCC2)",
+            ptBr,
+        )
+        val furoClassEs = VademecumGuardiaLocalizer.pharmacologicalClass(
+            "Diurético de asa (inhibidor NKCC2)",
+            esAr,
+        )
+        assertThat(furoClassPt).isEqualTo("Diurético de alça (inibidor NKCC2)")
+        assertThat(furoClassEs).isEqualTo("Diurético de asa (inhibidor NKCC2)")
+
+        val formoterolRaw = "Agonista beta2 adrenergico de accion prolongada e inicio rapido (LABA)"
+        val formoterolPt = VademecumGuardiaLocalizer.pharmacologicalClass(formoterolRaw, ptBr)
+        val formoterolEs = VademecumGuardiaLocalizer.pharmacologicalClass(formoterolRaw, esAr)
+
+        assertThat(formoterolPt)
+            .isEqualTo("Agonista beta-2 adrenérgico de ação prolongada e início rápido (LABA)")
+        assertThat(formoterolEs)
+            .isEqualTo("Agonista beta-2 adrenérgico de acción prolongada e inicio rápido (LABA)")
+        assertThat(formoterolPt).doesNotContain("accion")
+        assertThat(formoterolPt).doesNotContain("rapido")
+        assertThat(formoterolEs).doesNotContain("adrenergico")
+        assertThat(formoterolEs).doesNotContain("accion")
+
+        val ppiRaw = "Inhibidor de la bomba de protones (IBP) VO/IV con baja inhibicion de CYP2C19"
+        assertThat(VademecumGuardiaLocalizer.pharmacologicalClass(ppiRaw, ptBr))
+            .isEqualTo("Inibidor da bomba de prótons (IBP) VO/IV com baixa inibição de CYP2C19")
+        assertThat(VademecumGuardiaLocalizer.pharmacologicalClass(ppiRaw, esAr))
+            .isEqualTo("Inhibidor de la bomba de protones (IBP) VO/IV con baja inhibición de CYP2C19")
+
+        val nsaidRaw = "NSAID - Ácido propiónico"
+        assertThat(VademecumGuardiaLocalizer.pharmacologicalClass(nsaidRaw, ptBr))
+            .isEqualTo("AINE — Ácido propiônico")
+        assertThat(VademecumGuardiaLocalizer.pharmacologicalClass(nsaidRaw, esAr))
+            .isEqualTo("AINE — Ácido propiónico")
+    }
 }

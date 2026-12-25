@@ -15,6 +15,8 @@ import com.autamedica.android.domain.model.DrugCatalogOption
 import com.autamedica.android.domain.model.DrugSearchMatch
 import com.autamedica.android.domain.model.DrugSearchMatchKind
 import com.autamedica.android.domain.model.VademecumCatalogItem
+import com.autamedica.android.domain.model.VademecumGuardiaLocalizer
+import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.text.Collator
 import java.text.Normalizer
@@ -94,8 +96,27 @@ val COMMON_DRUG_STEMS: List<String> = (
         "Fluoxetina",
         "Sertralina",
         "Escitalopram",
+        "Formoterol",
+        "Alopurinol",
+        "Digoxina",
+        "Metotrexato",
+        "Varfarina",
+        "Warfarina",
+        "Rivaroxabana",
+        "Apixabana",
+        "Dabigatrana",
+        "Anlodipino",
+        "Losartana",
+        "Valsartana",
+        "Sinvastatina",
+        "Cetoconazol",
+        "Cetorolaco",
+        "Cloreto de potássio",
     )
 ).distinctBy { normalizeDrugSearchText(it) }
+
+private val NORMALIZED_COMMON_DRUG_STEMS: Set<String> =
+    COMMON_DRUG_STEMS.mapTo(mutableSetOf()) { normalizeDrugSearchText(it) }
 
 fun normalizeDrugSearchText(input: String): String {
     if (input.isBlank()) return ""
@@ -422,6 +443,85 @@ fun rankCatalogItemsFuzzy(
                 .thenBy { it.originalIndex },
         )
         .map { it.item }
+}
+
+private const val SYNONYM_ONLY_MATCH_SCORE = 30
+
+private data class RankedIngredientSuggestion(
+    val suggestion: VademecumIngredientSuggestion,
+    val displayName: String,
+    val score: Int,
+    val isCommonStem: Boolean,
+    val originalIndex: Int,
+)
+
+/**
+ * Pure relevance ranking for vademecum active-ingredient suggestions used in clinical context
+ * (concomitant medications).
+ *
+ * Strictly ranks direct active-ingredient matches (exact -> prefix -> token prefix -> substring ->
+ * fuzzy typo) ahead of salt/synonym-only matches so short queries like `"fu"` always put
+ * `Furosemida` first instead of salt synonyms such as `Formoterol` (`Fumarato de formoterol`).
+ * Never alters clinical safety/contraindication rules or suggests alternative therapies.
+ */
+fun rankVademecumIngredientSuggestions(
+    rawQuery: String,
+    suggestions: List<VademecumIngredientSuggestion>,
+    locale: Locale = Locale.getDefault(),
+    limit: Int = 8,
+): List<VademecumIngredientSuggestion> {
+    val query = normalizeDrugSearchText(rawQuery)
+    if (query.isEmpty() || suggestions.isEmpty() || limit <= 0) return emptyList()
+
+    val ranked = suggestions.mapIndexed { idx, suggestion ->
+        val displayName = VademecumGuardiaLocalizer.drugName(
+            innEs = suggestion.innEs,
+            dcbPt = suggestion.dcbPt,
+            locale = locale,
+        )
+        val candidateNames = listOfNotNull(
+            displayName,
+            suggestion.innEs,
+            suggestion.dcbPt,
+            suggestion.innEn,
+        ).map(::normalizeDrugSearchText)
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+        val bestScore = candidateNames
+            .minOfOrNull { drugFuzzyMatchScore(query, it) }
+            ?.takeIf { it < Int.MAX_VALUE }
+            ?: SYNONYM_ONLY_MATCH_SCORE
+
+        val isCommonStem = candidateNames.any { it in NORMALIZED_COMMON_DRUG_STEMS }
+
+        RankedIngredientSuggestion(
+            suggestion = suggestion,
+            displayName = displayName,
+            score = bestScore,
+            isCommonStem = isCommonStem,
+            originalIndex = idx,
+        )
+    }
+
+    val hasDirectIngredientMatch = ranked.any { it.score <= DIRECT_MATCH_MAX_SCORE }
+    val filtered = if (query.length < 3 && hasDirectIngredientMatch) {
+        ranked.filter { it.score < SYNONYM_ONLY_MATCH_SCORE }
+    } else {
+        ranked
+    }
+
+    return filtered
+        .sortedWith(
+            compareBy<RankedIngredientSuggestion> { it.score }
+                .thenByDescending { it.suggestion.isValidatedMonograph }
+                .thenByDescending { it.isCommonStem }
+                .thenComparator { a, b -> compareDrugAlphabetical(a.displayName, b.displayName) }
+                .thenBy { it.originalIndex },
+        )
+        .distinctBy { it.suggestion.id }
+        .take(limit)
+        .map { it.suggestion }
 }
 
 /**
