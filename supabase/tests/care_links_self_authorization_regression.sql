@@ -101,6 +101,9 @@ BEGIN
   END IF;
 
   RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
 
   -- --------------------------------------------------------------------------
   -- Setup synthetic Auth users, clinicians, and patients (zero real IDs)
@@ -267,6 +270,9 @@ BEGIN
   END IF;
 
   RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
 
   -- Verify appointment trigger established the active doctor_patient link.
   IF NOT EXISTS (
@@ -568,6 +574,9 @@ BEGIN
   END IF;
 
   RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
 
   -- Revoke doctor_patient and deactivate patient_care_team for v_pat_dispatch;
   -- direct doctor client must NOT be able to self-reactivate either row.
@@ -610,6 +619,9 @@ BEGIN
   END IF;
 
   RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
 
   -- --------------------------------------------------------------------------
   -- (c.3) Trusted service_role add_to_care_team works for approved doctors and
