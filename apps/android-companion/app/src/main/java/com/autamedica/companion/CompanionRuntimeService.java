@@ -20,7 +20,9 @@ public final class CompanionRuntimeService extends Service {
     private static final String HITL_CHANNEL_ID = "autamedica_hitl_alerts";
     private static final int HITL_NOTIFICATION_ID = 18770;
     private static final int A11Y_ALERT_NOTIFICATION_ID = 18773;
+    private static final int SHIZUKU_ALERT_NOTIFICATION_ID = 18774;
     private static volatile boolean running;
+    private static volatile CompanionRuntimeService activeInstance;
     private PowerManager.WakeLock wakeLock;
 
     static boolean notifyUserActionRequired(Context context, String runId, String reason, String url) {
@@ -142,6 +144,74 @@ public final class CompanionRuntimeService extends Service {
         } catch (Exception ignored) {}
     }
 
+    static boolean notifyShizukuUnavailable(Context context, String reason) {
+        if (context == null) return false;
+        try {
+            NotificationManager nm = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
+            if (nm == null) return false;
+            ensureHitlChannel(nm);
+
+            Intent shizukuIntent = context.getPackageManager()
+                .getLaunchIntentForPackage(ShizukuBridgePolicy.SHIZUKU_PACKAGE);
+            if (shizukuIntent == null) {
+                shizukuIntent = new Intent(context, MainActivity.class);
+            }
+            shizukuIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent openShizuku = PendingIntent.getActivity(
+                context,
+                18775,
+                shizukuIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+
+            Intent devSettingsIntent = new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent openDevSettings = PendingIntent.getActivity(
+                context,
+                18776,
+                devSettingsIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+
+            String body = (reason == null || reason.trim().isEmpty())
+                ? "Shizuku no está activo. Abrilo para reactivar Depuración inalámbrica y reconectar Companion."
+                : reason.trim();
+            Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(context, HITL_CHANNEL_ID)
+                : new Notification.Builder(context);
+            builder.setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle("Shizuku desconectado")
+                .setContentText(body)
+                .setStyle(new Notification.BigTextStyle().bigText(body))
+                .setContentIntent(openShizuku)
+                .addAction(android.R.drawable.ic_menu_manage, "Opciones desarrollador", openDevSettings)
+                .setAutoCancel(true);
+            nm.notify(SHIZUKU_ALERT_NOTIFICATION_ID, builder.build());
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    static void clearShizukuAlert(Context context) {
+        if (context == null) return;
+        try {
+            NotificationManager nm = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(SHIZUKU_ALERT_NOTIFICATION_ID);
+        } catch (Exception ignored) {}
+    }
+
+    static void refreshNotification(Context context) {
+        CompanionRuntimeService instance = activeInstance;
+        if (!running || instance == null || context == null) return;
+        try {
+            NotificationManager nm = (NotificationManager) context.getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.notify(NOTIFICATION_ID, instance.buildNotification());
+            }
+        } catch (Exception ignored) {}
+    }
+
     static void clearUserActionNotification(Context context) {
         if (context == null) return;
         try {
@@ -204,11 +274,13 @@ public final class CompanionRuntimeService extends Service {
             return START_NOT_STICKY;
         }
 
+        activeInstance = this;
         startForeground(NOTIFICATION_ID, buildNotification());
         acquireCpuLock();
         running = true;
         // Host HTTP control server + CDP proxy inside always-on FGS so bridge survives Accessibility unbinds
         CompanionBridgeHost.ensureStarted(this);
+        ShizukuBridgeManager.shared().schedulePostStartHealthCheck();
         return START_STICKY;
     }
 
@@ -236,9 +308,10 @@ public final class CompanionRuntimeService extends Service {
         String bridgeText = CompanionBridgeHost.isTailscaleListening()
             ? "Bridge loopback+Tailscale :" + BuildConfig.CONTROL_PORT
             : "Bridge loopback :" + BuildConfig.CONTROL_PORT;
+        String shizukuSuffix = ShizukuBridgeManager.shared().isReady() ? ", Shizuku OK" : "";
         builder.setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle("Autamedica Companion " + BuildConfig.VERSION_NAME + " activo")
-            .setContentText(bridgeText + ", CDP solo loopback :" + BuildConfig.CDP_PORT)
+            .setContentText(bridgeText + ", CDP solo loopback :" + BuildConfig.CDP_PORT + shizukuSuffix)
             .setContentIntent(openPending)
             .setOngoing(true)
             .addAction(android.R.drawable.ic_media_pause, "Detener sesión", stopPending);
@@ -257,6 +330,7 @@ public final class CompanionRuntimeService extends Service {
 
     private void stopRuntime() {
         running = false;
+        activeInstance = null;
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         wakeLock = null;
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE);

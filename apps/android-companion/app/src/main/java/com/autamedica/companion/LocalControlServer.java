@@ -48,6 +48,7 @@ import java.util.concurrent.TimeUnit;
 final class LocalControlServer {
     private static final int PORT = BuildConfig.CONTROL_PORT;
     private static final ThreadLocal<Boolean> CURRENT_KEEP_ALIVE = new ThreadLocal<>();
+    private static final ThreadLocal<TailscaleNetworkPolicy.ListenerKind> CURRENT_LISTENER_KIND = new ThreadLocal<>();
     private final Context appContext;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ControlBridgeListenerManager listenerManager;
@@ -114,10 +115,12 @@ final class LocalControlServer {
             () -> SecureVault.get(appContext, "control_token", ""),
             (method, path, query, body, output, keepAlive) -> {
                 CURRENT_KEEP_ALIVE.set(keepAlive);
+                CURRENT_LISTENER_KIND.set(kind);
                 try {
                     dispatchRequest(method, path, query, body, output);
                 } finally {
                     CURRENT_KEEP_ALIVE.remove();
+                    CURRENT_LISTENER_KIND.remove();
                 }
             },
             message -> android.util.Log.w("AutamedicaCompanion", message)
@@ -138,6 +141,17 @@ final class LocalControlServer {
             .put("recoveryAction", "POST /v1/recovery/accessibility_settings")
             .put("error", "AccessibilityControlService is not connected; WebView/CDP/Vault remain available while you re-enable Accessibility."));
         return null;
+    }
+
+    private boolean requireLoopbackForShizuku(OutputStream output) throws Exception {
+        if (ShizukuBridgePolicy.isExecutionAllowed(CURRENT_LISTENER_KIND.get())) {
+            return true;
+        }
+        respondJson(output, 403, new JSONObject()
+            .put("ok", false)
+            .put("reason", "loopback_only")
+            .put("error", "Shizuku control and exec endpoints are restricted to loopback (127.0.0.1)"));
+        return false;
     }
 
     private void dispatchRequest(
@@ -177,6 +191,7 @@ final class LocalControlServer {
             result.put("deviceLocked", isDeviceLocked());
             result.put("ignoringBatteryOptimizations", isIgnoringBatteryOptimizations());
             result.put("runtimeServiceRunning", CompanionRuntimeService.isRunning());
+            result.put("shizuku", ShizukuBridgeManager.shared().statusJson());
             result.put("hitlState", ExecutionStateMachine.shared().getContext().state.name());
             JSONArray globalActions = new JSONArray();
             for (String name : AccessibilityControlService.supportedGlobalActionNames(Build.VERSION.SDK_INT)) {
@@ -224,8 +239,13 @@ final class LocalControlServer {
                 .put("multi_app_chains").put("phase_authorization_resume")
                 .put("flow_dedup_sqlite").put("whatsapp_forward_groups")
                 .put("global_actions_v2").put("wake")
-                .put("screenshot_compressed_default").put("notifications_recent_dedup"));
+                .put("screenshot_compressed_default").put("notifications_recent_dedup")
+                .put("shizuku_persistent").put("shizuku_exec_loopback_only"));
             respondJson(output, 200, result);
+            return;
+        }
+        if ("GET".equals(method) && "/v1/shizuku/status".equals(path)) {
+            respondJson(output, 200, ShizukuBridgeManager.shared().statusJson().put("ok", true));
             return;
         }
         if ("GET".equals(method) && "/v1/displays".equals(path)) {
@@ -535,6 +555,38 @@ final class LocalControlServer {
                         .put("ok", opened || notified)
                         .put("settingsOpened", opened)
                         .put("notificationPosted", notified));
+                    return;
+                }
+                case "/v1/shizuku/reconnect": {
+                    if (!requireLoopbackForShizuku(output)) return;
+                    long waitMs = args.optLong("timeout_ms", ShizukuBridgePolicy.RECONNECT_WAIT_DEFAULT_MS);
+                    respondJson(output, 200, ShizukuBridgeManager.shared().reconnect(waitMs));
+                    return;
+                }
+                case "/v1/shizuku/request_permission": {
+                    if (!requireLoopbackForShizuku(output)) return;
+                    respondJson(output, 200, ShizukuBridgeManager.shared().requestPermission());
+                    return;
+                }
+                case "/v1/shizuku/exec": {
+                    if (!requireLoopbackForShizuku(output)) return;
+                    String command = args.has("command") && !args.isNull("command")
+                        ? args.optString("command", "")
+                        : "";
+                    try {
+                        ShizukuBridgePolicy.validateCommand(command);
+                    } catch (IllegalArgumentException invalid) {
+                        respondJson(output, 400, new JSONObject()
+                            .put("ok", false)
+                            .put("reason", "invalid_command")
+                            .put("error", invalid.getMessage()));
+                        return;
+                    }
+                    int timeoutMs = args.optInt("timeout_ms", ShizukuBridgePolicy.DEFAULT_TIMEOUT_MS);
+                    int maxOutputBytes = args.optInt("max_output_bytes", ShizukuBridgePolicy.DEFAULT_MAX_OUTPUT_BYTES);
+                    ShizukuBridgeManager.ExecResult execResult = ShizukuBridgeManager.shared()
+                        .execShell(command, timeoutMs, maxOutputBytes);
+                    respondJson(output, execResult.httpStatus, execResult.payload);
                     return;
                 }
                 case "/v1/notifications/action": {

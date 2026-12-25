@@ -7,14 +7,15 @@ android {
     compileSdk = 35
     buildFeatures {
         buildConfig = true
+        aidl = true
     }
 
     defaultConfig {
         applicationId = "com.autamedica.companion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.9.2"
+        versionCode = 12
+        versionName = "0.9.3"
     }
 
     compileOptions {
@@ -46,6 +47,9 @@ android {
 }
 
 dependencies {
+    val shizukuVersion = "13.1.5"
+    implementation("dev.rikka.shizuku:api:$shizukuVersion")
+    implementation("dev.rikka.shizuku:provider:$shizukuVersion")
     testImplementation("junit:junit:4.13.2")
 }
 
