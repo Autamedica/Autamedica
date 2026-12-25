@@ -14,10 +14,10 @@ import { centsToMajorUnit, majorUnitToCents } from '@/lib/payments/money'
 import {
   ARGENTINA_MERCADOPAGO_BROKER_BASE_URL,
   ARGENTINA_MERCADOPAGO_BROKER_PATH,
-  getBrazilWebMercadoPagoToken,
+  getMercadoPagoMarketToken,
   normalizeWalletTopupReturnOrigin,
   resolveBillingCurrency,
-  resolveWalletTopupBoundary,
+  resolveMercadoPagoMarketExecution,
   type BillingCurrency,
 } from '@/lib/payments/billing-currency'
 import {
@@ -659,11 +659,14 @@ export const appointmentPaymentsService = {
       }
     }
 
-    const boundary = resolveWalletTopupBoundary(billingCurrency)
+    const marketExecution = resolveMercadoPagoMarketExecution(billingCurrency)
+    if ('error' in marketExecution) {
+      throw new Error(marketExecution.error)
+    }
     let preferenceId = ''
     let checkoutUrl = ''
 
-    if (boundary === 'argentina_company_broker_mla') {
+    if (marketExecution.boundary === 'argentina_company_broker_mla') {
       const brokerBody = JSON.stringify({
         action: 'create_appointment_preference',
         appointmentId: appointment.id,
@@ -675,12 +678,12 @@ export const appointmentPaymentsService = {
       })
       const brokerHeaders = await createMercadoPagoBrokerHeaders(
         'POST',
-        ARGENTINA_MERCADOPAGO_BROKER_PATH,
+        marketExecution.brokerPath,
         brokerBody,
         input.runtimeEnv,
       )
       const brokerResponse = await fetch(
-        `${ARGENTINA_MERCADOPAGO_BROKER_BASE_URL}${ARGENTINA_MERCADOPAGO_BROKER_PATH}`,
+        marketExecution.brokerUrl,
         {
           method: 'POST',
           headers: brokerHeaders,
@@ -714,7 +717,7 @@ export const appointmentPaymentsService = {
     } else {
       assertWebhookRuntimeConfigured(input.runtimeEnv)
 
-      const token = getBrazilWebMercadoPagoToken((name) => readRuntimeString(name, input.runtimeEnv))
+      const token = getMercadoPagoMarketToken('BRL', (name) => readRuntimeString(name, input.runtimeEnv))
       if (!token) {
         throw new Error('mercadopago_br_token_missing')
       }
@@ -1299,11 +1302,14 @@ export const appointmentPaymentsService = {
     preferenceId: string
     checkoutUrl: string
   }> {
-    const boundary = resolveWalletTopupBoundary(currency)
+    const marketExecution = resolveMercadoPagoMarketExecution(currency)
+    if ('error' in marketExecution) {
+      throw new Error(marketExecution.error)
+    }
 
     // Argentina (ARS / MLA) is owned exclusively by autamedica-companies (empresa.autamedica.com).
-    // Never read MERCADOPAGO_ACCESS_TOKEN or MERCADOPAGO_ACCESS_TOKEN_AR in the Web/Patient runtime.
-    if (boundary === 'argentina_company_broker_mla') {
+    // Never read MERCADOPAGO_ACCESS_TOKEN or an Argentine token in the Web/Patient runtime.
+    if (marketExecution.boundary === 'argentina_company_broker_mla') {
       const brokerBody = JSON.stringify({
         action: 'create_wallet_topup_preference',
         patientId,
@@ -1313,12 +1319,12 @@ export const appointmentPaymentsService = {
       })
       const brokerHeaders = await createMercadoPagoBrokerHeaders(
         'POST',
-        ARGENTINA_MERCADOPAGO_BROKER_PATH,
+        marketExecution.brokerPath,
         brokerBody,
         runtimeEnv,
       )
       const brokerResponse = await fetch(
-        `${ARGENTINA_MERCADOPAGO_BROKER_BASE_URL}${ARGENTINA_MERCADOPAGO_BROKER_PATH}`,
+        marketExecution.brokerUrl,
         {
           method: 'POST',
           headers: brokerHeaders,
@@ -1355,7 +1361,7 @@ export const appointmentPaymentsService = {
     // Brazil (BRL / MLB) uses exclusively the MLB credential owned by autamedica-web / autamedica-patients.
     assertWebhookRuntimeConfigured(runtimeEnv)
 
-    const token = getBrazilWebMercadoPagoToken((name) => readRuntimeString(name, runtimeEnv))
+    const token = getMercadoPagoMarketToken('BRL', (name) => readRuntimeString(name, runtimeEnv))
     if (!token) {
       throw new Error('mercadopago_br_token_missing')
     }
