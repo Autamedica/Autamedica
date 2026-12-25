@@ -41,6 +41,7 @@ function buildChain(data: unknown, error: unknown = null) {
     then: (resolve: (value: unknown) => void) => void
     select: ReturnType<typeof vi.fn>
     eq: ReturnType<typeof vi.fn>
+    is: ReturnType<typeof vi.fn>
     maybeSingle: ReturnType<typeof vi.fn>
     insert: ReturnType<typeof vi.fn>
     update: ReturnType<typeof vi.fn>
@@ -51,12 +52,13 @@ function buildChain(data: unknown, error: unknown = null) {
     },
     select: vi.fn(),
     eq: vi.fn(),
+    is: vi.fn(),
     maybeSingle: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),
     single: vi.fn(),
   }
-  for (const method of ['select', 'eq', 'maybeSingle', 'insert', 'update', 'single'] as const) {
+  for (const method of ['select', 'eq', 'is', 'maybeSingle', 'insert', 'update', 'single'] as const) {
     chain[method].mockReturnValue(chain)
   }
   return chain
@@ -200,6 +202,127 @@ describe('API: /api/pharmacy/dispatch/payment/bricks', () => {
 
     const response = await POST(makeContext({ currency: 'BRL' }))
     expect(response.status).toBe(409)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('re-quotes stale AR internal doctor fee (38.000/8.000 -> 38.000/15.000) before processing Bricks payment', async () => {
+    const requoteChain = buildChain({ doctor_fee_minor: 1500000, price_minor: 3800000, currency: 'ARS' })
+    const chains = [
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({ doctor_fee_minor: 800000, price_minor: 3800000, currency: 'ARS' }),
+      requoteChain,
+      buildChain(null),
+      buildChain({ id: 'pay-bricks-stale-1' }),
+      buildChain({ status: 'approved', provider_payment_id: '987654321' }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: {
+          found: true,
+          payment: {
+            id: '987654321',
+            status: 'approved',
+            transaction_amount: 38000,
+            currency_id: 'ARS',
+            external_reference: `pharm:${DISPATCH_ID}`,
+            date_approved: '2026-12-25T07:00:00Z',
+            metadata: { payment_type: 'pharmacy_consultation', dispatch_id: DISPATCH_ID },
+          },
+        },
+      }),
+    }))
+
+    const response = await POST(makeContext())
+    const json = await response.json() as { success: boolean; data: { status: string; amountCents: number; currency: string } }
+
+    expect(response.status).toBe(200)
+    expect(json.success).toBe(true)
+    expect(json.data).toMatchObject({ status: 'approved', amountCents: 3800000, currency: 'ARS' })
+    expect(requoteChain.update).toHaveBeenCalledWith({
+      doctor_fee_minor: 1500000,
+      doctor_fee_brl: null,
+    })
+    expect(reconcileMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('blocks stored quote currency mismatch (BRL quote vs ARS pricing) without calling broker', async () => {
+    const chains = [
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({ doctor_fee_minor: 4000, price_minor: 7900, currency: 'BRL' }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await POST(makeContext())
+    const json = await response.json() as { error: { message: string } }
+
+    expect(response.status).toBe(409)
+    expect(json.error.message).toBe('billing_currency_conflict')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses silent price change on Bricks when patient consultation price changed', async () => {
+    const chains = [
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({ doctor_fee_minor: 800000, price_minor: 1500000, currency: 'ARS' }),
+    ]
+    supabaseMock.from.mockImplementation(() => chains.shift())
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const response = await POST(makeContext())
+    const json = await response.json() as {
+      error: {
+        code: string
+        message: string
+        details: {
+          action: string
+          requiresReconfirmation: boolean
+          currency: string
+          quotedPriceMinor: number
+          currentPriceMinor: number
+        }
+      }
+    }
+
+    expect(response.status).toBe(409)
+    expect(json.error).toMatchObject({
+      code: 'CONFLICT',
+      message: 'pharmacy_quote_price_changed',
+      details: {
+        action: 'reconfirm_price',
+        requiresReconfirmation: true,
+        currency: 'ARS',
+        quotedPriceMinor: 1500000,
+        currentPriceMinor: 3800000,
+      },
+    })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

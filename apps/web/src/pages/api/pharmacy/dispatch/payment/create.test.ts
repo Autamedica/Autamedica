@@ -34,6 +34,7 @@ function buildChain(data: unknown, error: unknown = null) {
     then: (resolve: (value: unknown) => void) => void
     select: ReturnType<typeof vi.fn>
     eq: ReturnType<typeof vi.fn>
+    is: ReturnType<typeof vi.fn>
     maybeSingle: ReturnType<typeof vi.fn>
     in: ReturnType<typeof vi.fn>
     insert: ReturnType<typeof vi.fn>
@@ -45,13 +46,14 @@ function buildChain(data: unknown, error: unknown = null) {
     },
     select: vi.fn(),
     eq: vi.fn(),
+    is: vi.fn(),
     maybeSingle: vi.fn(),
     in: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),
     single: vi.fn(),
   }
-  for (const method of ['select', 'eq', 'maybeSingle', 'in', 'insert', 'update', 'single'] as const) {
+  for (const method of ['select', 'eq', 'is', 'maybeSingle', 'in', 'insert', 'update', 'single'] as const) {
     chain[method].mockReturnValue(chain)
   }
   return chain
@@ -203,7 +205,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('fails closed when the server-owned country quote is missing or mismatched', async () => {
+  it('fails closed when the server-owned country quote is missing', async () => {
     const chains = [
       buildChain(null),
       buildChain({
@@ -211,7 +213,7 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
         commercial_referral_partners: { code: 'JORDAN', active: true },
       }),
       buildChain({ country_code: 'BR', currency: 'BRL', consultation_price_minor: 7900, doctor_fee_minor: 4000 }),
-      buildChain({ doctor_fee_minor: 5000, price_minor: 7900, currency: 'BRL' }),
+      buildChain(null),
     ]
     supabaseMock.from.mockImplementation(() => chains.shift())
 
@@ -221,6 +223,608 @@ describe('API: /api/pharmacy/dispatch/payment/create pay-first', () => {
     expect(response.status).toBe(503)
     expect(body.error.message).toBe('pharmacy_country_quote_not_verified')
     expect(supabaseMock.from).toHaveBeenCalledTimes(4)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('re-quotes stale AR internal doctor fee (38.000/8.000 -> 38.000/15.000) atomically and starts MLA checkout', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const partner = buildChain({
+      referral_partner_id: null,
+      referral_source_code: null,
+      commercial_referral_partners: null,
+    })
+    const tariff = buildChain({
+      country_code: 'AR',
+      currency: 'ARS',
+      consultation_price_minor: 3800000,
+      doctor_fee_minor: 1500000,
+      partner_commission_minor: 200000,
+      require_payment_before_dispatch: true,
+    })
+    const staleQuote = buildChain({
+      doctor_fee_minor: 800000,
+      price_minor: 3800000,
+      currency: 'ARS',
+    })
+    const requoteChain = buildChain({
+      doctor_fee_minor: 1500000,
+      price_minor: 3800000,
+      currency: 'ARS',
+    })
+    const oldPayment = buildChain(null)
+    const switches = buildChain({
+      jordan_qr_payments_enabled: true,
+      pharmacy_express_payments_enabled: true,
+      global_pix_mp_payments_enabled: true,
+    })
+    const scopes = buildChain([
+      { scope_key: 'AR', commercial_status: 'enabled', financial_status: 'ready' },
+      { scope_key: 'EXPRESS', commercial_status: 'enabled', financial_status: 'ready' },
+    ])
+    const insert = buildChain({ id: 'payment-ar-stale-quote' })
+    const saved = buildChain({ id: 'payment-ar-stale-quote' })
+    const chains = [
+      buildChain(null),
+      partner,
+      tariff,
+      staleQuote,
+      requoteChain,
+      oldPayment,
+      switches,
+      scopes,
+      insert,
+      saved,
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: {
+          id: 'preference-ar-requoted-1',
+          init_point: 'https://www.mercadopago.com.ar/checkout/requoted',
+        },
+      }),
+    }))
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.success).toBe(true)
+    expect(body.data).toMatchObject({
+      status: 'pending',
+      checkoutUrl: 'https://www.mercadopago.com.ar/checkout/requoted',
+      amountCents: 3800000,
+      currency: 'ARS',
+    })
+    expect(requoteChain.update).toHaveBeenCalledWith({
+      doctor_fee_minor: 1500000,
+      doctor_fee_brl: null,
+    })
+    expect(requoteChain.eq).toHaveBeenCalledWith('id', 'dispatch-1')
+    expect(requoteChain.eq).toHaveBeenCalledWith('care_country', 'AR')
+    expect(requoteChain.eq).toHaveBeenCalledWith('currency', 'ARS')
+    expect(requoteChain.eq).toHaveBeenCalledWith('price_minor', 3800000)
+    expect(requoteChain.eq).toHaveBeenCalledWith('status', 'pending_payment')
+    expect(requoteChain.eq).toHaveBeenCalledWith('doctor_fee_minor', 800000)
+    expect(insert.insert).toHaveBeenCalledWith(expect.objectContaining({
+      dispatch_request_id: 'dispatch-1',
+      amount_minor: 3800000,
+      currency: 'ARS',
+      status: 'initializing',
+      provider: 'mercadopago',
+    }))
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledWith(
+      'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'create_preference',
+          dispatchId: 'dispatch-1',
+          amountMinor: 3800000,
+        }),
+      }),
+    )
+    expect(supabaseMock.from).toHaveBeenCalledTimes(10)
+  })
+
+  it('re-quotes stale BR internal doctor fee atomically (including doctor_fee_brl) without changing patient price', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'BR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const partner = buildChain({
+      referral_partner_id: null,
+      referral_source_code: null,
+      commercial_referral_partners: null,
+    })
+    const tariff = buildChain({
+      country_code: 'BR',
+      currency: 'BRL',
+      consultation_price_minor: 7900,
+      doctor_fee_minor: 4000,
+      partner_commission_minor: 1000,
+      require_payment_before_dispatch: true,
+    })
+    const staleQuote = buildChain({
+      doctor_fee_minor: 3500,
+      price_minor: 7900,
+      currency: 'BRL',
+    })
+    const requoteChain = buildChain({
+      doctor_fee_minor: 4000,
+      price_minor: 7900,
+      currency: 'BRL',
+    })
+    const oldPayment = buildChain(null)
+    const switches = buildChain({
+      jordan_qr_payments_enabled: true,
+      pharmacy_express_payments_enabled: true,
+      global_pix_mp_payments_enabled: true,
+    })
+    const scopes = buildChain([
+      { scope_key: 'BR', commercial_status: 'enabled', financial_status: 'ready' },
+      { scope_key: 'EXPRESS', commercial_status: 'enabled', financial_status: 'ready' },
+    ])
+    const insert = buildChain({ id: 'payment-br-stale-quote' })
+    const saved = buildChain({ id: 'payment-br-stale-quote' })
+    const chains = [
+      buildChain(null),
+      partner,
+      tariff,
+      staleQuote,
+      requoteChain,
+      oldPayment,
+      switches,
+      scopes,
+      insert,
+      saved,
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.data).toMatchObject({
+      status: 'pending',
+      checkoutUrl: 'https://www.mercadopago.com.br/checkout/test',
+      amountCents: 7900,
+      currency: 'BRL',
+    })
+    expect(requoteChain.update).toHaveBeenCalledWith({
+      doctor_fee_minor: 4000,
+      doctor_fee_brl: 40,
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(supabaseMock.from).toHaveBeenCalledTimes(10)
+  })
+
+  it('blocks currency mismatch between stored quote and active country pricing (ARS quote vs BRL pricing)', async () => {
+    const chains = [
+      buildChain(null),
+      buildChain({
+        referral_partner_id: null,
+        referral_source_code: null,
+        commercial_referral_partners: null,
+      }),
+      buildChain({
+        country_code: 'BR',
+        currency: 'BRL',
+        consultation_price_minor: 7900,
+        doctor_fee_minor: 4000,
+        partner_commission_minor: 1000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({
+        doctor_fee_minor: 800000,
+        price_minor: 3800000,
+        currency: 'ARS',
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(409)
+    expect(body.error.message).toBe('billing_currency_conflict')
+    expect(supabaseMock.from).toHaveBeenCalledTimes(4)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('blocks currency mismatch between stored quote and active country pricing (BRL quote vs ARS pricing)', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const chains = [
+      buildChain(null),
+      buildChain({
+        referral_partner_id: null,
+        referral_source_code: null,
+        commercial_referral_partners: null,
+      }),
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({
+        doctor_fee_minor: 4000,
+        price_minor: 7900,
+        currency: 'BRL',
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(409)
+    expect(body.error.message).toBe('billing_currency_conflict')
+    expect(supabaseMock.from).toHaveBeenCalledTimes(4)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('refuses silent price change and requires explicit reconfirmation when patient consultation price changed (AR)', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const chains = [
+      buildChain(null),
+      buildChain({
+        referral_partner_id: null,
+        referral_source_code: null,
+        commercial_referral_partners: null,
+      }),
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({
+        doctor_fee_minor: 800000,
+        price_minor: 1500000,
+        currency: 'ARS',
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(409)
+    expect(body.error).toMatchObject({
+      code: 'CONFLICT',
+      message: 'pharmacy_quote_price_changed',
+      details: {
+        action: 'reconfirm_price',
+        requiresReconfirmation: true,
+        currency: 'ARS',
+        quotedPriceMinor: 1500000,
+        currentPriceMinor: 3800000,
+      },
+    })
+    expect(supabaseMock.from).toHaveBeenCalledTimes(4)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('refuses silent price change and requires explicit reconfirmation when patient consultation price changed (BR)', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'BR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const chains = [
+      buildChain(null),
+      buildChain({
+        referral_partner_id: null,
+        referral_source_code: null,
+        commercial_referral_partners: null,
+      }),
+      buildChain({
+        country_code: 'BR',
+        currency: 'BRL',
+        consultation_price_minor: 7900,
+        doctor_fee_minor: 4000,
+        partner_commission_minor: 1000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({
+        doctor_fee_minor: 4000,
+        price_minor: 6990,
+        currency: 'BRL',
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(409)
+    expect(body.error).toMatchObject({
+      code: 'CONFLICT',
+      message: 'pharmacy_quote_price_changed',
+      details: {
+        action: 'reconfirm_price',
+        requiresReconfirmation: true,
+        currency: 'BRL',
+        quotedPriceMinor: 6990,
+        currentPriceMinor: 7900,
+      },
+    })
+    expect(supabaseMock.from).toHaveBeenCalledTimes(4)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('reuses existing pending checkout idempotently on retry after aligning stale quote without duplicating payment or preference', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const requoteChain = buildChain({
+      doctor_fee_minor: 1500000,
+      price_minor: 3800000,
+      currency: 'ARS',
+    })
+    const chains = [
+      buildChain({ id: 'payment-ar-existing', status: 'pending' }),
+      buildChain({
+        referral_partner_id: null,
+        referral_source_code: null,
+        commercial_referral_partners: null,
+      }),
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({
+        doctor_fee_minor: 800000,
+        price_minor: 3800000,
+        currency: 'ARS',
+      }),
+      requoteChain,
+      buildChain({
+        id: 'payment-ar-existing',
+        status: 'pending',
+        checkout_url: 'https://www.mercadopago.com.ar/checkout/existing',
+        amount_minor: 3800000,
+        currency: 'ARS',
+        provider: 'mercadopago',
+        provider_preference_id: 'pref-existing',
+        provider_payment_id: null,
+        referral_source_code: null,
+        metadata: {},
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.data).toMatchObject({
+      status: 'pending',
+      checkoutUrl: 'https://www.mercadopago.com.ar/checkout/existing',
+      amountCents: 3800000,
+      currency: 'ARS',
+    })
+    expect(requoteChain.update).toHaveBeenCalledWith({
+      doctor_fee_minor: 1500000,
+      doctor_fee_brl: null,
+    })
+    expect(supabaseMock.from).toHaveBeenCalledTimes(6)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('does not race with an initializing payment or duplicate preference on concurrent retry', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const chains = [
+      buildChain({ id: 'payment-ar-init', status: 'initializing' }),
+      buildChain({
+        referral_partner_id: null,
+        referral_source_code: null,
+        commercial_referral_partners: null,
+      }),
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({
+        doctor_fee_minor: 800000,
+        price_minor: 3800000,
+        currency: 'ARS',
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(503)
+    expect(body.error.message).toBe('checkout_already_initializing')
+    expect(supabaseMock.from).toHaveBeenCalledTimes(4)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('recovers cleanly from a concurrent CAS requote race and returns the sibling pending checkout without duplicating preference', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'pending_payment',
+    })
+    const chains = [
+      buildChain(null),
+      buildChain({
+        referral_partner_id: null,
+        referral_source_code: null,
+        commercial_referral_partners: null,
+      }),
+      buildChain({
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+        doctor_fee_minor: 1500000,
+        partner_commission_minor: 200000,
+        require_payment_before_dispatch: true,
+      }),
+      buildChain({
+        doctor_fee_minor: 800000,
+        price_minor: 3800000,
+        currency: 'ARS',
+      }),
+      buildChain(null),
+      buildChain({
+        doctor_fee_minor: 1500000,
+        price_minor: 3800000,
+        currency: 'ARS',
+        status: 'pending_payment',
+      }),
+      buildChain({
+        id: 'payment-ar-sibling',
+        status: 'pending',
+        checkout_url: 'https://www.mercadopago.com.ar/checkout/sibling',
+        amount_minor: 3800000,
+        currency: 'ARS',
+        provider: 'mercadopago',
+        provider_preference_id: 'pref-sibling',
+        provider_payment_id: null,
+        referral_source_code: null,
+        metadata: {},
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.data).toMatchObject({
+      status: 'pending',
+      checkoutUrl: 'https://www.mercadopago.com.ar/checkout/sibling',
+      amountCents: 3800000,
+      currency: 'ARS',
+    })
+    expect(supabaseMock.from).toHaveBeenCalledTimes(7)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('preserves accredited consultation credit path without checkout or pricing calls', async () => {
+    paymentAccessMock.authorize.mockResolvedValue({
+      id: 'dispatch-1',
+      care_country: 'AR',
+      tier_requested: 'general',
+      status: 'searching',
+      payment_funding_source: 'consultation_credit',
+      credit_id: 'credit-ar-1',
+      patient_id: 'patient-ar-1',
+    })
+    const chains = [
+      buildChain(null),
+      buildChain({
+        id: 'credit-ar-1',
+        patient_id: 'patient-ar-1',
+        care_country: 'AR',
+        status: 'reserved',
+        reserved_dispatch_request_id: 'dispatch-1',
+        consumed_dispatch_request_id: null,
+      }),
+    ]
+    supabaseMock.from.mockImplementation(() => {
+      const next = chains.shift()
+      if (!next) throw new Error('Unexpected Supabase query')
+      return next
+    })
+
+    const response = await POST(makeContext())
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.data).toMatchObject({
+      status: 'approved',
+      fundedByCredit: true,
+      fundingSource: 'consultation_credit',
+      creditId: 'credit-ar-1',
+      checkoutUrl: null,
+      amountCents: 0,
+      currency: 'ARS',
+    })
+    expect(supabaseMock.from).toHaveBeenCalledTimes(2)
     expect(fetch).not.toHaveBeenCalled()
   })
   it('routes ARS checkout through the Argentina MLA portal broker', async () => {

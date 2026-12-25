@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { badRequest, conflict, internalError, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
+import { badRequest, conflict, internalError, jsonFail, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
 import { authorizePharmacyPaymentRequest, hasSecureGuestPaymentSecret } from '@/lib/pharmacy/payments/guest-payment-access'
@@ -12,6 +12,145 @@ import { logger } from '@autamedica/shared'
 import { captureSentryException } from '@/lib/observability/sentry'
 
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,96}$/
+
+interface BricksPricingConfigRow {
+  country_code: string
+  currency: string
+  consultation_price_minor: number
+  doctor_fee_minor: number
+}
+
+interface BricksDispatchQuoteRow {
+  doctor_fee_minor: number | null
+  price_minor: number | null
+  currency: string | null
+  status?: string | null
+}
+
+function bricksQuotePriceChangedConflict(
+  currency: string,
+  quotedPriceMinor: number,
+  currentPriceMinor: number,
+): Response {
+  return jsonFail('CONFLICT', 'pharmacy_quote_price_changed', 409, {
+    action: 'reconfirm_price',
+    requiresReconfirmation: true,
+    currency,
+    quotedPriceMinor,
+    currentPriceMinor,
+  })
+}
+
+async function reconcileArBricksQuote(
+  admin: SupabaseClient,
+  dispatch: { id: string; status: string },
+  pricing: BricksPricingConfigRow,
+  quote: BricksDispatchQuoteRow | null,
+  requestedCurrency: unknown,
+): Promise<{ ok: true } | { ok: false; response: Response }> {
+  const activePriceMinor = Number(pricing.consultation_price_minor)
+  const activeDoctorFeeMinor = Number(pricing.doctor_fee_minor)
+  if (
+    !Number.isFinite(activePriceMinor) || activePriceMinor <= 0 ||
+    !Number.isFinite(activeDoctorFeeMinor) || activeDoctorFeeMinor <= 0
+  ) {
+    return { ok: false, response: serviceUnavailable('pharmacy_dispatch_pricing_not_configured') }
+  }
+  if (pricing.currency !== 'ARS' || (requestedCurrency != null && requestedCurrency !== 'ARS')) {
+    return { ok: false, response: conflict('billing_currency_conflict') }
+  }
+  if (!quote) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  const quoteCurrency = typeof quote.currency === 'string' ? quote.currency.trim() : ''
+  if (!quoteCurrency) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  if (quoteCurrency !== 'ARS') {
+    return { ok: false, response: conflict('billing_currency_conflict') }
+  }
+  const quotedPriceMinor = quote.price_minor == null ? Number.NaN : Number(quote.price_minor)
+  if (!Number.isFinite(quotedPriceMinor) || quotedPriceMinor <= 0) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  if (quotedPriceMinor !== activePriceMinor) {
+    return {
+      ok: false,
+      response: bricksQuotePriceChangedConflict('ARS', quotedPriceMinor, activePriceMinor),
+    }
+  }
+  const quotedDoctorFeeMinor = quote.doctor_fee_minor == null ? null : Number(quote.doctor_fee_minor)
+  if (quotedDoctorFeeMinor === activeDoctorFeeMinor) {
+    return { ok: true }
+  }
+  if (!['pending_payment', 'searching'].includes(dispatch.status)) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  const baseRequote = admin
+    .from('pharmacy_dispatch_requests')
+    .update({
+      doctor_fee_minor: activeDoctorFeeMinor,
+      doctor_fee_brl: null,
+    })
+    .eq('id', dispatch.id)
+    .eq('care_country', 'AR')
+    .eq('currency', 'ARS')
+    .eq('price_minor', activePriceMinor)
+    .eq('status', dispatch.status)
+  const { data: requoted, error: requoteError } = await (
+    quotedDoctorFeeMinor == null
+      ? baseRequote.is('doctor_fee_minor', null)
+      : baseRequote.eq('doctor_fee_minor', quotedDoctorFeeMinor)
+  )
+    .select('doctor_fee_minor,price_minor,currency')
+    .maybeSingle()
+  if (requoteError) throw requoteError
+  if (requoted) {
+    const requotedMatches =
+      requoted.currency === 'ARS' &&
+      Number(requoted.price_minor) === activePriceMinor &&
+      Number(requoted.doctor_fee_minor) === activeDoctorFeeMinor
+    if (requotedMatches) {
+      logger.info('[pharmacy-payment/bricks] Reconciled stale internal doctor fee quote', {
+        country: 'AR',
+        currency: 'ARS',
+        priceMinor: activePriceMinor,
+        previousDoctorFeeMinor: quotedDoctorFeeMinor,
+        doctorFeeMinor: activeDoctorFeeMinor,
+      })
+      return { ok: true }
+    }
+  }
+  const { data: latestQuote, error: latestQuoteError } = await admin
+    .from('pharmacy_dispatch_requests')
+    .select('doctor_fee_minor,price_minor,currency,status')
+    .eq('id', dispatch.id)
+    .maybeSingle()
+  if (latestQuoteError) throw latestQuoteError
+  if (!latestQuote) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  const latestCurrency = typeof latestQuote.currency === 'string' ? latestQuote.currency.trim() : ''
+  if (latestCurrency && latestCurrency !== 'ARS') {
+    return { ok: false, response: conflict('billing_currency_conflict') }
+  }
+  const latestPriceMinor = latestQuote.price_minor == null ? Number.NaN : Number(latestQuote.price_minor)
+  if (Number.isFinite(latestPriceMinor) && latestPriceMinor > 0 && latestPriceMinor !== activePriceMinor) {
+    return {
+      ok: false,
+      response: bricksQuotePriceChangedConflict('ARS', latestPriceMinor, activePriceMinor),
+    }
+  }
+  if (
+    latestCurrency === 'ARS' &&
+    latestPriceMinor === activePriceMinor &&
+    Number(latestQuote.doctor_fee_minor) === activeDoctorFeeMinor &&
+    ['pending_payment', 'searching'].includes(String(latestQuote.status ?? ''))
+  ) {
+    return { ok: true }
+  }
+  return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+}
 
 async function readArgentinaBrokerErrorCode(response: Response): Promise<string | null> {
   const payload = await response.clone().json().catch(() => null) as {
@@ -76,19 +215,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .maybeSingle()
     if (quoteError) throw quoteError
 
-    if (pricing.currency !== 'ARS' || (body.currency != null && body.currency !== 'ARS')) {
-      return conflict('billing_currency_conflict')
-    }
-    if (
-      Number(quote?.doctor_fee_minor) !== pricing.doctor_fee_minor ||
-      Number(quote?.price_minor) !== pricing.consultation_price_minor ||
-      quote?.currency !== 'ARS'
-    ) {
-      return serviceUnavailable('pharmacy_country_quote_not_verified')
-    }
+    failureStage = 'reconcile_dispatch_quote'
+    const quoteCheck = await reconcileArBricksQuote(
+      admin,
+      { id: dispatch.id, status: dispatch.status },
+      pricing as BricksPricingConfigRow,
+      quote as BricksDispatchQuoteRow | null,
+      body?.currency,
+    )
+    if (quoteCheck.ok === false) return quoteCheck.response
+    failureStage = 'payment_initialization'
 
     // Server-authoritative amount only; never accept or trust client-supplied amount/currency.
-    const amountCents = pricing.consultation_price_minor
+    const amountCents = Number(pricing.consultation_price_minor)
     const currency = 'ARS' as const
 
     const { data: existing, error: existingError } = await admin
@@ -99,8 +238,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (existingError) throw existingError
 
     if (existing) {
-      if (existing.amount_minor !== amountCents || existing.currency !== currency) {
-        return conflict('checkout_amount_changed')
+      if (existing.currency !== currency) {
+        return conflict('billing_currency_conflict')
+      }
+      if (existing.amount_minor !== amountCents) {
+        return bricksQuotePriceChangedConflict(currency, Number(existing.amount_minor), amountCents)
       }
       if (existing.status === 'approved') {
         return jsonOk({
