@@ -2078,7 +2078,7 @@
       "issue": null,
       "maturity": "nuevo E2E",
       "depends_on": [],
-      "supervised": false,
+      "supervised": true,
       "steps": [
         {
           "kind": "precondition",
@@ -2195,7 +2195,7 @@
       "issue": null,
       "maturity": "nuevo E2E",
       "depends_on": [],
-      "supervised": false,
+      "supervised": true,
       "steps": [
         {
           "kind": "precondition",
@@ -5270,7 +5270,7 @@
       "playbook": "playbooks/vademecum.md"
     },
     {
-      "id": "E8-historia-clinica",
+      "id": "E8-ficha-clinica",
       "flow": "F8-cierre-ciclo",
       "title": "Historia clínica: entrada de la consulta visible al médico",
       "actor": "QA_DOCTOR_BR_APPROVED",
