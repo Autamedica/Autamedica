@@ -90,6 +90,14 @@
     <string name="rx_vademecum_typo_hint">Mostrando: %1$s</string>
     <string name="rx_vademecum_live_suggestions">Sugestões</string>
     <string name="rx_vademecum_selected_drugs_title">Medicamentos ativos (%1$d)</string>
+    <string name="rx_vademecum_prescription_drugs_title">Na receita (%1$d)</string>
+    <string name="rx_vademecum_habitual_drugs_title">Contexto clínico · Em uso (%1$d)</string>
+    <string name="rx_vademecum_habitual_drugs_hint">Medicação em uso para avaliar interações. Não entra na receita até ser adicionada.</string>
+    <string name="rx_vademecum_promote_to_rx">Passar à receita</string>
+    <string name="rx_vademecum_in_rx_badge">Na receita</string>
+    <string name="rx_vademecum_add_to_rx_cd">Adicionar à receita</string>
+    <string name="rx_vademecum_added_to_rx_banner">Na receita a assinar</string>
+    <string name="rx_vademecum_complete_posology">Completar dose</string>
     <string name="rx_vademecum_rx_chip_tag">Receita</string>
     <string name="rx_vademecum_comed_chip_tag">Em uso</string>
     <string name="rx_vademecum_add_comed_hint">Adicionar em uso</string>

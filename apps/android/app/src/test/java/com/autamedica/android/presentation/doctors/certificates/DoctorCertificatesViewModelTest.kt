@@ -1,8 +1,10 @@
 package com.autamedica.android.presentation.doctors.certificates
 
+import com.autamedica.android.R
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.CreateCertificateRequest
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.InCallDocumentPolicy
 import com.autamedica.android.domain.model.MedicalCertificate
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionPatientItem
@@ -177,7 +179,7 @@ class DoctorCertificatesViewModelTest {
     }
 
     @Test
-    fun initCreateCertificatePreselectsPatientAndCalculatesEndDate() = runTest {
+    fun initCreateCertificatePreselectsPatientAndCalculatesCoherentEndAndReturnDates() = runTest {
         viewModel.initCreateCertificate("pat-1")
         val state = viewModel.uiState.value
         assertThat(state.selectedPatient).isNotNull()
@@ -185,18 +187,148 @@ class DoctorCertificatesViewModelTest {
         assertThat(state.certificateType).isEqualTo(CertificateType.REPOSO_LABORAL)
         assertThat(state.daysOfRest).isEqualTo(2)
 
-        val expectedEnd = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).plusDays(2).format(DateTimeFormatter.ISO_LOCAL_DATE)
-        assertThat(state.endDate).isEqualTo(expectedEnd)
+        val today = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires"))
+        assertThat(state.todayDate).isEqualTo(today.format(DateTimeFormatter.ISO_LOCAL_DATE))
+        assertThat(state.yesterdayDate).isEqualTo(today.minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE))
+        assertThat(state.endDate).isEqualTo(today.plusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE))
+        assertThat(state.returnDate).isEqualTo(today.plusDays(2).format(DateTimeFormatter.ISO_LOCAL_DATE))
     }
 
     @Test
-    fun changingDaysOfRestUpdatesEndDate() = runTest {
+    fun changingDaysOfRestUpdatesInclusiveEndDateAndVisibleReturnDate() = runTest {
         viewModel.initCreateCertificate("pat-1")
         viewModel.onDaysOfRestChange(5)
         val state = viewModel.uiState.value
         assertThat(state.daysOfRest).isEqualTo(5)
-        val expectedEnd = LocalDate.parse(state.startDate).plusDays(5).format(DateTimeFormatter.ISO_LOCAL_DATE)
-        assertThat(state.endDate).isEqualTo(expectedEnd)
+        val start = LocalDate.parse(state.startDate)
+        assertThat(state.endDate).isEqualTo(start.plusDays(4).format(DateTimeFormatter.ISO_LOCAL_DATE))
+        assertThat(state.returnDate).isEqualTo(start.plusDays(5).format(DateTimeFormatter.ISO_LOCAL_DATE))
+        assertThat(state.isDurationValidationError).isFalse()
+    }
+
+    @Test
+    fun yesterdayStartWithEveryPresetDurationComputesCoherentDatesAndEmitsWithoutError() = runTest {
+        val startStr = "2026-12-24"
+        val start = LocalDate.parse(startStr)
+        listOf(1, 2, 3, 5, 7, 14, 30).forEach { days ->
+            val vm = DoctorCertificatesViewModel(fakeCertRepo, fakePrescriptionRepo)
+            vm.initCreateCertificate("pat-1")
+            vm.onStartDateChange(startStr)
+            vm.onDaysOfRestChange(days)
+            vm.onDiagnosisChange("Bronquitis aguda")
+
+            val beforeSubmit = vm.uiState.value
+            assertThat(beforeSubmit.startDate).isEqualTo(startStr)
+            assertThat(beforeSubmit.returnDate).isEqualTo(start.plusDays(days.toLong()).format(DateTimeFormatter.ISO_LOCAL_DATE))
+            assertThat(beforeSubmit.endDate).isEqualTo(start.plusDays(days.toLong() - 1).format(DateTimeFormatter.ISO_LOCAL_DATE))
+            assertThat(beforeSubmit.isDurationValidationError).isFalse()
+            assertThat(beforeSubmit.isStartDateValidationError).isFalse()
+
+            vm.onSubmitCertificate()
+
+            val afterSubmit = vm.uiState.value
+            assertThat(afterSubmit.createError).isNull()
+            assertThat(afterSubmit.createErrorRes).isNull()
+            assertThat(afterSubmit.createdCertificate).isNotNull()
+            assertThat(fakeCertRepo.lastRequest?.startDate).isEqualTo(startStr)
+            assertThat(fakeCertRepo.lastRequest?.daysOfRest).isEqualTo(days)
+            assertThat(fakeCertRepo.lastRequest?.endDate)
+                .isEqualTo(InCallDocumentPolicy.inclusiveEndDate(start, days)?.format(DateTimeFormatter.ISO_LOCAL_DATE))
+        }
+    }
+
+    @Test
+    fun missingDaysDurationClearsReturnDateMarksFieldAndBlocksEmitBeforeRepository() = runTest {
+        viewModel.initCreateCertificate("pat-1")
+        viewModel.onRestPeriodUnitChange("none")
+        viewModel.onRestPeriodUnitChange("days")
+        viewModel.onStartDateChange("2026-12-24")
+        viewModel.onDiagnosisChange("Bronquitis aguda")
+
+        val stateBeforeEmit = viewModel.uiState.value
+        assertThat(stateBeforeEmit.restPeriodUnit).isEqualTo("days")
+        assertThat(stateBeforeEmit.daysOfRest).isEqualTo(0)
+        assertThat(stateBeforeEmit.endDate).isNull()
+        assertThat(stateBeforeEmit.returnDate).isNull()
+        assertThat(stateBeforeEmit.isDurationValidationError).isTrue()
+        assertThat(stateBeforeEmit.durationErrorRes).isEqualTo(R.string.cert_error_select_rest_days)
+
+        viewModel.onSubmitCertificate()
+
+        val stateAfterBlockedEmit = viewModel.uiState.value
+        assertThat(fakeCertRepo.lastRequest).isNull()
+        assertThat(stateAfterBlockedEmit.createdCertificate).isNull()
+        assertThat(stateAfterBlockedEmit.isDurationValidationError).isTrue()
+        assertThat(stateAfterBlockedEmit.createErrorRes).isEqualTo(R.string.cert_error_select_rest_days)
+
+        viewModel.onDaysOfRestChange(5)
+        val stateAfterSelectingDuration = viewModel.uiState.value
+        assertThat(stateAfterSelectingDuration.isDurationValidationError).isFalse()
+        assertThat(stateAfterSelectingDuration.durationErrorRes).isNull()
+        assertThat(stateAfterSelectingDuration.endDate).isEqualTo("2026-12-28")
+        assertThat(stateAfterSelectingDuration.returnDate).isEqualTo("2026-12-29")
+
+        viewModel.onSubmitCertificate()
+        assertThat(viewModel.uiState.value.createdCertificate).isNotNull()
+        assertThat(fakeCertRepo.lastRequest?.endDate).isEqualTo("2026-12-28")
+    }
+
+    @Test
+    fun switchingToHoursWithoutSelectingHoursMarksDurationFieldAndBlocksEmit() = runTest {
+        viewModel.initCreateCertificate("pat-1")
+        viewModel.onRestPeriodUnitChange("hours")
+        viewModel.onDiagnosisChange("Control clínico")
+
+        val beforeEmit = viewModel.uiState.value
+        assertThat(beforeEmit.restHours).isEqualTo(0)
+        assertThat(beforeEmit.endDate).isNull()
+        assertThat(beforeEmit.returnDate).isNull()
+        assertThat(beforeEmit.isDurationValidationError).isTrue()
+        assertThat(beforeEmit.durationErrorRes).isEqualTo(R.string.cert_error_select_rest_hours)
+
+        viewModel.onSubmitCertificate()
+        assertThat(fakeCertRepo.lastRequest).isNull()
+        assertThat(viewModel.uiState.value.createErrorRes).isEqualTo(R.string.cert_error_select_rest_hours)
+    }
+
+    @Test
+    fun invalidStartDateMarksStartDateFieldWithSpecificMessageAndBlocksEmit() = runTest {
+        viewModel.initCreateCertificate("pat-1")
+        viewModel.onStartDateChange("2026-99-99")
+        viewModel.onDiagnosisChange("Bronquitis aguda")
+
+        val invalidState = viewModel.uiState.value
+        assertThat(invalidState.isStartDateValidationError).isTrue()
+        assertThat(invalidState.startDateErrorRes).isEqualTo(R.string.cert_error_invalid_start_date)
+        assertThat(invalidState.endDate).isNull()
+        assertThat(invalidState.returnDate).isNull()
+
+        viewModel.onSubmitCertificate()
+        assertThat(fakeCertRepo.lastRequest).isNull()
+        assertThat(viewModel.uiState.value.createErrorRes).isEqualTo(R.string.cert_error_invalid_start_date)
+
+        viewModel.onStartDateChange("2026-12-24")
+        val recoveredState = viewModel.uiState.value
+        assertThat(recoveredState.isStartDateValidationError).isFalse()
+        assertThat(recoveredState.endDate).isEqualTo("2026-12-25")
+        assertThat(recoveredState.returnDate).isEqualTo("2026-12-26")
+    }
+
+    @Test
+    fun nonRestCertificateTypeClearsEndAndReturnDatesAndEmitsCleanly() = runTest {
+        viewModel.initCreateCertificate("pat-1")
+        viewModel.onSelectType(CertificateType.APTITUD_FISICA)
+        viewModel.onDiagnosisChange("Apto físico escolar")
+
+        val state = viewModel.uiState.value
+        assertThat(state.restPeriodUnit).isEqualTo("none")
+        assertThat(state.daysOfRest).isEqualTo(0)
+        assertThat(state.endDate).isNull()
+        assertThat(state.returnDate).isNull()
+
+        viewModel.onSubmitCertificate()
+        assertThat(viewModel.uiState.value.createdCertificate).isNotNull()
+        assertThat(fakeCertRepo.lastRequest?.endDate).isNull()
     }
 
     @Test
@@ -297,6 +429,14 @@ private class FakeDoctorCertificateRepository(
         Result.success(certificates)
 
     override suspend fun createCertificate(request: CreateCertificateRequest): Result<MedicalCertificate> {
+        val parsedStart = LocalDate.parse(request.startDate)
+        val expectedEndDate = InCallDocumentPolicy.inclusiveEndDate(parsedStart, request.daysOfRest)?.toString()
+        require(request.endDate == expectedEndDate) {
+            "Expected endDate=$expectedEndDate for startDate=${request.startDate} and daysOfRest=${request.daysOfRest}, got ${request.endDate}"
+        }
+        require(request.daysOfRest == 0 || request.restHours == 0) {
+            "daysOfRest and restHours are mutually exclusive"
+        }
         lastRequest = request
         val cert = MedicalCertificate(
             id = "new-cert",

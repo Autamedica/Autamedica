@@ -127,6 +127,8 @@
     <string name="cert_rest_unit_none">Sin dispensa</string>
     <string name="cert_rest_hours_format">%1$d horas</string>
     <string name="cert_rest_hours_detail">%1$d horas (desde: %2$s)</string>
+    <string name="cert_rest_duration_label">Duración:</string>
+    <string name="cert_rest_select_duration_to_calculate">Elegí la duración para calcularlo</string>
     <string name="cert_rest_start_date_label">Fecha de inicio:</string>
     <string name="cert_rest_end_date_label">Reintegro previsto:</string>
     <string name="cert_diag_section_title">Diagnóstico y Certificación Clínica</string>
@@ -158,6 +160,11 @@
     <string name="cert_error_network">Error de red</string>
     <string name="cert_error_load_patients">Error al cargar lista de pacientes: %1$s</string>
     <string name="cert_error_select_patient">Seleccione un paciente de la lista</string>
+    <string name="cert_error_select_rest_days">Elegí la duración del reposo en días antes de emitir.</string>
+    <string name="cert_error_select_rest_hours">Elegí la duración del reposo en horas antes de emitir.</string>
+    <string name="cert_error_days_out_of_range">La duración del reposo debe estar entre 1 y 365 días.</string>
+    <string name="cert_error_hours_out_of_range">La duración del reposo debe estar entre 1 y 8760 horas.</string>
+    <string name="cert_error_invalid_start_date">Elegí una fecha de inicio válida (Hoy o Ayer).</string>
     <string name="cert_error_enter_diagnosis">Ingrese un diagnóstico o motivo clínico de la certificación</string>
     <string name="cert_error_not_eligible">No posee habilitación profesional activa para emitir certificados oficiales</string>
     <string name="cert_success_issued_cuir">Certificado emitido. Referencia: %1$s</string>

@@ -42,6 +42,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class PrescriptionValidationField {
+    PATIENT,
+    MEDICATION_NAME,
+    DOSAGE,
+    FREQUENCY,
+    DIAGNOSIS,
+}
+
+data class PrescriptionValidationError(
+    val field: PrescriptionValidationField,
+    val itemIndex: Int = 0,
+    val medicationLabel: String? = null,
+    val triggerId: Long = 0L,
+)
+
 data class PrescriptionItemFormState(
     val medicationName: String = "",
     val genericName: String = "",
@@ -107,6 +122,7 @@ data class DoctorPrescriptionsUiState(
     val createErrorArgs: List<Any> = emptyList(),
     val createErrorAction: ClinicalErrorAction = ClinicalErrorAction.NONE,
     val isDiagnosisValidationError: Boolean = false,
+    val validationError: PrescriptionValidationError? = null,
     val userMessage: String? = null,
     @StringRes val userMessageResId: Int? = null,
     val userMessageArgs: List<String> = emptyList(),
@@ -152,6 +168,7 @@ class DoctorPrescriptionsViewModel private constructor(
 
     private var regimenEvalJob: Job? = null
     private var ingredientSearchJob: Job? = null
+    private var validationTriggerCounter: Long = 0L
 
     private val selectorController = PatientSelectorController(
         scope = viewModelScope,
@@ -338,6 +355,8 @@ class DoctorPrescriptionsViewModel private constructor(
                     createErrorResId = null,
                     createErrorArgs = emptyList(),
                     createErrorAction = ClinicalErrorAction.NONE,
+                    isDiagnosisValidationError = false,
+                    validationError = null,
                     createdPrescription = null,
                     items = listOf(PrescriptionItemFormState()),
                     diagnosis = "",
@@ -448,6 +467,8 @@ class DoctorPrescriptionsViewModel private constructor(
                 createErrorResId = null,
                 createErrorArgs = emptyList(),
                 createErrorAction = ClinicalErrorAction.NONE,
+                isDiagnosisValidationError = false,
+                validationError = null,
                 dniLookupError = null,
                 dniLookupErrorResId = null,
                 needsManualName = false,
@@ -492,6 +513,8 @@ class DoctorPrescriptionsViewModel private constructor(
                         createErrorResId = null,
                         createErrorArgs = emptyList(),
                         createErrorAction = ClinicalErrorAction.NONE,
+                        isDiagnosisValidationError = false,
+                        validationError = null,
                     )
                 }
                 loadPatientTreatmentContext(patient.patientId)
@@ -536,6 +559,7 @@ class DoctorPrescriptionsViewModel private constructor(
                     ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
                     regimenEvaluation = null,
                     evaluationGeneration = current.evaluationGeneration + 1,
+                    validationError = null,
                 )
             } else current
         }
@@ -564,6 +588,116 @@ class DoctorPrescriptionsViewModel private constructor(
                 ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - index,
                 regimenEvaluation = null,
                 evaluationGeneration = current.evaluationGeneration + 1,
+            )
+        }
+        triggerFullTreatmentEvaluation()
+    }
+
+    /**
+     * Direct incorporation from vademecum search suggestion or `+` action into the draft
+     * prescription slot so the medication is immediately visible in "Receta a firmar" and ready
+     * for dose/posology completion. Full-treatment Guardia CDSS runs immediately and remains
+     * authoritative before issuance.
+     */
+    fun onSelectCatalogMedicationForPrescription(
+        item: VademecumCatalogItem,
+        index: Int = 0,
+    ) {
+        val cleanDisplay = item.displayName.trim()
+        val resolvedGeneric = item.activeIngredients
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(" + ")
+            .ifBlank { cleanDisplay }
+        val finalName = cleanDisplay.ifBlank { resolvedGeneric }
+        if (finalName.isBlank()) return
+
+        applyMedicationToPrescriptionSlot(
+            medicationName = finalName,
+            genericName = resolvedGeneric,
+            vademecumDrugId = item.medicationId.takeIf { it.isNotBlank() },
+            suggestedDosage = item.strengthText?.trim()?.takeIf { it.isNotEmpty() },
+            index = index,
+            removeManualComedIndex = null,
+        )
+    }
+
+    /**
+     * One-tap promotion of a habitual/clinical-context medication into the prescription to sign.
+     * Baseline patient history is preserved read-only; manually entered comedications are moved
+     * out of the comedication list to avoid false self-duplication alerts.
+     */
+    fun onPromoteHabitualMedicationToPrescription(
+        rawName: String,
+        drugId: String? = null,
+        dosage: String? = null,
+        removeManualComedIndex: Int? = null,
+        index: Int = 0,
+    ) {
+        val cleanName = rawName.trim()
+        if (cleanName.isBlank()) return
+        applyMedicationToPrescriptionSlot(
+            medicationName = cleanName,
+            genericName = cleanName,
+            vademecumDrugId = drugId?.takeIf { it.isNotBlank() },
+            suggestedDosage = dosage?.trim()?.takeIf { it.isNotEmpty() },
+            index = index,
+            removeManualComedIndex = removeManualComedIndex,
+        )
+    }
+
+    private fun applyMedicationToPrescriptionSlot(
+        medicationName: String,
+        genericName: String,
+        vademecumDrugId: String?,
+        suggestedDosage: String?,
+        index: Int,
+        removeManualComedIndex: Int?,
+    ) {
+        _uiState.update { current ->
+            val mutableItems = current.items.ifEmpty { listOf(PrescriptionItemFormState()) }.toMutableList()
+            val safeIndex = index.coerceIn(0, mutableItems.lastIndex)
+            val existing = mutableItems[safeIndex]
+            val existingName = existing.medicationName.trim().ifBlank { existing.genericName.trim() }
+            val isSameDrug = (vademecumDrugId != null && existing.vademecumDrugId == vademecumDrugId) ||
+                (existingName.isNotBlank() && existingName.equals(medicationName, ignoreCase = true))
+            val isReplacingDifferentDrug = !isSameDrug && existingName.isNotBlank()
+
+            mutableItems[safeIndex] = existing.copy(
+                medicationName = medicationName,
+                genericName = genericName,
+                vademecumDrugId = vademecumDrugId,
+                dosage = if (isReplacingDifferentDrug) {
+                    suggestedDosage.orEmpty()
+                } else {
+                    existing.dosage.ifBlank { suggestedDosage.orEmpty() }
+                },
+                frequency = if (isReplacingDifferentDrug) "" else existing.frequency,
+                duration = if (isReplacingDifferentDrug) "" else existing.duration,
+                instructions = if (isReplacingDifferentDrug) "" else existing.instructions,
+            )
+
+            val updatedManualComeds = if (
+                removeManualComedIndex != null &&
+                removeManualComedIndex in current.manualComedications.indices
+            ) {
+                current.manualComedications.toMutableList().apply { removeAt(removeManualComedIndex) }
+            } else {
+                current.manualComedications
+            }
+
+            current.copy(
+                items = mutableItems,
+                manualComedications = updatedManualComeds,
+                ingredientSuggestionsByIndex = current.ingredientSuggestionsByIndex - safeIndex,
+                regimenEvaluation = null,
+                evaluationGeneration = current.evaluationGeneration + 1,
+                createError = null,
+                createErrorResId = null,
+                createErrorArgs = emptyList(),
+                createErrorAction = ClinicalErrorAction.NONE,
+                isDiagnosisValidationError = false,
+                validationError = null,
             )
         }
         triggerFullTreatmentEvaluation()
@@ -625,6 +759,8 @@ class DoctorPrescriptionsViewModel private constructor(
                 createErrorResId = null,
                 createErrorArgs = emptyList(),
                 createErrorAction = ClinicalErrorAction.NONE,
+                isDiagnosisValidationError = false,
+                validationError = null,
             )
         }
         triggerFullTreatmentEvaluation()
@@ -769,6 +905,7 @@ class DoctorPrescriptionsViewModel private constructor(
                 createErrorArgs = emptyList(),
                 createErrorAction = ClinicalErrorAction.NONE,
                 isDiagnosisValidationError = false,
+                validationError = null,
             )
         }
         triggerFullTreatmentEvaluation()
@@ -859,55 +996,97 @@ class DoctorPrescriptionsViewModel private constructor(
 
         // Validations
         if (effectivePatientId.isBlank()) {
+            val trigger = ++validationTriggerCounter
             _uiState.update {
                 it.copy(
                     createError = "Debe seleccionar un paciente",
                     createErrorResId = R.string.doctor_rx_val_patient_required,
                     createErrorArgs = emptyList(),
                     createErrorAction = ClinicalErrorAction.REVIEW_PATIENT,
+                    isDiagnosisValidationError = false,
+                    validationError = PrescriptionValidationError(
+                        field = PrescriptionValidationField.PATIENT,
+                        triggerId = trigger,
+                    ),
                 )
             }
             return
         }
 
         if (state.items.isEmpty()) {
+            val trigger = ++validationTriggerCounter
             _uiState.update {
                 it.copy(
                     createError = "Debe indicar al menos un medicamento",
                     createErrorResId = R.string.doctor_rx_val_medication_required,
                     createErrorArgs = emptyList(),
+                    createErrorAction = ClinicalErrorAction.NONE,
+                    isDiagnosisValidationError = false,
+                    validationError = PrescriptionValidationError(
+                        field = PrescriptionValidationField.MEDICATION_NAME,
+                        itemIndex = 0,
+                        triggerId = trigger,
+                    ),
                 )
             }
             return
         }
 
         for ((idx, item) in state.items.withIndex()) {
-            if (item.medicationName.isBlank()) {
+            val effectiveMedName = item.medicationName.trim().ifBlank { item.genericName.trim() }
+            if (effectiveMedName.isBlank()) {
+                val trigger = ++validationTriggerCounter
                 _uiState.update {
                     it.copy(
                         createError = "Complete el nombre del medicamento #${idx + 1}",
                         createErrorResId = R.string.doctor_rx_val_med_name_required,
                         createErrorArgs = listOf(idx + 1),
+                        createErrorAction = ClinicalErrorAction.NONE,
+                        isDiagnosisValidationError = false,
+                        validationError = PrescriptionValidationError(
+                            field = PrescriptionValidationField.MEDICATION_NAME,
+                            itemIndex = idx,
+                            triggerId = trigger,
+                        ),
                     )
                 }
                 return
             }
+            val medLabel = if (state.items.size > 1) "$effectiveMedName (#${idx + 1})" else effectiveMedName
             if (item.dosage.isBlank()) {
+                val trigger = ++validationTriggerCounter
                 _uiState.update {
                     it.copy(
-                        createError = "Indique la dosis para ${item.medicationName}",
+                        createError = "Indique la dosis para $medLabel",
                         createErrorResId = R.string.doctor_rx_val_dosage_required,
-                        createErrorArgs = listOf(item.medicationName),
+                        createErrorArgs = listOf(medLabel),
+                        createErrorAction = ClinicalErrorAction.NONE,
+                        isDiagnosisValidationError = false,
+                        validationError = PrescriptionValidationError(
+                            field = PrescriptionValidationField.DOSAGE,
+                            itemIndex = idx,
+                            medicationLabel = medLabel,
+                            triggerId = trigger,
+                        ),
                     )
                 }
                 return
             }
             if (item.frequency.isBlank()) {
+                val trigger = ++validationTriggerCounter
                 _uiState.update {
                     it.copy(
-                        createError = "Indique la frecuencia de toma para ${item.medicationName}",
+                        createError = "Indique la frecuencia de toma para $medLabel",
                         createErrorResId = R.string.doctor_rx_val_frequency_required,
-                        createErrorArgs = listOf(item.medicationName),
+                        createErrorArgs = listOf(medLabel),
+                        createErrorAction = ClinicalErrorAction.NONE,
+                        isDiagnosisValidationError = false,
+                        validationError = PrescriptionValidationError(
+                            field = PrescriptionValidationField.FREQUENCY,
+                            itemIndex = idx,
+                            medicationLabel = medLabel,
+                            triggerId = trigger,
+                        ),
                     )
                 }
                 return
@@ -915,6 +1094,7 @@ class DoctorPrescriptionsViewModel private constructor(
         }
 
         if (state.diagnosis.isBlank()) {
+            val trigger = ++validationTriggerCounter
             _uiState.update {
                 it.copy(
                     createError = "Indique el diagnóstico clínico (CIE-10)",
@@ -922,6 +1102,10 @@ class DoctorPrescriptionsViewModel private constructor(
                     createErrorArgs = emptyList(),
                     createErrorAction = ClinicalErrorAction.NONE,
                     isDiagnosisValidationError = true,
+                    validationError = PrescriptionValidationError(
+                        field = PrescriptionValidationField.DIAGNOSIS,
+                        triggerId = trigger,
+                    ),
                 )
             }
             return
@@ -975,13 +1159,15 @@ class DoctorPrescriptionsViewModel private constructor(
                     createErrorArgs = emptyList(),
                     createErrorAction = ClinicalErrorAction.NONE,
                     isDiagnosisValidationError = false,
+                    validationError = null,
                 )
             }
 
             val domainItems = state.items.map { item ->
+                val resolvedName = item.medicationName.trim().ifBlank { item.genericName.trim() }
                 PrescriptionItem(
-                    medicationName = item.medicationName.trim(),
-                    genericName = item.genericName.trim().ifBlank { item.medicationName.trim() },
+                    medicationName = resolvedName,
+                    genericName = item.genericName.trim().ifBlank { resolvedName },
                     dosage = item.dosage.trim(),
                     frequency = item.frequency.trim(),
                     duration = item.duration.trim(),
@@ -1190,6 +1376,8 @@ class DoctorPrescriptionsViewModel private constructor(
                     createError = null,
                     createErrorResId = null,
                     createErrorArgs = emptyList(),
+                    createErrorAction = ClinicalErrorAction.NONE,
+                    validationError = null,
                 )
             } else current
         }
