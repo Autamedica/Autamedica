@@ -32,12 +32,12 @@ import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -53,8 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -121,31 +119,14 @@ fun PatientWaitingRoomOverlay(
     Box(
         modifier = modifier.fillMaxSize(),
     ) {
-        // ── 1. Background Gradient Overlays (Full-Bleed Vignette) ──
+        // ── 1. Neutral Translucent Scrim (Zero Gradients, Keeps Camera Feed Recognizable) ──
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Black.copy(alpha = 0.80f), Color.Transparent),
-                    ),
-                ),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(220.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.88f)),
-                    ),
-                ),
+                .fillMaxSize()
+                .background(AutamedicaTokens.VideoOverlay.Backdrop.copy(alpha = 0.30f)),
         )
 
-        // ── 2. Unified Header (FaceTime / Uber Style, Zero Dotted Lines, Zero Generic Logos) ──
+        // ── 2. Unified Clinical Waiting Room Header ──
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -245,7 +226,7 @@ fun PatientWaitingRoomOverlay(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Person,
+                                    imageVector = Icons.Outlined.MedicalServices,
                                     contentDescription = null,
                                     tint = AutamedicaTokens.Colors.OnSkyAction,
                                     modifier = Modifier.size(20.dp),

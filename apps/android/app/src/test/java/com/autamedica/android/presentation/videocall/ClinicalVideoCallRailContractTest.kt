@@ -172,13 +172,18 @@ class ClinicalVideoCallRailContractTest {
             .isFalse()
 
         val screenSrc = File(androidMainDir, "presentation/videocall/VideoCallScreen.kt").readText()
+        val viewModelSrc = File(androidMainDir, "presentation/videocall/VideoCallViewModel.kt").readText()
         val railSrc = File(componentsDir, "ClinicalVerticalRail.kt").readText()
         val controlsSrc = File(componentsDir, "CallControlsBar.kt").readText()
         val topBarSrc = File(componentsDir, "CallTopBar.kt").readText()
         val hudSrc = File(componentsDir, "ClinicalHudLayer.kt").readText()
         val guideSrc = File(componentsDir, "DoctorClinicalGuidePanel.kt").readText()
         val avatarSrc = File(componentsDir, "RemoteAvatarFallback.kt").readText()
+        val chatPanelSrc = File(componentsDir, "ChatPanel.kt").readText()
         val preconsultSrc = File(componentsDir, "PatientPreconsultationSection.kt").readText()
+        val waitingRoomSrc = File(componentsDir, "PatientWaitingRoomOverlay.kt").readText()
+        val rendererSrc = File(componentsDir, "VideoRenderer.kt").readText()
+        val soapSheetSrc = File(componentsDir, "SoapEvolutionSheet.kt").readText()
         val inCallBottomSheetSrc = File(componentsDir, "InCallClinicalBottomSheet.kt").readText()
         val dispatchSrc = File(androidMainDir, "presentation/dashboard/components/UberIncomingDispatchAlert.kt").readText()
 
@@ -186,18 +191,21 @@ class ClinicalVideoCallRailContractTest {
         assertThat(screenSrc).contains("videoTrack = remoteTrack")
         assertThat(screenSrc.indexOf("videoTrack = remoteTrack"))
             .isLessThan(screenSrc.indexOf("ClinicalVerticalRail("))
+        val avatarBlock = screenSrc.substringAfter("RemoteAvatarFallback(").substringBefore("// ── LAYER 1:")
+        assertThat(avatarBlock).contains("onEndCall = null")
 
         // Compact doctor micro-PiP only when clean camera is active (hidden when emitting or chatting, zero TÚ pill)
-        val doctorPipBlock = screenSrc.substringAfter("if (showDoctorMicroPip)").substringBefore("val showPatientPip")
+        val doctorPipBlock = screenSrc.substringAfter("visible = showDoctorMicroPip").substringBefore("val showPatientPip")
         assertThat(screenSrc).contains("val showDoctorMicroPip = uiState.isDoctor")
         assertThat(doctorPipBlock).contains("DoctorMicroPipWidth")
         assertThat(doctorPipBlock).contains("DoctorMicroPipHeight")
         assertThat(doctorPipBlock).doesNotContain("video_self_label")
         assertThat(screenSrc).contains("val showPatientPip = !uiState.isDoctor && !uiState.isChatOpen")
 
-        // Clinical overlays wired cleanly and strictly bounded <= 44% screen height
+        // Clinical overlays wired cleanly, <= 44% height AFTER imePadding, and zero duplicate TopBar/Pill alerts
         assertThat(screenSrc).contains("ClinicalVerticalRail(")
         assertThat(screenSrc).contains("CollapsedClinicalGuidePill(")
+        assertThat(screenSrc).contains("visible = !showGuidePill &&")
         assertThat(screenSrc).contains("DoctorMinimalCameraControls(")
         assertThat(screenSrc).contains("InCallPrescriptionGlassPanel(")
         assertThat(screenSrc).contains("InCallCertificateGlassPanel(")
@@ -210,6 +218,24 @@ class ClinicalVideoCallRailContractTest {
         assertThat(screenSrc).doesNotContain("fillMaxHeight(0.54f)")
         assertThat(screenSrc).doesNotContain("fillMaxHeight(0.46f)")
         assertThat(screenSrc).doesNotContain("CallActionsOverflowSheet")
+        assertThat(screenSrc).doesNotContain("fadeIn() +")
+        assertThat(screenSrc).doesNotContain("fadeOut() +")
+
+        val layer4Block = screenSrc.substringAfter("// ── LAYER 4:").substringBefore("// ── LAYER 4B:")
+        val layer4BBlock = screenSrc.substringAfter("// ── LAYER 4B:").substringBefore("// ── LAYER 5:")
+        assertThat(layer4Block.indexOf(".imePadding()")).isAtLeast(0)
+        assertThat(layer4Block.indexOf(".imePadding()"))
+            .isLessThan(layer4Block.indexOf(".heightIn(max = maxClinicalPanelHeight)"))
+        assertThat(layer4BBlock.indexOf(".imePadding()")).isAtLeast(0)
+        assertThat(layer4BBlock.indexOf(".imePadding()"))
+            .isLessThan(layer4BBlock.indexOf(".heightIn(max = maxClinicalPanelHeight)"))
+        assertThat(inCallBottomSheetSrc).doesNotContain(".imePadding(")
+        assertThat(hudSrc).doesNotContain(".imePadding(")
+        assertThat(chatPanelSrc).doesNotContain(".imePadding(")
+        assertThat(rendererSrc).contains("LocalReducedMotion")
+        assertThat(viewModelSrc).doesNotContain("isActionsOverflowOpen")
+        assertThat(viewModelSrc).doesNotContain("toggleActionsOverflow")
+        assertThat(viewModelSrc).doesNotContain("closeActionsOverflow")
 
         // Doctor media controls: foreground shows ONLY hangup + near-invisible toggle; ALL auxiliary media inside collapsible
         val doctorControlsBody = controlsSrc.substringAfter("fun DoctorMinimalCameraControls(")
@@ -225,6 +251,7 @@ class ClinicalVideoCallRailContractTest {
         assertThat(collapsibleBlock).contains("UnreadBadge(")
 
         assertThat(doctorControlsBody).contains("SecondaryMediaCollapsedAlpha")
+        assertThat(doctorControlsBody).contains("val secondaryAlpha by animateFloatAsState(")
         assertThat(foregroundRow).contains(".alpha(secondaryAlpha)")
         assertThat(foregroundRow).contains("AutamedicaTokens.Sizing.HangupButtonSize")
         assertThat(foregroundRow).contains("Icons.Rounded.CallEnd")
@@ -268,14 +295,16 @@ class ClinicalVideoCallRailContractTest {
             "InCallClinicalBottomSheet.kt" to inCallBottomSheetSrc,
             "DoctorClinicalGuidePanel.kt" to guideSrc,
             "RemoteAvatarFallback.kt" to avatarSrc,
-            "ChatPanel.kt" to File(componentsDir, "ChatPanel.kt").readText(),
+            "ChatPanel.kt" to chatPanelSrc,
             "PatientPreconsultationSection.kt" to preconsultSrc,
-            "PatientWaitingRoomOverlay.kt" to File(componentsDir, "PatientWaitingRoomOverlay.kt").readText(),
+            "PatientWaitingRoomOverlay.kt" to waitingRoomSrc,
+            "VideoRenderer.kt" to rendererSrc,
+            "SoapEvolutionSheet.kt" to soapSheetSrc,
         )
         val localHexColorRegex = Regex("""Color\(0x[0-9A-Fa-f]+""")
-        val marketRefRegex = Regex("""\b(?:Zoom|Nubank|Meet|Teams)\b""")
+        val marketRefRegex = Regex("""\b(?:Zoom|Nubank|Meet|Teams|FaceTime)\b""")
         val forbiddenColorTokenRegex = Regex(
-            """\b(?:DeepNavy|BrandCyan|BrandCyanPressed|OnBrandCyan|Amber|Teal|AuWarning|AuCyan)\b|Color\.(?:White|Cyan|Blue|Yellow)""",
+            """\b(?:DeepNavy|BrandCyan|BrandCyanPressed|OnBrandCyan|Amber|Teal|AuWarning|AuCyan)\b|Color\.(?:White|Black|Cyan|Blue|Yellow)|Brush\.verticalGradient""",
         )
         val unprovenClaimsRegex = Regex("""(?i)autoguard|autosave|cpf\s*parcial|icp-brasil|\bsisa\b|anamnesis_pct""")
         videocallFiles.forEach { (fileName, src) ->
@@ -291,26 +320,29 @@ class ClinicalVideoCallRailContractTest {
             assertWithMessage("$fileName must not contain autoguardado, CPF parcial, or unproven claim strings")
                 .that(unprovenClaimsRegex.containsMatchIn(src))
                 .isFalse()
+            assertWithMessage("$fileName must not use doll silhouette Icons.Rounded.Person")
+                .that(src)
+                .doesNotContain("Icons.Rounded.Person")
         }
 
-        // RemoteAvatarFallback & VideoCallScreen: zero doll silhouette Icons.Rounded.Person
-        assertThat(avatarSrc).doesNotContain("Icons.Rounded.Person")
-        assertThat(screenSrc).doesNotContain("Icons.Rounded.Person")
-
-        // No unproven signature / ICP-Brasil claims in in-call frosted document sheets or ES/PT/PT-BR strings
+        // No unproven signature / ICP-Brasil / SISA / dead Anamnesis % claims in frosted sheets or ES/PT/PT-BR strings
         assertThat(inCallBottomSheetSrc).doesNotContain("VerifiedUser")
         assertThat(inCallBottomSheetSrc).doesNotContain("videocall_in_call_rx_signature")
         val xmlDirs = listOf("values", "values-pt", "values-pt-rBR")
         val keyRegex = Regex("""<string name="([^"]+)">""")
         val forbiddenXmlRegex = Regex(
-            """(?i)videocall_in_call_rx_signature|icp-brasil|firma y sello electrónico verificados|assinatura e carimbo eletrônicos verificados|autoguard|cpf\s*parcial|borrador guardado|rascunho salvo""",
+            """(?i)videocall_in_call_rx_signature|videocall_hud_anamnesis_pct|icp-brasil|firma y sello electrónico verificados|assinatura e carimbo eletrônicos verificados|autoguard|cpf\s*parcial|borrador guardado|rascunho salvo""",
         )
         val keySets = xmlDirs.map { dirName ->
             val xml = androidResDir.resolve("$dirName/strings_appointments.xml").readText()
             assertThat(xml).doesNotContain("videocall_in_call_rx_signature")
+            assertThat(xml).doesNotContain("videocall_hud_anamnesis_pct")
             assertThat(xml).doesNotContain("ICP-Brasil")
             assertThat(xml).doesNotContain("Firma y sello electrónico verificados")
             assertThat(xml).doesNotContain("Assinatura e carimbo eletrônicos verificados")
+            if (dirName == "values") {
+                assertThat(xml).doesNotContain("SISA")
+            }
             assertWithMessage("$dirName/strings_appointments.xml must not contain unproven claims")
                 .that(forbiddenXmlRegex.containsMatchIn(xml))
                 .isFalse()
@@ -318,6 +350,17 @@ class ClinicalVideoCallRailContractTest {
         }
         assertThat(keySets[1]).containsExactlyElementsIn(keySets[0])
         assertThat(keySets[2]).containsExactlyElementsIn(keySets[0])
+
+        val consultDocsKeySets = listOf("values", "values-es-rAR", "values-pt", "values-pt-rBR").map { dirName ->
+            val docsXml = androidResDir.resolve("$dirName/strings_consult_docs.xml").readText()
+            assertWithMessage("$dirName/strings_consult_docs.xml must not claim ICP-Brasil in in-call Memed copy")
+                .that(docsXml)
+                .doesNotContain("ICP-Brasil")
+            keyRegex.findAll(docsXml).map { it.groupValues[1] }.toSet()
+        }
+        consultDocsKeySets.drop(1).forEach { keys ->
+            assertThat(keys).containsExactlyElementsIn(consultDocsKeySets[0])
+        }
 
         // Dispatch alert: no sub-48dp critical buttons
         assertThat(dispatchSrc).doesNotContain(".size(34.dp)")

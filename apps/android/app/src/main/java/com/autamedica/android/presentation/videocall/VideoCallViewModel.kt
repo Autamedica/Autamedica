@@ -104,7 +104,6 @@ data class VideoCallUiState(
     val clinicalSheetPanel: ClinicalSheetPanel = ClinicalSheetPanel.GUIDANCE,
     val activeClinicalFunction: ClinicalRailFunction? = null,
     val isMediaMenuExpanded: Boolean = false,
-    val isActionsOverflowOpen: Boolean = false,
     val prescriptionDraft: InCallPrescriptionDraft = InCallPrescriptionDraft(),
     val certificateDraft: InCallCertificateDraft = InCallCertificateDraft(),
     val orderDraft: InCallOrderDraft = InCallOrderDraft(),
@@ -1023,7 +1022,6 @@ class VideoCallViewModel @Inject constructor(
                 clinicalSheetPanel = nextSheetPanel,
                 certificateDraft = seededCertDraft,
                 isMediaMenuExpanded = false,
-                isActionsOverflowOpen = false,
                 isChatOpen = if (next != null) false else current.isChatOpen,
             )
         }
@@ -1051,7 +1049,6 @@ class VideoCallViewModel @Inject constructor(
                 },
                 certificateDraft = seededCertDraft,
                 isMediaMenuExpanded = false,
-                isActionsOverflowOpen = false,
                 isChatOpen = false,
             )
         }
@@ -1064,10 +1061,7 @@ class VideoCallViewModel @Inject constructor(
     fun toggleMediaMenu() {
         _uiState.update { current ->
             val opening = !current.isMediaMenuExpanded
-            current.copy(
-                isMediaMenuExpanded = opening,
-                isActionsOverflowOpen = false,
-            )
+            current.copy(isMediaMenuExpanded = opening)
         }
     }
 
@@ -1222,7 +1216,6 @@ class VideoCallViewModel @Inject constructor(
                     ClinicalRailFunction.CHART_SOAP
                 },
                 isMediaMenuExpanded = false,
-                isActionsOverflowOpen = false,
             )
         }
     }
@@ -1382,17 +1375,8 @@ class VideoCallViewModel @Inject constructor(
                 unreadChatMessages = if (opening) 0 else state.unreadChatMessages,
                 activeClinicalFunction = if (opening) null else state.activeClinicalFunction,
                 isMediaMenuExpanded = false,
-                isActionsOverflowOpen = false,
             )
         }
-    }
-
-    fun toggleActionsOverflow() {
-        toggleMediaMenu()
-    }
-
-    fun closeActionsOverflow() {
-        _uiState.update { it.copy(isActionsOverflowOpen = false, isMediaMenuExpanded = false) }
     }
 
     private fun loadPatientClinicalContext(patientId: String) {

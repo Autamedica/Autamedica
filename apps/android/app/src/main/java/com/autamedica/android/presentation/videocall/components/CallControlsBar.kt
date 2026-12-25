@@ -1,6 +1,7 @@
 package com.autamedica.android.presentation.videocall.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -417,11 +419,15 @@ fun DoctorMinimalCameraControls(
     val haptic = LocalHapticFeedback.current
     val selectedStateLabel = stringResource(R.string.videocall_rail_state_selected)
     val unselectedStateLabel = stringResource(R.string.videocall_rail_state_unselected)
-    val secondaryAlpha = if (isMediaMenuExpanded) {
-        AutamedicaTokens.VideoOverlay.RailSelectedAlpha
-    } else {
-        AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha
-    }
+    val secondaryAlpha by animateFloatAsState(
+        targetValue = if (isMediaMenuExpanded) {
+            AutamedicaTokens.VideoOverlay.RailSelectedAlpha
+        } else {
+            AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha
+        },
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "secondaryMediaAlpha",
+    )
 
     Column(
         modifier = modifier

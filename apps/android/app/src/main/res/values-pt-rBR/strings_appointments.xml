@@ -203,7 +203,6 @@
     <string name="videocall_hud_consultation_guide_title">GUIA DE CONSULTA</string>
     <string name="videocall_hud_patient_fallback">Paciente</string>
     <string name="videocall_hud_age_years">%1$d anos</string>
-    <string name="videocall_hud_anamnesis_pct">Anamnese %1$d%%</string>
     <string name="videocall_hud_collapse_cd">Recolher</string>
     <string name="videocall_hud_expand_cd">Expandir</string>
     <string name="videocall_hud_back_to_compact_cd">Voltar ao guia compacto</string>

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -412,7 +413,7 @@ fun VideoCallScreen(
                     onRetryConnection = if (uiState.connectionState == ConnectionState.FAILED && !uiState.isAuthorizationBlocked) {
                         viewModel::retryConnection
                     } else null,
-                    onEndCall = { viewModel.handleCallEnd(onCallEnd) },
+                    onEndCall = null,
                 )
             }
 
@@ -423,6 +424,8 @@ fun VideoCallScreen(
                     else -> uiState.doctorName.ifBlank { stringResource(R.string.video_professional_name_fallback) }
                 }
 
+                val showGuidePill = uiState.isDoctor && shouldShowCollapsedGuidePill(uiState.activeClinicalFunction)
+
                 // ── LAYER 1: TOP CLINICAL STATUS PILL + COLLAPSED GUIDE PILL ──
                 Column(
                     modifier = Modifier
@@ -432,9 +435,19 @@ fun VideoCallScreen(
                     verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     AnimatedVisibility(
-                        visible = uiState.showControls || uiState.activeClinicalFunction != null,
-                        enter = if (reducedMotion) fadeIn(AutamedicaMotion.microTween(true)) else fadeIn() + slideInVertically(),
-                        exit = if (reducedMotion) fadeOut(AutamedicaMotion.microTween(true)) else fadeOut() + slideOutVertically(),
+                        visible = !showGuidePill && (uiState.showControls || uiState.activeClinicalFunction != null),
+                        enter = if (reducedMotion) {
+                            fadeIn(AutamedicaMotion.microTween(true))
+                        } else {
+                            fadeIn(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Decelerate)) +
+                                slideInVertically(AutamedicaMotion.standardTween(false, AutamedicaMotion.Easing.Decelerate)) { -it }
+                        },
+                        exit = if (reducedMotion) {
+                            fadeOut(AutamedicaMotion.microTween(true))
+                        } else {
+                            fadeOut(AutamedicaMotion.microTween(false, AutamedicaMotion.Easing.Linear)) +
+                                slideOutVertically(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Accelerate)) { -it }
+                        },
                     ) {
                         CallTopBar(
                             connectionState = uiState.connectionState,
@@ -448,18 +461,35 @@ fun VideoCallScreen(
                         )
                     }
 
-                    // Collapsed Clinical Guide Pill (always accessible with motivo + alert while emitting or in camera view)
-                    if (uiState.isDoctor && shouldShowCollapsedGuidePill(uiState.activeClinicalFunction)) {
+                    // Collapsed Clinical Guide Pill (replaces TopBar while emitting so alert/timer never duplicate)
+                    AnimatedVisibility(
+                        visible = showGuidePill,
+                        enter = if (reducedMotion) {
+                            fadeIn(AutamedicaMotion.microTween(true))
+                        } else {
+                            fadeIn(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Decelerate)) +
+                                slideInVertically(AutamedicaMotion.standardTween(false, AutamedicaMotion.Easing.Decelerate)) { -it }
+                        },
+                        exit = if (reducedMotion) {
+                            fadeOut(AutamedicaMotion.microTween(true))
+                        } else {
+                            fadeOut(AutamedicaMotion.microTween(false, AutamedicaMotion.Easing.Linear)) +
+                                slideOutVertically(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Accelerate)) { -it }
+                        },
+                    ) {
                         val pillMotivo = uiState.clinicalGuidance.chiefComplaint?.takeIf { it.isNotBlank() }
                             ?: uiState.chiefComplaintPeek?.takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.videocall_guide_default_complaint)
                         CollapsedClinicalGuidePill(
                             motivo = pillMotivo,
                             safetyAlert = uiState.safetyAlertLabel,
+                            durationSeconds = uiState.callDurationSeconds,
                             onExpandGuide = { viewModel.openClinicalRailFunction(ClinicalRailFunction.GUIDE) },
                             modifier = Modifier
+                                .statusBarsPadding()
                                 .fillMaxWidth()
                                 .padding(
+                                    top = AutamedicaTokens.Spacing.Xs,
                                     start = AutamedicaTokens.Spacing.Sm,
                                     end = 72.dp,
                                 ),
@@ -564,15 +594,20 @@ fun VideoCallScreen(
                     !uiState.isChatOpen &&
                     localTrack != null &&
                     uiState.isVideoEnabled
-                if (showDoctorMicroPip) {
+                AnimatedVisibility(
+                    visible = showDoctorMicroPip,
+                    enter = fadeIn(AutamedicaMotion.quickTween(reducedMotion, AutamedicaMotion.Easing.Decelerate)),
+                    exit = fadeOut(AutamedicaMotion.microTween(reducedMotion, AutamedicaMotion.Easing.Linear)),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(
+                            top = 64.dp,
+                            start = AutamedicaTokens.Spacing.Sm,
+                        ),
+                ) {
                     Box(
                         modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .statusBarsPadding()
-                            .padding(
-                                top = 64.dp,
-                                start = AutamedicaTokens.Spacing.Sm,
-                            )
                             .size(
                                 width = AutamedicaTokens.VideoOverlay.DoctorMicroPipWidth,
                                 height = AutamedicaTokens.VideoOverlay.DoctorMicroPipHeight,
@@ -709,23 +744,40 @@ fun VideoCallScreen(
                 }
 
                 // ── LAYER 4: SINGLE ACTIVE FLOATING FROSTED GLASS CLINICAL PANEL (PATIENT STAYS VISIBLE ABOVE) ──
-                if (uiState.isDoctor && uiState.activeClinicalFunction != null) {
-                    val activeFn = uiState.activeClinicalFunction
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .heightIn(max = maxClinicalPanelHeight)
-                            .navigationBarsPadding()
-                            .padding(
-                                start = AutamedicaTokens.Spacing.Sm,
-                                end = 68.dp,
-                                bottom = 84.dp,
-                            ),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
+                var lastActiveFunction by remember { mutableStateOf<ClinicalRailFunction?>(null) }
+                val currentActiveFunction = uiState.activeClinicalFunction
+                if (currentActiveFunction != null && lastActiveFunction != currentActiveFunction) {
+                    lastActiveFunction = currentActiveFunction
+                }
+                AnimatedVisibility(
+                    visible = uiState.isDoctor && uiState.activeClinicalFunction != null,
+                    enter = if (reducedMotion) {
+                        fadeIn(AutamedicaMotion.microTween(true))
+                    } else {
+                        fadeIn(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Decelerate)) +
+                            slideInVertically(AutamedicaMotion.standardTween(false, AutamedicaMotion.Easing.Decelerate)) { it / 4 }
+                    },
+                    exit = if (reducedMotion) {
+                        fadeOut(AutamedicaMotion.microTween(true))
+                    } else {
+                        fadeOut(AutamedicaMotion.microTween(false, AutamedicaMotion.Easing.Linear)) +
+                            slideOutVertically(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Accelerate)) { it / 4 }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(
+                            start = AutamedicaTokens.Spacing.Sm,
+                            end = 68.dp,
+                            bottom = 84.dp,
+                        )
+                        .heightIn(max = maxClinicalPanelHeight),
+                ) {
+                    Box(contentAlignment = Alignment.BottomCenter) {
                         AuStateTransition(
-                            targetState = activeFn,
+                            targetState = lastActiveFunction,
                             label = "activeClinicalFunctionTransition",
                         ) { function ->
                             when (function) {
@@ -895,18 +947,29 @@ fun VideoCallScreen(
                 // ── LAYER 4B: SUPPORT CHAT OVERLAY (FROSTED GLASS, BOUNDED <= 44%, NEVER BLOCKS CLINICAL TOOLS) ──
                 AnimatedVisibility(
                     visible = uiState.isChatOpen && (!uiState.isDoctor || uiState.activeClinicalFunction == null),
-                    enter = if (reducedMotion) fadeIn(AutamedicaMotion.microTween(true)) else fadeIn() + slideInVertically { it / 2 },
-                    exit = if (reducedMotion) fadeOut(AutamedicaMotion.microTween(true)) else fadeOut() + slideOutVertically { it / 2 },
+                    enter = if (reducedMotion) {
+                        fadeIn(AutamedicaMotion.microTween(true))
+                    } else {
+                        fadeIn(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Decelerate)) +
+                            slideInVertically(AutamedicaMotion.standardTween(false, AutamedicaMotion.Easing.Decelerate)) { it / 2 }
+                    },
+                    exit = if (reducedMotion) {
+                        fadeOut(AutamedicaMotion.microTween(true))
+                    } else {
+                        fadeOut(AutamedicaMotion.microTween(false, AutamedicaMotion.Easing.Linear)) +
+                            slideOutVertically(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Accelerate)) { it / 2 }
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .heightIn(max = maxClinicalPanelHeight)
                         .navigationBarsPadding()
+                        .imePadding()
                         .padding(
                             start = AutamedicaTokens.Spacing.Sm,
                             end = if (uiState.isDoctor) 68.dp else AutamedicaTokens.Spacing.Sm,
                             bottom = 84.dp,
-                        ),
+                        )
+                        .heightIn(max = maxClinicalPanelHeight),
                 ) {
                     ChatPanel(
                         messages = uiState.chatMessages,
@@ -919,9 +982,19 @@ fun VideoCallScreen(
 
                 // ── LAYER 5: FLOATING RED HANGUP + COLLAPSIBLE MEDIA MENU (ZERO DOCK) ──
                 AnimatedVisibility(
-                    visible = uiState.isDoctor || uiState.showControls || uiState.isMediaMenuExpanded,
-                    enter = if (reducedMotion) fadeIn(AutamedicaMotion.microTween(true)) else fadeIn() + slideInVertically { it },
-                    exit = if (reducedMotion) fadeOut(AutamedicaMotion.microTween(true)) else fadeOut() + slideOutVertically { it },
+                    visible = uiState.isDoctor || remoteTrack == null || uiState.showControls || uiState.isMediaMenuExpanded,
+                    enter = if (reducedMotion) {
+                        fadeIn(AutamedicaMotion.microTween(true))
+                    } else {
+                        fadeIn(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Decelerate)) +
+                            slideInVertically(AutamedicaMotion.standardTween(false, AutamedicaMotion.Easing.Decelerate)) { it }
+                    },
+                    exit = if (reducedMotion) {
+                        fadeOut(AutamedicaMotion.microTween(true))
+                    } else {
+                        fadeOut(AutamedicaMotion.microTween(false, AutamedicaMotion.Easing.Linear)) +
+                            slideOutVertically(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Accelerate)) { it }
+                    },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     if (uiState.isDoctor) {

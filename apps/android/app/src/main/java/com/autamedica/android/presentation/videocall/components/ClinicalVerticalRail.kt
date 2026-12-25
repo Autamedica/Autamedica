@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -236,9 +237,9 @@ fun ClinicalVerticalRail(
 }
 
 /**
- * Compact frosted glass pill displaying chief complaint and primary clinical alert whenever
- * another clinical function is open (or in clean camera view), so the clinician never loses
- * orientation and can expand the guide with one tap without hiding the patient.
+ * Compact frosted glass pill displaying chief complaint, primary clinical alert, and active call
+ * duration whenever another clinical function is open, so the clinician never loses orientation
+ * and can expand the guide with one tap without duplicating the top bar.
  */
 @Composable
 fun CollapsedClinicalGuidePill(
@@ -246,6 +247,7 @@ fun CollapsedClinicalGuidePill(
     safetyAlert: String?,
     onExpandGuide: () -> Unit,
     modifier: Modifier = Modifier,
+    durationSeconds: Long = 0L,
 ) {
     val expandDescription = stringResource(R.string.videocall_guide_pill_open_cd)
     val hasAlert = !safetyAlert.isNullOrBlank()
@@ -317,6 +319,26 @@ fun CollapsedClinicalGuidePill(
                             ),
                     )
                 }
+            }
+            if (durationSeconds > 0L) {
+                val hours = durationSeconds / 3600
+                val minutes = (durationSeconds % 3600) / 60
+                val seconds = durationSeconds % 60
+                val formattedDuration = if (hours > 0) {
+                    String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+                } else {
+                    String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
+                }
+                Text(
+                    text = formattedDuration,
+                    color = if (durationSeconds >= 1800L) {
+                        AutamedicaTokens.VideoOverlay.AlertText
+                    } else {
+                        AutamedicaTokens.VideoOverlay.OnScrimMuted
+                    },
+                    fontFamily = FontFamily.Monospace,
+                    style = AutamedicaTokens.Typography.Badge,
+                )
             }
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowDown,

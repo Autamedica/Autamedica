@@ -423,8 +423,10 @@ fun DoctorClinicalGuidePanel(
                                     fadeIn(AutamedicaMotion.microTween(true)) togetherWith
                                         fadeOut(AutamedicaMotion.microTween(true))
                                 } else {
-                                    (fadeIn(AutamedicaMotion.quickTween(false)) + slideInVertically { it / 4 }) togetherWith
-                                        (fadeOut(AutamedicaMotion.microTween(false)) + slideOutVertically { -it / 4 })
+                                    (fadeIn(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Decelerate)) +
+                                        slideInVertically(AutamedicaMotion.quickTween(false, AutamedicaMotion.Easing.Decelerate)) { it / 4 }) togetherWith
+                                        (fadeOut(AutamedicaMotion.microTween(false, AutamedicaMotion.Easing.Linear)) +
+                                            slideOutVertically(AutamedicaMotion.microTween(false, AutamedicaMotion.Easing.Accelerate)) { -it / 4 })
                                 }
                             },
                             label = "stepQuestionTransition",

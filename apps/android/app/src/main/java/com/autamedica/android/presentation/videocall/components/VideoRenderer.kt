@@ -1,7 +1,6 @@
 package com.autamedica.android.presentation.videocall.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -19,13 +18,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.autamedica.android.presentation.theme.AutamedicaMotion
+import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import org.webrtc.EglBase
 import org.webrtc.RendererCommon
@@ -35,7 +36,7 @@ import kotlin.math.roundToInt
 
 /**
  * Canonical WebRTC video renderer composable with proper sink lifecycle management,
- * hardware scaler, optional Tap-to-Focus metering ring, and Pinch-to-Zoom (1.0x..4.0x).
+ * hardware scaler, optional Tap-to-Focus metering ring, and optical pinch-to-zoom (1.0x..4.0x).
  */
 @Composable
 fun ManagedVideoRenderer(
@@ -55,6 +56,7 @@ fun ManagedVideoRenderer(
     var liveZoom by remember(currentZoomRatio) { mutableFloatStateOf(currentZoomRatio) }
     var attachedTrack by remember { mutableStateOf<VideoTrack?>(null) }
     val density = LocalDensity.current
+    val reducedMotion = LocalReducedMotion.current
 
     LaunchedEffect(focusTapOffset) {
         if (focusTapOffset != null) {
@@ -65,7 +67,7 @@ fun ManagedVideoRenderer(
 
     val focusScale by animateFloatAsState(
         targetValue = if (focusTapOffset != null) 1.0f else 1.35f,
-        animationSpec = tween(durationMillis = 220),
+        animationSpec = AutamedicaMotion.standardTween(reducedMotion, AutamedicaMotion.Easing.Decelerate),
         label = "focusRingScale",
     )
 
@@ -144,8 +146,8 @@ fun ManagedVideoRenderer(
             val ringRadiusPx = with(density) { 26.dp.toPx() }
             Surface(
                 shape = CircleShape,
-                color = Color(0x2238BDF8),
-                border = BorderStroke(1.8.dp, Color(0xFF38BDF8)),
+                color = AutamedicaTokens.Colors.BrandCeleste.copy(alpha = 0.14f),
+                border = BorderStroke(1.8.dp, AutamedicaTokens.Colors.BrandCeleste),
                 modifier = Modifier
                     .offset {
                         IntOffset(

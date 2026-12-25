@@ -54,7 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.presentation.theme.AuBackground
@@ -305,7 +304,7 @@ fun SoapEvolutionSheet(
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "A",
-                                    color = Color.White,
+                                    color = AutamedicaTokens.Colors.OnSuccess,
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -544,7 +543,7 @@ fun SoapEvolutionSheet(
                     if (isSaving) {
                         AuSpinner(
                             size = 18.dp,
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.OnSuccess,
                             strokeWidth = 2.dp,
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -557,7 +556,7 @@ fun SoapEvolutionSheet(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = AutamedicaTokens.Colors.OnSuccess,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -570,7 +569,7 @@ fun SoapEvolutionSheet(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = AutamedicaTokens.Colors.OnSuccess,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
@@ -618,7 +617,7 @@ private fun SoapSectionCard(
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = letter,
-                            color = Color.White,
+                            color = AutamedicaTokens.Colors.OnSuccess,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                         )
