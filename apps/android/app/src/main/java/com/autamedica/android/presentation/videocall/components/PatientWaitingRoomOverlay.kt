@@ -41,7 +41,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -63,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private val GlassSurface = Color(0xEB0A1324)
@@ -470,9 +470,9 @@ fun PatientWaitingRoomOverlay(
                             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             if (isConnecting) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(12.dp),
-                                    color = Color(0xFF38BDF8),
+                                AuSpinner(
+                                    size = 12.dp,
+                                    color = AutamedicaTokens.Colors.RxVivid,
                                     strokeWidth = 2.dp,
                                 )
                             } else {

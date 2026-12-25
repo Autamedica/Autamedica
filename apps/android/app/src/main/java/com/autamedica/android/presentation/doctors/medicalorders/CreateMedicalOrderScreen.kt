@@ -38,6 +38,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
 import com.autamedica.android.presentation.common.StickySubmitBar
 import com.autamedica.android.presentation.common.StickySubmitVariant
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
@@ -241,7 +244,7 @@ fun CreateMedicalOrderScreen(
     if (showCredentialInfoDialog) {
         val license = uiState.doctorEligibility?.doctorLicense
             ?: stringResource(R.string.doctor_create_rx_regulatory_registered)
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { showCredentialInfoDialog = false },
             title = {
                 Text(
@@ -438,7 +441,7 @@ private fun DynamicPracticesCard(
                 ) {
                     suggestions.forEach { suggestion ->
                         val isSelected = practices.any { it.trim().equals(suggestion, ignoreCase = true) }
-                        FilterChip(
+                        AuFilterChip(
                             selected = isSelected,
                             onClick = {
                                 val existingIdx = practices.indexOfFirst { it.trim().equals(suggestion, ignoreCase = true) }
@@ -453,9 +456,10 @@ private fun DynamicPracticesCard(
                                     }
                                 }
                             },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .heightIn(min = 48.dp),
+                            accent = AuFilterChipAccent.ORDER_SOFT,
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            iconColor = AutamedicaTokens.Colors.OrdersVivid,
+                            selectedIconColor = AutamedicaTokens.Colors.OrdersVivid,
                             leadingIcon = {
                                 Icon(
                                     imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
@@ -470,23 +474,6 @@ private fun DynamicPracticesCard(
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 )
                             },
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = AutamedicaTokens.Colors.Background,
-                                labelColor = AutamedicaTokens.Colors.TextPrimary,
-                                iconColor = AutamedicaTokens.Colors.OrdersVivid,
-                                selectedContainerColor = AutamedicaTokens.Colors.OrdersSurface,
-                                selectedLabelColor = AutamedicaTokens.Colors.OrdersText,
-                                selectedLeadingIconColor = AutamedicaTokens.Colors.OrdersVivid,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = AutamedicaTokens.Colors.Border,
-                                selectedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
-                                borderWidth = AutamedicaTokens.Sizing.BorderHairline,
-                                selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
-                            ),
                         )
                     }
                 }

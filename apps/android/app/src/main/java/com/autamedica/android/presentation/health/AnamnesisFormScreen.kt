@@ -42,7 +42,6 @@ import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,6 +68,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.AnamnesisSection
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -164,7 +165,7 @@ fun AnamnesisFormScreen(
                         .padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction)
+                    AuLoadingState()
                 }
             }
             uiState.error != null && uiState.sections.isEmpty() -> {
@@ -525,8 +526,8 @@ private fun AnamnesisFormContent(
                         colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.Success),
                     ) {
                         if (uiState.isSubmitting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
+                            AuSpinner(
+                                size = 16.dp,
                                 color = AutamedicaTokens.Colors.OnSuccess,
                                 strokeWidth = 2.dp,
                             )
@@ -541,8 +542,8 @@ private fun AnamnesisFormContent(
                         colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction),
                     ) {
                         if (uiState.isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
+                            AuSpinner(
+                                size = 16.dp,
                                 color = AutamedicaTokens.Colors.OnSkyAction,
                                 strokeWidth = 2.dp,
                             )

@@ -36,6 +36,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuEmptyState
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSnackbarHost
 import com.autamedica.android.presentation.common.DocumentListCard
 import com.autamedica.android.presentation.common.DocumentListType
 import com.autamedica.android.presentation.common.DocumentViewerSource
@@ -122,7 +128,7 @@ fun DoctorMedicalOrdersScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) TopAppBar(
                 title = {
@@ -241,27 +247,17 @@ fun DoctorMedicalOrdersScreen(
                             OrderFilter.OTHER -> stringResource(R.string.doctor_orders_filter_other)
                         }
 
-                        FilterChip(
+                        AuFilterChip(
                             selected = isSelected,
                             onClick = { viewModel.setFilter(filter) },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
+                            accent = AuFilterChipAccent.ORDER_SOLID,
+                            labelColor = AutamedicaTokens.Colors.TextSecondary,
                             label = {
                                 Text(
                                     text = "$filterLabel ($count)",
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AutamedicaTokens.Colors.OrdersVivid,
-                                selectedLabelColor = Color.White,
-                                containerColor = AutamedicaTokens.Colors.Surface,
-                                labelColor = AutamedicaTokens.Colors.TextSecondary,
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = if (isSelected) AutamedicaTokens.Colors.OrdersVivid else AutamedicaTokens.Colors.Border,
-                            ),
                         )
                     }
                 }
@@ -278,7 +274,7 @@ fun DoctorMedicalOrdersScreen(
                             .padding(AutamedicaTokens.Spacing.Xl),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(color = AutamedicaTokens.Colors.OrdersVivid)
+                        AuLoadingState()
                     }
                 }
                 uiState.filteredOrders.isEmpty() -> {
@@ -288,26 +284,17 @@ fun DoctorMedicalOrdersScreen(
                             .padding(AutamedicaTokens.Spacing.Xl),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Description,
-                                contentDescription = null,
-                                modifier = Modifier.size(56.dp),
-                                tint = AutamedicaTokens.Colors.TextMuted,
-                            )
-                            Text(
-                                text = if (uiState.searchQuery.isNotEmpty()) {
-                                    stringResource(R.string.doctor_orders_empty_filtered)
-                                } else {
-                                    stringResource(R.string.doctor_orders_empty_category)
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AutamedicaTokens.Colors.TextMuted,
-                            )
-                        }
+                        AuEmptyState(
+                            icon = Icons.Outlined.Description,
+                            title = if (uiState.searchQuery.isNotEmpty()) {
+                                stringResource(R.string.doctor_orders_empty_filtered)
+                            } else {
+                                stringResource(R.string.doctor_orders_empty_category)
+                            },
+                            description = "",
+                            accentContainer = AutamedicaTokens.Colors.OrdersSurface,
+                            accentTint = AutamedicaTokens.Colors.OrdersText,
+                        )
                     }
                 }
                 else -> {
@@ -334,7 +321,7 @@ fun DoctorMedicalOrdersScreen(
 
     // QR & Verification Dialog
     selectedOrderForQr?.let { order ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { selectedOrderForQr = null },
             confirmButton = {
                 TextButton(

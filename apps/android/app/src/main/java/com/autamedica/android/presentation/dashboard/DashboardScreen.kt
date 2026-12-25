@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -40,6 +39,7 @@ import com.autamedica.android.presentation.dashboard.components.PatientWalletBot
 import com.autamedica.android.presentation.dashboard.components.ProfileReadinessCompactBanner
 import com.autamedica.android.presentation.dashboard.components.UpcomingAppointmentHeroCard
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
+import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private const val PATIENT_TAB_CONSULT = 1
@@ -157,10 +157,7 @@ fun DashboardScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(
-                            color = AutamedicaTokens.Colors.BrandCeleste,
-                            strokeWidth = 2.dp,
-                        )
+                        AuLoadingState()
                     }
                 }
 

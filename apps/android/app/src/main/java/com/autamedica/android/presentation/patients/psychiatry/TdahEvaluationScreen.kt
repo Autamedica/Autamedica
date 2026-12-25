@@ -23,8 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuPrimaryAction
+import com.autamedica.android.presentation.common.AuRadioButton
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -160,13 +159,9 @@ fun TdahEvaluationScreen(
                                     .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                RadioButton(
+                                AuRadioButton(
                                     selected = question.score == index,
                                     onClick = { viewModel.updateScore(question.id, index) },
-                                    colors = RadioButtonDefaults.colors(
-                                        selectedColor = AutamedicaTokens.Colors.SkyAction,
-                                        unselectedColor = AutamedicaTokens.Colors.BorderInteractive,
-                                    ),
                                 )
                                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(

@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +22,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -86,8 +86,8 @@ fun QrCodeView(
                 modifier = Modifier.size(size),
             )
         } else if (isGenerating) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(32.dp),
+            AuSpinner(
+                size = 32.dp,
                 color = MaterialTheme.colorScheme.primary,
                 strokeWidth = 3.dp,
             )

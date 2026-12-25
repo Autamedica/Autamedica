@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -67,6 +66,7 @@ import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.doctors.common.RefreshDoctorOnReturn
 import com.autamedica.android.presentation.health.healthText
+import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBackground
@@ -237,19 +237,9 @@ private fun DoctorAgendaContent(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                            ) {
-                                CircularProgressIndicator(color = PortalDoctors, strokeWidth = 2.dp)
-                                Text(
-                                    text = stringResource(R.string.doctor_agenda_loading_sync),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AuTextTertiary,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp,
-                                )
-                            }
+                            AuLoadingState(
+                                message = stringResource(R.string.doctor_agenda_loading_sync),
+                            )
                         }
                     }
 

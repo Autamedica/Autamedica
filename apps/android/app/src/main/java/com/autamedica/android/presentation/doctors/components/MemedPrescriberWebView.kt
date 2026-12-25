@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -63,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.launch
 
@@ -472,9 +472,10 @@ fun MemedPrescriberWebView(
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
                         )
-                        CircularProgressIndicator(
-                            color = Color(0xFF0EA5E9),
+                        AuSpinner(
+                            color = AutamedicaTokens.Colors.RxVivid,
                             strokeWidth = 3.dp,
+                            size = 36.dp,
                         )
                         Text(
                             text = stringResource(R.string.memed_webview_loading),

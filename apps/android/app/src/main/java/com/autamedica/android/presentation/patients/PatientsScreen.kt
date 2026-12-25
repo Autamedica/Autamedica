@@ -38,14 +38,10 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,6 +84,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorAccessStatus
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.health.healthText
@@ -399,23 +398,9 @@ private fun PatientsLoadingState() {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-            modifier = Modifier
-                .padding(AutamedicaTokens.Spacing.Lg)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            CircularProgressIndicator(
-                color = SkyPrimary,
-                strokeWidth = 2.5.dp,
-            )
-            Text(
-                text = stringResource(R.string.doctor_patients_loading),
-                style = AutamedicaTokens.Typography.Body,
-                color = AutamedicaTokens.Colors.TextSecondary,
-            )
-        }
+        AuLoadingState(
+            message = stringResource(R.string.doctor_patients_loading),
+        )
     }
 }
 
@@ -613,17 +598,17 @@ private fun PatientsFilterRow(
         )
         filterEntries.forEach { (filterKey, label, count) ->
             val isSelected = selectedFilter == filterKey
-            FilterChip(
+            AuFilterChip(
                 selected = isSelected,
                 onClick = { onFilterSelected(filterKey) },
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .heightIn(min = MinTouchTarget)
-                    .semantics {
-                        selected = isSelected
-                        stateDescription = if (isSelected) selectedStateText else notSelectedStateText
-                    },
-                shape = AutamedicaTokens.Shapes.Pill,
+                modifier = Modifier.semantics {
+                    selected = isSelected
+                    stateDescription = if (isSelected) selectedStateText else notSelectedStateText
+                },
+                labelColor = AutamedicaTokens.Colors.TextSecondary,
+                selectedContainerColor = SkySurfaceActive,
+                selectedLabelColor = SkyInk,
+                selectedBorderColor = SkyPrimary,
                 label = {
                     Text(
                         text = "$label ($count)",
@@ -632,18 +617,6 @@ private fun PatientsFilterRow(
                         maxLines = 1,
                     )
                 },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = PureWhite,
-                    labelColor = AutamedicaTokens.Colors.TextSecondary,
-                    selectedContainerColor = SkySurfaceActive,
-                    selectedLabelColor = SkyInk,
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = isSelected,
-                    borderColor = AutamedicaTokens.Colors.Border,
-                    selectedBorderColor = SkyPrimary,
-                ),
             )
         }
     }
@@ -1145,9 +1118,8 @@ private fun AddExternalPatientDialog(
     val selectedStateText = stringResource(R.string.doctor_patients_filter_selected)
     val notSelectedStateText = stringResource(R.string.doctor_patients_filter_not_selected)
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
         title = {
             Text(
                 text = stringResource(R.string.patients_add_external_title),
@@ -1198,53 +1170,29 @@ private fun AddExternalPatientDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     val isFemale = gender == "female"
                     val isMale = gender == "male"
-                    FilterChip(
+                    AuFilterChip(
                         selected = isFemale,
                         onClick = { gender = "female" },
-                        shape = AutamedicaTokens.Shapes.Pill,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = MinTouchTarget)
-                            .semantics {
-                                selected = isFemale
-                                stateDescription = if (isFemale) selectedStateText else notSelectedStateText
-                            },
+                        modifier = Modifier.semantics {
+                            selected = isFemale
+                            stateDescription = if (isFemale) selectedStateText else notSelectedStateText
+                        },
+                        selectedContainerColor = SkySurfaceActive,
+                        selectedLabelColor = SkyInk,
+                        selectedBorderColor = SkyPrimary,
                         label = { Text(healthText("Femenino", "Feminino")) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = PureWhite,
-                            selectedContainerColor = SkySurfaceActive,
-                            selectedLabelColor = SkyInk,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isFemale,
-                            borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = SkyPrimary,
-                        ),
                     )
-                    FilterChip(
+                    AuFilterChip(
                         selected = isMale,
                         onClick = { gender = "male" },
-                        shape = AutamedicaTokens.Shapes.Pill,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .heightIn(min = MinTouchTarget)
-                            .semantics {
-                                selected = isMale
-                                stateDescription = if (isMale) selectedStateText else notSelectedStateText
-                            },
+                        modifier = Modifier.semantics {
+                            selected = isMale
+                            stateDescription = if (isMale) selectedStateText else notSelectedStateText
+                        },
+                        selectedContainerColor = SkySurfaceActive,
+                        selectedLabelColor = SkyInk,
+                        selectedBorderColor = SkyPrimary,
                         label = { Text("Masculino") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = PureWhite,
-                            selectedContainerColor = SkySurfaceActive,
-                            selectedLabelColor = SkyInk,
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isMale,
-                            borderColor = AutamedicaTokens.Colors.Border,
-                            selectedBorderColor = SkyPrimary,
-                        ),
                     )
                 }
                 OutlinedTextField(

@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.IconButton
 import com.autamedica.android.presentation.videocall.webrtc.LightingAlert
 import androidx.compose.material3.Button
@@ -62,6 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuPermissionState
 import com.autamedica.android.data.repository.MemedMobileLaunchSession
 import com.autamedica.android.presentation.common.findHostActivity
 import com.autamedica.android.presentation.doctors.components.MemedPrescriberWebView
@@ -133,38 +135,27 @@ fun VideoCallScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(AutamedicaTokens.VideoOverlay.Backdrop),
+                .background(AutamedicaTokens.Colors.Background)
+                .safeDrawingPadding()
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg),
             contentAlignment = Alignment.Center,
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
-                modifier = Modifier
-                    .safeDrawingPadding()
-                    .padding(horizontal = AutamedicaTokens.Spacing.Lg),
-            ) {
-                Text(
-                    text = stringResource(R.string.ui_video_permissions_required),
-                    color = AutamedicaTokens.VideoOverlay.OnScrim,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Button(
-                    onClick = {
-                        permissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.CAMERA,
-                                Manifest.permission.RECORD_AUDIO,
-                            ),
-                        )
-                    },
-                ) {
-                    Text(stringResource(com.autamedica.android.R.string.permissions_grant))
-                }
-                Button(onClick = onCallEnd) {
-                    Text(stringResource(com.autamedica.android.R.string.common_back))
-                }
-            }
+            AuPermissionState(
+                icon = Icons.Rounded.Videocam,
+                title = stringResource(com.autamedica.android.R.string.permissions_grant),
+                rationale = stringResource(R.string.ui_video_permissions_required),
+                primaryActionLabel = stringResource(com.autamedica.android.R.string.permissions_grant),
+                onPrimaryAction = {
+                    permissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.CAMERA,
+                            Manifest.permission.RECORD_AUDIO,
+                        ),
+                    )
+                },
+                secondaryActionLabel = stringResource(com.autamedica.android.R.string.common_back),
+                onSecondaryAction = onCallEnd,
+            )
         }
         return
     }

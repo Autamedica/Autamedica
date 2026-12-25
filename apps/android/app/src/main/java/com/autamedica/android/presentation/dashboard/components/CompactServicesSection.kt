@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -44,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
@@ -197,11 +197,9 @@ fun MoreServicesBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = AutamedicaTokens.Colors.Surface,
-        shape = AutamedicaTokens.Shapes.SheetTop,
     ) {
         Column(
             modifier = Modifier

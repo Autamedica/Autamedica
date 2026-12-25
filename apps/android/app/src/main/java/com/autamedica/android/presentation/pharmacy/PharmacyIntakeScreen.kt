@@ -33,14 +33,9 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -87,6 +82,13 @@ import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.domain.model.PatientDocumentKind
 import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
+import com.autamedica.android.presentation.common.AuCheckbox
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuQueueState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.CareCountryPicker
 import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.pharmacy.components.DispatchTelemetryTicker
@@ -108,7 +110,7 @@ fun PharmacyIntakeScreen(
     if (market != null && market.name != uiState.careCountry) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (uiState.isLoadingProfile) {
-                CircularProgressIndicator()
+                AuLoadingState()
             } else {
                 Button(onClick = onBack) { Text(stringResource(R.string.common_back)) }
             }
@@ -150,7 +152,7 @@ private fun PharmacyIntakeContent(
     }
 
     if (showCancelConfirmation) {
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { showCancelConfirmation = false },
             title = { Text(stringResource(R.string.pharmacy_flow_dialog_title)) },
             text = { Text(stringResource(R.string.pharmacy_flow_dialog_body)) },
@@ -347,12 +349,15 @@ private fun PharmacyIntakeFormView(
         ) {
             reasonChips.forEach { chip ->
                 val isSelected = uiState.selectedReasonChip == chip
-                FilterChip(
+                AuFilterChip(
                     selected = isSelected,
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onReasonChipSelected(chip)
                     },
+                    accent = AuFilterChipAccent.SKY_SOLID,
+                    labelColor = AutamedicaTokens.Colors.TextSecondary,
+                    shape = AutamedicaTokens.Shapes.Dialog,
                     label = {
                         Text(
                             text = chip,
@@ -360,17 +365,6 @@ private fun PharmacyIntakeFormView(
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AutamedicaTokens.Colors.SkyAction,
-                        selectedLabelColor = AutamedicaTokens.Colors.OnSkyAction,
-                        containerColor = AutamedicaTokens.Colors.Surface,
-                        labelColor = AutamedicaTokens.Colors.TextSecondary,
-                    ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border,
-                    ),
-                    shape = AutamedicaTokens.Shapes.Dialog,
                 )
             }
         }
@@ -489,7 +483,7 @@ private fun PharmacyIntakeFormView(
         if (uiState.careCountry == "BR") {
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = uiState.hasAcceptedLgpdConsent, onCheckedChange = onLgpdConsentChanged)
+                AuCheckbox(checked = uiState.hasAcceptedLgpdConsent, onCheckedChange = onLgpdConsentChanged)
                 Text(
                     text = stringResource(R.string.pharmacy_lgpd_consent),
                     style = AutamedicaTokens.Typography.Caption,
@@ -566,10 +560,10 @@ private fun PharmacyIntakeFormView(
                 .height(52.dp),
         ) {
             if (uiState.isSubmitting || uiState.isPersistingCareCountry) {
-                CircularProgressIndicator(
+                AuSpinner(
                     color = AutamedicaTokens.Colors.OnSkyAction,
                     strokeWidth = 2.dp,
-                    modifier = Modifier.size(22.dp),
+                    size = 22.dp,
                 )
                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                 Text(
@@ -739,7 +733,7 @@ private fun PharmacyWaitingRoomView(
                 }
                 if (uiState.isLoadingDocuments) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        AuSpinner(size = 16.dp, strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text("Buscando documentos...", style = AutamedicaTokens.Typography.Caption)
                     }
@@ -802,8 +796,7 @@ private fun PharmacyWaitingRoomView(
                         Button(onClick = onBeginPayment, enabled = !uiState.isPaymentLoading,
                             modifier = Modifier.fillMaxWidth()) {
                             if (uiState.isPaymentLoading) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp)
+                                AuSpinner(size = 18.dp, strokeWidth = 2.dp)
                             } else Text(consultationPrice?.let { stringResource(R.string.pharmacy_payment_button, it) } ?: stringResource(R.string.pharmacy_payment_button_default))
                         }
                     } else if (uiState.isExpiredWithoutConfirmedPayment) {
@@ -999,43 +992,17 @@ private fun PharmacyWaitingRoomView(
 
             // Estado explícito si no hay capacidad clínica habilitada para despacho (Cero Amarillo - Paleta Cyan / Slate)
             if (!hasDispatchCapacity && !doctorAssigned) {
-                Surface(
-                    shape = AutamedicaTokens.Shapes.Card,
-                    color = AutamedicaTokens.Colors.RxSurface,
-                    border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = AutamedicaTokens.Spacing.Sm),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            color = AutamedicaTokens.Colors.SkyAction,
-                            strokeWidth = 2.dp,
-                        )
-                        Column {
-                            Text(
-                                text = if (availableDoctorCount == null)
-                                    stringResource(R.string.pharmacy_flow_checking_capacity, marketName)
-                                else
-                                    stringResource(R.string.pharmacy_flow_waiting_capacity, marketName),
-                                style = AutamedicaTokens.Typography.Body,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AutamedicaTokens.Colors.TextPrimary,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = stringResource(R.string.pharmacy_flow_request_registered),
-                                style = AutamedicaTokens.Typography.Caption,
-                                color = AutamedicaTokens.Colors.TextSecondary,
-                            )
-                        }
-                    }
-                }
+                AuQueueState(
+                    title = if (availableDoctorCount == null) {
+                        stringResource(R.string.pharmacy_flow_checking_capacity, marketName)
+                    } else {
+                        stringResource(R.string.pharmacy_flow_waiting_capacity, marketName)
+                    },
+                    subtitle = stringResource(R.string.pharmacy_flow_request_registered),
+                    icon = Icons.Outlined.Schedule,
+                    isActive = false,
+                    modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Sm),
+                )
             }
 
             if (hasDispatchCapacity && !doctorAssigned) {

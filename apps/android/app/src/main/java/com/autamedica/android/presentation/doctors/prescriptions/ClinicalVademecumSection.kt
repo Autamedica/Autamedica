@@ -27,7 +27,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +57,7 @@ import com.autamedica.android.domain.model.VademecumCatalogItem
 import com.autamedica.android.domain.model.canAddClinicalMedication
 import com.autamedica.android.domain.model.hasCompleteClinicalRegimenAssessment
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 data class ActiveDrugChipUi(
@@ -210,8 +210,8 @@ fun ClinicalVademecumSection(
                         },
                         trailingIcon = {
                             when {
-                                state.isSearching -> CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
+                                state.isSearching -> AuSpinner(
+                                    size = 18.dp,
                                     color = DrugSelectorPalette.SkyBlue,
                                     strokeWidth = 2.dp,
                                 )
@@ -469,8 +469,8 @@ private fun SelectedClinicalDrug(
 
         if (isLoadingSheet) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(18.dp),
+                AuSpinner(
+                    size = 18.dp,
                     strokeWidth = 2.dp,
                     color = DrugSelectorPalette.SkyBlue,
                 )
@@ -576,8 +576,8 @@ private fun SafetyAssessmentContent(
     ClinicalSectionTitle(stringResource(R.string.rx_vademecum_safety_title))
     if (isEvaluating) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp),
+            AuSpinner(
+                size = 18.dp,
                 strokeWidth = 2.dp,
                 color = DrugSelectorPalette.SkyBlue,
             )
