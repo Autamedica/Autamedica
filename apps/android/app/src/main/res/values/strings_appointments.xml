@@ -268,8 +268,8 @@
     <string name="videocall_rail_chart_soap_cd">Ficha y evolución SOAP</string>
     <string name="videocall_rail_state_selected">Seleccionado</string>
     <string name="videocall_rail_state_unselected">No seleccionado</string>
-    <string name="videocall_media_menu_cd">Controles de cámara, micrófono y linterna</string>
-    <string name="videocall_media_menu_close_cd">Cerrar controles de cámara y micrófono</string>
+    <string name="videocall_media_menu_cd">Controles de audio, cámara y chat</string>
+    <string name="videocall_media_menu_close_cd">Cerrar controles de audio y cámara</string>
     <string name="videocall_guide_pill_open_cd">Expandir guía clínica</string>
     <string name="videocall_in_call_rx_title">Receta digital</string>
     <string name="videocall_in_call_rx_add_drug">Agregar medicamento</string>
@@ -278,9 +278,7 @@
     <string name="videocall_in_call_rx_search_hint">Buscar fármaco por genérico o marca</string>
     <string name="videocall_in_call_rx_frequency_label">Frecuencia</string>
     <string name="videocall_in_call_rx_duration_label">Duración</string>
-    <string name="videocall_in_call_rx_draft_saved_badge">Borrador activo</string>
-    <string name="videocall_in_call_rx_signature_ar">Firma y sello electrónico verificados</string>
-    <string name="videocall_in_call_rx_signature_br">Emisor digital ICP-Brasil</string>
+    <string name="videocall_in_call_rx_draft_active_badge">En edición</string>
     <string name="videocall_in_call_order_title">Pedido de estudios</string>
     <string name="videocall_in_call_order_study_type">Tipo de estudio</string>
     <string name="videocall_in_call_order_practices_label">Estudios o prácticas solicitadas</string>

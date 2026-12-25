@@ -357,7 +357,7 @@ fun PatientWaitingRoomOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
-                // Floating Media Control Pill (iOS / Nubank level)
+                // Floating Media Control Pill
                 Surface(
                     shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     color = GlassSurface,

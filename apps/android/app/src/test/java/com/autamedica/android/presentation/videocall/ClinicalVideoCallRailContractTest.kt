@@ -1,6 +1,7 @@
 package com.autamedica.android.presentation.videocall
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.PatientClinicalContext
 import com.autamedica.android.domain.model.StudyType
@@ -24,6 +25,14 @@ class ClinicalVideoCallRailContractTest {
         ).first { it.exists() }
     }
 
+    private val androidResDir: File by lazy {
+        listOf(
+            File("src/main/res"),
+            File("app/src/main/res"),
+            File("apps/android/app/src/main/res"),
+        ).first { it.exists() }
+    }
+
     @Test
     fun `single-active clinical rail switches cleanly and collapses on repeat tap`() {
         var active: ClinicalRailFunction? = null
@@ -40,6 +49,14 @@ class ClinicalVideoCallRailContractTest {
         assertThat(active).isNull()
     }
 
+    private val androidResDir: File by lazy {
+        listOf(
+            File("src/main/res"),
+            File("app/src/main/res"),
+            File("apps/android/app/src/main/res"),
+        ).first { it.exists() }
+    }
+
     @Test
     fun `collapsed clinical guide pill stays visible during document emission and hides in clean camera or expanded guide`() {
         assertThat(shouldShowCollapsedGuidePill(null)).isFalse()
@@ -48,6 +65,14 @@ class ClinicalVideoCallRailContractTest {
         assertThat(shouldShowCollapsedGuidePill(ClinicalRailFunction.ORDERS)).isTrue()
         assertThat(shouldShowCollapsedGuidePill(ClinicalRailFunction.CHART_SOAP)).isTrue()
         assertThat(shouldShowCollapsedGuidePill(ClinicalRailFunction.GUIDE)).isFalse()
+    }
+
+    private val androidResDir: File by lazy {
+        listOf(
+            File("src/main/res"),
+            File("app/src/main/res"),
+            File("apps/android/app/src/main/res"),
+        ).first { it.exists() }
     }
 
     @Test
@@ -80,6 +105,14 @@ class ClinicalVideoCallRailContractTest {
             diagnosis = "Control clínico",
         )
         assertThat(editedOrder.hasDraftContent).isTrue()
+    }
+
+    private val androidResDir: File by lazy {
+        listOf(
+            File("src/main/res"),
+            File("app/src/main/res"),
+            File("apps/android/app/src/main/res"),
+        ).first { it.exists() }
     }
 
     @Test
@@ -123,10 +156,25 @@ class ClinicalVideoCallRailContractTest {
                 .isAtLeast(4.5)
         }
 
-        // Unselected icons stay visibly subdued until tapped
+        // Unselected icons stay visibly subdued (0.38f) until tapped; secondary media is near-invisible (0.28f);
+        // doctor self-check micro-PiP is compact (48x64dp), strictly smaller than traditional 72x98dp PiP.
+        assertThat(AutamedicaTokens.VideoOverlay.RailUnselectedAlpha).isEqualTo(0.38f)
+        assertThat(AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha).isEqualTo(0.28f)
         assertThat(AutamedicaTokens.VideoOverlay.RailUnselectedAlpha)
             .isLessThan(AutamedicaTokens.VideoOverlay.RailSelectedAlpha)
         assertThat(AutamedicaTokens.VideoOverlay.RailSelectedAlpha).isEqualTo(1.0f)
+        assertThat(AutamedicaTokens.VideoOverlay.DoctorMicroPipWidth).isEqualTo(48.dp)
+        assertThat(AutamedicaTokens.VideoOverlay.DoctorMicroPipHeight).isEqualTo(64.dp)
+        assertThat(AutamedicaTokens.VideoOverlay.DoctorMicroPipWidth.value).isLessThan(72f)
+        assertThat(AutamedicaTokens.VideoOverlay.DoctorMicroPipHeight.value).isLessThan(98f)
+    }
+
+    private val androidResDir: File by lazy {
+        listOf(
+            File("src/main/res"),
+            File("app/src/main/res"),
+            File("apps/android/app/src/main/res"),
+        ).first { it.exists() }
     }
 
     @Test
@@ -148,8 +196,16 @@ class ClinicalVideoCallRailContractTest {
         assertThat(facts.any { it.contains("Anamnes", ignoreCase = true) || it.contains("85%") }).isFalse()
     }
 
+    private val androidResDir: File by lazy {
+        listOf(
+            File("src/main/res"),
+            File("app/src/main/res"),
+            File("apps/android/app/src/main/res"),
+        ).first { it.exists() }
+    }
+
     @Test
-    fun `videocall surfaces follow camera-first clinical model without zoom dock, overflow sheet, navy, or amber`() {
+    fun `videocall surfaces follow Eduardo clinical camera model without dock, overflow, forbidden colors, or unproven claims`() {
         val componentsDir = File(androidMainDir, "presentation/videocall/components")
         assertWithMessage("Media overflow sheet must be removed in favor of single collapsible media button")
             .that(File(componentsDir, "CallActionsOverflowSheet.kt").exists())
@@ -161,9 +217,23 @@ class ClinicalVideoCallRailContractTest {
         val topBarSrc = File(componentsDir, "CallTopBar.kt").readText()
         val avatarSrc = File(componentsDir, "RemoteAvatarFallback.kt").readText()
         val preconsultSrc = File(componentsDir, "PatientPreconsultationSection.kt").readText()
+        val inCallBottomSheetSrc = File(componentsDir, "InCallClinicalBottomSheet.kt").readText()
         val dispatchSrc = File(androidMainDir, "presentation/dashboard/components/UberIncomingDispatchAlert.kt").readText()
 
-        // Camera-first doctor workspace wiring: no self-PiP, no chat, no minimize arrow, bounded panel <= 44%
+        // Layer 0: full-bleed patient rendered before clinical rail/overlays
+        assertThat(screenSrc).contains("videoTrack = remoteTrack")
+        assertThat(screenSrc.indexOf("videoTrack = remoteTrack"))
+            .isLessThan(screenSrc.indexOf("ClinicalVerticalRail("))
+
+        // Compact doctor micro-PiP only when clean camera is active (hidden when emitting or chatting, zero TÚ pill)
+        val doctorPipBlock = screenSrc.substringAfter("if (showDoctorMicroPip)").substringBefore("val showPatientPip")
+        assertThat(screenSrc).contains("val showDoctorMicroPip = uiState.isDoctor")
+        assertThat(doctorPipBlock).contains("DoctorMicroPipWidth")
+        assertThat(doctorPipBlock).contains("DoctorMicroPipHeight")
+        assertThat(doctorPipBlock).doesNotContain("video_self_label")
+        assertThat(screenSrc).contains("val showPatientPip = !uiState.isDoctor && !uiState.isChatOpen")
+
+        // Clinical overlays wired cleanly and strictly bounded <= 44% screen height
         assertThat(screenSrc).contains("ClinicalVerticalRail(")
         assertThat(screenSrc).contains("CollapsedClinicalGuidePill(")
         assertThat(screenSrc).contains("DoctorMinimalCameraControls(")
@@ -172,23 +242,36 @@ class ClinicalVideoCallRailContractTest {
         assertThat(screenSrc).contains("InCallOrdersGlassPanel(")
         assertThat(screenSrc).contains("ClinicalChartSoapGlassPanel(")
         assertThat(screenSrc).contains("MemedPrescriberWebView(")
-        assertThat(screenSrc).contains("showCompactSelfPip = !uiState.isDoctor")
-        assertThat(screenSrc).contains("visible = !uiState.isDoctor && uiState.isChatOpen")
+        assertThat(screenSrc).contains("val maxClinicalPanelHeight = (LocalConfiguration.current.screenHeightDp * 0.44f)")
+        assertThat(screenSrc).contains("heightIn(max = maxClinicalPanelHeight)")
         assertThat(screenSrc).contains("onMinimize = if (uiState.isDoctor) null else onMinimizeCall")
         assertThat(screenSrc).doesNotContain("fillMaxHeight(0.54f)")
+        assertThat(screenSrc).doesNotContain("fillMaxHeight(0.46f)")
         assertThat(screenSrc).doesNotContain("CallActionsOverflowSheet")
 
-        // Doctor media controls: ONLY hangup + tiny secondary mic/camera-flip/torch (NO speaker, NO chat, NO cam toggle)
+        // Doctor media controls: foreground shows ONLY hangup + near-invisible toggle; ALL auxiliary media inside collapsible
         val doctorControlsBody = controlsSrc.substringAfter("fun DoctorMinimalCameraControls(")
-        assertThat(doctorControlsBody).contains("AutamedicaTokens.Sizing.HangupButtonSize")
+        val collapsibleBlock = doctorControlsBody.substringBefore("val toggleCd = stringResource(")
+        val foregroundRow = doctorControlsBody.substringAfter("val toggleCd = stringResource(")
+
+        assertThat(collapsibleBlock).contains("Icons.Rounded.Mic")
+        assertThat(collapsibleBlock).contains("Icons.Rounded.Refresh")
+        assertThat(collapsibleBlock).contains("Icons.Rounded.FlashOn")
+        assertThat(collapsibleBlock).contains("Icons.Rounded.Videocam")
+        assertThat(collapsibleBlock).contains("Icons.AutoMirrored.Rounded.VolumeUp")
+        assertThat(collapsibleBlock).contains("Icons.AutoMirrored.Rounded.Chat")
+        assertThat(collapsibleBlock).contains("UnreadBadge(")
+
         assertThat(doctorControlsBody).contains("SecondaryMediaCollapsedAlpha")
-        assertThat(doctorControlsBody).doesNotContain("VolumeUp")
-        assertThat(doctorControlsBody).doesNotContain("VolumeOff")
-        assertThat(doctorControlsBody).doesNotContain("toggleSpeaker")
-        assertThat(doctorControlsBody).doesNotContain("Chat")
-        assertThat(doctorControlsBody).doesNotContain("toggleChat")
-        assertThat(doctorControlsBody).doesNotContain("Videocam")
-        assertThat(doctorControlsBody).doesNotContain("toggleVideo")
+        assertThat(foregroundRow).contains(".alpha(secondaryAlpha)")
+        assertThat(foregroundRow).contains("AutamedicaTokens.Sizing.HangupButtonSize")
+        assertThat(foregroundRow).contains("Icons.Rounded.CallEnd")
+        assertThat(foregroundRow).doesNotContain("VolumeUp")
+        assertThat(foregroundRow).doesNotContain("VolumeOff")
+        assertThat(foregroundRow).doesNotContain("AutoMirrored.Rounded.Chat")
+        assertThat(foregroundRow).doesNotContain("Videocam")
+        assertThat(foregroundRow).doesNotContain("MicOff")
+        assertThat(foregroundRow).doesNotContain("UnreadBadge")
 
         // Rail circles are matte (zero elevation/glow) and have zero Text inside ClinicalVerticalRail
         val railComposableBody = railSrc.substringBefore("fun CollapsedClinicalGuidePill(")
@@ -196,22 +279,54 @@ class ClinicalVideoCallRailContractTest {
         assertThat(railComposableBody).contains("AutamedicaTokens.Sizing.MinTouchTarget")
         assertThat(railComposableBody).doesNotContain("Text(")
 
-        // Controls: 64dp red hangup + collapsible secondary media menu, zero navy/teal dock
-        assertThat(controlsSrc).contains("AutamedicaTokens.Sizing.HangupButtonSize")
-        assertThat(controlsSrc).contains("AutamedicaTokens.Sizing.MinTouchTarget")
-        assertThat(controlsSrc).doesNotContain("0xA80F172A")
-        assertThat(controlsSrc).doesNotContain("0xFF0D9488")
-
         // TopBar: handles ConnectionState.CLOSED, zero navy, zero amber timer, 48dp minimize button
         assertThat(topBarSrc).contains("ConnectionState.CLOSED")
-        assertThat(topBarSrc).doesNotContain("0xA80F172A")
-        assertThat(topBarSrc).doesNotContain("0xFFFBBF24")
         assertThat(topBarSrc).contains("AutamedicaTokens.Sizing.MinTouchTarget")
 
-        // RemoteAvatarFallback & PatientPreconsultationSection: zero doll icon, zero navy 0xFF0F172A
+        // Zero local Color(0x...) and zero market app references across all videocall Kotlin surfaces
+        val videocallFiles = listOf(
+            "VideoCallScreen.kt" to screenSrc,
+            "ClinicalVerticalRail.kt" to railSrc,
+            "CallControlsBar.kt" to controlsSrc,
+            "CallTopBar.kt" to topBarSrc,
+            "ClinicalHudLayer.kt" to File(componentsDir, "ClinicalHudLayer.kt").readText(),
+            "InCallClinicalBottomSheet.kt" to inCallBottomSheetSrc,
+            "DoctorClinicalGuidePanel.kt" to File(componentsDir, "DoctorClinicalGuidePanel.kt").readText(),
+            "RemoteAvatarFallback.kt" to avatarSrc,
+            "ChatPanel.kt" to File(componentsDir, "ChatPanel.kt").readText(),
+            "PatientPreconsultationSection.kt" to preconsultSrc,
+            "PatientWaitingRoomOverlay.kt" to File(componentsDir, "PatientWaitingRoomOverlay.kt").readText(),
+        )
+        val localHexColorRegex = Regex("""Color\(0x[0-9A-Fa-f]+""")
+        val marketRefRegex = Regex("""\b(?:Zoom|Nubank|Meet|Teams)\b""")
+        videocallFiles.forEach { (fileName, src) ->
+            assertWithMessage("$fileName must use AutamedicaTokens instead of local Color(0x...)")
+                .that(localHexColorRegex.containsMatchIn(src))
+                .isFalse()
+            assertWithMessage("$fileName must not reference external market apps")
+                .that(marketRefRegex.containsMatchIn(src))
+                .isFalse()
+        }
+
+        // RemoteAvatarFallback & VideoCallScreen: zero doll silhouette Icons.Rounded.Person
         assertThat(avatarSrc).doesNotContain("Icons.Rounded.Person")
-        assertThat(avatarSrc).doesNotContain("0xFF0F172A")
-        assertThat(preconsultSrc).doesNotContain("0xFF0F172A")
+        assertThat(screenSrc).doesNotContain("Icons.Rounded.Person")
+
+        // No unproven signature / ICP-Brasil claims in in-call frosted document sheets or ES/PT/PT-BR strings
+        assertThat(inCallBottomSheetSrc).doesNotContain("VerifiedUser")
+        assertThat(inCallBottomSheetSrc).doesNotContain("videocall_in_call_rx_signature")
+        val xmlDirs = listOf("values", "values-pt", "values-pt-rBR")
+        val keyRegex = Regex("""<string name="([^"]+)">""")
+        val keySets = xmlDirs.map { dirName ->
+            val xml = androidResDir.resolve("$dirName/strings_appointments.xml").readText()
+            assertThat(xml).doesNotContain("videocall_in_call_rx_signature")
+            assertThat(xml).doesNotContain("ICP-Brasil")
+            assertThat(xml).doesNotContain("Firma y sello electrónico verificados")
+            assertThat(xml).doesNotContain("Assinatura e carimbo eletrônicos verificados")
+            keyRegex.findAll(xml).map { it.groupValues[1] }.toSet()
+        }
+        assertThat(keySets[1]).containsExactlyElementsIn(keySets[0])
+        assertThat(keySets[2]).containsExactlyElementsIn(keySets[0])
 
         // Dispatch alert: no sub-48dp critical buttons
         assertThat(dispatchSrc).doesNotContain(".size(34.dp)")

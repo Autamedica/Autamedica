@@ -54,7 +54,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -141,12 +140,12 @@ fun PatientPreconsultationSection(
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
-            // Drag Handle (Nubank / iOS style)
+            // Drag Handle
             Box(
                 modifier = Modifier
                     .size(width = 40.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFCBD5E1))
+                    .background(AutamedicaTokens.Colors.BorderStrong)
                     .align(Alignment.CenterHorizontally),
             )
 
@@ -173,7 +172,7 @@ fun PatientPreconsultationSection(
                     ) {
                         Text(
                             text = doctorName,
-                            color = Color(0xFF475569),
+                            color = AutamedicaTokens.Colors.TextMuted,
                             fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
@@ -182,12 +181,12 @@ fun PatientPreconsultationSection(
                         if (doctorCrm.isNotBlank()) {
                             Text(
                                 text = "•",
-                                color = Color(0xFF94A3B8),
+                                color = AutamedicaTokens.Colors.TextMuted,
                                 fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             )
                             Text(
                                 text = doctorCrm,
-                                color = Color(0xFF64748B),
+                                color = AutamedicaTokens.Colors.TextMuted,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             )
@@ -217,16 +216,16 @@ fun PatientPreconsultationSection(
             Surface(
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = when {
-                    isRecording -> Color(0xFFFEF2F2)
-                    hasAudioRecording -> Color(0xFFF0FDF4)
-                    else -> Color(0xFFF8FAFC)
+                    isRecording -> AutamedicaTokens.Colors.DangerSurface
+                    hasAudioRecording -> AutamedicaTokens.Colors.SuccessSurface
+                    else -> AutamedicaTokens.Colors.SurfaceSubtle
                 },
                 border = BorderStroke(
                     1.dp,
                     when {
-                        isRecording -> Color(0xFFFCA5A5)
-                        hasAudioRecording -> Color(0xFF86EFAC)
-                        else -> Color(0xFFE2E8F0)
+                        isRecording -> AutamedicaTokens.Colors.DangerBorder
+                        hasAudioRecording -> AutamedicaTokens.Colors.SuccessBorder
+                        else -> AutamedicaTokens.Colors.Border
                     },
                 ),
                 modifier = Modifier.fillMaxWidth(),
@@ -251,13 +250,13 @@ fun PatientPreconsultationSection(
                                 Surface(
                                     modifier = Modifier.size(36.dp),
                                     shape = CircleShape,
-                                    color = Color(0xFFE0F2FE),
+                                    color = AutamedicaTokens.Colors.RxSurface,
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
                                             imageVector = Icons.Rounded.Mic,
                                             contentDescription = null,
-                                            tint = Color(0xFF0284C7),
+                                            tint = AutamedicaTokens.Colors.BrandCelestePressed,
                                             modifier = Modifier.size(18.dp),
                                         )
                                     }
@@ -271,7 +270,7 @@ fun PatientPreconsultationSection(
                                     )
                                     Text(
                                         text = stringResource(R.string.videocall_audio_symptoms_subtitle),
-                                        color = Color(0xFF64748B),
+                                        color = AutamedicaTokens.Colors.TextMuted,
                                         fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                     )
                                 }
@@ -327,13 +326,13 @@ fun PatientPreconsultationSection(
                                         .size(10.dp)
                                         .scale(pulseScale)
                                         .clip(CircleShape)
-                                        .background(Color(0xFFEF4444)),
+                                        .background(AutamedicaTokens.Colors.Danger),
                                 )
                                 val mins = recordingDurationSeconds / 60
                                 val secs = recordingDurationSeconds % 60
                                 Text(
                                     text = String.format("%02d:%02d", mins, secs),
-                                    color = Color(0xFFDC2626),
+                                    color = AutamedicaTokens.Colors.Danger,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                     fontWeight = FontWeight.Bold,
@@ -354,7 +353,7 @@ fun PatientPreconsultationSection(
                                             .weight(1f)
                                             .height(barH)
                                             .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sm))
-                                            .background(Color(0xFFEF4444)),
+                                            .background(AutamedicaTokens.Colors.Danger),
                                     )
                                 }
                             }
@@ -420,7 +419,7 @@ fun PatientPreconsultationSection(
                                         val secs = recordingDurationSeconds % 60
                                         Text(
                                             text = String.format("%02d:%02d", mins, secs),
-                                            color = Color(0xFF15803D),
+                                            color = AutamedicaTokens.Colors.SuccessText,
                                             fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold,
@@ -441,7 +440,10 @@ fun PatientPreconsultationSection(
                                                     .width(3.dp)
                                                     .height((h * 0.65f).dp)
                                                     .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sm))
-                                                    .background(if (isPlayed) Color(0xFF0284C7) else Color(0xFF94A3B8)),
+                                                    .background(
+                                                        if (isPlayed) AutamedicaTokens.Colors.BrandCelestePressed
+                                                        else AutamedicaTokens.Colors.BorderStrong,
+                                                    ),
                                             )
                                         }
                                     }
@@ -474,7 +476,7 @@ fun PatientPreconsultationSection(
                 }
             }
 
-            // ── Motivo de Consulta: Segmented Control Nubank ──
+            // ── Motivo de Consulta ──
             Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.videocall_main_reason),
@@ -491,10 +493,10 @@ fun PatientPreconsultationSection(
                         val isSelected = selectedReason.startsWith(item.key) || selectedReason == item.key
                         Surface(
                             shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                            color = if (isSelected) Color(0xFF0284C7) else Color(0xFFF1F5F9),
+                            color = if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.SurfaceMuted,
                             border = BorderStroke(
                                 1.dp,
-                                if (isSelected) Color(0xFF0284C7) else Color(0xFFE2E8F0),
+                                if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border,
                             ),
                             modifier = Modifier
                                 .weight(1f)
@@ -506,7 +508,7 @@ fun PatientPreconsultationSection(
                             ) {
                                 Text(
                                     text = stringResource(item.labelRes),
-                                    color = if (isSelected) Color.White else Color(0xFF334155),
+                                    color = if (isSelected) AutamedicaTokens.Colors.OnSkyAction else AutamedicaTokens.Colors.TextSecondary,
                                     fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
@@ -525,7 +527,7 @@ fun PatientPreconsultationSection(
                 placeholder = {
                     Text(
                         text = stringResource(R.string.videocall_additional_notes_placeholder),
-                        color = Color(0xFF94A3B8),
+                        color = AutamedicaTokens.Colors.TextMuted,
                         fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     )
                 },
@@ -536,11 +538,11 @@ fun PatientPreconsultationSection(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
                     unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
-                    focusedContainerColor = Color(0xFFF8FAFC),
-                    unfocusedContainerColor = Color(0xFFF8FAFC),
-                    focusedBorderColor = Color(0xFF0284C7),
-                    unfocusedBorderColor = Color(0xFFE2E8F0),
-                    cursorColor = Color(0xFF0284C7),
+                    focusedContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                    unfocusedContainerColor = AutamedicaTokens.Colors.SurfaceSubtle,
+                    focusedBorderColor = AutamedicaTokens.Colors.BrandCelestePressed,
+                    unfocusedBorderColor = AutamedicaTokens.Colors.Border,
+                    cursorColor = AutamedicaTokens.Colors.BrandCelestePressed,
                 ),
                 maxLines = 2,
             )
@@ -550,7 +552,7 @@ fun PatientPreconsultationSection(
                 onClick = onSavePreconsultation,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = buttonColor,
-                    contentColor = Color.White,
+                    contentColor = AutamedicaTokens.Colors.OnSkyAction,
                 ),
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 modifier = Modifier
@@ -561,7 +563,7 @@ fun PatientPreconsultationSection(
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = AutamedicaTokens.Colors.OnSuccess,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))

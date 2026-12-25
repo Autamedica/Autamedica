@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.Science
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -134,10 +133,6 @@ fun InCallPrescriptionGlassPanel(
         accentColor = accent,
         title = stringResource(R.string.videocall_in_call_rx_title),
         patientName = patientName,
-        signatureLabel = stringResource(
-            if (isBrazil) R.string.videocall_in_call_rx_signature_br
-            else R.string.videocall_in_call_rx_signature_ar,
-        ),
         showDraftBadge = draft.hasDraftContent && draft.lastIssuedCuir == null,
         isSubmitting = isSubmitting,
         onDismiss = onDismiss,
@@ -548,10 +543,6 @@ fun InCallCertificateGlassPanel(
         accentColor = accent,
         title = stringResource(R.string.in_call_tab_certificate),
         patientName = patientName,
-        signatureLabel = stringResource(
-            if (isBrazil) R.string.videocall_in_call_rx_signature_br
-            else R.string.videocall_in_call_rx_signature_ar,
-        ),
         showDraftBadge = draft.hasDraftContent && draft.lastIssuedCuir == null,
         isSubmitting = isSubmitting,
         onDismiss = onDismiss,
@@ -813,10 +804,6 @@ fun InCallOrdersGlassPanel(
         accentColor = accent,
         title = stringResource(R.string.videocall_in_call_order_title),
         patientName = patientName,
-        signatureLabel = stringResource(
-            if (countryCode == "BR") R.string.videocall_in_call_rx_signature_br
-            else R.string.videocall_in_call_rx_signature_ar,
-        ),
         showDraftBadge = draft.hasDraftContent && draft.lastIssuedCuir == null,
         isSubmitting = isSubmitting,
         onDismiss = onDismiss,
@@ -1020,7 +1007,6 @@ private fun FrostedDocumentPanelShell(
     accentColor: Color,
     title: String,
     patientName: String,
-    signatureLabel: String,
     showDraftBadge: Boolean,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
@@ -1087,7 +1073,7 @@ private fun FrostedDocumentPanelShell(
                                 ),
                             ) {
                                 Text(
-                                    text = stringResource(R.string.videocall_in_call_rx_draft_saved_badge),
+                                    text = stringResource(R.string.videocall_in_call_rx_draft_active_badge),
                                     style = AutamedicaTokens.Typography.Badge,
                                     color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
                                     modifier = Modifier.padding(
@@ -1122,24 +1108,6 @@ private fun FrostedDocumentPanelShell(
                         modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                     )
                 }
-            }
-
-            // Signature / seal verification indicator
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.VerifiedUser,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = signatureLabel,
-                    style = AutamedicaTokens.Typography.Badge,
-                    color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
-                )
             }
 
             content()

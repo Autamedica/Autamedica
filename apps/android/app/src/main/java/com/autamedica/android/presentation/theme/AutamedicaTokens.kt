@@ -285,6 +285,10 @@ object AutamedicaTokens {
 
         /** Selected circular rail button alpha (matte, fully visible, zero glow). */
         const val RailSelectedAlpha: Float = 1.0f
+
+        /** Discreet doctor self-check micro-PiP bounds (smaller than traditional telemedicine PiP). */
+        val DoctorMicroPipWidth: Dp = 48.dp
+        val DoctorMicroPipHeight: Dp = 64.dp
     }
 
     /**

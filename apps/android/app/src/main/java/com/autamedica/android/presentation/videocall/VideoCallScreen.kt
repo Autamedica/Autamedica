@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -418,6 +417,7 @@ fun VideoCallScreen(
             }
 
             if (!isInPipMode) {
+                val maxClinicalPanelHeight = (LocalConfiguration.current.screenHeightDp * 0.44f).dp.coerceAtLeast(240.dp)
                 val participantLabel = when {
                     uiState.isDoctor -> uiState.patientName.ifBlank { stringResource(R.string.ui_video_patient_fallback) }
                     else -> uiState.doctorName.ifBlank { stringResource(R.string.video_professional_name_fallback) }
@@ -557,11 +557,51 @@ fun VideoCallScreen(
                     }
                 }
 
-                // ── LAYER 2: SELF-PREVIEW PIP STRICTLY FOR PATIENT (ZERO DOCTOR PIP OVER PATIENT CAMERA) ──
-                val showCompactSelfPip = !uiState.isDoctor &&
+                // ── LAYER 2: MICRO-PIP MÉDICO DISCRETO (SOLO PARA CONFIRMAR QUE LO VEN) vs PIP PACIENTE ──
+                val showDoctorMicroPip = uiState.isDoctor &&
                     !isDoctorTestingCamera &&
-                    !uiState.isChatOpen
-                if (showCompactSelfPip) {
+                    uiState.activeClinicalFunction == null &&
+                    !uiState.isChatOpen &&
+                    localTrack != null &&
+                    uiState.isVideoEnabled
+                if (showDoctorMicroPip) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .statusBarsPadding()
+                            .padding(
+                                top = 64.dp,
+                                start = AutamedicaTokens.Spacing.Sm,
+                            )
+                            .size(
+                                width = AutamedicaTokens.VideoOverlay.DoctorMicroPipWidth,
+                                height = AutamedicaTokens.VideoOverlay.DoctorMicroPipHeight,
+                            )
+                            .clip(AutamedicaTokens.Shapes.Card)
+                            .background(AutamedicaTokens.VideoOverlay.GlassCard),
+                    ) {
+                        ManagedVideoRenderer(
+                            videoTrack = localTrack,
+                            eglContext = viewModel.eglContext,
+                            modifier = Modifier.fillMaxSize(),
+                            mirror = uiState.isFrontCamera,
+                            zOrderMediaOverlay = true,
+                        )
+                        Surface(
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = Color.Transparent,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.VideoOverlay.GlassBorder,
+                            ),
+                            shadowElevation = AutamedicaTokens.Elevation.None,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {}
+                    }
+                }
+
+                val showPatientPip = !uiState.isDoctor && !uiState.isChatOpen
+                if (showPatientPip) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -671,7 +711,6 @@ fun VideoCallScreen(
                 // ── LAYER 4: SINGLE ACTIVE FLOATING FROSTED GLASS CLINICAL PANEL (PATIENT STAYS VISIBLE ABOVE) ──
                 if (uiState.isDoctor && uiState.activeClinicalFunction != null) {
                     val activeFn = uiState.activeClinicalFunction
-                    val maxClinicalPanelHeight = (LocalConfiguration.current.screenHeightDp * 0.44f).dp.coerceAtLeast(240.dp)
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -853,20 +892,20 @@ fun VideoCallScreen(
                     }
                 }
 
-                // ── LAYER 4B: SUPPORT CHAT OVERLAY STRICTLY FOR PATIENT VIEW (ZERO CHAT ON DOCTOR CAMERA) ──
+                // ── LAYER 4B: SUPPORT CHAT OVERLAY (FROSTED GLASS, BOUNDED <= 44%, NEVER BLOCKS CLINICAL TOOLS) ──
                 AnimatedVisibility(
-                    visible = !uiState.isDoctor && uiState.isChatOpen,
+                    visible = uiState.isChatOpen && (!uiState.isDoctor || uiState.activeClinicalFunction == null),
                     enter = if (reducedMotion) fadeIn(AutamedicaMotion.microTween(true)) else fadeIn() + slideInVertically { it / 2 },
                     exit = if (reducedMotion) fadeOut(AutamedicaMotion.microTween(true)) else fadeOut() + slideOutVertically { it / 2 },
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .fillMaxHeight(0.46f)
+                        .heightIn(max = maxClinicalPanelHeight)
                         .navigationBarsPadding()
                         .padding(
                             start = AutamedicaTokens.Spacing.Sm,
-                            end = AutamedicaTokens.Spacing.Sm,
-                            bottom = 92.dp,
+                            end = if (uiState.isDoctor) 68.dp else AutamedicaTokens.Spacing.Sm,
+                            bottom = 84.dp,
                         ),
                 ) {
                     ChatPanel(
@@ -878,7 +917,7 @@ fun VideoCallScreen(
                     )
                 }
 
-                // ── LAYER 5: FLOATING RED HANGUP (DOCTOR: NO ZOOM DOCK / NO CHAT / NO SPEAKER) ──
+                // ── LAYER 5: FLOATING RED HANGUP + COLLAPSIBLE MEDIA MENU (ZERO DOCK) ──
                 AnimatedVisibility(
                     visible = uiState.isDoctor || uiState.showControls || uiState.isMediaMenuExpanded,
                     enter = if (reducedMotion) fadeIn(AutamedicaMotion.microTween(true)) else fadeIn() + slideInVertically { it },
@@ -888,13 +927,20 @@ fun VideoCallScreen(
                     if (uiState.isDoctor) {
                         DoctorMinimalCameraControls(
                             isAudioEnabled = uiState.isAudioEnabled,
+                            isVideoEnabled = uiState.isVideoEnabled,
                             isFrontCamera = uiState.isFrontCamera,
                             isTorchEnabled = uiState.isTorchEnabled,
+                            isSpeakerOn = uiState.isSpeakerOn,
+                            isChatOpen = uiState.isChatOpen,
+                            unreadMessages = uiState.unreadChatMessages,
                             isMediaMenuExpanded = uiState.isMediaMenuExpanded,
                             onToggleMediaMenu = viewModel::toggleMediaMenu,
                             onToggleAudio = viewModel::toggleAudio,
+                            onToggleVideo = viewModel::toggleVideo,
                             onSwitchCamera = viewModel::switchCamera,
                             onToggleTorch = viewModel::toggleTorch,
+                            onToggleSpeaker = viewModel::toggleSpeaker,
+                            onToggleChat = viewModel::toggleChat,
                             onEndCall = { viewModel.handleCallEnd(onCallEnd) },
                         )
                     } else {

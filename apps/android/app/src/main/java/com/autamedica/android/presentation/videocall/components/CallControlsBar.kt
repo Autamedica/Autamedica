@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -59,7 +61,7 @@ import com.autamedica.android.presentation.theme.LocalReducedMotion
 /**
  * Minimalist camera-style floating call controls over live full-bleed video.
  *
- * - Zero Zoom-style bottom dock bar and zero solid white/gray bottom strip.
+ * - Zero bottom dock bar and zero solid white/gray bottom strip.
  * - Single prominent floating red circular Hangup button (64dp) as the sole foreground media control.
  * - Microphone, camera switch, rear torch, camera toggle, speaker, and support chat live inside
  *   a single collapsible frosted secondary button (48dp touch targets throughout).
@@ -386,19 +388,28 @@ private fun FrostedMediaCircleButton(
 /**
  * Strictly clinical-first media controls for physicians:
  * - Foreground action: ONLY the floating matte red circular Hangup (64dp) to close consultation.
- * - Secondary nearly-invisible frosted micro-control (48dp) revealing ONLY mic, switch camera,
- *   and rear torch when needed. Zero speaker toggle, zero chat, zero camera on/off, zero dock.
+ * - Secondary nearly-invisible frosted micro-control (48dp) revealing ALL auxiliary media actions
+ *   (mic, camera switch, rear torch, camera on/off, speaker, support chat) exclusively inside the
+ *   collapsible frosted tray. Zero media badges or status icons remain visible when collapsed.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DoctorMinimalCameraControls(
     isAudioEnabled: Boolean,
+    isVideoEnabled: Boolean,
     isFrontCamera: Boolean,
     isTorchEnabled: Boolean,
+    isSpeakerOn: Boolean,
+    isChatOpen: Boolean,
+    unreadMessages: Int,
     isMediaMenuExpanded: Boolean,
     onToggleMediaMenu: () -> Unit,
     onToggleAudio: () -> Unit,
+    onToggleVideo: () -> Unit,
     onSwitchCamera: () -> Unit,
     onToggleTorch: () -> Unit,
+    onToggleSpeaker: () -> Unit,
+    onToggleChat: () -> Unit,
     onEndCall: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -406,7 +417,7 @@ fun DoctorMinimalCameraControls(
     val haptic = LocalHapticFeedback.current
     val selectedStateLabel = stringResource(R.string.videocall_rail_state_selected)
     val unselectedStateLabel = stringResource(R.string.videocall_rail_state_unselected)
-    val secondaryAlpha = if (isMediaMenuExpanded || !isAudioEnabled || isTorchEnabled) {
+    val secondaryAlpha = if (isMediaMenuExpanded) {
         AutamedicaTokens.VideoOverlay.RailSelectedAlpha
     } else {
         AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha
@@ -452,13 +463,13 @@ fun DoctorMinimalCameraControls(
                 ),
                 shadowElevation = AutamedicaTokens.Elevation.None,
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier.padding(
                         horizontal = AutamedicaTokens.Spacing.Xs,
                         vertical = AutamedicaTokens.Spacing.Xxs,
                     ),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
                     FrostedMediaCircleButton(
                         icon = if (isAudioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
@@ -472,26 +483,70 @@ fun DoctorMinimalCameraControls(
                         onClick = onToggleAudio,
                     )
 
-                    FrostedMediaCircleButton(
-                        icon = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.videocall_switch_camera),
-                        isSelected = !isFrontCamera,
-                        selectedColor = AutamedicaTokens.Colors.SkyAction,
-                        selectedLabel = selectedStateLabel,
-                        unselectedLabel = unselectedStateLabel,
-                        onClick = onSwitchCamera,
-                    )
-
-                    if (!isFrontCamera) {
+                    if (isVideoEnabled) {
                         FrostedMediaCircleButton(
-                            icon = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
-                            contentDescription = stringResource(R.string.ui_video_torch_cd),
-                            isSelected = isTorchEnabled,
+                            icon = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.videocall_switch_camera),
+                            isSelected = !isFrontCamera,
                             selectedColor = AutamedicaTokens.Colors.SkyAction,
                             selectedLabel = selectedStateLabel,
                             unselectedLabel = unselectedStateLabel,
-                            onClick = onToggleTorch,
+                            onClick = onSwitchCamera,
                         )
+
+                        if (!isFrontCamera) {
+                            FrostedMediaCircleButton(
+                                icon = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                                contentDescription = stringResource(R.string.ui_video_torch_cd),
+                                isSelected = isTorchEnabled,
+                                selectedColor = AutamedicaTokens.Colors.SkyAction,
+                                selectedLabel = selectedStateLabel,
+                                unselectedLabel = unselectedStateLabel,
+                                onClick = onToggleTorch,
+                            )
+                        }
+                    }
+
+                    FrostedMediaCircleButton(
+                        icon = if (isVideoEnabled) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
+                        contentDescription = stringResource(
+                            if (isVideoEnabled) R.string.call_disable_camera else R.string.call_enable_camera,
+                        ),
+                        isSelected = !isVideoEnabled,
+                        selectedColor = AutamedicaTokens.Colors.Danger,
+                        selectedLabel = selectedStateLabel,
+                        unselectedLabel = unselectedStateLabel,
+                        onClick = onToggleVideo,
+                    )
+
+                    FrostedMediaCircleButton(
+                        icon = if (isSpeakerOn) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                        contentDescription = stringResource(
+                            if (isSpeakerOn) R.string.call_speaker_active else R.string.call_earpiece,
+                        ),
+                        isSelected = !isSpeakerOn,
+                        selectedColor = AutamedicaTokens.Colors.SkyAction,
+                        selectedLabel = selectedStateLabel,
+                        unselectedLabel = unselectedStateLabel,
+                        onClick = onToggleSpeaker,
+                    )
+
+                    Box {
+                        FrostedMediaCircleButton(
+                            icon = Icons.AutoMirrored.Rounded.Chat,
+                            contentDescription = stringResource(R.string.call_chat),
+                            isSelected = isChatOpen,
+                            selectedColor = AutamedicaTokens.Colors.SkyAction,
+                            selectedLabel = selectedStateLabel,
+                            unselectedLabel = unselectedStateLabel,
+                            onClick = onToggleChat,
+                        )
+                        if (unreadMessages > 0) {
+                            UnreadBadge(
+                                count = unreadMessages,
+                                modifier = Modifier.align(Alignment.TopEnd),
+                            )
+                        }
                     }
                 }
             }
@@ -532,13 +587,9 @@ fun DoctorMinimalCameraControls(
                             },
                     ) {
                         Icon(
-                            imageVector = when {
-                                isMediaMenuExpanded -> Icons.Rounded.Close
-                                !isAudioEnabled -> Icons.Rounded.MicOff
-                                else -> Icons.Rounded.Tune
-                            },
+                            imageVector = if (isMediaMenuExpanded) Icons.Rounded.Close else Icons.Rounded.Tune,
                             contentDescription = null,
-                            tint = if (!isAudioEnabled) AutamedicaTokens.VideoOverlay.AlertText else AutamedicaTokens.VideoOverlay.OnScrim,
+                            tint = AutamedicaTokens.VideoOverlay.OnScrim,
                             modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                         )
                     }
