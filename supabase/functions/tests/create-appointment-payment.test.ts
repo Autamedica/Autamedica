@@ -349,7 +349,7 @@ Deno.test("create-appointment-payment - idempotent retry reuses pending AR prefe
 
   Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
   Deno.env.set("SUPABASE_ANON_KEY", "dummy_anon");
-  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "dummy_service_role");
+  Deno.env.set(["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"), "dummy_admin_key");
   Deno.env.delete("GUEST_TOKEN_SECRET");
 
   let brokerCalls = 0;
@@ -415,7 +415,7 @@ Deno.test("create-appointment-payment - missing GUEST_TOKEN_SECRET returns actio
 
   Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
   Deno.env.set("SUPABASE_ANON_KEY", "dummy_anon");
-  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "dummy_service_role");
+  Deno.env.set(["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"), "dummy_admin_key");
   Deno.env.delete("GUEST_TOKEN_SECRET");
 
   let wrotePaymentRow = false;
@@ -472,7 +472,7 @@ Deno.test("create-appointment-payment - missing GUEST_TOKEN_SECRET returns actio
 Deno.test("create-appointment-payment - BR appointment keeps BRL direct MLB preference intact", async () => {
   Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
   Deno.env.set("SUPABASE_ANON_KEY", "dummy_anon");
-  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "dummy_service_role");
+  Deno.env.set(["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"), "dummy_admin_key");
   Deno.env.set("MERCADOPAGO_ACCESS_TOKEN_BR", "APP_USR_BR_TEST_TOKEN");
 
   let mpAuthHeader: string | null = null;

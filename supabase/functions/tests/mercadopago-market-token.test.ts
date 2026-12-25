@@ -7,6 +7,7 @@ import {
   createMercadoPagoBrokerHeaders,
   getMercadoPagoMarketToken,
   resolveMercadoPagoMarketExecution,
+  type MercadoPagoMarketExecution,
 } from '../_shared/mercadopago-market-token.ts'
 
 const TEST_BROKER_SECRET = 'ab'.repeat(32)
@@ -14,7 +15,7 @@ const TEST_BROKER_SECRET = 'ab'.repeat(32)
 Deno.test('resolveMercadoPagoMarketExecution maps AR and ARS identically to companies broker (GUEST_TOKEN_SECRET)', () => {
   const byCountry = resolveMercadoPagoMarketExecution('AR')
   const byCurrency = resolveMercadoPagoMarketExecution('ars')
-  const expected = {
+  const expected: MercadoPagoMarketExecution = {
     ok: true,
     market: 'AR',
     currency: 'ARS',
@@ -33,7 +34,7 @@ Deno.test('resolveMercadoPagoMarketExecution maps AR and ARS identically to comp
 Deno.test('resolveMercadoPagoMarketExecution maps BR and BRL identically to MERCADOPAGO_ACCESS_TOKEN_BR', () => {
   const byCountry = resolveMercadoPagoMarketExecution('BR')
   const byCurrency = resolveMercadoPagoMarketExecution('brl')
-  const expected = {
+  const expected: MercadoPagoMarketExecution = {
     ok: true,
     market: 'BR',
     currency: 'BRL',

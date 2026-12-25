@@ -660,7 +660,7 @@ export const appointmentPaymentsService = {
     }
 
     const marketExecution = resolveMercadoPagoMarketExecution(billingCurrency)
-    if (!marketExecution.ok) {
+    if ('error' in marketExecution) {
       throw new Error(marketExecution.error)
     }
     let preferenceId = ''
@@ -1303,7 +1303,7 @@ export const appointmentPaymentsService = {
     checkoutUrl: string
   }> {
     const marketExecution = resolveMercadoPagoMarketExecution(currency)
-    if (!marketExecution.ok) {
+    if ('error' in marketExecution) {
       throw new Error(marketExecution.error)
     }
 

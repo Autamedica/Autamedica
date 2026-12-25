@@ -285,7 +285,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const amountCents = Number(pricing.consultation_price_minor)
     const currency = pricing.currency as 'BRL' | 'ARS'
     const marketExecution = resolveMercadoPagoMarketExecution(currency)
-    if (!marketExecution.ok) return conflict(marketExecution.error)
+    if ('error' in marketExecution) return conflict(marketExecution.error)
     // Brazil uses the MLB token in this patient portal. Argentina's MLA
     // token lives in the company Pages environment and is never read here.
     const providerToken = dispatch.care_country === 'BR' && marketExecution.boundary === 'brazil_web_mlb'
