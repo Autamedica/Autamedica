@@ -98,6 +98,7 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientSearchNormalizer
 import com.autamedica.android.domain.model.PatientSelectorErrorKind
 import com.autamedica.android.domain.model.PrescriptionPatientItem
+import com.autamedica.android.presentation.common.PatientStrip
 import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuBackground
@@ -152,82 +153,42 @@ fun EventualPatientDniSelectorCard(
     val notSelectedStateText = stringResource(R.string.doctor_dni_not_selected_state)
 
     if (selectedPatient != null && !showDniQuickForm) {
-        // Compact daily PatientStrip: secondary weight, pure white canvas, no masked CPF clutter
-        Column(modifier = modifier.fillMaxWidth()) {
-            Surface(
-                color = AutamedicaTokens.Colors.Background,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .minimumInteractiveComponentSize()
-                    .semantics {
-                        role = Role.Button
-                        stateDescription = selectedStateText
-                    }
-                    .clickable { onExpandedChange(true) },
-            ) {
+        PatientStrip(
+            name = selectedPatient.fullName,
+            metadata = selectedPatient.coverageName,
+            metadataColor = AutamedicaTokens.Colors.RxText,
+            onClick = { onExpandedChange(true) },
+            stateDescriptionText = selectedStateText,
+            avatarContent = {
+                PatientSmallAvatar(
+                    fullName = selectedPatient.fullName,
+                    avatarUrl = selectedPatient.avatarUrl,
+                    size = 32.dp,
+                )
+            },
+            trailingContent = {
                 Row(
-                    modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    PatientSmallAvatar(
-                        fullName = selectedPatient.fullName,
-                        avatarUrl = selectedPatient.avatarUrl,
-                        size = 32.dp,
+                    Text(
+                        text = stringResource(R.string.clinical_ops_change),
+                        style = AutamedicaTokens.Typography.Caption,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AutamedicaTokens.Colors.RxText,
+                        maxLines = 1,
+                        softWrap = false,
                     )
-
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        Text(
-                            text = selectedPatient.fullName,
-                            style = AutamedicaTokens.Typography.BodyStrong,
-                            color = AutamedicaTokens.Colors.TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        selectedPatient.coverageName?.takeIf { it.isNotBlank() }?.let { cov ->
-                            Text(
-                                text = "· $cov",
-                                style = AutamedicaTokens.Typography.Caption,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AutamedicaTokens.Colors.RxText,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.clinical_ops_change),
-                            style = AutamedicaTokens.Typography.Caption,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AutamedicaTokens.Colors.RxText,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = null,
-                            tint = AutamedicaTokens.Colors.RxText,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        tint = AutamedicaTokens.Colors.RxText,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
-            }
-            HorizontalDivider(
-                thickness = AutamedicaTokens.Sizing.BorderHairline,
-                color = AutamedicaTokens.Colors.Border,
-            )
-        }
+            },
+            modifier = modifier,
+        )
     } else {
         Surface(
             shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode
-import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,12 +36,16 @@ import com.autamedica.android.domain.model.MedicalCertificate
 import com.autamedica.android.domain.model.RegulatoryJurisdiction
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.presentation.common.AuButton
+import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.DocumentListCard
+import com.autamedica.android.presentation.common.DocumentListType
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.common.maskPatientDocument
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
-import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -498,73 +501,27 @@ private fun DoctorCertificateCard(
     val isPendingVerification = certificate.status.equals("signed", ignoreCase = true) && !isValid
     val isPending = certificate.status == "draft" || isPendingVerification || isMemed
 
-    Surface(
-        shape = AutamedicaTokens.Shapes.Card,
-        color = AutamedicaTokens.Colors.Surface,
-        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
-        ) {
-            // Header Row: Vivid Icon + Patient Name + Status Badge (no resting DNI/CPF clutter)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    VividFunctionIconBadge(
-                        icon = Icons.Outlined.Verified,
-                        containerColor = AutamedicaTokens.Colors.CertificateVivid,
-                        size = 40.dp,
-                        iconSize = 20.dp,
-                    )
-                    Text(
-                        text = certificate.patientName ?: stringResource(R.string.cert_card_default_patient_name),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+    val statusLabel = when {
+        isValid -> stringResource(R.string.cert_status_valid)
+        isMemed && certificate.providerSignatureReported -> stringResource(R.string.cert_memed_status_reported)
+        isMemed -> stringResource(R.string.cert_memed_status_document)
+        isPendingVerification -> stringResource(R.string.cert_status_pending_verification)
+        certificate.status == "draft" -> stringResource(R.string.cert_status_draft)
+        else -> stringResource(R.string.cert_status_cancelled)
+    }
+    val statusLevel = when {
+        isValid -> SeverityBadgeLevel.SAFE
+        isPending -> SeverityBadgeLevel.INFO
+        else -> SeverityBadgeLevel.MAJOR
+    }
 
-                Surface(
-                    shape = AutamedicaTokens.Shapes.Tag,
-                    color = when {
-                        isValid -> AutamedicaTokens.Colors.CertificateTint
-                        isPending -> AutamedicaTokens.Colors.RxSurface
-                        else -> AutamedicaTokens.Colors.DangerTint
-                    },
-                ) {
-                    Text(
-                        text = when {
-                            isValid -> stringResource(R.string.cert_status_valid)
-                            isMemed && certificate.providerSignatureReported -> stringResource(R.string.cert_memed_status_reported)
-                            isMemed -> stringResource(R.string.cert_memed_status_document)
-                            isPendingVerification -> stringResource(R.string.cert_status_pending_verification)
-                            certificate.status == "draft" -> stringResource(R.string.cert_status_draft)
-                            else -> stringResource(R.string.cert_status_cancelled)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = when {
-                            isValid -> AutamedicaTokens.Colors.CertificateText
-                            isPending -> AutamedicaTokens.Colors.RxText
-                            else -> AutamedicaTokens.Colors.DangerText
-                        },
-                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp)
-                    )
-                }
-            }
-
+    DocumentListCard(
+        type = DocumentListType.ATESTADO,
+        title = certificate.patientName ?: stringResource(R.string.cert_card_default_patient_name),
+        subtitle = certificate.startDate,
+        statusLabel = statusLabel,
+        statusLevel = statusLevel,
+        bodyContent = {
             // Type and Duration
             Surface(
                 shape = AutamedicaTokens.Shapes.Tag,
@@ -651,31 +608,18 @@ private fun DoctorCertificateCard(
                     horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                 ) {
                     if (!isMemed) {
-                        Button(
+                        AuButton(
+                            text = stringResource(R.string.clinical_ops_pdf),
                             onClick = { onOpenPdf(certificate) },
+                            variant = AuButtonVariant.PRIMARY_ATESTADO,
                             enabled = isValid && certificate.signedPdfUrl?.isNotBlank() == true,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AutamedicaTokens.Colors.CertificateBright,
-                                contentColor = AutamedicaTokens.Colors.TextPrimary
+                            leadingIcon = Icons.Outlined.PictureAsPdf,
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            contentPadding = PaddingValues(
+                                horizontal = AutamedicaTokens.Spacing.Sm,
+                                vertical = AutamedicaTokens.Spacing.Xs,
                             ),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .heightIn(min = 48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.PictureAsPdf,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
-                            Text(
-                                text = stringResource(R.string.clinical_ops_pdf),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        )
                     }
 
                     FilledTonalButton(
@@ -705,6 +649,6 @@ private fun DoctorCertificateCard(
                     }
                 }
             }
-        }
-    }
+        },
+    )
 }

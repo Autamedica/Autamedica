@@ -40,10 +40,10 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
+import com.autamedica.android.presentation.common.StickySubmitBar
+import com.autamedica.android.presentation.common.StickySubmitVariant
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
-import com.autamedica.android.presentation.doctors.common.DoctorEmissionDomain
-import com.autamedica.android.presentation.doctors.common.DoctorEmissionPrimaryButton
 import com.autamedica.android.presentation.doctors.common.DoctorEmissionTopBar
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.components.EventualPatientDniSelectorCard
@@ -120,31 +120,75 @@ fun CreateCertificateScreen(
             )
         },
         bottomBar = {
-            Surface(
-                color = AutamedicaTokens.Colors.Surface,
-                border = BorderStroke(
-                    AutamedicaTokens.Sizing.BorderHairline,
-                    AutamedicaTokens.Colors.Border,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(
-                            horizontal = AutamedicaTokens.Spacing.Md,
-                            vertical = AutamedicaTokens.Spacing.Sm,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                ) {
-                    val errorMessage = uiState.createErrorRes?.let { resId ->
-                        if (uiState.createErrorArg != null) stringResource(resId, uiState.createErrorArg!!)
-                        else stringResource(resId)
-                    } ?: uiState.createError
+            val errorMessage = uiState.createErrorRes?.let { resId ->
+                if (uiState.createErrorArg != null) stringResource(resId, uiState.createErrorArg!!)
+                else stringResource(resId)
+            } ?: uiState.createError
+            val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+                .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
 
-                    errorMessage?.let { err ->
+            val ctaText: String
+            val ctaEnabled: Boolean
+            val ctaLoading: Boolean
+            val ctaLeadingIcon = when (jurisdictionState) {
+                ClinicalJurisdictionResolution.BR,
+                ClinicalJurisdictionResolution.AR, -> Icons.Outlined.HealthAndSafety
+                ClinicalJurisdictionResolution.LOADING,
+                ClinicalJurisdictionResolution.UNRESOLVED, -> null
+            }
+            val onCtaClick: () -> Unit
+
+            when (jurisdictionState) {
+                ClinicalJurisdictionResolution.BR -> {
+                    ctaText = stringResource(
+                        if (uiState.isOpeningMemed) {
+                            R.string.cert_create_memed_opening
+                        } else {
+                            R.string.cert_create_memed_icp_btn
+                        },
+                    )
+                    ctaEnabled = !uiState.isOpeningMemed && canIssue
+                    ctaLoading = uiState.isOpeningMemed
+                    onCtaClick = { viewModel.openMemedForBrazilCertificate() }
+                }
+                ClinicalJurisdictionResolution.AR -> {
+                    ctaText = stringResource(
+                        if (uiState.isSubmitting) {
+                            R.string.cert_create_submitting
+                        } else {
+                            R.string.cert_create_submit_ar
+                        },
+                    )
+                    ctaEnabled = !uiState.isSubmitting && canIssue
+                    ctaLoading = uiState.isSubmitting
+                    onCtaClick = { viewModel.onSubmitCertificate() }
+                }
+                ClinicalJurisdictionResolution.LOADING -> {
+                    ctaText = stringResource(R.string.doctor_eligibility_verifying_title)
+                    ctaEnabled = false
+                    ctaLoading = true
+                    onCtaClick = {}
+                }
+                ClinicalJurisdictionResolution.UNRESOLVED -> {
+                    ctaText = stringResource(R.string.doctor_eligibility_retry_action)
+                    ctaEnabled = true
+                    ctaLoading = false
+                    onCtaClick = { viewModel.loadEligibility() }
+                }
+            }
+
+            StickySubmitBar(
+                ctaText = ctaText,
+                onCtaClick = onCtaClick,
+                variant = StickySubmitVariant.ATESTADO,
+                enabled = ctaEnabled,
+                isLoading = ctaLoading,
+                leadingIcon = ctaLeadingIcon,
+                contentModifier = Modifier
+                    .navigationBarsPadding()
+                    .imePadding(),
+                headerContent = errorMessage?.let { err ->
+                    {
                         Surface(
                             shape = AutamedicaTokens.Shapes.Tag,
                             color = AutamedicaTokens.Colors.DangerTint,
@@ -176,64 +220,8 @@ fun CreateCertificateScreen(
                             }
                         }
                     }
-
-                    val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
-                        .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
-
-                    when (jurisdictionState) {
-                        ClinicalJurisdictionResolution.BR -> {
-                            DoctorEmissionPrimaryButton(
-                                text = stringResource(
-                                    if (uiState.isOpeningMemed) {
-                                        R.string.cert_create_memed_opening
-                                    } else {
-                                        R.string.cert_create_memed_icp_btn
-                                    },
-                                ),
-                                domain = DoctorEmissionDomain.CERTIFICATE,
-                                enabled = !uiState.isOpeningMemed && canIssue,
-                                isLoading = uiState.isOpeningMemed,
-                                leadingIcon = Icons.Outlined.HealthAndSafety,
-                                onClick = { viewModel.openMemedForBrazilCertificate() },
-                            )
-                        }
-                        ClinicalJurisdictionResolution.AR -> {
-                            DoctorEmissionPrimaryButton(
-                                text = stringResource(
-                                    if (uiState.isSubmitting) {
-                                        R.string.cert_create_submitting
-                                    } else {
-                                        R.string.cert_create_submit_ar
-                                    },
-                                ),
-                                domain = DoctorEmissionDomain.CERTIFICATE,
-                                enabled = !uiState.isSubmitting && canIssue,
-                                isLoading = uiState.isSubmitting,
-                                leadingIcon = Icons.Outlined.HealthAndSafety,
-                                onClick = { viewModel.onSubmitCertificate() },
-                            )
-                        }
-                        ClinicalJurisdictionResolution.LOADING -> {
-                            DoctorEmissionPrimaryButton(
-                                text = stringResource(R.string.doctor_eligibility_verifying_title),
-                                domain = DoctorEmissionDomain.CERTIFICATE,
-                                enabled = false,
-                                isLoading = true,
-                                onClick = {},
-                            )
-                        }
-                        ClinicalJurisdictionResolution.UNRESOLVED -> {
-                            DoctorEmissionPrimaryButton(
-                                text = stringResource(R.string.doctor_eligibility_retry_action),
-                                domain = DoctorEmissionDomain.CERTIFICATE,
-                                enabled = true,
-                                isLoading = false,
-                                onClick = { viewModel.loadEligibility() },
-                            )
-                        }
-                    }
-                }
-            }
+                },
+            )
         }
     ) { paddingValues ->
         val resolvedDniError = uiState.dniLookupErrorResId?.let { stringResource(it) } ?: uiState.dniLookupError

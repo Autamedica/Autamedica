@@ -30,18 +30,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.DocumentListCard
+import com.autamedica.android.presentation.common.DocumentListType
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
-import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
@@ -427,108 +428,50 @@ fun MedicalOrderCard(
 ) {
     val context = LocalContext.current
 
-    val (badgeBg, badgeColor, badgeText) = when (order.status.lowercase()) {
-        "signed", "sent" -> Triple(AutamedicaTokens.Colors.CertificateTint, AutamedicaTokens.Colors.CertificateText, stringResource(R.string.doctor_orders_badge_signed))
-        "draft" -> Triple(AutamedicaTokens.Colors.OrdersSurface, AutamedicaTokens.Colors.OrdersText, stringResource(R.string.doctor_orders_badge_draft))
-        "cancelled" -> Triple(AutamedicaTokens.Colors.DangerTint, AutamedicaTokens.Colors.DangerText, stringResource(R.string.doctor_orders_badge_cancelled))
-        else -> Triple(AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary, order.status.replaceFirstChar { it.uppercase() })
+    val (badgeLevel, badgeText) = when (order.status.lowercase()) {
+        "signed", "sent" -> SeverityBadgeLevel.SAFE to stringResource(R.string.doctor_orders_badge_signed)
+        "draft" -> SeverityBadgeLevel.VIOLET to stringResource(R.string.doctor_orders_badge_draft)
+        "cancelled" -> SeverityBadgeLevel.MAJOR to stringResource(R.string.doctor_orders_badge_cancelled)
+        else -> SeverityBadgeLevel.NEUTRAL to order.status.replaceFirstChar { it.uppercase() }
     }
 
-    val (studyIcon, studyVivid, studySoft) = order.studyType.vividIconAndColors()
+    val (_, studyVivid, studySoft) = order.studyType.vividIconAndColors()
     val (studyLabel, studyLabelColor) = when (order.studyType) {
         StudyType.LABORATORY -> stringResource(R.string.doctor_orders_filter_lab) to AutamedicaTokens.Colors.OrdersText
         StudyType.IMAGING -> stringResource(R.string.doctor_orders_filter_imaging) to AutamedicaTokens.Colors.RxText
         StudyType.CARDIOLOGY -> stringResource(R.string.doctor_orders_filter_cardiology) to AutamedicaTokens.Colors.DangerText
         StudyType.OTHER -> stringResource(R.string.doctor_orders_filter_other) to AutamedicaTokens.Colors.OrdersText
     }
+    val documentType = when (order.studyType) {
+        StudyType.LABORATORY -> DocumentListType.LAB
+        StudyType.IMAGING -> DocumentListType.IMAGING
+        StudyType.CARDIOLOGY -> DocumentListType.CARDIO
+        StudyType.OTHER -> DocumentListType.OTHER
+    }
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = AutamedicaTokens.Shapes.Card,
-        colors = CardDefaults.cardColors(containerColor = AutamedicaTokens.Colors.Surface),
-        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-        ) {
-            // Header Row: Study Type Chip and Status Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+    DocumentListCard(
+        type = documentType,
+        title = order.patientName ?: stringResource(R.string.doctor_orders_card_patient_default),
+        subtitle = order.createdAt.take(10),
+        statusLabel = badgeText,
+        statusLevel = badgeLevel,
+        modifier = modifier,
+        topContent = {
+            Surface(
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
+                color = studySoft,
+                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, studyVivid.copy(alpha = 0.35f)),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                    color = studySoft,
-                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, studyVivid.copy(alpha = 0.35f)),
-                ) {
-                    Text(
-                        text = studyLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = studyLabelColor,
-                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
-                    )
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color = badgeBg,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(badgeColor)
-                        )
-                        Text(
-                            text = badgeText,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeColor,
-                        )
-                    }
-                }
-            }
-
-            // Patient & Specialty Vivid Icon Row (date-only subtitle, zero resting CPF/DNI clutter)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-            ) {
-                VividFunctionIconBadge(
-                    icon = studyIcon,
-                    containerColor = studyVivid,
-                    size = 40.dp,
-                    iconSize = 20.dp,
+                Text(
+                    text = studyLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = studyLabelColor,
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                 )
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = order.patientName ?: stringResource(R.string.doctor_orders_card_patient_default),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = order.createdAt.take(10),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AutamedicaTokens.Colors.TextMuted,
-                    )
-                }
             }
-
+        },
+        bodyContent = {
             HorizontalDivider(color = AutamedicaTokens.Colors.Border)
 
             // Practices List
@@ -654,6 +597,6 @@ fun MedicalOrderCard(
                     }
                 }
             }
-        }
-    }
+        },
+    )
 }

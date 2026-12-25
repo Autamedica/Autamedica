@@ -10,20 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +39,7 @@ import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
  * Primary pill action button using brand sky celeste with WCAG AA dark ink.
+ * Delegates to canonical [AuButton].
  */
 @Composable
 fun AuPrimaryAction(
@@ -54,46 +50,22 @@ fun AuPrimaryAction(
     enabled: Boolean = true,
     isLoading: Boolean = false,
 ) {
-    Button(
+    AuButton(
+        text = text,
         onClick = onClick,
-        enabled = enabled && !isLoading,
+        modifier = modifier,
+        variant = AuButtonVariant.PRIMARY_RECEITA,
+        enabled = enabled,
+        isLoading = isLoading,
+        leadingIcon = icon,
         shape = AutamedicaTokens.Shapes.Pill,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = AutamedicaTokens.Colors.BrandCeleste,
-            contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
-            disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
-            disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
-        ),
         contentPadding = PaddingValues(
             horizontal = AutamedicaTokens.Spacing.Lg,
             vertical = AutamedicaTokens.Spacing.Sm,
         ),
-        modifier = modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                color = AutamedicaTokens.Colors.OnBrandCeleste,
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-            )
-        } else {
-            if (icon != null) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                )
-                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-            }
-            Text(
-                text = text,
-                style = AutamedicaTokens.Typography.BodyStrong,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+        maxLines = 2,
+        showTextWhileLoading = false,
+    )
 }
 
 /**
@@ -226,29 +198,15 @@ fun AuErrorState(
                 }
             }
             if (!retryLabel.isNullOrBlank() && onRetry != null) {
-                OutlinedButton(
+                AuButton(
+                    text = retryLabel,
                     onClick = onRetry,
+                    variant = AuButtonVariant.SECONDARY,
+                    leadingIcon = Icons.Outlined.Refresh,
                     shape = AutamedicaTokens.Shapes.Pill,
-                    border = BorderStroke(
-                        AutamedicaTokens.Sizing.BorderInteractive,
-                        AutamedicaTokens.Colors.DangerText,
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = AutamedicaTokens.Colors.DangerText,
-                    ),
-                    modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                    )
-                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                    Text(
-                        text = retryLabel,
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                    )
-                }
+                    borderColorOverride = AutamedicaTokens.Colors.DangerText,
+                    contentColorOverride = AutamedicaTokens.Colors.DangerText,
+                )
             }
         }
     }

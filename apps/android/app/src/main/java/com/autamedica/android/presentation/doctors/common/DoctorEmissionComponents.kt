@@ -1,46 +1,29 @@
 package com.autamedica.android.presentation.doctors.common
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CenterFocusStrong
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.AuButton
+import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuTopAppBar
+import com.autamedica.android.presentation.common.AuTopAppBarAction
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
@@ -104,9 +87,8 @@ fun VividFunctionIconBadge(
 }
 
 /**
- * Minimalist v3 top app bar without legal subtitles. Optional trailing info trigger hosts regulatory notes on demand.
+ * Minimalist v3 top app bar without legal subtitles. Delegates to canonical [AuTopAppBar].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoctorEmissionTopBar(
     title: String,
@@ -116,78 +98,25 @@ fun DoctorEmissionTopBar(
     infoContentDescription: String? = null,
     onInfoClick: (() -> Unit)? = null,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = title,
-                    style = AutamedicaTokens.Typography.Title,
-                    color = AutamedicaTokens.Colors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            navigationIcon = {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = AutamedicaTokens.Colors.SurfaceSubtle,
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = backContentDescription,
-                                tint = AutamedicaTokens.Colors.TextPrimary,
-                                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                            )
-                        }
-                    }
-                }
-            },
-            actions = {
-                if (onInfoClick != null && infoContentDescription != null) {
-                    IconButton(
-                        onClick = onInfoClick,
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = AutamedicaTokens.Colors.SurfaceSubtle,
-                            border = BorderStroke(
-                                AutamedicaTokens.Sizing.BorderHairline,
-                                AutamedicaTokens.Colors.Border,
-                            ),
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Info,
-                                    contentDescription = infoContentDescription,
-                                    tint = AutamedicaTokens.Colors.TextSecondary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = AutamedicaTokens.Colors.Background,
-            ),
-        )
-        HorizontalDivider(
-            thickness = AutamedicaTokens.Sizing.BorderHairline,
-            color = AutamedicaTokens.Colors.Border,
-        )
-    }
+    AuTopAppBar(
+        title = title,
+        onBack = onBack,
+        backContentDescription = backContentDescription,
+        action = if (onInfoClick != null && infoContentDescription != null) {
+            AuTopAppBarAction.Info(
+                contentDescription = infoContentDescription,
+                onClick = onInfoClick,
+            )
+        } else {
+            AuTopAppBarAction.None
+        },
+        modifier = modifier,
+    )
 }
 
 /**
  * Single dominant primary action button colored per clinical document domain (>= 52 dp tall).
+ * Delegates to canonical [AuButton].
  */
 @Composable
 fun DoctorEmissionPrimaryButton(
@@ -200,62 +129,22 @@ fun DoctorEmissionPrimaryButton(
     isBlocked: Boolean = false,
     leadingIcon: ImageVector? = null,
 ) {
-    val useDisabledAppearance = !enabled || isBlocked
-    val containerColor = if (useDisabledAppearance) {
-        AutamedicaTokens.Colors.DisabledSurface
-    } else {
-        domain.ctaContainerColor
+    val variant = when (domain) {
+        DoctorEmissionDomain.PRESCRIPTION -> AuButtonVariant.PRIMARY_RECEITA
+        DoctorEmissionDomain.CERTIFICATE -> AuButtonVariant.PRIMARY_ATESTADO
+        DoctorEmissionDomain.ORDER -> AuButtonVariant.PRIMARY_PEDIDO
     }
-    val contentColor = if (useDisabledAppearance) {
-        AutamedicaTokens.Colors.DisabledContent
-    } else {
-        domain.ctaContentColor
-    }
-    val border = if (useDisabledAppearance) {
-        BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DisabledBorder)
-    } else {
-        null
-    }
-
-    Button(
+    AuButton(
+        text = text,
         onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        variant = variant,
         enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .heightIn(min = 52.dp),
-        shape = AutamedicaTokens.Shapes.Card,
-        border = border,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            disabledContainerColor = AutamedicaTokens.Colors.DisabledSurface,
-            disabledContentColor = AutamedicaTokens.Colors.DisabledContent,
-        ),
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                color = contentColor,
-                strokeWidth = 2.dp,
-            )
-            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-        } else if (leadingIcon != null) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-            )
-            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-        }
-        Text(
-            text = text,
-            style = AutamedicaTokens.Typography.BodyStrong,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+        isLoading = isLoading,
+        isBlocked = isBlocked,
+        leadingIcon = leadingIcon,
+        minHeight = 52.dp,
+    )
 }
 
 /**
