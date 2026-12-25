@@ -326,6 +326,7 @@ jobs:
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/ar_clinical_documents_pipeline_contract.sql
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/certificate_bucket_doctor_patient_contract.sql
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/prescription_patient_link_and_idempotency_contract.sql
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "SET autamedica.isolated_test = 'on'" -f supabase/tests/care_links_self_authorization_regression.sql
       - name: Verify parallel offer/claim exclusion on local Postgres
         env:
           PGHOST: 127.0.0.1
