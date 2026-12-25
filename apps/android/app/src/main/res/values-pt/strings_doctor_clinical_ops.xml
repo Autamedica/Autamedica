@@ -127,6 +127,8 @@
     <string name="cert_rest_unit_none">Sem afastamento</string>
     <string name="cert_rest_hours_format">%1$d horas</string>
     <string name="cert_rest_hours_detail">%1$d horas (a partir de: %2$s)</string>
+    <string name="cert_rest_duration_label">Duração:</string>
+    <string name="cert_rest_select_duration_to_calculate">Selecione a duração para calcular</string>
     <string name="cert_rest_start_date_label">Data de início:</string>
     <string name="cert_rest_end_date_label">Retorno previsto:</string>
     <string name="cert_diag_section_title">Diagnóstico e Certificação Clínica</string>
@@ -158,6 +160,11 @@
     <string name="cert_error_network">Erro de rede</string>
     <string name="cert_error_load_patients">Erro ao carregar a lista de pacientes: %1$s</string>
     <string name="cert_error_select_patient">Selecione um paciente da lista</string>
+    <string name="cert_error_select_rest_days">Selecione a duração do repouso em dias antes de emitir.</string>
+    <string name="cert_error_select_rest_hours">Selecione a duração do repouso em horas antes de emitir.</string>
+    <string name="cert_error_days_out_of_range">A duração do repouso deve estar entre 1 e 365 dias.</string>
+    <string name="cert_error_hours_out_of_range">A duração do repouso deve estar entre 1 e 8760 horas.</string>
+    <string name="cert_error_invalid_start_date">Selecione uma data de início válida (Hoje ou Ontem).</string>
     <string name="cert_error_enter_diagnosis">Informe um diagnóstico ou motivo clínico da certificação</string>
     <string name="cert_error_not_eligible">Não possui habilitação profissional ativa para emitir atestados oficiais</string>
     <string name="cert_success_issued_cuir">Atestado emitido. Referência: %1$s</string>

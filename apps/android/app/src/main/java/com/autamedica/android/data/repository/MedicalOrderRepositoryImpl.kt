@@ -3,6 +3,9 @@ package com.autamedica.android.data.repository
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.domain.model.CreateMedicalOrderRequest
+import com.autamedica.android.domain.model.IssuanceTwoFactorReason
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
+import com.autamedica.android.domain.model.IssuanceTwoFactorStatus
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.PracticeItem
 import com.autamedica.android.domain.model.StudyType
@@ -210,11 +213,24 @@ class MedicalOrderRepositoryImpl @Inject constructor(
         SecureLog.error("[MedicalOrders] Failed fetching medical order $id", it)
     }
 
+    override suspend fun getIssuanceTwoFactorStatus(): Result<IssuanceTwoFactorStatus> = runCatching {
+        val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+            ?: return@runCatching IssuanceTwoFactorStatus.UNKNOWN
+        issuancePasskey.status(accessToken)
+    }.onFailure { error ->
+        // Prerequisite checks must never flood Sentry; server issuance still fails closed.
+        SecureLog.info("[MedicalOrders] Two-factor status check unavailable (${error::class.simpleName})")
+    }
+
     // Keep the coroutine state machines small: the former monolithic suspend method
     // exhausted the Kotlin compiler heap on CircleCI during JVM back-end lowering.
     override suspend fun createMedicalOrder(request: CreateMedicalOrderRequest): Result<MedicalOrder> =
-        runCatching { createVerifiedMedicalOrder(request) }.onFailure {
-            SecureLog.error("[MedicalOrders] Failed creating medical order", it)
+        runCatching { createVerifiedMedicalOrder(request) }.onFailure { error ->
+            if (error is IssuanceTwoFactorRequiredException) {
+                SecureLog.info("[MedicalOrders] Order issuance requires two-factor confirmation (${error.reason.name})")
+            } else {
+                SecureLog.error("[MedicalOrders] Failed creating medical order", error)
+            }
         }
 
     private suspend fun createVerifiedMedicalOrder(request: CreateMedicalOrderRequest): MedicalOrder {
@@ -290,6 +306,12 @@ class MedicalOrderRepositoryImpl @Inject constructor(
         val root = runCatching { Json.parseToJsonElement(responseText) as? JsonObject }.getOrNull()
         if (httpCode !in 200..299 || root == null) {
             val errCode = root?.get("code")?.jsonPrimitive?.contentOrNull
+            if (errCode == "MFA_REQUIRED") {
+                throw IssuanceTwoFactorRequiredException(
+                    reason = IssuanceTwoFactorReason.NOT_ENROLLED,
+                    message = "MFA_REQUIRED",
+                )
+            }
             val errMsg = root?.get("error")?.jsonPrimitive?.contentOrNull
             val friendly = when (errCode) {
                 "FORBIDDEN_PATIENT_ACCESS" -> "El profesional no tiene vínculo clínico activo con este paciente."

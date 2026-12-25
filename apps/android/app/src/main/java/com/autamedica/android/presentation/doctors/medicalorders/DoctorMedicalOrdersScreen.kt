@@ -118,6 +118,7 @@ fun DoctorMedicalOrdersScreen(
         eligibility = uiState.doctorEligibility,
         isLoadingEligibility = uiState.isLoadingEligibility,
     )
+    RefreshTwoFactorOnReturn(viewModel::loadTwoFactorStatus)
     LaunchedEffect(viewModel) {
         if (!uiState.isLoadingEligibility) viewModel.loadEligibility()
     }
@@ -144,6 +145,7 @@ fun DoctorMedicalOrdersScreen(
                             onClick = {
                                 viewModel.loadOrders()
                                 viewModel.loadEligibility()
+                                viewModel.loadTwoFactorStatus()
                             },
                             modifier = Modifier.minimumInteractiveComponentSize(),
                         ) {
@@ -171,6 +173,20 @@ fun DoctorMedicalOrdersScreen(
                 .padding(paddingValues)
                 .fillMaxSize(),
         ) {
+            if (uiState.requiresTwoFactorSetup) {
+                OrderTwoFactorSetupCard(
+                    status = uiState.twoFactorStatus,
+                    isChecking = uiState.isCheckingTwoFactor,
+                    draftProtectedNote = false,
+                    onActivateClick = { openTwoFactorSetup(context) },
+                    onVerifyClick = viewModel::loadTwoFactorStatus,
+                    modifier = Modifier.padding(
+                        horizontal = AutamedicaTokens.Spacing.Md,
+                        vertical = AutamedicaTokens.Spacing.Xs,
+                    ),
+                )
+            }
+
             if (uiState.orders.isNotEmpty()) {
                 Column(
                     modifier = Modifier

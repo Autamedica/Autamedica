@@ -1,11 +1,15 @@
 package com.autamedica.android.presentation.doctors.medicalorders
 
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.CreateMedicalOrderRequest
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.IssuanceTwoFactorReason
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
+import com.autamedica.android.domain.model.IssuanceTwoFactorStatus
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.PracticeItem
 import com.autamedica.android.domain.model.PrescriptionPatientItem
@@ -54,6 +58,9 @@ data class DoctorMedicalOrdersUiState(
     val patientSelector: PatientSelectorUiState = PatientSelectorUiState(),
     val doctorEligibility: DoctorEligibility? = null,
     val isLoadingEligibility: Boolean = false,
+    val twoFactorStatus: IssuanceTwoFactorStatus = IssuanceTwoFactorStatus.UNKNOWN,
+    val isCheckingTwoFactor: Boolean = false,
+    val twoFactorErrorReason: IssuanceTwoFactorReason? = null,
     val isRegisteringDni: Boolean = false,
     val dniLookupError: String? = null,
     @StringRes val dniLookupErrorResId: Int? = null,
@@ -76,13 +83,27 @@ data class DoctorMedicalOrdersUiState(
     val errorMessageArgs: List<Any> = emptyList(),
     val errorAction: ClinicalErrorAction = ClinicalErrorAction.NONE,
     val isDiagnosisValidationError: Boolean = false,
-)
+) {
+    val requiresTwoFactorSetup: Boolean
+        get() = twoFactorStatus == IssuanceTwoFactorStatus.NOT_ENROLLED ||
+            twoFactorStatus == IssuanceTwoFactorStatus.REVOKED
+}
 
 @HiltViewModel
 class DoctorMedicalOrdersViewModel @Inject constructor(
     private val medicalOrderRepository: MedicalOrderRepository,
     private val prescriptionRepository: PrescriptionRepository,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    private companion object {
+        const val KEY_DRAFT_INITIALIZED_FOR = "order_draft_initialized_for"
+        const val KEY_DRAFT_PATIENT_ID = "order_draft_patient_id"
+        const val KEY_DRAFT_STUDY_TYPE = "order_draft_study_type"
+        const val KEY_DRAFT_PRACTICES = "order_draft_practices"
+        const val KEY_DRAFT_DIAGNOSIS = "order_draft_diagnosis"
+        const val KEY_DRAFT_NOTES = "order_draft_notes"
+    }
 
     private val _uiState = MutableStateFlow(DoctorMedicalOrdersUiState())
     val uiState: StateFlow<DoctorMedicalOrdersUiState> = _uiState.asStateFlow()
@@ -100,10 +121,34 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
     }
 
     private var eligibilityJob: Job? = null
+    private var twoFactorJob: Job? = null
 
     init {
         loadOrders()
         loadEligibility()
+        loadTwoFactorStatus()
+    }
+
+    fun loadTwoFactorStatus() {
+        twoFactorJob?.cancel()
+        _uiState.update { it.copy(isCheckingTwoFactor = true) }
+        twoFactorJob = viewModelScope.launch {
+            val result = medicalOrderRepository.getIssuanceTwoFactorStatus()
+            ensureActive()
+            val resolvedStatus = result.getOrElse { IssuanceTwoFactorStatus.UNKNOWN }
+            _uiState.update { current ->
+                val resolvedReady = resolvedStatus == IssuanceTwoFactorStatus.READY
+                val shouldClearTwoFactorError = resolvedReady && current.twoFactorErrorReason != null
+                current.copy(
+                    twoFactorStatus = resolvedStatus,
+                    isCheckingTwoFactor = false,
+                    twoFactorErrorReason = if (shouldClearTwoFactorError) null else current.twoFactorErrorReason,
+                    errorMessage = if (shouldClearTwoFactorError) null else current.errorMessage,
+                    errorMessageResId = if (shouldClearTwoFactorError) null else current.errorMessageResId,
+                    errorMessageArgs = if (shouldClearTwoFactorError) emptyList() else current.errorMessageArgs,
+                )
+            }
+        }
     }
 
     fun loadEligibility() {
@@ -203,11 +248,13 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 errorMessageResId = null,
                 errorMessageArgs = emptyList(),
                 errorAction = ClinicalErrorAction.NONE,
+                twoFactorErrorReason = null,
                 dniLookupError = null,
                 dniLookupErrorResId = null,
                 needsManualName = false,
             )
         }
+        persistDraft()
     }
 
     fun registerEventualPatientByDni(
@@ -238,8 +285,10 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                         errorMessageResId = null,
                         errorMessageArgs = emptyList(),
                         errorAction = ClinicalErrorAction.NONE,
+                        twoFactorErrorReason = null,
                     )
                 }
+                persistDraft()
             }.onFailure { err ->
                 val isNeedName = err.message == "NEED_MANUAL_NAME"
                 _uiState.update {
@@ -261,15 +310,66 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
     private var initializedForm: String? = null
 
     fun initCreateOrder(patientId: String = "") {
-        // A resume revalidates the route. Preserve this destination's in-memory
-        // clinical draft across that check, including the return from Memed.
+        // A resume revalidates the route. Preserve this destination's clinical
+        // draft across resume and return from external 2FA activation.
         val form = patientId
         if (initializedForm == form) {
             loadEligibility()
+            loadTwoFactorStatus()
             return
         }
         initializedForm = form
         selectorController.resetForNewForm()
+
+        val hasPersistedDraft = savedStateHandle.get<String>(KEY_DRAFT_INITIALIZED_FOR) == form
+        if (hasPersistedDraft) {
+            val restoredPatientId = savedStateHandle.get<String>(KEY_DRAFT_PATIENT_ID)
+                .orEmpty()
+                .ifBlank { patientId }
+            val restoredStudyType = savedStateHandle.get<String>(KEY_DRAFT_STUDY_TYPE)
+                ?.let(StudyType::fromValue)
+                ?: StudyType.LABORATORY
+            val restoredPractices = savedStateHandle.get<List<String>>(KEY_DRAFT_PRACTICES)
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOf("")
+            val restoredDiagnosis = savedStateHandle.get<String>(KEY_DRAFT_DIAGNOSIS).orEmpty()
+            val restoredNotes = savedStateHandle.get<String>(KEY_DRAFT_NOTES).orEmpty()
+            val hasPreselected = restoredPatientId.isNotBlank()
+            _uiState.update { current ->
+                current.copy(
+                    patientId = restoredPatientId,
+                    selectedPatient = null,
+                    isLoadingPatients = hasPreselected,
+                    studyType = restoredStudyType,
+                    practices = restoredPractices,
+                    diagnosis = restoredDiagnosis,
+                    notes = restoredNotes,
+                    createdOrder = null,
+                )
+            }
+            if (hasPreselected) {
+                selectorController.resolvePreselectedPatient(
+                    patientId = restoredPatientId,
+                    onResolved = { matched ->
+                        _uiState.update {
+                            it.copy(
+                                patientId = matched?.patientId ?: restoredPatientId,
+                                selectedPatient = matched,
+                                isLoadingPatients = false,
+                            )
+                        }
+                    },
+                    onError = {
+                        _uiState.update { it.copy(isLoadingPatients = false) }
+                    },
+                )
+            }
+            loadEligibility()
+            loadTwoFactorStatus()
+            return
+        }
+
+        savedStateHandle[KEY_DRAFT_INITIALIZED_FOR] = form
         val hasPreselected = patientId.isNotBlank()
         _uiState.update { current ->
             current.copy(
@@ -285,10 +385,12 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 errorMessageResId = null,
                 errorMessageArgs = emptyList(),
                 errorAction = ClinicalErrorAction.NONE,
+                twoFactorErrorReason = null,
                 userMessage = null,
                 userMessageResId = null,
             )
         }
+        persistDraft()
         if (hasPreselected) {
             selectorController.resolvePreselectedPatient(
                 patientId = patientId,
@@ -300,12 +402,14 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                             isLoadingPatients = false,
                         )
                     }
+                    persistDraft()
                 },
                 onError = {
                     _uiState.update { it.copy(isLoadingPatients = false) }
                 },
             )
         }
+        loadTwoFactorStatus()
     }
 
     fun selectPatientById(id: String) {
@@ -338,6 +442,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
 
     fun onStudyTypeChange(type: StudyType) {
         _uiState.update { it.copy(studyType = type) }
+        persistDraft()
     }
 
     fun onDiagnosisChange(diagnosis: String) {
@@ -348,19 +453,23 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 errorMessageResId = null,
                 errorMessageArgs = emptyList(),
                 errorAction = ClinicalErrorAction.NONE,
+                twoFactorErrorReason = null,
                 isDiagnosisValidationError = false,
             )
         }
+        persistDraft()
     }
 
     fun onNotesChange(notes: String) {
         _uiState.update { it.copy(notes = notes) }
+        persistDraft()
     }
 
     fun addPractice(name: String = "") {
         _uiState.update { current ->
             current.copy(practices = current.practices + name)
         }
+        persistDraft()
     }
 
     fun removePractice(index: Int) {
@@ -371,6 +480,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 current.copy(practices = current.practices.filterIndexed { i, _ -> i != index })
             }
         }
+        persistDraft()
     }
 
     fun updatePractice(index: Int, value: String) {
@@ -379,8 +489,15 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
             if (index in updated.indices) {
                 updated[index] = value
             }
-            current.copy(practices = updated, errorMessage = null, errorMessageResId = null, errorMessageArgs = emptyList())
+            current.copy(
+                practices = updated,
+                errorMessage = null,
+                errorMessageResId = null,
+                errorMessageArgs = emptyList(),
+                twoFactorErrorReason = null,
+            )
         }
+        persistDraft()
     }
 
     fun createOrder(onSuccess: (() -> Unit)? = null) {
@@ -444,6 +561,25 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
             return
         }
 
+        if (state.requiresTwoFactorSetup) {
+            val reason = if (state.twoFactorStatus == IssuanceTwoFactorStatus.REVOKED) {
+                IssuanceTwoFactorReason.REVOKED
+            } else {
+                IssuanceTwoFactorReason.NOT_ENROLLED
+            }
+            _uiState.update {
+                it.copy(
+                    errorMessage = null,
+                    errorMessageResId = twoFactorErrorResId(reason),
+                    errorMessageArgs = emptyList(),
+                    errorAction = ClinicalErrorAction.NONE,
+                    twoFactorErrorReason = reason,
+                    isDiagnosisValidationError = false,
+                )
+            }
+            return
+        }
+
         createOrder(
             patientId = patientId,
             studyType = state.studyType,
@@ -471,6 +607,7 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                     errorMessageResId = null,
                     errorMessageArgs = emptyList(),
                     errorAction = ClinicalErrorAction.NONE,
+                    twoFactorErrorReason = null,
                     isDiagnosisValidationError = false,
                     userMessage = null,
                     userMessageResId = null,
@@ -489,10 +626,12 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
             medicalOrderRepository.createMedicalOrder(request)
                 .onSuccess { created ->
                     val cuirText = created.cuir ?: "Emitida"
+                    clearPersistedDraft()
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
                             createdOrder = created,
+                            twoFactorErrorReason = null,
                             userMessage = "Orden médica emitida con éxito (CUIR: $cuirText)",
                             userMessageResId = R.string.doctor_orders_val_issued_success,
                             userMessageArgs = listOf(cuirText),
@@ -506,6 +645,27 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                     onSuccess?.invoke()
                 }
                 .onFailure { error ->
+                    if (error is IssuanceTwoFactorRequiredException) {
+                        val updatedStatus = when (error.reason) {
+                            IssuanceTwoFactorReason.NOT_ENROLLED -> IssuanceTwoFactorStatus.NOT_ENROLLED
+                            IssuanceTwoFactorReason.REVOKED -> IssuanceTwoFactorStatus.REVOKED
+                            IssuanceTwoFactorReason.VERIFICATION_CANCELLED,
+                            IssuanceTwoFactorReason.IN_PROGRESS,
+                            -> _uiState.value.twoFactorStatus
+                        }
+                        _uiState.update {
+                            it.copy(
+                                isSubmitting = false,
+                                twoFactorStatus = updatedStatus,
+                                twoFactorErrorReason = error.reason,
+                                errorMessage = null,
+                                errorMessageResId = twoFactorErrorResId(error.reason),
+                                errorMessageArgs = emptyList(),
+                                errorAction = ClinicalErrorAction.NONE,
+                            )
+                        }
+                        return@onFailure
+                    }
                     val mapped = OrderErrorMapper.map(error)
                     if (mapped.isKnownCategory) {
                         _uiState.update {
@@ -579,8 +739,34 @@ class DoctorMedicalOrdersViewModel @Inject constructor(
                 errorMessage = null,
                 errorMessageResId = null,
                 errorMessageArgs = emptyList(),
+                twoFactorErrorReason = null,
             )
         }
+    }
+
+    private fun persistDraft(state: DoctorMedicalOrdersUiState = _uiState.value) {
+        savedStateHandle[KEY_DRAFT_PATIENT_ID] = state.selectedPatient?.patientId ?: state.patientId
+        savedStateHandle[KEY_DRAFT_STUDY_TYPE] = state.studyType.value
+        savedStateHandle[KEY_DRAFT_PRACTICES] = ArrayList(state.practices)
+        savedStateHandle[KEY_DRAFT_DIAGNOSIS] = state.diagnosis
+        savedStateHandle[KEY_DRAFT_NOTES] = state.notes
+    }
+
+    private fun clearPersistedDraft() {
+        savedStateHandle.remove<String>(KEY_DRAFT_INITIALIZED_FOR)
+        savedStateHandle.remove<String>(KEY_DRAFT_PATIENT_ID)
+        savedStateHandle.remove<String>(KEY_DRAFT_STUDY_TYPE)
+        savedStateHandle.remove<ArrayList<String>>(KEY_DRAFT_PRACTICES)
+        savedStateHandle.remove<String>(KEY_DRAFT_DIAGNOSIS)
+        savedStateHandle.remove<String>(KEY_DRAFT_NOTES)
+    }
+
+    @StringRes
+    private fun twoFactorErrorResId(reason: IssuanceTwoFactorReason): Int = when (reason) {
+        IssuanceTwoFactorReason.NOT_ENROLLED -> R.string.doctor_orders_2fa_err_not_enrolled
+        IssuanceTwoFactorReason.REVOKED -> R.string.doctor_orders_2fa_err_revoked
+        IssuanceTwoFactorReason.VERIFICATION_CANCELLED -> R.string.doctor_orders_2fa_err_verification_cancelled
+        IssuanceTwoFactorReason.IN_PROGRESS -> R.string.issuer_passkey_confirm
     }
 
     private fun applyFilterAndSearch(

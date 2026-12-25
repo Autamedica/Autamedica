@@ -1,8 +1,13 @@
 package com.autamedica.android.presentation.doctors.medicalorders
 
+import androidx.lifecycle.SavedStateHandle
+import com.autamedica.android.R
 import com.autamedica.android.domain.model.CreateMedicalOrderRequest
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.IssuanceTwoFactorReason
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
+import com.autamedica.android.domain.model.IssuanceTwoFactorStatus
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.PracticeItem
 import com.autamedica.android.domain.model.Prescription
@@ -100,7 +105,7 @@ class DoctorMedicalOrdersViewModelTest {
         Dispatchers.setMain(testDispatcher)
         fakeMedicalOrderRepo = FakeMedicalOrderRepository(sampleOrders)
         fakePrescriptionRepo = FakePrescriptionRepository(samplePatients)
-        viewModel = DoctorMedicalOrdersViewModel(fakeMedicalOrderRepo, fakePrescriptionRepo)
+        viewModel = DoctorMedicalOrdersViewModel(fakeMedicalOrderRepo, fakePrescriptionRepo, SavedStateHandle())
     }
 
     @After
@@ -228,6 +233,112 @@ class DoctorMedicalOrdersViewModelTest {
         assertThat(state.errorAction)
             .isEqualTo(com.autamedica.android.presentation.doctors.common.ClinicalErrorAction.ACTIVATE_CERTIFICATE)
     }
+
+    @Test
+    fun `entering orders detects missing two factor before doctor fills form`() = runTest {
+        fakeMedicalOrderRepo.twoFactorStatusResult = Result.success(IssuanceTwoFactorStatus.NOT_ENROLLED)
+        val freshVm = DoctorMedicalOrdersViewModel(fakeMedicalOrderRepo, fakePrescriptionRepo, SavedStateHandle())
+
+        val state = freshVm.uiState.value
+        assertThat(state.twoFactorStatus).isEqualTo(IssuanceTwoFactorStatus.NOT_ENROLLED)
+        assertThat(state.requiresTwoFactorSetup).isTrue()
+        assertThat(state.isCheckingTwoFactor).isFalse()
+    }
+
+    @Test
+    fun `missing two factor stops submission without server call, preserves draft, and clears on return`() = runTest {
+        fakeMedicalOrderRepo.twoFactorStatusResult = Result.success(IssuanceTwoFactorStatus.NOT_ENROLLED)
+        val savedStateHandle = SavedStateHandle()
+        val ordersVm = DoctorMedicalOrdersViewModel(fakeMedicalOrderRepo, fakePrescriptionRepo, savedStateHandle)
+
+        ordersVm.initCreateOrder("")
+        ordersVm.selectPatient(samplePatients.first())
+        ordersVm.onStudyTypeChange(StudyType.IMAGING)
+        ordersVm.updatePractice(0, "Radiografía de tórax")
+        ordersVm.onDiagnosisChange("R05 - Tos")
+        ordersVm.onNotesChange("Control en guardia")
+
+        var successCalled = false
+        ordersVm.createOrder(onSuccess = { successCalled = true })
+
+        assertThat(successCalled).isFalse()
+        assertThat(fakeMedicalOrderRepo.createOrderCalls).isEqualTo(0)
+        val blockedState = ordersVm.uiState.value
+        assertThat(blockedState.twoFactorErrorReason).isEqualTo(IssuanceTwoFactorReason.NOT_ENROLLED)
+        assertThat(blockedState.errorMessageResId).isEqualTo(R.string.doctor_orders_2fa_err_not_enrolled)
+        assertThat(blockedState.selectedPatient?.patientId).isEqualTo("pat-1")
+        assertThat(blockedState.studyType).isEqualTo(StudyType.IMAGING)
+        assertThat(blockedState.practices).containsExactly("Radiografía de tórax")
+        assertThat(blockedState.diagnosis).isEqualTo("R05 - Tos")
+        assertThat(blockedState.notes).isEqualTo("Control en guardia")
+
+        // Doctor activates 2FA and returns to the app: status refreshes, error clears, draft remains intact
+        fakeMedicalOrderRepo.twoFactorStatusResult = Result.success(IssuanceTwoFactorStatus.READY)
+        ordersVm.loadTwoFactorStatus()
+
+        val resumedState = ordersVm.uiState.value
+        assertThat(resumedState.twoFactorStatus).isEqualTo(IssuanceTwoFactorStatus.READY)
+        assertThat(resumedState.requiresTwoFactorSetup).isFalse()
+        assertThat(resumedState.twoFactorErrorReason).isNull()
+        assertThat(resumedState.errorMessageResId).isNull()
+        assertThat(resumedState.diagnosis).isEqualTo("R05 - Tos")
+        assertThat(resumedState.practices).containsExactly("Radiografía de tórax")
+
+        ordersVm.createOrder(onSuccess = { successCalled = true })
+        assertThat(successCalled).isTrue()
+        assertThat(fakeMedicalOrderRepo.createOrderCalls).isEqualTo(1)
+    }
+
+    @Test
+    fun `saved state handle restores loaded order draft when returning after process recreation`() = runTest {
+        val sharedHandle = SavedStateHandle()
+        val firstVm = DoctorMedicalOrdersViewModel(fakeMedicalOrderRepo, fakePrescriptionRepo, sharedHandle)
+        firstVm.initCreateOrder("")
+        firstVm.selectPatient(samplePatients.first())
+        firstVm.onStudyTypeChange(StudyType.CARDIOLOGY)
+        firstVm.updatePractice(0, "Electrocardiograma (ECG)")
+        firstVm.addPractice("Troponina ultrasensible")
+        firstVm.onDiagnosisChange("Dolor torácico agudo")
+        firstVm.onNotesChange("Urgente guardia")
+
+        val recreatedVm = DoctorMedicalOrdersViewModel(fakeMedicalOrderRepo, fakePrescriptionRepo, sharedHandle)
+        recreatedVm.initCreateOrder("")
+
+        val restored = recreatedVm.uiState.value
+        assertThat(restored.patientId).isEqualTo("pat-1")
+        assertThat(restored.studyType).isEqualTo(StudyType.CARDIOLOGY)
+        assertThat(restored.practices).containsExactly("Electrocardiograma (ECG)", "Troponina ultrasensible").inOrder()
+        assertThat(restored.diagnosis).isEqualTo("Dolor torácico agudo")
+        assertThat(restored.notes).isEqualTo("Urgente guardia")
+    }
+
+    @Test
+    fun `repository two factor required exception preserves draft and sets typed error reason`() = runTest {
+        fakeMedicalOrderRepo.createOrderError = IssuanceTwoFactorRequiredException(
+            reason = IssuanceTwoFactorReason.VERIFICATION_CANCELLED,
+            message = "passkey_required",
+        )
+        viewModel.initCreateOrder("")
+        viewModel.selectPatient(samplePatients.first())
+        viewModel.updatePractice(0, "Hemograma completo")
+        viewModel.onDiagnosisChange("Fiebre sin foco")
+
+        viewModel.createOrder()
+
+        val state = viewModel.uiState.value
+        assertThat(state.twoFactorErrorReason).isEqualTo(IssuanceTwoFactorReason.VERIFICATION_CANCELLED)
+        assertThat(state.errorMessageResId).isEqualTo(R.string.doctor_orders_2fa_err_verification_cancelled)
+        assertThat(state.diagnosis).isEqualTo("Fiebre sin foco")
+        assertThat(state.practices).containsExactly("Hemograma completo")
+    }
+
+    @Test
+    fun `buildTwoFactorSetupUrl points directly to auth 2fa path without trailing slash duplication`() {
+        assertThat(buildTwoFactorSetupUrl("https://www.autamedica.com/"))
+            .isEqualTo("https://www.autamedica.com/auth/2fa")
+        assertThat(buildTwoFactorSetupUrl("https://autamedica.com"))
+            .isEqualTo("https://autamedica.com/auth/2fa")
+    }
 }
 
 private class FakeMedicalOrderRepository(
@@ -237,6 +348,11 @@ private class FakeMedicalOrderRepository(
     private val orders = initialOrders.toMutableList()
     var createOrderError: Throwable? = null
     var createOrderCalls: Int = 0
+    var twoFactorStatusResult: Result<IssuanceTwoFactorStatus> = Result.success(IssuanceTwoFactorStatus.READY)
+
+    override suspend fun getIssuanceTwoFactorStatus(): Result<IssuanceTwoFactorStatus> {
+        return twoFactorStatusResult
+    }
 
     override suspend fun getDoctorMedicalOrders(): Result<List<MedicalOrder>> {
         return Result.success(orders)

@@ -127,6 +127,8 @@
     <string name="cert_rest_unit_none">Sem afastamento</string>
     <string name="cert_rest_hours_format">%1$d horas</string>
     <string name="cert_rest_hours_detail">%1$d horas (a partir de: %2$s)</string>
+    <string name="cert_rest_duration_label">Duração:</string>
+    <string name="cert_rest_select_duration_to_calculate">Selecione a duração para calcular</string>
     <string name="cert_rest_start_date_label">Início do Afastamento:</string>
     <string name="cert_rest_end_date_label">Retorno Previsto:</string>
     <string name="cert_diag_section_title">Diagnóstico Clínico &amp; CID-10</string>
@@ -158,6 +160,11 @@
     <string name="cert_error_network">Falha de conexão com a rede</string>
     <string name="cert_error_load_patients">Erro ao carregar a lista de pacientes: %1$s</string>
     <string name="cert_error_select_patient">Selecione um paciente cadastrado da lista</string>
+    <string name="cert_error_select_rest_days">Selecione a duração do afastamento em dias antes de emitir.</string>
+    <string name="cert_error_select_rest_hours">Selecione a duração do afastamento em horas antes de emitir.</string>
+    <string name="cert_error_days_out_of_range">A duração do afastamento deve estar entre 1 e 365 dias.</string>
+    <string name="cert_error_hours_out_of_range">A duração do afastamento deve estar entre 1 e 8760 horas.</string>
+    <string name="cert_error_invalid_start_date">Selecione uma data de início válida (Hoje ou Ontem).</string>
     <string name="cert_error_enter_diagnosis">Informe o diagnóstico ou justificativa clínica do atestado</string>
     <string name="cert_error_not_eligible">CRM sem habilitação ativa para emissão de atestados digitais</string>
     <string name="cert_success_issued_cuir">Atestado emitido. Referência: %1$s</string>
