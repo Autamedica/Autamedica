@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Entrada médica ao Validador do Vademécum (#1291) -->
+    <string name="vademecum_validator_entry_title">Validador do Vademécum</string>
+    <string name="vademecum_validator_entry_subtitle">Valide interações publicadas entre pares e contribua para o consenso clínico.</string>
+    <string name="vademecum_validator_entry_pending_badge">%1$d sem validar</string>
+    <string name="vademecum_validator_entry_cta">Abrir fila</string>
+    <string name="vademecum_validator_entry_cd">Abrir validador do vademécum</string>
+
+    <!-- Cabeçalho e resumo -->
+    <string name="vademecum_validator_screen_title">Validador do Vademécum</string>
+    <string name="vademecum_validator_back_cd">Voltar</string>
+    <string name="vademecum_validator_refresh_cd">Atualizar fila</string>
+    <string name="vademecum_validator_coverage_validated">Interações validadas</string>
+    <string name="vademecum_validator_coverage_pending">Sem validar</string>
+    <string name="vademecum_validator_coverage_validators">Validadores ativos</string>
+    <string name="vademecum_validator_coverage_disagreement">Com ressalva ou divergência</string>
+
+    <!-- Busca e filtros -->
+    <string name="vademecum_validator_search_placeholder">Buscar princípio ativo, marca ou classe…</string>
+    <string name="vademecum_validator_search_cd">Buscar interações no vademécum</string>
+    <string name="vademecum_validator_clear_search_cd">Limpar busca</string>
+    <string name="vademecum_validator_filter_all">Todas</string>
+    <string name="vademecum_validator_filter_unvalidated">Sem validar por mim</string>
+    <string name="vademecum_validator_filter_selected_cd">Filtro ativo</string>
+    <string name="vademecum_validator_filter_unselected_cd">Filtro inativo</string>
+    <string name="vademecum_validator_clear_filters">Limpar filtros</string>
+
+    <!-- Gravidades (sempre ícone + texto, nunca apenas cor) -->
+    <string name="vademecum_severity_contraindicated">Contraindicada</string>
+    <string name="vademecum_severity_major">Grave</string>
+    <string name="vademecum_severity_moderate">Moderada</string>
+    <string name="vademecum_severity_minor">Leve</string>
+
+    <!-- Cartão da fila -->
+    <string name="vademecum_validator_family_tag">(classe terapêutica)</string>
+    <string name="vademecum_validator_default_family">Classe terapêutica</string>
+    <string name="vademecum_validator_default_drug">Fármaco</string>
+    <string name="vademecum_validator_validated_by_me">Validada por você</string>
+    <string name="vademecum_validator_validations_count">%1$d validações</string>
+    <string name="vademecum_validator_consensus_breakdown">Correta: %1$d · Ressalva: %2$d · Incorreta: %3$d</string>
+    <string name="vademecum_validator_showing_count">Mostrando %1$d de %2$d</string>
+    <string name="vademecum_validator_load_more">Carregar mais interações</string>
+    <string name="vademecum_validator_loading_more">Carregando mais…</string>
+
+    <!-- Detalhes da interação -->
+    <string name="vademecum_validator_detail_title">Revisar interação</string>
+    <string name="vademecum_validator_type_drug_to_drug">Fármaco ↔ Fármaco</string>
+    <string name="vademecum_validator_type_drug_to_family">Fármaco ↔ Classe terapêutica</string>
+    <string name="vademecum_validator_consequence_label">Consequência clínica</string>
+    <string name="vademecum_validator_action_now_label">Conduta imediata</string>
+    <string name="vademecum_validator_monitoring_label">Monitoramento necessário</string>
+    <string name="vademecum_validator_mechanism_label">Mecanismo</string>
+    <string name="vademecum_validator_onset_label">Início estimado</string>
+    <string name="vademecum_validator_risk_modifiers_label">Fatores de risco</string>
+    <string name="vademecum_validator_evidence_label">Evidência e fonte</string>
+    <string name="vademecum_validator_consensus_title">Consenso atual</string>
+    <string name="vademecum_validator_consensus_total">Total</string>
+    <string name="vademecum_validator_consensus_correct">Correta</string>
+    <string name="vademecum_validator_consensus_nuance">Com ressalva</string>
+    <string name="vademecum_validator_consensus_incorrect">Incorreta</string>
+    <string name="vademecum_validator_my_previous_title">Sua validação anterior (Rev. %1$d)</string>
+    <string name="vademecum_validator_locked_notice">Esta validação está em revisão entre pares (%1$s) e não pode ser editada aqui.</string>
+
+    <!-- Pareceres exatos da web -->
+    <string name="vademecum_validator_register_title">Registrar validação</string>
+    <string name="vademecum_validator_update_title">Atualizar minha validação</string>
+    <string name="vademecum_verdict_correct">Correta</string>
+    <string name="vademecum_verdict_correct_desc">Conteúdo, gravidade e conduta conforme a evidência.</string>
+    <string name="vademecum_verdict_nuance">Correta com ressalva</string>
+    <string name="vademecum_verdict_nuance_desc">Essencialmente correta, com esclarecimento clínico relevante.</string>
+    <string name="vademecum_verdict_incorrect">Incorreta</string>
+    <string name="vademecum_verdict_incorrect_desc">Erro ou divergência clínica visível que merece revisão.</string>
+    <string name="vademecum_validator_nuance_label">Comentário de ressalva clínica (opcional)</string>
+    <string name="vademecum_validator_nuance_placeholder">Ex.: ajustar monitoramento conforme função renal ou alimentos.</string>
+    <string name="vademecum_validator_nuance_counter">%1$d / %2$d</string>
+    <string name="vademecum_validator_nuance_too_long">Máximo 2000 caracteres.</string>
+    <string name="vademecum_validator_submit_button">Salvar validação</string>
+    <string name="vademecum_validator_submitting_button">Salvando…</string>
+    <string name="vademecum_validator_immediate_rule">Aplica ao salvar e fica registrada no histórico entre pares.</string>
+
+    <!-- Aviso de perfil público / opt-out (#1190) -->
+    <string name="vademecum_validator_public_profile_notice_default">Antes da sua primeira validação: validar ativa seu perfil público por padrão (nome, registro e foto na ficha). Você pode desativar quando quiser no seu perfil profissional.</string>
+    <string name="vademecum_validator_public_profile_notice_opt_out">Sua preferência de perfil privado (opt-out) está ativa e será respeitada: sua validação soma ao consenso numérico sem ativar seu perfil público.</string>
+    <string name="vademecum_validator_public_profile_notice_enabled">Seu perfil profissional público está ativo: sua validação aparecerá creditada na ficha e no consenso.</string>
+
+    <!-- Confirmação antes de enviar -->
+    <string name="vademecum_validator_confirm_title">Confirmar validação</string>
+    <string name="vademecum_validator_confirm_body">Você vai registrar o parecer “%1$s”. Ele será publicado imediatamente no histórico de consenso entre pares.</string>
+    <string name="vademecum_validator_confirm_cta">Confirmar e salvar</string>
+    <string name="vademecum_validator_confirm_cancel">Cancelar</string>
+
+    <!-- Sucesso -->
+    <string name="vademecum_validator_saved_success">Validação salva e fila atualizada.</string>
+    <string name="vademecum_validator_saved_abuse_notice">Validação salva no histórico; marcada para revisão antes de somar ao consenso.</string>
+
+    <!-- Pares e histórico -->
+    <string name="vademecum_validator_peers_title">Validações de pares (%1$d)</string>
+    <string name="vademecum_validator_peers_empty">Ainda não há validações de outros pares.</string>
+    <string name="vademecum_validator_verified_doctor_fallback">Médico verificado</string>
+    <string name="vademecum_validator_history_title">Histórico (%1$d)</string>
+    <string name="vademecum_validator_history_empty">Sem movimentações anteriores.</string>
+    <string name="vademecum_validator_revision_short">Rev. %1$d</string>
+    <string name="vademecum_history_created">Validação registrada</string>
+    <string name="vademecum_history_updated">Validação atualizada</string>
+    <string name="vademecum_history_peer_disputed">Contestada por pares</string>
+    <string name="vademecum_history_peer_reverted">Revertida por pares</string>
+    <string name="vademecum_history_peer_restored">Restaurada por pares</string>
+    <string name="vademecum_history_abuse_flagged">Sinal de abuso registrado</string>
+    <string name="vademecum_history_abuse_cleared">Sinal de abuso removido</string>
+    <string name="vademecum_history_editor_reverted">Revertida pela equipe editorial</string>
+    <string name="vademecum_history_editor_restored">Restaurada pela equipe editorial</string>
+    <string name="vademecum_history_fallback">Movimentação registrada</string>
+    <string name="vademecum_status_active">Ativa</string>
+    <string name="vademecum_status_reverted">Revertida por pares</string>
+    <string name="vademecum_status_hidden">Oculta para revisão</string>
+
+    <!-- Estados vazios e erros acionáveis -->
+    <string name="vademecum_validator_empty_real_title">Não há interações pendentes</string>
+    <string name="vademecum_validator_empty_real_body">Quando novas interações forem publicadas no vademécum, elas aparecerão aqui para revisão entre pares.</string>
+    <string name="vademecum_validator_empty_filtered_title">Sem resultados com estes filtros</string>
+    <string name="vademecum_validator_empty_filtered_body">Tente limpar a busca ou alterar a gravidade selecionada.</string>
+    <string name="vademecum_validator_unverified_title">Registro verificado obrigatório</string>
+    <string name="vademecum_validator_unverified_body">Apenas médicos com registro ativo e verificado (CRM/CFM) podem validar interações do vademécum.</string>
+    <string name="vademecum_validator_unverified_cta">Revisar registro e perfil</string>
+    <string name="vademecum_validator_offline_title">Sem conexão com a internet</string>
+    <string name="vademecum_validator_offline_body">Conecte-se a uma rede para carregar a fila ou enviar sua validação sem duplicidade.</string>
+    <string name="vademecum_validator_session_expired_title">Sessão expirada</string>
+    <string name="vademecum_validator_session_expired_body">Sua sessão expirou. Faça login novamente para continuar validando.</string>
+    <string name="vademecum_validator_session_expired_cta">Fazer login</string>
+    <string name="vademecum_validator_conflict_title">Conflito ao salvar</string>
+    <string name="vademecum_validator_conflict_body">Outra atualização ocorreu enquanto você validava. Atualizamos a ficha para você revisar e tentar novamente.</string>
+    <string name="vademecum_validator_service_unavailable_body">A validação do vademécum está temporariamente indisponível. Tente em alguns minutos.</string>
+    <string name="vademecum_validator_network_error_body">Não foi possível conectar ao servidor. Verifique seu sinal e tente novamente.</string>
+    <string name="vademecum_validator_not_found_body">Esta interação não está mais disponível ou ainda não foi publicada para validação.</string>
+    <string name="vademecum_validator_unexpected_error_body">Ocorreu um erro ao processar a validação. Tente novamente.</string>
+    <string name="vademecum_validator_retry_cta">Tentar novamente</string>
+</resources>

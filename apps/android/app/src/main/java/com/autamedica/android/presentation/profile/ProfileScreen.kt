@@ -73,6 +73,7 @@ import com.autamedica.android.presentation.theme.AuTextTertiary
 fun ProfileScreen(
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToVademecumValidator: (() -> Unit)? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
     doctorDashboardViewModel: DoctorDashboardViewModel = hiltViewModel(),
 ) {
@@ -106,6 +107,12 @@ fun ProfileScreen(
                 onRetry = doctorDashboardViewModel::refresh,
                 profileMode = true,
             )
+
+            if (onNavigateToVademecumValidator != null) {
+                com.autamedica.android.presentation.doctors.vademecum.VademecumValidatorEntryCard(
+                    onClick = onNavigateToVademecumValidator,
+                )
+            }
 
             when {
                 uiState.isLoading -> AuLoadingState(modifier = Modifier.fillMaxWidth())
