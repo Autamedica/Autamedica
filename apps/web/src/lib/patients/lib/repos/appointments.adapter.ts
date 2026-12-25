@@ -284,7 +284,7 @@ export function createAppointmentAdapter(supabase: Db): IAppointmentsRepository 
       .eq('id', id)
       .eq('patient_id', patientId)
       .select(DOCTOR_SELECT)
-      .single()
+      .maybeSingle()
 
     if (error) {
       logger.error('[appointmentsRepo] cancel failed', error)

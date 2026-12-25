@@ -46,6 +46,12 @@ const PATIENT_ALLOWED_TRANSITIONS: Record<string, AppointmentStatus[]> = {
   confirmed: ['cancelled'],
 }
 
+export type CancellationRuleReason = 'appointment_not_cancellable' | 'appointment_already_started'
+
+function cancellationRuleError(reason: CancellationRuleReason): Error & { code: 'INVALID_TRANSITION' } {
+  return Object.assign(new Error(reason), { code: 'INVALID_TRANSITION' as const })
+}
+
 export interface AppointmentsUseCaseDeps {
   appointmentsRepo: IAppointmentsRepository
   dbClient: Db
@@ -166,7 +172,20 @@ export const appointmentsUseCase = {
       const existing = await deps.appointmentsRepo.findById(id, patientId)
       if (!existing) return null
 
+      // Cancelling twice is idempotent: the patient already got what they asked for.
+      if (existing.status === 'cancelled') return existing
+
+      // Business rules are answered here with a typed reason so the API can reply
+      // with a 4xx instead of letting a database error bubble up as a 500.
+      if (!PATIENT_ALLOWED_TRANSITIONS[existing.status]?.includes('cancelled')) {
+        throw cancellationRuleError('appointment_not_cancellable')
+      }
+      if (existing.start_time && isPastAppointmentStart(existing.start_time)) {
+        throw cancellationRuleError('appointment_already_started')
+      }
+
       const cancelled = await deps.appointmentsRepo.cancel(id, patientId)
+      if (!cancelled) throw cancellationRuleError('appointment_not_cancellable')
 
       try {
         await cancelReminders(deps.dbClient, id)

@@ -17,6 +17,18 @@ export function patientErrorMessage(error: unknown, locale: Locale, fallback: st
     case 'care_country_required':
     case 'care_country_mismatch_or_unset':
       return copy.careCountry;
+    case 'appointment_not_cancellable':
+      return locale === 'pt'
+        ? 'Esta consulta não pode mais ser cancelada porque já foi concluída, está em andamento ou não está ativa.'
+        : 'Este turno ya no se puede cancelar porque ya finalizó, está en curso o no está activo.';
+    case 'appointment_already_started':
+      return locale === 'pt'
+        ? 'Esta consulta já começou ou já passou, por isso não pode ser cancelada.'
+        : 'Este turno ya comenzó o ya pasó, por eso no se puede cancelar.';
+    case 'appointment_cancellation_forbidden':
+      return locale === 'pt'
+        ? 'Você não tem permissão para cancelar esta consulta.'
+        : 'No tenés permiso para cancelar este turno.';
     case 'appointment_not_found':
     case 'Appointment not found':
       return copy.appointmentMissing;
