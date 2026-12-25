@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appointments_error_scheduling_conflict">Ese horario ya se ocupó. Actualizamos los horarios disponibles para que elijas otro.</string>
+</resources>
