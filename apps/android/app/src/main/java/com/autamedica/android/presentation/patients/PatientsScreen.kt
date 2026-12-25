@@ -1,13 +1,7 @@
 package com.autamedica.android.presentation.patients
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,21 +82,33 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorAccessStatus
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuEmptyState
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuFilterBar
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFloatingActionButton
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSearchField
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.health.healthText
+import com.autamedica.android.presentation.theme.AuExpandableContent
+import com.autamedica.android.presentation.theme.AuStateTransition
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val SkyPrimary = Color(0xFF0EA5E9)
-private val SkyInk = Color(0xFF0369A1)
-private val SkySurface = Color(0xFFF0F9FF)
-private val SkySurfaceActive = Color(0xFFE0F2FE)
-private val SkyBorder = Color(0xFFBAE6FD)
-private val PureWhite = Color(0xFFFFFFFF)
-private val MinTouchTarget = 48.dp
+private val SkyPrimary = AutamedicaTokens.Colors.RxVivid
+private val SkyInk = AutamedicaTokens.Colors.RxText
+private val SkySurface = AutamedicaTokens.Colors.SurfaceSubtle
+private val SkySurfaceActive = AutamedicaTokens.Colors.RxSurface
+private val SkyBorder = AutamedicaTokens.Colors.RxBorder
+private val PureWhite = AutamedicaTokens.Colors.Background
+private val MinTouchTarget = AutamedicaTokens.Sizing.MinTouchTarget
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,6 +127,7 @@ fun PatientsScreen(
     }
 
     val moment = remember(uiState) { DoctorPatientsMomentResolver.resolve(uiState) }
+    val reducedMotion = LocalReducedMotion.current
     var showSearchBar by rememberSaveable { mutableStateOf(false) }
     var showAddExternalDialog by rememberSaveable { mutableStateOf(false) }
     var expandedPatientId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -213,28 +220,14 @@ fun PatientsScreen(
         },
         floatingActionButton = {
             if (showFloatingAddAction) {
-                ExtendedFloatingActionButton(
+                AuFloatingActionButton(
+                    text = stringResource(R.string.patients_add_external_fab),
                     onClick = {
                         viewModel.clearCreateExternalError()
                         showAddExternalDialog = true
                     },
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                    containerColor = SkyPrimary,
-                    contentColor = PureWhite,
-                    modifier = Modifier.heightIn(min = MinTouchTarget),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.PersonAdd,
-                            contentDescription = null,
-                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                        )
-                    },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.patients_add_external_fab),
-                            style = AutamedicaTokens.Typography.BodyStrong,
-                        )
-                    },
+                    variant = AuButtonVariant.SKY_ACTION,
+                    icon = Icons.Rounded.PersonAdd,
                 )
             }
         },
@@ -248,120 +241,137 @@ fun PatientsScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when (moment.kind) {
-                DoctorPatientsMomentKind.LOADING -> {
-                    PatientsLoadingState()
-                }
-
-                DoctorPatientsMomentKind.ERROR -> {
-                    PatientsErrorState(
-                        message = uiState.error ?: stringResource(R.string.patients_error_generic),
-                        onRetry = viewModel::refresh,
-                    )
-                }
-
-                DoctorPatientsMomentKind.EMPTY_ROSTER -> {
-                    PatientsEmptyRosterState(
-                        canRegisterExternal = uiState.canRegisterExternal,
-                        onRegisterExternal = {
-                            viewModel.clearCreateExternalError()
-                            showAddExternalDialog = true
-                        },
-                        onRetry = viewModel::refresh,
-                    )
-                }
-
+            val transitionKey = when (moment.kind) {
+                DoctorPatientsMomentKind.LOADING -> 0
+                DoctorPatientsMomentKind.ERROR -> 1
+                DoctorPatientsMomentKind.EMPTY_ROSTER -> 2
                 DoctorPatientsMomentKind.EMPTY_FILTER_MATCH,
                 DoctorPatientsMomentKind.UPCOMING_NEXT,
                 DoctorPatientsMomentKind.BROWSE_ROSTER,
-                -> {
-                    val displayedCount =
-                        (if (moment.heroPatient != null) 1 else 0) + moment.remainingPatients.size
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            start = AutamedicaTokens.Spacing.Md,
-                            end = AutamedicaTokens.Spacing.Md,
-                            top = AutamedicaTokens.Spacing.Sm,
-                            bottom = 104.dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                    ) {
-                        if (showSearchBar) {
-                            item(key = "search_bar") {
-                                PatientsSearchField(
-                                    query = uiState.searchQuery,
-                                    onQueryChange = viewModel::onSearchQueryChange,
+                -> 3
+            }
+            AuStateTransition(
+                targetState = transitionKey,
+                label = "DoctorPatientsStateTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { stateKey ->
+                when (stateKey) {
+                    0 -> {
+                        PatientsLoadingState()
+                    }
+
+                    1 -> {
+                        PatientsErrorState(
+                            message = uiState.error ?: stringResource(R.string.patients_error_generic),
+                            onRetry = viewModel::refresh,
+                        )
+                    }
+
+                    2 -> {
+                        PatientsEmptyRosterState(
+                            canRegisterExternal = uiState.canRegisterExternal,
+                            onRegisterExternal = {
+                                viewModel.clearCreateExternalError()
+                                showAddExternalDialog = true
+                            },
+                            onRetry = viewModel::refresh,
+                        )
+                    }
+
+                    else -> {
+                        val displayedCount =
+                            (if (moment.heroPatient != null) 1 else 0) + moment.remainingPatients.size
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                start = AutamedicaTokens.Spacing.Md,
+                                end = AutamedicaTokens.Spacing.Md,
+                                top = AutamedicaTokens.Spacing.Sm,
+                                bottom = 104.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                        ) {
+                            if (showSearchBar) {
+                                item(key = "search_bar") {
+                                    PatientsSearchField(
+                                        query = uiState.searchQuery,
+                                        onQueryChange = viewModel::onSearchQueryChange,
+                                    )
+                                }
+                            }
+
+                            item(key = "filter_chips") {
+                                PatientsFilterRow(
+                                    selectedFilter = uiState.filter,
+                                    totalCount = uiState.totalCount,
+                                    upcomingCount = uiState.upcomingCount,
+                                    recentCount = uiState.recentCount,
+                                    externalCount = uiState.externalCount,
+                                    onFilterSelected = viewModel::onFilterSelected,
                                 )
                             }
-                        }
 
-                        item(key = "filter_chips") {
-                            PatientsFilterRow(
-                                selectedFilter = uiState.filter,
-                                totalCount = uiState.totalCount,
-                                upcomingCount = uiState.upcomingCount,
-                                recentCount = uiState.recentCount,
-                                externalCount = uiState.externalCount,
-                                onFilterSelected = viewModel::onFilterSelected,
-                            )
-                        }
-
-                        if (moment.kind == DoctorPatientsMomentKind.EMPTY_FILTER_MATCH) {
-                            item(key = "empty_filter_match") {
-                                PatientsEmptyFilterCard(
-                                    onResetFilters = {
-                                        viewModel.onSearchQueryChange("")
-                                        viewModel.onFilterSelected(PatientFilter.ALL)
-                                        showSearchBar = false
-                                    },
-                                )
-                            }
-                        } else {
-                            moment.heroPatient?.let { hero ->
-                                item(key = "hero_section_heading") {
-                                    Text(
-                                        text = stringResource(R.string.doctor_patients_next_label),
-                                        style = AutamedicaTokens.Typography.Caption,
-                                        fontWeight = FontWeight.Bold,
-                                        color = SkyInk,
-                                        modifier = Modifier
-                                            .padding(
-                                                start = AutamedicaTokens.Spacing.Xxs,
-                                                top = AutamedicaTokens.Spacing.Xxs,
-                                            )
-                                            .semantics { heading() },
-                                    )
-                                }
-                                item(key = "hero_${hero.id}") {
-                                    NextPatientHeroCard(
-                                        patient = hero,
-                                        onOpenRecord = { onNavigateToPatientDetail(hero.id) },
-                                    )
-                                }
-                            }
-
-                            if (moment.remainingPatients.isNotEmpty()) {
-                                item(key = "roster_section_heading") {
-                                    RosterSectionHeader(
-                                        count = displayedCount,
-                                        showSectionTitle = moment.heroPatient != null,
-                                    )
-                                }
-
-                                items(moment.remainingPatients, key = { it.id }) { patient ->
-                                    val isExpanded = expandedPatientId == patient.id
-                                    ExpandablePatientRow(
-                                        patient = patient,
-                                        isExpanded = isExpanded,
-                                        onToggleExpand = {
-                                            expandedPatientId =
-                                                DoctorPatientsMomentResolver.toggleExpandedPatientId(
-                                                    currentExpandedId = expandedPatientId,
-                                                    tappedPatientId = patient.id,
-                                                )
+                            if (moment.kind == DoctorPatientsMomentKind.EMPTY_FILTER_MATCH) {
+                                item(key = "empty_filter_match") {
+                                    PatientsEmptyFilterCard(
+                                        onResetFilters = {
+                                            viewModel.onSearchQueryChange("")
+                                            viewModel.onFilterSelected(PatientFilter.ALL)
+                                            showSearchBar = false
                                         },
-                                        onOpenRecord = { onNavigateToPatientDetail(patient.id) },
                                     )
+                                }
+                            } else {
+                                moment.heroPatient?.let { hero ->
+                                    item(key = "hero_section_heading") {
+                                        Text(
+                                            text = stringResource(R.string.doctor_patients_next_label),
+                                            style = AutamedicaTokens.Typography.Caption,
+                                            fontWeight = FontWeight.Bold,
+                                            color = SkyInk,
+                                            modifier = Modifier
+                                                .padding(
+                                                    start = AutamedicaTokens.Spacing.Xxs,
+                                                    top = AutamedicaTokens.Spacing.Xxs,
+                                                )
+                                                .semantics { heading() },
+                                        )
+                                    }
+                                    item(key = "hero_${hero.id}") {
+                                        NextPatientHeroCard(
+                                            patient = hero,
+                                            onOpenRecord = { onNavigateToPatientDetail(hero.id) },
+                                        )
+                                    }
+                                }
+
+                                if (moment.remainingPatients.isNotEmpty()) {
+                                    item(key = "roster_section_heading") {
+                                        RosterSectionHeader(
+                                            count = displayedCount,
+                                            showSectionTitle = moment.heroPatient != null,
+                                        )
+                                    }
+
+                                    items(moment.remainingPatients, key = { it.id }) { patient ->
+                                        val isExpanded = expandedPatientId == patient.id
+                                        ExpandablePatientRow(
+                                            patient = patient,
+                                            isExpanded = isExpanded,
+                                            onToggleExpand = {
+                                                expandedPatientId =
+                                                    DoctorPatientsMomentResolver.toggleExpandedPatientId(
+                                                        currentExpandedId = expandedPatientId,
+                                                        tappedPatientId = patient.id,
+                                                    )
+                                            },
+                                            onOpenRecord = { onNavigateToPatientDetail(patient.id) },
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = AutamedicaMotion.listFadeInSpec(reducedMotion),
+                                                placementSpec = AutamedicaMotion.listPlacementSpec(reducedMotion),
+                                                fadeOutSpec = AutamedicaMotion.listFadeOutSpec(reducedMotion),
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -399,23 +409,9 @@ private fun PatientsLoadingState() {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-            modifier = Modifier
-                .padding(AutamedicaTokens.Spacing.Lg)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            CircularProgressIndicator(
-                color = SkyPrimary,
-                strokeWidth = 2.5.dp,
-            )
-            Text(
-                text = stringResource(R.string.doctor_patients_loading),
-                style = AutamedicaTokens.Typography.Body,
-                color = AutamedicaTokens.Colors.TextSecondary,
-            )
-        }
+        AuLoadingState(
+            message = stringResource(R.string.doctor_patients_loading),
+        )
     }
 }
 
@@ -425,45 +421,16 @@ private fun PatientsErrorState(
     onRetry: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(AutamedicaTokens.Spacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-            modifier = Modifier
-                .padding(AutamedicaTokens.Spacing.Lg)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        ) {
-            VividFunctionIconBadge(
-                icon = Icons.Outlined.Badge,
-                containerColor = AutamedicaTokens.Colors.Danger,
-                size = 56.dp,
-                iconSize = 26.dp,
-                cornerRadius = AutamedicaTokens.Radius.Lg,
-            )
-            Text(
-                text = message,
-                color = AutamedicaTokens.Colors.DangerText,
-                style = AutamedicaTokens.Typography.BodyStrong,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Button(
-                onClick = onRetry,
-                shape = AutamedicaTokens.Shapes.Pill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = SkyPrimary,
-                    contentColor = PureWhite,
-                ),
-                modifier = Modifier.heightIn(min = MinTouchTarget),
-            ) {
-                Text(
-                    text = stringResource(R.string.patients_retry),
-                    style = AutamedicaTokens.Typography.BodyStrong,
-                )
-            }
-        }
+        AuErrorState(
+            message = message,
+            retryLabel = stringResource(R.string.patients_retry),
+            onRetry = onRetry,
+        )
     }
 }
 
@@ -474,65 +441,24 @@ private fun PatientsEmptyRosterState(
     onRetry: () -> Unit,
 ) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(AutamedicaTokens.Spacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
-        ) {
-            VividFunctionIconBadge(
-                icon = Icons.Rounded.Person,
-                containerColor = SkyPrimary,
-                size = 56.dp,
-                iconSize = 26.dp,
-                cornerRadius = AutamedicaTokens.Radius.Lg,
-            )
-            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
-            Text(
-                text = stringResource(R.string.patients_empty_title),
-                style = AutamedicaTokens.Typography.BodyStrong,
-                color = AutamedicaTokens.Colors.TextPrimary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = stringResource(R.string.patients_empty_subtitle),
-                style = AutamedicaTokens.Typography.Body,
-                color = AutamedicaTokens.Colors.TextSecondary,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
-            Button(
-                onClick = if (canRegisterExternal) onRegisterExternal else onRetry,
-                shape = AutamedicaTokens.Shapes.Pill,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = SkyPrimary,
-                    contentColor = PureWhite,
-                ),
-                modifier = Modifier.heightIn(min = MinTouchTarget),
-            ) {
+        AuEmptyState(
+            icon = Icons.Rounded.Person,
+            title = stringResource(R.string.patients_empty_title),
+            description = stringResource(R.string.patients_empty_subtitle),
+            actionLabel = stringResource(
                 if (canRegisterExternal) {
-                    Icon(
-                        imageVector = Icons.Rounded.PersonAdd,
-                        contentDescription = null,
-                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                    )
-                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                }
-                Text(
-                    text = stringResource(
-                        if (canRegisterExternal) {
-                            R.string.patients_add_external_fab
-                        } else {
-                            R.string.patients_retry
-                        },
-                    ),
-                    style = AutamedicaTokens.Typography.BodyStrong,
-                )
-            }
-        }
+                    R.string.patients_add_external_fab
+                } else {
+                    R.string.patients_retry
+                },
+            ),
+            onAction = if (canRegisterExternal) onRegisterExternal else onRetry,
+        )
     }
 }
 
@@ -541,49 +467,12 @@ private fun PatientsSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
-        placeholder = {
-            Text(
-                text = stringResource(R.string.patients_search_placeholder),
-                color = AutamedicaTokens.Colors.TextMuted,
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = Icons.Outlined.Search,
-                contentDescription = null,
-                tint = SkyInk,
-            )
-        },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(
-                    onClick = { onQueryChange("") },
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .heightIn(min = MinTouchTarget),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.doctor_patients_search_clear_cd),
-                        tint = AutamedicaTokens.Colors.TextSecondary,
-                    )
-                }
-            }
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinTouchTarget),
-        shape = AutamedicaTokens.Shapes.Card,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = PureWhite,
-            unfocusedContainerColor = PureWhite,
-            focusedBorderColor = SkyPrimary,
-            unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
-        ),
+    AuSearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        placeholder = stringResource(R.string.patients_search_placeholder),
+        clearContentDescription = stringResource(R.string.doctor_patients_search_clear_cd),
+        accentColor = SkyPrimary,
     )
 }
 
@@ -599,12 +488,7 @@ private fun PatientsFilterRow(
     val selectedStateText = stringResource(R.string.doctor_patients_filter_selected)
     val notSelectedStateText = stringResource(R.string.doctor_patients_filter_not_selected)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-    ) {
+    AuFilterBar {
         val filterEntries = listOf(
             Triple(PatientFilter.ALL, stringResource(R.string.patients_filter_all), totalCount),
             Triple(PatientFilter.UPCOMING, stringResource(R.string.patients_filter_upcoming), upcomingCount),
@@ -613,37 +497,15 @@ private fun PatientsFilterRow(
         )
         filterEntries.forEach { (filterKey, label, count) ->
             val isSelected = selectedFilter == filterKey
-            FilterChip(
+            AuFilterChip(
+                label = "$label ($count)",
                 selected = isSelected,
                 onClick = { onFilterSelected(filterKey) },
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .heightIn(min = MinTouchTarget)
-                    .semantics {
-                        selected = isSelected
-                        stateDescription = if (isSelected) selectedStateText else notSelectedStateText
-                    },
-                shape = AutamedicaTokens.Shapes.Pill,
-                label = {
-                    Text(
-                        text = "$label ($count)",
-                        style = AutamedicaTokens.Typography.Caption,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1,
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = PureWhite,
-                    labelColor = AutamedicaTokens.Colors.TextSecondary,
-                    selectedContainerColor = SkySurfaceActive,
-                    selectedLabelColor = SkyInk,
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = isSelected,
-                    borderColor = AutamedicaTokens.Colors.Border,
-                    selectedBorderColor = SkyPrimary,
-                ),
+                selectedContainerColor = SkySurfaceActive,
+                selectedContentColor = SkyInk,
+                selectedBorderColor = SkyPrimary,
+                selectedStateDescription = selectedStateText,
+                unselectedStateDescription = notSelectedStateText,
             )
         }
     }
@@ -958,10 +820,9 @@ private fun ExpandablePatientRow(
                 )
             }
 
-            AnimatedVisibility(
+            AuExpandableContent(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                label = "PatientRowDetailExpand",
             ) {
                 Column(
                     modifier = Modifier

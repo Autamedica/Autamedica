@@ -472,11 +472,19 @@ object AutamedicaTokens {
 val LocalAutamedicaTokens = staticCompositionLocalOf { AutamedicaTokens }
 
 /**
- * Convenience accessor for [AutamedicaTokens] inside Compose UI trees.
+ * Convenience accessor for [AutamedicaTokens] and [AutamedicaMotion] inside Compose UI trees.
  */
 object AutamedicaDesign {
     val tokens: AutamedicaTokens
         @Composable
         @ReadOnlyComposable
         get() = LocalAutamedicaTokens.current
+
+    val motion: AutamedicaMotion
+        get() = AutamedicaMotion
+
+    val reducedMotion: Boolean
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalReducedMotion.current
 }

@@ -5,10 +5,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.autamedica.android.presentation.common.findHostActivity
 
 /**
@@ -70,6 +79,21 @@ fun AutamedicaTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = AutamedicaScheme
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var reducedMotion by remember(context) {
+        mutableStateOf(isSystemReducedMotionEnabled(context))
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                reducedMotion = isSystemReducedMotionEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -85,7 +109,10 @@ fun AutamedicaTheme(
         }
     }
 
-    CompositionLocalProvider(LocalAutamedicaTokens provides AutamedicaTokens) {
+    CompositionLocalProvider(
+        LocalAutamedicaTokens provides AutamedicaTokens,
+        LocalReducedMotion provides reducedMotion,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = AutamedicaTypography,

@@ -48,6 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -65,6 +66,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AuTabTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
@@ -148,6 +150,11 @@ fun MainScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTab by rememberSaveable { mutableIntStateOf(PatientBottomNavPolicy.TAB_HOME) }
+    var previousTab by remember { mutableIntStateOf(selectedTab) }
+    val tabDirection = selectedTab.compareTo(previousTab)
+    SideEffect {
+        previousTab = selectedTab
+    }
     var consultSegment by rememberSaveable { mutableStateOf(PatientConsultSegment.IMMEDIATE) }
     var doctorDocSegment by rememberSaveable { mutableStateOf(DoctorDocumentSegment.PRESCRIPTIONS) }
     var showDoctorMessages by rememberSaveable { mutableStateOf(false) }
@@ -342,46 +349,54 @@ fun MainScreen(
                             },
                         )
                     } else {
-                        when (DoctorBottomNavPolicy.clampTab(selectedTab)) {
-                            DoctorBottomNavPolicy.TAB_HOME -> DoctorDashboardScreen(
-                                onNavigateToVideoCall = onNavigateToVideoCall,
-                                onNavigateToTab = { target ->
-                                    selectedTab = DoctorBottomNavPolicy.clampTab(target)
-                                },
-                                onNavigateToDoctorPrescriptions = {
-                                    doctorDocSegment = DoctorDocumentSegment.PRESCRIPTIONS
-                                    selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
-                                },
-                                onNavigateToDoctorCertificates = {
-                                    doctorDocSegment = DoctorDocumentSegment.CERTIFICATES
-                                    selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
-                                },
-                                onNavigateToDoctorMedicalOrders = {
-                                    doctorDocSegment = DoctorDocumentSegment.ORDERS
-                                    selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
-                                },
-                                onNavigateToCreatePrescription = onNavigateToCreatePrescription,
-                                onNavigateToCreateCertificate = onNavigateToCreateCertificate,
-                                onNavigateToCreateMedicalOrder = onNavigateToCreateMedicalOrder,
-                                onNavigateToDoctorOnDemand = onNavigateToDoctorOnDemand,
-                                onNavigateToDoctorAgenda = onNavigateToDoctorAgenda,
-                                onNavigateToDoctorMessages = { showDoctorMessages = true },
-                            )
-                            DoctorBottomNavPolicy.TAB_PRESCRIPTIONS -> DoctorDocumentsTabScreen(
-                                access = access,
-                                onRetry = { dashboard?.refresh() },
-                                selectedSegment = doctorDocSegment,
-                                onSelectSegment = { doctorDocSegment = it },
-                                onNavigateToCreatePrescription = onNavigateToCreatePrescription,
-                                onNavigateToCreateCertificate = onNavigateToCreateCertificate,
-                                onNavigateToCreateOrder = onNavigateToCreateMedicalOrder,
-                            )
-                            DoctorBottomNavPolicy.TAB_PATIENTS -> PatientsScreen(
-                                onNavigateToPatientDetail = onNavigateToPatientDetail,
-                            )
-                            DoctorBottomNavPolicy.TAB_PROFILE -> ProfileScreen(
-                                onLogout = viewModel::logout,
-                            )
+                        val activeDoctorTab = DoctorBottomNavPolicy.clampTab(selectedTab)
+                        AuTabTransition(
+                            targetState = activeDoctorTab,
+                            direction = tabDirection,
+                            label = "DoctorMainTabTransition",
+                            modifier = Modifier.fillMaxSize(),
+                        ) { tab ->
+                            when (tab) {
+                                DoctorBottomNavPolicy.TAB_HOME -> DoctorDashboardScreen(
+                                    onNavigateToVideoCall = onNavigateToVideoCall,
+                                    onNavigateToTab = { target ->
+                                        selectedTab = DoctorBottomNavPolicy.clampTab(target)
+                                    },
+                                    onNavigateToDoctorPrescriptions = {
+                                        doctorDocSegment = DoctorDocumentSegment.PRESCRIPTIONS
+                                        selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
+                                    },
+                                    onNavigateToDoctorCertificates = {
+                                        doctorDocSegment = DoctorDocumentSegment.CERTIFICATES
+                                        selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
+                                    },
+                                    onNavigateToDoctorMedicalOrders = {
+                                        doctorDocSegment = DoctorDocumentSegment.ORDERS
+                                        selectedTab = DoctorBottomNavPolicy.TAB_PRESCRIPTIONS
+                                    },
+                                    onNavigateToCreatePrescription = onNavigateToCreatePrescription,
+                                    onNavigateToCreateCertificate = onNavigateToCreateCertificate,
+                                    onNavigateToCreateMedicalOrder = onNavigateToCreateMedicalOrder,
+                                    onNavigateToDoctorOnDemand = onNavigateToDoctorOnDemand,
+                                    onNavigateToDoctorAgenda = onNavigateToDoctorAgenda,
+                                    onNavigateToDoctorMessages = { showDoctorMessages = true },
+                                )
+                                DoctorBottomNavPolicy.TAB_PRESCRIPTIONS -> DoctorDocumentsTabScreen(
+                                    access = access,
+                                    onRetry = { dashboard?.refresh() },
+                                    selectedSegment = doctorDocSegment,
+                                    onSelectSegment = { doctorDocSegment = it },
+                                    onNavigateToCreatePrescription = onNavigateToCreatePrescription,
+                                    onNavigateToCreateCertificate = onNavigateToCreateCertificate,
+                                    onNavigateToCreateOrder = onNavigateToCreateMedicalOrder,
+                                )
+                                DoctorBottomNavPolicy.TAB_PATIENTS -> PatientsScreen(
+                                    onNavigateToPatientDetail = onNavigateToPatientDetail,
+                                )
+                                DoctorBottomNavPolicy.TAB_PROFILE -> ProfileScreen(
+                                    onLogout = viewModel::logout,
+                                )
+                            }
                         }
                     }
                 }
@@ -402,67 +417,75 @@ fun MainScreen(
                         },
                     )
                 } else {
-                    when (PatientBottomNavPolicy.clampTab(selectedTab)) {
-                        PatientBottomNavPolicy.TAB_HOME -> DashboardScreen(
-                            onNavigateToVideoCall = onNavigateToVideoCall,
-                            onNavigateToTab = { target ->
-                                if (target == PatientBottomNavPolicy.TAB_CONSULT) {
+                    val activePatientTab = PatientBottomNavPolicy.clampTab(selectedTab)
+                    AuTabTransition(
+                        targetState = activePatientTab,
+                        direction = tabDirection,
+                        label = "PatientMainTabTransition",
+                        modifier = Modifier.fillMaxSize(),
+                    ) { tab ->
+                        when (tab) {
+                            PatientBottomNavPolicy.TAB_HOME -> DashboardScreen(
+                                onNavigateToVideoCall = onNavigateToVideoCall,
+                                onNavigateToTab = { target ->
+                                    if (target == PatientBottomNavPolicy.TAB_CONSULT) {
+                                        consultSegment = PatientConsultSegment.IMMEDIATE
+                                    }
+                                    selectedTab = PatientBottomNavPolicy.clampTab(target)
+                                },
+                                onNavigateToPatientProfile = {
+                                    selectedTab = PatientBottomNavPolicy.TAB_PROFILE
+                                },
+                                onNavigateToAnamnesisForm = onNavigateToAnamnesisForm,
+                                onNavigateToConsultationReports = onNavigateToConsultationReports,
+                                onNavigateToPreventiveHealth = onNavigateToPreventiveHealth,
+                                onNavigateToBookAppointment = {
+                                    consultSegment = PatientConsultSegment.SCHEDULED
+                                    selectedTab = PatientBottomNavPolicy.TAB_CONSULT
+                                },
+                                onNavigateToPrescriptions = {
+                                    selectedTab = PatientBottomNavPolicy.TAB_PRESCRIPTIONS
+                                },
+                                onNavigateToCertificates = onNavigateToCertificates,
+                                onNavigateToMedicalOrders = onNavigateToMedicalOrders,
+                                onNavigateToChatList = onNavigateToChatList,
+                                onNavigateToClinicalDocuments = onNavigateToClinicalDocuments,
+                                onNavigateToChatConversation = onNavigateToChatConversation,
+                                onNavigateToPsychiatry = onNavigateToPsychiatry,
+                                onNavigateToReproductiveHealth = onNavigateToReproductiveHealth,
+                                onNavigateToCommunity = onNavigateToCommunity,
+                                onNavigateToContinuityStatus = onNavigateToContinuityStatus,
+                                onNavigateToHealthReserve = { showHealthReserveDetail = true },
+                                onOpenHealthReserveDetail = { tier, credits, maxCap, careCountry, walletCurrency ->
+                                    reserveSubscriptionTier = tier
+                                    reserveBalanceCredits = credits
+                                    reserveMaxCapCredits = maxCap
+                                    reserveCareCountry = careCountry
+                                    reserveWalletCurrency = walletCurrency
+                                    showHealthReserveDetail = true
+                                },
+                                onNavigateToPharmacyIntake = onNavigateToPharmacyIntake,
+                            )
+                            PatientBottomNavPolicy.TAB_CONSULT -> PatientConsultTabScreen(
+                                selectedSegment = consultSegment,
+                                onSelectSegment = { consultSegment = it },
+                                onNavigateToVideoCall = onNavigateToVideoCall,
+                                onNavigateToPharmacyIntake = onNavigateToPharmacyIntake,
+                            )
+                            PatientBottomNavPolicy.TAB_PRESCRIPTIONS -> PrescriptionsScreen(
+                                onBack = { selectedTab = PatientBottomNavPolicy.TAB_HOME },
+                                showBackButton = false,
+                                onRequestConsultation = {
                                     consultSegment = PatientConsultSegment.IMMEDIATE
-                                }
-                                selectedTab = PatientBottomNavPolicy.clampTab(target)
-                            },
-                            onNavigateToPatientProfile = {
-                                selectedTab = PatientBottomNavPolicy.TAB_PROFILE
-                            },
-                            onNavigateToAnamnesisForm = onNavigateToAnamnesisForm,
-                            onNavigateToConsultationReports = onNavigateToConsultationReports,
-                            onNavigateToPreventiveHealth = onNavigateToPreventiveHealth,
-                            onNavigateToBookAppointment = {
-                                consultSegment = PatientConsultSegment.SCHEDULED
-                                selectedTab = PatientBottomNavPolicy.TAB_CONSULT
-                            },
-                            onNavigateToPrescriptions = {
-                                selectedTab = PatientBottomNavPolicy.TAB_PRESCRIPTIONS
-                            },
-                            onNavigateToCertificates = onNavigateToCertificates,
-                            onNavigateToMedicalOrders = onNavigateToMedicalOrders,
-                            onNavigateToChatList = onNavigateToChatList,
-                            onNavigateToClinicalDocuments = onNavigateToClinicalDocuments,
-                            onNavigateToChatConversation = onNavigateToChatConversation,
-                            onNavigateToPsychiatry = onNavigateToPsychiatry,
-                            onNavigateToReproductiveHealth = onNavigateToReproductiveHealth,
-                            onNavigateToCommunity = onNavigateToCommunity,
-                            onNavigateToContinuityStatus = onNavigateToContinuityStatus,
-                            onNavigateToHealthReserve = { showHealthReserveDetail = true },
-                            onOpenHealthReserveDetail = { tier, credits, maxCap, careCountry, walletCurrency ->
-                                reserveSubscriptionTier = tier
-                                reserveBalanceCredits = credits
-                                reserveMaxCapCredits = maxCap
-                                reserveCareCountry = careCountry
-                                reserveWalletCurrency = walletCurrency
-                                showHealthReserveDetail = true
-                            },
-                            onNavigateToPharmacyIntake = onNavigateToPharmacyIntake,
-                        )
-                        PatientBottomNavPolicy.TAB_CONSULT -> PatientConsultTabScreen(
-                            selectedSegment = consultSegment,
-                            onSelectSegment = { consultSegment = it },
-                            onNavigateToVideoCall = onNavigateToVideoCall,
-                            onNavigateToPharmacyIntake = onNavigateToPharmacyIntake,
-                        )
-                        PatientBottomNavPolicy.TAB_PRESCRIPTIONS -> PrescriptionsScreen(
-                            onBack = { selectedTab = PatientBottomNavPolicy.TAB_HOME },
-                            showBackButton = false,
-                            onRequestConsultation = {
-                                consultSegment = PatientConsultSegment.IMMEDIATE
-                                selectedTab = PatientBottomNavPolicy.TAB_CONSULT
-                            },
-                        )
-                        PatientBottomNavPolicy.TAB_PROFILE -> PatientProfileScreen(
-                            onBack = { selectedTab = PatientBottomNavPolicy.TAB_HOME },
-                            onLogout = viewModel::logout,
-                            showBackButton = false,
-                        )
+                                    selectedTab = PatientBottomNavPolicy.TAB_CONSULT
+                                },
+                            )
+                            PatientBottomNavPolicy.TAB_PROFILE -> PatientProfileScreen(
+                                onBack = { selectedTab = PatientBottomNavPolicy.TAB_HOME },
+                                onLogout = viewModel::logout,
+                                showBackButton = false,
+                            )
+                        }
                     }
                 }
             }

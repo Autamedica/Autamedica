@@ -85,6 +85,7 @@ import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
 import com.autamedica.android.domain.model.User
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.common.PatientMarketSelector
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
@@ -145,31 +146,10 @@ fun PatientProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.patient_profile_title),
-                        style = AutamedicaTokens.Typography.Title,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    if (showBackButton) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.common_back),
-                                tint = AutamedicaTokens.Colors.TextPrimary,
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Surface),
+            AuTopAppBar(
+                title = stringResource(R.string.patient_profile_title),
+                onBack = if (showBackButton) onBack else null,
+                backContentDescription = stringResource(R.string.common_back),
             )
         },
         containerColor = AutamedicaTokens.Colors.SurfaceSubtle,

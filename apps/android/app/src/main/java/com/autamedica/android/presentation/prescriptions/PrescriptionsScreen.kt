@@ -68,7 +68,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -100,12 +102,15 @@ import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuFilterBar
+import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.prescriptions.components.MedicalOrderDetailBottomSheet
 import com.autamedica.android.presentation.prescriptions.components.MedicalOrdersContentView
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
+import com.autamedica.android.presentation.theme.AuTabTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.Instant
 import java.time.LocalDate
@@ -369,6 +374,12 @@ fun PrescriptionsScreen(
                 .padding(innerPadding),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
+                var previousTabOrdinal by remember { mutableIntStateOf(uiState.selectedTab.ordinal) }
+                val tabDirection = uiState.selectedTab.ordinal.compareTo(previousTabOrdinal)
+                SideEffect {
+                    previousTabOrdinal = uiState.selectedTab.ordinal
+                }
+
                 DocumentTabSelector(
                     selectedTab = uiState.selectedTab,
                     prescriptionsCount = uiState.prescriptions.size,
@@ -377,159 +388,166 @@ fun PrescriptionsScreen(
                     onSelectTab = viewModel::selectTab,
                 )
 
-                when (uiState.selectedTab) {
-                    DocumentTab.RECETAS -> {
-                        PrescriptionsFilterChips(
-                            selectedFilter = uiState.selectedFilter,
-                            onSelectFilter = viewModel::setFilter,
-                        )
-
-                        when {
-                            uiState.isLoading && uiState.prescriptions.isEmpty() -> {
-                                AuLoadingState(
-                                    message = stringResource(R.string.prescriptions_loading),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
+                AuTabTransition(
+                    targetState = uiState.selectedTab,
+                    direction = tabDirection,
+                    label = "PatientDocumentsTabTransition",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) { activeTab ->
+                    when (activeTab) {
+                        DocumentTab.RECETAS -> {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                PrescriptionsFilterChips(
+                                    selectedFilter = uiState.selectedFilter,
+                                    onSelectFilter = viewModel::setFilter,
                                 )
-                            }
 
-                            uiState.error != null && uiState.prescriptions.isEmpty() -> {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                        .padding(AutamedicaTokens.Spacing.Lg),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    AuErrorState(
-                                        title = stringResource(R.string.prescriptions_error_loading),
-                                        message = documentsError.orEmpty(),
-                                        retryLabel = stringResource(R.string.prescriptions_retry),
-                                        onRetry = viewModel::loadDocuments,
-                                    )
-                                }
-                            }
+                                when {
+                                    uiState.isLoading && uiState.prescriptions.isEmpty() -> {
+                                        AuLoadingState(
+                                            message = stringResource(R.string.prescriptions_loading),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f),
+                                        )
+                                    }
 
-                            sortedFilteredPrescriptions.isEmpty() -> {
-                                EmptyPrescriptionsView(
-                                    filter = uiState.selectedFilter,
-                                    onRequestConsultation = onRequestConsultation,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
-                                )
-                            }
-
-                            else -> {
-                                LazyColumn(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
-                                    contentPadding = PaddingValues(
-                                        start = AutamedicaTokens.Spacing.Md,
-                                        end = AutamedicaTokens.Spacing.Md,
-                                        top = AutamedicaTokens.Spacing.Xs,
-                                        bottom = AutamedicaTokens.Spacing.Lg,
-                                    ),
-                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                                ) {
-                                    if (usablePrescriptions.isNotEmpty()) {
-                                        item(key = "rx_section_active") {
-                                            Text(
-                                                text = stringResource(R.string.prescriptions_section_active, usablePrescriptions.size),
-                                                style = AutamedicaTokens.Typography.Caption,
-                                                fontWeight = FontWeight.Bold,
-                                                color = AutamedicaTokens.Colors.RxText,
-                                                modifier = Modifier
-                                                    .padding(top = AutamedicaTokens.Spacing.Xxs)
-                                                    .semantics { heading() },
-                                            )
-                                        }
-                                        items(
-                                            items = usablePrescriptions,
-                                            key = { it.id },
-                                        ) { prescription ->
-                                            PrescriptionCard(
-                                                prescription = prescription,
-                                                expanded = expandedPrescriptionId == prescription.id,
-                                                onToggleExpand = {
-                                                    expandedPrescriptionId = PatientDocumentMomentPolicy.toggleExpandedId(
-                                                        expandedPrescriptionId,
-                                                        prescription.id,
-                                                    )
-                                                },
-                                                onOpenDetailSheet = { viewModel.selectPrescription(prescription) },
-                                                onOpenPdf = { pdfUrl -> openPrescriptionPdf(prescription, pdfUrl) },
-                                                onRequestConsultation = onRequestConsultation,
+                                    uiState.error != null && uiState.prescriptions.isEmpty() -> {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f)
+                                                .padding(AutamedicaTokens.Spacing.Lg),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            AuErrorState(
+                                                title = stringResource(R.string.prescriptions_error_loading),
+                                                message = documentsError.orEmpty(),
+                                                retryLabel = stringResource(R.string.prescriptions_retry),
+                                                onRetry = viewModel::loadDocuments,
                                             )
                                         }
                                     }
 
-                                    if (historyPrescriptions.isNotEmpty()) {
-                                        item(key = "rx_section_history") {
-                                            Text(
-                                                text = stringResource(R.string.prescriptions_section_history, historyPrescriptions.size),
-                                                style = AutamedicaTokens.Typography.Caption,
-                                                fontWeight = FontWeight.Bold,
-                                                color = AutamedicaTokens.Colors.TextMuted,
-                                                modifier = Modifier
-                                                    .padding(top = AutamedicaTokens.Spacing.Xs)
-                                                    .semantics { heading() },
-                                            )
-                                        }
-                                        items(
-                                            items = historyPrescriptions,
-                                            key = { it.id },
-                                        ) { prescription ->
-                                            PrescriptionCard(
-                                                prescription = prescription,
-                                                expanded = expandedPrescriptionId == prescription.id,
-                                                onToggleExpand = {
-                                                    expandedPrescriptionId = PatientDocumentMomentPolicy.toggleExpandedId(
-                                                        expandedPrescriptionId,
-                                                        prescription.id,
+                                    sortedFilteredPrescriptions.isEmpty() -> {
+                                        EmptyPrescriptionsView(
+                                            filter = uiState.selectedFilter,
+                                            onRequestConsultation = onRequestConsultation,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f),
+                                        )
+                                    }
+
+                                    else -> {
+                                        LazyColumn(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .weight(1f),
+                                            contentPadding = PaddingValues(
+                                                start = AutamedicaTokens.Spacing.Md,
+                                                end = AutamedicaTokens.Spacing.Md,
+                                                top = AutamedicaTokens.Spacing.Xs,
+                                                bottom = AutamedicaTokens.Spacing.Lg,
+                                            ),
+                                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                                        ) {
+                                            if (usablePrescriptions.isNotEmpty()) {
+                                                item(key = "rx_section_active") {
+                                                    Text(
+                                                        text = stringResource(R.string.prescriptions_section_active, usablePrescriptions.size),
+                                                        style = AutamedicaTokens.Typography.Caption,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = AutamedicaTokens.Colors.RxText,
+                                                        modifier = Modifier
+                                                            .padding(top = AutamedicaTokens.Spacing.Xxs)
+                                                            .semantics { heading() },
                                                     )
-                                                },
-                                                onOpenDetailSheet = { viewModel.selectPrescription(prescription) },
-                                                onOpenPdf = { pdfUrl -> openPrescriptionPdf(prescription, pdfUrl) },
-                                                onRequestConsultation = onRequestConsultation,
-                                            )
+                                                }
+                                                items(
+                                                    items = usablePrescriptions,
+                                                    key = { it.id },
+                                                ) { prescription ->
+                                                    PrescriptionCard(
+                                                        prescription = prescription,
+                                                        expanded = expandedPrescriptionId == prescription.id,
+                                                        onToggleExpand = {
+                                                            expandedPrescriptionId = PatientDocumentMomentPolicy.toggleExpandedId(
+                                                                expandedPrescriptionId,
+                                                                prescription.id,
+                                                            )
+                                                        },
+                                                        onOpenDetailSheet = { viewModel.selectPrescription(prescription) },
+                                                        onOpenPdf = { pdfUrl -> openPrescriptionPdf(prescription, pdfUrl) },
+                                                        onRequestConsultation = onRequestConsultation,
+                                                    )
+                                                }
+                                            }
+
+                                            if (historyPrescriptions.isNotEmpty()) {
+                                                item(key = "rx_section_history") {
+                                                    Text(
+                                                        text = stringResource(R.string.prescriptions_section_history, historyPrescriptions.size),
+                                                        style = AutamedicaTokens.Typography.Caption,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = AutamedicaTokens.Colors.TextMuted,
+                                                        modifier = Modifier
+                                                            .padding(top = AutamedicaTokens.Spacing.Xs)
+                                                            .semantics { heading() },
+                                                    )
+                                                }
+                                                items(
+                                                    items = historyPrescriptions,
+                                                    key = { it.id },
+                                                ) { prescription ->
+                                                    PrescriptionCard(
+                                                        prescription = prescription,
+                                                        expanded = expandedPrescriptionId == prescription.id,
+                                                        onToggleExpand = {
+                                                            expandedPrescriptionId = PatientDocumentMomentPolicy.toggleExpandedId(
+                                                                expandedPrescriptionId,
+                                                                prescription.id,
+                                                            )
+                                                        },
+                                                        onOpenDetailSheet = { viewModel.selectPrescription(prescription) },
+                                                        onOpenPdf = { pdfUrl -> openPrescriptionPdf(prescription, pdfUrl) },
+                                                        onRequestConsultation = onRequestConsultation,
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    DocumentTab.ATESTADOS -> {
-                        CertificatesContentView(
-                            certificates = uiState.certificates,
-                            isLoading = uiState.isLoading,
-                            error = documentsError,
-                            onSelectCertificate = viewModel::selectCertificate,
-                            onOpenPdf = onOpenCertificatePdf,
-                            onRequestConsultation = onRequestConsultation,
-                            onRetry = viewModel::loadDocuments,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                        )
-                    }
+                        DocumentTab.ATESTADOS -> {
+                            CertificatesContentView(
+                                certificates = uiState.certificates,
+                                isLoading = uiState.isLoading,
+                                error = documentsError,
+                                onSelectCertificate = viewModel::selectCertificate,
+                                onOpenPdf = onOpenCertificatePdf,
+                                onRequestConsultation = onRequestConsultation,
+                                onRetry = viewModel::loadDocuments,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
 
-                    DocumentTab.ORDENES -> {
-                        MedicalOrdersContentView(
-                            orders = uiState.orders,
-                            isLoading = uiState.isLoading,
-                            error = documentsError,
-                            onSelectOrder = viewModel::selectOrder,
-                            onOpenPdf = onOpenOrderPdf,
-                            onRequestConsultation = onRequestConsultation,
-                            onRetry = viewModel::loadDocuments,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                        )
+                        DocumentTab.ORDENES -> {
+                            MedicalOrdersContentView(
+                                orders = uiState.orders,
+                                isLoading = uiState.isLoading,
+                                error = documentsError,
+                                onSelectOrder = viewModel::selectOrder,
+                                onOpenPdf = onOpenOrderPdf,
+                                onRequestConsultation = onRequestConsultation,
+                                onRetry = viewModel::loadDocuments,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
                 }
             }
@@ -586,44 +604,24 @@ private fun PrescriptionsFilterChips(
     val selectedStateLabel = stringResource(R.string.prescriptions_state_selected)
     val unselectedStateLabel = stringResource(R.string.prescriptions_state_unselected)
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
-        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+    AuFilterBar(
+        modifier = modifier.padding(
+            horizontal = AutamedicaTokens.Spacing.Md,
+            vertical = AutamedicaTokens.Spacing.Xs,
+        ),
     ) {
         PrescriptionFilter.entries.forEach { filter ->
             val isSelected = selectedFilter == filter
-            Surface(
+            AuFilterChip(
+                label = filter.localizedLabel(),
+                selected = isSelected,
                 onClick = { onSelectFilter(filter) },
-                shape = AutamedicaTokens.Shapes.Pill,
-                color = if (isSelected) SkyPrimary else AutamedicaTokens.Colors.Surface,
-                border = BorderStroke(
-                    AutamedicaTokens.Sizing.BorderHairline,
-                    if (isSelected) SkyPrimary else AutamedicaTokens.Colors.BorderInteractive,
-                ),
-                modifier = Modifier
-                    .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
-                    .semantics {
-                        selected = isSelected
-                        stateDescription = if (isSelected) selectedStateLabel else unselectedStateLabel
-                    },
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
-                ) {
-                    Text(
-                        text = filter.localizedLabel(),
-                        style = AutamedicaTokens.Typography.Caption,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                        color = if (isSelected) OnSkyPrimary else AutamedicaTokens.Colors.TextSecondary,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
+                selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+                selectedContentColor = AutamedicaTokens.Colors.RxText,
+                selectedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                selectedStateDescription = selectedStateLabel,
+                unselectedStateDescription = unselectedStateLabel,
+            )
         }
     }
 }

@@ -55,6 +55,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.data.repository.BRAZIL_UFS
 import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -102,32 +104,10 @@ private fun DoctorOnboardingForm(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.doctor_onboarding_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AutamedicaTokens.Colors.TextPrimary,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = stringResource(R.string.doctor_onboarding_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AutamedicaTokens.Colors.TextMuted,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.doctor_onboarding_back),
-                            tint = AutamedicaTokens.Colors.TextPrimary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
+            AuTopAppBar(
+                title = stringResource(R.string.doctor_onboarding_title),
+                onBack = onBack,
+                backContentDescription = stringResource(R.string.doctor_onboarding_back),
             )
         },
         containerColor = AutamedicaTokens.Colors.Background,
@@ -141,7 +121,7 @@ private fun DoctorOnboardingForm(
                         .padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCyan)
+                    AuLoadingState()
                 }
             }
 

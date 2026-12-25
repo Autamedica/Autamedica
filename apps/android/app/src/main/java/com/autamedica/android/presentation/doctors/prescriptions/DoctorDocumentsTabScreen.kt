@@ -1,5 +1,6 @@
 package com.autamedica.android.presentation.doctors.prescriptions
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +53,10 @@ import com.autamedica.android.presentation.doctors.certificates.DoctorCertificat
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.medicalorders.DoctorMedicalOrdersScreen
 import com.autamedica.android.presentation.main.DoctorDocumentSegment
+import com.autamedica.android.presentation.theme.AuTabTransition
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 
 /**
  * Unified Doctor Documents hub inside the documents bottom tab.
@@ -63,10 +72,16 @@ fun DoctorDocumentsTabScreen(
     onNavigateToCreateOrder: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var previousSegmentOrdinal by remember { mutableIntStateOf(selectedSegment.ordinal) }
+    val transitionDirection = selectedSegment.ordinal.compareTo(previousSegmentOrdinal)
+    SideEffect {
+        previousSegmentOrdinal = selectedSegment.ordinal
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White),
+            .background(AutamedicaTokens.Colors.Background),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -143,22 +158,29 @@ fun DoctorDocumentsTabScreen(
                 DoctorAccessScreen(access, onRetry, forDocuments = true, forPrescription = isPrescription)
                 return@Box
             }
-            when (selectedSegment) {
-                DoctorDocumentSegment.PRESCRIPTIONS -> DoctorPrescriptionsScreen(
-                    onBack = {},
-                    onNavigateToCreatePrescription = onNavigateToCreatePrescription,
-                    showBackButton = false,
-                )
-                DoctorDocumentSegment.CERTIFICATES -> DoctorCertificatesScreen(
-                    onBack = {},
-                    onNavigateToCreateCertificate = onNavigateToCreateCertificate,
-                    showBackButton = false,
-                )
-                DoctorDocumentSegment.ORDERS -> DoctorMedicalOrdersScreen(
-                    onBack = {},
-                    onNavigateToCreateOrder = onNavigateToCreateOrder,
-                    showBackButton = false,
-                )
+            AuTabTransition(
+                targetState = selectedSegment,
+                direction = transitionDirection,
+                label = "DoctorDocumentsSegmentTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { segment ->
+                when (segment) {
+                    DoctorDocumentSegment.PRESCRIPTIONS -> DoctorPrescriptionsScreen(
+                        onBack = {},
+                        onNavigateToCreatePrescription = onNavigateToCreatePrescription,
+                        showBackButton = false,
+                    )
+                    DoctorDocumentSegment.CERTIFICATES -> DoctorCertificatesScreen(
+                        onBack = {},
+                        onNavigateToCreateCertificate = onNavigateToCreateCertificate,
+                        showBackButton = false,
+                    )
+                    DoctorDocumentSegment.ORDERS -> DoctorMedicalOrdersScreen(
+                        onBack = {},
+                        onNavigateToCreateOrder = onNavigateToCreateOrder,
+                        showBackButton = false,
+                    )
+                }
             }
         }
     }
@@ -176,28 +198,45 @@ private fun DoctorDocumentSegmentButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = LocalReducedMotion.current
+    val surfaceColor by animateColorAsState(
+        targetValue = if (selected) activeSurfaceColor else Color.Transparent,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "DocSegmentSurface",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) activeIconColor else AutamedicaTokens.Colors.TextSecondary,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "DocSegmentIcon",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) activeTextColor else AutamedicaTokens.Colors.TextSecondary,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "DocSegmentText",
+    )
+
     Surface(
         shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-        color = if (selected) activeSurfaceColor else Color.Transparent,
+        color = surfaceColor,
         border = if (selected) BorderStroke(1.5.dp, activeBorderColor) else null,
         shadowElevation = if (selected) AutamedicaTokens.Elevation.Subtle else AutamedicaTokens.Elevation.None,
         modifier = modifier
             .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
-            .heightIn(min = 72.dp)
+            .heightIn(min = 64.dp)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AutamedicaTokens.Spacing.Xxs, vertical = AutamedicaTokens.Spacing.Sm),
+                .padding(horizontal = AutamedicaTokens.Spacing.Xxs, vertical = AutamedicaTokens.Spacing.Xs),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (selected) activeIconColor else AutamedicaTokens.Colors.TextSecondary,
-                modifier = Modifier.size(24.dp),
+                tint = iconColor,
+                modifier = Modifier.size(22.dp),
             )
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             Text(
@@ -205,7 +244,7 @@ private fun DoctorDocumentSegmentButton(
                 style = MaterialTheme.typography.labelMedium,
                 fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (selected) activeTextColor else AutamedicaTokens.Colors.TextSecondary,
+                color = textColor,
                 textAlign = TextAlign.Center,
             )
         }

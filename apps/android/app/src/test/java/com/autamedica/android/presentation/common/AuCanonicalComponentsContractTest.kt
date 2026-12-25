@@ -36,6 +36,11 @@ class AuCanonicalComponentsContractTest {
             "fun VademecumCard(",
             "fun DocumentListCard(",
             "fun StickySubmitBar(",
+            "fun AuFilterChip(",
+            "fun AuFilterBar(",
+            "fun AuSearchField(",
+            "fun AuFloatingActionButton(",
+            "fun AuListRow(",
         )
         canonicalDeclarations.forEach { decl ->
             assertWithMessage("Missing canonical declaration: $decl")
@@ -67,6 +72,43 @@ class AuCanonicalComponentsContractTest {
         assertThat(rxList).contains("DocumentListCard(")
         assertThat(certList).contains("DocumentListCard(")
         assertThat(orderList).contains("DocumentListCard(")
+
+        // Issue #1278: Receitas, Atestados, and Exames share canonical card, filter, search, FAB, and states
+        listOf(
+            "DoctorPrescriptionsScreen" to rxList,
+            "DoctorCertificatesScreen" to certList,
+            "DoctorMedicalOrdersScreen" to orderList,
+        ).forEach { (name, src) ->
+            assertWithMessage("$name must consume AuSearchField").that(src).contains("AuSearchField(")
+            assertWithMessage("$name must consume AuFilterBar").that(src).contains("AuFilterBar")
+            assertWithMessage("$name must consume AuFilterChip").that(src).contains("AuFilterChip(")
+            assertWithMessage("$name must consume AuFloatingActionButton").that(src).contains("AuFloatingActionButton(")
+            assertWithMessage("$name must consume AuLoadingState").that(src).contains("AuLoadingState(")
+            assertWithMessage("$name must consume AuEmptyState").that(src).contains("AuEmptyState(")
+            assertWithMessage("$name must collapse cards by default for 5+ visible docs").that(src).contains("expanded = isExpanded")
+        }
+
+        // Issue #1278 / #1274: no duplicate MetricsHeader in Receitas, AuListRow adopted, and no raw English DRAFT badge
+        assertThat(rxList).doesNotContain("private fun MetricsHeader(")
+        assertThat(rxList).contains("R.string.doctor_orders_badge_draft")
+        assertThat(rxList).contains("AuListRow(")
+        assertThat(orderList).contains("AuListRow(")
+    }
+
+    @Test
+    fun `primary Receita emission action has vivid sky hierarchy without losing document colors`() {
+        val quickActions = File(androidMainDir, "presentation/dashboard/components/QuickClinicalActionsBar.kt").readText()
+        val doctorDashboard = File(androidMainDir, "presentation/dashboard/DoctorDashboardScreen.kt").readText()
+
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.SkyAction")
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.OnSkyAction")
+        assertThat(quickActions).contains("Icons.Rounded.Medication")
+        assertThat(quickActions).contains("AutamedicaTokens.Typography.Title")
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.CertificateVivid")
+        assertThat(quickActions).contains("AutamedicaTokens.Colors.OrdersVivid")
+        assertThat(quickActions).contains("BoxWithConstraints(")
+        assertThat(doctorDashboard).contains("AutamedicaTokens.Colors.WarningSurface")
+        assertThat(doctorDashboard).contains("AutamedicaTokens.Colors.WarningBorder")
     }
 
     @Test

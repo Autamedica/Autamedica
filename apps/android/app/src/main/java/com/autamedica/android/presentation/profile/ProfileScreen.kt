@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
 import com.autamedica.android.presentation.doctors.common.DoctorAccessPanel
 import com.autamedica.android.presentation.health.healthText
@@ -84,17 +86,8 @@ fun ProfileScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.profile_title),
-                        color = AuTextPrimary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = AuBackground,
-                ),
+            AuTopAppBar(
+                title = stringResource(R.string.profile_title),
             )
         },
         containerColor = AuBackground,
@@ -115,7 +108,7 @@ fun ProfileScreen(
             )
 
             when {
-                uiState.isLoading -> CircularProgressIndicator(color = AutamedicaTokens.Colors.BrandCeleste)
+                uiState.isLoading -> AuLoadingState(modifier = Modifier.fillMaxWidth())
                 user != null -> {
                     val launchAvatarPicker = rememberAvatarPickerLauncher(
                         onPicked = viewModel::uploadAvatar,

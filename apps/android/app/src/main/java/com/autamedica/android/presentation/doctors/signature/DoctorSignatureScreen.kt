@@ -86,6 +86,8 @@ import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.RegulatoryJurisdiction
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
 import com.autamedica.android.presentation.doctors.common.DoctorSupport
@@ -176,25 +178,14 @@ private fun DoctorCredentialEditor(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = selectedCredential?.let { credentialLabel(it, state.careCountry) }
-                            ?: stringResource(R.string.doctor_identity_screen_title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.clinical_ops_back),
-                        )
-                    }
-                },
+            AuTopAppBar(
+                title = selectedCredential?.let { credentialLabel(it, state.careCountry) }
+                    ?: stringResource(R.string.doctor_identity_screen_title),
+                onBack = onNavigateBack,
+                backContentDescription = stringResource(R.string.clinical_ops_back),
             )
         },
+        containerColor = AutamedicaTokens.Colors.Background,
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -205,14 +196,9 @@ private fun DoctorCredentialEditor(
             verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             if (state.isLoadingProfile) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = AutamedicaTokens.Spacing.Sm),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-                }
+                AuLoadingState(
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 return@Column
             }
 

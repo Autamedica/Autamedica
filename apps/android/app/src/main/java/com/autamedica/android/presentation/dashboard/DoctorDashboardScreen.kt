@@ -58,6 +58,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
+import com.autamedica.android.presentation.common.AuCard
+import com.autamedica.android.presentation.common.AuCardTone
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuPrimaryAction
@@ -471,18 +473,18 @@ private fun DispatchAlertReadinessBanner(
             stringResource(R.string.doctor_guard_alert_readiness_body_battery)
     }
 
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { liveRegion = LiveRegionMode.Polite },
+    AuCard(
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        tone = AuCardTone.SUBTLE,
         shape = AutamedicaTokens.Shapes.Dialog,
-        color = AutamedicaTokens.Colors.RxSurface,
-        border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
+        borderColor = AutamedicaTokens.Colors.WarningBorder,
+        contentPadding = PaddingValues(
+            horizontal = AutamedicaTokens.Spacing.Md,
+            vertical = AutamedicaTokens.Spacing.Sm,
+        ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
@@ -496,7 +498,7 @@ private fun DispatchAlertReadinessBanner(
                 Icon(
                     imageVector = Icons.Outlined.NotificationsActive,
                     contentDescription = null,
-                    tint = AutamedicaTokens.Colors.RxText,
+                    tint = AutamedicaTokens.Colors.WarningContent,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -506,13 +508,13 @@ private fun DispatchAlertReadinessBanner(
             ) {
                 Text(
                     text = stringResource(R.string.doctor_guard_alert_readiness_title),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = AutamedicaTokens.Colors.TextPrimary,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.Colors.WarningContent,
                 )
                 Text(
                     text = bodyText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AutamedicaTokens.Colors.TextSecondary,
+                    style = AutamedicaTokens.Typography.Caption,
+                    color = AutamedicaTokens.Colors.WarningSecondaryText,
                 )
             }
             TextButton(
@@ -521,8 +523,9 @@ private fun DispatchAlertReadinessBanner(
             ) {
                 Text(
                     text = stringResource(R.string.doctor_guard_alert_readiness_cta),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = AutamedicaTokens.Colors.RxText,
+                    style = AutamedicaTokens.Typography.Caption,
+                    fontWeight = FontWeight.Bold,
+                    color = AutamedicaTokens.Colors.SkyAction,
                 )
             }
         }

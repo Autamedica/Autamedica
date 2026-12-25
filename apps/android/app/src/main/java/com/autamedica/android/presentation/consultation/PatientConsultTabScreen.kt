@@ -1,6 +1,7 @@
 package com.autamedica.android.presentation.consultation
 
 import com.autamedica.android.presentation.common.PatientMarketSelector
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +31,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,7 +49,10 @@ import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.appointments.AppointmentsScreen
 import com.autamedica.android.presentation.main.PatientConsultSegment
+import com.autamedica.android.presentation.theme.AuTabTransition
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 
 /**
  * Unified Patient Consultation hub (Figma v3 segmented pattern).
@@ -58,6 +67,12 @@ fun PatientConsultTabScreen(
     onNavigateToPharmacyIntake: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var previousOrdinal by remember { mutableIntStateOf(selectedSegment.ordinal) }
+    val segmentDirection = selectedSegment.ordinal.compareTo(previousOrdinal)
+    SideEffect {
+        previousOrdinal = selectedSegment.ordinal
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -125,17 +140,24 @@ fun PatientConsultTabScreen(
                 .fillMaxWidth()
                 .consumeWindowInsets(WindowInsets.statusBars),
         ) {
-            when (selectedSegment) {
-                PatientConsultSegment.IMMEDIATE -> ConsultationHubScreen(
-                    onNavigateToVideoCall = onNavigateToVideoCall,
-                    onNavigateToBookAppointment = { onSelectSegment(PatientConsultSegment.SCHEDULED) },
-                    onNavigateToPharmacyIntake = onNavigateToPharmacyIntake,
-                )
-                PatientConsultSegment.SCHEDULED -> AppointmentsScreen(
-                    onNavigateToVideoCall = onNavigateToVideoCall,
-                    onNavigateToBookAppointment = { onSelectSegment(PatientConsultSegment.SCHEDULED) },
-                    showTopBar = false,
-                )
+            AuTabTransition(
+                targetState = selectedSegment,
+                direction = segmentDirection,
+                label = "PatientConsultSegmentTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { segment ->
+                when (segment) {
+                    PatientConsultSegment.IMMEDIATE -> ConsultationHubScreen(
+                        onNavigateToVideoCall = onNavigateToVideoCall,
+                        onNavigateToBookAppointment = { onSelectSegment(PatientConsultSegment.SCHEDULED) },
+                        onNavigateToPharmacyIntake = onNavigateToPharmacyIntake,
+                    )
+                    PatientConsultSegment.SCHEDULED -> AppointmentsScreen(
+                        onNavigateToVideoCall = onNavigateToVideoCall,
+                        onNavigateToBookAppointment = { onSelectSegment(PatientConsultSegment.SCHEDULED) },
+                        showTopBar = false,
+                    )
+                }
             }
         }
     }
@@ -150,13 +172,25 @@ private fun ConsultSegmentPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = LocalReducedMotion.current
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) AutamedicaTokens.Colors.BrandCeleste else Color.Transparent,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "ConsultSegmentContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextSecondary,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "ConsultSegmentContent",
+    )
+
     Surface(
         modifier = modifier
             .sizeIn(minHeight = AutamedicaTokens.Sizing.MinTouchTarget)
             .clip(AutamedicaTokens.Shapes.Card)
             .clickable(role = Role.Tab, onClick = onClick),
         shape = AutamedicaTokens.Shapes.Card,
-        color = if (selected) AutamedicaTokens.Colors.BrandCeleste else Color.Transparent,
+        color = containerColor,
         shadowElevation = if (selected) AutamedicaTokens.Elevation.Subtle else AutamedicaTokens.Elevation.None,
     ) {
         Row(
@@ -169,14 +203,14 @@ private fun ConsultSegmentPill(
             Icon(
                 imageVector = if (selected) activeIcon else inactiveIcon,
                 contentDescription = null,
-                tint = if (selected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextSecondary,
+                tint = contentColor,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = label,
                 style = AutamedicaTokens.Typography.BodyStrong,
-                color = if (selected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextSecondary,
+                color = contentColor,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
                 softWrap = false,

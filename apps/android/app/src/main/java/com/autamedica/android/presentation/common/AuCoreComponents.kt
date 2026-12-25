@@ -1,10 +1,18 @@
 package com.autamedica.android.presentation.common
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -23,13 +31,16 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,20 +54,27 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 
 /**
  * Canonical Figma button variants (file 6DprZ1ick6ODeG9iwEVFxp, 03A · Button).
@@ -747,6 +765,272 @@ fun SeverityBadge(
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * Canonical pill filter chip governed by [AutamedicaTokens] and [AutamedicaMotion].
+ * Enforces >= 48 dp touch target, single-line pill geometry, WCAG AA contrast, and domain accenting
+ * (sky for Receitas/default, green for Atestados, violet for Exames, red for cancelled).
+ */
+@Composable
+fun AuFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selectedContainerColor: Color = AutamedicaTokens.Colors.RxSurface,
+    selectedContentColor: Color = AutamedicaTokens.Colors.RxText,
+    selectedBorderColor: Color = AutamedicaTokens.Colors.RxVivid,
+    selectedStateDescription: String? = null,
+    unselectedStateDescription: String? = null,
+) {
+    val reducedMotion = LocalReducedMotion.current
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) selectedContainerColor else AutamedicaTokens.Colors.Surface,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "AuFilterChipContainer",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) selectedContentColor else AutamedicaTokens.Colors.TextSecondary,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "AuFilterChipContent",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) selectedBorderColor else AutamedicaTokens.Colors.Border,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "AuFilterChipBorder",
+    )
+
+    Surface(
+        onClick = onClick,
+        shape = AutamedicaTokens.Shapes.Pill,
+        color = containerColor,
+        border = BorderStroke(
+            width = if (selected) AutamedicaTokens.Sizing.BorderInteractive else AutamedicaTokens.Sizing.BorderHairline,
+            color = borderColor,
+        ),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+                val stateDesc = if (selected) selectedStateDescription else unselectedStateDescription
+                if (!stateDesc.isNullOrBlank()) {
+                    stateDescription = stateDesc
+                }
+            },
+    ) {
+        Text(
+            text = label,
+            style = AutamedicaTokens.Typography.Caption,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+            color = contentColor,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(
+                horizontal = AutamedicaTokens.Spacing.Md,
+                vertical = AutamedicaTokens.Spacing.Xs,
+            ),
+        )
+    }
+}
+
+/**
+ * Canonical wrapping filter bar using [FlowRow] so chips never clip behind horizontal scrolling.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AuFilterBar(
+    modifier: Modifier = Modifier,
+    content: @Composable FlowRowScope.() -> Unit,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+        content = content,
+    )
+}
+
+/**
+ * Canonical single-line search input with >= 48 dp touch target, domain focus border,
+ * and motion-governed clear action.
+ */
+@Composable
+fun AuSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    searchContentDescription: String? = null,
+    clearContentDescription: String? = null,
+    accentColor: Color = AutamedicaTokens.Colors.SkyAction,
+) {
+    val reducedMotion = LocalReducedMotion.current
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget),
+        singleLine = true,
+        textStyle = AutamedicaTokens.Typography.Body,
+        placeholder = {
+            Text(
+                text = placeholder,
+                style = AutamedicaTokens.Typography.Body,
+                color = AutamedicaTokens.Colors.TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = searchContentDescription,
+                tint = AutamedicaTokens.Colors.TextSecondary,
+                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+            )
+        },
+        trailingIcon = {
+            AnimatedVisibility(
+                visible = query.isNotEmpty(),
+                enter = fadeIn(AutamedicaMotion.microTween(reducedMotion)),
+                exit = fadeOut(AutamedicaMotion.microTween(reducedMotion)),
+                label = "AuSearchClearVisibility",
+            ) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = clearContentDescription,
+                        tint = AutamedicaTokens.Colors.TextSecondary,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                }
+            }
+        },
+        shape = AutamedicaTokens.Shapes.Card,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+            unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+            focusedContainerColor = AutamedicaTokens.Colors.Surface,
+            unfocusedContainerColor = AutamedicaTokens.Colors.Surface,
+            focusedBorderColor = accentColor,
+            unfocusedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+            cursorColor = accentColor,
+        ),
+    )
+}
+
+/**
+ * Canonical extended floating action button governed by [AuButtonVariant] (preserving domain colors
+ * for Receitas, Atestados, Exames, and standard sky actions) with >= 48 dp touch target.
+ */
+@Composable
+fun AuFloatingActionButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: AuButtonVariant = AuButtonVariant.PRIMARY_RECEITA,
+    icon: ImageVector = Icons.Rounded.Add,
+) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+        shape = AutamedicaTokens.Shapes.Dialog,
+        containerColor = variant.containerColor,
+        contentColor = variant.contentColor,
+        icon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+            )
+        },
+        text = {
+            Text(
+                text = text,
+                style = AutamedicaTokens.Typography.LabelButton,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
+}
+
+/**
+ * Canonical structured list row enforcing >= 48 dp touch target, crisp typography hierarchy,
+ * zero text overlap via weighted truncation, and optional hairline divider.
+ */
+@Composable
+fun AuListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    showDivider: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(
+        horizontal = AutamedicaTokens.Spacing.Sm,
+        vertical = AutamedicaTokens.Spacing.Xs,
+    ),
+) {
+    val rowModifier = Modifier
+        .fillMaxWidth()
+        .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
+        .then(
+            if (onClick != null) {
+                Modifier.clickable(role = Role.Button, onClick = onClick)
+            } else {
+                Modifier
+            },
+        )
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = rowModifier.padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+        ) {
+            leadingContent?.invoke()
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                subtitle?.takeIf { it.isNotBlank() }?.let { sub ->
+                    Text(
+                        text = sub,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            trailingContent?.invoke()
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                thickness = AutamedicaTokens.Sizing.BorderHairline,
+                color = AutamedicaTokens.Colors.Border,
             )
         }
     }
