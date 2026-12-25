@@ -244,6 +244,51 @@ describe('prescription jurisdiction routing', () => {
       result: {} as never,
     })).toBe(false);
   });
+
+  it('reports honest Farmalink dispatch status without faking confirmation when production credentials are pending', () => {
+    const pendingDisabled = __testables.resolveFarmalinkDispatchState({
+      country: 'AR',
+      farmalinkEnabled: false,
+      externalRegistration: undefined,
+      runtimeEnv: {},
+    });
+    expect(pendingDisabled.status).toBe('farmalink_credentials_pending');
+    expect(pendingDisabled.note).toContain('ReNaPDiS 0268');
+    expect(pendingDisabled.note).toContain('credenciales de producción');
+
+    const pendingMissingCreds = __testables.resolveFarmalinkDispatchState({
+      country: 'AR',
+      farmalinkEnabled: true,
+      externalRegistration: undefined,
+      fallbackReason: 'farmalink_missing_config',
+      runtimeEnv: { FARMALINK_ENABLED: 'true' },
+    });
+    expect(pendingMissingCreds.status).toBe('farmalink_credentials_pending');
+
+    const confirmed = __testables.resolveFarmalinkDispatchState({
+      country: 'AR',
+      farmalinkEnabled: true,
+      externalRegistration: {
+        vendorName: 'farmalink',
+        vendorId: '12345',
+        affiliateCuil: '27301234568',
+        affiliateCredential: { pan: '20123456786', plan: 'NO POSEE', codEntidad: 7110 },
+        externalPrescription: undefined,
+        genericMode: 'S',
+        result: {} as never,
+      },
+      runtimeEnv: {},
+    });
+    expect(confirmed).toEqual({ status: 'farmalink_confirmed' });
+
+    const brazil = __testables.resolveFarmalinkDispatchState({
+      country: 'BR',
+      farmalinkEnabled: false,
+      externalRegistration: undefined,
+      runtimeEnv: {},
+    });
+    expect(brazil).toEqual({ status: 'not_applicable' });
+  });
 });
 
 describe('issuePrescription prescriber validation gate', () => {

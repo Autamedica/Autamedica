@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Medication
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,6 +51,9 @@ import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
 import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.DocumentViewerSource
+import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.doctors.medicalorders.openTwoFactorSetup
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
@@ -90,6 +94,7 @@ fun CreatePrescriptionScreen(
     val overrideBringIntoViewRequester = remember { BringIntoViewRequester() }
     var showRegulatoryInfoDialog by remember { mutableStateOf(false) }
     var overrideEditorRequested by remember { mutableStateOf(false) }
+    var activeDocumentViewer by remember { mutableStateOf<DocumentViewerSource?>(null) }
 
     val focusPosologyForItem: (Int, Boolean) -> Unit = { idx, hasDosage ->
         val safeIdx = idx.coerceIn(0, dosageFocusRequesters.lastIndex)
@@ -226,6 +231,7 @@ fun CreatePrescriptionScreen(
                 onErrorActionClick = { action ->
                     when (action) {
                         ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
+                        ClinicalErrorAction.CONFIGURE_PASSKEY -> openTwoFactorSetup(context)
                         ClinicalErrorAction.REVIEW_PATIENT -> {
                             viewModel.onPatientSelectorExpandedChange(true)
                             coroutineScope.launch { scrollState.animateScrollTo(0) }
@@ -657,6 +663,62 @@ fun CreatePrescriptionScreen(
                         }
                     }
 
+                    val dispatchNoticeRes = when {
+                        created.farmalinkDispatchStatus == "farmalink_confirmed" ||
+                            created.vendorName == "farmalink" ->
+                            R.string.doctor_create_rx_farmalink_confirmed_note
+                        created.farmalinkDispatchStatus == "farmalink_credentials_pending" ||
+                            created.farmalinkDispatchStatus == "farmalink_unavailable_local_issued" ||
+                            created.vendorName == "autamedica_renapdis" ->
+                            R.string.doctor_create_rx_farmalink_credentials_pending_note
+                        else -> null
+                    }
+                    if (dispatchNoticeRes != null) {
+                        Surface(
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = stringResource(dispatchNoticeRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AuTextPrimary,
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                            )
+                        }
+                    }
+
+                    created.signedPdfUrl?.takeIf { it.isNotBlank() }?.let { pdfUrl ->
+                        OutlinedButton(
+                            onClick = {
+                                activeDocumentViewer = DocumentViewerSource.RemoteDocumentUrl(
+                                    url = pdfUrl,
+                                    title = context.getString(R.string.doctor_rx_title),
+                                    fileName = "Receta_${created.cuir ?: created.id.take(8)}.pdf",
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .heightIn(min = 48.dp),
+                            shape = AutamedicaTokens.Shapes.Pill,
+                            border = BorderStroke(1.dp, PrimaryDark),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryDark),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.PictureAsPdf,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                            Text(
+                                text = stringResource(R.string.doctor_create_rx_view_pdf),
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+
                     ShareDocumentToPatientButton(
                         patient = uiState.selectedPatient,
                         documentTitle = stringResource(R.string.doctor_create_rx_share_title),
@@ -686,6 +748,13 @@ fun CreatePrescriptionScreen(
                     Text(stringResource(R.string.doctor_create_rx_success_button))
                 }
             }
+        )
+    }
+
+    activeDocumentViewer?.let { docSource ->
+        InAppDocumentViewerDialog(
+            source = docSource,
+            onDismiss = { activeDocumentViewer = null },
         )
     }
 
@@ -803,6 +872,7 @@ private fun PrescriptionErrorBanner(
 ) {
     val actionLabelRes = when (action) {
         ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
+        ClinicalErrorAction.CONFIGURE_PASSKEY -> R.string.clinical_err_action_configure_passkey
         ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
         ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
         ClinicalErrorAction.NONE -> null

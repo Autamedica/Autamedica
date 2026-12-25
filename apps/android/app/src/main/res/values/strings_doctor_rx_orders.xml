@@ -49,6 +49,8 @@
     <string name="doctor_rx_badge_dispensed">DISPENSADA</string>
     <string name="doctor_rx_badge_active">ACTIVA</string>
     <string name="doctor_rx_badge_expired">VENCIDA</string>
+    <string name="doctor_rx_dispatch_renapdis_pending_farmalink">ReNaPDiS 0268 · Farmalink prod pendiente de credenciales</string>
+    <string name="doctor_rx_dispatch_farmalink_confirmed">Farmalink confirmado</string>
 
     <!-- Cancellation Dialog -->
     <string name="doctor_rx_cancel_dialog_title">Anular Receta Digital</string>
@@ -116,6 +118,9 @@
     <string name="doctor_create_rx_cuir_copied_toast">CUIR copiado</string>
     <string name="doctor_create_rx_success_validity">Válida en farmacias de todo el país mediante consulta online o lectura del código QR.</string>
     <string name="doctor_create_rx_success_button">Ver Mis Recetas</string>
+    <string name="doctor_create_rx_view_pdf">Ver PDF firmado</string>
+    <string name="doctor_create_rx_farmalink_credentials_pending_note">Emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink producción queda pendiente porque las credenciales de producción todavía no fueron entregadas; la receta se conserva para reintentar.</string>
+    <string name="doctor_create_rx_farmalink_confirmed_note">Registrada en Farmalink con PDF firmado y CUIR verificable.</string>
 
     <!-- =================================================================== -->
     <!-- 3. ÓRDENES MÉDICAS EMITIDAS (DoctorMedicalOrdersScreen)            -->
@@ -281,8 +286,19 @@
     <string name="clinical_err_rx_issue_failed">No se pudo emitir la receta digital en este momento. Verificá tu conexión o reintentá.</string>
     <string name="clinical_err_order_issue_failed">No se pudo emitir la orden médica en este momento. Verificá los datos del paciente y reintentá.</string>
     <string name="clinical_err_action_activate_certificate">Activar certificado</string>
+    <string name="clinical_err_action_configure_passkey">Activar llave (2FA)</string>
     <string name="clinical_err_action_review_patient">Revisar paciente</string>
     <string name="clinical_err_action_retry">Reintentar</string>
+    <string name="clinical_err_passkey_required">Confirmá tu llave de acceso (2FA / huella) para firmar y emitir. Tus datos cargados se conservan.</string>
+    <string name="clinical_err_missing_signature">Falta tu firma gráfica en Perfil Médico → Firma y Sello. Cargala y volvé a emitir sin perder la receta.</string>
+    <string name="clinical_err_missing_stamp">Falta tu sello profesional en Perfil Médico → Firma y Sello. Cargalo y volvé a emitir sin perder la receta.</string>
+    <string name="clinical_err_missing_prof_address">Falta tu domicilio profesional en Perfil Médico → Firma y Sello. Completalo para emitir.</string>
+    <string name="clinical_err_refeps_or_license">Tu matrícula o código REFEPS requiere verificación oficial vigente. Revisá tus credenciales en Perfil Médico.</string>
+    <string name="clinical_err_patient_data_missing">Faltan datos obligatorios del paciente (DNI/CUIL, CPF o domicilio). Revisá la ficha del paciente antes de emitir.</string>
+    <string name="clinical_err_farmalink_pending_reconciliation">Farmalink no confirmó el resultado; tu borrador se conserva. No reemitas hasta verificar su estado.</string>
+    <string name="clinical_err_farmalink_credentials_pending">El envío a Farmalink producción está pendiente de credenciales. Reintentá o revisá el estado de la receta.</string>
+    <string name="clinical_err_farmalink_rejected_or_mapping">Farmalink rechazó o requirió datos adicionales para esta receta. Revisá los datos y reintentá.</string>
+    <string name="prescriptions_pdf_error_actionable">No se pudo descargar el PDF verificado. Comprobá tu conexión y tocá Reintentar.</string>
 
     <!-- Clinical Vademecum Guardia Full-Treatment Safety -->
     <string name="doctor_rx_val_safety_override_required">El tratamiento completo presenta alertas graves o contraindicaciones. Revisá las interacciones o ingresá una justificación clínica antes de emitir.</string>

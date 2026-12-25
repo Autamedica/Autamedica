@@ -57,6 +57,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -104,6 +107,7 @@ import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.common.AuSegmentedBar
 import com.autamedica.android.presentation.common.AuSegmentedTab
+import com.autamedica.android.presentation.common.AuSnackbarHost
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.prescriptions.components.MedicalOrderDetailBottomSheet
@@ -150,6 +154,7 @@ fun PrescriptionsScreen(
     var activeDocumentViewer by remember { mutableStateOf<DocumentViewerSource?>(null) }
     var pendingPrescriptionMeta by remember { mutableStateOf<Pair<String, String>?>(null) }
     var expandedPrescriptionId by remember { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val sortedFilteredPrescriptions = remember(uiState.filteredPrescriptions) {
         PatientDocumentMomentPolicy.sortPrescriptions(uiState.filteredPrescriptions)
@@ -262,10 +267,24 @@ fun PrescriptionsScreen(
         )
     }
 
-    LaunchedEffect(uiState.pdfDownloadFailed) {
+    LaunchedEffect(uiState.pdfDownloadFailed, uiState.failedPdfPrescription?.id) {
         if (uiState.pdfDownloadFailed) {
-            Toast.makeText(context, context.getString(R.string.prescriptions_toast_pdf_error), Toast.LENGTH_SHORT).show()
+            val failedRx = uiState.failedPdfPrescription
+            val errorMsg = context.getString(R.string.prescriptions_pdf_error_actionable)
+            val actionLabel = if (failedRx != null) {
+                context.getString(R.string.clinical_err_action_retry)
+            } else {
+                null
+            }
+            val outcome = snackbarHostState.showSnackbar(
+                message = errorMsg,
+                actionLabel = actionLabel,
+                duration = SnackbarDuration.Long,
+            )
             viewModel.clearPdfDownloadFailure()
+            if (outcome == SnackbarResult.ActionPerformed && failedRx != null) {
+                viewModel.downloadPrescriptionPdf(failedRx)
+            }
         }
     }
 
@@ -277,6 +296,7 @@ fun PrescriptionsScreen(
     }
 
     Scaffold(
+        snackbarHost = { AuSnackbarHost(hostState = snackbarHostState) },
         topBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 TopAppBar(
@@ -1446,6 +1466,28 @@ private fun PrescriptionDetailBottomSheet(
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        if (!prescription.cuir.isNullOrBlank() &&
+                            prescription.vendorName.equals("autamedica_renapdis", ignoreCase = true)
+                        ) {
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+                            Surface(
+                                shape = AutamedicaTokens.Shapes.Card,
+                                color = AutamedicaTokens.Colors.RxSurface,
+                                border = BorderStroke(
+                                    AutamedicaTokens.Sizing.BorderHairline,
+                                    AutamedicaTokens.Colors.RxBorder,
+                                ),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.doctor_create_rx_farmalink_credentials_pending_note),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextSecondary,
+                                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                )
                             }
                         }
 

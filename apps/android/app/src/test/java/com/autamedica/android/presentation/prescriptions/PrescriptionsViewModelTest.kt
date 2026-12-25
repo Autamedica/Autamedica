@@ -271,6 +271,27 @@ class PrescriptionsViewModelTest {
         assertThat(viewModel.uiState.value.error).contains("RPC unavailable")
         assertThat(viewModel.uiState.value.certificates).containsExactlyElementsIn(sampleCertificates)
     }
+
+    @Test
+    fun pdfDownloadFailurePreservesTargetPrescriptionForRetryAndClearsCleanly() = runTest {
+        val target = samplePrescriptions.first()
+        fakeRepository.downloadResult = Result.failure(IllegalStateException("HTTP 503"))
+
+        viewModel.downloadPrescriptionPdf(target)
+
+        val failedState = viewModel.uiState.value
+        assertThat(failedState.isDownloadingPdf).isFalse()
+        assertThat(failedState.pdfDownloadFailed).isTrue()
+        assertThat(failedState.failedPdfPrescription).isEqualTo(target)
+        assertThat(failedState.pdfDownloadErrorDetail).isEqualTo("HTTP 503")
+
+        viewModel.clearPdfDownloadFailure()
+
+        val clearedState = viewModel.uiState.value
+        assertThat(clearedState.pdfDownloadFailed).isFalse()
+        assertThat(clearedState.failedPdfPrescription).isNull()
+        assertThat(clearedState.pdfDownloadErrorDetail).isNull()
+    }
 }
 
 private class FakePrescriptionRepository(

@@ -429,6 +429,14 @@ export function PrescriptionModal({
                   {hasDigitalArtifact ? copy.hasDigitalDesc : artifactMessage}
                 </p>
 
+                {prescription.vendorName === 'autamedica_renapdis' && (
+                  <p className="mb-2 rounded-lg border border-[var(--au-sky-border,#bae6fd)] bg-[var(--au-sky-subtle,#f0f9ff)] px-3 py-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
+                    {isPt
+                      ? 'Emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à rede Farmalink produção permanece pendente de credenciais.'
+                      : 'Emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a la red Farmalink producción está pendiente de credenciales.'}
+                  </p>
+                )}
+
                 {hasDigitalArtifact && verifyUrl && (
                   <a
                     href={verifyUrl}

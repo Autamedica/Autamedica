@@ -31,6 +31,10 @@ data class Prescription(
     val providerId: String? = null,
     val accessCode: String? = null,
     val validUntil: String? = null,
+    val vendorName: String? = null,
+    val signatureMethod: String? = null,
+    val farmalinkDispatchStatus: String? = null,
+    val farmalinkDispatchNote: String? = null,
 ) {
     /**
      * Determines whether this prescription is currently active and valid.

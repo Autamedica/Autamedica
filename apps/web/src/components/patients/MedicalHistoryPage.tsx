@@ -112,9 +112,13 @@ function PrescriptionCard({ prescription, onClick, index, locale, timeZone }: {
                     : prescription.source === 'prescriptions_core'
                       ? prescription.vendor_name?.toLowerCase().includes('farmalink')
                         ? 'Farmalink / RCTA AR'
-                        : isPortuguese
-                          ? 'Receita eletrônica AR'
-                          : 'Receta electrónica AR'
+                        : prescription.vendor_name?.toLowerCase() === 'autamedica_renapdis'
+                          ? isPortuguese
+                            ? 'Receita eletrônica AR · ReNaPDiS 0268'
+                            : 'Receta electrónica AR · ReNaPDiS 0268'
+                          : isPortuguese
+                            ? 'Receita eletrônica AR'
+                            : 'Receta electrónica AR'
                       : isPortuguese
                         ? 'Histórico clínico'
                         : 'Historial clínico'}

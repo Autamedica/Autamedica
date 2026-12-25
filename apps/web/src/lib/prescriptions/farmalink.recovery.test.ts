@@ -169,13 +169,69 @@ describe('Farmalink receipt recovery without another alta', () => {
     },
   );
 
-  it('refuses unsigned recovery when no eligible PAdES certificate is active', async () => {
+  it('recovers AR receipt with attributable electronic_verified signature when no personal PAdES certificate is active', async () => {
     const d = db({ attempt_id: attempt, vendor_id: '9600000002992', response_code: '00', snapshot, artifact_path: null });
     vi.spyOn(certificates, 'getActiveCertificate').mockResolvedValue(null);
+    vi.spyOn(pipeline, 'loadDoctorVisualAssets').mockResolvedValue({
+      signatureSha256: 'a'.repeat(64), stampSha256: 'b'.repeat(64),
+      signatureBytes: new Uint8Array([1]), stampBytes: new Uint8Array([2]),
+    });
+    const render = vi.spyOn(pdf, 'generatePrescriptionPdf').mockResolvedValue({
+      cuir,
+      pdfBuffer: new TextEncoder().encode('%PDF-synthetic-signed'),
+      pdfFilename: 'fixture.pdf',
+      qrDataUrl: '',
+      qrContent: 'fixture',
+    });
+
+    const result = await recoverFarmalinkPrescription(d.client, rx, actor);
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        id: rx,
+        status: 'active',
+        cuir,
+        vendorName: 'farmalink',
+        signatureMethod: 'electronic_verified',
+        farmalinkDispatchStatus: 'farmalink_confirmed',
+      },
+    });
+    expect(render).toHaveBeenCalledWith(
+      expect.objectContaining({
+        requireVisualSignatureAssets: true,
+        signatureMethodLabel: 'FIRMA ELECTRÓNICA ATRIBUTIVA',
+      }),
+    );
+    expect(d.rpc.mock.calls[1]).toEqual([
+      'finalize_prescription_pdf',
+      expect.objectContaining({
+        p_actor: actor,
+        p_artifact: expect.objectContaining({
+          attemptId: attempt,
+          operation: 'recovery',
+          signatureMethod: 'electronic_verified',
+        }),
+      }),
+    ]);
+  });
+
+  it('refuses recovery when snapshot lacks visual signature/stamp hashes even without personal PAdES', async () => {
+    const d = db({
+      attempt_id: attempt,
+      vendor_id: '9600000002992',
+      response_code: '00',
+      snapshot: { ...snapshot, signatureSha256: undefined, stampSha256: undefined },
+      artifact_path: null,
+    });
+    vi.spyOn(certificates, 'getActiveCertificate').mockResolvedValue(null);
+    vi.spyOn(pipeline, 'loadDoctorVisualAssets').mockResolvedValue({
+      signatureSha256: 'a'.repeat(64), stampSha256: 'b'.repeat(64),
+      signatureBytes: new Uint8Array([1]), stampBytes: new Uint8Array([2]),
+    });
     const render = vi.spyOn(pdf, 'generatePrescriptionPdf');
-    expect(await recoverFarmalinkPrescription(d.client, rx, actor)).toMatchObject({
+    expect(await recoverFarmalinkPrescription(d.client, rx, actor)).toEqual({
       ok: false,
-      error: 'digital_signature_required',
+      error: 'farmalink_recovery_visual_mismatch',
     });
     expect(render).not.toHaveBeenCalled();
     expect(d.upload).not.toHaveBeenCalled();

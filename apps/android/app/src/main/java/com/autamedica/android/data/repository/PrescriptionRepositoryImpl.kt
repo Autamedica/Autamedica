@@ -1,6 +1,7 @@
 package com.autamedica.android.data.repository
 
 import com.autamedica.android.data.local.SecurePreferences
+import com.autamedica.android.data.remote.EdgeFunctionException
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DownloadedPrescriptionPdf
@@ -160,6 +161,8 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 notes = clinical.notes,
                 prescribedDate = clinical.prescribedDate ?: row.createdAt,
                 items = clinical.items,
+                vendorName = row.vendorName,
+                signatureMethod = row.signatureMethod,
             )
         }
 
@@ -239,6 +242,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
             doctorLicense = docId?.let { doctorLicenseMap[it] },
             createdAt = row.createdAt,
             countryCode = row.countryCode,
+            validUntil = (row.clinicalData as? JsonObject)?.memedString("valid_until", "validUntil", "expires_at"),
             duration = clinical.duration,
             diagnosis = clinical.diagnosis,
             notes = clinical.notes,
@@ -246,6 +250,8 @@ class PrescriptionRepositoryImpl @Inject constructor(
             patientName = patId?.let { patientNameMap[it] },
             patientDni = patId?.let { patientDniMap[it] },
             items = clinical.items,
+            vendorName = row.vendorName,
+            signatureMethod = row.signatureMethod,
         )
     }.onFailure {
         SecureLog.error("[Prescriptions] Failed fetching prescription $id", it)
@@ -303,6 +309,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 doctorLicense = doctorLicenseMap[doctorId],
                 createdAt = row.createdAt,
                 countryCode = row.countryCode,
+                validUntil = (row.clinicalData as? JsonObject)?.memedString("valid_until", "validUntil", "expires_at"),
                 duration = clinical.duration,
                 diagnosis = clinical.diagnosis,
                 notes = clinical.notes,
@@ -310,6 +317,8 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 patientName = patId?.let { patientNameMap[it] },
                 patientDni = patId?.let { patientDniMap[it] },
                 items = clinical.items,
+                vendorName = row.vendorName,
+                signatureMethod = row.signatureMethod,
             )
         }
     }.onFailure {
@@ -445,7 +454,22 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 ?: (errorObj as? JsonObject)?.get("details")?.jsonPrimitive?.contentOrNull
             val isBr = request.countryCode.equals("BR", ignoreCase = true)
             val friendlyMessage = when (errorCode) {
-                "REFEPS_REQUIRED" -> "Complete su código REFEPS en el perfil médico para emitir recetas en Argentina."
+                "MFA_REQUIRED" ->
+                    if (isBr) "Confirme sua chave de acesso (2FA) antes de emitir a receita."
+                    else "Confirmá tu llave de acceso (2FA) antes de emitir la receta."
+                "REFEPS_REQUIRED", "missing_refeps_id" ->
+                    "Complete su código REFEPS en el perfil médico para emitir recetas en Argentina."
+                "invalid_demo_refeps" ->
+                    "Tu perfil registra un REFEPS de prueba. Actualizalo en Perfil Médico antes de emitir."
+                "SSS_VALIDATION_REQUIRED", "OFFICIAL_LICENSE_VERIFICATION_REQUIRED",
+                "REFEPS_LICENSE_IRREGULAR", "prescriber_validation_required" ->
+                    "Tu matrícula requiere verificación oficial vigente en ReFePS antes de emitir."
+                "missing_doctor_signature", "doctor_signature_asset_unavailable" ->
+                    if (isBr) "Cadastre sua assinatura gráfica em Perfil Médico antes de emitir."
+                    else "Cargá tu firma gráfica en Perfil Médico → Firma y Sello antes de emitir."
+                "missing_doctor_stamp", "doctor_stamp_asset_unavailable" ->
+                    if (isBr) "Cadastre seu carimbo profissional em Perfil Médico antes de emitir."
+                    else "Cargá tu sello profesional en Perfil Médico → Firma y Sello antes de emitir."
                 "DOCTOR_COUNTRY_MISMATCH", "ARGENTINE_LICENSE_REQUIRED", "doctor_country_mismatch" ->
                     if (isBr) "Seu registro e país profissional não habilitam esta emissão."
                     else "La matrícula y país del profesional no habilitan esta emisión."
@@ -469,7 +493,7 @@ class PrescriptionRepositoryImpl @Inject constructor(
                     if (isBr) "Sem vínculo clínico ativo com este paciente."
                     else "No existe vínculo clínico activo con este paciente."
                 "missing_professional_address" ->
-                    "Complete su domicilio profesional en Perfil → Firma digital."
+                    "Complete su domicilio profesional en Perfil → Firma y Sello."
                 "missing_patient_identification", "missing_patient_address" ->
                     "Faltan datos de identificación o domicilio del paciente."
                 "digital_signature_required", "digital_signature_failed" ->
@@ -484,15 +508,19 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 "farmalink_rejected" -> "Farmalink rechazó la solicitud de alta de receta."
                 "farmalink_registration_failed" -> "No se pudo registrar la receta en Farmalink; intentá nuevamente."
                 "farmalink_missing_config", "farmalink_governance_disabled" ->
-                    "La emisión vía Farmalink no está habilitada en el servidor."
-                "farmalink_pending_reconciliation" ->
-                    "Emisión pendiente de conciliación con Farmalink; no reintente sin verificar."
+                    "Las credenciales de producción de Farmalink todavía no fueron entregadas; reintentá o verificá el estado."
+                "farmalink_pending_reconciliation", "farmalink_idempotency_unavailable" ->
+                    "Emisión pendiente de conciliación con Farmalink; el borrador se conserva. No reintentes sin verificar."
                 null -> if (isBr) "O serviço de receitas não confirmou a emissão (HTTP $httpCode)"
                 else "El servicio de recetas no confirmó el registro (HTTP $httpCode)"
                 else -> if (isBr) "Não foi possível concluir a emissão ($errorCode)"
                 else "El servicio de recetas rechazó la emisión ($errorCode)"
             }
-            throw IllegalStateException(friendlyMessage)
+            throw EdgeFunctionException(
+                statusCode = httpCode,
+                errorCode = errorCode,
+                message = friendlyMessage,
+            )
         }
         val targetObj = responseObj["data"] as? JsonObject
             ?: throw IllegalStateException("El servicio de recetas no devolvió un documento")
@@ -508,6 +536,11 @@ class PrescriptionRepositoryImpl @Inject constructor(
             "La receta no tiene una emisión confirmada por el servicio"
         }
         val finalQr = targetObj["qr_code_content"]?.jsonPrimitive?.contentOrNull
+        val finalExpiresAt = targetObj["expires_at"]?.jsonPrimitive?.contentOrNull
+        val finalVendorName = targetObj["vendor_name"]?.jsonPrimitive?.contentOrNull
+        val finalSignatureMethod = targetObj["signature_method"]?.jsonPrimitive?.contentOrNull
+        val finalFarmalinkStatus = targetObj["farmalink_dispatch_status"]?.jsonPrimitive?.contentOrNull
+        val finalFarmalinkNote = targetObj["farmalink_dispatch_note"]?.jsonPrimitive?.contentOrNull
 
         // 6. Resolve patient info for returning the fully hydrated Prescription
         val (patientNameMap, patientDniMap) = resolvePatientsInfo(listOf(actualPatientId))
@@ -534,6 +567,11 @@ class PrescriptionRepositoryImpl @Inject constructor(
             patientName = patientNameMap[actualPatientId],
             patientDni = patientDniMap[actualPatientId],
             items = request.items,
+            validUntil = finalExpiresAt,
+            vendorName = finalVendorName,
+            signatureMethod = finalSignatureMethod,
+            farmalinkDispatchStatus = finalFarmalinkStatus,
+            farmalinkDispatchNote = finalFarmalinkNote,
         )
     }.onFailure {
         SecureLog.error("[Prescriptions] Failed creating prescription", it)
@@ -1336,6 +1374,8 @@ class PrescriptionRepositoryImpl @Inject constructor(
         @SerialName("patient_id") val patientId: String? = null,
         @SerialName("created_at") val createdAt: String,
         @SerialName("country_code") val countryCode: String? = null,
+        @SerialName("vendor_name") val vendorName: String? = null,
+        @SerialName("signature_method") val signatureMethod: String? = null,
     )
 
     @Serializable

@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -485,6 +486,33 @@ private fun DoctorPrescriptionCard(
             }
         },
         bodyContent = {
+            // Honest repository / dispatch status for issued AR prescriptions
+            val dispatchLabelRes = when {
+                !prescription.cuir.isNullOrBlank() &&
+                    prescription.vendorName.equals("farmalink", ignoreCase = true) ->
+                    R.string.doctor_rx_dispatch_farmalink_confirmed
+                !prescription.cuir.isNullOrBlank() &&
+                    prescription.vendorName.equals("autamedica_renapdis", ignoreCase = true) ->
+                    R.string.doctor_rx_dispatch_renapdis_pending_farmalink
+                else -> null
+            }
+            if (dispatchLabelRes != null) {
+                Surface(
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(dispatchLabelRes),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.RxText,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
+                    )
+                }
+            }
+
             prescription.diagnosis?.takeIf { it.isNotBlank() }?.let { diag ->
                 Surface(
                     shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),

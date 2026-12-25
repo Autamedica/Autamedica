@@ -159,6 +159,7 @@ fun CreateMedicalOrderScreen(
                             onActionClick = { action ->
                                 when (action) {
                                     ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
+                                    ClinicalErrorAction.CONFIGURE_PASSKEY -> openTwoFactorSetup(context)
                                     ClinicalErrorAction.REVIEW_PATIENT -> {
                                         viewModel.onPatientSelectorExpandedChange(true)
                                         coroutineScope.launch { scrollState.animateScrollTo(0) }
@@ -681,6 +682,7 @@ private fun OrderErrorBanner(
         twoFactorReason == IssuanceTwoFactorReason.VERIFICATION_CANCELLED -> R.string.doctor_orders_2fa_action_activate_short
         twoFactorReason == IssuanceTwoFactorReason.IN_PROGRESS -> null
         action == ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
+        action == ClinicalErrorAction.CONFIGURE_PASSKEY -> R.string.clinical_err_action_configure_passkey
         action == ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
         action == ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
         else -> null

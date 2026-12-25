@@ -187,10 +187,18 @@ interface PrescriptionsUiCopy {
     patient: string;
     cuir: string;
     status: string;
+    dispatch: string;
     diagnosis: string;
     notes: string;
     createdAt: string;
     downloadOfficialPdf: string;
+    verifyQr: string;
+  };
+  dispatchBadges: {
+    farmalinkConfirmed: string;
+    renapdisPendingFarmalink: string;
+    renapdisPendingFarmalinkDetail: string;
+    memedBr: string;
   };
   dxPrefix: string;
   statusLabels: Record<string, string>;
@@ -334,10 +342,19 @@ const PRESCRIPTIONS_UI_COPY: Record<"es" | "pt", PrescriptionsUiCopy> = {
       patient: "Paciente",
       cuir: "CUIR",
       status: "Estado",
+      dispatch: "Repositorio y despacho",
       diagnosis: "Diagnóstico",
       notes: "Notas",
       createdAt: "Creada",
       downloadOfficialPdf: "Descargar PDF oficial",
+      verifyQr: "Verificar QR",
+    },
+    dispatchBadges: {
+      farmalinkConfirmed: "Farmalink confirmado",
+      renapdisPendingFarmalink: "ReNaPDiS 0268 · Farmalink prod pendiente",
+      renapdisPendingFarmalinkDetail:
+        "Receta emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink producción queda pendiente porque las credenciales de producción de Farmalink todavía no fueron entregadas.",
+      memedBr: "Memed BR",
     },
     dxPrefix: "Dx:",
     statusLabels: {
@@ -496,10 +513,19 @@ const PRESCRIPTIONS_UI_COPY: Record<"es" | "pt", PrescriptionsUiCopy> = {
       patient: "Paciente",
       cuir: "CUIR",
       status: "Status",
+      dispatch: "Repositório e envio",
       diagnosis: "Diagnóstico",
       notes: "Notas",
       createdAt: "Criada",
       downloadOfficialPdf: "Baixar PDF oficial",
+      verifyQr: "Verificar QR",
+    },
+    dispatchBadges: {
+      farmalinkConfirmed: "Farmalink confirmado",
+      renapdisPendingFarmalink: "ReNaPDiS 0268 · Farmalink prod pendente",
+      renapdisPendingFarmalinkDetail:
+        "Receita emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à rede Farmalink produção permanece pendente porque as credenciais de produção ainda não foram entregues.",
+      memedBr: "Memed BR",
     },
     dxPrefix: "Dx:",
     statusLabels: {
@@ -1704,6 +1730,7 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
                                   {medicationName}
                                 </h3>
                                 {getStatusBadge(status, copy.statusLabels)}
+                                {cuir && status !== "draft" && getDispatchBadge(rx.vendorName, copy)}
                                 {displayPatientName ? (
                                   <button
                                     type="button"
@@ -2457,14 +2484,29 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
               });
               const envelope = await response.json().catch(() => null) as {
                 success?: boolean;
+                code?: string;
                 data?: {
                   digitalLinkUrl?: string | null;
                   fullDocumentUrl?: string | null;
                   digitalUnlockCode?: string | null;
                 };
+                error?: { code?: string; message?: string } | string;
               } | null;
               if (!response.ok || envelope?.success !== true) {
-                throw new Error(copy.memedRegisterError);
+                const errObj =
+                  envelope?.error && typeof envelope.error === "object" ? envelope.error : null;
+                const errCode = errObj?.code ?? envelope?.code ?? "";
+                const errMsg =
+                  errObj?.message ??
+                  (typeof envelope?.error === "string" ? envelope.error : "");
+                if (errCode === "MFA_REQUIRED") {
+                  throw new Error(
+                    uiLocale === "pt"
+                      ? "Confirme sua chave de acesso (2FA) em /auth/2fa e tente novamente."
+                      : "Confirmá tu llave de acceso (2FA) en /auth/2fa y reintentá.",
+                  );
+                }
+                throw new Error(errMsg || copy.memedRegisterError);
               }
               const url = envelope.data?.fullDocumentUrl || envelope.data?.digitalLinkUrl;
               if (url) {
@@ -2534,6 +2576,32 @@ function getCuir(rx: IssuedPrescription): string | undefined {
 function getCreatedAt(rx: IssuedPrescription): string {
   const raw = rx as unknown as Record<string, unknown>;
   return String(rx.issuedAt || raw.created_at || new Date().toISOString());
+}
+
+function getDispatchBadge(vendorName: string | undefined, copy: PrescriptionsUiCopy) {
+  const normalized = (vendorName ?? "").toLowerCase();
+  if (normalized === "farmalink") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-[#0284C7]">
+        {copy.dispatchBadges.farmalinkConfirmed}
+      </span>
+    );
+  }
+  if (normalized === "autamedica_renapdis") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+        {copy.dispatchBadges.renapdisPendingFarmalink}
+      </span>
+    );
+  }
+  if (normalized === "memed") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-[#0284C7]">
+        {copy.dispatchBadges.memedBr}
+      </span>
+    );
+  }
+  return null;
 }
 
 function getId(rx: IssuedPrescription): string {
@@ -2613,7 +2681,15 @@ function PrescriptionDetailPanel({
             <p className="text-[10px] font-semibold uppercase text-slate-500">
               {copy.detailPanel.status}
             </p>
-            <div className="mt-1">{getStatusBadge(status, copy.statusLabels)}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              {getStatusBadge(status, copy.statusLabels)}
+              {cuir && status !== "draft" && getDispatchBadge(prescription.vendorName, copy)}
+            </div>
+            {prescription.vendorName === "autamedica_renapdis" && status !== "draft" && (
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                {copy.dispatchBadges.renapdisPendingFarmalinkDetail}
+              </p>
+            )}
           </div>
           {detail.diagnosis && (
             <div>
@@ -2639,17 +2715,30 @@ function PrescriptionDetailPanel({
               <p className="text-sm text-slate-600">{formatDateTime(createdAt, locale)}</p>
             </div>
           )}
-          {signedPdfUrl && (
-            <a
-              href={signedPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#0EA5E9] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#0284C7]"
-            >
-              <Download className="h-4 w-4" />
-              {copy.detailPanel.downloadOfficialPdf}
-            </a>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {signedPdfUrl && (
+              <a
+                href={signedPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#0EA5E9] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#0284C7]"
+              >
+                <Download className="h-4 w-4" />
+                {copy.detailPanel.downloadOfficialPdf}
+              </a>
+            )}
+            {cuir && (
+              <a
+                href={`/verify/${encodeURIComponent(cuir)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-medium text-[#0284C7] transition hover:bg-sky-100"
+              >
+                <ExternalLink className="h-4 w-4" />
+                {copy.detailPanel.verifyQr}
+              </a>
+            )}
+          </div>
         </div>
       </motion.div>
     </div>

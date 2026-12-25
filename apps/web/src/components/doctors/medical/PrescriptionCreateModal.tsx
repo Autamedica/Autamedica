@@ -4,8 +4,21 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
-import { X, Pill, Save, Loader2, ClipboardCheck, BookmarkPlus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  X,
+  Pill,
+  Save,
+  Loader2,
+  ClipboardCheck,
+  BookmarkPlus,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  RefreshCw,
+} from "lucide-react";
 import { ApiError } from "@/lib/api-client";
 import { requiresStrictPrescriptionValidation } from "@/lib/prescriptions/strict-validation";
 import { validateEventualPatientDetails } from "@/lib/prescriptions/eventual-patient";
@@ -67,8 +80,35 @@ interface PrescriptionCreateModalProps {
     status?: string;
   }) | null;
   renewalPrefill?: PrescriptionRenewalPrefill | null;
-  issuePrescription?: (id: UUID) => Promise<void | { cuir: string; signedPdfUrl: string | null }>;
+  issuePrescription?: (id: UUID) => Promise<
+    void | {
+      cuir: string;
+      signedPdfUrl: string | null;
+      vendorName?: string;
+      farmalinkDispatchStatus?: string;
+      farmalinkDispatchNote?: string;
+    }
+  >;
   submitLabel?: string;
+}
+
+interface IssuedConfirmationState {
+  cuir: string;
+  pdfUrl: string | null;
+  verifyUrl: string | null;
+  vendorName?: string;
+  farmalinkDispatchStatus?: string;
+  farmalinkDispatchNote?: string;
+  contact: string;
+}
+
+interface ActionablePrescriptionError {
+  message: string;
+  action?:
+    | { kind: "link"; label: string; href: string }
+    | { kind: "focus"; label: string; target: "patient" | "medication" | "diagnosis" }
+    | { kind: "retry"; label: string };
+  allowRetry?: boolean;
 }
 
 interface ExternalPatientForm {
@@ -199,6 +239,14 @@ interface ModalCopy {
   alertsPlaceholder: string;
   deliveryTitle: string;
   deliveryOpen: string;
+  deliveryVerifyQr: string;
+  deliveryCopyCuir: string;
+  deliveryCuirCopied: string;
+  deliveryStatusIssued: string;
+  deliveryFarmalinkPendingNote: string;
+  deliveryFarmalinkConfirmedNote: string;
+  deliveryFarmalinkFallbackNote: string;
+  deliveryDoneLabel: string;
   deliveryWhatsapp: string;
   deliveryEmail: string;
   deliveryCopy: string;
@@ -215,8 +263,19 @@ interface ModalCopy {
   saveTemplatePrompt: string;
   deleteTemplateConfirm: (name: string) => string;
   copyLinkError: string;
+  errorActions: {
+    openProfileSignature: string;
+    openPasskey2fa: string;
+    reviewPatient: string;
+    focusMedication: string;
+    focusDiagnosis: string;
+    retryIssue: string;
+  };
   errors: {
     medicationRequired: string;
+    dosageRequired: string;
+    frequencyRequired: string;
+    diagnosisRequired: string;
     strictValidationRequired: string;
     patientRequired: (externalLabel: string) => string;
     confirmCountryEventual: string;
@@ -329,14 +388,25 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     notesPlaceholder: "Observaciones para el paciente...",
     alertsLabel: "Alertas clínicas",
     alertsPlaceholder: "Efectos esperados o signos de alarma.",
-    deliveryTitle: "Receta emitida. Compartila con el paciente.",
-    deliveryOpen: "Abrir / descargar receta",
+    deliveryTitle: "Receta emitida y archivada",
+    deliveryOpen: "Abrir / descargar PDF",
+    deliveryVerifyQr: "Verificar QR",
+    deliveryCopyCuir: "Copiar CUIR",
+    deliveryCuirCopied: "CUIR copiado",
+    deliveryStatusIssued: "Emitida · Activa",
+    deliveryFarmalinkPendingNote:
+      "Emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink producción queda pendiente porque las credenciales de producción de Farmalink todavía no fueron entregadas; la receta se conserva para reintentar cuando estén activas.",
+    deliveryFarmalinkConfirmedNote:
+      "Registrada en red Farmalink con PDF firmado y CUIR verificable.",
+    deliveryFarmalinkFallbackNote:
+      "Emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink no estuvo disponible en este intento; la receta se conserva.",
+    deliveryDoneLabel: "Listo, volver a recetas",
     deliveryWhatsapp: "Enviar por WhatsApp",
     deliveryEmail: "Enviar por email",
     deliveryCopy: "Copiar enlace",
     deliveryShareText: (url) => `Tu receta digital de AutaMedica: ${url}`,
     deliveryEmailSubject: "Tu receta digital de AutaMedica",
-    deliveryHint: "Enlace accesible sin cuenta.",
+    deliveryHint: "Visible ahora para médico y paciente con su estado real.",
     recipientPrefix: "Paciente destinatario: ",
     noPatientSelectedYet: "Sin paciente seleccionado todavía",
     cancelLabel: "Cancelar",
@@ -347,8 +417,19 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     saveTemplatePrompt: "Nombre de la plantilla",
     deleteTemplateConfirm: (name) => `¿Eliminar plantilla "${name}"?`,
     copyLinkError: "No se pudo copiar el enlace. Abrí la receta y copiá la dirección.",
+    errorActions: {
+      openProfileSignature: "Ir a Firma y Perfil",
+      openPasskey2fa: "Activar llave de acceso (2FA)",
+      reviewPatient: "Revisar paciente",
+      focusMedication: "Completar fármaco",
+      focusDiagnosis: "Completar diagnóstico",
+      retryIssue: "Reintentar emisión",
+    },
     errors: {
-      medicationRequired: "El nombre del medicamento es requerido",
+      medicationRequired: "Falta el medicamento. Seleccioná o ingresá un fármaco antes de continuar.",
+      dosageRequired: "Falta la dosis del medicamento. Completala en el bloque de fármaco antes de emitir.",
+      frequencyRequired: "Falta la frecuencia de administración. Completala en el bloque de fármaco antes de emitir.",
+      diagnosisRequired: "Falta el diagnóstico clínico. Completalo antes de emitir la receta.",
       strictValidationRequired: "Validación reforzada: diagnóstico y dosis son obligatorios.",
       patientRequired: (ext) => `Seleccioná un paciente o elegí ${ext}.`,
       confirmCountryEventual: "Confirmá el país de atención declarado por el paciente.",
@@ -475,14 +556,25 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     notesPlaceholder: "Observações para o paciente...",
     alertsLabel: "Alertas clínicos",
     alertsPlaceholder: "Efeitos esperados ou sinais de alarme.",
-    deliveryTitle: "Receita emitida. Compartilhe com o paciente.",
-    deliveryOpen: "Abrir / baixar receita",
+    deliveryTitle: "Receita emitida e arquivada",
+    deliveryOpen: "Abrir / baixar PDF",
+    deliveryVerifyQr: "Verificar QR",
+    deliveryCopyCuir: "Copiar código",
+    deliveryCuirCopied: "Código copiado",
+    deliveryStatusIssued: "Emitida · Ativa",
+    deliveryFarmalinkPendingNote:
+      "Emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à rede Farmalink produção permanece pendente porque as credenciais de produção ainda não foram entregues; a receita é preservada.",
+    deliveryFarmalinkConfirmedNote:
+      "Registrada na rede Farmalink com PDF assinado e código verificável.",
+    deliveryFarmalinkFallbackNote:
+      "Emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à Farmalink não esteve disponível nesta tentativa; a receita foi preservada.",
+    deliveryDoneLabel: "Concluir e voltar às receitas",
     deliveryWhatsapp: "Enviar por WhatsApp",
     deliveryEmail: "Enviar por e-mail",
     deliveryCopy: "Copiar link",
     deliveryShareText: (url) => `Sua receita digital da AutaMedica: ${url}`,
     deliveryEmailSubject: "Sua receita digital da AutaMedica",
-    deliveryHint: "Link acessível sem conta.",
+    deliveryHint: "Visível agora para médico e paciente com status real.",
     recipientPrefix: "Paciente selecionado: ",
     noPatientSelectedYet: "Nenhum paciente selecionado ainda",
     cancelLabel: "Cancelar",
@@ -493,8 +585,19 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     saveTemplatePrompt: "Nome do modelo",
     deleteTemplateConfirm: (name) => `Excluir modelo "${name}"?`,
     copyLinkError: "Não foi possível copiar o link. Abra a receita e copie o endereço.",
+    errorActions: {
+      openProfileSignature: "Ir para Assinatura e Perfil",
+      openPasskey2fa: "Ativar chave de acesso (2FA)",
+      reviewPatient: "Revisar paciente",
+      focusMedication: "Preencher medicamento",
+      focusDiagnosis: "Preencher diagnóstico",
+      retryIssue: "Tentar emitir novamente",
+    },
     errors: {
-      medicationRequired: "O nome do medicamento é obrigatório",
+      medicationRequired: "Falta o medicamento. Selecione ou informe um fármaco antes de continuar.",
+      dosageRequired: "Falta a dose do medicamento. Preencha no bloco de medicamento antes de emitir.",
+      frequencyRequired: "Falta a frequência de uso. Preencha no bloco de medicamento antes de emitir.",
+      diagnosisRequired: "Falta o diagnóstico clínico. Preencha antes de emitir a receita.",
       strictValidationRequired: "Validação reforçada: diagnóstico e dose são obrigatórios.",
       patientRequired: (ext) => `Selecione um paciente ou escolha ${ext}.`,
       confirmCountryEventual: "Confirme o país de atendimento declarado pelo paciente.",
@@ -640,6 +743,10 @@ function prescriptionErrorMessage(
       phase === "issue"
         ? "Receta guardada, pero falló la emisión. Reintentá desde recetas."
         : "No pudimos guardar la receta.",
+    MFA_REQUIRED:
+      "Confirmá tu llave de acceso (2FA / huella) para firmar y emitir la receta.",
+    OFFICIAL_LICENSE_VERIFICATION_REQUIRED:
+      "No se pudo confirmar una verificación oficial vigente de tu matrícula en ReFePS. Revisá tu perfil médico o solicitá verificación a administración.",
   };
 
   const messagesPt: Record<string, string> = {
@@ -672,7 +779,7 @@ function prescriptionErrorMessage(
     digital_signature_required: "Sem certificado digital disponível para assinar.",
     digital_signature_failed: "Falha na assinatura digital. Receita não emitida.",
     farmalink_registration_required: "Farmalink não confirmou registro em produção. Ficou em rascunho.",
-    farmalink_missing_config: "Falta configuração da Farmalink.",
+    farmalink_missing_config: "As credenciais de produção da Farmalink ainda não foram entregues.",
     farmalink_mapping_failed: "Falha ao preparar dados para Farmalink.",
     farmalink_registration_failed: "Farmalink não registrou a receita.",
     farmalink_rejected: "Farmalink rejeitou a receita.",
@@ -686,10 +793,124 @@ function prescriptionErrorMessage(
       phase === "issue"
         ? "Receita salva, mas falhou a emissão. Tente novamente."
         : "Não foi possível salvar a receita.",
+    MFA_REQUIRED:
+      "Confirme sua chave de acesso (2FA / biometria) para assinar e emitir a receita.",
+    OFFICIAL_LICENSE_VERIFICATION_REQUIRED:
+      "Não foi possível confirmar uma verificação oficial vigente do seu registro profissional. Revise seu perfil médico.",
   };
 
   const messages = isPt ? messagesPt : messagesEs;
-  return messages[error.code ?? ""] ?? messages[error.message] ?? error.message;
+  const resolvedCode = error.code ?? "";
+  const detailText = typeof error.details?.detail === "string" ? error.details.detail : undefined;
+  const base = messages[resolvedCode] ?? messages[error.message] ?? error.message;
+  if (resolvedCode === "farmalink_mapping_failed" && detailText) {
+    return `${base} (${detailText})`;
+  }
+  return base;
+}
+
+function resolveActionablePrescriptionError(
+  error: unknown,
+  phase: "save" | "issue",
+  isPt: boolean,
+  copy: ModalCopy,
+): ActionablePrescriptionError {
+  const baseMsg = prescriptionErrorMessage(error, phase, isPt);
+  const fullMessage =
+    phase === "issue" ? `${copy.errors.draftSavedRetryPrefix}${baseMsg}` : baseMsg;
+
+  if (!(error instanceof ApiError)) {
+    return {
+      message: fullMessage,
+      action: phase === "issue" ? { kind: "retry", label: copy.errorActions.retryIssue } : undefined,
+      allowRetry: phase === "issue",
+    };
+  }
+
+  const code = String(error.code ?? error.message ?? "").trim();
+  const verificationUrl =
+    typeof error.details?.verificationUrl === "string"
+      ? error.details.verificationUrl
+      : "/auth/2fa";
+
+  if (code === "MFA_REQUIRED") {
+    return {
+      message: fullMessage,
+      action: { kind: "link", label: copy.errorActions.openPasskey2fa, href: verificationUrl },
+      allowRetry: phase === "issue",
+    };
+  }
+
+  if (
+    [
+      "missing_doctor_signature",
+      "missing_doctor_stamp",
+      "doctor_signature_asset_unavailable",
+      "doctor_stamp_asset_unavailable",
+      "missing_professional_address",
+      "missing_license_number",
+      "missing_refeps_id",
+      "invalid_demo_refeps",
+      "OFFICIAL_LICENSE_VERIFICATION_REQUIRED",
+      "prescriber_validation_required",
+      "doctor_profile_required",
+      "doctor_country_mismatch",
+      "prescription_doctor_country_required",
+      "digital_signature_required",
+      "digital_signature_failed",
+    ].includes(code)
+  ) {
+    return {
+      message: fullMessage,
+      action: { kind: "link", label: copy.errorActions.openProfileSignature, href: "/doctors/profile" },
+      allowRetry: phase === "issue",
+    };
+  }
+
+  if (
+    [
+      "missing_patient_identification",
+      "missing_patient_address",
+      "patient_country_required_or_mismatched",
+      "br_patient_cpf_required",
+      "patient_identity_consent_required",
+      "forbidden_patient_access",
+      "external_patient_care_country_confirmation_required",
+      "external_patient_country_mismatch_or_unset",
+      "external_patient_registered_account_required",
+      "external_patient_cpf_required",
+    ].includes(code)
+  ) {
+    return {
+      message: fullMessage,
+      action: { kind: "focus", label: copy.errorActions.reviewPatient, target: "patient" },
+      allowRetry: false,
+    };
+  }
+
+  if (code === "no_medication") {
+    return {
+      message: fullMessage,
+      action: { kind: "focus", label: copy.errorActions.focusMedication, target: "medication" },
+      allowRetry: false,
+    };
+  }
+
+  if (
+    code === "farmalink_pending_reconciliation" ||
+    code === "farmalink_idempotency_unavailable"
+  ) {
+    return {
+      message: fullMessage,
+      allowRetry: false,
+    };
+  }
+
+  return {
+    message: fullMessage,
+    action: phase === "issue" ? { kind: "retry", label: copy.errorActions.retryIssue } : undefined,
+    allowRetry: phase === "issue",
+  };
 }
 
 function unwrapCareGuideResponse(payload: unknown): CareGuideResponse | null {
@@ -851,9 +1072,13 @@ export function PrescriptionCreateModal({
       instructions: initialInstructions,
     },
   ]);
-  const [deliveryUrl, setDeliveryUrl] = useState<string | null>(null);
-  const [deliveryContact, setDeliveryContact] = useState("");
+  const [issuedConfirmation, setIssuedConfirmation] = useState<IssuedConfirmationState | null>(null);
+  const [cuirCopied, setCuirCopied] = useState(false);
   const [saving, setSaving] = useState(false);
+  const patientSectionRef = useRef<HTMLElement | null>(null);
+  const medicationSectionRef = useRef<HTMLDivElement | null>(null);
+  const diagnosisInputRef = useRef<HTMLInputElement | null>(null);
+  const [diagnosisFieldError, setDiagnosisFieldError] = useState(false);
   const createKey = () =>
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
@@ -881,7 +1106,28 @@ export function PrescriptionCreateModal({
           (typeof editingRec?.care_guide_lifestyle === "string" && editingRec.care_guide_lifestyle),
       ),
   );
-  const [error, setError] = useState<string | null>(null);
+  const [actionableError, setActionableError] = useState<ActionablePrescriptionError | null>(null);
+  const setError = (
+    message: string | null,
+    action?: ActionablePrescriptionError["action"],
+    allowRetry?: boolean,
+  ) => {
+    if (!message) {
+      setActionableError(null);
+      return;
+    }
+    setActionableError({ message, action, allowRetry });
+  };
+  const focusErrorTarget = (target: "patient" | "medication" | "diagnosis") => {
+    if (target === "patient") {
+      patientSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (target === "medication") {
+      medicationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (target === "diagnosis") {
+      diagnosisInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      diagnosisInputRef.current?.focus();
+    }
+  };
   const requiresStrictValidation = requiresStrictPrescriptionValidation(form.medication_name);
   const normalizedPatientDocument = form.patient_document.replace(/\D/g, "");
   const eventualPatientDocumentValid = doctorCareCountry === "BR"
@@ -905,6 +1151,7 @@ export function PrescriptionCreateModal({
     (key: keyof typeof form) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
       refreshIdempotencyKeyIfUnsaved();
+      if (key === "diagnosis") setDiagnosisFieldError(false);
       setForm((prev) => ({ ...prev, [key]: e.target.value }));
     };
 
@@ -1127,18 +1374,62 @@ export function PrescriptionCreateModal({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitPrescription = async () => {
+    setDiagnosisFieldError(false);
     if (!isBrEventualMemedHandoff && !form.medication_name.trim()) {
-      setError(copy.errors.medicationRequired);
+      setError(copy.errors.medicationRequired, {
+        kind: "focus",
+        label: copy.errorActions.focusMedication,
+        target: "medication",
+      });
+      focusErrorTarget("medication");
+      return;
+    }
+    if (!isBrEventualMemedHandoff && issuePrescription && !form.dosage.trim()) {
+      setError(copy.errors.dosageRequired, {
+        kind: "focus",
+        label: copy.errorActions.focusMedication,
+        target: "medication",
+      });
+      focusErrorTarget("medication");
+      return;
+    }
+    if (!isBrEventualMemedHandoff && issuePrescription && !form.frequency.trim()) {
+      setError(copy.errors.frequencyRequired, {
+        kind: "focus",
+        label: copy.errorActions.focusMedication,
+        target: "medication",
+      });
+      focusErrorTarget("medication");
+      return;
+    }
+    if (!isBrEventualMemedHandoff && issuePrescription && !form.diagnosis.trim()) {
+      setDiagnosisFieldError(true);
+      setError(copy.errors.diagnosisRequired, {
+        kind: "focus",
+        label: copy.errorActions.focusDiagnosis,
+        target: "diagnosis",
+      });
+      focusErrorTarget("diagnosis");
       return;
     }
     if (!isBrEventualMemedHandoff && requiresStrictValidation && (!form.diagnosis.trim() || !form.dosage.trim())) {
-      setError(copy.errors.strictValidationRequired);
+      setDiagnosisFieldError(!form.diagnosis.trim());
+      setError(copy.errors.strictValidationRequired, {
+        kind: "focus",
+        label: !form.diagnosis.trim() ? copy.errorActions.focusDiagnosis : copy.errorActions.focusMedication,
+        target: !form.diagnosis.trim() ? "diagnosis" : "medication",
+      });
+      focusErrorTarget(!form.diagnosis.trim() ? "diagnosis" : "medication");
       return;
     }
     if (!activePatientId && quickPatientMode !== "external") {
-      setError(copy.errors.patientRequired(allowEventualPatientCreation ? copy.tabNew : copy.tabExternal));
+      setError(copy.errors.patientRequired(allowEventualPatientCreation ? copy.tabNew : copy.tabExternal), {
+        kind: "focus",
+        label: copy.errorActions.reviewPatient,
+        target: "patient",
+      });
+      focusErrorTarget("patient");
       return;
     }
     if (!activePatientId && quickPatientMode === "external") {
@@ -1276,15 +1567,34 @@ export function PrescriptionCreateModal({
           },
         };
 
-    const handlePostIssueDelivery = (issuance: void | { cuir: string; signedPdfUrl: string | null }) => {
-      if (allowEventualPatientCreation && quickPatientMode === "external" && issuance) {
-        const artifact = issuance.signedPdfUrl
-          || (issuance.cuir ? `/verify/${encodeURIComponent(issuance.cuir)}` : null);
-        if (artifact) {
-          setDeliveryUrl(new URL(artifact, window.location.origin).toString());
-          setDeliveryContact(form.patient_contact.trim());
-          keepDeliveryPanelOpen = true;
-        }
+    const handlePostIssueDelivery = (
+      issuance:
+        | void
+        | {
+            cuir: string;
+            signedPdfUrl: string | null;
+            vendorName?: string;
+            farmalinkDispatchStatus?: string;
+            farmalinkDispatchNote?: string;
+          },
+    ) => {
+      if (issuance && (issuance.cuir || issuance.signedPdfUrl)) {
+        const pdfUrl = issuance.signedPdfUrl
+          ? new URL(issuance.signedPdfUrl, window.location.origin).toString()
+          : null;
+        const verifyUrl = issuance.cuir
+          ? new URL(`/verify/${encodeURIComponent(issuance.cuir)}`, window.location.origin).toString()
+          : null;
+        setIssuedConfirmation({
+          cuir: issuance.cuir,
+          pdfUrl,
+          verifyUrl,
+          vendorName: issuance.vendorName,
+          farmalinkDispatchStatus: issuance.farmalinkDispatchStatus,
+          farmalinkDispatchNote: issuance.farmalinkDispatchNote,
+          contact: form.patient_contact.trim(),
+        });
+        keepDeliveryPanelOpen = true;
       }
     };
 
@@ -1320,16 +1630,18 @@ export function PrescriptionCreateModal({
       onSaved();
       if (!keepDeliveryPanelOpen) onClose();
     } catch (err) {
-      const baseMsg = prescriptionErrorMessage(err, phase, isPt);
       if (phase === "issue") {
         onSaved();
-        setError(`${copy.errors.draftSavedRetryPrefix}${baseMsg}`);
-      } else {
-        setError(baseMsg);
       }
+      setActionableError(resolveActionablePrescriptionError(err, phase, isPt, copy));
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitPrescription();
   };
 
   const inputClass =
@@ -1382,7 +1694,11 @@ export function PrescriptionCreateModal({
           )}
 
           {(!patientId || allowEventualPatientCreation) && !isEditing && (
-            <section className="rounded-xl border border-slate-200 bg-slate-50 p-4" aria-labelledby="prescription-patient-title">
+            <section
+              ref={patientSectionRef}
+              className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+              aria-labelledby="prescription-patient-title"
+            >
               <div className="mb-3">
                 <h3 id="prescription-patient-title" className="text-sm font-bold text-slate-900">
                   {copy.whoIsRxTitle}
@@ -1725,15 +2041,17 @@ export function PrescriptionCreateModal({
               )}
 
               {/* Selector de fármacos + constructor posológico */}
-              <DrugSelectorBuilder
-                items={drugItems}
-                onChange={handleDrugItemsChange}
-                contraindications={platformPatients.find((patient) => patient.id === activePatientId)?.allergies}
-                loadingHistory={Boolean(activePatientId && availablePatientsLoading)}
-                locale={uiLocale}
-                country={catalogCountry}
-                allowMultiple
-              />
+              <div ref={medicationSectionRef}>
+                <DrugSelectorBuilder
+                  items={drugItems}
+                  onChange={handleDrugItemsChange}
+                  contraindications={platformPatients.find((patient) => patient.id === activePatientId)?.allergies}
+                  loadingHistory={Boolean(activePatientId && availablePatientsLoading)}
+                  locale={uiLocale}
+                  country={catalogCountry}
+                  allowMultiple
+                />
+              </div>
 
               {requiresStrictValidation && (
                 <div className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-slate-900">
@@ -1785,14 +2103,20 @@ export function PrescriptionCreateModal({
 
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  {copy.diagnosisLabel}
+                  {copy.diagnosisLabel}{issuePrescription ? <span className="text-red-500"> *</span> : null}
                 </label>
                 <input
+                  ref={diagnosisInputRef}
                   type="text"
                   value={form.diagnosis}
                   onChange={set("diagnosis")}
                   placeholder={copy.diagnosisPlaceholder}
-                  className={inputClass}
+                  aria-invalid={diagnosisFieldError}
+                  className={
+                    diagnosisFieldError
+                      ? `${inputClass} border-red-400 focus:border-red-500 focus:ring-red-100`
+                      : inputClass
+                  }
                 />
               </div>
 
@@ -1902,54 +2226,123 @@ export function PrescriptionCreateModal({
             </>
           )}
 
-          {deliveryUrl && (
-            <section className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-4" aria-live="polite">
-              <p className="text-sm font-semibold text-slate-900">{copy.deliveryTitle}</p>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={deliveryUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#0EA5E9] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0284C7]"
-                >
-                  {copy.deliveryOpen}
-                </a>
-                {deliveryContact && !deliveryContact.includes("@") && deliveryContact.replace(/\D/g, "").length >= 6 && (
-                  <a
-                    href={`https://wa.me/${deliveryContact.replace(/\D/g, "")}?text=${encodeURIComponent(copy.deliveryShareText(deliveryUrl))}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
-                  >
-                    {copy.deliveryWhatsapp}
-                  </a>
+          {issuedConfirmation && (() => {
+            const shareUrl = issuedConfirmation.pdfUrl ?? issuedConfirmation.verifyUrl;
+            const dispatchNote =
+              issuedConfirmation.farmalinkDispatchNote ??
+              (issuedConfirmation.farmalinkDispatchStatus === "farmalink_confirmed" ||
+              issuedConfirmation.vendorName === "farmalink"
+                ? copy.deliveryFarmalinkConfirmedNote
+                : issuedConfirmation.farmalinkDispatchStatus === "farmalink_unavailable_local_issued"
+                  ? copy.deliveryFarmalinkFallbackNote
+                  : copy.deliveryFarmalinkPendingNote);
+            return (
+              <section className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-4" aria-live="polite">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0284C7]" />
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{copy.deliveryTitle}</p>
+                      <span className="mt-0.5 inline-flex rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#0284C7]">
+                        {copy.deliveryStatusIssued}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {issuedConfirmation.cuir && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-white px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">CUIR</p>
+                      <p className="break-all font-mono text-xs font-semibold text-[#0284C7]">
+                        {issuedConfirmation.cuir}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(issuedConfirmation.cuir).then(() => {
+                          setCuirCopied(true);
+                          window.setTimeout(() => setCuirCopied(false), 2000);
+                        }).catch(() => undefined);
+                      }}
+                      className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      {cuirCopied ? copy.deliveryCuirCopied : copy.deliveryCopyCuir}
+                    </button>
+                  </div>
                 )}
-                {deliveryContact.includes("@") && (
-                  <a
-                    href={`mailto:${encodeURIComponent(deliveryContact)}?subject=${encodeURIComponent(copy.deliveryEmailSubject)}&body=${encodeURIComponent(copy.deliveryShareText(deliveryUrl))}`}
-                    className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
-                  >
-                    {copy.deliveryEmail}
-                  </a>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(deliveryUrl).catch(() => {
-                      setError(copy.copyLinkError);
-                    });
-                  }}
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
-                >
-                  {copy.deliveryCopy}
-                </button>
-              </div>
-              <p className="text-[11px] text-slate-700">{copy.deliveryHint}</p>
-            </section>
-          )}
+
+                <p className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs leading-relaxed text-slate-700">
+                  {dispatchNote}
+                </p>
+
+                <div className="flex flex-wrap gap-2">
+                  {issuedConfirmation.pdfUrl && (
+                    <a
+                      href={issuedConfirmation.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-[#0EA5E9] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0284C7]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {copy.deliveryOpen}
+                    </a>
+                  )}
+                  {issuedConfirmation.verifyUrl && (
+                    <a
+                      href={issuedConfirmation.verifyUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {copy.deliveryVerifyQr}
+                    </a>
+                  )}
+                  {shareUrl &&
+                    issuedConfirmation.contact &&
+                    !issuedConfirmation.contact.includes("@") &&
+                    issuedConfirmation.contact.replace(/\D/g, "").length >= 6 && (
+                      <a
+                        href={`https://wa.me/${issuedConfirmation.contact.replace(/\D/g, "")}?text=${encodeURIComponent(copy.deliveryShareText(shareUrl))}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                      >
+                        {copy.deliveryWhatsapp}
+                      </a>
+                    )}
+                  {shareUrl && issuedConfirmation.contact.includes("@") && (
+                    <a
+                      href={`mailto:${encodeURIComponent(issuedConfirmation.contact)}?subject=${encodeURIComponent(copy.deliveryEmailSubject)}&body=${encodeURIComponent(copy.deliveryShareText(shareUrl))}`}
+                      className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                    >
+                      {copy.deliveryEmail}
+                    </a>
+                  )}
+                  {shareUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(shareUrl).catch(() => {
+                          setError(copy.copyLinkError);
+                        });
+                      }}
+                      className="inline-flex min-h-10 items-center justify-center rounded-lg border border-sky-200 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-100"
+                    >
+                      {copy.deliveryCopy}
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-600">{copy.deliveryHint}</p>
+              </section>
+            );
+          })()}
 
           {/* Patient Confirmation & Error */}
-          {!isEditing && (
+          {!isEditing && !issuedConfirmation && (
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
               <span className="font-semibold">{copy.recipientPrefix}</span>
               {chosenPatient
@@ -1959,29 +2352,89 @@ export function PrescriptionCreateModal({
                   : copy.noPatientSelectedYet}
             </div>
           )}
-          {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p>}
+          {actionableError && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+            >
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                <p className="leading-relaxed">{actionableError.message}</p>
+              </div>
+              {(actionableError.action || actionableError.allowRetry) && (
+                <div className="flex flex-wrap gap-2 pl-6">
+                  {actionableError.action?.kind === "link" && (
+                    <a
+                      href={actionableError.action.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0EA5E9] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0284C7]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {actionableError.action.label}
+                    </a>
+                  )}
+                  {actionableError.action?.kind === "focus" && (() => {
+                    const focusAction = actionableError.action;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => focusErrorTarget(focusAction.target)}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0EA5E9] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0284C7]"
+                      >
+                        {focusAction.label}
+                      </button>
+                    );
+                  })()}
+                  {(actionableError.action?.kind === "retry" || actionableError.allowRetry) && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void submitPrescription()}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-xs font-semibold text-[#0284C7] hover:bg-sky-50 disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {copy.errorActions.retryIssue}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-            >
-              {copy.cancelLabel}
-            </button>
-            <button
-              type="submit"
-              disabled={saving || Boolean(deliveryUrl)}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0EA5E9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#0284C7] disabled:opacity-60"
-            >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {saving
-                ? copy.savingLabel
-                : isBrEventualMemedHandoff
-                  ? copy.submitBrHandoff
-                  : submitLabel ?? (isEditing ? copy.submitEdit : copy.submitNew)}
-            </button>
+            {issuedConfirmation ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 rounded-lg bg-[#0EA5E9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#0284C7]"
+              >
+                {copy.deliveryDoneLabel}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  {copy.cancelLabel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0EA5E9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#0284C7] disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {saving
+                    ? copy.savingLabel
+                    : isBrEventualMemedHandoff
+                      ? copy.submitBrHandoff
+                      : submitLabel ?? (isEditing ? copy.submitEdit : copy.submitNew)}
+                </button>
+              </>
+            )}
           </div>
         </form>
       </div>

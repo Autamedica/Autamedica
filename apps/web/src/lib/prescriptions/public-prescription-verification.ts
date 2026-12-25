@@ -1,3 +1,4 @@
+import { classifyCuirForRead } from '@autamedica/prescriptions';
 import type { createAstroAdminClient } from '@/lib/supabase';
 import { isDemoCredentialValue } from '../doctors/services/clinical-pdf-pipeline';
 import { verifyPrescriptionPdf, type PrescriptionEvidence } from './prescription-integrity';
@@ -29,13 +30,21 @@ async function hasTrustedDigitalSignature(
 
 /**
  * Only the direct AR flow currently has sufficient evidence here.
+ * Canonical AR prescriptions require platform ID 0268 (41-digit Disposición 1/2025 CUIR);
+ * historical AR legacy CUIRs remain readable/verifiable only when backed by full immutable
+ * archive & signature evidence, without rewriting historical identifiers.
  * Farmalink's "live" label also occurs in TEST.
  * Memed delivery flags and internal BR PDFs do not attest ICP-Brasil.
  * Unknown/unsupported evidence must be indistinguishable from a miss.
  */
 export async function verifyPublicPrescription(db: Admin, rx: PublicCandidate, cuir: string) {
+  const cuirClassification = classifyCuirForRead(cuir);
+  const validArCuir =
+    cuirClassification.kind === 'canonical_0268' ||
+    (cuirClassification.kind === 'historical_legacy' && cuirClassification.format === 'ar_legacy');
+
   if (rx.country_code !== 'AR' || rx.vendor_name !== 'autamedica_renapdis'
-    || rx.vendor_id !== cuir || rx.cuir !== cuir || !/^[0-9]{41}$/.test(cuir)
+    || rx.vendor_id !== cuir || rx.cuir !== cuir || !validArCuir
     || !rx.doctor_id || !rx.pdf_author_license?.trim() || isDemoCredentialValue(rx.pdf_author_license)
     || (rx.signature_method !== 'electronic_verified' && rx.signature_method !== 'ac_external')) return null;
 

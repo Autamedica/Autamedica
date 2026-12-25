@@ -49,6 +49,8 @@
     <string name="doctor_rx_badge_dispensed">DISPENSADA</string>
     <string name="doctor_rx_badge_active">ATIVA</string>
     <string name="doctor_rx_badge_expired">VENCIDA</string>
+    <string name="doctor_rx_dispatch_renapdis_pending_farmalink">ReNaPDiS 0268 · Farmalink prod pendente de credenciais</string>
+    <string name="doctor_rx_dispatch_farmalink_confirmed">Farmalink confirmado</string>
 
     <!-- Cancellation Dialog -->
     <string name="doctor_rx_cancel_dialog_title">Cancelar Receita Digital</string>
@@ -116,6 +118,9 @@
     <string name="doctor_create_rx_cuir_copied_toast">Código de validação copiado</string>
     <string name="doctor_create_rx_success_validity">Válida em farmácias de todo o país por consulta online ou leitura do código QR.</string>
     <string name="doctor_create_rx_success_button">Ver Minhas Receitas</string>
+    <string name="doctor_create_rx_view_pdf">Ver PDF assinado</string>
+    <string name="doctor_create_rx_farmalink_credentials_pending_note">Emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à rede Farmalink produção permanece pendente porque as credenciais de produção ainda não foram entregues; a receita é preservada.</string>
+    <string name="doctor_create_rx_farmalink_confirmed_note">Registrada na rede Farmalink com PDF assinado e código verificável.</string>
 
     <!-- =================================================================== -->
     <!-- 3. ÓRDENES MÉDICAS EMITIDAS (DoctorMedicalOrdersScreen)            -->
@@ -281,8 +286,19 @@
     <string name="clinical_err_rx_issue_failed">Não foi possível emitir a receita digital no momento. Verifique os dados e tente novamente.</string>
     <string name="clinical_err_order_issue_failed">Não foi possível emitir o pedido médico no momento. Verifique os dados e tente novamente.</string>
     <string name="clinical_err_action_activate_certificate">Ativar certificado</string>
+    <string name="clinical_err_action_configure_passkey">Ativar chave (2FA)</string>
     <string name="clinical_err_action_review_patient">Revisar paciente</string>
     <string name="clinical_err_action_retry">Tentar novamente</string>
+    <string name="clinical_err_passkey_required">Confirme sua chave de acesso (2FA / biometria) para assinar e emitir. Os dados preenchidos foram mantidos.</string>
+    <string name="clinical_err_missing_signature">Falta sua assinatura gráfica em Perfil Médico → Assinatura e Carimbo. Cadastre e tente novamente sem perder a receita.</string>
+    <string name="clinical_err_missing_stamp">Falta seu carimbo profissional em Perfil Médico → Assinatura e Carimbo. Cadastre e tente novamente sem perder a receita.</string>
+    <string name="clinical_err_missing_prof_address">Falta seu endereço profissional em Perfil Médico → Assinatura e Carimbo. Preencha antes de emitir.</string>
+    <string name="clinical_err_refeps_or_license">Seu registro profissional requer verificação oficial vigente. Revise suas credenciais no Perfil Médico.</string>
+    <string name="clinical_err_patient_data_missing">Faltam dados obrigatórios do paciente (CPF/documento ou endereço). Revise o cadastro do paciente antes de emitir.</string>
+    <string name="clinical_err_farmalink_pending_reconciliation">A rede Farmalink não confirmou o resultado; o rascunho foi mantido. Não reemita antes de verificar o status.</string>
+    <string name="clinical_err_farmalink_credentials_pending">O envio à rede Farmalink produção aguarda credenciais. Tente novamente ou verifique o status da receita.</string>
+    <string name="clinical_err_farmalink_rejected_or_mapping">A rede Farmalink rejeitou ou exigiu dados adicionais para esta receita. Revise os dados e tente novamente.</string>
+    <string name="prescriptions_pdf_error_actionable">Não foi possível baixar o PDF verificado. Verifique sua conexão e toque em Tentar novamente.</string>
 
     <!-- Clinical Vademecum Guardia Full-Treatment Safety -->
     <string name="doctor_rx_val_safety_override_required">O tratamento completo apresenta alertas graves ou contraindicações. Revise as interações ou informe uma justificativa clínica antes de emitir.</string>

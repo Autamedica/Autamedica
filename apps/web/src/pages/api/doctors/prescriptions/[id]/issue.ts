@@ -82,11 +82,16 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
 
     const errorResult = result as { ok: false; error: { code: string; details?: string } };
     const { code, details } = errorResult.error;
-    if (code === 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED') return forbidden(OFFICIAL_LICENSE_REQUIRED);
+    if (code === 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED') {
+      return forbidden(OFFICIAL_LICENSE_REQUIRED, { errorCode: code });
+    }
     if (code === 'farmalink_pending_reconciliation' || code === 'farmalink_idempotency_unavailable') {
       await reportFarmalinkIssueFailure(admin, user.id, prescriptionId, code,
         locals.runtime?.env as unknown as Record<string, unknown> | undefined);
-      return conflict('Farmalink no pudo confirmar la emisión. No vuelvas a emitirla todavía; verifica su estado antes de reintentar.');
+      return conflict(
+        'Farmalink no pudo confirmar la emisión. No vuelvas a emitirla todavía; verifica su estado antes de reintentar.',
+        { errorCode: code },
+      );
     }
     if (code === 'doctor_not_found' || code === 'not_your_prescription') {
       return forbidden(code);

@@ -118,6 +118,12 @@ function resolveInsurancePlan(insuranceInfo: unknown): string | undefined {
   return [provider, plan].filter(Boolean).join(' ').trim() || undefined;
 }
 
+export type FarmalinkDispatchStatus =
+  | 'farmalink_confirmed'
+  | 'farmalink_credentials_pending'
+  | 'farmalink_unavailable_local_issued'
+  | 'not_applicable';
+
 export interface IssuanceResult {
   id: string;
   status: 'active';
@@ -128,6 +134,35 @@ export interface IssuanceResult {
   expiresAt: string;
   vendorName: string;
   vendorId: string;
+  signatureMethod?: 'ac_external' | 'electronic_simple' | 'electronic_verified';
+  farmalinkDispatchStatus?: FarmalinkDispatchStatus;
+  farmalinkDispatchNote?: string;
+}
+
+function resolveFarmalinkDispatchState(input: {
+  country: string | null;
+  farmalinkEnabled: boolean;
+  externalRegistration: FarmalinkRegistration | undefined;
+  fallbackReason?: string;
+  runtimeEnv?: Record<string, unknown>;
+}): { status: FarmalinkDispatchStatus; note?: string } {
+  if (input.country !== 'AR') {
+    return { status: 'not_applicable' };
+  }
+  if (input.externalRegistration) {
+    return { status: 'farmalink_confirmed' };
+  }
+  const config = resolveFarmalinkConfig(input.runtimeEnv);
+  if (!input.farmalinkEnabled || config.missing.length > 0 || input.fallbackReason === 'farmalink_missing_config') {
+    return {
+      status: 'farmalink_credentials_pending',
+      note: 'Receta emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink producción queda pendiente porque las credenciales de producción de Farmalink todavía no fueron entregadas; la receta se conserva y podrás reintentar el envío cuando estén activas.',
+    };
+  }
+  return {
+    status: 'farmalink_unavailable_local_issued',
+    note: 'Receta emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink no pudo completarse en este intento; la receta se conserva para reintento.',
+  };
 }
 
 export type IssuanceError =
@@ -1076,6 +1111,7 @@ export async function issuePrescription(
   }
 
   let externalRegistration: FarmalinkRegistration | undefined;
+  let farmalinkFallbackReason: string | undefined;
   if (shouldRegisterFarmalink(prescriptionCountry, farmalinkEnabled)) {
     const farmalinkRegistration = await registerFarmalinkIfEnabled({
       supabase,
@@ -1102,6 +1138,7 @@ export async function issuePrescription(
       ) {
         return fail(farmalinkRegistration.error);
       }
+      farmalinkFallbackReason = farmalinkRegistration.error.code;
       logger.warn('[issuePrescription] Farmalink pre-send unavailable, falling back to autamedica_renapdis', {
         prescriptionId,
         reason: farmalinkRegistration.error.code,
@@ -1114,6 +1151,13 @@ export async function issuePrescription(
   if (farmalinkRegistrationRequired(prescriptionCountry, externalRegistration)) {
     return fail({ code: 'farmalink_registration_required' });
   }
+  const farmalinkDispatch = resolveFarmalinkDispatchState({
+    country: prescriptionCountry,
+    farmalinkEnabled,
+    externalRegistration,
+    fallbackReason: farmalinkFallbackReason,
+    runtimeEnv,
+  });
   const vendorName =
     externalRegistration?.vendorName ??
     (prescriptionCountry === 'AR' ? 'autamedica_renapdis' : 'autamedica_br_pades');
@@ -1321,6 +1365,7 @@ export async function issuePrescription(
       cert_fingerprint: signatureMethod === 'electronic_verified' ? null : certFingerprint,
       refeps_id: prescriptionCountry === 'AR' ? doctor.refeps_id : null,
       emission_mode: externalRegistration ? 'farmalink_provider_live' : vendorName,
+      farmalink_dispatch_status: farmalinkDispatch.status,
       governance_source: 'cloudflare_pages_runtime_env',
       governance_flags: {
         FARMALINK_ENABLED: farmalinkEnabled,
@@ -1351,6 +1396,9 @@ export async function issuePrescription(
       expiresAt,
       vendorName,
       vendorId,
+      signatureMethod,
+      farmalinkDispatchStatus: farmalinkDispatch.status,
+      ...(farmalinkDispatch.note ? { farmalinkDispatchNote: farmalinkDispatch.note } : {}),
     },
   };
 }
@@ -1372,6 +1420,7 @@ export const __testables = {
   registerFarmalinkIfEnabled,
   shouldRegisterFarmalink,
   farmalinkRegistrationRequired,
+  resolveFarmalinkDispatchState,
   buildFarmalinkPrescriptionMapInput,
   canIssueWithPrescriberValidationStatus,
   resolvePrivatePatientIdentityFields,

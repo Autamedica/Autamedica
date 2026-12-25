@@ -482,6 +482,184 @@ for (const scenario of ["legacy-null", "legacy-old", "BR"] as const) {
     () => exerciseIssuer(scenario));
 }
 
+Deno.test("issue-prescription - preserves draft and extracts machine code on Farmalink pending reconciliation conflict", async () => {
+  DUMMY_ENV();
+  Deno.env.set("AUTAMEDICA_WEB_URL", "https://web.example.com");
+  const originalFetch = globalThis.fetch;
+  let draftDeleted = false;
+
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("/auth/v1/user")) {
+      return Response.json({ id: "ar-doctor-user" });
+    }
+    if (url.includes("/rest/v1/profiles")) {
+      return Response.json({ role: "doctor", active: true, sss_validation_status: "valid" });
+    }
+    if (url.includes("/rest/v1/doctors")) {
+      return Response.json({
+        id: "ar-doctor",
+        user_id: "ar-doctor-user",
+        active: true,
+        license_type: "MN",
+        license_number: "123456",
+        care_country: "AR",
+        refeps_id: "REFEPS-123",
+      });
+    }
+    if (url.includes("/rest/v1/rpc/mfa_verified_session")) return Response.json("10000000-0000-4000-8000-000000000011");
+    if (url.includes("/rest/v1/rpc/mfa_action")) {
+      return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
+    }
+    if (url.includes("/rest/v1/rpc/license_evidence_status")) return Response.json("verified");
+    if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
+    if (url.includes("/rest/v1/patients")) {
+      return Response.json({ id: "123e4567-e89b-42d3-a456-426614174000", user_id: "pat-user", care_country: "AR" });
+    }
+    if (url.includes("/rest/v1/doctor_patient")) {
+      return Response.json({ patient_id: "123e4567-e89b-42d3-a456-426614174000" });
+    }
+    if (
+      url.includes("/rest/v1/patient_care_team") ||
+      url.includes("/rest/v1/appointments") ||
+      url.includes("/rest/v1/pharmacy_dispatch_requests")
+    ) {
+      return Response.json(null);
+    }
+    if (url.includes("/rest/v1/prescriptions") && init?.method === "POST") {
+      return Response.json({ id: "draft-rx-reconcile" }, { status: 201 });
+    }
+    if (url.includes("/rest/v1/prescriptions") && init?.method === "DELETE") {
+      draftDeleted = true;
+      return new Response(null, { status: 204 });
+    }
+    if (url === "https://web.example.com/api/doctors/prescriptions/draft-rx-reconcile/issue") {
+      return new Response(JSON.stringify({
+        success: false,
+        error: {
+          code: "CONFLICT",
+          message: "Farmalink no pudo confirmar la emisión. No vuelvas a emitirla todavía; verifica su estado antes de reintentar.",
+          details: { errorCode: "farmalink_pending_reconciliation" },
+        },
+      }), { status: 409, headers: { "Content-Type": "application/json" } });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  };
+
+  try {
+    const req = new Request("http://localhost/issue-prescription", {
+      method: "POST",
+      headers: {
+        "x-issuance-proof": "10000000-0000-4000-8000-000000000012",
+        Authorization: "Bearer synthetic-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        patientId: "123e4567-e89b-42d3-a456-426614174000",
+        countryCode: "AR",
+        diagnosis: "Hipertensión esencial",
+        items: [{ generic_name: "Enalapril 10 mg" }],
+        clinicalData: {
+          diagnosis: "Hipertensión esencial",
+          items: [{ generic_name: "Enalapril 10 mg" }],
+        },
+      }),
+    });
+    const res = await handler(req);
+    assertEquals(res.status, 409);
+    const body = await res.json();
+    assertEquals(body.success, false);
+    assertEquals(body.code, "farmalink_pending_reconciliation");
+    assertEquals(body.prescriptionId, "draft-rx-reconcile");
+    assertEquals(draftDeleted, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+Deno.test("issue-prescription - forwards Farmalink credentials pending status and ReNaPDiS 0268 provenance on AR success", async () => {
+  DUMMY_ENV();
+  Deno.env.set("AUTAMEDICA_WEB_URL", "https://web.example.com");
+  const originalFetch = globalThis.fetch;
+
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes("/auth/v1/user")) return Response.json({ id: "ar-doctor-user" });
+    if (url.includes("/rest/v1/profiles")) return Response.json({ role: "doctor", active: true, sss_validation_status: "valid" });
+    if (url.includes("/rest/v1/doctors")) {
+      return Response.json({
+        id: "ar-doctor", user_id: "ar-doctor-user", active: true,
+        license_type: "MN", license_number: "123456", care_country: "AR", refeps_id: "REFEPS-123",
+      });
+    }
+    if (url.includes("/rest/v1/rpc/mfa_verified_session")) return Response.json("10000000-0000-4000-8000-000000000011");
+    if (url.includes("/rest/v1/rpc/mfa_action")) return Response.json({ proof: "10000000-0000-4000-8000-000000000013" });
+    if (url.includes("/rest/v1/rpc/license_evidence_status")) return Response.json("verified");
+    if (url.includes("/rest/v1/rpc/can_issue_doctor_document")) return Response.json(true);
+    if (url.includes("/rest/v1/patients")) {
+      return Response.json({ id: "123e4567-e89b-42d3-a456-426614174000", user_id: "pat-user", care_country: "AR" });
+    }
+    if (url.includes("/rest/v1/doctor_patient")) return Response.json({ patient_id: "123e4567-e89b-42d3-a456-426614174000" });
+    if (
+      url.includes("/rest/v1/patient_care_team") ||
+      url.includes("/rest/v1/appointments") ||
+      url.includes("/rest/v1/pharmacy_dispatch_requests")
+    ) return Response.json(null);
+    if (url.includes("/rest/v1/prescriptions") && init?.method === "POST") {
+      return Response.json({ id: "draft-rx-0268" }, { status: 201 });
+    }
+    if (url === "https://web.example.com/api/doctors/prescriptions/draft-rx-0268/issue") {
+      return Response.json({
+        success: true,
+        data: {
+          id: "draft-rx-0268",
+          status: "active",
+          cuir: "02680042020102000000000000000000000010101",
+          signedPdfUrl: "https://www.autamedica.com/api/doctors/prescriptions/draft-rx-0268/pdf",
+          qrContent: "https://www.autamedica.com/verify/02680042020102000000000000000000000010101",
+          expiresAt: "2027-01-25T00:00:00.000Z",
+          vendorName: "autamedica_renapdis",
+          signatureMethod: "electronic_verified",
+          farmalinkDispatchStatus: "farmalink_credentials_pending",
+          farmalinkDispatchNote: "Receta emitida en AutaMedica (ReNaPDiS 0268). Farmalink prod pendiente.",
+        },
+      });
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  };
+
+  try {
+    const req = new Request("http://localhost/issue-prescription", {
+      method: "POST",
+      headers: {
+        "x-issuance-proof": "10000000-0000-4000-8000-000000000012",
+        Authorization: "Bearer synthetic-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        patientId: "123e4567-e89b-42d3-a456-426614174000",
+        countryCode: "AR",
+        diagnosis: "Faringitis aguda",
+        items: [{ generic_name: "Amoxicilina 500 mg" }],
+        clinicalData: {
+          diagnosis: "Faringitis aguda",
+          items: [{ generic_name: "Amoxicilina 500 mg" }],
+        },
+      }),
+    });
+    const res = await handler(req);
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.data.cuir, "02680042020102000000000000000000000010101");
+    assertEquals(body.data.vendor_name, "autamedica_renapdis");
+    assertEquals(body.data.signature_method, "electronic_verified");
+    assertEquals(body.data.farmalink_dispatch_status, "farmalink_credentials_pending");
+    assertEquals(body.data.expires_at, "2027-01-25T00:00:00.000Z");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 for (const [kind, issueDocument] of [["prescription", handler], ["medical_order", issueMedicalOrder]] as const) {
   for (const denied of [false, null, "refeps", "expired", "changed", "missing", "br", "unknown", "legacy_manual_sisa_review"] as const) {
     const denyEvidence = typeof denied === "string" && denied !== "refeps";

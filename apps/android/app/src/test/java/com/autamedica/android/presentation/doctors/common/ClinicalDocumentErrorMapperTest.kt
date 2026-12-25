@@ -2,6 +2,8 @@ package com.autamedica.android.presentation.doctors.common
 
 import com.autamedica.android.R
 import com.autamedica.android.data.remote.EdgeFunctionException
+import com.autamedica.android.domain.model.IssuanceTwoFactorReason
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +77,73 @@ class ClinicalDocumentErrorMapperTest {
 
         assertThat(mapped.isKnownCategory).isFalse()
         assertThat(mapped.action).isEqualTo(ClinicalErrorAction.RETRY)
+    }
+
+    @Test
+    fun `prescription mapper maps 2FA exception and MFA_REQUIRED to configure passkey action`() {
+        val twoFactorMapped = PrescriptionErrorMapper.map(
+            IssuanceTwoFactorRequiredException(
+                reason = IssuanceTwoFactorReason.NOT_ENROLLED,
+                message = "Activa tu llave de acceso",
+            ),
+        )
+        assertThat(twoFactorMapped.messageResId).isEqualTo(R.string.clinical_err_passkey_required)
+        assertThat(twoFactorMapped.action).isEqualTo(ClinicalErrorAction.CONFIGURE_PASSKEY)
+
+        val mfaEdgeMapped = PrescriptionErrorMapper.map(
+            EdgeFunctionException(
+                statusCode = 403,
+                errorCode = "MFA_REQUIRED",
+                message = "2FA required",
+            ),
+        )
+        assertThat(mfaEdgeMapped.messageResId).isEqualTo(R.string.clinical_err_passkey_required)
+        assertThat(mfaEdgeMapped.action).isEqualTo(ClinicalErrorAction.CONFIGURE_PASSKEY)
+    }
+
+    @Test
+    fun `prescription mapper maps prescriber assets patient missing and Farmalink states to exact actionable steps`() {
+        val missingSig = PrescriptionErrorMapper.map(
+            EdgeFunctionException(422, "missing_doctor_signature", "missing signature"),
+        )
+        assertThat(missingSig.messageResId).isEqualTo(R.string.clinical_err_missing_signature)
+        assertThat(missingSig.action).isEqualTo(ClinicalErrorAction.ACTIVATE_CERTIFICATE)
+
+        val missingStamp = PrescriptionErrorMapper.map(
+            EdgeFunctionException(422, "missing_doctor_stamp", "missing stamp"),
+        )
+        assertThat(missingStamp.messageResId).isEqualTo(R.string.clinical_err_missing_stamp)
+        assertThat(missingStamp.action).isEqualTo(ClinicalErrorAction.ACTIVATE_CERTIFICATE)
+
+        val missingAddress = PrescriptionErrorMapper.map(
+            EdgeFunctionException(422, "missing_professional_address", "missing address"),
+        )
+        assertThat(missingAddress.messageResId).isEqualTo(R.string.clinical_err_missing_prof_address)
+        assertThat(missingAddress.action).isEqualTo(ClinicalErrorAction.ACTIVATE_CERTIFICATE)
+
+        val refeps = PrescriptionErrorMapper.map(
+            EdgeFunctionException(403, "REFEPS_REQUIRED", "refeps"),
+        )
+        assertThat(refeps.messageResId).isEqualTo(R.string.clinical_err_refeps_or_license)
+        assertThat(refeps.action).isEqualTo(ClinicalErrorAction.ACTIVATE_CERTIFICATE)
+
+        val missingPatientId = PrescriptionErrorMapper.map(
+            EdgeFunctionException(422, "missing_patient_identification", "missing id"),
+        )
+        assertThat(missingPatientId.messageResId).isEqualTo(R.string.clinical_err_patient_data_missing)
+        assertThat(missingPatientId.action).isEqualTo(ClinicalErrorAction.REVIEW_PATIENT)
+
+        val pendingReconcile = PrescriptionErrorMapper.map(
+            EdgeFunctionException(409, "farmalink_pending_reconciliation", "pending"),
+        )
+        assertThat(pendingReconcile.messageResId).isEqualTo(R.string.clinical_err_farmalink_pending_reconciliation)
+        assertThat(pendingReconcile.action).isEqualTo(ClinicalErrorAction.NONE)
+
+        val missingConfig = PrescriptionErrorMapper.map(
+            EdgeFunctionException(503, "farmalink_missing_config", "missing config"),
+        )
+        assertThat(missingConfig.messageResId).isEqualTo(R.string.clinical_err_farmalink_credentials_pending)
+        assertThat(missingConfig.action).isEqualTo(ClinicalErrorAction.RETRY)
     }
 }
 

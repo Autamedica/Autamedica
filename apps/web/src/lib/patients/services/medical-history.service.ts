@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@autamedica/types";
 import { logger } from "@autamedica/shared";
 import { isMedicalCertificatePubliclyVerifiable } from "@/lib/doctors/services/medical-certificate-verification";
+import { supportsSignedPrescriptionDownload } from "@/lib/prescriptions/prescription-integrity";
 import {
   createMedicalHistoryAdapter,
   type MedicalRecord,
@@ -130,14 +131,29 @@ function normalizeCorePrescription(
   const medicationName = buildMedicationName(clinicalData, primaryItem);
   const doctor = doctorMap.get(prescription.doctor_id);
   const doctorName = buildDoctorDisplayName(doctor);
+  const canDownloadSignedPdf =
+    (prescription.status === "active" || prescription.status === "sent") &&
+    supportsSignedPrescriptionDownload(prescription.country_code, prescription.signature_method);
   const digitalArtifactReady = Boolean(
-    prescription.cuir && (prescription.qr_code_content || prescription.signed_pdf_url),
+    prescription.cuir && (canDownloadSignedPdf || prescription.qr_code_content),
   );
   const strictValidation = requiresStrictPrescriptionValidation(medicationName);
   const artifactWarning = buildStrictPrescriptionArtifactWarning(
     medicationName,
     digitalArtifactReady,
   );
+  const effectiveStatus = [
+    "cancelled",
+    "expired",
+    "dispensed_total",
+    "dispensed_partial",
+    "active",
+    "sent",
+  ].includes(prescription.status)
+    ? prescription.status
+    : asString(clinicalData.clinical_status) ??
+      asString(clinicalData.status) ??
+      prescription.status;
 
   return {
     id: prescription.id,
@@ -152,10 +168,7 @@ function normalizeCorePrescription(
       instructions: asString(primaryItem.instructions) ?? "",
       diagnosis: asString(clinicalData.diagnosis),
       notes: asString(clinicalData.notes),
-      status:
-        asString(clinicalData.clinical_status) ??
-        asString(clinicalData.status) ??
-        prescription.status,
+      status: effectiveStatus,
       issuance_status: prescription.status,
       prescribed_date: asString(clinicalData.prescribed_date) ?? prescription.created_at,
       start_date:
@@ -168,15 +181,11 @@ function normalizeCorePrescription(
       cuir: prescription.cuir,
       vendor_name: normalizeVendorName(prescription.vendor_name),
       vendor_id: prescription.vendor_id,
+      signature_method: prescription.signature_method,
       qr_code_content: prescription.qr_code_content,
-      signed_pdf_url:
-        (prescription.status === "active" || prescription.status === "sent") &&
-        (prescription.signature_method === "ac_external" ||
-          (prescription.country_code === "AR" &&
-            (prescription.signature_method === "electronic_simple" ||
-              prescription.signature_method === "electronic_verified")))
-          ? `/api/patients/prescriptions/${encodeURIComponent(prescription.id)}/pdf`
-          : null,
+      signed_pdf_url: canDownloadSignedPdf
+        ? `/api/patients/prescriptions/${encodeURIComponent(prescription.id)}/pdf`
+        : null,
       is_digital_artifact_ready: digitalArtifactReady,
       artifact_warning: artifactWarning,
       requires_strict_validation: strictValidation,
