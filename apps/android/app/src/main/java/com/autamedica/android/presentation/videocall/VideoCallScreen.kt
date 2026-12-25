@@ -70,13 +70,13 @@ import com.autamedica.android.presentation.doctors.components.MemedPrescriberWeb
 import com.autamedica.android.domain.model.ConnectionState
 import com.autamedica.android.navigation.VIDEO_PREVIEW_APPOINTMENT_ID
 import com.autamedica.android.presentation.theme.AutamedicaTokens
-import com.autamedica.android.presentation.videocall.components.CallActionsOverflowSheet
 import com.autamedica.android.presentation.videocall.components.CallControlsBar
 import com.autamedica.android.presentation.videocall.components.CallTopBar
 import com.autamedica.android.presentation.videocall.components.ChatPanel
-import com.autamedica.android.presentation.videocall.components.ClinicalHudLayer
-import com.autamedica.android.presentation.videocall.components.InCallClinicalBottomSheet
-import com.autamedica.android.presentation.videocall.components.InCallClinicalMode
+import com.autamedica.android.presentation.videocall.components.DoctorCameraMediaBar
+import com.autamedica.android.presentation.videocall.components.DoctorClinicalGlassPanelHost
+import com.autamedica.android.presentation.videocall.components.DoctorClinicalVerticalRail
+import com.autamedica.android.presentation.videocall.components.DoctorGuideCollapsedPill
 import com.autamedica.android.presentation.videocall.components.ManagedVideoRenderer
 import com.autamedica.android.presentation.videocall.components.PatientWaitingRoomOverlay
 import com.autamedica.android.presentation.videocall.components.RemoteAvatarFallback
@@ -177,7 +177,8 @@ fun VideoCallScreen(
     val inCallCertificateDraftObservations = stringResource(R.string.in_call_certificate_draft_observations)
     val inCallCertificateFallback = stringResource(R.string.in_call_certificate_error)
     val inCallCertificatePatientMissing = inCallPatientMissing
-    var clinicalSheetMode by remember { mutableStateOf<InCallClinicalMode?>(null) }
+    val inCallOrderValidation = stringResource(R.string.videocall_order_validation_required)
+    val inCallOrderFallback = stringResource(R.string.videocall_order_error_fallback)
 
     // Keep the WebRTC call mounted while Memed runs in an in-call WebView overlay.
     // The server-side session handoff sets HttpOnly SSR cookies; no JWT or provider token enters the URL.
@@ -187,7 +188,6 @@ fun VideoCallScreen(
         if (pendingMemedSession != null) {
             memedInCallSession = pendingMemedSession
             viewModel.consumeMemedLaunchSession()
-            clinicalSheetMode = null
         }
     }
 
@@ -231,6 +231,11 @@ fun VideoCallScreen(
     }
 
     androidx.activity.compose.BackHandler(enabled = !isInPipMode) {
+        if (uiState.isDoctor && uiState.clinicalCameraState.activeTool != null) {
+            // Close active floating clinical glass panel first without losing draft
+            viewModel.closeClinicalRailTool()
+            return@BackHandler
+        }
         val canEnterPip = !uiState.showSoapEvolution &&
             !isWaitingRoomActive &&
             remoteTrack != null &&
@@ -258,7 +263,15 @@ fun VideoCallScreen(
                 interactionSource = remember { MutableInteractionSource() },
             ) {
                 if (!isInPipMode && !isWaitingRoomActive) {
-                    viewModel.toggleControlsVisibility()
+                    if (uiState.isDoctor) {
+                        if (uiState.clinicalCameraState.isMediaTrayExpanded) {
+                            viewModel.collapseClinicalMediaTray()
+                        } else {
+                            viewModel.toggleControlsVisibility()
+                        }
+                    } else {
+                        viewModel.toggleControlsVisibility()
+                    }
                 }
             },
     ) {
@@ -496,119 +509,161 @@ fun VideoCallScreen(
                     }
                 }
 
-                // Local PiP: doctor sube el padding para dejar espacio a la guía clínica.
-                // No mostrar PiP duplicado si el médico ya está viendo su cámara en pantalla completa.
-                if (!isDoctorTestingCamera) {
-                    val pipBottomPadding = if (uiState.isDoctor) 256.dp else 96.dp
+                // Local self-preview:
+                // - Doctor (#1258): compact non-dominant corner preview ONLY when no clinical panel
+                //   is open; hides immediately when emitting or reading so patient stays unobstructed.
+                // - Patient: standard floating PiP with quick rotate/torch.
+                if (!isDoctorTestingCamera && uiState.isDoctor && uiState.clinicalCameraState.shouldShowLocalSelfPreview) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .navigationBarsPadding()
+                            .padding(bottom = 92.dp, start = AutamedicaTokens.Spacing.Sm)
+                            .size(width = 72.dp, height = 96.dp)
+                            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg))
+                            .background(AutamedicaTokens.VideoOverlay.Scrim),
+                    ) {
+                        if (localTrack != null && uiState.isVideoEnabled) {
+                            ManagedVideoRenderer(
+                                videoTrack = localTrack,
+                                eglContext = viewModel.eglContext,
+                                modifier = Modifier.fillMaxSize(),
+                                mirror = uiState.isFrontCamera,
+                                zOrderMediaOverlay = true,
+                                currentZoomRatio = uiState.cameraZoomRatio,
+                                onTapToFocus = viewModel::focusCameraAt,
+                                onZoomChange = viewModel::setCameraZoom,
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Person,
+                                    contentDescription = null,
+                                    tint = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {}
+                    }
+                } else if (!isDoctorTestingCamera && !uiState.isDoctor) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .navigationBarsPadding()
-                            .padding(bottom = pipBottomPadding, end = AutamedicaTokens.Spacing.Md)
+                            .padding(bottom = 96.dp, end = AutamedicaTokens.Spacing.Md)
                             .size(width = 110.dp, height = 154.dp)
                             .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sheet))
                             .background(AutamedicaTokens.VideoOverlay.GlassBorder),
                     ) {
-                    if (localTrack != null && uiState.isVideoEnabled) {
-                        ManagedVideoRenderer(
-                            videoTrack = localTrack,
-                            eglContext = viewModel.eglContext,
-                            modifier = Modifier.fillMaxSize(),
-                            mirror = uiState.isFrontCamera,
-                            zOrderMediaOverlay = true,
-                            currentZoomRatio = uiState.cameraZoomRatio,
-                            onTapToFocus = viewModel::focusCameraAt,
-                            onZoomChange = viewModel::setCameraZoom,
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Person,
-                                contentDescription = null,
-                                tint = AutamedicaTokens.VideoOverlay.OnScrimMuted,
-                                modifier = Modifier.size(36.dp),
+                        if (localTrack != null && uiState.isVideoEnabled) {
+                            ManagedVideoRenderer(
+                                videoTrack = localTrack,
+                                eglContext = viewModel.eglContext,
+                                modifier = Modifier.fillMaxSize(),
+                                mirror = uiState.isFrontCamera,
+                                zOrderMediaOverlay = true,
+                                currentZoomRatio = uiState.cameraZoomRatio,
+                                onTapToFocus = viewModel::focusCameraAt,
+                                onZoomChange = viewModel::setCameraZoom,
                             )
+                        } else {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Person,
+                                    contentDescription = null,
+                                    tint = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                                    modifier = Modifier.size(36.dp),
+                                )
+                            }
                         }
-                    }
 
-                    // Border overlay
-                    Surface(
-                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
-                        color = Color.Transparent,
-                        border = BorderStroke(1.5.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {}
+                        // Border overlay
+                        Surface(
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
+                            color = Color.Transparent,
+                            border = BorderStroke(1.5.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {}
 
-                    // Top-right Quick Camera Rotate & Rear Torch buttons on PiP
-                    if (uiState.isVideoEnabled) {
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(AutamedicaTokens.Spacing.Xxs),
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
-                        ) {
-                            if (!uiState.isFrontCamera) {
+                        // Top-right Quick Camera Rotate & Rear Torch buttons on patient PiP
+                        if (uiState.isVideoEnabled) {
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(AutamedicaTokens.Spacing.Xxs),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                            ) {
+                                if (!uiState.isFrontCamera) {
+                                    IconButton(
+                                        onClick = viewModel::toggleTorch,
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(if (uiState.isTorchEnabled) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.VideoOverlay.ScrimStrong),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (uiState.isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                                            contentDescription = stringResource(R.string.ui_video_torch_cd),
+                                            tint = AutamedicaTokens.VideoOverlay.OnScrim,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                }
                                 IconButton(
-                                    onClick = viewModel::toggleTorch,
+                                    onClick = viewModel::switchCamera,
                                     modifier = Modifier
                                         .size(26.dp)
                                         .clip(CircleShape)
-                                        .background(if (uiState.isTorchEnabled) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.VideoOverlay.ScrimStrong),
+                                        .background(AutamedicaTokens.VideoOverlay.ScrimStrong),
                                 ) {
                                     Icon(
-                                        imageVector = if (uiState.isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
-                                        contentDescription = stringResource(R.string.ui_video_torch_cd),
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = stringResource(R.string.videocall_switch_camera),
                                         tint = AutamedicaTokens.VideoOverlay.OnScrim,
                                         modifier = Modifier.size(14.dp),
                                     )
                                 }
                             }
-                            IconButton(
-                                onClick = viewModel::switchCamera,
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .background(AutamedicaTokens.VideoOverlay.ScrimStrong),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = stringResource(R.string.videocall_switch_camera),
-                                    tint = AutamedicaTokens.VideoOverlay.OnScrim,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                            }
+                        }
+
+                        // Bottom-left "TÚ" Pill
+                        Surface(
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
+                            color = AutamedicaTokens.VideoOverlay.ScrimStrong,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(AutamedicaTokens.Spacing.Xs),
+                        ) {
+                            Text(
+                                text = if (uiState.cameraZoomRatio > 1.05f) {
+                                    "${stringResource(R.string.video_self_label)} ${String.format("%.1fx", uiState.cameraZoomRatio)}"
+                                } else {
+                                    stringResource(R.string.video_self_label)
+                                },
+                                color = AutamedicaTokens.VideoOverlay.OnScrim,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
+                            )
                         }
                     }
-
-                    // Bottom-left "TÚ" Pill
-                    Surface(
-                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                        color = AutamedicaTokens.VideoOverlay.ScrimStrong,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(AutamedicaTokens.Spacing.Xs),
-                    ) {
-                        Text(
-                            text = if (uiState.cameraZoomRatio > 1.05f) {
-                                "${stringResource(R.string.video_self_label)} ${String.format("%.1fx", uiState.cameraZoomRatio)}"
-                            } else {
-                                stringResource(R.string.video_self_label)
-                            },
-                            color = AutamedicaTokens.VideoOverlay.OnScrim,
-                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
-                        )
-                    }
-                }
                 }
 
-                // Chat panel (slide from bottom)
+                // Chat panel (patient view)
                 AnimatedVisibility(
-                    visible = uiState.isChatOpen,
+                    visible = !uiState.isDoctor && uiState.isChatOpen,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                     modifier = Modifier
@@ -626,106 +681,176 @@ fun VideoCallScreen(
                     )
                 }
 
-                // Doctor: HUD clínico morph reposo→sheet (resumen/preguntas/notas) sobre
-                // el video full-bleed. Compartido con AntaMedici web (ConsultationContextPanel):
-                // motivo + alertas + preguntas + relato + antecedentes + receta/atestado/SOAP,
-                // sin modal que tape la pantalla. Mic/cam/timer viven en overflow / top bar.
                 if (uiState.isDoctor) {
+                    // 1. Collapsed clinical guide pill when emitting/documenting (#1258)
+                    val guideComplaint = uiState.clinicalGuidance.chiefComplaint?.takeIf { it.isNotBlank() }
+                        ?: uiState.chiefComplaintPeek?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.videocall_guide_default_complaint)
+                    DoctorGuideCollapsedPill(
+                        visible = uiState.clinicalCameraState.isGuideCollapsedToPill,
+                        chiefComplaint = guideComplaint,
+                        primaryAlert = uiState.safetyAlertLabel,
+                        onExpandGuide = { viewModel.openClinicalRailTool(DoctorClinicalRailTool.GUIDE) },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .statusBarsPadding()
+                            .padding(top = 56.dp, start = AutamedicaTokens.Spacing.Md, end = 76.dp),
+                    )
+
+                    // 2. Right-side vertical clinical camera rail (5 minimalist circular icons, zero text)
+                    DoctorClinicalVerticalRail(
+                        cameraState = uiState.clinicalCameraState,
+                        hasSafetyAlerts = uiState.safetyAlertCount > 0 || uiState.clinicalGuidance.redFlags.isNotEmpty(),
+                        onSelectTool = viewModel::selectClinicalRailTool,
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = AutamedicaTokens.Spacing.Sm),
+                    )
+
+                    // 3. Floating frosted-glass panel (strictly 1 clinical function at a time, <= 46% height)
+                    DoctorClinicalGlassPanelHost(
+                        cameraState = uiState.clinicalCameraState,
+                        guidance = uiState.clinicalGuidance,
+                        clinicalContext = uiState.patientClinicalContext,
+                        patientName = uiState.patientName,
+                        chiefComplaint = uiState.chiefComplaintPeek,
+                        patientQuickFacts = uiState.patientQuickFacts,
+                        countryCode = uiState.doctorCountryCode,
+                        patientCareCountryCode = uiState.patientCareCountryCode,
+                        patientLinked = uiState.patientId.isNotBlank(),
+                        canIssueDocuments = uiState.canIssueDocuments,
+                        canIssuePrescription = uiState.canIssuePrescription,
+                        memedEncounterAvailable = viewModel.hasMemedEncounter,
+                        isSubmittingPrescription = uiState.isIssuingPrescription,
+                        isSubmittingCertificate = uiState.isIssuingCertificate,
+                        isSubmittingOrder = uiState.isIssuingMedicalOrder,
+                        isOpeningMemed = uiState.isOpeningMemed,
+                        isVerifyingMemedPrescription = uiState.isVerifyingMemedPrescription,
+                        memedLaunchError = uiState.memedLaunchError,
+                        memedLaunchNotice = uiState.memedLaunchNotice,
+                        consultationNotes = uiState.consultationNotes,
+                        isSavingNotes = uiState.isSavingNotes,
+                        notesSaved = uiState.notesSaved,
+                        onNotesChange = viewModel::updateConsultationNotes,
+                        onSaveNotes = viewModel::saveConsultationNotes,
+                        onOpenFullSoap = if (!isPreviewRoute) {
+                            {
+                                viewModel.closeClinicalRailTool()
+                                viewModel.openSoapEvolution()
+                            }
+                        } else null,
+                        onClosePanel = viewModel::closeClinicalRailTool,
+                        onSwitchTool = viewModel::openClinicalRailTool,
+                        onSelectFichaSubTab = viewModel::selectFichaSoapSubTab,
+                        onUpdatePrescriptionDraft = viewModel::updatePrescriptionDraft,
+                        onAddPrescriptionDraftItem = viewModel::addPrescriptionDraftItem,
+                        onRemovePrescriptionDraftItem = viewModel::removePrescriptionDraftItem,
+                        onIssuePrescription = { items, diagnosis, onResult ->
+                            viewModel.issueInCallPrescriptionItems(
+                                draftItems = items,
+                                diagnosis = diagnosis,
+                                validationMessage = inCallPrescriptionValidation,
+                                fallbackErrorMessage = inCallPrescriptionFallback,
+                                patientMissingMessage = inCallPatientMissing,
+                                nativeIssuerUnavailableMessage = inCallPrescriptionIssuerUnavailable,
+                                defaultDosage = inCallDefaultDosage,
+                                defaultFrequency = inCallDefaultFrequency,
+                                defaultDuration = inCallDefaultDuration,
+                                defaultInstructions = inCallDefaultInstructions,
+                                prescriptionNotes = inCallPrescriptionNotes,
+                                onResult = onResult,
+                            )
+                        },
+                        onOpenMemed = if (uiState.doctorCountryCode == "BR" && !isPreviewRoute) {
+                            viewModel::openMemedForBrazil
+                        } else null,
+                        onUpdateCertificateDraft = viewModel::updateCertificateDraft,
+                        onIssueCertificate = { type, days, diag, hideDiagnosis, onResult ->
+                            viewModel.issueInCallCertificate(
+                                type = type,
+                                daysOfRest = days,
+                                diagnosis = diag,
+                                hideDiagnosis = hideDiagnosis,
+                                invalidDaysMessage = inCallCertificateInvalidDays,
+                                diagnosisRequiredMessage = inCallCertificateDiagnosisRequired,
+                                draftObservations = inCallCertificateDraftObservations,
+                                fallbackErrorMessage = inCallCertificateFallback,
+                                patientMissingMessage = inCallCertificatePatientMissing,
+                                onResult = onResult,
+                            )
+                        },
+                        onUpdateOrderDraft = viewModel::updateOrderDraft,
+                        onAddOrderPractice = viewModel::addOrderPractice,
+                        onRemoveOrderPractice = viewModel::removeOrderPractice,
+                        onIssueOrder = { studyType, practices, diagnosis, notes, onResult ->
+                            viewModel.issueInCallMedicalOrder(
+                                studyType = studyType,
+                                practices = practices,
+                                diagnosis = diagnosis,
+                                notes = notes,
+                                validationMessage = inCallOrderValidation,
+                                fallbackErrorMessage = inCallOrderFallback,
+                                patientMissingMessage = inCallPatientMissing,
+                                onResult = onResult,
+                            )
+                        },
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .navigationBarsPadding()
+                            .padding(start = AutamedicaTokens.Spacing.Sm, end = 74.dp, bottom = 92.dp),
+                    )
+
+                    // 4. Minimal media overlay: sole foreground red hangup + single collapsible secondary media pill
+                    DoctorCameraMediaBar(
+                        isAudioEnabled = uiState.isAudioEnabled,
+                        isFrontCamera = uiState.isFrontCamera,
+                        isTorchEnabled = uiState.isTorchEnabled,
+                        isMediaTrayExpanded = uiState.clinicalCameraState.isMediaTrayExpanded,
+                        onToggleMediaTray = viewModel::toggleClinicalMediaTray,
+                        onToggleAudio = viewModel::toggleAudio,
+                        onSwitchCamera = viewModel::switchCamera,
+                        onToggleTorch = viewModel::toggleTorch,
+                        onEndCall = { viewModel.handleCallEnd(onCallEnd) },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding(),
+                    )
+                } else {
+                    // Patient dock: media + chat
                     AnimatedVisibility(
-                        visible = !uiState.isActionsOverflowOpen,
+                        visible = uiState.showControls,
                         enter = fadeIn() + slideInVertically { it },
                         exit = fadeOut() + slideOutVertically { it },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(start = AutamedicaTokens.Spacing.Md, end = AutamedicaTokens.Spacing.Md, bottom = 84.dp),
+                            .navigationBarsPadding(),
                     ) {
-                        ClinicalHudLayer(
-                            panel = uiState.clinicalSheetPanel,
-                            guidance = uiState.clinicalGuidance,
-                            clinicalContext = uiState.patientClinicalContext,
-                            fallbackMotivo = uiState.chiefComplaintPeek,
-                            patientName = uiState.patientName,
-                            hasPatient = uiState.patientId.isNotBlank(),
-                            isLoading = uiState.isLoadingClinicalContext,
-                            consultationNotes = uiState.consultationNotes,
-                            initialNotes = uiState.appointmentNotes,
-                            isSavingNotes = uiState.isSavingNotes,
-                            notesSaved = uiState.notesSaved,
-                            onNotesChange = viewModel::updateConsultationNotes,
-                            onSaveNotes = viewModel::saveConsultationNotes,
-                            onRequestPanelChange = viewModel::setClinicalSheetPanel,
-                            onOpenSoap = if (!isPreviewRoute) {
-                                {
-                                    viewModel.setClinicalSheetPanel(ClinicalSheetPanel.GUIDANCE)
-                                    viewModel.openSoapEvolution()
-                                }
-                            } else null,
-                            onEmitPrescription = {
-                                clinicalSheetMode = InCallClinicalMode.PRESCRIPTION
-                            },
-                            onEmitCertificate = {
-                                clinicalSheetMode = InCallClinicalMode.CERTIFICATE
-                            },
-                            patientQuickFacts = uiState.patientQuickFacts,
-                            countryCode = uiState.patientCareCountryCode ?: uiState.doctorCountryCode,
+                        CallControlsBar(
+                            isAudioEnabled = uiState.isAudioEnabled,
+                            isVideoEnabled = uiState.isVideoEnabled,
+                            onToggleAudio = viewModel::toggleAudio,
+                            onToggleVideo = viewModel::toggleVideo,
+                            onEndCall = { viewModel.handleCallEnd(onCallEnd) },
+                            isDoctor = false,
+                            isFichaOpen = false,
+                            hasSafetyAlerts = false,
+                            onOpenFicha = null,
+                            isOverflowOpen = false,
+                            overflowBadgeCount = 0,
+                            onOpenOverflow = null,
+                            isSpeakerOn = uiState.isSpeakerOn,
+                            isChatOpen = uiState.isChatOpen,
+                            unreadMessages = uiState.unreadChatMessages,
+                            onToggleSpeaker = viewModel::toggleSpeaker,
+                            onToggleChat = viewModel::toggleChat,
                         )
                     }
-                }
-
-                // Dock: doctor = ficha + medios(overflow) + colgar; paciente = media + chat
-                AnimatedVisibility(
-                    visible = uiState.showControls,
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding(),
-                ) {
-                    CallControlsBar(
-                        isAudioEnabled = uiState.isAudioEnabled,
-                        isVideoEnabled = uiState.isVideoEnabled,
-                        onToggleAudio = viewModel::toggleAudio,
-                        onToggleVideo = viewModel::toggleVideo,
-                        onEndCall = { viewModel.handleCallEnd(onCallEnd) },
-                        isDoctor = uiState.isDoctor,
-                        isFichaOpen = uiState.isClinicalSheetExpanded,
-                        hasSafetyAlerts = uiState.safetyAlertCount > 0,
-                        onOpenFicha = if (uiState.isDoctor) viewModel::toggleClinicalSheet else null,
-                        isOverflowOpen = uiState.isActionsOverflowOpen,
-                        overflowBadgeCount = uiState.unreadChatMessages,
-                        onOpenOverflow = if (uiState.isDoctor) viewModel::toggleActionsOverflow else null,
-                        isSpeakerOn = uiState.isSpeakerOn,
-                        isChatOpen = uiState.isChatOpen,
-                        unreadMessages = uiState.unreadChatMessages,
-                        onToggleSpeaker = if (!uiState.isDoctor) viewModel::toggleSpeaker else null,
-                        onToggleChat = if (!uiState.isDoctor) viewModel::toggleChat else null,
-                    )
                 }
             }
         }
     }
 
-    if (uiState.isDoctor && uiState.isActionsOverflowOpen) {
-        CallActionsOverflowSheet(
-            isAudioEnabled = uiState.isAudioEnabled,
-            isVideoEnabled = uiState.isVideoEnabled,
-            isSpeakerOn = uiState.isSpeakerOn,
-            unreadMessages = uiState.unreadChatMessages,
-            onToggleAudio = viewModel::toggleAudio,
-            onToggleVideo = viewModel::toggleVideo,
-            onToggleChat = viewModel::toggleChat,
-            onToggleSpeaker = viewModel::toggleSpeaker,
-            onSwitchCamera = viewModel::switchCamera,
-            onDismiss = viewModel::closeActionsOverflow,
-            isFrontCamera = uiState.isFrontCamera,
-            isTorchEnabled = uiState.isTorchEnabled,
-            onToggleTorch = viewModel::toggleTorch,
-        )
-    }
-
-    if (uiState.isDoctor) {
-        if (uiState.showSoapEvolution) {
+    if (uiState.isDoctor && uiState.showSoapEvolution) {
         SoapEvolutionSheet(
             soapData = uiState.soapData,
             isSaving = uiState.isSavingSoap,
@@ -742,65 +867,6 @@ fun VideoCallScreen(
                 onCallEnd()
             },
         )
-    }
-
-    clinicalSheetMode?.let { mode ->
-        InCallClinicalBottomSheet(
-            initialMode = mode,
-            patientName = uiState.patientName,
-            chiefComplaint = uiState.chiefComplaintPeek,
-            countryCode = uiState.doctorCountryCode,
-            canIssueDocuments = uiState.canIssueDocuments,
-            canIssuePrescription = uiState.canIssuePrescription,
-            // Keep the linked patient's clinical jurisdiction aligned with the doctor's license.
-            patientCareCountryCode = uiState.patientCareCountryCode,
-            patientLinked = uiState.patientId.isNotBlank(),
-            memedEncounterAvailable = viewModel.hasMemedEncounter,
-            isSubmitting = uiState.isIssuingPrescription || uiState.isIssuingCertificate ||
-                uiState.isOpeningMemed || uiState.isVerifyingMemedPrescription,
-            onOpenMemed = if (uiState.doctorCountryCode == "BR" && !isPreviewRoute) {
-                viewModel::openMemedForBrazil
-            } else null,
-            memedLaunchError = uiState.memedLaunchError,
-            memedLaunchNotice = uiState.memedLaunchNotice,
-            isVerifyingMemedPrescription = uiState.isVerifyingMemedPrescription,
-            onIssuePrescription = { med, dosage, instructions, diagnosis, onResult ->
-                viewModel.issueInCallPrescription(
-                    medicationName = med,
-                    dosage = dosage,
-                    instructions = instructions,
-                    diagnosis = diagnosis,
-                    validationMessage = inCallPrescriptionValidation,
-                    fallbackErrorMessage = inCallPrescriptionFallback,
-                    patientMissingMessage = inCallPatientMissing,
-                    nativeIssuerUnavailableMessage = inCallPrescriptionIssuerUnavailable,
-                    defaultDosage = inCallDefaultDosage,
-                    defaultFrequency = inCallDefaultFrequency,
-                    defaultDuration = inCallDefaultDuration,
-                    defaultInstructions = inCallDefaultInstructions,
-                    prescriptionNotes = inCallPrescriptionNotes,
-                    onResult = onResult,
-                )
-            },
-            onIssueCertificate = { type, days, diag, hideDiagnosis, onResult ->
-                viewModel.issueInCallCertificate(
-                    type = type,
-                    daysOfRest = days,
-                    diagnosis = diag,
-                    hideDiagnosis = hideDiagnosis,
-                    invalidDaysMessage = inCallCertificateInvalidDays,
-                    diagnosisRequiredMessage = inCallCertificateDiagnosisRequired,
-                    draftObservations = inCallCertificateDraftObservations,
-                    fallbackErrorMessage = inCallCertificateFallback,
-                    patientMissingMessage = inCallCertificatePatientMissing,
-                    onResult = onResult,
-                )
-            },
-            onDismiss = { clinicalSheetMode = null },
-        )
-    }
-
-
     }
 
     memedInCallSession?.let { activeMemedSession ->

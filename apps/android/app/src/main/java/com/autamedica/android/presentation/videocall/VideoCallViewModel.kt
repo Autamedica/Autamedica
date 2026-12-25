@@ -23,14 +23,18 @@ import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.CreateCertificateRequest
+import com.autamedica.android.domain.model.CreateMedicalOrderRequest
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.InCallDocumentPolicy
+import com.autamedica.android.domain.model.PracticeItem
 import com.autamedica.android.domain.model.PrescriptionItem
+import com.autamedica.android.domain.model.StudyType
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.DoctorRepository
 import com.autamedica.android.domain.repository.MedicalCertificateRepository
+import com.autamedica.android.domain.repository.MedicalOrderRepository
 import com.autamedica.android.domain.repository.PrescriptionRepository
 import com.autamedica.android.data.repository.MemedMobileBridgeRepository
 import com.autamedica.android.data.repository.MemedMobileLaunchSession
@@ -134,6 +138,8 @@ data class VideoCallUiState(
     val memedLaunchError: String? = null,
     val memedLaunchNotice: String? = null,
     val isIssuingCertificate: Boolean = false,
+    val isIssuingMedicalOrder: Boolean = false,
+    val clinicalCameraState: DoctorClinicalCameraState = DoctorClinicalCameraState(),
     val lastIssuedDocumentCuir: String? = null,
     val inCallClinicalError: String? = null,
 ) {
@@ -172,9 +178,6 @@ data class VideoCallUiState(
             patientClinicalContext?.medications?.takeIf { it.isNotBlank() }?.let {
                 add("Medicación: $it")
             }
-            patientClinicalContext?.anamnesisCompletion?.takeIf { it > 0 }?.let {
-                add("Anamnesis $it%")
-            }
         }
 }
 
@@ -194,6 +197,7 @@ class VideoCallViewModel @Inject constructor(
     private val prescriptionRepository: PrescriptionRepository,
     private val memedMobileBridgeRepository: MemedMobileBridgeRepository,
     private val medicalCertificateRepository: MedicalCertificateRepository,
+    private val medicalOrderRepository: MedicalOrderRepository,
     private val pharmacyDispatchRepository: PharmacyDispatchRepository,
 ) : ViewModel() {
 
@@ -547,6 +551,17 @@ class VideoCallViewModel @Inject constructor(
         }
 
         _uiState.update {
+            val seededCertDraft = if (!it.clinicalCameraState.certificateDraft.hasContent) {
+                val seededComplaint = synthesizedContext?.chiefComplaint?.takeIf { c -> c.isNotBlank() }
+                    ?: apptNotes?.takeIf { n -> n.isNotBlank() }
+                    ?: preReason
+                it.clinicalCameraState.certificateDraft.copy(
+                    diagnosis = seededComplaint,
+                    hideDiagnosis = resolvedDoctorCountry == "BR",
+                )
+            } else {
+                it.clinicalCameraState.certificateDraft
+            }
             it.copy(
                 isDoctor = isDoc,
                 patientId = resolvedPatientId,
@@ -564,6 +579,7 @@ class VideoCallViewModel @Inject constructor(
                 preconsultationReason = if (preReason.isNotBlank()) preReason else it.preconsultationReason,
                 isPreconsultationSaved = preSaved || it.isPreconsultationSaved,
                 isLoadingClinicalContext = isDoc && resolvedPatientId.isNotBlank(),
+                clinicalCameraState = it.clinicalCameraState.copy(certificateDraft = seededCertDraft),
                 clinicalGuidance = if (isDoc) {
                     CallClinicalGuidanceBuilder.fromLocalContext(
                         context = synthesizedContext,
@@ -998,6 +1014,108 @@ class VideoCallViewModel @Inject constructor(
             it.copy(
                 clinicalSheetPanel = panel,
                 isActionsOverflowOpen = false,
+            )
+        }
+    }
+
+    fun selectClinicalRailTool(tool: DoctorClinicalRailTool) {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.selectTool(it.clinicalCameraState, tool),
+                isActionsOverflowOpen = false,
+            )
+        }
+    }
+
+    fun openClinicalRailTool(tool: DoctorClinicalRailTool) {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.openTool(it.clinicalCameraState, tool),
+                isActionsOverflowOpen = false,
+            )
+        }
+    }
+
+    fun closeClinicalRailTool() {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.closeActiveTool(it.clinicalCameraState),
+            )
+        }
+    }
+
+    fun toggleClinicalMediaTray() {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.toggleMediaTray(it.clinicalCameraState),
+            )
+        }
+    }
+
+    fun collapseClinicalMediaTray() {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.collapseMediaTray(it.clinicalCameraState),
+            )
+        }
+    }
+
+    fun selectFichaSoapSubTab(tab: FichaSoapSubTab) {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.selectFichaSubTab(it.clinicalCameraState, tab),
+            )
+        }
+    }
+
+    fun updatePrescriptionDraft(draft: InCallPrescriptionDraft) {
+        _uiState.update {
+            it.copy(clinicalCameraState = it.clinicalCameraState.copy(prescriptionDraft = draft))
+        }
+    }
+
+    fun addPrescriptionDraftItem() {
+        _uiState.update {
+            it.copy(clinicalCameraState = DoctorClinicalCameraReducer.addPrescriptionDraftItem(it.clinicalCameraState))
+        }
+    }
+
+    fun removePrescriptionDraftItem(index: Int) {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.removePrescriptionDraftItem(
+                    it.clinicalCameraState,
+                    index,
+                ),
+            )
+        }
+    }
+
+    fun updateCertificateDraft(draft: InCallCertificateDraft) {
+        _uiState.update {
+            it.copy(clinicalCameraState = it.clinicalCameraState.copy(certificateDraft = draft))
+        }
+    }
+
+    fun updateOrderDraft(draft: InCallOrderDraft) {
+        _uiState.update {
+            it.copy(clinicalCameraState = it.clinicalCameraState.copy(orderDraft = draft))
+        }
+    }
+
+    fun addOrderPractice() {
+        _uiState.update {
+            it.copy(clinicalCameraState = DoctorClinicalCameraReducer.addOrderPractice(it.clinicalCameraState))
+        }
+    }
+
+    fun removeOrderPractice(index: Int) {
+        _uiState.update {
+            it.copy(
+                clinicalCameraState = DoctorClinicalCameraReducer.removeOrderPractice(
+                    it.clinicalCameraState,
+                    index,
+                ),
             )
         }
     }
@@ -1891,11 +2009,62 @@ class VideoCallViewModel @Inject constructor(
         onResult: (Boolean, String?) -> Unit,
     ) {
         val trimmedMed = medicationName.trim()
-        val trimmedDosage = dosage.trim()
-        val trimmedInstructions = instructions.trim()
+        val items = if (trimmedMed.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                InCallPrescriptionDraftItem(
+                    medicationName = trimmedMed,
+                    dosage = dosage.trim(),
+                    instructions = instructions.trim(),
+                ),
+            )
+        }
+        issueInCallPrescriptionItems(
+            draftItems = items,
+            diagnosis = diagnosis,
+            validationMessage = validationMessage,
+            fallbackErrorMessage = fallbackErrorMessage,
+            patientMissingMessage = patientMissingMessage,
+            nativeIssuerUnavailableMessage = nativeIssuerUnavailableMessage,
+            defaultDosage = defaultDosage,
+            defaultFrequency = defaultFrequency,
+            defaultDuration = defaultDuration,
+            defaultInstructions = defaultInstructions,
+            prescriptionNotes = prescriptionNotes,
+            onResult = onResult,
+        )
+    }
+
+    fun issueInCallPrescriptionItems(
+        draftItems: List<InCallPrescriptionDraftItem>,
+        diagnosis: String,
+        validationMessage: String,
+        fallbackErrorMessage: String,
+        patientMissingMessage: String,
+        nativeIssuerUnavailableMessage: String,
+        defaultDosage: String,
+        defaultFrequency: String,
+        defaultDuration: String,
+        defaultInstructions: String,
+        prescriptionNotes: String,
+        onResult: (Boolean, String?) -> Unit,
+    ) {
+        val normalizedItems = draftItems.mapNotNull { item ->
+            val cleanName = item.medicationName.trim()
+            if (cleanName.isEmpty()) null
+            else PrescriptionItem(
+                medicationName = cleanName,
+                genericName = cleanName,
+                dosage = item.dosage.trim().ifBlank { defaultDosage },
+                frequency = defaultFrequency,
+                duration = defaultDuration,
+                instructions = item.instructions.trim().ifBlank { defaultInstructions },
+            )
+        }
         val trimmedDiagnosis = diagnosis.trim()
 
-        if (trimmedMed.isEmpty() || trimmedDiagnosis.isEmpty()) {
+        if (normalizedItems.isEmpty() || trimmedDiagnosis.isEmpty()) {
             onResult(false, validationMessage)
             return
         }
@@ -1920,15 +2089,6 @@ class VideoCallViewModel @Inject constructor(
                     throw IllegalStateException(patientMissingMessage)
                 }
 
-                val item = PrescriptionItem(
-                    medicationName = trimmedMed,
-                    genericName = trimmedMed,
-                    dosage = trimmedDosage.ifBlank { defaultDosage },
-                    frequency = defaultFrequency,
-                    duration = defaultDuration,
-                    instructions = trimmedInstructions.ifBlank { defaultInstructions },
-                )
-
                 val treatmentEval = runCatching {
                     val activeContext = prescriptionRepository.getPatientActiveTreatmentContext(targetPatientId).getOrNull()
                     val baseline = activeContext?.extractBaselineComedications().orEmpty()
@@ -1936,13 +2096,13 @@ class VideoCallViewModel @Inject constructor(
                         ?: com.autamedica.android.domain.model.GuardiaPatientContextInput()
                     val evalReq = com.autamedica.android.domain.model.RegimenEvaluationRequest(
                         patientId = targetPatientId,
-                        candidateDrugs = listOf(
+                        candidateDrugs = normalizedItems.map { item ->
                             com.autamedica.android.domain.model.RegimenDrugInput(
-                                rawName = trimmedMed,
+                                rawName = item.medicationName,
                                 dosage = item.dosage,
                                 source = "incall_prescription",
                             )
-                        ),
+                        },
                         comedicationDrugs = baseline,
                         patientContext = safetyCtx,
                     )
@@ -1962,7 +2122,7 @@ class VideoCallViewModel @Inject constructor(
 
                 val request = CreatePrescriptionRequest(
                     patientId = targetPatientId,
-                    items = listOf(item),
+                    items = normalizedItems,
                     diagnosis = trimmedDiagnosis,
                     notes = prescriptionNotes,
                     countryCode = country,
@@ -2110,6 +2270,98 @@ class VideoCallViewModel @Inject constructor(
                 _uiState.update { state ->
                     state.copy(
                         isIssuingCertificate = false,
+                        inCallClinicalError = errorMsg,
+                    )
+                }
+                onResult(false, errorMsg)
+            }
+        }
+    }
+
+    fun issueInCallMedicalOrder(
+        studyType: StudyType,
+        practices: List<PracticeItem>,
+        diagnosis: String,
+        notes: String?,
+        validationMessage: String,
+        fallbackErrorMessage: String,
+        patientMissingMessage: String,
+        onResult: (Boolean, String?) -> Unit,
+    ) {
+        val normalizedPractices = practices.mapNotNull { item ->
+            val clean = item.name.trim()
+            if (clean.isEmpty()) null else item.copy(name = clean)
+        }
+        val trimmedDiagnosis = diagnosis.trim()
+
+        if (normalizedPractices.isEmpty() || trimmedDiagnosis.isEmpty()) {
+            onResult(false, validationMessage)
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isIssuingMedicalOrder = true, inCallClinicalError = null) }
+            runCatching {
+                check(_uiState.value.canIssueDocuments) { "doctor_credentials_required" }
+                val country = InCallDocumentPolicy.requireCountry(_uiState.value.doctorCountryCode)
+                check(
+                    InCallDocumentPolicy.countriesMatchForDocumentIssuance(
+                        country,
+                        _uiState.value.patientCareCountryCode,
+                    ),
+                ) { "country_mismatch" }
+
+                var targetPatientId = _uiState.value.patientId.takeIf { it.isNotBlank() }
+                if (targetPatientId == null && appointmentId.isNotBlank() && !previewOnlyMode) {
+                    val appt = runCatching { appointmentRepository.getAppointmentById(appointmentId).getOrNull() }.getOrNull()
+                    targetPatientId = appt?.patientId
+                    if (!targetPatientId.isNullOrBlank()) {
+                        _uiState.update { it.copy(patientId = targetPatientId) }
+                    }
+                }
+                if (targetPatientId.isNullOrBlank()) {
+                    throw IllegalStateException(patientMissingMessage)
+                }
+
+                val request = CreateMedicalOrderRequest(
+                    patientId = targetPatientId,
+                    studyType = studyType,
+                    practices = normalizedPractices,
+                    diagnosis = trimmedDiagnosis,
+                    notes = notes?.trim()?.takeIf { it.isNotEmpty() },
+                )
+                medicalOrderRepository.createMedicalOrder(request).getOrThrow()
+            }.onSuccess { order ->
+                val ref = order.cuir?.takeIf { it.isNotBlank() } ?: order.id.take(8)
+                val targetCountry = _uiState.value.patientCareCountryCode ?: _uiState.value.doctorCountryCode
+                val chatMsg = if (targetCountry == "BR") {
+                    "📋 Pedido de exames emitido na AutaMedica. Código de validação: $ref."
+                } else {
+                    "📋 Pedido de estudios emitido en AutaMedica. Código de verificación: $ref."
+                }
+                engine.sendChatMessage(chatMsg)
+                val localMsg = ChatMessage(
+                    id = "local-order-${System.currentTimeMillis()}",
+                    text = chatMsg,
+                    senderId = callUserId,
+                    senderType = callUserType,
+                    senderName = callUserName,
+                    timestamp = System.currentTimeMillis(),
+                )
+                _uiState.update { state ->
+                    state.copy(
+                        isIssuingMedicalOrder = false,
+                        lastIssuedDocumentCuir = ref,
+                        chatMessages = state.chatMessages + localMsg,
+                    )
+                }
+                onResult(true, ref)
+            }.onFailure { err ->
+                val errorMsg = UiErrorMapper.map(err, fallbackErrorMessage)
+                SecureLog.error("[Telemedicine] Failed issuing medical order in-call", err)
+                _uiState.update { state ->
+                    state.copy(
+                        isIssuingMedicalOrder = false,
                         inCallClinicalError = errorMsg,
                     )
                 }

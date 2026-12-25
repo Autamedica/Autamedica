@@ -424,13 +424,6 @@ private fun SheetHeader(
                 clinicalContext?.ageYears?.let { age ->
                     HudChip(text = stringResource(R.string.videocall_hud_age_years, age), borderColor = HudBorder)
                 }
-                clinicalContext?.anamnesisCompletion?.takeIf { it > 0 }?.let { pct ->
-                    HudChip(
-                        text = stringResource(R.string.videocall_hud_anamnesis_pct, pct),
-                        borderColor = HudAccent.copy(alpha = 0.6f),
-                        textColor = HudAccent,
-                    )
-                }
             }
         }
 

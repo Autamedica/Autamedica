@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Rail clínico vertical derecho (#1258) — iconos sin texto, accesibilidad completa -->
+    <string name="videocall_rail_guide_cd">Guía clínica de consulta</string>
+    <string name="videocall_rail_prescription_cd">Emitir receta médica</string>
+    <string name="videocall_rail_certificate_cd">Emitir certificado médico</string>
+    <string name="videocall_rail_order_cd">Emitir pedido de estudios</string>
+    <string name="videocall_rail_ficha_soap_cd">Abrir ficha clínica y evolución SOAP</string>
+
+    <!-- Píldora colapsada de guía durante emisión -->
+    <string name="videocall_guide_pill_expand_cd">Expandir guía clínica</string>
+    <string name="videocall_guide_pill_alert_prefix">Alerta: %1$s</string>
+
+    <!-- Control secundario colapsable de media (micrófono, cámara, linterna) -->
+    <string name="videocall_media_tray_toggle_cd">Controles de micrófono, cámara y linterna</string>
+    <string name="videocall_media_tray_close_cd">Ocultar controles de cámara y audio</string>
+    <string name="videocall_media_torch_rear_only_cd">Linterna disponible solo en cámara trasera</string>
+
+    <!-- Paneles flotantes glass (#1258) -->
+    <string name="videocall_panel_close_cd">Cerrar panel clínico</string>
+    <string name="videocall_panel_prescription_title">Receta</string>
+    <string name="videocall_panel_certificate_title">Certificado</string>
+    <string name="videocall_panel_order_title">Pedido de estudios</string>
+    <string name="videocall_panel_ficha_title">Ficha / SOAP</string>
+    <string name="videocall_panel_guide_title">Guía clínica</string>
+
+    <!-- Receta en llamada (agregar/quitar fármacos + borrador preservado) -->
+    <string name="videocall_rx_add_item">Agregar fármaco</string>
+    <string name="videocall_rx_remove_item_cd">Quitar fármaco de la receta</string>
+    <string name="videocall_rx_draft_preserved">Borrador preservado mientras consultás otras funciones.</string>
+
+    <!-- Pedido / Exames en llamada (violeta) -->
+    <string name="videocall_order_study_lab">Laboratorio</string>
+    <string name="videocall_order_study_imaging">Imágenes</string>
+    <string name="videocall_order_study_cardiology">Cardiología</string>
+    <string name="videocall_order_study_other">Otros</string>
+    <string name="videocall_order_practice_label">Estudio o práctica</string>
+    <string name="videocall_order_practice_placeholder">Ej.: Hemograma completo, glucemia</string>
+    <string name="videocall_order_add_practice">Agregar</string>
+    <string name="videocall_order_remove_practice_cd">Quitar estudio del pedido</string>
+    <string name="videocall_order_diagnosis_label">Diagnóstico presuntivo *</string>
+    <string name="videocall_order_diagnosis_placeholder">Ej.: Control clínico anual</string>
+    <string name="videocall_order_notes_label">Indicaciones clínicas (opcional)</string>
+    <string name="videocall_order_notes_placeholder">Ej.: En ayunas de 8 horas</string>
+    <string name="videocall_order_submit">Emitir pedido</string>
+    <string name="videocall_order_issuing">Emitiendo pedido…</string>
+    <string name="videocall_order_issued_success">Pedido emitido</string>
+    <string name="videocall_order_validation_required">Ingresá al menos un estudio y el diagnóstico.</string>
+    <string name="videocall_order_error_fallback">No se pudo emitir el pedido. Reintentá.</string>
+
+    <!-- Ficha / SOAP dentro del panel glass -->
+    <string name="videocall_ficha_tab_summary">Resumen</string>
+    <string name="videocall_ficha_tab_soap">Evolución / SOAP</string>
+    <string name="videocall_ficha_allergies_label">Alergias y alertas</string>
+    <string name="videocall_ficha_no_allergies">Sin alergias registradas</string>
+    <string name="videocall_ficha_conditions_label">Antecedentes</string>
+    <string name="videocall_ficha_medications_label">Medicación habitual</string>
+    <string name="videocall_ficha_soap_open_full">Abrir SOAP completo</string>
+    <string name="videocall_ficha_dictate_start_cd">Dictar nota por voz</string>
+    <string name="videocall_ficha_dictate_stop_cd">Detener dictado por voz</string>
+    <string name="videocall_ficha_notes_placeholder">Escribí evolución, hallazgos o conducta clínica…</string>
+    <string name="videocall_ficha_save_notes">Guardar evolución</string>
+    <string name="videocall_ficha_notes_saved">Evolución guardada</string>
+    <string name="videocall_certificate_days_decrease_cd">Reducir días de reposo</string>
+    <string name="videocall_certificate_days_increase_cd">Aumentar días de reposo</string>
+    <string name="videocall_doctor_profile_incomplete">Completá tu perfil médico para emitir documentos.</string>
+</resources>

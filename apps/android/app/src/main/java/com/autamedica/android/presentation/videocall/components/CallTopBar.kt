@@ -88,8 +88,8 @@ fun CallTopBar(
 
     Surface(
         shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
-        color = Color(0xA80F172A),
-        border = BorderStroke(1.dp, Color(0x4DE0F2FE)),
+        color = AutamedicaTokens.VideoOverlay.ScrimStrong,
+        border = BorderStroke(1.dp, AutamedicaTokens.VideoOverlay.GlassBorder),
         shadowElevation = 10.dp,
         modifier = modifier
             .statusBarsPadding()
@@ -198,7 +198,7 @@ fun CallTopBar(
             if (!isWaitingRoom && durationSeconds > 0) {
                 val timerColor = when {
                     durationSeconds >= 1800L -> Color(0xFFF87171)
-                    durationSeconds >= 1500L -> Color(0xFFFBBF24)
+                    durationSeconds >= 1500L -> AutamedicaTokens.Colors.BrandCeleste
                     else -> Color(0xFFE2E8F0)
                 }
                 Text(
