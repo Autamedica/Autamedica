@@ -2386,8 +2386,7 @@ export function PrescriptionCreateModal({
                       </button>
                     );
                   })()}
-                  {(actionableError.action?.kind === "retry" ||
-                    (actionableError.allowRetry && actionableError.action?.kind !== "retry")) && (
+                  {(actionableError.action?.kind === "retry" || actionableError.allowRetry) && (
                     <button
                       type="button"
                       disabled={saving}

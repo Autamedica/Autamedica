@@ -421,7 +421,6 @@ private fun DoctorPrescriptionCard(
         prescription.isActive -> stringResource(R.string.doctor_rx_badge_active) to SeverityBadgeLevel.SAFE
         prescription.isExpired -> stringResource(R.string.doctor_rx_badge_expired) to SeverityBadgeLevel.NEUTRAL
         prescription.status.equals("draft", ignoreCase = true) ->
-        prescription.status.equals("draft", ignoreCase = true) ->
             stringResource(R.string.doctor_orders_badge_draft) to SeverityBadgeLevel.VIOLET
         else -> prescription.status.replaceFirstChar { it.uppercase() } to SeverityBadgeLevel.NEUTRAL
     }

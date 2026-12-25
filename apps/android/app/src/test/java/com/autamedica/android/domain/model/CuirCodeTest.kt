@@ -23,7 +23,7 @@ class CuirCodeTest {
                 jurisdictionCode = "02",
                 prescriptionType = "01",
                 expendioType = "02",
-                groupId = "00000000000000000000101",
+                groupId = "0000000000000000000000101",
                 itemNumber = "01",
             ),
         )
