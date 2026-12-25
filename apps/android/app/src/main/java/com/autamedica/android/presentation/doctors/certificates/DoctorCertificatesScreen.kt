@@ -341,11 +341,12 @@ fun DoctorCertificatesScreen(
     selectedCertForDetail?.let { cert ->
         AlertDialog(
             onDismissRequest = { selectedCertForDetail = null },
+            containerColor = AutamedicaTokens.Colors.Surface,
             title = {
                 Text(
                     text = getCertificateTypeDisplayName(cert.certificateType),
                     fontWeight = FontWeight.Bold,
-                    color = AuTextPrimary,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
             },
             text = {
@@ -366,9 +367,9 @@ fun DoctorCertificatesScreen(
                         } else {
                             stringResource(R.string.cert_detail_cuir_label, cert.cuir)
                         },
-                        style = MaterialTheme.typography.labelMedium,
+                        style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
-                        color = PrimaryDark,
+                        color = AutamedicaTokens.Colors.CertificateText,
                     )
                     if (cert.source == "memed_br") {
                         Text(
@@ -377,8 +378,8 @@ fun DoctorCertificatesScreen(
                             } else {
                                 stringResource(R.string.cert_memed_signature_pending)
                             },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                     cert.patientName?.let { name ->
@@ -387,36 +388,36 @@ fun DoctorCertificatesScreen(
                         } ?: stringResource(R.string.cert_detail_patient, name)
                         Text(
                             text = patientText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                     when {
                         cert.restHours > 0 -> Text(
                             text = stringResource(R.string.cert_rest_hours_detail, cert.restHours, cert.startDate),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = AuSuccessText,
+                            color = AutamedicaTokens.Colors.CertificateText,
                         )
                         cert.daysOfRest > 0 -> Text(
                             text = stringResource(R.string.cert_days_of_rest_detail, cert.daysOfRest, cert.endDate ?: cert.startDate),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
-                            color = AuSuccessText,
+                            color = AutamedicaTokens.Colors.CertificateText,
                         )
                     }
                     if (cert.diagnosis != null) {
                         Text(
                             text = stringResource(R.string.cert_detail_diagnosis, cert.diagnosis),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AuTextPrimary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextPrimary,
                         )
                     }
                     cert.observations?.let {
                         Text(
                             text = stringResource(R.string.cert_detail_observations, it),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AuTextSecondary,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
@@ -427,32 +428,23 @@ fun DoctorCertificatesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (cert.source != "memed_br") {
-                        Button(
+                        AuButton(
+                            text = stringResource(R.string.cert_detail_download_pdf),
                             onClick = {
                                 selectedCertForDetail = null
                                 onOpenPdf(cert)
                             },
+                            variant = AuButtonVariant.PRIMARY_ATESTADO,
                             enabled = cert.isActive,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AutamedicaTokens.Colors.CertificateBright,
-                                contentColor = AutamedicaTokens.Colors.TextPrimary,
-                            ),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .heightIn(min = 48.dp),
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                        ) {
-                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
-                            Text(stringResource(R.string.cert_detail_download_pdf), fontWeight = FontWeight.Bold)
-                        }
+                            leadingIcon = Icons.Outlined.PictureAsPdf,
+                            shape = AutamedicaTokens.Shapes.Tag,
+                        )
                     }
-                    TextButton(
+                    AuButton(
+                        text = stringResource(R.string.clinical_ops_close),
                         onClick = { selectedCertForDetail = null },
-                        modifier = Modifier.minimumInteractiveComponentSize(),
-                    ) {
-                        Text(stringResource(R.string.clinical_ops_close), color = PrimaryDark, fontWeight = FontWeight.Bold)
-                    }
+                        variant = AuButtonVariant.TEXT,
+                    )
                 }
             },
         )
@@ -543,7 +535,7 @@ private fun DoctorCertificateCard(
                     Text(
                         text = restText,
                         style = AutamedicaTokens.Typography.Caption,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
@@ -555,7 +547,7 @@ private fun DoctorCertificateCard(
                 Text(
                     text = certificate.diagnosis,
                     style = AutamedicaTokens.Typography.Caption,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -563,7 +555,7 @@ private fun DoctorCertificateCard(
                 Text(
                     text = stringResource(RegulatoryJurisdictionCopy.certificateDiagnosisReservedRes(certJurisdiction)),
                     style = AutamedicaTokens.Typography.Caption,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                 )
             }
 
@@ -588,13 +580,13 @@ private fun DoctorCertificateCard(
                             Icons.Rounded.ContentCopy,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
-                            tint = AuTextSecondary,
+                            tint = AutamedicaTokens.Colors.TextSecondary,
                         )
                         Text(
                             text = certificate.cuir,
                             style = AutamedicaTokens.Typography.Caption,
                             fontFamily = FontFamily.Monospace,
-                            color = AuTextSecondary,
+                            color = AutamedicaTokens.Colors.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -616,39 +608,23 @@ private fun DoctorCertificateCard(
                     )
                 }
 
-                FilledTonalButton(
+                AuButton(
+                    text = if (isMemed) {
+                        stringResource(R.string.cert_memed_details)
+                    } else {
+                        stringResource(R.string.clinical_ops_qr)
+                    },
                     onClick = onOpenDetail,
+                    variant = AuButtonVariant.SECONDARY,
+                    leadingIcon = if (isMemed) Icons.Outlined.Description else Icons.Outlined.QrCode,
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    borderColorOverride = AutamedicaTokens.Colors.SuccessBorder,
+                    contentColorOverride = AutamedicaTokens.Colors.CertificateText,
                     contentPadding = PaddingValues(
                         horizontal = AutamedicaTokens.Spacing.Sm,
                         vertical = AutamedicaTokens.Spacing.Xs,
                     ),
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .heightIn(min = 48.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
-                    ) {
-                        Icon(
-                            if (isMemed) Icons.Outlined.Description else Icons.Outlined.QrCode,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            if (isMemed) {
-                                stringResource(R.string.cert_memed_details)
-                            } else {
-                                stringResource(R.string.clinical_ops_qr)
-                            },
-                            style = AutamedicaTokens.Typography.Caption,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
+                )
             }
         },
     )

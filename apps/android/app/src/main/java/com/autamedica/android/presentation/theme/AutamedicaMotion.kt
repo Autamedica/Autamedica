@@ -322,7 +322,35 @@ fun <T> AuStateTransition(
 }
 
 /**
- * Canonical tab & segment transition wrapper with directional awareness.
+ * Canonical tab & segment transition wrapper with automatic directional awareness computed from
+ * [orderOf] between `initialState` and `targetState` (zero extra `SideEffect` recompositions).
+ */
+@Composable
+fun <T> AuTabTransition(
+    targetState: T,
+    orderOf: (T) -> Int,
+    modifier: Modifier = Modifier,
+    label: String = "AuTabTransition",
+    contentKey: (T) -> Any? = { it },
+    content: @Composable (T) -> Unit,
+) {
+    val reducedMotion = LocalReducedMotion.current
+    AnimatedContent(
+        targetState = targetState,
+        modifier = modifier,
+        transitionSpec = {
+            val direction = orderOf(this.targetState).compareTo(orderOf(this.initialState))
+            AutamedicaMotion.tabTransitionSpec(direction, reducedMotion)
+        },
+        contentKey = contentKey,
+        label = label,
+    ) { state ->
+        content(state)
+    }
+}
+
+/**
+ * Canonical tab & segment transition wrapper with explicit directional hint.
  */
 @Composable
 fun <T> AuTabTransition(

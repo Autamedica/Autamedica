@@ -101,7 +101,13 @@ class AutamedicaMotionTest {
         }
 
         assertThat(patientsSrc).contains("AuStateTransition(")
+        assertThat(patientsSrc).contains("AuFilterTransition(")
         assertThat(patientsSrc).contains("AuExpandableContent(")
         assertThat(patientsSrc).contains("AutamedicaMotion.listPlacementSpec(")
+
+        assertThat(patientDocsSrc).contains("AuStateTransition(")
+        assertThat(patientDocsSrc).contains("AuFilterTransition(")
+        assertThat(patientDocsSrc).contains("AuExpandableContent(")
+        assertThat(patientDocsSrc).contains("AutamedicaMotion.listPlacementSpec(")
     }
 }

@@ -1,7 +1,7 @@
 package com.autamedica.android.presentation.prescriptions.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -32,9 +32,6 @@ import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,34 +53,36 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
-import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
+import com.autamedica.android.presentation.common.AuButton
+import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuEmptyState
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.presentation.prescriptions.MedicalOrderMoment
 import com.autamedica.android.presentation.prescriptions.MedicalOrderMomentKind
 import com.autamedica.android.presentation.prescriptions.PatientDocumentMomentPolicy
-import com.autamedica.android.presentation.theme.AuAccent
+import com.autamedica.android.presentation.theme.AuExpandableContent
+import com.autamedica.android.presentation.theme.AuStateTransition
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-
-private val OrderSkyPrimary: Color = AuAccent // #0EA5E9
-private val OrderOnSkyPrimary: Color = AutamedicaTokens.Colors.TextPrimary
 
 @Composable
 fun MedicalOrdersContentView(
@@ -96,199 +95,144 @@ fun MedicalOrdersContentView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reducedMotion = LocalReducedMotion.current
     val sortedOrders = remember(orders) { PatientDocumentMomentPolicy.sortOrders(orders) }
     val (usableOrders, historyOrders) = remember(sortedOrders) {
         sortedOrders.partition { PatientDocumentMomentPolicy.resolveOrder(it).isUsable }
     }
     var expandedOrderId by remember { mutableStateOf<String?>(null) }
 
-    when {
-        isLoading && orders.isEmpty() -> {
-            Box(
-                modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+    val orderStateKey = when {
+        isLoading && orders.isEmpty() -> 0
+        error != null && orders.isEmpty() -> 1
+        sortedOrders.isEmpty() -> 2
+        else -> 3
+    }
+    AuStateTransition(
+        targetState = orderStateKey,
+        label = "PatientOrdersStateTransition",
+        modifier = modifier,
+    ) { stateKey ->
+        when (stateKey) {
+            0 -> {
+                AuLoadingState(
+                    message = stringResource(R.string.prescriptions_loading),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            1 -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(AutamedicaTokens.Spacing.Lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AuErrorState(
+                        title = stringResource(R.string.docs_orders_error_title),
+                        message = error.orEmpty(),
+                        retryLabel = stringResource(R.string.prescriptions_retry),
+                        onRetry = onRetry,
+                    )
+                }
+            }
+
+            2 -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(AutamedicaTokens.Spacing.Lg),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AuEmptyState(
+                        icon = Icons.Outlined.Biotech,
+                        title = stringResource(R.string.docs_orders_empty_title),
+                        description = stringResource(R.string.docs_orders_empty_subtitle),
+                        actionLabel = stringResource(R.string.docs_orders_empty_cta),
+                        onAction = onRequestConsultation,
+                        accentContainer = AutamedicaTokens.Colors.OrdersSurface,
+                        accentTint = AutamedicaTokens.Colors.OrdersText,
+                    )
+                }
+            }
+
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = AutamedicaTokens.Spacing.Md,
+                        end = AutamedicaTokens.Spacing.Md,
+                        top = AutamedicaTokens.Spacing.Xs,
+                        bottom = AutamedicaTokens.Spacing.Lg,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
-                    CircularProgressIndicator(
-                        color = OrderSkyPrimary,
-                        strokeWidth = 3.dp,
-                    )
-                    Text(
-                        text = stringResource(R.string.prescriptions_loading),
-                        style = AutamedicaTokens.Typography.Body,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                    )
-                }
-            }
-        }
+                    if (usableOrders.isNotEmpty()) {
+                        item(key = "orders_section_active") {
+                            Text(
+                                text = stringResource(R.string.prescriptions_section_active, usableOrders.size),
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.Bold,
+                                color = AutamedicaTokens.Colors.OrdersText,
+                                modifier = Modifier
+                                    .padding(top = AutamedicaTokens.Spacing.Xxs)
+                                    .semantics { heading() },
+                            )
+                        }
+                        items(usableOrders, key = { it.id }) { order ->
+                            MedicalOrderCard(
+                                order = order,
+                                expanded = expandedOrderId == order.id,
+                                onToggleExpand = {
+                                    expandedOrderId = PatientDocumentMomentPolicy.toggleExpandedId(
+                                        expandedOrderId,
+                                        order.id,
+                                    )
+                                },
+                                onOpenDetailSheet = { onSelectOrder(order) },
+                                onOpenPdf = onOpenPdf,
+                                onRequestConsultation = onRequestConsultation,
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = AutamedicaMotion.listFadeInSpec(reducedMotion),
+                                    placementSpec = AutamedicaMotion.listPlacementSpec(reducedMotion),
+                                    fadeOutSpec = AutamedicaMotion.listFadeOutSpec(reducedMotion),
+                                ),
+                            )
+                        }
+                    }
 
-        error != null && orders.isEmpty() -> {
-            Box(
-                modifier = modifier
-                    .padding(AutamedicaTokens.Spacing.Lg)
-                    .semantics { liveRegion = LiveRegionMode.Assertive },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                ) {
-                    VividFunctionIconBadge(
-                        icon = Icons.Outlined.Biotech,
-                        containerColor = AutamedicaTokens.Colors.Danger,
-                        size = 56.dp,
-                        iconSize = 26.dp,
-                        cornerRadius = AutamedicaTokens.Radius.Lg,
-                    )
-                    Text(
-                        text = stringResource(R.string.docs_orders_error_title),
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        text = error,
-                        style = AutamedicaTokens.Typography.Caption,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Button(
-                        onClick = onRetry,
-                        shape = AutamedicaTokens.Shapes.Pill,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = OrderSkyPrimary,
-                            contentColor = OrderOnSkyPrimary,
-                        ),
-                        modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.prescriptions_retry),
-                            style = AutamedicaTokens.Typography.BodyStrong,
-                        )
-                    }
-                }
-            }
-        }
-
-        sortedOrders.isEmpty() -> {
-            Box(
-                modifier = modifier.padding(AutamedicaTokens.Spacing.Lg),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                ) {
-                    VividFunctionIconBadge(
-                        icon = Icons.Outlined.Biotech,
-                        containerColor = OrderSkyPrimary,
-                        size = 56.dp,
-                        iconSize = 26.dp,
-                        cornerRadius = AutamedicaTokens.Radius.Lg,
-                    )
-                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
-                    Text(
-                        text = stringResource(R.string.docs_orders_empty_title),
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(
-                        text = stringResource(R.string.docs_orders_empty_subtitle),
-                        style = AutamedicaTokens.Typography.Body,
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
-                    Button(
-                        onClick = onRequestConsultation,
-                        shape = AutamedicaTokens.Shapes.Pill,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = OrderSkyPrimary,
-                            contentColor = OrderOnSkyPrimary,
-                        ),
-                        modifier = Modifier.heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.docs_orders_empty_cta),
-                            style = AutamedicaTokens.Typography.BodyStrong,
-                        )
-                    }
-                }
-            }
-        }
-
-        else -> {
-            LazyColumn(
-                modifier = modifier,
-                contentPadding = PaddingValues(
-                    start = AutamedicaTokens.Spacing.Md,
-                    end = AutamedicaTokens.Spacing.Md,
-                    top = AutamedicaTokens.Spacing.Xs,
-                    bottom = AutamedicaTokens.Spacing.Lg,
-                ),
-                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-            ) {
-                if (usableOrders.isNotEmpty()) {
-                    item(key = "orders_section_active") {
-                        Text(
-                            text = stringResource(R.string.prescriptions_section_active, usableOrders.size),
-                            style = AutamedicaTokens.Typography.Caption,
-                            fontWeight = FontWeight.Bold,
-                            color = AutamedicaTokens.Colors.RxText,
-                            modifier = Modifier
-                                .padding(top = AutamedicaTokens.Spacing.Xxs)
-                                .semantics { heading() },
-                        )
-                    }
-                    items(usableOrders, key = { it.id }) { order ->
-                        MedicalOrderCard(
-                            order = order,
-                            expanded = expandedOrderId == order.id,
-                            onToggleExpand = {
-                                expandedOrderId = PatientDocumentMomentPolicy.toggleExpandedId(
-                                    expandedOrderId,
-                                    order.id,
-                                )
-                            },
-                            onOpenDetailSheet = { onSelectOrder(order) },
-                            onOpenPdf = onOpenPdf,
-                            onRequestConsultation = onRequestConsultation,
-                        )
-                    }
-                }
-
-                if (historyOrders.isNotEmpty()) {
-                    item(key = "orders_section_history") {
-                        Text(
-                            text = stringResource(R.string.prescriptions_section_history, historyOrders.size),
-                            style = AutamedicaTokens.Typography.Caption,
-                            fontWeight = FontWeight.Bold,
-                            color = AutamedicaTokens.Colors.TextMuted,
-                            modifier = Modifier
-                                .padding(top = AutamedicaTokens.Spacing.Xs)
-                                .semantics { heading() },
-                        )
-                    }
-                    items(historyOrders, key = { it.id }) { order ->
-                        MedicalOrderCard(
-                            order = order,
-                            expanded = expandedOrderId == order.id,
-                            onToggleExpand = {
-                                expandedOrderId = PatientDocumentMomentPolicy.toggleExpandedId(
-                                    expandedOrderId,
-                                    order.id,
-                                )
-                            },
-                            onOpenDetailSheet = { onSelectOrder(order) },
-                            onOpenPdf = onOpenPdf,
-                            onRequestConsultation = onRequestConsultation,
-                        )
+                    if (historyOrders.isNotEmpty()) {
+                        item(key = "orders_section_history") {
+                            Text(
+                                text = stringResource(R.string.prescriptions_section_history, historyOrders.size),
+                                style = AutamedicaTokens.Typography.Caption,
+                                fontWeight = FontWeight.Bold,
+                                color = AutamedicaTokens.Colors.TextMuted,
+                                modifier = Modifier
+                                    .padding(top = AutamedicaTokens.Spacing.Xs)
+                                    .semantics { heading() },
+                            )
+                        }
+                        items(historyOrders, key = { it.id }) { order ->
+                            MedicalOrderCard(
+                                order = order,
+                                expanded = expandedOrderId == order.id,
+                                onToggleExpand = {
+                                    expandedOrderId = PatientDocumentMomentPolicy.toggleExpandedId(
+                                        expandedOrderId,
+                                        order.id,
+                                    )
+                                },
+                                onOpenDetailSheet = { onSelectOrder(order) },
+                                onOpenPdf = onOpenPdf,
+                                onRequestConsultation = onRequestConsultation,
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = AutamedicaMotion.listFadeInSpec(reducedMotion),
+                                    placementSpec = AutamedicaMotion.listPlacementSpec(reducedMotion),
+                                    fadeOutSpec = AutamedicaMotion.listFadeOutSpec(reducedMotion),
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -304,8 +248,10 @@ private fun MedicalOrderCard(
     onOpenDetailSheet: () -> Unit,
     onOpenPdf: (MedicalOrder) -> Unit,
     onRequestConsultation: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val moment = remember(order) { PatientDocumentMomentPolicy.resolveOrder(order) }
+    val (studyIcon, studyVivid, _) = order.studyType.vividIconAndColors()
     val practicesSummary = order.practices
         .mapNotNull { it.name.takeIf(String::isNotBlank) }
         .joinToString(" · ")
@@ -322,14 +268,14 @@ private fun MedicalOrderCard(
     }
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics { stateDescription = stateLabel },
         shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = if (moment.isUsable) AutamedicaTokens.Colors.Surface else AutamedicaTokens.Colors.SurfaceSubtle,
         border = BorderStroke(
             AutamedicaTokens.Sizing.BorderHairline,
-            if (moment.isUsable) AutamedicaTokens.Colors.RxBorder else AutamedicaTokens.Colors.Border,
+            if (moment.isUsable) AutamedicaTokens.Colors.OrdersBorder else AutamedicaTokens.Colors.Border,
         ),
     ) {
         Column(
@@ -342,9 +288,23 @@ private fun MedicalOrderCard(
                     .clip(AutamedicaTokens.Shapes.Tag)
                     .clickable(onClick = onToggleExpand)
                     .padding(vertical = 2.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(AutamedicaTokens.Shapes.Card)
+                        .background(if (moment.isUsable) studyVivid else AutamedicaTokens.Colors.SurfaceMuted),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = studyIcon,
+                        contentDescription = null,
+                        tint = if (moment.isUsable) Color.White else AutamedicaTokens.Colors.TextMuted,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
                 Text(
                     text = order.studyType.localizedTitle(),
                     style = AutamedicaTokens.Typography.BodyStrong,
@@ -353,14 +313,13 @@ private fun MedicalOrderCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 MedicalOrderStatusBadge(moment = moment)
             }
 
             if (formattedDate.isNotBlank()) {
                 Surface(
                     shape = AutamedicaTokens.Shapes.Tag,
-                    color = if (moment.isUsable) AutamedicaTokens.Colors.RxSurface else AutamedicaTokens.Colors.SurfaceMuted,
+                    color = if (moment.isUsable) AutamedicaTokens.Colors.OrdersSurface else AutamedicaTokens.Colors.SurfaceMuted,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -371,14 +330,14 @@ private fun MedicalOrderCard(
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
                             contentDescription = null,
-                            tint = if (moment.isUsable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
+                            tint = if (moment.isUsable) AutamedicaTokens.Colors.OrdersText else AutamedicaTokens.Colors.TextMuted,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = stringResource(R.string.prescriptions_order_date_issued, formattedDate),
                             style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (moment.isUsable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
+                            color = if (moment.isUsable) AutamedicaTokens.Colors.OrdersText else AutamedicaTokens.Colors.TextSecondary,
                         )
                     }
                 }
@@ -429,17 +388,17 @@ private fun MedicalOrderCard(
                     },
                     style = AutamedicaTokens.Typography.Caption,
                     fontWeight = FontWeight.SemiBold,
-                    color = AutamedicaTokens.Colors.RxText,
+                    color = AutamedicaTokens.Colors.OrdersText,
                 )
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                     contentDescription = null,
-                    tint = AutamedicaTokens.Colors.RxText,
+                    tint = AutamedicaTokens.Colors.OrdersText,
                     modifier = Modifier.size(20.dp),
                 )
             }
 
-            AnimatedVisibility(visible = expanded) {
+            AuExpandableContent(visible = expanded, label = "PatientOrderDetailExpand") {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Xxs),
@@ -512,28 +471,14 @@ private fun MedicalOrderCard(
             }
 
             if (moment.isUsable) {
-                Button(
+                AuButton(
+                    text = stringResource(R.string.prescriptions_order_action_use),
                     onClick = onOpenDetailSheet,
+                    variant = AuButtonVariant.PRIMARY_PEDIDO,
+                    leadingIcon = Icons.Outlined.QrCode,
                     shape = AutamedicaTokens.Shapes.Pill,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = OrderSkyPrimary,
-                        contentColor = OrderOnSkyPrimary,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.QrCode,
-                        contentDescription = null,
-                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                    )
-                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                    Text(
-                        text = stringResource(R.string.prescriptions_order_action_use),
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             } else {
                 OrderNotUsableBanner(moment = moment)
                 if (moment.canRequestNewConsultation) {
@@ -825,7 +770,7 @@ fun MedicalOrderDetailBottomSheet(
                                 Icon(
                                     imageVector = Icons.Outlined.ContentCopy,
                                     contentDescription = stringResource(R.string.prescriptions_copy),
-                                    tint = AutamedicaTokens.Colors.RxText,
+                                    tint = AutamedicaTokens.Colors.OrdersText,
                                     modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                                 )
                             }
@@ -846,28 +791,14 @@ fun MedicalOrderDetailBottomSheet(
             }
 
             if (moment.canDownloadPdf) {
-                Button(
+                AuButton(
+                    text = stringResource(R.string.docs_order_download_pdf),
                     onClick = { onOpenPdf(order) },
+                    variant = AuButtonVariant.PRIMARY_PEDIDO,
+                    leadingIcon = Icons.Outlined.PictureAsPdf,
                     shape = AutamedicaTokens.Shapes.Pill,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = OrderSkyPrimary,
-                        contentColor = OrderOnSkyPrimary,
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PictureAsPdf,
-                        contentDescription = null,
-                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
-                    )
-                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                    Text(
-                        text = stringResource(R.string.docs_order_download_pdf),
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             } else if (moment.canRequestNewConsultation) {
                 OutlinedButton(
                     onClick = {

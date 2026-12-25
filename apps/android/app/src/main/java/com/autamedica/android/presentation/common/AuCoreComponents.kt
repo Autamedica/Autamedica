@@ -13,19 +13,26 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
@@ -969,8 +976,9 @@ fun AuFloatingActionButton(
 }
 
 /**
- * Canonical structured list row enforcing >= 48 dp touch target, crisp typography hierarchy,
- * zero text overlap via weighted truncation, and optional hairline divider.
+ * Canonical structured list row enforcing >= 48 dp touch target when clickable, compact airy
+ * alignment when read-only, crisp typography hierarchy, zero text overlap via weighted truncation,
+ * and optional hairline divider.
  */
 @Composable
 fun AuListRow(
@@ -986,9 +994,10 @@ fun AuListRow(
         vertical = AutamedicaTokens.Spacing.Xs,
     ),
 ) {
+    val minRowHeight = if (onClick != null) AutamedicaTokens.Sizing.MinTouchTarget else 36.dp
     val rowModifier = Modifier
         .fillMaxWidth()
-        .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
+        .heightIn(min = minRowHeight)
         .then(
             if (onClick != null) {
                 Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -1032,6 +1041,146 @@ fun AuListRow(
                 thickness = AutamedicaTokens.Sizing.BorderHairline,
                 color = AutamedicaTokens.Colors.Border,
             )
+        }
+    }
+}
+
+/**
+ * Canonical segmented tab bar container used across document and consultation hubs.
+ * Keeps equal segment height and clean neutral housing so per-segment semantic colors stand out.
+ */
+@Composable
+fun AuSegmentedBar(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
+        color = AutamedicaTokens.Colors.SurfaceMuted,
+        border = BorderStroke(
+            AutamedicaTokens.Sizing.BorderHairline,
+            AutamedicaTokens.Colors.Border,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup()
+                .height(IntrinsicSize.Min)
+                .padding(AutamedicaTokens.Spacing.Xxs),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+            content = content,
+        )
+    }
+}
+
+/**
+ * Canonical segmented tab item with semantic domain colors (sky for Receitas, green for Atestados,
+ * violet for Exames, cobalt for Imaging/Consultations) and motion-governed selection transitions.
+ */
+@Composable
+fun AuSegmentedTab(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    unselectedIcon: ImageVector = icon,
+    activeSurfaceColor: Color = AutamedicaTokens.Colors.RxSurface,
+    activeBorderColor: Color = AutamedicaTokens.Colors.RxBorder,
+    activeIconColor: Color = AutamedicaTokens.Colors.RxVivid,
+    activeTextColor: Color = AutamedicaTokens.Colors.RxText,
+    horizontalLayout: Boolean = false,
+    minHeight: Dp = 56.dp,
+    selectedStateDescription: String? = null,
+    unselectedStateDescription: String? = null,
+) {
+    val reducedMotion = LocalReducedMotion.current
+    val surfaceColor by animateColorAsState(
+        targetValue = if (selected) activeSurfaceColor else Color.Transparent,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "AuSegmentedTabSurface",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (selected) activeIconColor else AutamedicaTokens.Colors.TextSecondary,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "AuSegmentedTabIcon",
+    )
+    val textColor by animateColorAsState(
+        targetValue = if (selected) activeTextColor else AutamedicaTokens.Colors.TextSecondary,
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "AuSegmentedTabText",
+    )
+
+    Surface(
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+        color = surfaceColor,
+        border = if (selected) BorderStroke(AutamedicaTokens.Sizing.BorderInteractive, activeBorderColor) else null,
+        shadowElevation = if (selected) AutamedicaTokens.Elevation.Subtle else AutamedicaTokens.Elevation.None,
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
+            .heightIn(min = minHeight)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .semantics {
+                val desc = if (selected) selectedStateDescription else unselectedStateDescription
+                if (!desc.isNullOrBlank()) {
+                    stateDescription = desc
+                }
+            },
+    ) {
+        if (horizontalLayout) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = if (selected) icon else unselectedIcon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                Text(
+                    text = label,
+                    style = AutamedicaTokens.Typography.BodyStrong,
+                    color = textColor,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AutamedicaTokens.Spacing.Xxs, vertical = AutamedicaTokens.Spacing.Xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = if (selected) icon else unselectedIcon,
+                    contentDescription = null,
+                    tint = iconColor,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = label,
+                    style = AutamedicaTokens.Typography.Caption,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = textColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

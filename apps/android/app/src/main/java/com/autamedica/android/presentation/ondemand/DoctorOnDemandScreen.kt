@@ -76,7 +76,10 @@ import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuStatusPill
+import com.autamedica.android.presentation.theme.AuStateTransition
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,6 +92,7 @@ fun DoctorOnDemandScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
+    val reducedMotion = LocalReducedMotion.current
 
     // Feedback táctil instantáneo cuando entra una solicitud on-demand
     LaunchedEffect(uiState.searchingRequests.size) {
@@ -156,111 +160,123 @@ fun DoctorOnDemandScreen(
         ) {
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
-            when {
-                uiState.isLoading -> {
+            AuStateTransition(
+                targetState = uiState.isLoading,
+                label = "DoctorOnDemandStateTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { isLoading ->
+                if (isLoading) {
                     AuLoadingState(
                         modifier = Modifier.fillMaxSize(),
                     )
-                }
-
-                else -> {
-                    DutyToggleCard(
-                        isOnDuty = uiState.isOnDuty,
-                        isLoading = uiState.isDutyLoading,
-                        guardApproved = uiState.guardApproved,
-                        onToggle = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.toggleDuty()
-                        },
-                    )
-
-                    uiState.error?.let { error ->
-                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
-                        AuErrorState(message = error)
-                    }
-
-                    if (!uiState.activeRoomId.isNullOrBlank() && !uiState.activeRequestId.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
-                        Button(
-                            onClick = viewModel::retryAcceptedCall,
-                            shape = AutamedicaTokens.Shapes.Pill,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                                contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(AutamedicaTokens.Sizing.ButtonHeight),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ui_ondemand_retry_call),
-                                style = AutamedicaTokens.Typography.BodyStrong,
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ui_ondemand_offers),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = AutamedicaTokens.Colors.TextSecondary,
-                            fontWeight = FontWeight.Bold,
+                } else {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        DutyToggleCard(
+                            isOnDuty = uiState.isOnDuty,
+                            isLoading = uiState.isDutyLoading,
+                            guardApproved = uiState.guardApproved,
+                            onToggle = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.toggleDuty()
+                            },
                         )
-                        Surface(
-                            shape = AutamedicaTokens.Shapes.Pill,
-                            color = if (uiState.searchingRequests.isNotEmpty()) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.SurfaceMuted,
+
+                        uiState.error?.let { error ->
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+                            AuErrorState(message = error)
+                        }
+
+                        if (!uiState.activeRoomId.isNullOrBlank() && !uiState.activeRequestId.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+                            Button(
+                                onClick = viewModel::retryAcceptedCall,
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AutamedicaTokens.Colors.BrandCeleste,
+                                    contentColor = AutamedicaTokens.Colors.OnBrandCeleste,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(AutamedicaTokens.Sizing.ButtonHeight),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.ui_ondemand_retry_call),
+                                    style = AutamedicaTokens.Typography.BodyStrong,
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = uiState.searchingRequests.size.toString(),
-                                style = AutamedicaTokens.Typography.Caption,
-                                color = if (uiState.searchingRequests.isNotEmpty()) AutamedicaTokens.Colors.OnSuccess else AutamedicaTokens.Colors.TextMuted,
+                                text = stringResource(R.string.ui_ondemand_offers),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = AutamedicaTokens.Colors.TextSecondary,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 3.dp),
                             )
+                            Surface(
+                                shape = AutamedicaTokens.Shapes.Pill,
+                                color = if (uiState.searchingRequests.isNotEmpty()) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.SurfaceMuted,
+                            ) {
+                                Text(
+                                    text = uiState.searchingRequests.size.toString(),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = if (uiState.searchingRequests.isNotEmpty()) AutamedicaTokens.Colors.OnSuccess else AutamedicaTokens.Colors.TextMuted,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 3.dp),
+                                )
+                            }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
-                    if (uiState.searchingRequests.isEmpty() || !uiState.isOnDuty) {
-                        if (uiState.isOnDuty) {
-                            DoctorOnDutyRadar()
-                        } else {
-                            EmptyQueueCard(
-                                isOnDuty = false,
-                                onActivate = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    viewModel.toggleDuty()
-                                },
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
-                            contentPadding = PaddingValues(bottom = AutamedicaTokens.Spacing.Lg),
-                        ) {
-                            items(
-                                items = uiState.searchingRequests,
-                                key = { it.id }
-                            ) { request ->
-                                IncomingDispatchOfferCard(
-                                    request = request,
-                                    isClaiming = uiState.claimingId == request.id,
-                                    onAccept = {
+                        if (uiState.searchingRequests.isEmpty() || !uiState.isOnDuty) {
+                            if (uiState.isOnDuty) {
+                                DoctorOnDutyRadar()
+                            } else {
+                                EmptyQueueCard(
+                                    isOnDuty = false,
+                                    onActivate = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        viewModel.accept(request)
-                                    },
-                                    onDecline = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.dismiss(request)
+                                        viewModel.toggleDuty()
                                     },
                                 )
+                            }
+                        } else {
+                            LazyColumn(
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
+                                contentPadding = PaddingValues(bottom = AutamedicaTokens.Spacing.Lg),
+                            ) {
+                                items(
+                                    items = uiState.searchingRequests,
+                                    key = { it.id },
+                                ) { request ->
+                                    Box(
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = AutamedicaMotion.listFadeInSpec(reducedMotion),
+                                            placementSpec = AutamedicaMotion.listPlacementSpec(reducedMotion),
+                                            fadeOutSpec = AutamedicaMotion.listFadeOutSpec(reducedMotion),
+                                        ),
+                                    ) {
+                                        IncomingDispatchOfferCard(
+                                            request = request,
+                                            isClaiming = uiState.claimingId == request.id,
+                                            onAccept = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                viewModel.accept(request)
+                                            },
+                                            onDecline = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                viewModel.dismiss(request)
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

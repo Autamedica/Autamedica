@@ -310,19 +310,24 @@ fun DoctorMedicalOrdersScreen(
     selectedOrderForQr?.let { order ->
         AlertDialog(
             onDismissRequest = { selectedOrderForQr = null },
+            containerColor = AutamedicaTokens.Colors.Surface,
             confirmButton = {
                 TextButton(
                     onClick = { selectedOrderForQr = null },
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
-                    Text(stringResource(R.string.doctor_orders_qr_dialog_close), color = PrimaryDark)
+                    Text(
+                        stringResource(R.string.doctor_orders_qr_dialog_close),
+                        color = AutamedicaTokens.Colors.OrdersText,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             },
             title = {
                 Text(
                     text = stringResource(R.string.doctor_orders_qr_dialog_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = AutamedicaTokens.Typography.Section,
+                    color = AutamedicaTokens.Colors.TextPrimary,
                 )
             },
             text = {
@@ -341,9 +346,9 @@ fun DoctorMedicalOrdersScreen(
 
                     order.cuir?.let { cuir ->
                         Surface(
-                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                            color = AuSurfaceHover,
-                            border = BorderStroke(1.dp, AuBorder),
+                            shape = AutamedicaTokens.Shapes.Tag,
+                            color = AutamedicaTokens.Colors.OrdersSurface,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.OrdersBorder),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -354,14 +359,13 @@ fun DoctorMedicalOrdersScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.doctor_orders_qr_dialog_cuir_label),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = AuTextTertiary,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.Colors.TextMuted,
                                     )
                                     Text(
                                         text = cuir,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AuTextPrimary,
+                                        style = AutamedicaTokens.Typography.BodyStrong,
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                     )
                                 }
                                 IconButton(
@@ -379,7 +383,7 @@ fun DoctorMedicalOrdersScreen(
                                     Icon(
                                         Icons.Rounded.ContentCopy,
                                         contentDescription = stringResource(R.string.doctor_orders_qr_dialog_copy_desc),
-                                        tint = PrimaryDark,
+                                        tint = AutamedicaTokens.Colors.OrdersText,
                                     )
                                 }
                             }
@@ -388,8 +392,8 @@ fun DoctorMedicalOrdersScreen(
 
                     Text(
                         text = stringResource(R.string.doctor_orders_qr_dialog_legal),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AuTextSecondary,
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                     )
                 }
             },
@@ -474,7 +478,7 @@ fun MedicalOrderCard(
                 Text(
                     text = stringResource(R.string.doctor_orders_practices_header),
                     style = AutamedicaTokens.Typography.Caption,
-                    color = AuTextTertiary,
+                    color = AutamedicaTokens.Colors.TextMuted,
                     fontWeight = FontWeight.SemiBold,
                 )
                 order.practices.forEachIndexed { index, practice ->
@@ -501,21 +505,21 @@ fun MedicalOrderCard(
                 Text(
                     text = stringResource(R.string.doctor_orders_dx_prefix, order.diagnosis),
                     style = AutamedicaTokens.Typography.Caption,
-                    color = AuTextSecondary,
+                    color = AutamedicaTokens.Colors.TextSecondary,
                     fontWeight = FontWeight.Medium,
                 )
             }
 
             if (!order.notes.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
-                    color = AuSurfaceHover,
+                    shape = AutamedicaTokens.Shapes.Tag,
+                    color = AutamedicaTokens.Colors.SurfaceSubtle,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = stringResource(R.string.doctor_orders_notes_prefix, order.notes),
                         style = AutamedicaTokens.Typography.Caption,
-                        color = AuTextSecondary,
+                        color = AutamedicaTokens.Colors.TextSecondary,
                         modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                     )
                 }
@@ -557,7 +561,7 @@ fun MedicalOrderCard(
                             Icon(
                                 Icons.Rounded.ContentCopy,
                                 contentDescription = stringResource(R.string.doctor_orders_copy_cuir_desc),
-                                tint = AuTextSecondary,
+                                tint = AutamedicaTokens.Colors.TextSecondary,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -587,7 +591,7 @@ fun MedicalOrderCard(
                             Icon(
                                 Icons.Outlined.PictureAsPdf,
                                 contentDescription = stringResource(R.string.doctor_orders_view_pdf_desc),
-                                tint = AuDangerText,
+                                tint = AutamedicaTokens.Colors.DangerText,
                                 modifier = Modifier.size(20.dp),
                             )
                         }

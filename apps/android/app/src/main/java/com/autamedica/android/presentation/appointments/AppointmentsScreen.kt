@@ -1,10 +1,5 @@
 package com.autamedica.android.presentation.appointments
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -104,8 +99,12 @@ import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.DoctorFeeFormatter
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.CareCountryPicker
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
+import com.autamedica.android.presentation.theme.AuExpandableContent
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -114,7 +113,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val AgendaSkyAccent = Color(0xFF0EA5E9)
+private val AgendaSkyAccent = AutamedicaTokens.Colors.BrandCeleste
 private val AgendaOnSkyAccent = AutamedicaTokens.Colors.TextPrimary
 
 private val agendaLocale: Locale
@@ -286,85 +285,48 @@ fun AppointmentsScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                uiState.isLoading && uiState.appointments.isEmpty() && uiState.availableDoctors.isEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(AutamedicaTokens.Spacing.Lg),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                            modifier = Modifier.semantics(mergeDescendants = true) {
-                                liveRegion = LiveRegionMode.Polite
-                            },
-                        ) {
-                            CircularProgressIndicator(
-                                color = AgendaSkyAccent,
-                                strokeWidth = 2.5.dp,
-                            )
-                            Text(
-                                text = stringResource(R.string.appointments_loading),
-                                style = AutamedicaTokens.Typography.Body,
-                                color = AutamedicaTokens.Colors.TextSecondary,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                }
-
-                uiState.error != null && uiState.appointments.isEmpty() -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(AutamedicaTokens.Spacing.Lg),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+            val agendaStateKey = when {
+                uiState.isLoading && uiState.appointments.isEmpty() && uiState.availableDoctors.isEmpty() -> 0
+                uiState.error != null && uiState.appointments.isEmpty() -> 1
+                isDoctor -> 2
+                else -> 3
+            }
+            AuStateTransition(
+                targetState = agendaStateKey,
+                label = "AppointmentsStateTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { stateKey ->
+                when (stateKey) {
+                    0 -> {
+                        Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics { isTraversalGroup = true },
+                                .fillMaxSize()
+                                .padding(AutamedicaTokens.Spacing.Lg),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            VividFunctionIconBadge(
-                                icon = Icons.Outlined.EventBusy,
-                                containerColor = AutamedicaTokens.Colors.Danger,
-                                size = 48.dp,
-                                iconSize = 24.dp,
-                            )
-                            Text(
-                                text = stringResource(R.string.appointments_error_loading),
-                                color = AutamedicaTokens.Colors.DangerText,
-                                style = AutamedicaTokens.Typography.BodyStrong,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.semantics {
-                                    heading()
-                                    liveRegion = LiveRegionMode.Assertive
-                                },
-                            )
-                            Text(
-                                text = stringResource(R.string.appointments_error_subtitle),
-                                color = AutamedicaTokens.Colors.TextSecondary,
-                                style = AutamedicaTokens.Typography.Body,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
-                            AgendaPrimaryButton(
-                                text = stringResource(R.string.appointments_retry),
-                                enabled = true,
-                                isLoading = false,
-                                onClick = viewModel::refresh,
-                                leadingIcon = Icons.Rounded.Refresh,
-                                modifier = Modifier.widthIn(max = 260.dp),
+                            AuLoadingState(
+                                message = stringResource(R.string.appointments_loading),
                             )
                         }
                     }
-                }
 
-                isDoctor -> {
+                    1 -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(AutamedicaTokens.Spacing.Lg),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AuErrorState(
+                                title = stringResource(R.string.appointments_error_loading),
+                                message = stringResource(R.string.appointments_error_subtitle),
+                                retryLabel = stringResource(R.string.appointments_retry),
+                                onRetry = viewModel::refresh,
+                            )
+                        }
+                    }
+
+                    2 -> {
                     LazyColumn(
                         contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
                         verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
@@ -531,6 +493,7 @@ fun AppointmentsScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -1011,10 +974,9 @@ private fun ActiveAppointmentCard(
                 )
             }
 
-            AnimatedVisibility(
+            AuExpandableContent(
                 visible = showDetails,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                label = "ActiveAppointmentDetailExpand",
             ) {
                 AppointmentDetailsContent(
                     appointment = appointment,
@@ -1248,10 +1210,9 @@ private fun OtherUpcomingAppointmentsSection(
                 )
             }
 
-            AnimatedVisibility(
+            AuExpandableContent(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                label = "OtherUpcomingExpand",
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     appointments.forEach { extraApt ->
@@ -1351,10 +1312,9 @@ private fun UpcomingAppointmentCompactCard(
                 )
             }
 
-            AnimatedVisibility(
+            AuExpandableContent(
                 visible = showDetails,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                label = "ActiveAppointmentDetailExpand",
             ) {
                 AppointmentDetailsContent(
                     appointment = appointment,
@@ -1465,10 +1425,9 @@ private fun BookingCalendarCard(
                 )
             }
 
-            AnimatedVisibility(
+            AuExpandableContent(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                label = "BookingCalendarExpand",
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
@@ -2412,10 +2371,9 @@ private fun PastAppointmentsSection(
                 )
             }
 
-            AnimatedVisibility(
+            AuExpandableContent(
                 visible = isExpanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                label = "PastAppointmentsListExpand",
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     appointments.forEach { apt ->
@@ -2507,10 +2465,9 @@ private fun PastAppointmentRow(appointment: Appointment) {
                 }
             }
 
-            AnimatedVisibility(
+            AuExpandableContent(
                 visible = hasExtraInfo && showDetails,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                label = "PastAppointmentRowDetailExpand",
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                     HorizontalDivider(

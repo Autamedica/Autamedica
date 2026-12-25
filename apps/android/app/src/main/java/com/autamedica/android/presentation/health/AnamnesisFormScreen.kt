@@ -69,6 +69,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.AnamnesisSection
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.theme.AuExpandableContent
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,51 +160,58 @@ fun AnamnesisFormScreen(
         containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(color = AutamedicaTokens.Colors.SkyAction)
-                }
-            }
-            uiState.error != null && uiState.sections.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = uiState.error ?: healthText("Error desconocido", "Erro desconhecido"),
-                            color = AutamedicaTokens.Colors.DangerText,
-                            style = AutamedicaTokens.Typography.Body,
-                        )
-                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
-                        Button(onClick = onBack) { Text(stringResource(com.autamedica.android.R.string.common_back)) }
+        val formStateKey = when {
+            uiState.isLoading -> 0
+            uiState.error != null && uiState.sections.isEmpty() -> 1
+            else -> 2
+        }
+        AuStateTransition(
+            targetState = formStateKey,
+            label = "AnamnesisStateTransition",
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) { stateKey ->
+            when (stateKey) {
+                0 -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AuLoadingState()
                     }
                 }
-            }
-            else -> {
-                AnamnesisFormContent(
-                    uiState = uiState,
-                    onFieldChange = viewModel::updateField,
-                    onSaveAndNext = viewModel::saveAndNext,
-                    onPrevious = viewModel::goToPrevious,
-                    onGoToSection = { index ->
-                        viewModel.goToSection(index)
-                        if (uiState.displayMode == AnamnesisDisplayMode.OVERVIEW) {
-                            viewModel.switchMode(AnamnesisDisplayMode.WIZARD)
-                        }
-                    },
-                    onSubmit = viewModel::submitAnamnesis,
-                    onDismissSuccess = viewModel::dismissSaveSuccess,
-                    modifier = Modifier.padding(innerPadding),
-                )
+                1 -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(AutamedicaTokens.Spacing.Lg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AuErrorState(
+                            message = uiState.error ?: healthText("Error desconocido", "Erro desconhecido"),
+                            retryLabel = stringResource(com.autamedica.android.R.string.common_back),
+                            onRetry = onBack,
+                        )
+                    }
+                }
+                else -> {
+                    AnamnesisFormContent(
+                        uiState = uiState,
+                        onFieldChange = viewModel::updateField,
+                        onSaveAndNext = viewModel::saveAndNext,
+                        onPrevious = viewModel::goToPrevious,
+                        onGoToSection = { index ->
+                            viewModel.goToSection(index)
+                            if (uiState.displayMode == AnamnesisDisplayMode.OVERVIEW) {
+                                viewModel.switchMode(AnamnesisDisplayMode.WIZARD)
+                            }
+                        },
+                        onSubmit = viewModel::submitAnamnesis,
+                        onDismissSuccess = viewModel::dismissSaveSuccess,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }
@@ -289,10 +300,9 @@ private fun AnamnesisFormContent(
         }
 
         // Success message banner (Feedback visual claro al guardar cada sección)
-        AnimatedVisibility(
+        AuExpandableContent(
             visible = uiState.saveSuccessMessage != null,
-            enter = fadeIn() + slideInVertically(),
-            exit = fadeOut() + slideOutVertically(),
+            label = "AnamnesisSaveSuccessBanner",
         ) {
             val message = uiState.saveSuccessMessage.orEmpty()
             Surface(

@@ -73,6 +73,7 @@ import com.autamedica.android.presentation.dashboard.components.UberIncomingDisp
 import com.autamedica.android.presentation.dashboard.components.appointmentTypeLabel
 import com.autamedica.android.presentation.dashboard.components.resolveConsultationReason
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.service.DispatchAlertReadiness
 import com.autamedica.android.service.DispatchAlertReadinessStatus
@@ -221,13 +222,17 @@ fun DoctorDashboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                !uiState.access.canPractice -> DoctorAccessScreen(
-                    access = uiState.access,
-                    onRetry = viewModel::refresh,
-                )
-
-                else -> {
+            AuStateTransition(
+                targetState = uiState.access.canPractice,
+                label = "DoctorDashboardAccessTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { canPractice ->
+                if (!canPractice) {
+                    DoctorAccessScreen(
+                        access = uiState.access,
+                        onRetry = viewModel::refresh,
+                    )
+                } else {
                     // The next patient must be an actual appointment, never a synthetic one.
                     val nextInQueue = selectNextActiveAppointment(uiState.todayAppointments)
                     val nextSummary = nextInQueue?.patientId?.let { uiState.patientsMap[it] }
@@ -475,9 +480,10 @@ private fun DispatchAlertReadinessBanner(
 
     AuCard(
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        tone = AuCardTone.SUBTLE,
+        tone = AuCardTone.DEFAULT,
         shape = AutamedicaTokens.Shapes.Dialog,
         borderColor = AutamedicaTokens.Colors.WarningBorder,
+        shadowElevation = AutamedicaTokens.Elevation.None,
         contentPadding = PaddingValues(
             horizontal = AutamedicaTokens.Spacing.Md,
             vertical = AutamedicaTokens.Spacing.Sm,
@@ -492,7 +498,7 @@ private fun DispatchAlertReadinessBanner(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(AutamedicaTokens.Shapes.Tag)
-                    .background(AutamedicaTokens.Colors.Surface),
+                    .background(AutamedicaTokens.Colors.WarningSurface),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

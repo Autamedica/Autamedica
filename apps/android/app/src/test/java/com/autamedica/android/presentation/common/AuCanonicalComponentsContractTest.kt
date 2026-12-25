@@ -41,6 +41,8 @@ class AuCanonicalComponentsContractTest {
             "fun AuSearchField(",
             "fun AuFloatingActionButton(",
             "fun AuListRow(",
+            "fun AuSegmentedBar(",
+            "fun AuSegmentedTab(",
         )
         canonicalDeclarations.forEach { decl ->
             assertWithMessage("Missing canonical declaration: $decl")
@@ -93,6 +95,23 @@ class AuCanonicalComponentsContractTest {
         assertThat(rxList).contains("R.string.doctor_orders_badge_draft")
         assertThat(rxList).contains("AuListRow(")
         assertThat(orderList).contains("AuListRow(")
+
+        // Issue #1278: Document semantic colors preserved on BOTH doctor and patient hubs (blue Receitas, green Atestados, violet Exames)
+        val doctorDocTabs = File(androidMainDir, "presentation/doctors/prescriptions/DoctorDocumentsTabScreen.kt").readText()
+        val patientDocs = File(androidMainDir, "presentation/prescriptions/PrescriptionsScreen.kt").readText()
+        val patientOrders = File(androidMainDir, "presentation/prescriptions/components/MedicalOrdersSection.kt").readText()
+
+        assertThat(doctorDocTabs).contains("AuSegmentedBar")
+        assertThat(doctorDocTabs).contains("AuSegmentedTab(")
+        assertThat(patientDocs).contains("AuSegmentedBar")
+        assertThat(patientDocs).contains("AuSegmentedTab(")
+        assertThat(patientDocs).contains("AutamedicaTokens.Colors.CertificateVivid")
+        assertThat(patientDocs).contains("AutamedicaTokens.Colors.OrdersVivid")
+        assertThat(patientDocs).contains("AuButtonVariant.PRIMARY_ATESTADO")
+        assertThat(patientOrders).contains("AutamedicaTokens.Colors.OrdersText")
+        assertThat(patientOrders).contains("AuButtonVariant.PRIMARY_PEDIDO")
+        assertThat(patientOrders).contains("AuStateTransition(")
+        assertThat(patientOrders).contains("AuExpandableContent(")
     }
 
     @Test
@@ -175,6 +194,10 @@ class AuCanonicalComponentsContractTest {
         val isAmberOrYellow = sat > 0.15 && hue in 25.0..65.0
         assertWithMessage("$name must not use amber/yellow (hue=$hue, sat=$sat)")
             .that(isAmberOrYellow)
+            .isFalse()
+        val isCyanTealOrEmerald = sat > 0.25 && hue in 150.0..195.0
+        assertWithMessage("$name must not use cyan/teal/emerald (hue=$hue, sat=$sat)")
+            .that(isCyanTealOrEmerald)
             .isFalse()
     }
 

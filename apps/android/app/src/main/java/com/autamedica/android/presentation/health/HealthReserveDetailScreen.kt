@@ -66,10 +66,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.ExplicitCurrency
+import com.autamedica.android.presentation.common.AuFilterBar
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.health.components.BenefitCategoryCard
 import com.autamedica.android.presentation.health.components.DetailedPlanCard
 import com.autamedica.android.presentation.health.components.FaqAccordionItem
+import com.autamedica.android.presentation.theme.AutamedicaMotion
 import com.autamedica.android.presentation.theme.AutamedicaTokens
+import com.autamedica.android.presentation.theme.LocalReducedMotion
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -425,11 +430,15 @@ fun HealthReserveDetailScreen(
         }
     }
 
-    // Animación suave de la barra de progreso al cargar o cambiar saldo
+    // Animación suave de la barra de progreso al cargar o cambiar saldo (honors LocalReducedMotion)
+    val reducedMotion = LocalReducedMotion.current
     var targetProgress by remember { mutableFloatStateOf(0f) }
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = AutamedicaMotion.resolveDuration(AutamedicaMotion.Duration.Emphasized, reducedMotion),
+            easing = AutamedicaMotion.Easing.Decelerate,
+        ),
         label = "HealthReserveProgressAnimation",
     )
     LaunchedEffect(progressFraction) {
@@ -438,38 +447,10 @@ fun HealthReserveDetailScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = healthText("Reserva de Salud", "Reserva de Saúde"),
-                            fontSize = AutamedicaTokens.Typography.Section.fontSize,
-                            fontWeight = FontWeight.Bold,
-                            color = AutamedicaTokens.Colors.TextPrimary,
-                        )
-                        Text(
-                            text = healthText(
-                                es = "Planes Transparentes & Beneficios Acumulables",
-                                pt = "Planos Transparentes & Benefícios Acumuláveis",
-                            ),
-                            style = AutamedicaTokens.Typography.Caption,
-                            color = AutamedicaTokens.Colors.TextSecondary,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = healthText("Regresar al inicio", "Voltar ao início"),
-                            tint = AutamedicaTokens.Colors.TextPrimary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AutamedicaTokens.Colors.Background),
+            AuTopAppBar(
+                title = healthText("Reserva de Salud", "Reserva de Saúde"),
+                onBack = onBack,
+                backContentDescription = healthText("Regresar al inicio", "Voltar ao início"),
             )
         },
         containerColor = AutamedicaTokens.Colors.Background,
@@ -765,38 +746,20 @@ fun HealthReserveDetailScreen(
                             lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
                         )
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                        ) {
+                        AuFilterBar {
                             listOf(1, 3, 6, 12).forEach { months ->
                                 val isSelected = simulatedMonths == months
-                                FilterChip(
+                                AuFilterChip(
+                                    label = if (months == 1) {
+                                        healthText("1 mes", "1 mês")
+                                    } else {
+                                        "$months meses"
+                                    },
                                     selected = isSelected,
                                     onClick = { simulatedMonths = months },
-                                    label = {
-                                        Text(
-                                            text = if (months == 1) {
-                                                healthText("1 mes", "1 mês")
-                                            } else {
-                                                "$months meses"
-                                            },
-                                            style = AutamedicaTokens.Typography.Caption,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        )
-                                    },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = AutamedicaTokens.Colors.BrandCeleste,
-                                        selectedLabelColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                                        containerColor = AutamedicaTokens.Colors.SurfaceSubtle,
-                                        labelColor = AutamedicaTokens.Colors.TextSecondary,
-                                    ),
-                                    border = FilterChipDefaults.filterChipBorder(
-                                        enabled = true,
-                                        selected = isSelected,
-                                        borderColor = if (isSelected) AutamedicaTokens.Colors.BrandCeleste else AutamedicaTokens.Colors.Border,
-                                    ),
-                                    modifier = Modifier.weight(1f),
+                                    selectedContainerColor = AutamedicaTokens.Colors.OrdersSurface,
+                                    selectedContentColor = AutamedicaTokens.Colors.OrdersText,
+                                    selectedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
                                 )
                             }
                         }

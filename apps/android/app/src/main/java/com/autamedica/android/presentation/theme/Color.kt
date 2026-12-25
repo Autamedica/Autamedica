@@ -36,7 +36,7 @@ val PortalPatients = Color(0xFF0EA5E9)        // --portal-patients (sky-500)
 // Interactive accents provide >= 4.5:1 contrast for white button labels.
 val PortalPatientsAction = Color(0xFF0369A1)  // 5.93:1 white contrast
 val PortalDoctorsAction = Color(0xFF0369A1)   // 5.93:1 white contrast (sky-700)
-val PortalPharmacistsAction = Color(0xFF047857) // 5.48:1 white contrast
+val PortalPharmacistsAction = Color(0xFF15803D) // green-700 (5.02:1 white contrast, zero emerald)
 val PortalPatientsSoft = Color(0xFFE0F2FE)    // sky-100 (solid light surface, zero alpha bleed)
 val PortalDoctors = Color(0xFF0EA5E9)         // --portal-doctors (sky-500 brand palette; use PortalDoctorsAction for AA white text)
 val PortalDoctor = PortalDoctors
@@ -54,7 +54,7 @@ val LogoRingBorder = Color(0x1AFFFFFF)
 // Legacy aliases routed to sky-blue & neutral tokens (zero cyan/navy/amber in UI)
 val AuNavy = Color(0xFFFFFFFF)             // Migrated to pure white canvas
 val AuNavySurface = Color(0xFFF8FAFC)      // Migrated to neutral SurfaceSubtle
-val AuCyan = Color(0xFF009CD8)             // Migrated to BrandCeleste
+val AuCyan = Color(0xFF0095E8)             // Migrated to BrandCeleste (sky blue, zero cyan)
 val AuCyanDeep = Color(0xFF0369A1)         // Migrated to SkyAction (5.93:1 on white)
 val AuCyanSoft = Color(0xFFE0F2FE)         // Migrated to RxSurface (sky-100)
 val AuEmerald = Color(0xFF15803D)          // Migrated to Success (5.02:1 on white)
@@ -94,5 +94,5 @@ val OnPrimary = Color(0xFFFFFFFF)
 // ── Light theme fallbacks (for potential future light mode) ──
 val LightBackground = Color(0xFFF8FAFC)
 val LightSurface = Color(0xFFFFFFFF)
-val LightOnBackground = Color(0xFF0F172A)
-val LightOnSurface = Color(0xFF1E293B)
+val LightOnBackground = Color(0xFF050505)
+val LightOnSurface = Color(0xFF334155)

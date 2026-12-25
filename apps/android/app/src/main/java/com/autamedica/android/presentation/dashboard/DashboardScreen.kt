@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
 import com.autamedica.android.navigation.VIDEO_PREVIEW_APPOINTMENT_ID
+import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.dashboard.components.AvailableDoctorsCarousel
 import com.autamedica.android.presentation.dashboard.components.CompactServicesSection
 import com.autamedica.android.presentation.dashboard.components.CoreCarePillarsRow
@@ -40,6 +41,7 @@ import com.autamedica.android.presentation.dashboard.components.PatientWalletBot
 import com.autamedica.android.presentation.dashboard.components.ProfileReadinessCompactBanner
 import com.autamedica.android.presentation.dashboard.components.UpcomingAppointmentHeroCard
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
+import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private const val PATIENT_TAB_CONSULT = 1
@@ -151,20 +153,19 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            when {
-                uiState.isLoading -> {
+            AuStateTransition(
+                targetState = uiState.isLoading,
+                label = "PatientDashboardStateTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { loading ->
+                if (loading) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(
-                            color = AutamedicaTokens.Colors.BrandCeleste,
-                            strokeWidth = 2.dp,
-                        )
+                        AuLoadingState()
                     }
-                }
-
-                else -> {
+                } else {
                     LazyColumn(
                         contentPadding = PaddingValues(
                             horizontal = AutamedicaTokens.Spacing.Md,
