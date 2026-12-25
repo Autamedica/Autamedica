@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { badRequest, conflict, internalError, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
+import { badRequest, conflict, internalError, jsonFail, jsonOk, serviceUnavailable, unauthorized } from '@/lib/api-helpers'
 import { createAstroAdminClient } from '@/lib/supabase'
 import { getRuntimeEnvValue } from '@/lib/runtime-env'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
@@ -13,6 +13,165 @@ import { consultationCreditsService } from '@/lib/payments/consultation-credits.
 interface CheckoutPreference {
   id: string
   init_point: string
+}
+
+interface PricingConfigRow {
+  country_code: string
+  currency: string
+  consultation_price_minor: number
+  doctor_fee_minor: number
+  partner_commission_minor?: number | null
+  require_payment_before_dispatch?: boolean | null
+}
+
+interface DispatchQuoteRow {
+  doctor_fee_minor: number | null
+  price_minor: number | null
+  currency: string | null
+  status?: string | null
+}
+
+type QuoteReconciliationResult =
+  | { ok: true; requoted: boolean }
+  | { ok: false; response: Response }
+
+function quotePriceChangedConflict(
+  currency: string,
+  quotedPriceMinor: number,
+  currentPriceMinor: number,
+): Response {
+  return jsonFail('CONFLICT', 'pharmacy_quote_price_changed', 409, {
+    action: 'reconfirm_price',
+    requiresReconfirmation: true,
+    currency,
+    quotedPriceMinor,
+    currentPriceMinor,
+  })
+}
+
+async function reconcileDispatchQuote(
+  admin: SupabaseClient,
+  dispatch: { id: string; care_country: 'AR' | 'BR'; status: string },
+  pricing: PricingConfigRow,
+  quote: DispatchQuoteRow | null,
+  requestedCurrency: unknown,
+  existingPaymentStatus: string | null,
+): Promise<QuoteReconciliationResult> {
+  const expectedCurrency = dispatch.care_country === 'BR' ? 'BRL' : 'ARS'
+  const activePriceMinor = Number(pricing.consultation_price_minor)
+  const activeDoctorFeeMinor = Number(pricing.doctor_fee_minor)
+  if (
+    !Number.isFinite(activePriceMinor) || activePriceMinor <= 0 ||
+    !Number.isFinite(activeDoctorFeeMinor) || activeDoctorFeeMinor <= 0
+  ) {
+    return { ok: false, response: serviceUnavailable('pharmacy_dispatch_pricing_not_configured') }
+  }
+  if (
+    pricing.currency !== expectedCurrency ||
+    (requestedCurrency != null && requestedCurrency !== pricing.currency)
+  ) {
+    return { ok: false, response: conflict('billing_currency_conflict') }
+  }
+  if (!quote) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  const quoteCurrency = typeof quote.currency === 'string' ? quote.currency.trim() : ''
+  if (!quoteCurrency) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  if (quoteCurrency !== pricing.currency) {
+    return { ok: false, response: conflict('billing_currency_conflict') }
+  }
+  const quotedPriceMinor = quote.price_minor == null ? Number.NaN : Number(quote.price_minor)
+  if (!Number.isFinite(quotedPriceMinor) || quotedPriceMinor <= 0) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  if (quotedPriceMinor !== activePriceMinor) {
+    return {
+      ok: false,
+      response: quotePriceChangedConflict(pricing.currency, quotedPriceMinor, activePriceMinor),
+    }
+  }
+  const quotedDoctorFeeMinor = quote.doctor_fee_minor == null ? null : Number(quote.doctor_fee_minor)
+  if (quotedDoctorFeeMinor === activeDoctorFeeMinor) {
+    return { ok: true, requoted: false }
+  }
+  if (existingPaymentStatus === 'initializing') {
+    return { ok: false, response: serviceUnavailable('checkout_already_initializing') }
+  }
+  if (!['pending_payment', 'searching'].includes(dispatch.status)) {
+    if (existingPaymentStatus === 'approved') {
+      return { ok: true, requoted: false }
+    }
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  const doctorFeeBrl = dispatch.care_country === 'BR'
+    ? Number((activeDoctorFeeMinor / 100).toFixed(2))
+    : null
+  const baseRequote = admin
+    .from('pharmacy_dispatch_requests')
+    .update({
+      doctor_fee_minor: activeDoctorFeeMinor,
+      doctor_fee_brl: doctorFeeBrl,
+    })
+    .eq('id', dispatch.id)
+    .eq('care_country', dispatch.care_country)
+    .eq('currency', pricing.currency)
+    .eq('price_minor', activePriceMinor)
+    .eq('status', dispatch.status)
+  const { data: requoted, error: requoteError } = await (
+    quotedDoctorFeeMinor == null
+      ? baseRequote.is('doctor_fee_minor', null)
+      : baseRequote.eq('doctor_fee_minor', quotedDoctorFeeMinor)
+  )
+    .select('doctor_fee_minor,price_minor,currency')
+    .maybeSingle()
+  if (requoteError) throw requoteError
+  if (requoted) {
+    const requotedMatches =
+      requoted.currency === pricing.currency &&
+      Number(requoted.price_minor) === activePriceMinor &&
+      Number(requoted.doctor_fee_minor) === activeDoctorFeeMinor
+    if (requotedMatches) {
+      logger.info('[pharmacy-payment/create] Reconciled stale internal doctor fee quote', {
+        country: dispatch.care_country,
+        currency: pricing.currency,
+        priceMinor: activePriceMinor,
+        previousDoctorFeeMinor: quotedDoctorFeeMinor,
+        doctorFeeMinor: activeDoctorFeeMinor,
+      })
+      return { ok: true, requoted: true }
+    }
+  }
+  const { data: latestQuote, error: latestQuoteError } = await admin
+    .from('pharmacy_dispatch_requests')
+    .select('doctor_fee_minor,price_minor,currency,status')
+    .eq('id', dispatch.id)
+    .maybeSingle()
+  if (latestQuoteError) throw latestQuoteError
+  if (!latestQuote) {
+    return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
+  }
+  const latestCurrency = typeof latestQuote.currency === 'string' ? latestQuote.currency.trim() : ''
+  if (latestCurrency && latestCurrency !== pricing.currency) {
+    return { ok: false, response: conflict('billing_currency_conflict') }
+  }
+  const latestPriceMinor = latestQuote.price_minor == null ? Number.NaN : Number(latestQuote.price_minor)
+  if (Number.isFinite(latestPriceMinor) && latestPriceMinor > 0 && latestPriceMinor !== activePriceMinor) {
+    return {
+      ok: false,
+      response: quotePriceChangedConflict(pricing.currency, latestPriceMinor, activePriceMinor),
+    }
+  }
+  if (
+    latestCurrency === pricing.currency &&
+    latestPriceMinor === activePriceMinor &&
+    Number(latestQuote.doctor_fee_minor) === activeDoctorFeeMinor &&
+    ['pending_payment', 'searching'].includes(String(latestQuote.status ?? ''))
+  ) {
+    return { ok: true, requoted: false }
+  }
+  return { ok: false, response: serviceUnavailable('pharmacy_country_quote_not_verified') }
 }
 
 const API = 'https://api.mercadopago.com'
@@ -53,13 +212,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!['pending_payment','searching','matched','in_call'].includes(dispatch.status)) {
       return badRequest('pharmacy_payment_request_not_payable')
     }
+    let existingPaymentStatus: string | null = null
     {
       const { data: existingPayment, error: existingPaymentError } = await admin
         .from('pharmacy_dispatch_payments')
-        .select('id')
+        .select('id,status')
         .eq('dispatch_request_id', dispatch.id)
         .maybeSingle()
       if (existingPaymentError) throw existingPaymentError
+      existingPaymentStatus = typeof existingPayment?.status === 'string' ? existingPayment.status : null
       const credit = await consultationCreditsService.reconcileDispatchCredit(
         admin, dispatch, Boolean(existingPayment),
       )
@@ -105,13 +266,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .eq('id', dispatch.id)
       .maybeSingle()
     if (quoteError) throw quoteError
-    if (pricing.currency !== (dispatch.care_country === 'BR' ? 'BRL' : 'ARS') ||
-        (body.currency != null && body.currency !== pricing.currency)) return conflict('billing_currency_conflict')
-    if (Number(quote?.doctor_fee_minor) !== pricing.doctor_fee_minor ||
-        Number(quote?.price_minor) !== pricing.consultation_price_minor || quote?.currency !== pricing.currency) {
-      return serviceUnavailable('pharmacy_country_quote_not_verified')
-    }
-    const amountCents = pricing.consultation_price_minor
+    failureStage = 'reconcile_dispatch_quote'
+    const careCountry: 'AR' | 'BR' = dispatch.care_country === 'BR' ? 'BR' : 'AR'
+    const quoteCheck = await reconcileDispatchQuote(
+      admin,
+      { id: dispatch.id, care_country: careCountry, status: dispatch.status },
+      pricing as PricingConfigRow,
+      quote as DispatchQuoteRow | null,
+      body?.currency,
+      existingPaymentStatus,
+    )
+    if (quoteCheck.ok === false) return quoteCheck.response
+    failureStage = 'payment_initialization'
+    const amountCents = Number(pricing.consultation_price_minor)
     const currency = pricing.currency as 'BRL' | 'ARS'
     // Brazil uses the MLB token in this patient portal. Argentina's MLA
     // token lives in the company Pages environment and is never read here.
@@ -126,7 +293,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
     // Capacity never blocks payment (Eduardo, 2026-12-24): paid without
     // immediate attention becomes a consultation credit, first in queue.
     if (old) {
-      if (old.amount_minor !== amountCents || old.currency !== currency) throw new Error('checkout_amount_changed')
+      if (old.currency !== currency) return conflict('billing_currency_conflict')
+      if (old.amount_minor !== amountCents) {
+        return quotePriceChangedConflict(currency, Number(old.amount_minor), amountCents)
+      }
       if (qrSourceCode && old.referral_source_code !== qrSourceCode) {
         const previousMetadata = old.metadata && typeof old.metadata === 'object' && !Array.isArray(old.metadata)
           ? old.metadata as Record<string, unknown> : {}
