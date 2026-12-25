@@ -1,0 +1,116 @@
+name: Migration Ledger Read-Only Audit (#1052)
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'scripts/db/audit_migration_ledger.py'
+      - 'scripts/db/test_audit_migration_ledger.py'
+      - '.github/workflows/migration-ledger-readonly-audit.yml'
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: "Strictly read-only Supabase environment to audit (production qx or staging)"
+        required: true
+        default: "production"
+        type: choice
+        options:
+          - production
+          - staging
+      verify_all:
+        description: "Also verify DDL objects for all repo migrations (not only divergences & statement_count=0)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migration-ledger-readonly-audit-${{ github.event.pull_request.number || inputs.target_env || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  unit-tests:
+    name: Ledger Auditor Unit Tests (#1052)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run read-only ledger auditor unit tests
+        run: python3 -m unittest discover -s scripts/db -p 'test_audit_migration_ledger.py' -v
+
+  readonly-remote-audit:
+    name: Read-Only Ledger & Object Audit (${{ inputs.target_env }})
+    if: github.event_name == 'workflow_dispatch'
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Enforce trusted main ref & actor for production read-only audit
+        shell: bash
+        env:
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          TARGET_ENV: ${{ inputs.target_env }}
+        run: |
+          set -euo pipefail
+          if [[ "${TARGET_ENV}" == "production" ]]; then
+            if [[ "${REPO}" != "Autamedica/Autamedica" || "${REF}" != "refs/heads/main" ]]; then
+              echo "::error::Production read-only ledger audit must run from Autamedica/Autamedica refs/heads/main"
+              exit 1
+            fi
+            if [[ "${ACTOR}" != "ecucondorSA" ]]; then
+              echo "::error::Production read-only audit restricted to trusted founder actor ecucondorSA (got '${ACTOR}')"
+              exit 1
+            fi
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run strictly read-only 100% ledger & object audit
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROD_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID || 'qxjjrpksmwwrmubhvjew' }}
+          STAGING_PROJECT_ID: "qqevyncgnanpmvauehys"
+          TARGET_ENV: ${{ inputs.target_env }}
+          VERIFY_ALL: ${{ inputs.verify_all }}
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN}" || { echo "::error::SUPABASE_ACCESS_TOKEN missing"; exit 1; }
+          if [[ "${TARGET_ENV}" == "production" ]]; then
+            PROJECT_ID="${PROD_PROJECT_ID}"
+          else
+            PROJECT_ID="${STAGING_PROJECT_ID}"
+          fi
+
+          EXTRA_ARGS=()
+          if [[ "${VERIFY_ALL}" == "true" ]]; then
+            EXTRA_ARGS+=(--verify-all)
+          fi
+
+          mkdir -p reports/migration-ledger-audit
+          python3 scripts/db/audit_migration_ledger.py \
+            --migrations-dir supabase/migrations \
+            --environment "${TARGET_ENV}" \
+            --supabase-project-id "${PROJECT_ID}" \
+            --out-json "reports/migration-ledger-audit/audit-${TARGET_ENV}.json" \
+            --out-md "reports/migration-ledger-audit/audit-${TARGET_ENV}.md" \
+            "${EXTRA_ARGS[@]}"
+
+          cat "reports/migration-ledger-audit/audit-${TARGET_ENV}.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload zero-PII migration ledger audit artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: migration-ledger-audit-${{ inputs.target_env }}
+          path: reports/migration-ledger-audit/
+          if-no-files-found: ignore
+          retention-days: 14
