@@ -136,6 +136,10 @@ data class DoctorPrescriptionsUiState(
     val patientSafetyContext: GuardiaPatientContextInput = GuardiaPatientContextInput(),
     val ingredientSuggestionsByIndex: Map<Int, List<VademecumIngredientSuggestion>> = emptyMap(),
     val comedicationSuggestions: List<VademecumIngredientSuggestion> = emptyList(),
+    val isSearchingComedications: Boolean = false,
+    val comedicationSearchError: Boolean = false,
+    val comedicationSearchQuery: String = "",
+    val comedicationCorrectedQuery: String? = null,
     val regimenEvaluation: RegimenEvaluationResult? = null,
     val isEvaluatingRegimen: Boolean = false,
     val regimenEvaluationError: String? = null,
@@ -168,6 +172,8 @@ class DoctorPrescriptionsViewModel private constructor(
 
     private var regimenEvalJob: Job? = null
     private var ingredientSearchJob: Job? = null
+    private var comedicationSearchJob: Job? = null
+    private var comedicationSearchRequestId: Long = 0L
     private var validationTriggerCounter: Long = 0L
 
     private val selectorController = PatientSelectorController(
@@ -344,6 +350,8 @@ class DoctorPrescriptionsViewModel private constructor(
         }
         initializedForm = form
         selectorController.resetForNewForm()
+        comedicationSearchJob?.cancel()
+        comedicationSearchRequestId++
         val hasPreselected = preselectedPatientId.isNotBlank()
         viewModelScope.launch {
             _uiState.update {
@@ -370,6 +378,10 @@ class DoctorPrescriptionsViewModel private constructor(
                     patientSafetyContext = GuardiaPatientContextInput(),
                     ingredientSuggestionsByIndex = emptyMap(),
                     comedicationSuggestions = emptyList(),
+                    isSearchingComedications = false,
+                    comedicationSearchError = false,
+                    comedicationSearchQuery = "",
+                    comedicationCorrectedQuery = null,
                     regimenEvaluation = null,
                     isEvaluatingRegimen = false,
                     regimenEvaluationError = null,
@@ -810,16 +822,152 @@ class DoctorPrescriptionsViewModel private constructor(
     }
 
     fun onManualComedicationQueryChanged(query: String) {
+        val clean = query.trim()
         _uiState.update { it.copy(manualComedicationInput = query) }
-        if (query.trim().length < 2) {
-            _uiState.update { it.copy(comedicationSuggestions = emptyList()) }
+        if (clean.length < 2) {
+            comedicationSearchJob?.cancel()
+            comedicationSearchRequestId++
+            _uiState.update {
+                it.copy(
+                    comedicationSuggestions = emptyList(),
+                    isSearchingComedications = false,
+                    comedicationSearchError = false,
+                    comedicationSearchQuery = "",
+                    comedicationCorrectedQuery = null,
+                )
+            }
             return
         }
-        ingredientSearchJob?.cancel()
-        ingredientSearchJob = viewModelScope.launch {
-            prescriptionRepository.searchVademecumIngredients(query.trim(), limit = 8)
-                .onSuccess { list ->
-                    _uiState.update { it.copy(comedicationSuggestions = list) }
+        executeComedicationSearch(clean)
+    }
+
+    fun onRetryComedicationSearch() {
+        val clean = _uiState.value.manualComedicationInput.trim()
+        if (clean.length < 2) return
+        executeComedicationSearch(clean)
+    }
+
+    private fun executeComedicationSearch(cleanQuery: String) {
+        comedicationSearchJob?.cancel()
+        val requestId = ++comedicationSearchRequestId
+        _uiState.update {
+            it.copy(
+                isSearchingComedications = true,
+                comedicationSearchError = false,
+                comedicationCorrectedQuery = null,
+            )
+        }
+        comedicationSearchJob = viewModelScope.launch {
+            val primaryResult = prescriptionRepository.searchVademecumIngredients(cleanQuery, limit = 12)
+            currentCoroutineContext().ensureActive()
+            primaryResult
+                .onSuccess { directList ->
+                    if (directList.isNotEmpty()) {
+                        val ranked = rankVademecumIngredientSuggestions(cleanQuery, directList, limit = 8)
+                        _uiState.update { current ->
+                            if (comedicationSearchRequestId != requestId) {
+                                current
+                            } else {
+                                current.copy(
+                                    comedicationSuggestions = ranked,
+                                    isSearchingComedications = false,
+                                    comedicationSearchError = false,
+                                    comedicationSearchQuery = cleanQuery,
+                                    comedicationCorrectedQuery = null,
+                                )
+                            }
+                        }
+                        return@onSuccess
+                    }
+
+                    // Pure orthographic/brand fallback queried against the official vademecum catalog
+                    val brandMatch = resolveBrandMatchForVademecum(cleanQuery)
+                    if (brandMatch != null) {
+                        val brandResult = prescriptionRepository
+                            .searchVademecumIngredients(brandMatch.option.name, limit = 12)
+                        currentCoroutineContext().ensureActive()
+                        val brandList = brandResult.getOrNull().orEmpty()
+                        if (brandList.isNotEmpty()) {
+                            val ranked = rankVademecumIngredientSuggestions(
+                                rawQuery = brandMatch.option.name,
+                                suggestions = brandList,
+                                limit = 8,
+                            )
+                            _uiState.update { current ->
+                                if (comedicationSearchRequestId != requestId) {
+                                    current
+                                } else {
+                                    current.copy(
+                                        comedicationSuggestions = ranked,
+                                        isSearchingComedications = false,
+                                        comedicationSearchError = false,
+                                        comedicationSearchQuery = cleanQuery,
+                                        comedicationCorrectedQuery = brandMatch.option.name,
+                                    )
+                                }
+                            }
+                            return@onSuccess
+                        }
+                    }
+
+                    val corrected = suggestTypoCorrectedQuery(cleanQuery)
+                    if (corrected != null) {
+                        val fallbackResult = prescriptionRepository
+                            .searchVademecumIngredients(corrected, limit = 12)
+                        currentCoroutineContext().ensureActive()
+                        val fallbackList = fallbackResult.getOrNull().orEmpty()
+                        if (fallbackList.isNotEmpty()) {
+                            val ranked = rankVademecumIngredientSuggestions(
+                                rawQuery = corrected,
+                                suggestions = fallbackList,
+                                limit = 8,
+                            )
+                            _uiState.update { current ->
+                                if (comedicationSearchRequestId != requestId) {
+                                    current
+                                } else {
+                                    current.copy(
+                                        comedicationSuggestions = ranked,
+                                        isSearchingComedications = false,
+                                        comedicationSearchError = false,
+                                        comedicationSearchQuery = cleanQuery,
+                                        comedicationCorrectedQuery = corrected,
+                                    )
+                                }
+                            }
+                            return@onSuccess
+                        }
+                    }
+
+                    _uiState.update { current ->
+                        if (comedicationSearchRequestId != requestId) {
+                            current
+                        } else {
+                            current.copy(
+                                comedicationSuggestions = emptyList(),
+                                isSearchingComedications = false,
+                                comedicationSearchError = false,
+                                comedicationSearchQuery = cleanQuery,
+                                comedicationCorrectedQuery = null,
+                            )
+                        }
+                    }
+                }
+                .onFailure {
+                    currentCoroutineContext().ensureActive()
+                    _uiState.update { current ->
+                        if (comedicationSearchRequestId != requestId) {
+                            current
+                        } else {
+                            current.copy(
+                                comedicationSuggestions = emptyList(),
+                                isSearchingComedications = false,
+                                comedicationSearchError = true,
+                                comedicationSearchQuery = cleanQuery,
+                                comedicationCorrectedQuery = null,
+                            )
+                        }
+                    }
                 }
         }
     }
@@ -827,12 +975,23 @@ class DoctorPrescriptionsViewModel private constructor(
     fun onAddManualComedication(rawName: String, drugId: String? = null) {
         val clean = rawName.trim()
         if (clean.isBlank()) return
+        val normalizedClean = normalizeDrugSearchText(clean)
+        comedicationSearchJob?.cancel()
+        comedicationSearchRequestId++
         _uiState.update { current ->
             val alreadyExists = current.allComedications.any {
-                (drugId != null && it.drugId == drugId) || it.rawName.equals(clean, ignoreCase = true)
+                (drugId != null && it.drugId == drugId) ||
+                    normalizeDrugSearchText(it.rawName) == normalizedClean
             }
             if (alreadyExists) {
-                current.copy(manualComedicationInput = "", comedicationSuggestions = emptyList())
+                current.copy(
+                    manualComedicationInput = "",
+                    comedicationSuggestions = emptyList(),
+                    isSearchingComedications = false,
+                    comedicationSearchError = false,
+                    comedicationSearchQuery = "",
+                    comedicationCorrectedQuery = null,
+                )
             } else {
                 current.copy(
                     manualComedications = current.manualComedications + RegimenDrugInput(
@@ -842,6 +1001,10 @@ class DoctorPrescriptionsViewModel private constructor(
                     ),
                     manualComedicationInput = "",
                     comedicationSuggestions = emptyList(),
+                    isSearchingComedications = false,
+                    comedicationSearchError = false,
+                    comedicationSearchQuery = "",
+                    comedicationCorrectedQuery = null,
                     regimenEvaluation = null,
                     evaluationGeneration = current.evaluationGeneration + 1,
                 )

@@ -90,14 +90,35 @@ object VademecumGuardiaLocalizer {
         locale: Locale = Locale.getDefault(),
     ): String {
         val name = drugName(suggestion.innEs, suggestion.dcbPt, locale)
-        val rawCategory = suggestion.category.trim()
-        if (rawCategory.isEmpty()) return "+ $name"
-        val localizedCategory = if (isPortuguese(locale)) {
-            translateClinicalSpanishToPtBr(rawCategory)
-        } else {
-            rawCategory
-        }
+        val localizedCategory = pharmacologicalClass(suggestion.category, locale)
+        if (localizedCategory.isEmpty()) return "+ $name"
         return "+ $name ($localizedCategory)"
+    }
+
+    /**
+     * Returns the pharmacological class/category formatted in the interface locale with proper
+     * orthography and accents in both PT-BR and ES.
+     */
+    fun pharmacologicalClass(
+        rawCategory: String,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val normalizedEs = normalizeClinicalSpanishAccents(rawCategory)
+        if (normalizedEs.isEmpty()) return ""
+        return if (isPortuguese(locale)) {
+            translateClinicalSpanishToPtBr(normalizedEs)
+        } else {
+            normalizedEs
+        }
+    }
+
+    internal fun normalizeClinicalSpanishAccents(raw: String): String {
+        var text = raw.trim()
+        if (text.isEmpty()) return text
+        for ((pattern, replacement) in SPANISH_ORTHOGRAPHY_FIXES) {
+            text = replacePreservingCase(text, pattern, replacement)
+        }
+        return text
     }
 
     fun localizeInteraction(
@@ -312,7 +333,7 @@ object VademecumGuardiaLocalizer {
     }
 
     internal fun translateClinicalSpanishToPtBr(raw: String): String {
-        var text = raw.trim()
+        var text = normalizeClinicalSpanishAccents(raw)
         if (text.isEmpty()) return text
 
         for ((pattern, replacement) in PHRASE_REPLACEMENTS_PT) {
@@ -768,7 +789,103 @@ object VademecumGuardiaLocalizer {
         "warfarina" to "Varfarina",
     )
 
+    private val SPANISH_ORTHOGRAPHY_FIXES: List<Pair<Regex, String>> = listOf(
+        Regex("\\bNSAIDs?\\s*-\\s*", RegexOption.IGNORE_CASE) to "AINE — ",
+        Regex("\\bNSAIDs?\\b", RegexOption.IGNORE_CASE) to "AINE",
+        Regex("\\bbeta2\\b", RegexOption.IGNORE_CASE) to "beta-2",
+        Regex("\\badrenergico\\b", RegexOption.IGNORE_CASE) to "adrenérgico",
+        Regex("\\badrenergica\\b", RegexOption.IGNORE_CASE) to "adrenérgica",
+        Regex("\\baccion\\b", RegexOption.IGNORE_CASE) to "acción",
+        Regex("\\brapido\\b", RegexOption.IGNORE_CASE) to "rápido",
+        Regex("\\brapida\\b", RegexOption.IGNORE_CASE) to "rápida",
+        Regex("\\bgeneracion\\b", RegexOption.IGNORE_CASE) to "generación",
+        Regex("\\bprofarmaco\\b", RegexOption.IGNORE_CASE) to "profármaco",
+        Regex("\\btopico\\b", RegexOption.IGNORE_CASE) to "tópico",
+        Regex("\\btopica\\b", RegexOption.IGNORE_CASE) to "tópica",
+        Regex("\\benterico\\b", RegexOption.IGNORE_CASE) to "entérico",
+        Regex("\\benterica\\b", RegexOption.IGNORE_CASE) to "entérica",
+        Regex("\\bextraccion\\b", RegexOption.IGNORE_CASE) to "extracción",
+        Regex("\\bhepatica\\b", RegexOption.IGNORE_CASE) to "hepática",
+        Regex("\\bhepatico\\b", RegexOption.IGNORE_CASE) to "hepático",
+        Regex("\\banticolinergico\\b", RegexOption.IGNORE_CASE) to "anticolinérgico",
+        Regex("\\bantiemetico\\b", RegexOption.IGNORE_CASE) to "antiemético",
+        Regex("\\bansiolitico\\b", RegexOption.IGNORE_CASE) to "ansiolítico",
+        Regex("\\bantimuscarinico\\b", RegexOption.IGNORE_CASE) to "antimuscarínico",
+        Regex("\\beliminacion\\b", RegexOption.IGNORE_CASE) to "eliminación",
+        Regex("\\binhibicion\\b", RegexOption.IGNORE_CASE) to "inhibición",
+        Regex("\\benantiomero\\b", RegexOption.IGNORE_CASE) to "enantiómero",
+        Regex("\\bterapeutico\\b", RegexOption.IGNORE_CASE) to "terapéutico",
+        Regex("\\bprocinetico\\b", RegexOption.IGNORE_CASE) to "procinético",
+        Regex("\\bperiferico\\b", RegexOption.IGNORE_CASE) to "periférico",
+        Regex("\\bperiferica\\b", RegexOption.IGNORE_CASE) to "periférica",
+        Regex("\\bantiacido\\b", RegexOption.IGNORE_CASE) to "antiácido",
+        Regex("\\banalogo\\b", RegexOption.IGNORE_CASE) to "análogo",
+        Regex("\\bsintetico\\b", RegexOption.IGNORE_CASE) to "sintético",
+        Regex("\\buterotonico\\b", RegexOption.IGNORE_CASE) to "uterotónico",
+        Regex("\\bmultiples\\b", RegexOption.IGNORE_CASE) to "múltiples",
+        Regex("\\bfraccion\\b", RegexOption.IGNORE_CASE) to "fracción",
+        Regex("\\bdimero\\b", RegexOption.IGNORE_CASE) to "dímero",
+        Regex("\\bcardiaco\\b", RegexOption.IGNORE_CASE) to "cardíaco",
+        Regex("\\bcardiaca\\b", RegexOption.IGNORE_CASE) to "cardíaca",
+    )
+
     private val PHRASE_REPLACEMENTS_PT: List<Pair<Regex, String>> = listOf(
+        Regex("Diurético de asa", RegexOption.IGNORE_CASE) to "Diurético de alça",
+        Regex("Diurético ahorrador de K\\+", RegexOption.IGNORE_CASE) to "Diurético poupador de K+",
+        Regex("Agonista beta-2 adrenérgico de acción prolongada e inicio rápido", RegexOption.IGNORE_CASE) to "Agonista beta-2 adrenérgico de ação prolongada e início rápido",
+        Regex("Agonista beta-2 adrenérgico de acción corta", RegexOption.IGNORE_CASE) to "Agonista beta-2 adrenérgico de ação curta",
+        Regex("Broncodilatador antimuscarínico inhalado de acción corta", RegexOption.IGNORE_CASE) to "Broncodilatador antimuscarínico inalatório de ação curta",
+        Regex("Corticoesteroide inhalado e intranasal de alta extracción hepática", RegexOption.IGNORE_CASE) to "Corticosteroide inalatório e intranasal de alta extração hepática",
+        Regex("Corticoesteroide inhalado", RegexOption.IGNORE_CASE) to "Corticosteroide inalatório",
+        Regex("Corticoesteroide sistémico", RegexOption.IGNORE_CASE) to "Corticosteroide sistêmico",
+        Regex("Inhibidor de la bomba de protones", RegexOption.IGNORE_CASE) to "Inibidor da bomba de prótons",
+        Regex("Inhibidor bomba de protones", RegexOption.IGNORE_CASE) to "Inibidor da bomba de prótons",
+        Regex("Antagonista selectivo receptor AT1 \\(ARA2\\)", RegexOption.IGNORE_CASE) to "Antagonista seletivo do receptor AT1 (BRA)",
+        Regex("Antagonista de canales de calcio", RegexOption.IGNORE_CASE) to "Antagonista de canais de cálcio",
+        Regex("Calcioantagonista dihidropiridínico", RegexOption.IGNORE_CASE) to "Bloqueador de canais de cálcio di-hidropiridínico",
+        Regex("Calcioantagonista no dihidropiridínico", RegexOption.IGNORE_CASE) to "Bloqueador de canais de cálcio não di-hidropiridínico",
+        Regex("Calcioantagonista no DHP", RegexOption.IGNORE_CASE) to "Bloqueador de canais de cálcio não DHP",
+        Regex("Anticoagulante oral antagonista de la vitamina K", RegexOption.IGNORE_CASE) to "Anticoagulante oral antagonista da vitamina K",
+        Regex("Anticoagulante oral directo", RegexOption.IGNORE_CASE) to "Anticoagulante oral direto",
+        Regex("Analgésico y antipirético", RegexOption.IGNORE_CASE) to "Analgésico e antitérmico",
+        Regex("Analgésico antipirético", RegexOption.IGNORE_CASE) to "Analgésico antitérmico",
+        Regex("Glucósido cardíaco", RegexOption.IGNORE_CASE) to "Glicosídeo cardíaco",
+        Regex("de acción ultraprolongada", RegexOption.IGNORE_CASE) to "de ação ultraprolongada",
+        Regex("de acción ultracorta", RegexOption.IGNORE_CASE) to "de ação ultracurta",
+        Regex("de acción prolongada", RegexOption.IGNORE_CASE) to "de ação prolongada",
+        Regex("de acción intermedia", RegexOption.IGNORE_CASE) to "de ação intermediária",
+        Regex("de acción corta", RegexOption.IGNORE_CASE) to "de ação curta",
+        Regex("de acción rápida", RegexOption.IGNORE_CASE) to "de ação rápida",
+        Regex("de acción luminal periférica", RegexOption.IGNORE_CASE) to "de ação luminal periférica",
+        Regex("e inicio rápido", RegexOption.IGNORE_CASE) to "e início rápido",
+        Regex("de primera generación", RegexOption.IGNORE_CASE) to "de primeira geração",
+        Regex("de segunda generación", RegexOption.IGNORE_CASE) to "de segunda geração",
+        Regex("de tercera generación", RegexOption.IGNORE_CASE) to "de terceira geração",
+        Regex("de cuarta generación", RegexOption.IGNORE_CASE) to "de quarta geração",
+        Regex("de primera línea", RegexOption.IGNORE_CASE) to "de primeira linha",
+        Regex("de amplio espectro", RegexOption.IGNORE_CASE) to "de amplo espectro",
+        Regex("de alta potencia", RegexOption.IGNORE_CASE) to "de alta potência",
+        Regex("de bajo peso molecular", RegexOption.IGNORE_CASE) to "de baixo peso molecular",
+        Regex("estrecho margen terapéutico", RegexOption.IGNORE_CASE) to "estreita margem terapêutica",
+        Regex("margen estrecho", RegexOption.IGNORE_CASE) to "margem estreita",
+        Regex("no selectivo", RegexOption.IGNORE_CASE) to "não seletivo",
+        Regex("no absorbible", RegexOption.IGNORE_CASE) to "não absorvível",
+        Regex("no sedante", RegexOption.IGNORE_CASE) to "não sedativo",
+        Regex("no opioide", RegexOption.IGNORE_CASE) to "não opioide",
+        Regex("libre de sulfa", RegexOption.IGNORE_CASE) to "livre de sulfa",
+        Regex("baja inhibición", RegexOption.IGNORE_CASE) to "baixa inibição",
+        Regex("alta extracción", RegexOption.IGNORE_CASE) to "alta extração",
+        Regex("de eliminación renal", RegexOption.IGNORE_CASE) to "de eliminação renal",
+        Regex("de la absorción intestinal de colesterol", RegexOption.IGNORE_CASE) to "da absorção intestinal de colesterol",
+        Regex("de la vitamina K", RegexOption.IGNORE_CASE) to "da vitamina K",
+        Regex("de la fosfodiesterasa", RegexOption.IGNORE_CASE) to "da fosfodiesterase",
+        Regex("de la renina", RegexOption.IGNORE_CASE) to "da renina",
+        Regex("de la trombina", RegexOption.IGNORE_CASE) to "da trombina",
+        Regex("de la pared", RegexOption.IGNORE_CASE) to "da parede",
+        Regex("ácido propiónico", RegexOption.IGNORE_CASE) to "ácido propiônico",
+        Regex("ácido enólico", RegexOption.IGNORE_CASE) to "ácido enólico",
+        Regex("ácido fenilacético", RegexOption.IGNORE_CASE) to "ácido fenilacético",
+        Regex("ácido acético", RegexOption.IGNORE_CASE) to "ácido acético",
         Regex("AINE propiónico no selectivo", RegexOption.IGNORE_CASE) to "AINE propiônico não seletivo",
         Regex("AINE acético con inhibición COX-2 sustancial", RegexOption.IGNORE_CASE) to "AINE acético com inibição substancial de COX-2",
         Regex("AINE indolacético potente", RegexOption.IGNORE_CASE) to "AINE indolacético potente",
@@ -884,9 +1001,65 @@ object VademecumGuardiaLocalizer {
         Regex("\\bSangrado\\b") to "Sangramento",
         Regex("\\bsangrado\\b") to "sangramento",
         Regex("\\bFármaco\\b") to "Medicamento",
-        Regex("\\bfármaco\\b") to "medicamento",
+        Regex("(?<![-\\p{L}])fármaco\\b") to "medicamento",
         Regex("\\bFármacos\\b") to "Medicamentos",
-        Regex("\\bfármacos\\b") to "medicamentos",
+        Regex("(?<![-\\p{L}])fármacos\\b") to "medicamentos",
+        Regex("\\bProfármaco\\b") to "Pró-fármaco",
+        Regex("\\bprofármaco\\b") to "pró-fármaco",
+        Regex("\\bAcción\\b") to "Ação",
+        Regex("\\bacción\\b") to "ação",
+        Regex("\\bInicio\\b") to "Início",
+        Regex("\\binicio\\b") to "início",
+        Regex("\\bSelectivo\\b") to "Seletivo",
+        Regex("\\bselectivo\\b") to "seletivo",
+        Regex("\\bSelectiva\\b") to "Seletiva",
+        Regex("\\bselectiva\\b") to "seletiva",
+        Regex("\\bReversible\\b") to "Reversível",
+        Regex("\\breversible\\b") to "reversível",
+        Regex("\\bIrreversible\\b") to "Irreversível",
+        Regex("\\birreversible\\b") to "irreversível",
+        Regex("\\bInhalado\\b") to "Inalatório",
+        Regex("\\binhalado\\b") to "inalatório",
+        Regex("\\bBetabloqueante\\b") to "Betabloqueador",
+        Regex("\\bbetabloqueante\\b") to "betabloqueador",
+        Regex("\\bGlucocorticoide\\b") to "Glicocorticoide",
+        Regex("\\bglucocorticoide\\b") to "glicocorticoide",
+        Regex("\\bInmunosupresor\\b") to "Imunossupressor",
+        Regex("\\binmunosupresor\\b") to "imunossupressor",
+        Regex("\\bSustrato\\b") to "Substrato",
+        Regex("\\bsustrato\\b") to "substrato",
+        Regex("\\bInductor\\b") to "Indutor",
+        Regex("\\binductor\\b") to "indutor",
+        Regex("\\bFuerte\\b") to "Forte",
+        Regex("\\bfuerte\\b") to "forte",
+        Regex("\\bDébil\\b") to "Fraco",
+        Regex("\\bdébil\\b") to "fraco",
+        Regex("\\bInhibición\\b") to "Inibição",
+        Regex("\\binhibición\\b") to "inibição",
+        Regex("\\bExtracción\\b") to "Extração",
+        Regex("\\bextracción\\b") to "extração",
+        Regex("\\bEliminación\\b") to "Eliminação",
+        Regex("\\beliminación\\b") to "eliminação",
+        Regex("\\bAbsorción\\b") to "Absorção",
+        Regex("\\babsorción\\b") to "absorção",
+        Regex("\\bRecaptación\\b") to "Recaptação",
+        Regex("\\brecaptación\\b") to "recaptação",
+        Regex("\\bFracción\\b") to "Fração",
+        Regex("\\bfracción\\b") to "fração",
+        Regex("\\bGeneración\\b") to "Geração",
+        Regex("\\bgeneración\\b") to "geração",
+        Regex("\\bAdministración\\b") to "Administração",
+        Regex("\\badministración\\b") to "administração",
+        Regex("\\bCombinación\\b") to "Combinação",
+        Regex("\\bcombinación\\b") to "combinação",
+        Regex("\\bMúltiples\\b") to "Múltiplos",
+        Regex("\\bmúltiples\\b") to "múltiplos",
+        Regex("\\bEnantiómero\\b") to "Enantiômero",
+        Regex("\\benantiómero\\b") to "enantiômero",
+        Regex("\\bLactónico\\b") to "Lactônico",
+        Regex("\\blactónico\\b") to "lactônico",
+        Regex("\\bPropiónico\\b") to "Propiônico",
+        Regex("\\bpropiónico\\b") to "propiônico",
         Regex("\\bDosis\\b") to "Dose",
         Regex("\\bdosis\\b") to "dose",
         Regex("\\bGuardi[aá]\\b") to "Plantão",

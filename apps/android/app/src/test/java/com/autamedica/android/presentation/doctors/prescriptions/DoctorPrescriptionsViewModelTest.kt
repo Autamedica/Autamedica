@@ -926,6 +926,107 @@ class DoctorPrescriptionsViewModelTest {
         assertThat(secondErr.field).isEqualTo(PrescriptionValidationField.MEDICATION_NAME)
         assertThat(secondErr.triggerId).isGreaterThan(firstErr.triggerId)
     }
+
+    @Test
+    fun comedicationSearchRanksFurosemidaFirstForFuAndRecoversMisspelledQueries() = runTest {
+        val pat = samplePatients.first()
+        val formoterol = VademecumIngredientSuggestion(
+            id = "DRG-FORMOTEROL",
+            innEs = "Formoterol",
+            innEn = "Formoterol",
+            dcbPt = "Formoterol",
+            category = "Agonista beta2 adrenergico de accion prolongada e inicio rapido (LABA)",
+        )
+        val furosemida = VademecumIngredientSuggestion(
+            id = "DRG-FUROSEMIDA",
+            innEs = "Furosemida",
+            innEn = "Furosemide",
+            dcbPt = "Furosemida",
+            category = "Diurético de asa (inhibidor NKCC2)",
+        )
+        val nitrofurantoina = VademecumIngredientSuggestion(
+            id = "DRG-NITROFURANTOINA",
+            innEs = "Nitrofurantoína",
+            innEn = "Nitrofurantoin",
+            dcbPt = "Nitrofurantoína",
+            category = "Antiséptico urinario nitrofurano",
+        )
+        fakeRepository.customIngredientSearchResponder = { query, _ ->
+            when (query.lowercase(Locale.ROOT)) {
+                "fu" -> Result.success(listOf(formoterol, nitrofurantoina, furosemida))
+                "furosemida" -> Result.success(listOf(furosemida))
+                else -> Result.success(emptyList())
+            }
+        }
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+
+        // Searching "fu" puts Furosemida first and drops salt-only Formoterol noise
+        viewModel.onManualComedicationQueryChanged("fu")
+        val stateFu = viewModel.uiState.value
+        assertThat(stateFu.isSearchingComedications).isFalse()
+        assertThat(stateFu.comedicationSearchError).isFalse()
+        assertThat(stateFu.comedicationSuggestions.map { it.id })
+            .containsExactly("DRG-FUROSEMIDA", "DRG-NITROFURANTOINA")
+            .inOrder()
+
+        // Misspelled query recovers Furosemida via orthographic fallback
+        viewModel.onManualComedicationQueryChanged("furocemida")
+        val stateTypo = viewModel.uiState.value
+        assertThat(stateTypo.isSearchingComedications).isFalse()
+        assertThat(stateTypo.comedicationSearchError).isFalse()
+        assertThat(stateTypo.comedicationCorrectedQuery).isEqualTo("Furosemida")
+        assertThat(stateTypo.comedicationSuggestions.map { it.id }).containsExactly("DRG-FUROSEMIDA")
+
+        // No-results state is explicit when catalog returns nothing
+        viewModel.onManualComedicationQueryChanged("zxqdrug")
+        val stateEmpty = viewModel.uiState.value
+        assertThat(stateEmpty.comedicationSuggestions).isEmpty()
+        assertThat(stateEmpty.comedicationSearchError).isFalse()
+        assertThat(stateEmpty.comedicationSearchQuery).isEqualTo("zxqdrug")
+    }
+
+    @Test
+    fun comedicationSearchErrorRetriesAndAddRemoveDeduplicatesAccentsAndDoubleTaps() = runTest {
+        val pat = samplePatients.first()
+        val losartan = VademecumIngredientSuggestion(
+            id = "DRG-LOSARTAN",
+            innEs = "Losartán",
+            dcbPt = "Losartana",
+            category = "Antagonista selectivo receptor AT1 (ARA2)",
+        )
+        var shouldFail = true
+        fakeRepository.customIngredientSearchResponder = { _, _ ->
+            if (shouldFail) Result.failure(IllegalStateException("network_timeout"))
+            else Result.success(listOf(losartan))
+        }
+        viewModel.initCreatePrescription(pat.patientId)
+        viewModel.onSelectPatient(pat)
+
+        // Error state
+        viewModel.onManualComedicationQueryChanged("los")
+        assertThat(viewModel.uiState.value.comedicationSearchError).isTrue()
+        assertThat(viewModel.uiState.value.comedicationSuggestions).isEmpty()
+
+        // Retry recovers cleanly
+        shouldFail = false
+        viewModel.onRetryComedicationSearch()
+        assertThat(viewModel.uiState.value.comedicationSearchError).isFalse()
+        assertThat(viewModel.uiState.value.comedicationSuggestions.map { it.id }).containsExactly("DRG-LOSARTAN")
+
+        // Add -> clears search & suggestions; duplicate tap or accent variant does not duplicate
+        viewModel.onAddManualComedication("Losartán", "DRG-LOSARTAN")
+        viewModel.onAddManualComedication("Losartán", "DRG-LOSARTAN")
+        viewModel.onAddManualComedication("losartan", null)
+        assertThat(viewModel.uiState.value.manualComedications).hasSize(1)
+        assertThat(viewModel.uiState.value.manualComedicationInput).isEmpty()
+        assertThat(viewModel.uiState.value.comedicationSuggestions).isEmpty()
+        assertThat(viewModel.uiState.value.comedicationSearchQuery).isEmpty()
+
+        // Remove works cleanly
+        viewModel.onRemoveManualComedication(0)
+        assertThat(viewModel.uiState.value.manualComedications).isEmpty()
+    }
 }
 
 private class FakeDoctorPrescriptionRepository(
@@ -938,6 +1039,7 @@ private class FakeDoctorPrescriptionRepository(
     var doctorEligibility = DoctorEligibility(isEligible = true, doctorLicense = "MN 12345", validationStatus = "valid")
     val treatmentContextByPatient = mutableMapOf<String, PatientActiveTreatmentContext>()
     var searchResults: List<VademecumIngredientSuggestion> = emptyList()
+    var customIngredientSearchResponder: ((String, Int) -> Result<List<VademecumIngredientSuggestion>>)? = null
     var lastEvaluationRequest: RegimenEvaluationRequest? = null
     var evaluationResponder: (RegimenEvaluationRequest) -> RegimenEvaluationResult = {
         RegimenEvaluationResult(overallDecision = GuardiaDecisionTier.CLEAR, resolvedCount = it.candidateDrugs.size)
@@ -1026,9 +1128,10 @@ private class FakeDoctorPrescriptionRepository(
         query: String,
         limit: Int,
     ): Result<List<VademecumIngredientSuggestion>> =
-        Result.success(searchResults.filter {
-            it.innEs.contains(query, ignoreCase = true) || it.innEn.contains(query, ignoreCase = true)
-        })
+        customIngredientSearchResponder?.invoke(query, limit)
+            ?: Result.success(searchResults.filter {
+                it.innEs.contains(query, ignoreCase = true) || it.innEn.contains(query, ignoreCase = true)
+            })
 
     override suspend fun getPatientActiveTreatmentContext(
         patientId: String,
