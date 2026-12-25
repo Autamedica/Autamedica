@@ -8,6 +8,7 @@ import com.autamedica.android.data.repository.MemedMobileLaunchSession
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.CreateCertificateRequest
 import com.autamedica.android.domain.model.DoctorEligibility
+import com.autamedica.android.domain.model.InCallDocumentPolicy
 import com.autamedica.android.domain.model.MedicalCertificate
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.repository.MedicalCertificateRepository
@@ -56,8 +57,17 @@ data class DoctorCertificatesUiState(
     val daysOfRest: Int = 2,
     val restHours: Int = 0,
     val restPeriodUnit: String = "days",
-    val startDate: String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
-    val endDate: String? = LocalDate.now().plusDays(2).format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val todayDate: String = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val yesterdayDate: String = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val startDate: String = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val endDate: String? = InCallDocumentPolicy.inclusiveEndDate(
+        LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")),
+        2,
+    )?.format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val returnDate: String? = InCallDocumentPolicy.returnDate(
+        LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")),
+        2,
+    )?.format(DateTimeFormatter.ISO_LOCAL_DATE),
     val diagnosis: String = "",
     val diagnosisCode: String? = null,
     val hideDiagnosis: Boolean = false,
@@ -71,6 +81,12 @@ data class DoctorCertificatesUiState(
     val createErrorRes: Int? = null,
     val createErrorArg: String? = null,
     val createErrorAction: ClinicalErrorAction = ClinicalErrorAction.NONE,
+    val isDurationValidationError: Boolean = false,
+    val durationError: String? = null,
+    val durationErrorRes: Int? = null,
+    val isStartDateValidationError: Boolean = false,
+    val startDateError: String? = null,
+    val startDateErrorRes: Int? = null,
     val isDiagnosisValidationError: Boolean = false,
     val userMessage: String? = null,
     val userMessageRes: Int? = null,
@@ -204,7 +220,9 @@ class DoctorCertificatesViewModel private constructor(
             }
             val today = LocalDate.now(zoneId)
             val todayStr = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
-            val defaultEndStr = calculateEndDate(todayStr, 2)
+            val yesterdayStr = today.minusDays(1).format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val defaultEndStr = calculateInclusiveEndDate(todayStr, 2)
+            val defaultReturnStr = calculateReturnDate(todayStr, 2)
 
             _uiState.update {
                 it.copy(
@@ -214,8 +232,11 @@ class DoctorCertificatesViewModel private constructor(
                     daysOfRest = 2,
                     restHours = 0,
                     restPeriodUnit = "days",
+                    todayDate = todayStr,
+                    yesterdayDate = yesterdayStr,
                     startDate = todayStr,
                     endDate = defaultEndStr,
+                    returnDate = defaultReturnStr,
                     diagnosis = "",
                     diagnosisCode = null,
                     hideDiagnosis = countryCode == "BR",
@@ -224,6 +245,12 @@ class DoctorCertificatesViewModel private constructor(
                     createErrorRes = null,
                     createErrorArg = null,
                     createErrorAction = ClinicalErrorAction.NONE,
+                    isDurationValidationError = false,
+                    durationError = null,
+                    durationErrorRes = null,
+                    isStartDateValidationError = false,
+                    startDateError = null,
+                    startDateErrorRes = null,
                     isDiagnosisValidationError = false,
                     createdCertificate = null,
                     isLoadingPatients = hasPreselected,
@@ -347,13 +374,32 @@ class DoctorCertificatesViewModel private constructor(
                 CertificateType.TRATAMIENTO -> 30
                 CertificateType.OTRO -> 1
             }
-            val calculatedEnd = calculateEndDate(current.startDate, defaultDays)
+            val unit = if (defaultDays > 0) "days" else "none"
+            val parsedStart = parseLocalDateOrNull(current.startDate)
+            val calculatedEnd = if (unit == "days" && parsedStart != null) {
+                InCallDocumentPolicy.inclusiveEndDate(parsedStart, defaultDays)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            } else {
+                null
+            }
+            val calculatedReturn = if (unit == "days" && parsedStart != null) {
+                InCallDocumentPolicy.returnDate(parsedStart, defaultDays)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            } else {
+                null
+            }
+            val startDateInvalid = unit == "days" && parsedStart == null
             current.copy(
                 certificateType = type,
                 daysOfRest = defaultDays,
                 restHours = 0,
-                restPeriodUnit = if (defaultDays > 0) "days" else "none",
+                restPeriodUnit = unit,
                 endDate = calculatedEnd,
+                returnDate = calculatedReturn,
+                isDurationValidationError = false,
+                durationError = null,
+                durationErrorRes = null,
+                isStartDateValidationError = startDateInvalid,
+                startDateError = if (startDateInvalid) INVALID_START_DATE_FALLBACK else null,
+                startDateErrorRes = if (startDateInvalid) R.string.cert_error_invalid_start_date else null,
                 createError = null,
                 createErrorRes = null,
                 createErrorArg = null,
@@ -364,29 +410,119 @@ class DoctorCertificatesViewModel private constructor(
     fun onRestPeriodUnitChange(unit: String) {
         require(unit in setOf("days", "hours", "none"))
         _uiState.update { current ->
-            val days = if (unit == "days") current.daysOfRest.takeIf { it > 0 } ?: 1 else 0
-            val hours = if (unit == "hours") current.restHours.takeIf { it > 0 } ?: 1 else 0
-            current.copy(
-                restPeriodUnit = unit,
-                daysOfRest = days,
-                restHours = hours,
-                endDate = if (days > 0) calculateEndDate(current.startDate, days) else null,
-                createError = null,
-                createErrorRes = null,
-                createErrorArg = null,
-            )
+            when (unit) {
+                "none" -> current.copy(
+                    restPeriodUnit = "none",
+                    daysOfRest = 0,
+                    restHours = 0,
+                    endDate = null,
+                    returnDate = null,
+                    isDurationValidationError = false,
+                    durationError = null,
+                    durationErrorRes = null,
+                    isStartDateValidationError = false,
+                    startDateError = null,
+                    startDateErrorRes = null,
+                    createError = null,
+                    createErrorRes = null,
+                    createErrorArg = null,
+                )
+                "days" -> {
+                    val days = current.daysOfRest.takeIf { it in 1..365 } ?: 0
+                    val parsedStart = parseLocalDateOrNull(current.startDate)
+                    val missingDuration = days == 0
+                    val invalidStart = !missingDuration && parsedStart == null
+                    current.copy(
+                        restPeriodUnit = "days",
+                        daysOfRest = days,
+                        restHours = 0,
+                        endDate = if (days > 0 && parsedStart != null) {
+                            InCallDocumentPolicy.inclusiveEndDate(parsedStart, days)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                        } else {
+                            null
+                        },
+                        returnDate = if (days > 0 && parsedStart != null) {
+                            InCallDocumentPolicy.returnDate(parsedStart, days)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                        } else {
+                            null
+                        },
+                        isDurationValidationError = missingDuration,
+                        durationError = if (missingDuration) SELECT_REST_DAYS_FALLBACK else null,
+                        durationErrorRes = if (missingDuration) R.string.cert_error_select_rest_days else null,
+                        isStartDateValidationError = invalidStart,
+                        startDateError = if (invalidStart) INVALID_START_DATE_FALLBACK else null,
+                        startDateErrorRes = if (invalidStart) R.string.cert_error_invalid_start_date else null,
+                        createError = null,
+                        createErrorRes = null,
+                        createErrorArg = null,
+                    )
+                }
+                else -> {
+                    val hours = current.restHours.takeIf { it in 1..8760 } ?: 0
+                    val missingDuration = hours == 0
+                    current.copy(
+                        restPeriodUnit = "hours",
+                        daysOfRest = 0,
+                        restHours = hours,
+                        endDate = null,
+                        returnDate = null,
+                        isDurationValidationError = missingDuration,
+                        durationError = if (missingDuration) SELECT_REST_HOURS_FALLBACK else null,
+                        durationErrorRes = if (missingDuration) R.string.cert_error_select_rest_hours else null,
+                        createError = null,
+                        createErrorRes = null,
+                        createErrorArg = null,
+                    )
+                }
+            }
         }
     }
 
     fun onDaysOfRestChange(days: Int) {
-        val safeDays = days.coerceIn(0, 365)
         _uiState.update { current ->
-            val calculatedEnd = if (safeDays > 0) calculateEndDate(current.startDate, safeDays) else null
+            if (days !in 1..365) {
+                val errorRes = if (days <= 0) {
+                    R.string.cert_error_select_rest_days
+                } else {
+                    R.string.cert_error_days_out_of_range
+                }
+                val errorText = if (days <= 0) {
+                    SELECT_REST_DAYS_FALLBACK
+                } else {
+                    DAYS_OUT_OF_RANGE_FALLBACK
+                }
+                return@update current.copy(
+                    daysOfRest = 0,
+                    restHours = 0,
+                    restPeriodUnit = "days",
+                    endDate = null,
+                    returnDate = null,
+                    isDurationValidationError = true,
+                    durationError = errorText,
+                    durationErrorRes = errorRes,
+                    createError = null,
+                    createErrorRes = null,
+                    createErrorArg = null,
+                )
+            }
+            val parsedStart = parseLocalDateOrNull(current.startDate)
+            val invalidStart = parsedStart == null
             current.copy(
-                daysOfRest = safeDays,
+                daysOfRest = days,
                 restHours = 0,
-                restPeriodUnit = if (safeDays > 0) "days" else "none",
-                endDate = calculatedEnd,
+                restPeriodUnit = "days",
+                endDate = parsedStart?.let {
+                    InCallDocumentPolicy.inclusiveEndDate(it, days)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                },
+                returnDate = parsedStart?.let {
+                    InCallDocumentPolicy.returnDate(it, days)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                },
+                isDurationValidationError = false,
+                durationError = null,
+                durationErrorRes = null,
+                isStartDateValidationError = invalidStart,
+                startDateError = if (invalidStart) INVALID_START_DATE_FALLBACK else null,
+                startDateErrorRes = if (invalidStart) R.string.cert_error_invalid_start_date else null,
                 createError = null,
                 createErrorRes = null,
                 createErrorArg = null,
@@ -395,13 +531,41 @@ class DoctorCertificatesViewModel private constructor(
     }
 
     fun onRestHoursChange(hours: Int) {
-        val safeHours = hours.coerceIn(1, 8760)
         _uiState.update { current ->
+            if (hours !in 1..8760) {
+                val errorRes = if (hours <= 0) {
+                    R.string.cert_error_select_rest_hours
+                } else {
+                    R.string.cert_error_hours_out_of_range
+                }
+                val errorText = if (hours <= 0) {
+                    SELECT_REST_HOURS_FALLBACK
+                } else {
+                    HOURS_OUT_OF_RANGE_FALLBACK
+                }
+                return@update current.copy(
+                    daysOfRest = 0,
+                    restHours = 0,
+                    restPeriodUnit = "hours",
+                    endDate = null,
+                    returnDate = null,
+                    isDurationValidationError = true,
+                    durationError = errorText,
+                    durationErrorRes = errorRes,
+                    createError = null,
+                    createErrorRes = null,
+                    createErrorArg = null,
+                )
+            }
             current.copy(
                 daysOfRest = 0,
-                restHours = safeHours,
+                restHours = hours,
                 restPeriodUnit = "hours",
                 endDate = null,
+                returnDate = null,
+                isDurationValidationError = false,
+                durationError = null,
+                durationErrorRes = null,
                 createError = null,
                 createErrorRes = null,
                 createErrorArg = null,
@@ -411,10 +575,55 @@ class DoctorCertificatesViewModel private constructor(
 
     fun onStartDateChange(date: String) {
         _uiState.update { current ->
-            val calculatedEnd = if (current.restPeriodUnit == "days") {
-                calculateEndDate(date, current.daysOfRest)
-            } else null
-            current.copy(startDate = date, endDate = calculatedEnd)
+            val parsedStart = parseLocalDateOrNull(date)
+            if (parsedStart == null) {
+                return@update current.copy(
+                    startDate = date,
+                    endDate = null,
+                    returnDate = null,
+                    isStartDateValidationError = true,
+                    startDateError = INVALID_START_DATE_FALLBACK,
+                    startDateErrorRes = R.string.cert_error_invalid_start_date,
+                    createError = null,
+                    createErrorRes = null,
+                    createErrorArg = null,
+                )
+            }
+            val normalizedDate = parsedStart.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val missingDays = current.restPeriodUnit == "days" && current.daysOfRest !in 1..365
+            val missingHours = current.restPeriodUnit == "hours" && current.restHours !in 1..8760
+            val calculatedEnd = if (current.restPeriodUnit == "days" && current.daysOfRest in 1..365) {
+                InCallDocumentPolicy.inclusiveEndDate(parsedStart, current.daysOfRest)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            } else {
+                null
+            }
+            val calculatedReturn = if (current.restPeriodUnit == "days" && current.daysOfRest in 1..365) {
+                InCallDocumentPolicy.returnDate(parsedStart, current.daysOfRest)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            } else {
+                null
+            }
+            current.copy(
+                startDate = normalizedDate,
+                endDate = calculatedEnd,
+                returnDate = calculatedReturn,
+                isStartDateValidationError = false,
+                startDateError = null,
+                startDateErrorRes = null,
+                isDurationValidationError = missingDays || missingHours,
+                durationError = when {
+                    missingDays -> SELECT_REST_DAYS_FALLBACK
+                    missingHours -> SELECT_REST_HOURS_FALLBACK
+                    else -> null
+                },
+                durationErrorRes = when {
+                    missingDays -> R.string.cert_error_select_rest_days
+                    missingHours -> R.string.cert_error_select_rest_hours
+                    else -> null
+                },
+                createError = null,
+                createErrorRes = null,
+                createErrorArg = null,
+            )
         }
     }
 
@@ -484,12 +693,80 @@ class DoctorCertificatesViewModel private constructor(
             return
         }
 
+        val parsedStartDate = parseLocalDateOrNull(state.startDate)
+        if (parsedStartDate == null) {
+            _uiState.update {
+                it.copy(
+                    createError = INVALID_START_DATE_FALLBACK,
+                    createErrorRes = R.string.cert_error_invalid_start_date,
+                    createErrorArg = null,
+                    isStartDateValidationError = true,
+                    startDateError = INVALID_START_DATE_FALLBACK,
+                    startDateErrorRes = R.string.cert_error_invalid_start_date,
+                    isDiagnosisValidationError = false,
+                )
+            }
+            return
+        }
+
+        if (state.restPeriodUnit == "days" && state.daysOfRest !in 1..365) {
+            val errorRes = if (state.daysOfRest <= 0) {
+                R.string.cert_error_select_rest_days
+            } else {
+                R.string.cert_error_days_out_of_range
+            }
+            val errorText = if (state.daysOfRest <= 0) {
+                SELECT_REST_DAYS_FALLBACK
+            } else {
+                DAYS_OUT_OF_RANGE_FALLBACK
+            }
+            _uiState.update {
+                it.copy(
+                    createError = errorText,
+                    createErrorRes = errorRes,
+                    createErrorArg = null,
+                    isDurationValidationError = true,
+                    durationError = errorText,
+                    durationErrorRes = errorRes,
+                    isDiagnosisValidationError = false,
+                )
+            }
+            return
+        }
+
+        if (state.restPeriodUnit == "hours" && state.restHours !in 1..8760) {
+            val errorRes = if (state.restHours <= 0) {
+                R.string.cert_error_select_rest_hours
+            } else {
+                R.string.cert_error_hours_out_of_range
+            }
+            val errorText = if (state.restHours <= 0) {
+                SELECT_REST_HOURS_FALLBACK
+            } else {
+                HOURS_OUT_OF_RANGE_FALLBACK
+            }
+            _uiState.update {
+                it.copy(
+                    createError = errorText,
+                    createErrorRes = errorRes,
+                    createErrorArg = null,
+                    isDurationValidationError = true,
+                    durationError = errorText,
+                    durationErrorRes = errorRes,
+                    isDiagnosisValidationError = false,
+                )
+            }
+            return
+        }
+
         if (state.diagnosis.trim().isBlank()) {
             _uiState.update {
                 it.copy(
                     createError = "Ingrese un diagnóstico o motivo clínico de la certificación",
                     createErrorRes = R.string.cert_error_enter_diagnosis,
                     createErrorArg = null,
+                    isDurationValidationError = false,
+                    isStartDateValidationError = false,
                     isDiagnosisValidationError = true,
                 )
             }
@@ -512,13 +789,36 @@ class DoctorCertificatesViewModel private constructor(
             return
         }
 
+        val normalizedStartDate = parsedStartDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        val effectiveDays = if (state.restPeriodUnit == "days") state.daysOfRest else 0
+        val effectiveHours = if (state.restPeriodUnit == "hours") state.restHours else 0
+        val canonicalEndDate = if (effectiveDays > 0) {
+            InCallDocumentPolicy.inclusiveEndDate(parsedStartDate, effectiveDays)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        } else {
+            null
+        }
+        val canonicalReturnDate = if (effectiveDays > 0) {
+            InCallDocumentPolicy.returnDate(parsedStartDate, effectiveDays)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        } else {
+            null
+        }
+
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isSubmitting = true,
+                    startDate = normalizedStartDate,
+                    endDate = canonicalEndDate,
+                    returnDate = canonicalReturnDate,
                     createError = null,
                     createErrorRes = null,
                     createErrorArg = null,
+                    isDurationValidationError = false,
+                    durationError = null,
+                    durationErrorRes = null,
+                    isStartDateValidationError = false,
+                    startDateError = null,
+                    startDateErrorRes = null,
                     isDiagnosisValidationError = false,
                 )
             }
@@ -527,10 +827,10 @@ class DoctorCertificatesViewModel private constructor(
             val request = CreateCertificateRequest(
                 patientId = state.patientId,
                 certificateType = state.certificateType,
-                daysOfRest = state.daysOfRest,
-                restHours = state.restHours,
-                startDate = state.startDate,
-                endDate = if (state.daysOfRest > 0) state.endDate else null,
+                daysOfRest = effectiveDays,
+                restHours = effectiveHours,
+                startDate = normalizedStartDate,
+                endDate = canonicalEndDate,
                 diagnosis = state.diagnosis.trim(),
                 hideDiagnosis = state.hideDiagnosis || countryCode == "BR",
                 observations = state.observations.trim().ifEmpty { null },
@@ -675,12 +975,29 @@ class DoctorCertificatesViewModel private constructor(
         }
     }
 
-    private fun calculateEndDate(startDateStr: String, days: Int): String {
-        if (days <= 0) return startDateStr
-        return runCatching {
-            val start = LocalDate.parse(startDateStr)
-            start.plusDays(days.toLong()).format(DateTimeFormatter.ISO_LOCAL_DATE)
-        }.getOrDefault(startDateStr)
+    private fun parseLocalDateOrNull(dateStr: String): LocalDate? =
+        dateStr.trim().takeIf { it.isNotEmpty() }?.let { clean ->
+            runCatching { LocalDate.parse(clean, DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
+        }
+
+    private fun calculateInclusiveEndDate(startDateStr: String, days: Int): String? {
+        if (days !in 1..365) return null
+        val start = parseLocalDateOrNull(startDateStr) ?: return null
+        return InCallDocumentPolicy.inclusiveEndDate(start, days)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+    }
+
+    private fun calculateReturnDate(startDateStr: String, days: Int): String? {
+        if (days !in 1..365) return null
+        val start = parseLocalDateOrNull(startDateStr) ?: return null
+        return InCallDocumentPolicy.returnDate(start, days)?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+    }
+
+    private companion object {
+        const val SELECT_REST_DAYS_FALLBACK = "Elegí la duración del reposo en días antes de emitir."
+        const val SELECT_REST_HOURS_FALLBACK = "Elegí la duración del reposo en horas antes de emitir."
+        const val DAYS_OUT_OF_RANGE_FALLBACK = "La duración del reposo debe estar entre 1 y 365 días."
+        const val HOURS_OUT_OF_RANGE_FALLBACK = "La duración del reposo debe estar entre 1 y 8760 horas."
+        const val INVALID_START_DATE_FALLBACK = "Elegí una fecha de inicio válida (Hoy o Ayer)."
     }
 
     private fun applyFilterAndSearch(

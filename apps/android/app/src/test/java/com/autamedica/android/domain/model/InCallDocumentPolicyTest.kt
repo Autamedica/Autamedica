@@ -46,6 +46,24 @@ class InCallDocumentPolicyTest {
         }
     }
 
+    @Test fun returnDateMatchesStartPlusDaysAndStaysCoherentWithInclusiveEndDate() {
+        val yesterday = LocalDate.of(2026, 12, 24)
+        assertThat(InCallDocumentPolicy.returnDate(yesterday, 0)).isNull()
+        listOf(1, 2, 3, 5, 7, 14, 30).forEach { days ->
+            val inclusiveEnd = InCallDocumentPolicy.inclusiveEndDate(yesterday, days)
+            val returnDate = InCallDocumentPolicy.returnDate(yesterday, days)
+            assertThat(inclusiveEnd).isEqualTo(yesterday.plusDays(days.toLong() - 1))
+            assertThat(returnDate).isEqualTo(yesterday.plusDays(days.toLong()))
+            assertThat(returnDate).isEqualTo(inclusiveEnd?.plusDays(1))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            InCallDocumentPolicy.returnDate(yesterday, -1)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            InCallDocumentPolicy.returnDate(yesterday, 366)
+        }
+    }
+
     @Test fun patientAndDoctorMustHaveSameExplicitCountry() {
         InCallDocumentPolicy.requireMatchingPatientCountry("AR", "AR")
         InCallDocumentPolicy.requireMatchingPatientCountry("BR", "BR")

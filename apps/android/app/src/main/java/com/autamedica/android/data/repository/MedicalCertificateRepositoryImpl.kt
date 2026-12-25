@@ -385,16 +385,23 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
 
     override suspend fun createCertificate(request: CreateCertificateRequest): Result<MedicalCertificate> = runCatching {
         require(request.patientId.isNotBlank()) { "ID de paciente requerido" }
-        val startDate = LocalDate.parse(request.startDate)
-        require(request.daysOfRest in 0..365) { "Días de dispensa fuera del rango permitido" }
-        require(request.restHours in 0..8760) { "Horas de dispensa fuera del rango permitido" }
+        val startDate = runCatching { LocalDate.parse(request.startDate) }.getOrElse {
+            throw IllegalArgumentException("Fecha de inicio inválida. Elegí Hoy o Ayer.")
+        }
+        require(request.daysOfRest in 0..365) { "La duración del reposo debe estar entre 1 y 365 días." }
+        require(request.restHours in 0..8760) { "La duración del reposo en horas debe estar entre 1 y 8760 horas." }
         require(request.daysOfRest == 0 || request.restHours == 0) {
-            "La dispensa debe expresarse en días o en horas, no en ambas unidades"
+            "La dispensa debe expresarse en días o en horas, no en ambas unidades."
+        }
+        require(request.restHours == 0 || request.endDate == null) {
+            "Una dispensa por horas no debe definir una fecha de reintegro por días."
         }
         val expectedEndDate = InCallDocumentPolicy.inclusiveEndDate(startDate, request.daysOfRest)?.toString()
-        require(request.endDate == expectedEndDate) { "Período de reposo inconsistente" }
-        require(request.restHours == 0 || request.endDate == null) {
-            "Una dispensa por horas no debe definir una fecha de reintegro por días"
+        require(request.daysOfRest > 0 || request.endDate == null) {
+            "Elegí la duración del reposo en días o seleccioná Sin dispensa."
+        }
+        require(request.endDate == expectedEndDate) {
+            "La fecha de reintegro no coincide con la fecha de inicio y la duración elegida. Volvé a elegir la duración o la fecha de inicio."
         }
         require(
             (request.daysOfRest == 0 && request.restHours == 0) || !request.diagnosis.isNullOrBlank()
