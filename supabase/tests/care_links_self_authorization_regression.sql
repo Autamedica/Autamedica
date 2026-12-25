@@ -677,12 +677,21 @@ BEGIN
   -- --------------------------------------------------------------------------
   -- (d) PENDING / unapproved doctor denied across tables, RPC, and clinical reads
   -- --------------------------------------------------------------------------
-  INSERT INTO public.appointments (patient_id, doctor_id, start_time, end_time, type, status)
-  VALUES (
-    v_pat_arbitrary, v_doc_pending,
-    now() + interval '5 days', now() + interval '5 days 30 minutes',
-    'telemedicine', 'scheduled'
-  ) RETURNING id INTO v_pending_appt_id;
+  -- A PENDING license yields care_country = NULL, so appointments must reject it.
+  v_denied := false;
+  BEGIN
+    INSERT INTO public.appointments (patient_id, doctor_id, start_time, end_time, type, status)
+    VALUES (
+      v_pat_arbitrary, v_doc_pending,
+      now() + interval '5 days', now() + interval '5 days 30 minutes',
+      'telemedicine', 'scheduled'
+    ) RETURNING id INTO v_pending_appt_id;
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL (d): PENDING doctor with NULL care_country accepted in appointments';
+  END IF;
 
   PERFORM set_config('request.jwt.claims',
     jsonb_build_object('role', 'authenticated', 'sub', u_doc_pending)::text, true);
