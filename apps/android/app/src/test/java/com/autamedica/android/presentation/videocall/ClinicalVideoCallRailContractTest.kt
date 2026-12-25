@@ -49,14 +49,6 @@ class ClinicalVideoCallRailContractTest {
         assertThat(active).isNull()
     }
 
-    private val androidResDir: File by lazy {
-        listOf(
-            File("src/main/res"),
-            File("app/src/main/res"),
-            File("apps/android/app/src/main/res"),
-        ).first { it.exists() }
-    }
-
     @Test
     fun `collapsed clinical guide pill stays visible during document emission and hides in clean camera or expanded guide`() {
         assertThat(shouldShowCollapsedGuidePill(null)).isFalse()
@@ -65,14 +57,6 @@ class ClinicalVideoCallRailContractTest {
         assertThat(shouldShowCollapsedGuidePill(ClinicalRailFunction.ORDERS)).isTrue()
         assertThat(shouldShowCollapsedGuidePill(ClinicalRailFunction.CHART_SOAP)).isTrue()
         assertThat(shouldShowCollapsedGuidePill(ClinicalRailFunction.GUIDE)).isFalse()
-    }
-
-    private val androidResDir: File by lazy {
-        listOf(
-            File("src/main/res"),
-            File("app/src/main/res"),
-            File("apps/android/app/src/main/res"),
-        ).first { it.exists() }
     }
 
     @Test
@@ -105,14 +89,6 @@ class ClinicalVideoCallRailContractTest {
             diagnosis = "Control clínico",
         )
         assertThat(editedOrder.hasDraftContent).isTrue()
-    }
-
-    private val androidResDir: File by lazy {
-        listOf(
-            File("src/main/res"),
-            File("app/src/main/res"),
-            File("apps/android/app/src/main/res"),
-        ).first { it.exists() }
     }
 
     @Test
@@ -169,14 +145,6 @@ class ClinicalVideoCallRailContractTest {
         assertThat(AutamedicaTokens.VideoOverlay.DoctorMicroPipHeight.value).isLessThan(98f)
     }
 
-    private val androidResDir: File by lazy {
-        listOf(
-            File("src/main/res"),
-            File("app/src/main/res"),
-            File("apps/android/app/src/main/res"),
-        ).first { it.exists() }
-    }
-
     @Test
     fun `patientQuickFacts never exposes Anamnesis percentage`() {
         val state = VideoCallUiState(
@@ -196,14 +164,6 @@ class ClinicalVideoCallRailContractTest {
         assertThat(facts.any { it.contains("Anamnes", ignoreCase = true) || it.contains("85%") }).isFalse()
     }
 
-    private val androidResDir: File by lazy {
-        listOf(
-            File("src/main/res"),
-            File("app/src/main/res"),
-            File("apps/android/app/src/main/res"),
-        ).first { it.exists() }
-    }
-
     @Test
     fun `videocall surfaces follow Eduardo clinical camera model without dock, overflow, forbidden colors, or unproven claims`() {
         val componentsDir = File(androidMainDir, "presentation/videocall/components")
@@ -215,6 +175,8 @@ class ClinicalVideoCallRailContractTest {
         val railSrc = File(componentsDir, "ClinicalVerticalRail.kt").readText()
         val controlsSrc = File(componentsDir, "CallControlsBar.kt").readText()
         val topBarSrc = File(componentsDir, "CallTopBar.kt").readText()
+        val hudSrc = File(componentsDir, "ClinicalHudLayer.kt").readText()
+        val guideSrc = File(componentsDir, "DoctorClinicalGuidePanel.kt").readText()
         val avatarSrc = File(componentsDir, "RemoteAvatarFallback.kt").readText()
         val preconsultSrc = File(componentsDir, "PatientPreconsultationSection.kt").readText()
         val inCallBottomSheetSrc = File(componentsDir, "InCallClinicalBottomSheet.kt").readText()
@@ -283,15 +245,28 @@ class ClinicalVideoCallRailContractTest {
         assertThat(topBarSrc).contains("ConnectionState.CLOSED")
         assertThat(topBarSrc).contains("AutamedicaTokens.Sizing.MinTouchTarget")
 
-        // Zero local Color(0x...) and zero market app references across all videocall Kotlin surfaces
+        // Zero local Color(0x...), forbidden palette tokens, market refs, or unproven claims across videocall Kotlin
+        assertThat(AutamedicaTokens.VideoOverlay.GlassPanel.alpha).isLessThan(1.0f)
+        assertThat(AutamedicaTokens.VideoOverlay.GlassPanel.alpha).isGreaterThan(0.0f)
+        listOf(
+            "ClinicalVerticalRail.kt" to railSrc,
+            "ClinicalHudLayer.kt" to hudSrc,
+            "DoctorClinicalGuidePanel.kt" to guideSrc,
+            "InCallClinicalBottomSheet.kt" to inCallBottomSheetSrc,
+        ).forEach { (fileName, src) ->
+            assertWithMessage("$fileName must use frosted GlassPanel overlay over video")
+                .that(src)
+                .contains("AutamedicaTokens.VideoOverlay.GlassPanel")
+        }
+
         val videocallFiles = listOf(
             "VideoCallScreen.kt" to screenSrc,
             "ClinicalVerticalRail.kt" to railSrc,
             "CallControlsBar.kt" to controlsSrc,
             "CallTopBar.kt" to topBarSrc,
-            "ClinicalHudLayer.kt" to File(componentsDir, "ClinicalHudLayer.kt").readText(),
+            "ClinicalHudLayer.kt" to hudSrc,
             "InCallClinicalBottomSheet.kt" to inCallBottomSheetSrc,
-            "DoctorClinicalGuidePanel.kt" to File(componentsDir, "DoctorClinicalGuidePanel.kt").readText(),
+            "DoctorClinicalGuidePanel.kt" to guideSrc,
             "RemoteAvatarFallback.kt" to avatarSrc,
             "ChatPanel.kt" to File(componentsDir, "ChatPanel.kt").readText(),
             "PatientPreconsultationSection.kt" to preconsultSrc,
@@ -299,12 +274,22 @@ class ClinicalVideoCallRailContractTest {
         )
         val localHexColorRegex = Regex("""Color\(0x[0-9A-Fa-f]+""")
         val marketRefRegex = Regex("""\b(?:Zoom|Nubank|Meet|Teams)\b""")
+        val forbiddenColorTokenRegex = Regex(
+            """\b(?:DeepNavy|BrandCyan|BrandCyanPressed|OnBrandCyan|Amber|Teal|AuWarning|AuCyan)\b|Color\.(?:White|Cyan|Blue|Yellow)""",
+        )
+        val unprovenClaimsRegex = Regex("""(?i)autoguard|autosave|cpf\s*parcial|icp-brasil|\bsisa\b|anamnesis_pct""")
         videocallFiles.forEach { (fileName, src) ->
             assertWithMessage("$fileName must use AutamedicaTokens instead of local Color(0x...)")
                 .that(localHexColorRegex.containsMatchIn(src))
                 .isFalse()
             assertWithMessage("$fileName must not reference external market apps")
                 .that(marketRefRegex.containsMatchIn(src))
+                .isFalse()
+            assertWithMessage("$fileName must not use forbidden navy/cyan/amber/teal/white color tokens")
+                .that(forbiddenColorTokenRegex.containsMatchIn(src))
+                .isFalse()
+            assertWithMessage("$fileName must not contain autoguardado, CPF parcial, or unproven claim strings")
+                .that(unprovenClaimsRegex.containsMatchIn(src))
                 .isFalse()
         }
 
@@ -317,12 +302,18 @@ class ClinicalVideoCallRailContractTest {
         assertThat(inCallBottomSheetSrc).doesNotContain("videocall_in_call_rx_signature")
         val xmlDirs = listOf("values", "values-pt", "values-pt-rBR")
         val keyRegex = Regex("""<string name="([^"]+)">""")
+        val forbiddenXmlRegex = Regex(
+            """(?i)videocall_in_call_rx_signature|icp-brasil|firma y sello electrónico verificados|assinatura e carimbo eletrônicos verificados|autoguard|cpf\s*parcial|borrador guardado|rascunho salvo""",
+        )
         val keySets = xmlDirs.map { dirName ->
             val xml = androidResDir.resolve("$dirName/strings_appointments.xml").readText()
             assertThat(xml).doesNotContain("videocall_in_call_rx_signature")
             assertThat(xml).doesNotContain("ICP-Brasil")
             assertThat(xml).doesNotContain("Firma y sello electrónico verificados")
             assertThat(xml).doesNotContain("Assinatura e carimbo eletrônicos verificados")
+            assertWithMessage("$dirName/strings_appointments.xml must not contain unproven claims")
+                .that(forbiddenXmlRegex.containsMatchIn(xml))
+                .isFalse()
             keyRegex.findAll(xml).map { it.groupValues[1] }.toSet()
         }
         assertThat(keySets[1]).containsExactlyElementsIn(keySets[0])
