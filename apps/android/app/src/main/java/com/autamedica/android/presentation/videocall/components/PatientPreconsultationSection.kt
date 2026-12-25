@@ -28,12 +28,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -255,7 +255,7 @@ fun PatientPreconsultationSection(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            imageVector = Icons.Filled.Mic,
+                                            imageVector = Icons.Rounded.Mic,
                                             contentDescription = null,
                                             tint = Color(0xFF0284C7),
                                             modifier = Modifier.size(18.dp),
@@ -288,7 +288,7 @@ fun PatientPreconsultationSection(
                                 modifier = Modifier.height(36.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Mic,
+                                    imageVector = Icons.Rounded.Mic,
                                     contentDescription = null,
                                     modifier = Modifier.size(14.dp),
                                 )
@@ -370,7 +370,7 @@ fun PatientPreconsultationSection(
                                     .background(Color(0xFFEF4444)),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Stop,
+                                    imageVector = Icons.Rounded.Stop,
                                     contentDescription = stringResource(R.string.videocall_stop_recording),
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp),
@@ -397,7 +397,7 @@ fun PatientPreconsultationSection(
                                         .background(Color(0xFF0284C7)),
                                 ) {
                                     Icon(
-                                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = stringResource(R.string.videocall_play_audio),
                                         tint = Color.White,
                                         modifier = Modifier.size(20.dp),
@@ -463,7 +463,7 @@ fun PatientPreconsultationSection(
                                     .background(Color(0xFFFEE2E2)),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.DeleteOutline,
+                                    imageVector = Icons.Outlined.Delete,
                                     contentDescription = stringResource(R.string.videocall_rerecord_audio),
                                     tint = Color(0xFFDC2626),
                                     modifier = Modifier.size(16.dp),
@@ -559,7 +559,7 @@ fun PatientPreconsultationSection(
             ) {
                 if (isSaved) {
                     Icon(
-                        imageVector = Icons.Filled.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(18.dp),

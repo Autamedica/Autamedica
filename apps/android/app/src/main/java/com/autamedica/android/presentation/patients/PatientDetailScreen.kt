@@ -22,12 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.Bloodtype
 import androidx.compose.material.icons.outlined.Cake
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -136,7 +136,7 @@ fun PatientDetailScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.patient_detail_back_cd),
                             tint = AutamedicaTokens.Colors.TextPrimary,
                         )
@@ -513,7 +513,7 @@ private fun PrescriptionsTabContent(
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(stringResource(R.string.patient_detail_new_rx_btn), fontWeight = FontWeight.Bold)
             }
@@ -572,7 +572,7 @@ private fun PrescriptionsTabContent(
                                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.SkyAction),
                             ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, tint = AutamedicaTokens.Colors.SkyAction, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = AutamedicaTokens.Colors.SkyAction, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = stringResource(R.string.patient_detail_renew_rx_btn),
@@ -629,7 +629,7 @@ private fun EvolutionsTabContent(
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(stringResource(R.string.patient_detail_add_note_btn), fontWeight = FontWeight.Bold)
             }
@@ -862,7 +862,7 @@ private fun FollowupCard(
             if (showActions) {
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     OutlinedButton(onClick = onComplete, shape = RoundedCornerShape(AutamedicaTokens.Radius.Md)) {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = AutamedicaTokens.Colors.Success)
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = AutamedicaTokens.Colors.Success)
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Text(stringResource(R.string.patient_detail_followup_complete), color = AutamedicaTokens.Colors.Success)
                     }
@@ -1104,7 +1104,7 @@ private fun PatientHeaderCard(patient: PatientDetail, isPt: Boolean) {
                     color = AutamedicaTokens.Colors.SurfaceSubtle,
                 ) {
                     Icon(
-                        Icons.Default.Person,
+                        Icons.Rounded.Person,
                         contentDescription = null,
                         modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                         tint = AutamedicaTokens.Colors.TextSecondary,
@@ -1279,7 +1279,7 @@ private fun AppointmentHistoryRow(
                     colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.SkyAction, contentColor = AutamedicaTokens.Colors.OnSkyAction),
                     contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                 ) {
-                    Icon(Icons.Default.Videocam, contentDescription = stringResource(R.string.patient_detail_start_call_btn), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.Videocam, contentDescription = stringResource(R.string.patient_detail_start_call_btn), modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                     Text(stringResource(R.string.patient_detail_start_call_btn), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }

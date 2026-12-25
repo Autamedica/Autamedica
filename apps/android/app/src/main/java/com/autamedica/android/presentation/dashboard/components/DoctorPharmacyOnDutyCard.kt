@@ -24,9 +24,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.Sensors
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -229,7 +229,7 @@ fun DoctorPharmacyOnDutyCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Sensors,
+                        imageVector = Icons.Rounded.Sensors,
                         contentDescription = null,
                         tint = if (state.isOnDuty) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(16.dp),
@@ -271,7 +271,7 @@ fun DoctorPharmacyOnDutyCard(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.FlashOn,
+                                imageVector = Icons.Rounded.FlashOn,
                                 contentDescription = null,
                                 tint = if (state.waitingQueueCount > 0) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                                 modifier = Modifier.size(16.dp)
@@ -431,7 +431,7 @@ private fun PharmacyRequestItem(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Default.Videocam,
+                        imageVector = Icons.Rounded.Videocam,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )

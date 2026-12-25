@@ -24,8 +24,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -226,7 +226,7 @@ fun InCallClinicalBottomSheet(
                     modifier = Modifier.minimumInteractiveComponentSize(),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.in_call_close),
                         tint = AuTextSecondary,
                     )
@@ -867,7 +867,7 @@ fun InCallClinicalBottomSheet(
                                     ) {
                                         if (isSelected) {
                                             Icon(
-                                                imageVector = Icons.Default.Check,
+                                                imageVector = Icons.Rounded.Check,
                                                 contentDescription = null,
                                                 tint = PrimaryDark,
                                                 modifier = Modifier.size(16.dp),

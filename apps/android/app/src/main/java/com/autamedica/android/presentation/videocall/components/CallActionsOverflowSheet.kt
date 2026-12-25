@@ -9,16 +9,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.FlashOff
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -79,7 +79,7 @@ fun CallActionsOverflowSheet(
 
             if (isVideoEnabled) {
                 OverflowActionRow(
-                    icon = Icons.Filled.Refresh,
+                    icon = Icons.Rounded.Refresh,
                     title = stringResource(R.string.videocall_switch_camera),
                     subtitle = stringResource(
                         if (isFrontCamera) {
@@ -94,7 +94,7 @@ fun CallActionsOverflowSheet(
 
                 if (!isFrontCamera && onToggleTorch != null) {
                     OverflowActionRow(
-                        icon = if (isTorchEnabled) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                        icon = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
                         title = stringResource(
                             if (isTorchEnabled) R.string.videocall_torch_on else R.string.videocall_torch_off,
                         ),
@@ -106,7 +106,7 @@ fun CallActionsOverflowSheet(
             }
 
             OverflowActionRow(
-                icon = if (isAudioEnabled) Icons.Filled.Mic else Icons.Filled.MicOff,
+                icon = if (isAudioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
                 title = if (isAudioEnabled) stringResource(R.string.videocall_mute) else stringResource(R.string.videocall_unmute_mic),
                 subtitle = stringResource(R.string.videocall_mic_dsp_active),
                 accent = if (isAudioEnabled) Color(0xFF94A3B8) else Color(0xFFEF4444),
@@ -114,7 +114,7 @@ fun CallActionsOverflowSheet(
             )
 
             OverflowActionRow(
-                icon = if (isVideoEnabled) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
+                icon = if (isVideoEnabled) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
                 title = if (isVideoEnabled) stringResource(R.string.videocall_camera_off) else stringResource(R.string.videocall_camera_on),
                 subtitle = stringResource(R.string.videocall_end),
                 accent = if (isVideoEnabled) Color(0xFF94A3B8) else Color(0xFFEF4444),
@@ -122,7 +122,7 @@ fun CallActionsOverflowSheet(
             )
 
             OverflowActionRow(
-                icon = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                icon = if (isSpeakerOn) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                 title = stringResource(
                     if (isSpeakerOn) R.string.videocall_speaker_active else R.string.videocall_earpiece_active,
                 ),
@@ -132,7 +132,7 @@ fun CallActionsOverflowSheet(
             )
 
             OverflowActionRow(
-                icon = Icons.AutoMirrored.Filled.Chat,
+                icon = Icons.AutoMirrored.Rounded.Chat,
                 title = stringResource(R.string.videocall_chat),
                 subtitle = if (unreadMessages > 0) {
                     stringResource(R.string.videocall_unread_messages_count, unreadMessages)

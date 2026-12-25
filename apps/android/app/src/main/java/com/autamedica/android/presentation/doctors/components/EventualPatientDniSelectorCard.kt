@@ -33,12 +33,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Person
@@ -180,7 +180,7 @@ fun EventualPatientDniSelectorCard(
                         softWrap = false,
                     )
                     Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
+                        imageVector = Icons.Rounded.ArrowDropDown,
                         contentDescription = null,
                         tint = AutamedicaTokens.Colors.RxText,
                         modifier = Modifier.size(18.dp),
@@ -325,7 +325,7 @@ fun EventualPatientDniSelectorCard(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                     contentDescription = null,
                                     tint = AutamedicaTokens.Colors.RxText,
                                     modifier = Modifier.size(20.dp),
@@ -354,7 +354,7 @@ fun EventualPatientDniSelectorCard(
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(18.dp),
@@ -426,7 +426,7 @@ fun EventualPatientDniSelectorCard(
                                 modifier = Modifier.minimumInteractiveComponentSize(),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.doctor_dni_close_quick_add_cd),
                                     tint = AuTextSecondary,
                                     modifier = Modifier.size(20.dp),
@@ -491,7 +491,7 @@ fun EventualPatientDniSelectorCard(
                                         leadingIcon = if (selected) {
                                             {
                                                 Icon(
-                                                    imageVector = Icons.Default.Check,
+                                                    imageVector = Icons.Rounded.Check,
                                                     contentDescription = null,
                                                     modifier = Modifier.size(16.dp),
                                                 )
@@ -772,7 +772,7 @@ private fun PatientSelectorModalSheet(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = Icons.Rounded.Close,
                             contentDescription = stringResource(R.string.clinical_ops_back),
                             tint = AuTextSecondary,
                         )
@@ -817,7 +817,7 @@ private fun PatientSelectorModalSheet(
                                     modifier = Modifier.minimumInteractiveComponentSize(),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.doctor_dni_search_clear_cd),
                                         tint = AuTextSecondary,
                                         modifier = Modifier.size(18.dp),
@@ -934,7 +934,7 @@ private fun PatientSelectorModalSheet(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
-                                            imageVector = if (isOffline) Icons.Outlined.CloudOff else Icons.Default.Warning,
+                                            imageVector = if (isOffline) Icons.Outlined.CloudOff else Icons.Rounded.Warning,
                                             contentDescription = null,
                                             tint = if (isOffline) PrimaryDark else AuDangerText,
                                             modifier = Modifier.size(22.dp),
@@ -1056,7 +1056,7 @@ private fun PatientSelectorModalSheet(
                                         ),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Default.Add,
+                                            imageVector = Icons.Rounded.Add,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -1180,7 +1180,7 @@ private fun PatientSelectorModalSheet(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryDark),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = PrimaryDark,
                             modifier = Modifier.size(18.dp),
@@ -1288,7 +1288,7 @@ private fun SelectablePatientRowCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = Color.White,
                         modifier = Modifier.size(15.dp),

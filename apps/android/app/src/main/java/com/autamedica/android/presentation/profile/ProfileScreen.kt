@@ -18,9 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.automirrored.rounded.ExitToApp
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -272,7 +272,7 @@ private fun ProfileEditCard(
     SectionCard(
         title = stringResource(R.string.profile_personal_info_title),
         subtitle = stringResource(R.string.profile_personal_info_subtitle),
-        icon = Icons.Default.Person,
+        icon = Icons.Rounded.Person,
     ) {
         OutlinedTextField(
             value = uiState.firstName,
@@ -366,7 +366,7 @@ private fun ProfileEditCard(
                 )
             } else {
                 Icon(
-                    Icons.Default.Check,
+                    Icons.Rounded.Check,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -389,7 +389,7 @@ private fun SessionSection(onLogout: () -> Unit) {
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.DangerBorder),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.DangerText),
     ) {
-        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(Icons.AutoMirrored.Rounded.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
         Text(stringResource(R.string.profile_logout_action), fontWeight = FontWeight.SemiBold)
     }
@@ -455,7 +455,7 @@ private fun SecurityZoneSection(
     SectionCard(
         title = stringResource(R.string.profile_security_zone_title),
         subtitle = stringResource(R.string.profile_security_zone_subtitle),
-        icon = Icons.Default.Person,
+        icon = Icons.Rounded.Person,
     ) {
         OutlinedButton(
             onClick = onDeleteRequest,

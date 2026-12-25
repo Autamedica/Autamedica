@@ -11,11 +11,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.QrCode
@@ -161,7 +161,7 @@ fun DoctorCertificatesScreen(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.clinical_ops_back),
                             tint = AutamedicaTokens.Colors.TextPrimary,
                         )
@@ -176,7 +176,7 @@ fun DoctorCertificatesScreen(
                         modifier = Modifier.minimumInteractiveComponentSize(),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Refresh,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.clinical_ops_refresh),
                             tint = AutamedicaTokens.Colors.TextSecondary,
                         )
@@ -188,7 +188,7 @@ fun DoctorCertificatesScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNavigateToCreateCertificate,
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.cert_action_new_certificate), fontWeight = FontWeight.Bold) },
                 containerColor = AutamedicaTokens.Colors.CertificateBright,
                 contentColor = AutamedicaTokens.Colors.TextPrimary,
@@ -216,7 +216,7 @@ fun DoctorCertificatesScreen(
                             value = uiState.searchQuery,
                             onValueChange = { viewModel.onSearchQueryChange(it) },
                             placeholder = { Text(stringResource(R.string.cert_search_placeholder)) },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = AutamedicaTokens.Colors.TextSecondary) },
+                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = AutamedicaTokens.Colors.TextSecondary) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             singleLine = true,
@@ -593,7 +593,7 @@ private fun DoctorCertificateCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)
                     ) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp), tint = AuTextSecondary)
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp), tint = AuTextSecondary)
                         Text(
                             text = certificate.cuir,
                             style = MaterialTheme.typography.labelSmall,

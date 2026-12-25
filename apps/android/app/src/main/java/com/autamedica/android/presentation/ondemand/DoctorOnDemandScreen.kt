@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,8 +54,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -526,7 +526,7 @@ private fun IncomingDispatchOfferCard(
                         else -> stringResource(R.string.ui_country_unknown)
                     },
                 ),
-                icon = Icons.Default.Check,
+                icon = Icons.Rounded.Check,
                 containerColor = AutamedicaTokens.Colors.SuccessSurface,
                 borderColor = AutamedicaTokens.Colors.SuccessBorder,
                 contentColor = AutamedicaTokens.Colors.SuccessText,
@@ -551,7 +551,7 @@ private fun IncomingDispatchOfferCard(
                     ),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -588,7 +588,7 @@ private fun IncomingDispatchOfferCard(
                             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Videocam,
+                                imageVector = Icons.Rounded.Videocam,
                                 contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp),

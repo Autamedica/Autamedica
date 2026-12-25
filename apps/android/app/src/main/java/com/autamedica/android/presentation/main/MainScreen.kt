@@ -30,12 +30,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -82,10 +86,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import com.autamedica.android.presentation.theme.AuBorder
 
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Videocam
 import com.autamedica.android.presentation.prescriptions.PrescriptionsScreen
 import com.autamedica.android.presentation.health.HealthReserveDetailScreen
 import com.autamedica.android.presentation.health.buildHealthReserveWebUrl
@@ -100,18 +100,18 @@ private data class PatientTabItem(
 
 // Clean 4-tab Patient Bottom Navigation (Inicio · Consultar · Recetas · Perfil)
 private val patientTabs = listOf(
-    PatientTabItem(R.string.nav_patient_home, Icons.Filled.Home, Icons.Outlined.Home),
-    PatientTabItem(R.string.nav_patient_consult, Icons.Filled.Videocam, Icons.Outlined.Videocam),
-    PatientTabItem(R.string.nav_patient_prescriptions, Icons.Filled.Description, Icons.Outlined.Description),
-    PatientTabItem(R.string.nav_patient_profile, Icons.Filled.Person, Icons.Outlined.Person),
+    PatientTabItem(R.string.nav_patient_home, Icons.Rounded.Home, Icons.Outlined.Home),
+    PatientTabItem(R.string.nav_patient_consult, Icons.Rounded.Videocam, Icons.Outlined.Videocam),
+    PatientTabItem(R.string.nav_patient_prescriptions, Icons.Rounded.Description, Icons.Outlined.Description),
+    PatientTabItem(R.string.nav_patient_profile, Icons.Rounded.Person, Icons.Outlined.Person),
 )
 
 // Clean 4-tab Doctor Bottom Navigation (Inicio · Recetas · Pacientes · Perfil)
 private val doctorTabs = listOf(
-    PatientTabItem(R.string.doctor_tab_home, Icons.Filled.Home, Icons.Outlined.Home),
-    PatientTabItem(R.string.doctor_tab_prescriptions, Icons.Filled.Description, Icons.Outlined.Description),
-    PatientTabItem(R.string.doctor_tab_patients, Icons.Filled.Groups, Icons.Outlined.Groups),
-    PatientTabItem(R.string.doctor_tab_profile, Icons.Filled.Person, Icons.Outlined.Person),
+    PatientTabItem(R.string.doctor_tab_home, Icons.Rounded.Home, Icons.Outlined.Home),
+    PatientTabItem(R.string.doctor_tab_prescriptions, Icons.Rounded.Description, Icons.Outlined.Description),
+    PatientTabItem(R.string.doctor_tab_patients, Icons.Rounded.Groups, Icons.Outlined.Groups),
+    PatientTabItem(R.string.doctor_tab_profile, Icons.Rounded.Person, Icons.Outlined.Person),
 )
 
 @Composable
@@ -236,6 +236,13 @@ fun MainScreen(
 
     Scaffold(
         bottomBar = {
+            val navItemColors = NavigationBarItemDefaults.colors(
+                selectedIconColor = AutamedicaTokens.Colors.SkyAction,
+                selectedTextColor = AutamedicaTokens.Colors.SkyAction,
+                unselectedIconColor = AutamedicaTokens.Colors.TextMuted,
+                unselectedTextColor = AutamedicaTokens.Colors.TextMuted,
+                indicatorColor = AutamedicaTokens.Colors.RxSurface,
+            )
             NavigationBar(
                     containerColor = AutamedicaTokens.Colors.Background,
                     modifier = Modifier.drawBehind {
@@ -252,12 +259,6 @@ fun MainScreen(
                         DoctorLocale(access.profile?.countryCode) {
                             doctorTabs.forEachIndexed { index, tab ->
                                 val isSelected = !showDoctorMessages && selectedTab == index
-                                val (tabSelectedTint, tabIndicatorTint) = when (index) {
-                                    1 -> AutamedicaTokens.Colors.CertificateText to AutamedicaTokens.Colors.CertificateTint
-                                    2 -> AutamedicaTokens.Colors.RxText to AutamedicaTokens.Colors.RxSurface
-                                    3 -> AutamedicaTokens.Colors.OrdersText to AutamedicaTokens.Colors.OrdersSurface
-                                    else -> AutamedicaTokens.Colors.RxText to AutamedicaTokens.Colors.RxSurface
-                                }
                                 NavigationBarItem(
                                     selected = isSelected,
                                     onClick = {
@@ -268,7 +269,7 @@ fun MainScreen(
                                         Icon(
                                             imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
                                             contentDescription = stringResource(tab.labelRes),
-                                            modifier = Modifier.size(23.dp),
+                                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                                         )
                                     },
                                     label = {
@@ -282,13 +283,7 @@ fun MainScreen(
                                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                         )
                                     },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = tabSelectedTint,
-                                        selectedTextColor = tabSelectedTint,
-                                        unselectedIconColor = AutamedicaTokens.Colors.TextMuted,
-                                        unselectedTextColor = AutamedicaTokens.Colors.TextMuted,
-                                        indicatorColor = tabIndicatorTint,
-                                    ),
+                                    colors = navItemColors,
                                 )
                             }
                         }
@@ -307,7 +302,7 @@ fun MainScreen(
                                     Icon(
                                         imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
                                         contentDescription = stringResource(tab.labelRes),
-                                        modifier = Modifier.size(23.dp),
+                                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                                     )
                                 },
                                 label = {
@@ -321,13 +316,7 @@ fun MainScreen(
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     )
                                 },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = AutamedicaTokens.Colors.SkyAction,
-                                    selectedTextColor = AutamedicaTokens.Colors.SkyAction,
-                                    unselectedIconColor = AutamedicaTokens.Colors.TextMuted,
-                                    unselectedTextColor = AutamedicaTokens.Colors.TextMuted,
-                                    indicatorColor = AutamedicaTokens.Colors.RxSurface,
-                                ),
+                                colors = navItemColors,
                             )
                         }
                     }

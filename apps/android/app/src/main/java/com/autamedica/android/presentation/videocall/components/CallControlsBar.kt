@@ -13,16 +13,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.CallEnd
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -90,7 +90,7 @@ fun CallControlsBar(
                 if (onOpenFicha != null) {
                     Box {
                         ControlDockButton(
-                            icon = Icons.Filled.MedicalServices,
+                            icon = Icons.Rounded.MedicalServices,
                             contentDescription = stringResource(R.string.call_clinical_guide),
                             isActive = isFichaOpen,
                             activeColor = TealFicha,
@@ -111,7 +111,7 @@ fun CallControlsBar(
                 if (onOpenOverflow != null) {
                     Box {
                         ControlDockButton(
-                            icon = Icons.Filled.MoreHoriz,
+                            icon = Icons.Rounded.MoreHoriz,
                             contentDescription = stringResource(R.string.call_media_chat),
                             isActive = isOverflowOpen,
                             activeColor = PrimarySky,
@@ -129,14 +129,14 @@ fun CallControlsBar(
                 }
             } else {
                 ControlDockButton(
-                    icon = if (isAudioEnabled) Icons.Filled.Mic else Icons.Filled.MicOff,
+                    icon = if (isAudioEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
                     contentDescription = if (isAudioEnabled) stringResource(R.string.call_mute) else stringResource(R.string.call_activate_microphone),
                     isActive = isAudioEnabled,
                     isDanger = !isAudioEnabled,
                     onClick = onToggleAudio,
                 )
                 ControlDockButton(
-                    icon = if (isVideoEnabled) Icons.Filled.Videocam else Icons.Filled.VideocamOff,
+                    icon = if (isVideoEnabled) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
                     contentDescription = if (isVideoEnabled) stringResource(R.string.call_disable_camera) else stringResource(R.string.call_enable_camera),
                     isActive = isVideoEnabled,
                     isDanger = !isVideoEnabled,
@@ -144,7 +144,7 @@ fun CallControlsBar(
                 )
                 if (onToggleSpeaker != null) {
                     ControlDockButton(
-                        icon = if (isSpeakerOn) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                        icon = if (isSpeakerOn) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                         contentDescription = if (isSpeakerOn) stringResource(R.string.call_speaker_active) else stringResource(R.string.call_earpiece),
                         isActive = isSpeakerOn,
                         onClick = onToggleSpeaker,
@@ -153,7 +153,7 @@ fun CallControlsBar(
                 if (onToggleChat != null) {
                     Box {
                         ControlDockButton(
-                            icon = Icons.AutoMirrored.Filled.Chat,
+                            icon = Icons.AutoMirrored.Rounded.Chat,
                             contentDescription = stringResource(R.string.call_chat),
                             isActive = isChatOpen,
                             activeColor = PrimarySky,
@@ -191,7 +191,7 @@ fun CallControlsBar(
                     modifier = Modifier.size(width = 56.dp, height = 44.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.CallEnd,
+                        imageVector = Icons.Rounded.CallEnd,
                         contentDescription = stringResource(R.string.call_end),
                         tint = Color.White,
                         modifier = Modifier.size(22.dp),

@@ -33,11 +33,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MedicalServices
@@ -436,7 +436,7 @@ private fun SheetHeader(
 
         IconButton(onClick = if (anchorFull) onCollapse else onExpand) {
             Icon(
-                imageVector = if (anchorFull) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
+                imageVector = if (anchorFull) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.KeyboardArrowUp,
                 contentDescription = stringResource(
                     if (anchorFull) R.string.videocall_hud_collapse_cd else R.string.videocall_hud_expand_cd,
                 ),
@@ -445,7 +445,7 @@ private fun SheetHeader(
         }
         IconButton(onClick = onClose) {
             Icon(
-                imageVector = Icons.Filled.Close,
+                imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.videocall_hud_back_to_compact_cd),
                 tint = HudSlate,
             )
@@ -584,7 +584,7 @@ private fun SheetResumen(
         SheetSection(
             title = stringResource(R.string.videocall_hud_section_allergies),
             accent = HudDanger,
-            icon = Icons.Filled.Warning,
+            icon = Icons.Rounded.Warning,
         ) {
             val allergies = context?.allergies.orEmpty().filter { it.isNotBlank() }
             if (allergies.isEmpty()) {
@@ -743,7 +743,7 @@ private fun SheetActionsRow(
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFCCFBF1)),
                 border = BorderStroke(1.dp, Color(0x662DD4BF)),
             ) {
-                Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(15.dp))
+                Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(15.dp))
                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                 Text(
                     text = stringResource(R.string.videocall_guide_action_dictate_short),
@@ -826,7 +826,7 @@ private fun SheetNotas(
                     ),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Mic,
+                    imageVector = Icons.Rounded.Mic,
                     contentDescription = stringResource(
                         if (dictation.state.value == DictationState.LISTENING) {
                             R.string.videocall_hud_dictation_stop_cd

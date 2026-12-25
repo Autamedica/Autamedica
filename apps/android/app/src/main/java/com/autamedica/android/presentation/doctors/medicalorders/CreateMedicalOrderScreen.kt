@@ -9,10 +9,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.MedicalServices
@@ -458,7 +458,7 @@ private fun DynamicPracticesCard(
                                 .heightIn(min = 48.dp),
                             leadingIcon = {
                                 Icon(
-                                    imageVector = if (isSelected) Icons.Default.Check else Icons.Default.Add,
+                                    imageVector = if (isSelected) Icons.Rounded.Check else Icons.Rounded.Add,
                                     contentDescription = null,
                                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                                 )
@@ -524,7 +524,7 @@ private fun DynamicPracticesCard(
                             modifier = Modifier.minimumInteractiveComponentSize(),
                         ) {
                             Icon(
-                                Icons.Default.Delete,
+                                Icons.Rounded.Delete,
                                 contentDescription = stringResource(R.string.doctor_create_order_delete_practice_desc),
                                 tint = AutamedicaTokens.Colors.DangerVivid,
                             )
@@ -543,7 +543,7 @@ private fun DynamicPracticesCard(
                 border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.OrdersVivid),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.OrdersText),
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.doctor_create_order_add_practice),
@@ -689,7 +689,7 @@ private fun OrderErrorBanner(
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
-                imageVector = Icons.Default.Warning,
+                imageVector = Icons.Rounded.Warning,
                 contentDescription = stringResource(R.string.a11y_error_banner_prefix),
                 tint = AutamedicaTokens.Colors.DangerVivid,
                 modifier = Modifier.size(18.dp),

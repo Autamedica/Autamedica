@@ -20,15 +20,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.MedicalServices
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.HourglassEmpty
@@ -122,7 +122,7 @@ fun ContinuityStatusScreen(
                             .padding(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.continuity_back_cd),
                             tint = InkPrimary,
                         )
@@ -252,7 +252,7 @@ private fun ContinuityHeroHeader(
                         .background(AutamedicaTokens.Colors.RxSurface),
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.continuity_back_cd),
                         tint = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.size(18.dp),
@@ -302,7 +302,7 @@ private fun ContinuityHeroHeader(
                         .background(AutamedicaTokens.Colors.RxSurface),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.continuity_refresh_cd),
                         tint = AutamedicaTokens.Colors.TextPrimary,
                         modifier = Modifier.size(18.dp),
@@ -455,7 +455,7 @@ private fun TimelineStepRow(
             ) {
                 if (isDone) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = SuccessPrimary,
                         modifier = Modifier.size(16.dp),
@@ -701,7 +701,7 @@ private fun MedicationAdherenceCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = SuccessPrimary,
                             modifier = Modifier.size(18.dp),
@@ -723,7 +723,7 @@ private fun MedicationAdherenceCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -791,7 +791,7 @@ private fun PostConsultationCheckInCard(
                 // Opción: Mejor
                 CheckInOptionButton(
                     label = stringResource(R.string.continuity_checkin_option_better),
-                    icon = Icons.Default.ThumbUp,
+                    icon = Icons.Rounded.ThumbUp,
                     isSelected = currentStatus.equals("better", ignoreCase = true),
                     activeColor = SuccessPrimary,
                     activeBg = SuccessSoft,
@@ -813,7 +813,7 @@ private fun PostConsultationCheckInCard(
                 // Opción: Empeoré / Dudas
                 CheckInOptionButton(
                     label = stringResource(R.string.continuity_checkin_option_worse),
-                    icon = Icons.Default.ThumbDown,
+                    icon = Icons.Rounded.ThumbDown,
                     isSelected = currentStatus.equals("worse", ignoreCase = true),
                     activeColor = DangerPrimary,
                     activeBg = DangerSoft,
@@ -902,7 +902,7 @@ private fun EscalatedClinicalAlertCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.Warning,
+                            imageVector = Icons.Rounded.Warning,
                             contentDescription = null,
                             tint = AutamedicaTokens.Colors.OnDanger,
                             modifier = Modifier.size(18.dp),
@@ -935,7 +935,7 @@ private fun EscalatedClinicalAlertCard(
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.MedicalServices,
+                        imageVector = Icons.Rounded.MedicalServices,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -1013,7 +1013,7 @@ private fun ResolutionDeadlineCard(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.Person,
+                                    imageVector = Icons.Rounded.Person,
                                     contentDescription = null,
                                     tint = SkyPrimary,
                                     modifier = Modifier.size(20.dp),
@@ -1142,7 +1142,7 @@ private fun ContinuityErrorState(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.Warning,
+                        imageVector = Icons.Rounded.Warning,
                         contentDescription = null,
                         tint = DangerPrimary,
                         modifier = Modifier.size(34.dp),
@@ -1178,7 +1178,7 @@ private fun ContinuityErrorState(
                 modifier = Modifier.fillMaxWidth(0.85f),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Refresh,
+                    imageVector = Icons.Rounded.Refresh,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )

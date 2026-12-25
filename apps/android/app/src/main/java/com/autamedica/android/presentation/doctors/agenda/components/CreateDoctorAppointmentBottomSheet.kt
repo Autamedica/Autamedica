@@ -16,9 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -159,7 +159,7 @@ fun CreateDoctorAppointmentBottomSheet(
 
                 IconButton(onClick = onDismiss) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = stringResource(R.string.doctor_agenda_create_cd_close),
                         tint = AuTextTertiary,
                     )
@@ -191,7 +191,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Person,
+                            imageVector = Icons.Rounded.Person,
                             contentDescription = null,
                             tint = if (!isGuestMode) PortalDoctors else AuTextTertiary,
                             modifier = Modifier.size(16.dp),
@@ -224,7 +224,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.PersonAdd,
+                            imageVector = Icons.Rounded.PersonAdd,
                             contentDescription = null,
                             tint = if (isGuestMode) PortalDoctors else AuTextTertiary,
                             modifier = Modifier.size(16.dp),

@@ -18,10 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -157,7 +157,7 @@ fun ClinicalVademecumSection(
                                 trailingIcon = if (chip.removable && onRemoveDrugChip != null) {
                                     {
                                         Icon(
-                                            imageVector = Icons.Default.Close,
+                                            imageVector = Icons.Rounded.Close,
                                             contentDescription = stringResource(R.string.rx_vademecum_remove_cd),
                                             modifier = Modifier.size(14.dp),
                                         )
@@ -202,7 +202,7 @@ fun ClinicalVademecumSection(
                         placeholder = { Text(stringResource(R.string.rx_vademecum_search_placeholder)) },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                imageVector = Icons.Rounded.Search,
                                 contentDescription = null,
                                 tint = DrugSelectorPalette.SkyBlue,
                                 modifier = Modifier.size(20.dp),
@@ -217,7 +217,7 @@ fun ClinicalVademecumSection(
                                 )
                                 state.query.isNotEmpty() -> IconButton(onClick = onClearQuery) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.rx_vademecum_clear_cd),
                                         tint = AutamedicaTokens.Colors.TextSecondary,
                                         modifier = Modifier.size(18.dp),
@@ -254,7 +254,7 @@ fun ClinicalVademecumSection(
                         ),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = Icons.Rounded.Search,
                             contentDescription = stringResource(R.string.rx_vademecum_search_cd),
                         )
                     }
@@ -393,7 +393,7 @@ fun ClinicalVademecumSection(
                                                 modifier = Modifier.minimumInteractiveComponentSize(),
                                             ) {
                                                 Icon(
-                                                    imageVector = Icons.Default.Add,
+                                                    imageVector = Icons.Rounded.Add,
                                                     contentDescription = stringResource(R.string.rx_vademecum_add_comed_hint),
                                                     tint = DrugSelectorPalette.SkyBlue,
                                                     modifier = Modifier.size(18.dp),
@@ -738,7 +738,7 @@ private fun ClinicalStatusBanner(
             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
-                imageVector = Icons.Default.Warning,
+                imageVector = Icons.Rounded.Warning,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(18.dp),

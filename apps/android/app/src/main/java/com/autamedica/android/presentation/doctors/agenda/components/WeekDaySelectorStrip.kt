@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -230,7 +230,7 @@ fun WeekDaySelectorStrip(
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Today,
+                            imageVector = Icons.Rounded.Today,
                             contentDescription = stringResource(R.string.doctor_agenda_go_to_today),
                             tint = PortalDoctors,
                             modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),

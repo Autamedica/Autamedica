@@ -25,9 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.LocalPharmacy
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
@@ -262,7 +262,7 @@ fun UberIncomingDispatchAlert(
                             modifier = Modifier.size(34.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.ui_uber_close),
                                 tint = UberInkMuted,
                                 modifier = Modifier.size(18.dp),
@@ -356,7 +356,7 @@ fun UberIncomingDispatchAlert(
                             modifier = Modifier.size(34.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ExpandMore,
+                                imageVector = Icons.Rounded.ExpandMore,
                                 contentDescription = stringResource(R.string.ui_uber_minimize),
                                 tint = UberInkMuted,
                                 modifier = Modifier.size(24.dp),
@@ -626,7 +626,7 @@ fun UberIncomingDispatchAlert(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Default.Videocam,
+                                    imageVector = Icons.Rounded.Videocam,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )

@@ -26,13 +26,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material3.ButtonDefaults
@@ -177,7 +177,7 @@ fun DoctorClinicalGuidePanel(
                     }
                 }
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowUp,
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
                     contentDescription = stringResource(R.string.videocall_guide_expand_cd),
                     tint = Color(0xFFE0F2FE),
                     modifier = Modifier.size(18.dp),
@@ -290,7 +290,7 @@ fun DoctorClinicalGuidePanel(
                         .background(GlassInnerPill),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = stringResource(R.string.videocall_guide_collapse_cd),
                         tint = Color(0xFFE0F2FE),
                         modifier = Modifier.size(18.dp),
@@ -321,7 +321,7 @@ fun DoctorClinicalGuidePanel(
                             ) {
                                 if (isAlert) {
                                     Icon(
-                                        imageVector = Icons.Filled.Warning,
+                                        imageVector = Icons.Rounded.Warning,
                                         contentDescription = null,
                                         tint = Color(0xFFFCA5A5),
                                         modifier = Modifier.size(11.dp),
@@ -386,7 +386,7 @@ fun DoctorClinicalGuidePanel(
                                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
+                                    imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
                                     tint = Color(0xFF5EEAD4),
                                     modifier = Modifier.size(16.dp),
@@ -462,7 +462,7 @@ fun DoctorClinicalGuidePanel(
                                     horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                                 ) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                                         contentDescription = stringResource(R.string.videocall_guide_prev_question_cd),
                                         tint = Color(0xFFCBD5E1),
                                         modifier = Modifier
@@ -473,7 +473,7 @@ fun DoctorClinicalGuidePanel(
                                             },
                                     )
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                         contentDescription = stringResource(R.string.videocall_guide_next_question_cd),
                                         tint = Color(0xFFCBD5E1),
                                         modifier = Modifier
@@ -594,7 +594,7 @@ fun DoctorClinicalGuidePanel(
                             border = BorderStroke(1.dp, Color(0x662DD4BF)),
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Mic,
+                                imageVector = Icons.Rounded.Mic,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                             )
@@ -646,7 +646,7 @@ private fun SingleStepQuestionCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Filled.CheckCircle,
+                        imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = stringResource(R.string.videocall_guide_mark_question_cd),
                         tint = if (isChecked) Color(0xFF5EEAD4) else Color.White.copy(alpha = 0.85f),
                         modifier = Modifier.size(14.dp),

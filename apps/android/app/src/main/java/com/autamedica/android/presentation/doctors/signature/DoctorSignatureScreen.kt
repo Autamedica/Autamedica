@@ -26,11 +26,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.VerifiedUser
@@ -188,7 +188,7 @@ private fun DoctorCredentialEditor(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.clinical_ops_back),
                         )
                     }
@@ -480,7 +480,7 @@ private fun VisualSignatureCard(
                     label = { Text(stringResource(R.string.doctor_visual_signature_tab_upload)) },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Filled.CloudUpload,
+                            imageVector = Icons.Rounded.CloudUpload,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
@@ -568,7 +568,7 @@ private fun VisualSignatureCard(
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Delete,
+                            imageVector = Icons.Rounded.Delete,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
@@ -593,7 +593,7 @@ private fun VisualSignatureCard(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Filled.Check,
+                                imageVector = Icons.Rounded.Check,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -622,7 +622,7 @@ private fun VisualSignatureCard(
                         Text(stringResource(R.string.doctor_visual_asset_uploading))
                     } else {
                         Icon(
-                            imageVector = Icons.Filled.CloudUpload,
+                            imageVector = Icons.Rounded.CloudUpload,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -720,7 +720,7 @@ private fun VisualStampCard(
                     Text(stringResource(R.string.doctor_visual_asset_uploading))
                 } else {
                     Icon(
-                        imageVector = Icons.Filled.CloudUpload,
+                        imageVector = Icons.Rounded.CloudUpload,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -841,7 +841,7 @@ private fun DoctorCredentialsEditorCard(
                         label = { Text(stringResource(R.string.doctor_credentials_uf_label)) },
                         placeholder = { Text(stringResource(R.string.doctor_credentials_uf_placeholder)) },
                         trailingIcon = {
-                            Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = null)
                         },
                         enabled = !state.isSavingProfile,
                         modifier = Modifier
@@ -897,7 +897,7 @@ private fun DoctorCredentialsEditorCard(
                         label = { Text(stringResource(R.string.doctor_credentials_jurisdiction_label)) },
                         placeholder = { Text(stringResource(R.string.doctor_credentials_jurisdiction_placeholder)) },
                         trailingIcon = {
-                            Icon(imageVector = Icons.Filled.ArrowDropDown, contentDescription = null)
+                            Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = null)
                         },
                         enabled = !state.isSavingProfile,
                         modifier = Modifier.fillMaxWidth(),

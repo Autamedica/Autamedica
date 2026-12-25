@@ -18,10 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.Schedule
@@ -156,7 +155,7 @@ private fun DoctorAgendaContent(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.doctor_agenda_nav_back),
                             tint = AuTextPrimary,
                         )
@@ -171,7 +170,7 @@ private fun DoctorAgendaContent(
                             modifier = Modifier.size(36.dp),
                         ) {
                             Icon(
-                                imageVector = if (uiState.isTimelineView) Icons.AutoMirrored.Filled.FormatListBulleted else Icons.Outlined.Schedule,
+                                imageVector = if (uiState.isTimelineView) Icons.AutoMirrored.Rounded.FormatListBulleted else Icons.Outlined.Schedule,
                                 contentDescription = if (uiState.isTimelineView) {
                                     stringResource(R.string.doctor_agenda_cd_view_list)
                                 } else {
@@ -208,7 +207,7 @@ private fun DoctorAgendaContent(
                 containerColor = PortalDoctors,
                 contentColor = Color.White,
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.doctor_agenda_btn_new_appointment), fontWeight = FontWeight.Bold) },
             )
         },
