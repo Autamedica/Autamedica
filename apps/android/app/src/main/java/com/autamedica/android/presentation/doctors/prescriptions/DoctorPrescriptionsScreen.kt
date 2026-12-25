@@ -484,6 +484,8 @@ private fun DoctorPrescriptionCard(
         prescription.isDispensed -> stringResource(R.string.doctor_rx_badge_dispensed) to SeverityBadgeLevel.INFO
         prescription.isActive -> stringResource(R.string.doctor_rx_badge_active) to SeverityBadgeLevel.SAFE
         prescription.isExpired -> stringResource(R.string.doctor_rx_badge_expired) to SeverityBadgeLevel.NEUTRAL
+        prescription.status.equals("draft", ignoreCase = true) ->
+            stringResource(R.string.doctor_rx_badge_draft) to SeverityBadgeLevel.NEUTRAL
         else -> prescription.status.uppercase() to SeverityBadgeLevel.NEUTRAL
     }
 
@@ -536,6 +538,33 @@ private fun DoctorPrescriptionCard(
             }
         },
         bodyContent = {
+            // Honest repository / dispatch status for issued AR prescriptions
+            val dispatchLabelRes = when {
+                !prescription.cuir.isNullOrBlank() &&
+                    prescription.vendorName.equals("farmalink", ignoreCase = true) ->
+                    R.string.doctor_rx_dispatch_farmalink_confirmed
+                !prescription.cuir.isNullOrBlank() &&
+                    prescription.vendorName.equals("autamedica_renapdis", ignoreCase = true) ->
+                    R.string.doctor_rx_dispatch_renapdis_pending_farmalink
+                else -> null
+            }
+            if (dispatchLabelRes != null) {
+                Surface(
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
+                    color = AutamedicaTokens.Colors.RxSurface,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(dispatchLabelRes),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AutamedicaTokens.Colors.RxText,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
+                    )
+                }
+            }
+
             // Diagnosis
             prescription.diagnosis?.takeIf { it.isNotBlank() }?.let { diag ->
                 Surface(

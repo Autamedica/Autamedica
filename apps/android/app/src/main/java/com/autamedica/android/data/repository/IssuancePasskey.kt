@@ -3,6 +3,7 @@ package com.autamedica.android.data.repository
 import android.content.Context
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
+import com.autamedica.android.data.remote.EdgeFunctionException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -67,7 +68,11 @@ class IssuancePasskey @Inject constructor(@ApplicationContext private val contex
             throw e
         } catch (_: Exception) {
             // Never forward authenticator payloads or server responses to the UI or logs.
-            throw IllegalStateException(context.getString(R.string.issuer_passkey_required))
+            throw EdgeFunctionException(
+                statusCode = 403,
+                errorCode = "MFA_REQUIRED",
+                message = context.getString(R.string.issuer_passkey_required),
+            )
         } finally {
             inProgress.unlock()
         }

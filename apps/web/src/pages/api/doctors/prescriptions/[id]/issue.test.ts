@@ -14,12 +14,13 @@ vi.mock('@/lib/api-auth', () => ({
   withAuthRole: mocks.auth,
 }));
 vi.mock('@/lib/api-helpers', () => {
-  const reply = (message: string, status: number) => new Response(JSON.stringify({ error: { message } }), { status });
+  const reply = (message: string, status: number, details?: unknown) =>
+    new Response(JSON.stringify({ error: { message, ...(details ? { details } : {}) } }), { status });
   return {
-    badRequest: (message: string) => reply(message, 400),
-    conflict: (message: string) => reply(message, 409),
-    forbidden: (message: string) => reply(message, 403),
-    internalError: (message: string) => reply(message, 500),
+    badRequest: (message: string, details?: unknown) => reply(message, 400, details),
+    conflict: (message: string, details?: unknown) => reply(message, 409, details),
+    forbidden: (message: string, details?: unknown) => reply(message, 403, details),
+    internalError: (message: string, details?: unknown) => reply(message, 500, details),
     jsonOk: (data: unknown) => new Response(JSON.stringify({ success: true, data }), { status: 200 }),
   };
 });
@@ -134,7 +135,12 @@ describe('Farmalink ambiguous issuance failure contract', () => {
     const response = await run();
 
     expect(response.status).toBe(409);
-    expect(await response.json()).toMatchObject({ error: { message: expect.stringContaining('No vuelvas a emitirla') } });
+    expect(await response.json()).toMatchObject({
+      error: {
+        message: expect.stringContaining('No vuelvas a emitirla'),
+        details: { errorCode: 'farmalink_pending_reconciliation' },
+      },
+    });
     expect(mocks.capture).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({
       surface: 'api/doctors/prescriptions/:id/issue',
       context: { errorCode: 'farmalink_pending_reconciliation', provider: 'farmalink' },

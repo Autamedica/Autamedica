@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { IPrescriptionVendor, PrescriptionDraft, CUIR, PrescriptionStatus, VendorIssuanceResult } from '../../domain/ports';
+import { generateCanonicalCuir, RENAPDIS_PLATFORM_ID } from '../../domain/cuir';
 import { logger } from '@autamedica/shared';
 
 const EXPIRY_DAYS_DEFAULT = 30;
@@ -33,21 +33,27 @@ function computeExpiryDays(items: PrescriptionDraft['items']): number {
   return EXPIRY_DAYS_DEFAULT;
 }
 
-function generateCuir(prescription: PrescriptionDraft): CUIR {
-  const now = new Date();
-  const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-
+async function generateCuir(prescription: PrescriptionDraft, issuedAtIso: string): Promise<CUIR> {
   const firstItemIfa = prescription.items[0]?.genericName ?? 'unknown';
-  const payload = [
+  const nonce = typeof globalThis.crypto?.randomUUID === 'function'
+    ? globalThis.crypto.randomUUID()
+    : Math.random().toString(36).slice(2, 10);
+  const groupSeed = [
     prescription.prescriber.doctorId,
     prescription.patient.patientId,
     firstItemIfa,
-    now.toISOString(),
+    issuedAtIso,
+    nonce,
   ].join(':');
 
-  const hash = createHash('sha256').update(payload).digest('hex').slice(0, 8).toUpperCase();
-
-  return `AR-${dateStr}-${hash}`;
+  return generateCanonicalCuir({
+    groupSeed,
+    jurisdiction: prescription.prescriber.matriculaProvince ?? prescription.prescriber.matriculaType,
+    platformId: RENAPDIS_PLATFORM_ID,
+    prescriptionType: '01',
+    expendioType: '02',
+    itemNumber: '01',
+  });
 }
 
 export class RctaVendorAdapter implements IPrescriptionVendor {
@@ -55,12 +61,13 @@ export class RctaVendorAdapter implements IPrescriptionVendor {
 
   async submit(prescription: PrescriptionDraft): Promise<VendorIssuanceResult> {
     try {
-      const cuir = generateCuir(prescription);
       const now = new Date();
+      const issuedAt = now.toISOString();
+      const cuir = await generateCuir(prescription, issuedAt);
       const expiryDays = computeExpiryDays(prescription.items);
       const expiresAt = new Date(now.getTime() + expiryDays * 24 * 60 * 60 * 1000);
 
-      const vendorPrescriptionId = `rcta-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
+      const vendorPrescriptionId = `AR-RCTA-${cuir}`;
       const qrCodeContent = `https://www.autamedica.com/verify/${cuir}`;
 
       logger.info(
@@ -73,7 +80,7 @@ export class RctaVendorAdapter implements IPrescriptionVendor {
         vendorPrescriptionId,
         qrCodeContent,
         signedPdfUrl: undefined,
-        issuedAt: now.toISOString(),
+        issuedAt,
         expiresAt: expiresAt.toISOString(),
       };
     } catch (error) {

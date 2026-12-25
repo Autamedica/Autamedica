@@ -219,18 +219,26 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
       const errorObj = (issueBody?.error && typeof issueBody.error === 'object' && !Array.isArray(issueBody.error))
         ? (issueBody.error as JsonObject)
         : null;
+      const detailsObj = (errorObj?.details && typeof errorObj.details === 'object' && !Array.isArray(errorObj.details))
+        ? (errorObj.details as JsonObject)
+        : null;
       const resolvedCode = String(
-        errorObj?.message
+        detailsObj?.errorCode
+          ?? errorObj?.message
           ?? (typeof issueBody?.error === 'string' ? issueBody.error : null)
           ?? issueBody?.code
           ?? 'ISSUER_REJECTED',
       );
+      const resolvedMessage = typeof errorObj?.message === 'string' ? errorObj.message : undefined;
       const resolvedDetails = typeof errorObj?.details === 'string' ? errorObj.details : undefined;
       console.error('[issue-prescription] country issuer rejected draft', {
         countryCode, status: issueResponse.status,
         code: resolvedCode,
       });
-      if (resolvedCode !== 'farmalink_pending_reconciliation') {
+      const preserveDraft =
+        resolvedCode === 'farmalink_pending_reconciliation'
+        || resolvedCode === 'farmalink_idempotency_unavailable';
+      if (!preserveDraft) {
         try {
           await serviceClient.from('prescriptions').delete().eq('id', draft.id).eq('status', 'draft');
         } catch {
@@ -241,6 +249,7 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
       return jsonResponse({
         success: false,
         code: resolvedCode,
+        ...(resolvedMessage && resolvedMessage !== resolvedCode ? { error: resolvedMessage } : {}),
         ...(resolvedDetails ? { details: resolvedDetails } : {}),
         prescriptionId: draft.id,
       }, issueResponse.status >= 500 ? 502 : (issueResponse.status === 400 ? 400 : 409), cors);
@@ -259,6 +268,15 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
         signed_pdf_url: issued.signedPdfUrl,
         qr_code_content: issued.qrContent,
         country_code: countryCode,
+        ...(typeof issued.expiresAt === 'string' ? { expires_at: issued.expiresAt } : {}),
+        ...(typeof issued.vendorName === 'string' ? { vendor_name: issued.vendorName } : {}),
+        ...(typeof issued.signatureMethod === 'string' ? { signature_method: issued.signatureMethod } : {}),
+        ...(typeof issued.farmalinkDispatchStatus === 'string'
+          ? { farmalink_dispatch_status: issued.farmalinkDispatchStatus }
+          : {}),
+        ...(typeof issued.farmalinkDispatchNote === 'string'
+          ? { farmalink_dispatch_note: issued.farmalinkDispatchNote }
+          : {}),
       },
     }, 200, cors);
   } catch (error) {

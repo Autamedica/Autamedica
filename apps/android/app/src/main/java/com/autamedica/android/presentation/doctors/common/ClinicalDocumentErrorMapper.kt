@@ -14,6 +14,7 @@ import java.net.UnknownHostException
 enum class ClinicalErrorAction {
     NONE,
     ACTIVATE_CERTIFICATE,
+    CONFIGURE_PASSKEY,
     REVIEW_PATIENT,
     RETRY,
 }
@@ -89,6 +90,93 @@ internal fun mapClinicalDocumentRawError(
         ).lowercase()
 
     if (
+        resolvedCode == "MFA_REQUIRED" ||
+        resolvedCode == "ISSUER_PASSKEY_REQUIRED" ||
+        listOf("llave de acceso", "chave de acesso", "/auth/2fa", "passkey").any { it in resolvedMsg }
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_passkey_required,
+            action = ClinicalErrorAction.CONFIGURE_PASSKEY,
+        )
+    }
+
+    if (
+        resolvedCode == "MISSING_DOCTOR_SIGNATURE" ||
+        resolvedCode == "DOCTOR_SIGNATURE_ASSET_UNAVAILABLE"
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_missing_signature,
+            action = ClinicalErrorAction.ACTIVATE_CERTIFICATE,
+        )
+    }
+
+    if (
+        resolvedCode == "MISSING_DOCTOR_STAMP" ||
+        resolvedCode == "DOCTOR_STAMP_ASSET_UNAVAILABLE"
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_missing_stamp,
+            action = ClinicalErrorAction.ACTIVATE_CERTIFICATE,
+        )
+    }
+
+    if (resolvedCode == "MISSING_PROFESSIONAL_ADDRESS") {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_missing_prof_address,
+            action = ClinicalErrorAction.ACTIVATE_CERTIFICATE,
+        )
+    }
+
+    if (
+        resolvedCode in setOf(
+            "REFEPS_REQUIRED",
+            "MISSING_REFEPS_ID",
+            "INVALID_DEMO_REFEPS",
+            "SSS_VALIDATION_REQUIRED",
+            "OFFICIAL_LICENSE_VERIFICATION_REQUIRED",
+            "REFEPS_LICENSE_IRREGULAR",
+            "PRESCRIBER_VALIDATION_REQUIRED",
+        )
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_refeps_or_license,
+            action = ClinicalErrorAction.ACTIVATE_CERTIFICATE,
+        )
+    }
+
+    if (
+        resolvedCode == "FARMALINK_PENDING_RECONCILIATION" ||
+        resolvedCode == "FARMALINK_IDEMPOTENCY_UNAVAILABLE" ||
+        "pendiente de conciliación con farmalink" in resolvedMsg
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_farmalink_pending_reconciliation,
+            action = ClinicalErrorAction.NONE,
+        )
+    }
+
+    if (
+        resolvedCode == "FARMALINK_MISSING_CONFIG" ||
+        resolvedCode == "FARMALINK_GOVERNANCE_DISABLED"
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_farmalink_credentials_pending,
+            action = ClinicalErrorAction.RETRY,
+        )
+    }
+
+    if (
+        resolvedCode == "FARMALINK_MAPPING_FAILED" ||
+        resolvedCode == "FARMALINK_REJECTED" ||
+        resolvedCode == "FARMALINK_REGISTRATION_FAILED"
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_farmalink_rejected_or_mapping,
+            action = ClinicalErrorAction.RETRY,
+        )
+    }
+
+    if (
         resolvedCode == "MEMED_MOBILE_DISABLED" ||
         "memed_mobile_disabled" in resolvedMsg ||
         "emissor digital indisponível" in resolvedMsg ||
@@ -104,11 +192,18 @@ internal fun mapClinicalDocumentRawError(
         resolvedCode in setOf(
             "CFM_LICENSE_NOT_VERIFIED",
             "DIGITAL_SIGNATURE_REQUIRED",
+            "DIGITAL_SIGNATURE_FAILED",
             "CERTIFICATE_EXPIRED",
             "CERTIFICATE_INACTIVE",
             "DOCTOR_NOT_ELIGIBLE",
             "DOCTOR_REQUIRED",
             "PILOT_DOCTOR_REQUIRED",
+            "DOCTOR_CREDENTIALS_REQUIRED",
+            "DOCTOR_COUNTRY_MISMATCH",
+            "ARGENTINE_LICENSE_REQUIRED",
+            "CRM_UF_REQUIRED",
+            "BR_DOCTOR_CPF_REQUIRED",
+            "BR_CFM_LICENSE_REQUIRED",
         ) ||
         listOf(
             "digital_signature_required",
@@ -131,8 +226,23 @@ internal fun mapClinicalDocumentRawError(
 
     if (
         resolvedCode in setOf(
+            "MISSING_PATIENT_IDENTIFICATION",
+            "MISSING_PATIENT_ADDRESS",
+            "BR_PATIENT_CPF_REQUIRED",
+            "PATIENT_IDENTITY_CONSENT_REQUIRED",
+        )
+    ) {
+        return MappedClinicalError(
+            messageResId = R.string.clinical_err_patient_data_missing,
+            action = ClinicalErrorAction.REVIEW_PATIENT,
+        )
+    }
+
+    if (
+        resolvedCode in setOf(
             "CARE_COUNTRY_MISMATCH",
             "PATIENT_COUNTRY_MISMATCH",
+            "PATIENT_COUNTRY_REQUIRED_OR_MISMATCHED",
             "CARE_COUNTRY_REQUIRED",
             "PATIENT_IDENTITY_INCOMPLETE",
             "PATIENT_ACCOUNT_INACTIVE",

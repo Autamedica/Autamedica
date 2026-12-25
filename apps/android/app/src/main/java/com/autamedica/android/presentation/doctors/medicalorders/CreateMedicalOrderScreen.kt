@@ -1,6 +1,8 @@
 package com.autamedica.android.presentation.doctors.medicalorders
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -36,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.StudyType
 import com.autamedica.android.presentation.common.StickySubmitBar
@@ -150,6 +153,18 @@ fun CreateMedicalOrderScreen(
                             onActionClick = { action ->
                                 when (action) {
                                     ClinicalErrorAction.ACTIVATE_CERTIFICATE -> onOpenCertificateSetup()
+                                    ClinicalErrorAction.CONFIGURE_PASSKEY -> {
+                                        val url = "${BuildConfig.WEB_API_URL.trimEnd('/')}/auth/2fa"
+                                        runCatching {
+                                            CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
+                                        }.onFailure {
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.issuer_passkey_required),
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
                                     ClinicalErrorAction.REVIEW_PATIENT -> {
                                         viewModel.onPatientSelectorExpandedChange(true)
                                         coroutineScope.launch { scrollState.animateScrollTo(0) }
@@ -671,6 +686,7 @@ private fun OrderErrorBanner(
 ) {
     val actionLabelRes = when (action) {
         ClinicalErrorAction.ACTIVATE_CERTIFICATE -> R.string.clinical_err_action_activate_certificate
+        ClinicalErrorAction.CONFIGURE_PASSKEY -> R.string.clinical_err_action_configure_passkey
         ClinicalErrorAction.REVIEW_PATIENT -> R.string.clinical_err_action_review_patient
         ClinicalErrorAction.RETRY -> R.string.clinical_err_action_retry
         ClinicalErrorAction.NONE -> null

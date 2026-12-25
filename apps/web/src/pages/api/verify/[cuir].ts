@@ -4,6 +4,7 @@
  * No authentication required (pharmacies and patients scan the QR).
  */
 import type { APIRoute } from 'astro';
+import { classifyCuirForRead } from '@autamedica/prescriptions';
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { jsonOk, internalError } from '@/lib/api-helpers';
@@ -86,7 +87,7 @@ export const GET: APIRoute = async ({ params, locals }) => {
       .maybeSingle();
 
     if (error) return unverified();
-    const prescriptionCode = /^[0-9]{41}$/.test(cuir) || /^BR-AUTA-[A-Z0-9]+-[A-F0-9]{8}$/.test(cuir);
+    const prescriptionCode = /^[0-9]{41}$/.test(cuir) || classifyCuirForRead(cuir).kind !== 'invalid';
     if (!rx && prescriptionCode) return unverified();
 
     if (!rx) {

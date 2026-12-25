@@ -49,6 +49,8 @@ data class PrescriptionsUiState(
     val downloadedPdf: DownloadedPrescriptionPdf? = null,
     val isDownloadingPdf: Boolean = false,
     val pdfDownloadFailed: Boolean = false,
+    val failedPdfPrescription: Prescription? = null,
+    val pdfDownloadErrorDetail: String? = null,
 ) {
     val activeCount: Int
         get() = prescriptions.count { it.isActive }
@@ -203,7 +205,13 @@ class PrescriptionsViewModel @Inject constructor(
     fun downloadPrescriptionPdf(prescription: Prescription) {
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isDownloadingPdf = true, downloadedPdf = null, pdfDownloadFailed = false)
+                it.copy(
+                    isDownloadingPdf = true,
+                    downloadedPdf = null,
+                    pdfDownloadFailed = false,
+                    failedPdfPrescription = null,
+                    pdfDownloadErrorDetail = null,
+                )
             }
             val result = prescriptionRepository.downloadPatientPrescriptionPdf(prescription.id)
             _uiState.update {
@@ -211,6 +219,8 @@ class PrescriptionsViewModel @Inject constructor(
                     isDownloadingPdf = false,
                     downloadedPdf = result.getOrNull(),
                     pdfDownloadFailed = result.isFailure,
+                    failedPdfPrescription = if (result.isFailure) prescription else null,
+                    pdfDownloadErrorDetail = result.exceptionOrNull()?.message?.takeIf { msg -> msg.isNotBlank() },
                 )
             }
         }
@@ -221,6 +231,12 @@ class PrescriptionsViewModel @Inject constructor(
     }
 
     fun clearPdfDownloadFailure() {
-        _uiState.update { it.copy(pdfDownloadFailed = false) }
+        _uiState.update {
+            it.copy(
+                pdfDownloadFailed = false,
+                failedPdfPrescription = null,
+                pdfDownloadErrorDetail = null,
+            )
+        }
     }
 }

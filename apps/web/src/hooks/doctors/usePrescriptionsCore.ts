@@ -16,12 +16,23 @@ interface PrescriptionCoreFilters {
   activeOnly?: boolean;
 }
 
-interface IssuanceResult {
+export interface IssuanceResult {
+  id?: string;
+  status?: 'active';
   cuir: string;
   qrContent: string;
   signedPdfUrl: string | null;
   issuedAt: string;
   expiresAt: string;
+  vendorName?: string;
+  vendorId?: string;
+  signatureMethod?: 'ac_external' | 'electronic_simple' | 'electronic_verified';
+  farmalinkDispatchStatus?:
+    | 'farmalink_confirmed'
+    | 'farmalink_credentials_pending'
+    | 'farmalink_unavailable_local_issued'
+    | 'not_applicable';
+  farmalinkDispatchNote?: string;
 }
 
 interface UsePrescriptionsCoreResult {
@@ -56,21 +67,53 @@ async function parseApiError(res: Response, fallback: string): Promise<ApiError>
   if (text) {
     try {
       const parsed = JSON.parse(text) as {
-        error?: { code?: string; message?: string } | string;
+        code?: string;
+        verificationUrl?: string;
+        error?: { code?: string; message?: string; details?: unknown } | string;
         message?: string;
       };
+      const topCode = typeof parsed?.code === 'string' ? parsed.code : undefined;
+      const verificationUrl =
+        typeof parsed?.verificationUrl === 'string' ? parsed.verificationUrl : undefined;
+
       if (parsed?.error && typeof parsed.error === 'object') {
+        const rawDetails = parsed.error.details;
+        let structuredDetails: Record<string, unknown> | undefined;
+        if (rawDetails && typeof rawDetails === 'object' && !Array.isArray(rawDetails)) {
+          structuredDetails = { ...(rawDetails as Record<string, unknown>) };
+        } else if (typeof rawDetails === 'string' && rawDetails.trim()) {
+          structuredDetails = { detail: rawDetails.trim() };
+        }
+        if (verificationUrl) {
+          structuredDetails = { ...(structuredDetails ?? {}), verificationUrl };
+        }
+        const nestedErrorCode =
+          typeof structuredDetails?.errorCode === 'string'
+            ? structuredDetails.errorCode
+            : undefined;
+        const resolvedCode = nestedErrorCode ?? topCode ?? parsed.error.code;
         return new ApiError(
           parsed.error.message ?? fallback,
           res.status,
-          parsed.error.code,
+          resolvedCode,
+          structuredDetails,
         );
       }
       if (typeof parsed?.error === 'string') {
-        return new ApiError(parsed.error, res.status);
+        return new ApiError(
+          parsed.error,
+          res.status,
+          topCode,
+          verificationUrl ? { verificationUrl } : undefined,
+        );
       }
       if (typeof parsed?.message === 'string') {
-        return new ApiError(parsed.message, res.status);
+        return new ApiError(
+          parsed.message,
+          res.status,
+          topCode,
+          verificationUrl ? { verificationUrl } : undefined,
+        );
       }
     } catch {
       return new ApiError(text, res.status);

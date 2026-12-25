@@ -49,8 +49,8 @@ export const notFound = (msg = 'not_found', details?: unknown) =>
 export const badRequest = (msg: string, details?: unknown) =>
   jsonFail('VALIDATION', msg, 400, details)
 
-export const conflict = (msg: string) =>
-  jsonFail('CONFLICT', msg, 409)
+export const conflict = (msg: string, details?: unknown) =>
+  jsonFail('CONFLICT', msg, 409, details)
 
 export const serviceUnavailable = (msg: string) =>
   jsonFail('SERVICE_UNAVAILABLE', msg, 503)

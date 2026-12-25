@@ -59,6 +59,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -141,6 +145,7 @@ fun PrescriptionsScreen(
     var activeDocumentViewer by remember { mutableStateOf<DocumentViewerSource?>(null) }
     var pendingPrescriptionMeta by remember { mutableStateOf<Pair<String, String>?>(null) }
     var expandedPrescriptionId by remember { mutableStateOf<String?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     val sortedFilteredPrescriptions = remember(uiState.filteredPrescriptions) {
         PatientDocumentMomentPolicy.sortPrescriptions(uiState.filteredPrescriptions)
@@ -253,10 +258,24 @@ fun PrescriptionsScreen(
         )
     }
 
-    LaunchedEffect(uiState.pdfDownloadFailed) {
+    LaunchedEffect(uiState.pdfDownloadFailed, uiState.failedPdfPrescription?.id) {
         if (uiState.pdfDownloadFailed) {
-            Toast.makeText(context, context.getString(R.string.prescriptions_toast_pdf_error), Toast.LENGTH_SHORT).show()
+            val failedRx = uiState.failedPdfPrescription
+            val errorMsg = context.getString(R.string.prescriptions_pdf_error_actionable)
+            val actionLabel = if (failedRx != null) {
+                context.getString(R.string.clinical_err_action_retry)
+            } else {
+                null
+            }
+            val outcome = snackbarHostState.showSnackbar(
+                message = errorMsg,
+                actionLabel = actionLabel,
+                duration = SnackbarDuration.Long,
+            )
             viewModel.clearPdfDownloadFailure()
+            if (outcome == SnackbarResult.ActionPerformed && failedRx != null) {
+                viewModel.downloadPrescriptionPdf(failedRx)
+            }
         }
     }
 
@@ -268,6 +287,7 @@ fun PrescriptionsScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 TopAppBar(

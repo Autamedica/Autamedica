@@ -1,6 +1,7 @@
 package com.autamedica.android.data.repository
 
 import com.autamedica.android.BuildConfig
+import com.autamedica.android.data.remote.EdgeFunctionException
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
@@ -222,9 +223,14 @@ class MemedMobileBridgeRepository internal constructor(
                 "PATIENT_IDENTITY_INCOMPLETE" -> "Cadastro do paciente incompleto (CPF ou data de nascimento ausente)."
                 "PATIENT_ACCOUNT_INACTIVE" -> "Conta do paciente inativa."
                 "DOCTOR_REQUIRED" -> "Conta médica ativa necessária para emitir documentos."
+                "MFA_REQUIRED" -> "Confirme sua chave de acesso (2FA) antes de abrir o emissor digital."
                 else -> errMsg ?: errCode ?: "Emissor digital indisponível (HTTP $httpCode)"
             }
-            error(friendly)
+            throw EdgeFunctionException(
+                statusCode = httpCode,
+                errorCode = errCode,
+                message = friendly,
+            )
         }
         val result = json.decodeFromString<MemedMobilePreflightResponse>(responseText)
         check(

@@ -1,5 +1,23 @@
 // ── Prescription Domain ──
 export { CuilSchema } from './domain/models';
+export {
+  RENAPDIS_PLATFORM_ID,
+  RENAPDIS_REPOSITORY_DEFAULT,
+  CUIR_CANONICAL_LENGTH,
+  INDEC_JURISDICTION_CODES,
+  mapJurisdictionCode,
+  deriveNumericGroupId,
+  generateCanonicalCuir,
+  parseCanonicalCuir,
+  isCanonicalCuir,
+  classifyCuirForRead,
+  isHistoricalLegacyCuir,
+} from './domain/cuir';
+export type {
+  GenerateCanonicalCuirInput,
+  ParsedCanonicalCuir,
+  CuirReadClassification,
+} from './domain/cuir';
 export type { 
   CUIL, CUIR, PrescriptionType, PrescriptionStatus, PrescriberIdentity, 
   PatientIdentity, PrescriptionItem, PrescriptionArtifacts, PrescriptionDraft, 

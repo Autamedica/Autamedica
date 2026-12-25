@@ -229,6 +229,35 @@ describe('GET /api/verify/[cuir]', () => {
       expect(await verify()).toEqual(negative);
     });
 
+    it('rejects 41-digit CUIRs with non-0268 platform ID or invalid INDEC jurisdiction', async () => {
+      const non0268 = '99990042020102000000000000000000000010101';
+      const invalidProvince = '02680042990102000000000000000000000010101';
+      expect(await (await prepare({ row: { cuir: non0268, vendor_id: non0268 } })).verify()).toEqual(negative);
+      expect(await (await prepare({ row: { cuir: invalidProvince, vendor_id: invalidProvince } })).verify()).toEqual(negative);
+    });
+
+    it('keeps historical legacy AR CUIRs verifiable on read when backed by full immutable evidence', async () => {
+      const legacyCuir = 'AR-20250401-A1B2C3D4';
+      const { verify, download } = await prepare({
+        row: { cuir: legacyCuir, vendor_id: legacyCuir },
+      });
+      expect(await verify()).toEqual({
+        valid: true,
+        documentType: 'prescription',
+        prescription: {
+          integrity: 'verified',
+          countryCode: 'AR',
+          signatureMethod: 'electronic_verified',
+          prescriberLicense: 'synthetic-license',
+        },
+      });
+      // Tampered bytes on a historical legacy CUIR must still fail closed.
+      const changed = original.slice();
+      changed[7] ^= 1;
+      download.mockResolvedValue({ data: new Blob([changed.buffer]), error: null });
+      expect(await verify()).toEqual(negative);
+    });
+
     it('verifies a real PDF signature only with a matching trusted, active professional certificate', async () => {
       // Ephemeral signing material. Only registration/trust and the database are simulated.
       const password = crypto.randomUUID();
