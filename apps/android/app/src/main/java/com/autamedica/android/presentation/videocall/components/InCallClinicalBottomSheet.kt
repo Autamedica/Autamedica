@@ -1020,7 +1020,12 @@ private fun FrostedDocumentPanelShell(
             AutamedicaTokens.VideoOverlay.GlassBorder,
         ),
         shadowElevation = AutamedicaTokens.Elevation.None,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .floatingGlassShadow(
+                shape = AutamedicaTokens.Shapes.Sheet,
+                elevation = AutamedicaTokens.VideoOverlay.FloatingPanelShadowElevation,
+            ),
     ) {
         Column(
             modifier = Modifier

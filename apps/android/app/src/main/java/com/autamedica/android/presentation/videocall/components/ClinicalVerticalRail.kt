@@ -2,7 +2,6 @@ package com.autamedica.android.presentation.videocall.components
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,9 +34,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.theme.AutamedicaMotion
@@ -115,11 +116,27 @@ internal val CLINICAL_RAIL_ITEMS: List<ClinicalRailItemSpec> = listOf(
 )
 
 /**
+ * Soft, neutral-black floating drop shadow (`2–4dp`, zero chromatic glow/halo) so translucent
+ * glass controls and detached clinical surfaces read cleanly over any live patient video background.
+ */
+internal fun Modifier.floatingGlassShadow(
+    shape: Shape,
+    elevation: Dp = AutamedicaTokens.VideoOverlay.FloatingGlassShadowElevation,
+): Modifier = shadow(
+    elevation = elevation,
+    shape = shape,
+    clip = false,
+    ambientColor = AutamedicaTokens.VideoOverlay.GlassShadowAmbient,
+    spotColor = AutamedicaTokens.VideoOverlay.GlassShadowSpot,
+)
+
+/**
  * Vertical circular clinical selector floating on the right edge of the full-bleed patient video.
  *
  * - Five minimalist circular icons with zero text labels on the icons themselves.
- * - Selected button: matte, fully visible (alpha 1.0), distinct semantic color, zero glow/halo.
- * - Unselected buttons: frosted translucent neutral at reduced opacity until selected.
+ * - Selected button: matte, fully visible (alpha 1.0), distinct semantic color, zero colored glow/halo.
+ * - Unselected buttons: emulated frosted translucent fill & icon attenuated to `RailUnselectedAlpha`
+ *   while keeping the 1dp specular white glass rim crisp and lifted with a soft neutral shadow.
  * - Minimum 48dp interactive touch target and accessible content/state descriptions.
  */
 @Composable
@@ -143,20 +160,13 @@ fun ClinicalVerticalRail(
         CLINICAL_RAIL_ITEMS.forEach { spec ->
             val isSelected = activeFunction == spec.function
             val label = stringResource(spec.labelRes)
-            val buttonAlpha by animateFloatAsState(
-                targetValue = if (isSelected) {
-                    AutamedicaTokens.VideoOverlay.RailSelectedAlpha
-                } else {
-                    AutamedicaTokens.VideoOverlay.RailUnselectedAlpha
-                },
-                animationSpec = AutamedicaMotion.microTween(reducedMotion),
-                label = "railAlpha_${spec.function.name}",
-            )
             val containerColor by animateColorAsState(
                 targetValue = if (isSelected) {
                     spec.selectedContainerColor
                 } else {
-                    AutamedicaTokens.VideoOverlay.GlassControl
+                    AutamedicaTokens.VideoOverlay.GlassControlBase.copy(
+                        alpha = AutamedicaTokens.VideoOverlay.RailUnselectedAlpha,
+                    )
                 },
                 animationSpec = AutamedicaMotion.microTween(reducedMotion),
                 label = "railContainer_${spec.function.name}",
@@ -165,16 +175,22 @@ fun ClinicalVerticalRail(
                 targetValue = if (isSelected) {
                     spec.selectedContentColor
                 } else {
-                    AutamedicaTokens.VideoOverlay.OnScrim
+                    AutamedicaTokens.VideoOverlay.OnScrim.copy(
+                        alpha = AutamedicaTokens.VideoOverlay.RailUnselectedAlpha,
+                    )
                 },
                 animationSpec = AutamedicaMotion.microTween(reducedMotion),
                 label = "railContent_${spec.function.name}",
             )
-            val borderColor = if (isSelected) {
-                AutamedicaTokens.VideoOverlay.GlassBorderStrong
-            } else {
-                AutamedicaTokens.VideoOverlay.GlassBorder
-            }
+            val borderColor by animateColorAsState(
+                targetValue = if (isSelected) {
+                    AutamedicaTokens.VideoOverlay.GlassBorderStrong
+                } else {
+                    AutamedicaTokens.VideoOverlay.GlassBorder
+                },
+                animationSpec = AutamedicaMotion.microTween(reducedMotion),
+                label = "railBorder_${spec.function.name}",
+            )
             val showSafetyDot = spec.function == ClinicalRailFunction.GUIDE && hasSafetyAlerts && !isSelected
             val showDraftDot = !isSelected && !showSafetyDot && spec.function in functionsWithDraft
 
@@ -189,7 +205,7 @@ fun ClinicalVerticalRail(
                     shadowElevation = AutamedicaTokens.Elevation.None,
                     modifier = Modifier
                         .size(AutamedicaTokens.Sizing.MinTouchTarget)
-                        .alpha(buttonAlpha)
+                        .floatingGlassShadow(shape = CircleShape)
                         .clip(CircleShape)
                         .semantics {
                             contentDescription = label
@@ -262,6 +278,7 @@ fun CollapsedClinicalGuidePill(
         shadowElevation = AutamedicaTokens.Elevation.None,
         modifier = modifier
             .defaultMinSize(minHeight = AutamedicaTokens.Sizing.MinTouchTarget)
+            .floatingGlassShadow(shape = AutamedicaTokens.Shapes.Pill)
             .clip(AutamedicaTokens.Shapes.Pill)
             .semantics {
                 contentDescription = "$expandDescription: $motivo"

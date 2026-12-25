@@ -71,7 +71,10 @@ fun ChatPanel(
             AutamedicaTokens.VideoOverlay.GlassBorder,
         ),
         shadowElevation = AutamedicaTokens.Elevation.None,
-        modifier = modifier,
+        modifier = modifier.floatingGlassShadow(
+            shape = AutamedicaTokens.Shapes.Sheet,
+            elevation = AutamedicaTokens.VideoOverlay.FloatingPanelShadowElevation,
+        ),
     ) {
         Column(
             modifier = Modifier

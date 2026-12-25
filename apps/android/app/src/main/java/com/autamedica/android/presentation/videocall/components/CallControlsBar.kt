@@ -1,7 +1,7 @@
 package com.autamedica.android.presentation.videocall.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,7 +41,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -134,6 +133,7 @@ fun CallControlsBar(
                     AutamedicaTokens.VideoOverlay.GlassBorder,
                 ),
                 shadowElevation = AutamedicaTokens.Elevation.None,
+                modifier = Modifier.floatingGlassShadow(shape = AutamedicaTokens.Shapes.Pill),
             ) {
                 Row(
                     modifier = Modifier.padding(
@@ -233,25 +233,50 @@ fun CallControlsBar(
                 val toggleCd = stringResource(
                     if (isMediaMenuExpanded) R.string.videocall_media_menu_close_cd else R.string.videocall_media_menu_cd,
                 )
+                val isProminent = isMediaMenuExpanded || hasMediaWarning || unreadMessages > 0
+                val toggleContainerColor by animateColorAsState(
+                    targetValue = when {
+                        isMediaMenuExpanded -> AutamedicaTokens.Colors.Surface
+                        isProminent -> AutamedicaTokens.VideoOverlay.GlassControl
+                        else -> AutamedicaTokens.VideoOverlay.GlassControlBase.copy(
+                            alpha = AutamedicaTokens.VideoOverlay.PatientMediaCollapsedAlpha,
+                        )
+                    },
+                    animationSpec = AutamedicaMotion.microTween(reducedMotion),
+                    label = "patientMediaContainer",
+                )
+                val toggleIconColor by animateColorAsState(
+                    targetValue = when {
+                        isMediaMenuExpanded -> AutamedicaTokens.Colors.TextPrimary
+                        !isAudioEnabled -> AutamedicaTokens.VideoOverlay.AlertText
+                        isProminent -> AutamedicaTokens.VideoOverlay.OnScrim
+                        else -> AutamedicaTokens.VideoOverlay.OnScrim.copy(
+                            alpha = AutamedicaTokens.VideoOverlay.PatientMediaCollapsedAlpha,
+                        )
+                    },
+                    animationSpec = AutamedicaMotion.microTween(reducedMotion),
+                    label = "patientMediaIcon",
+                )
+                val toggleBorderColor by animateColorAsState(
+                    targetValue = if (isMediaMenuExpanded) {
+                        AutamedicaTokens.VideoOverlay.GlassBorderStrong
+                    } else {
+                        AutamedicaTokens.VideoOverlay.GlassBorder
+                    },
+                    animationSpec = AutamedicaMotion.microTween(reducedMotion),
+                    label = "patientMediaBorder",
+                )
                 Surface(
                     shape = CircleShape,
-                    color = if (isMediaMenuExpanded) {
-                        AutamedicaTokens.Colors.Surface
-                    } else {
-                        AutamedicaTokens.VideoOverlay.GlassControl
-                    },
+                    color = toggleContainerColor,
                     border = BorderStroke(
                         AutamedicaTokens.Sizing.BorderHairline,
-                        if (isMediaMenuExpanded) {
-                            AutamedicaTokens.VideoOverlay.GlassBorderStrong
-                        } else {
-                            AutamedicaTokens.VideoOverlay.GlassBorder
-                        },
+                        toggleBorderColor,
                     ),
                     shadowElevation = AutamedicaTokens.Elevation.None,
                     modifier = Modifier
                         .size(AutamedicaTokens.Sizing.MinTouchTarget)
-                        .alpha(if (isMediaMenuExpanded || hasMediaWarning || unreadMessages > 0) 1f else 0.72f),
+                        .floatingGlassShadow(shape = CircleShape),
                 ) {
                     IconButton(
                         onClick = {
@@ -274,11 +299,7 @@ fun CallControlsBar(
                                 else -> Icons.Rounded.Tune
                             },
                             contentDescription = null,
-                            tint = when {
-                                isMediaMenuExpanded -> AutamedicaTokens.Colors.TextPrimary
-                                !isAudioEnabled -> AutamedicaTokens.VideoOverlay.AlertText
-                                else -> AutamedicaTokens.VideoOverlay.OnScrim
-                            },
+                            tint = toggleIconColor,
                             modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                         )
                     }
@@ -298,7 +319,9 @@ fun CallControlsBar(
                 shape = CircleShape,
                 color = AutamedicaTokens.Colors.Danger,
                 shadowElevation = AutamedicaTokens.Elevation.None,
-                modifier = Modifier.size(AutamedicaTokens.Sizing.HangupButtonSize),
+                modifier = Modifier
+                    .size(AutamedicaTokens.Sizing.HangupButtonSize)
+                    .floatingGlassShadow(shape = CircleShape),
             ) {
                 IconButton(
                     onClick = {
@@ -419,14 +442,36 @@ fun DoctorMinimalCameraControls(
     val haptic = LocalHapticFeedback.current
     val selectedStateLabel = stringResource(R.string.videocall_rail_state_selected)
     val unselectedStateLabel = stringResource(R.string.videocall_rail_state_unselected)
-    val secondaryAlpha by animateFloatAsState(
+    val secondaryContainerColor by animateColorAsState(
         targetValue = if (isMediaMenuExpanded) {
-            AutamedicaTokens.VideoOverlay.RailSelectedAlpha
+            AutamedicaTokens.VideoOverlay.GlassPanel
         } else {
-            AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha
+            AutamedicaTokens.VideoOverlay.GlassControlBase.copy(
+                alpha = AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha,
+            )
         },
         animationSpec = AutamedicaMotion.microTween(reducedMotion),
-        label = "secondaryMediaAlpha",
+        label = "secondaryMediaContainer",
+    )
+    val secondaryIconColor by animateColorAsState(
+        targetValue = if (isMediaMenuExpanded) {
+            AutamedicaTokens.VideoOverlay.OnScrim
+        } else {
+            AutamedicaTokens.VideoOverlay.OnScrim.copy(
+                alpha = AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha,
+            )
+        },
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "secondaryMediaIcon",
+    )
+    val secondaryBorderColor by animateColorAsState(
+        targetValue = if (isMediaMenuExpanded) {
+            AutamedicaTokens.VideoOverlay.GlassBorderStrong
+        } else {
+            AutamedicaTokens.VideoOverlay.GlassBorderSubtle
+        },
+        animationSpec = AutamedicaMotion.microTween(reducedMotion),
+        label = "secondaryMediaBorder",
     )
 
     Column(
@@ -468,6 +513,7 @@ fun DoctorMinimalCameraControls(
                     AutamedicaTokens.VideoOverlay.GlassBorder,
                 ),
                 shadowElevation = AutamedicaTokens.Elevation.None,
+                modifier = Modifier.floatingGlassShadow(shape = AutamedicaTokens.Shapes.Pill),
             ) {
                 FlowRow(
                     modifier = Modifier.padding(
@@ -568,15 +614,15 @@ fun DoctorMinimalCameraControls(
                 )
                 Surface(
                     shape = CircleShape,
-                    color = AutamedicaTokens.VideoOverlay.GlassControl,
+                    color = secondaryContainerColor,
                     border = BorderStroke(
                         AutamedicaTokens.Sizing.BorderHairline,
-                        AutamedicaTokens.VideoOverlay.GlassBorder,
+                        secondaryBorderColor,
                     ),
                     shadowElevation = AutamedicaTokens.Elevation.None,
                     modifier = Modifier
                         .size(AutamedicaTokens.Sizing.MinTouchTarget)
-                        .alpha(secondaryAlpha),
+                        .floatingGlassShadow(shape = CircleShape),
                 ) {
                     IconButton(
                         onClick = {
@@ -595,7 +641,7 @@ fun DoctorMinimalCameraControls(
                         Icon(
                             imageVector = if (isMediaMenuExpanded) Icons.Rounded.Close else Icons.Rounded.Tune,
                             contentDescription = null,
-                            tint = AutamedicaTokens.VideoOverlay.OnScrim,
+                            tint = secondaryIconColor,
                             modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
                         )
                     }
@@ -606,7 +652,9 @@ fun DoctorMinimalCameraControls(
                 shape = CircleShape,
                 color = AutamedicaTokens.Colors.Danger,
                 shadowElevation = AutamedicaTokens.Elevation.None,
-                modifier = Modifier.size(AutamedicaTokens.Sizing.HangupButtonSize),
+                modifier = Modifier
+                    .size(AutamedicaTokens.Sizing.HangupButtonSize)
+                    .floatingGlassShadow(shape = CircleShape),
             ) {
                 IconButton(
                     onClick = {

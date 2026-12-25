@@ -33,6 +33,22 @@ class ClinicalVideoCallRailContractTest {
         ).first { it.exists() }
     }
 
+    private val appBuildGradleFile: File by lazy {
+        listOf(
+            File("apps/android/app/build.gradle.kts"),
+            File("app/build.gradle.kts"),
+            File("build.gradle.kts"),
+        ).first { it.exists() }
+    }
+
+    private val versionsCatalogFile: File by lazy {
+        listOf(
+            File("apps/android/gradle/libs.versions.toml"),
+            File("gradle/libs.versions.toml"),
+            File("../gradle/libs.versions.toml"),
+        ).first { it.exists() }
+    }
+
     @Test
     fun `single-active clinical rail switches cleanly and collapses on repeat tap`() {
         var active: ClinicalRailFunction? = null
@@ -251,8 +267,13 @@ class ClinicalVideoCallRailContractTest {
         assertThat(collapsibleBlock).contains("UnreadBadge(")
 
         assertThat(doctorControlsBody).contains("SecondaryMediaCollapsedAlpha")
-        assertThat(doctorControlsBody).contains("val secondaryAlpha by animateFloatAsState(")
-        assertThat(foregroundRow).contains(".alpha(secondaryAlpha)")
+        assertThat(doctorControlsBody).contains("val secondaryContainerColor by animateColorAsState(")
+        assertThat(doctorControlsBody).contains("val secondaryIconColor by animateColorAsState(")
+        assertThat(doctorControlsBody).contains("val secondaryBorderColor by animateColorAsState(")
+        assertThat(foregroundRow).contains("color = secondaryContainerColor")
+        assertThat(foregroundRow).contains("secondaryBorderColor")
+        assertThat(foregroundRow).contains("tint = secondaryIconColor")
+        assertThat(foregroundRow).doesNotContain(".alpha(")
         assertThat(foregroundRow).contains("AutamedicaTokens.Sizing.HangupButtonSize")
         assertThat(foregroundRow).contains("Icons.Rounded.CallEnd")
         assertThat(foregroundRow).doesNotContain("VolumeUp")
@@ -262,11 +283,13 @@ class ClinicalVideoCallRailContractTest {
         assertThat(foregroundRow).doesNotContain("MicOff")
         assertThat(foregroundRow).doesNotContain("UnreadBadge")
 
-        // Rail circles are matte (zero elevation/glow) and have zero Text inside ClinicalVerticalRail
-        val railComposableBody = railSrc.substringBefore("fun CollapsedClinicalGuidePill(")
+        // Rail circles are matte (zero Material elevation/colored glow) and have zero Text inside ClinicalVerticalRail
+        val railComposableBody = railSrc.substringAfter("fun ClinicalVerticalRail(")
+            .substringBefore("fun CollapsedClinicalGuidePill(")
         assertThat(railComposableBody).contains("shadowElevation = AutamedicaTokens.Elevation.None")
         assertThat(railComposableBody).contains("AutamedicaTokens.Sizing.MinTouchTarget")
         assertThat(railComposableBody).doesNotContain("Text(")
+        assertThat(railComposableBody).doesNotContain(".alpha(")
 
         // TopBar: handles ConnectionState.CLOSED, zero navy, zero amber timer, 48dp minimize button
         assertThat(topBarSrc).contains("ConnectionState.CLOSED")
@@ -365,6 +388,144 @@ class ClinicalVideoCallRailContractTest {
         // Dispatch alert: no sub-48dp critical buttons
         assertThat(dispatchSrc).doesNotContain(".size(34.dp)")
         assertThat(dispatchSrc).doesNotContain(".height(36.dp)")
+    }
+
+    @Test
+    fun `floating glass tokens enforce 2 to 4dp neutral shadow, 1dp specular border 4D-66 white, and fill-only alpha`() {
+        // 1. Soft neutral black floating shadow in 2–4dp range, strictly zero chromatic glow/halo
+        val controlElevation = AutamedicaTokens.VideoOverlay.FloatingGlassShadowElevation.value
+        val panelElevation = AutamedicaTokens.VideoOverlay.FloatingPanelShadowElevation.value
+        assertThat(controlElevation).isAtLeast(2f)
+        assertThat(controlElevation).isAtMost(4f)
+        assertThat(panelElevation).isAtLeast(2f)
+        assertThat(panelElevation).isAtMost(4f)
+
+        val ambientShadow = AutamedicaTokens.VideoOverlay.GlassShadowAmbient
+        val spotShadow = AutamedicaTokens.VideoOverlay.GlassShadowSpot
+        listOf("GlassShadowAmbient" to ambientShadow, "GlassShadowSpot" to spotShadow).forEach { (name, color) ->
+            assertWithMessage("$name must be pure neutral black (zero colored glow/halo)")
+                .that(Triple(color.red, color.green, color.blue))
+                .isEqualTo(Triple(0f, 0f, 0f))
+            assertWithMessage("$name must stay very subtle")
+                .that(color.alpha)
+                .isGreaterThan(0.05f)
+            assertWithMessage("$name must stay very subtle")
+                .that(color.alpha)
+                .isAtMost(0.40f)
+        }
+
+        // 2. Crisp visible 1dp specular white rim strictly inside #4DFFFFFF–#66FFFFFF
+        assertThat(AutamedicaTokens.Sizing.BorderHairline).isEqualTo(1.dp)
+        val minRimAlpha = 0x4D / 255f
+        val maxRimAlpha = 0x66 / 255f
+        val glassBorders = listOf(
+            "GlassBorderSubtle" to AutamedicaTokens.VideoOverlay.GlassBorderSubtle,
+            "GlassBorder" to AutamedicaTokens.VideoOverlay.GlassBorder,
+            "GlassBorderStrong" to AutamedicaTokens.VideoOverlay.GlassBorderStrong,
+        )
+        glassBorders.forEach { (name, color) ->
+            assertWithMessage("$name must be pure white specular rim")
+                .that(Triple(color.red, color.green, color.blue))
+                .isEqualTo(Triple(1f, 1f, 1f))
+            assertWithMessage("$name alpha must be >= #4DFFFFFF")
+                .that(color.alpha)
+                .isAtLeast(minRimAlpha - 1e-4f)
+            assertWithMessage("$name alpha must be <= #66FFFFFF")
+                .that(color.alpha)
+                .isAtMost(maxRimAlpha + 1e-4f)
+        }
+        assertThat(AutamedicaTokens.VideoOverlay.GlassBorderSubtle.alpha)
+            .isLessThan(AutamedicaTokens.VideoOverlay.GlassBorder.alpha)
+        assertThat(AutamedicaTokens.VideoOverlay.GlassBorder.alpha)
+            .isLessThan(AutamedicaTokens.VideoOverlay.GlassBorderStrong.alpha)
+
+        // 3. Neutral frosted base & fill/icon alpha constants (0.38 rail / 0.28 collapsed media)
+        val controlBase = AutamedicaTokens.VideoOverlay.GlassControlBase
+        assertThat(controlBase.red).isEqualTo(controlBase.green)
+        assertThat(controlBase.green).isEqualTo(controlBase.blue)
+        assertThat(controlBase.red).isAtMost(0.2f)
+        assertThat(AutamedicaTokens.VideoOverlay.RailUnselectedAlpha).isEqualTo(0.38f)
+        assertThat(AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha).isEqualTo(0.28f)
+
+        // 4. Floating shadow & unattenuated rim wired across rail, media collapsible, pills, and sheets
+        val componentsDir = File(androidMainDir, "presentation/videocall/components")
+        val screenSrc = File(androidMainDir, "presentation/videocall/VideoCallScreen.kt").readText()
+        val railSrc = File(componentsDir, "ClinicalVerticalRail.kt").readText()
+        val controlsSrc = File(componentsDir, "CallControlsBar.kt").readText()
+        val topBarSrc = File(componentsDir, "CallTopBar.kt").readText()
+        val guideSrc = File(componentsDir, "DoctorClinicalGuidePanel.kt").readText()
+        val hudSrc = File(componentsDir, "ClinicalHudLayer.kt").readText()
+        val sheetSrc = File(componentsDir, "InCallClinicalBottomSheet.kt").readText()
+        val chatSrc = File(componentsDir, "ChatPanel.kt").readText()
+
+        val shadowHelperBlock = railSrc.substringAfter("fun Modifier.floatingGlassShadow(")
+            .substringBefore("fun ClinicalVerticalRail(")
+        assertThat(shadowHelperBlock).contains("clip = false")
+        assertThat(shadowHelperBlock).contains("AutamedicaTokens.VideoOverlay.GlassShadowAmbient")
+        assertThat(shadowHelperBlock).contains("AutamedicaTokens.VideoOverlay.GlassShadowSpot")
+
+        val railComposableBody = railSrc.substringAfter("fun ClinicalVerticalRail(")
+            .substringBefore("fun CollapsedClinicalGuidePill(")
+        assertThat(railComposableBody).contains("GlassControlBase.copy(")
+        assertThat(railComposableBody).contains("OnScrim.copy(")
+        assertThat(railComposableBody).contains("AutamedicaTokens.VideoOverlay.RailUnselectedAlpha")
+        assertThat(railComposableBody).contains("AutamedicaTokens.VideoOverlay.GlassBorder")
+        assertThat(railComposableBody).contains("AutamedicaTokens.VideoOverlay.GlassBorderStrong")
+        assertThat(railComposableBody).contains("floatingGlassShadow(shape = CircleShape)")
+        assertThat(railComposableBody).contains("AutamedicaMotion.microTween(reducedMotion)")
+        assertThat(railComposableBody).doesNotContain(".alpha(")
+
+        val guidePillBody = railSrc.substringAfter("fun CollapsedClinicalGuidePill(")
+        assertThat(guidePillBody).contains("floatingGlassShadow(shape = AutamedicaTokens.Shapes.Pill)")
+
+        val doctorControlsBody = controlsSrc.substringAfter("fun DoctorMinimalCameraControls(")
+        assertThat(doctorControlsBody).contains("GlassControlBase.copy(")
+        assertThat(doctorControlsBody).contains("OnScrim.copy(")
+        assertThat(doctorControlsBody).contains("AutamedicaTokens.VideoOverlay.SecondaryMediaCollapsedAlpha")
+        assertThat(doctorControlsBody).contains("AutamedicaTokens.VideoOverlay.GlassBorderSubtle")
+        assertThat(doctorControlsBody).contains("AutamedicaTokens.VideoOverlay.GlassBorderStrong")
+        assertThat(doctorControlsBody).contains("floatingGlassShadow(shape = CircleShape)")
+        assertThat(doctorControlsBody).contains("floatingGlassShadow(shape = AutamedicaTokens.Shapes.Pill)")
+        assertThat(doctorControlsBody).contains("AutamedicaMotion.microTween(reducedMotion)")
+        assertThat(controlsSrc).doesNotContain(".alpha(")
+
+        assertThat(topBarSrc).contains("floatingGlassShadow(shape = AutamedicaTokens.Shapes.Pill)")
+        assertThat(guideSrc).contains("FloatingPanelShadowElevation")
+        assertThat(hudSrc).contains("FloatingPanelShadowElevation")
+        assertThat(sheetSrc).contains("FloatingPanelShadowElevation")
+        assertThat(chatSrc).contains("FloatingPanelShadowElevation")
+
+        // Micro-PiP stays visually subordinate without shadow over SurfaceViewRenderer hole-punch
+        val doctorPipBlock = screenSrc.substringAfter("visible = showDoctorMicroPip")
+            .substringBefore("val showPatientPip")
+        assertThat(doctorPipBlock).contains("shadowElevation = AutamedicaTokens.Elevation.None")
+        assertThat(doctorPipBlock).doesNotContain("floatingGlassShadow(")
+    }
+
+    @Test
+    fun `webrtc renderer retains SurfaceViewRenderer and documents emulated frosted glass without unverified blur deps`() {
+        val rendererSrc = File(androidMainDir, "presentation/videocall/components/VideoRenderer.kt").readText()
+        val tokensSrc = File(androidMainDir, "presentation/theme/AutamedicaTokens.kt").readText()
+        val appGradleSrc = appBuildGradleFile.readText()
+        val catalogSrc = versionsCatalogFile.readText()
+
+        assertThat(rendererSrc).contains("SurfaceViewRenderer(context)")
+        assertThat(rendererSrc).contains("setZOrderMediaOverlay(zOrderMediaOverlay)")
+        assertThat(rendererSrc).contains("setEnableHardwareScaler(true)")
+        assertThat(rendererSrc).doesNotContain("TextureView(")
+        assertThat(rendererSrc).doesNotContain("RenderEffect.createBlurEffect")
+        assertThat(rendererSrc).contains("emulated frosted glass")
+
+        assertThat(tokensSrc).contains("SurfaceViewRenderer")
+        assertThat(tokensSrc).contains("emulated frosted glass")
+        assertThat(tokensSrc).doesNotContain("API 31+, scrim fallback on older APIs")
+
+        assertWithMessage("Must not add unverified Haze blur dependency without device validation")
+            .that(appGradleSrc.lowercase())
+            .doesNotContain("haze")
+        assertWithMessage("Must not add unverified Haze blur dependency without device validation")
+            .that(catalogSrc.lowercase())
+            .doesNotContain("haze")
     }
 
     private fun relativeLuminance(color: Color): Double {

@@ -228,9 +228,16 @@ object AutamedicaTokens {
     }
 
     /**
-     * Translucent neutral scrim & frosted glassmorphism tokens strictly for live video call overlays.
+     * Translucent neutral scrim & emulated frosted-glass tokens strictly for live video call overlays.
      * Pure neutral black/charcoal glass (zero navy, zero cyan, zero amber) so live patient video
      * stays visible and recognizable behind clinical panels and floating controls.
+     *
+     * Backdrop blur decision: live WebRTC video keeps [org.webrtc.SurfaceViewRenderer] for HWC
+     * efficiency, `zOrderMediaOverlay` micro-PiP, system PiP, rear camera/torch lifecycle stability,
+     * and API 26+ parity without an unverified `TextureView` + `EglRenderer` rewrite or `Haze`.
+     * Because Android `RenderEffect` cannot sample a separate `SurfaceView` HWC layer, frosted glass
+     * is emulated via neutral translucency, a crisp 1dp specular white rim (`#4DFFFFFF`–`#66FFFFFF`),
+     * and a soft neutral-black floating shadow (`2–4dp`, zero colored glow).
      */
     @Immutable
     object VideoOverlay {
@@ -243,20 +250,38 @@ object AutamedicaTokens {
         /** Stronger 65% black scrim for active controls & guaranteed legibility on bright video. */
         val ScrimStrong: Color = Color(0xA6000000)
 
-        /** Strong frosted neutral glass panel floating over live video (zero navy/solid bar). */
+        /** Strong emulated frosted neutral glass panel floating over live video (zero navy/solid bar). */
         val GlassPanel: Color = Color(0xBA111317)
 
-        /** Secondary frosted glass card inside clinical panels. */
+        /** Secondary emulated frosted glass card inside clinical panels. */
         val GlassCard: Color = Color(0x8C181B20)
 
-        /** Subtle translucent fill for unselected circular rail & secondary media controls. */
+        /** Pure neutral charcoal base for alpha-modulated floating glass controls (rim alpha stays independent). */
+        val GlassControlBase: Color = Color(0xFF141414)
+
+        /** Subtle translucent fill for secondary media tray controls and frosted inputs. */
         val GlassControl: Color = Color(0x66000000)
 
-        /** Subtle 24% white glass rim around frosted controls and panels. */
-        val GlassBorder: Color = Color(0x3DFFFFFF)
+        /** Discreet 30% white specular glass rim (`#4DFFFFFF`) for collapsed secondary media toggle. */
+        val GlassBorderSubtle: Color = Color(0x4DFFFFFF)
 
-        /** Crisp 42% white rim for selected matte controls (no glow/halo). */
-        val GlassBorderStrong: Color = Color(0x6BFFFFFF)
+        /** Visible 35% white specular glass rim (`#59FFFFFF`) around floating frosted controls, pills, and panels. */
+        val GlassBorder: Color = Color(0x59FFFFFF)
+
+        /** Crisp 40% white specular glass rim (`#66FFFFFF`) for selected matte controls and expanded toggle (zero glow/halo). */
+        val GlassBorderStrong: Color = Color(0x66FFFFFF)
+
+        /** Subtle pure-black ambient shadow tint (`#38000000`, zero chromatic halo) for floating glass. */
+        val GlassShadowAmbient: Color = Color(0x38000000)
+
+        /** Subtle pure-black spot shadow tint (`#52000000`, zero chromatic glow) for floating glass. */
+        val GlassShadowSpot: Color = Color(0x52000000)
+
+        /** Soft neutral floating shadow elevation (`3dp`, within `2–4dp`) for circular controls and pills. */
+        val FloatingGlassShadowElevation: Dp = 3.dp
+
+        /** Soft neutral floating shadow elevation (`4dp`, within `2–4dp`) for detached clinical sheets. */
+        val FloatingPanelShadowElevation: Dp = 4.dp
 
         /** Active icon & clinical text ink on frosted glass scrim. */
         val OnScrim: Color = Color(0xFFFFFFFF)
@@ -277,11 +302,14 @@ object AutamedicaTokens {
         val AlertBorder: Color = Color(0x99F87171)
         val AlertText: Color = Color(0xFFFECACA)
 
-        /** Unselected circular rail button alpha (recedes visually until selected). */
+        /** Unselected circular rail fill & icon alpha (applied to fill/icon only so 1dp rim stays crisp). */
         const val RailUnselectedAlpha: Float = 0.38f
 
-        /** Subtle nearly-invisible resting alpha for collapsed secondary media button on doctor camera. */
+        /** Nearly-invisible resting fill & icon alpha for collapsed secondary media toggle (1dp rim stays crisp). */
         const val SecondaryMediaCollapsedAlpha: Float = 0.28f
+
+        /** Resting fill & icon alpha for patient collapsed secondary media toggle (1dp rim stays crisp). */
+        const val PatientMediaCollapsedAlpha: Float = 0.72f
 
         /** Selected circular rail button alpha (matte, fully visible, zero glow). */
         const val RailSelectedAlpha: Float = 1.0f
@@ -359,7 +387,7 @@ object AutamedicaTokens {
         /** Interactive outline width (secondary pill buttons and focused inputs). */
         val BorderInteractive: Dp = 1.5.dp
 
-        /** Frosted glass blur radius for live video controls (API 31+, scrim fallback on older APIs). */
+        /** Reserved blur radius constant for future device-verified backdrop blur; live video uses emulated frosted glass over SurfaceViewRenderer. */
         val VideoGlassBlur: Dp = 16.dp
 
         /** Maximum lines allowed for an informational block on a primary screen. */

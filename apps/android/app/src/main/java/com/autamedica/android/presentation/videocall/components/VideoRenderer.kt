@@ -37,6 +37,14 @@ import kotlin.math.roundToInt
 /**
  * Canonical WebRTC video renderer composable with proper sink lifecycle management,
  * hardware scaler, optional Tap-to-Focus metering ring, and optical pinch-to-zoom (1.0x..4.0x).
+ *
+ * Renderer & backdrop blur decision: intentionally retains [SurfaceViewRenderer] instead of
+ * switching to a custom `TextureView` + `EglRenderer` + `RenderEffect`/Haze pipeline.
+ * `SurfaceViewRenderer` preserves zero-copy HWC scanout, `setEnableHardwareScaler(true)`,
+ * `zOrderMediaOverlay` for doctor/patient PiP, system Picture-in-Picture resize, rear camera/torch
+ * transitions, API 26+ parity, and thermal/battery budget without risking unverified black frames.
+ * Floating frosted controls therefore use emulated frosted glass (translucency, 1dp specular rim,
+ * and soft neutral shadow) rather than live backdrop blur.
  */
 @Composable
 fun ManagedVideoRenderer(

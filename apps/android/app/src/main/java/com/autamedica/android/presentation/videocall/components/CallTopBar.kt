@@ -120,7 +120,8 @@ fun CallTopBar(
                 top = AutamedicaTokens.Spacing.Xs,
                 start = AutamedicaTokens.Spacing.Sm,
                 end = AutamedicaTokens.Spacing.Sm,
-            ),
+            )
+            .floatingGlassShadow(shape = AutamedicaTokens.Shapes.Pill),
     ) {
         Row(
             modifier = Modifier.padding(

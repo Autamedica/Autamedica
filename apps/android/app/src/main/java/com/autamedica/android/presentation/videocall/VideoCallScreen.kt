@@ -622,6 +622,8 @@ fun VideoCallScreen(
                             mirror = uiState.isFrontCamera,
                             zOrderMediaOverlay = true,
                         )
+                        // Subordinate self-check frame: crisp 1dp glass rim without floating glass shadow
+                        // to avoid Compose shadow tinting over SurfaceViewRenderer zOrderMediaOverlay.
                         Surface(
                             shape = AutamedicaTokens.Shapes.Card,
                             color = Color.Transparent,
