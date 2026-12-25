@@ -36,7 +36,6 @@ import androidx.compose.material.icons.rounded.ReportProblem
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -83,6 +82,7 @@ import com.autamedica.android.presentation.common.AuButton
 import com.autamedica.android.presentation.common.AuButtonVariant
 import com.autamedica.android.presentation.common.AuCard
 import com.autamedica.android.presentation.common.AuCardTone
+import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuFilterBar
 import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuSearchField
@@ -115,7 +115,7 @@ fun VademecumValidationScreen(
 
     if (uiState.showConfirmDialog && uiState.selectedVerdict != null) {
         val verdictLabel = verdictLabel(uiState.selectedVerdict!!)
-        AlertDialog(
+        AuDialog(
             onDismissRequest = viewModel::dismissConfirmDialog,
             containerColor = AutamedicaTokens.Colors.Surface,
             shape = AutamedicaTokens.Shapes.Dialog,

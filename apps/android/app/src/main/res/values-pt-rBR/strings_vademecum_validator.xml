@@ -121,7 +121,7 @@
     <string name="vademecum_validator_empty_filtered_title">Sem resultados com estes filtros</string>
     <string name="vademecum_validator_empty_filtered_body">Tente limpar a busca ou alterar a gravidade selecionada.</string>
     <string name="vademecum_validator_unverified_title">Registro verificado obrigatório</string>
-    <string name="vademecum_validator_unverified_body">Apenas médicos com registro ativo e verificado (CRM/CFM ou SISA) podem validar interações do vademécum.</string>
+    <string name="vademecum_validator_unverified_body">Apenas médicos com registro ativo e verificado (CRM/CFM) podem validar interações do vademécum.</string>
     <string name="vademecum_validator_unverified_cta">Revisar registro e perfil</string>
     <string name="vademecum_validator_offline_title">Sem conexão com a internet</string>
     <string name="vademecum_validator_offline_body">Conecte-se a uma rede para carregar a fila ou enviar sua validação sem duplicidade.</string>
