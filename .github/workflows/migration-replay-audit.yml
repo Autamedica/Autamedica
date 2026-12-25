@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
       - 'supabase/config.toml'
+      - 'scripts/db/anon_rpc_allowlist.json'
       - 'scripts/db/verify_post_restore.py'
       - '.github/workflows/migration-replay-audit.yml'
   workflow_dispatch:
@@ -105,4 +106,6 @@ jobs:
           python3 scripts/db/verify_post_restore.py \
             --dsn postgresql://postgres:postgres@127.0.0.1:54322/postgres \
             --migrations-dir supabase/migrations \
+            --anon-allowlist scripts/db/anon_rpc_allowlist.json \
+            --require-all-public-rls \
             --require-ops-ledger

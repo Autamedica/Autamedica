@@ -1,0 +1,6 @@
+[
+  "public.cancel_pharmacy_consultation_request(uuid, text)",
+  "public.create_pharmacy_consultation_request(uuid, text, text, text, text, text, text)",
+  "public.get_country_on_duty_capacity(text)",
+  "public.get_pharmacy_consultation_request_status(uuid)"
+]
