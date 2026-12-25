@@ -38,11 +38,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.StudyType
+import com.autamedica.android.presentation.common.StickySubmitBar
+import com.autamedica.android.presentation.common.StickySubmitVariant
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
-import com.autamedica.android.presentation.doctors.common.DoctorEmissionDomain
-import com.autamedica.android.presentation.doctors.common.DoctorEmissionPrimaryButton
 import com.autamedica.android.presentation.doctors.common.DoctorEmissionTopBar
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.doctors.common.vividIconAndColors
@@ -104,31 +104,46 @@ fun CreateMedicalOrderScreen(
             )
         },
         bottomBar = {
-            Surface(
-                color = AutamedicaTokens.Colors.Surface,
-                border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
-                        .padding(
-                            horizontal = AutamedicaTokens.Spacing.Md,
-                            vertical = AutamedicaTokens.Spacing.Sm,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                ) {
-                    val errorMessageText = when {
-                        uiState.errorMessageResId != null -> stringResource(
-                            uiState.errorMessageResId!!,
-                            *uiState.errorMessageArgs.toTypedArray(),
-                        )
-                        uiState.errorMessage != null -> uiState.errorMessage
-                        else -> null
-                    }
-                    errorMessageText?.let { err ->
+            val errorMessageText = when {
+                uiState.errorMessageResId != null -> stringResource(
+                    uiState.errorMessageResId!!,
+                    *uiState.errorMessageArgs.toTypedArray(),
+                )
+                uiState.errorMessage != null -> uiState.errorMessage
+                else -> null
+            }
+            val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
+                .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
+
+            StickySubmitBar(
+                ctaText = stringResource(
+                    if (uiState.isSubmitting) {
+                        R.string.doctor_create_order_submitting
+                    } else {
+                        R.string.doctor_create_order_submit_button
+                    },
+                ),
+                onCtaClick = {
+                    viewModel.createOrder(
+                        onSuccess = {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.doctor_create_order_success_toast),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                            onBack()
+                        },
+                    )
+                },
+                variant = StickySubmitVariant.PEDIDO,
+                enabled = !uiState.isSubmitting && canIssue,
+                isLoading = uiState.isSubmitting,
+                leadingIcon = Icons.Outlined.HealthAndSafety,
+                contentModifier = Modifier
+                    .navigationBarsPadding()
+                    .imePadding(),
+                headerContent = errorMessageText?.let { err ->
+                    {
                         OrderErrorBanner(
                             message = err,
                             action = uiState.errorAction,
@@ -156,37 +171,8 @@ fun CreateMedicalOrderScreen(
                             },
                         )
                     }
-
-                    val canIssue = com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
-                        .canIssueDocuments(uiState.doctorEligibility, uiState.isLoadingEligibility)
-
-                    DoctorEmissionPrimaryButton(
-                        text = stringResource(
-                            if (uiState.isSubmitting) {
-                                R.string.doctor_create_order_submitting
-                            } else {
-                                R.string.doctor_create_order_submit_button
-                            },
-                        ),
-                        domain = DoctorEmissionDomain.ORDER,
-                        enabled = !uiState.isSubmitting && canIssue,
-                        isLoading = uiState.isSubmitting,
-                        leadingIcon = Icons.Outlined.HealthAndSafety,
-                        onClick = {
-                            viewModel.createOrder(
-                                onSuccess = {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.doctor_create_order_success_toast),
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                    onBack()
-                                },
-                            )
-                        },
-                    )
-                }
-            }
+                },
+            )
         }
     ) { paddingValues ->
         val resolvedDniError = uiState.dniLookupErrorResId?.let { stringResource(it) } ?: uiState.dniLookupError

@@ -35,19 +35,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
+import com.autamedica.android.presentation.common.AuButton
+import com.autamedica.android.presentation.common.AuButtonVariant
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.DocumentListCard
+import com.autamedica.android.presentation.common.DocumentListType
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
+import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
-import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -475,93 +478,64 @@ private fun DoctorPrescriptionCard(
     onRequestCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isCancelled = prescription.isCancelled
     val isDispensed = prescription.isDispensed || prescription.isCompleted
+    val (statusLabel, statusLevel) = when {
+        prescription.isCancelled -> stringResource(R.string.doctor_rx_badge_cancelled) to SeverityBadgeLevel.MAJOR
+        prescription.isDispensed -> stringResource(R.string.doctor_rx_badge_dispensed) to SeverityBadgeLevel.INFO
+        prescription.isActive -> stringResource(R.string.doctor_rx_badge_active) to SeverityBadgeLevel.SAFE
+        prescription.isExpired -> stringResource(R.string.doctor_rx_badge_expired) to SeverityBadgeLevel.NEUTRAL
+        else -> prescription.status.uppercase() to SeverityBadgeLevel.NEUTRAL
+    }
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = AutamedicaTokens.Shapes.Card,
-        color = AutamedicaTokens.Colors.Surface,
-        border = BorderStroke(
-            AutamedicaTokens.Sizing.BorderHairline,
-            when {
-                prescription.isActive -> AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.45f)
-                isDispensed -> AutamedicaTokens.Colors.RxBorder
-                else -> AutamedicaTokens.Colors.Border
-            }
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
-        ) {
-            // Card Header: CUIR + Status Pill
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.QrCode,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = AutamedicaTokens.Colors.RxVivid
-                    )
-                    Text(
-                        text = prescription.cuir ?: "ID: ${prescription.id.take(8)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = AutamedicaTokens.Colors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    prescription.cuir?.let { cuir ->
-                        IconButton(
-                            onClick = { onCopyCuir(cuir) },
-                            modifier = Modifier.minimumInteractiveComponentSize()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = stringResource(R.string.doctor_rx_card_copy_cuir),
-                                modifier = Modifier.size(16.dp),
-                                tint = AutamedicaTokens.Colors.TextSecondary
-                            )
-                        }
-                    }
-                }
-
-                StatusBadge(prescription)
-            }
-
-            HorizontalDivider(color = AutamedicaTokens.Colors.Border)
-
-            // Patient & Domain Icon Row (no resting CPF/DNI clutter)
+    DocumentListCard(
+        type = DocumentListType.RECEITA,
+        title = prescription.patientName ?: stringResource(R.string.doctor_rx_card_default_patient),
+        subtitle = prescription.createdAt.take(10),
+        statusLabel = statusLabel,
+        statusLevel = statusLevel,
+        borderColor = when {
+            prescription.isActive -> AutamedicaTokens.Colors.CertificateVivid.copy(alpha = 0.45f)
+            isDispensed -> AutamedicaTokens.Colors.RxBorder
+            else -> AutamedicaTokens.Colors.Border
+        },
+        modifier = modifier,
+        topContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                VividFunctionIconBadge(
-                    icon = Icons.Outlined.Medication,
-                    containerColor = AutamedicaTokens.Colors.RxVivid,
-                    size = 40.dp,
-                    iconSize = 20.dp,
+                Icon(
+                    imageVector = Icons.Outlined.QrCode,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = AutamedicaTokens.Colors.RxVivid,
                 )
                 Text(
-                    text = prescription.patientName ?: stringResource(R.string.doctor_rx_card_default_patient),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    text = prescription.cuir ?: "ID: ${prescription.id.take(8)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     color = AutamedicaTokens.Colors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                prescription.cuir?.let { cuir ->
+                    IconButton(
+                        onClick = { onCopyCuir(cuir) },
+                        modifier = Modifier.minimumInteractiveComponentSize(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = stringResource(R.string.doctor_rx_card_copy_cuir),
+                            modifier = Modifier.size(16.dp),
+                            tint = AutamedicaTokens.Colors.TextSecondary,
+                        )
+                    }
+                }
             }
-
+        },
+        bodyContent = {
             // Diagnosis
             prescription.diagnosis?.takeIf { it.isNotBlank() }?.let { diag ->
                 Surface(
@@ -616,18 +590,12 @@ private fun DoctorPrescriptionCard(
                 )
             }
 
-            // Footer: Date + Action Buttons
+            // Footer: Action Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = prescription.createdAt.take(10),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AutamedicaTokens.Colors.TextMuted
-                )
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
@@ -636,30 +604,17 @@ private fun DoctorPrescriptionCard(
                         ?: prescription.cuir?.takeIf { it.isNotBlank() }?.let { "https://autamedica.com/verify/$it" }
 
                     if (pdfUrl != null) {
-                        Button(
+                        AuButton(
+                            text = stringResource(R.string.doctor_rx_card_download_pdf),
                             onClick = { onOpenPdf(pdfUrl) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AutamedicaTokens.Colors.BrandCeleste,
-                                contentColor = AutamedicaTokens.Colors.OnBrandCeleste
-                            ),
+                            variant = AuButtonVariant.PRIMARY_RECEITA,
+                            leadingIcon = Icons.Outlined.PictureAsPdf,
                             shape = AutamedicaTokens.Shapes.Pill,
-                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.PictureAsPdf,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
-                            Text(
-                                text = stringResource(R.string.doctor_rx_card_download_pdf),
-                                style = AutamedicaTokens.Typography.Caption,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                            contentPadding = PaddingValues(
+                                horizontal = AutamedicaTokens.Spacing.Md,
+                                vertical = AutamedicaTokens.Spacing.Xs,
+                            ),
+                        )
                     }
 
                     if (prescription.isActive) {
@@ -678,8 +633,8 @@ private fun DoctorPrescriptionCard(
                     }
                 }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -737,30 +692,6 @@ private fun MedicationItemRow(item: PrescriptionItem, index: Int) {
     }
 }
 
-@Composable
-private fun StatusBadge(prescription: Prescription) {
-    val (label, bg, fg) = when {
-        prescription.isCancelled -> Triple(stringResource(R.string.doctor_rx_badge_cancelled), AutamedicaTokens.Colors.DangerTint, AutamedicaTokens.Colors.DangerText)
-        prescription.isDispensed -> Triple(stringResource(R.string.doctor_rx_badge_dispensed), AutamedicaTokens.Colors.RxSurface, AutamedicaTokens.Colors.RxText)
-        prescription.isActive -> Triple(stringResource(R.string.doctor_rx_badge_active), AutamedicaTokens.Colors.CertificateTint, AutamedicaTokens.Colors.CertificateText)
-        prescription.isExpired -> Triple(stringResource(R.string.doctor_rx_badge_expired), AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary)
-        else -> Triple(prescription.status.uppercase(), AutamedicaTokens.Colors.SurfaceMuted, AutamedicaTokens.Colors.TextSecondary)
-    }
-
-    Surface(
-        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
-        color = bg,
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = fg,
-            letterSpacing = 0.5.sp
-        )
-    }
-}
 
 @Composable
 private fun EmptyPrescriptionsState(
