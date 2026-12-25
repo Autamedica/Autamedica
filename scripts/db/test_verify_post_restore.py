@@ -30,6 +30,7 @@ def base_inputs():
         },
         "security_info": {
             "dangerous_table_privileges": [],
+            "anon_protected_table_privileges": [],
             "exposed_private_tables": [],
             "tables_without_rls_public": [],
             "tables_without_rls_private": [],
@@ -39,10 +40,15 @@ def base_inputs():
             "anon_executable_functions": [
                 "public.cancel_pharmacy_consultation_request(uuid, text)"
             ],
+            "public_executable_functions": [],
         },
         "fk_info": {"validated_fks": [{"schema": "public", "table": "appointments"}], "not_valid_fk_count": 0},
         "fk_violations": 0,
-        "migrations_info": {"table_present": True, "versions": ["20261219220000", "20261220100000"]},
+        "migrations_info": {
+            "table_present": True,
+            "ledger_locked_down": True,
+            "versions": ["20261219220000", "20261220100000"],
+        },
         "repo_versions": ["20261219220000", "20261220100000"],
     }
 
@@ -170,6 +176,51 @@ class VerifyPostRestoreTests(unittest.TestCase):
         self.assertIn("storage_reconciliation", msg)
         self.assertIn("SQLSTATE=42803", msg)
         self.assertNotIn("sensitive_patient_name", msg)
+
+    def test_security_audit_sql_uses_type_only_oidvectortypes_and_checks_public_execute(self):
+        sql = vpr.security_audit_sql()
+        self.assertIn("oidvectortypes(p.proargtypes)", sql)
+        self.assertNotIn("pg_get_function_identity_arguments", sql)
+        self.assertIn("'public_executable_functions'", sql)
+        self.assertIn("'anon_protected_table_privileges'", sql)
+
+    def test_detects_public_execute_exposed_ledger_and_anon_protected_table(self):
+        data = base_inputs()
+        data["security_info"]["public_executable_functions"] = ["public.leaked_rpc(uuid)"]
+        data["security_info"]["anon_protected_table_privileges"] = ["public.patients"]
+        data["migrations_info"]["ledger_locked_down"] = False
+        report = vpr.evaluate_report(**data)
+        self.assertFalse(report["passed"])
+        self.assertIn("public_executable_functions", report["failures"])
+        self.assertIn("anon_protected_table_privileges", report["failures"])
+        self.assertIn("migration_ledger_exposed", report["failures"])
+
+    def test_reconciles_storage_objects_vs_db_metadata_without_leaking_object_names(self):
+        data = base_inputs()
+        bundle_files = [
+            {"bucket_id": "medical-documents", "name": "patient/secret-1.pdf", "bytes": 1024},
+            {"bucket_id": "medical-documents", "name": "patient/secret-2.pdf", "bytes": 1024},
+            {"bucket_id": "medical-documents", "name": "patient/secret-3.pdf", "bytes": 2048},
+        ]
+        ok_report = vpr.evaluate_report(**data, storage_bundle_files=bundle_files)
+        self.assertTrue(ok_report["passed"])
+        self.assertTrue(ok_report["storage"]["objects_vs_metadata_checked"])
+        self.assertEqual(ok_report["storage"]["objects_vs_metadata_divergences"], [])
+
+        # Mismatched captured object count/bytes fails closed without printing object names.
+        bad_report = vpr.evaluate_report(**data, storage_bundle_files=bundle_files[:2])
+        self.assertFalse(bad_report["passed"])
+        self.assertIn("storage_objects_metadata_divergences", bad_report["failures"])
+        serialized = str(bad_report)
+        self.assertNotIn("secret-1.pdf", serialized)
+        self.assertNotIn("secret-2.pdf", serialized)
+
+    def test_canonical_anon_allowlist_file_is_valid_json_with_four_guest_rpcs(self):
+        allowlist_path = Path(__file__).resolve().parent / "anon_rpc_allowlist.json"
+        entries = vpr.json.loads(allowlist_path.read_text(encoding="utf-8"))
+        self.assertIsInstance(entries, list)
+        self.assertEqual(len(entries), 4)
+        self.assertIn("public.cancel_pharmacy_consultation_request(uuid, text)", entries)
 
 
 if __name__ == "__main__":
