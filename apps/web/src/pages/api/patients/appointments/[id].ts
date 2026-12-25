@@ -7,8 +7,11 @@ import { createAstroAdminClient } from '@/lib/supabase'
 import { appointmentsUseCase } from '@/lib/patients/usecases/appointments.usecase'
 import { createAppointmentAdapter } from '@/lib/patients/lib/repos/appointments.adapter'
 import { computeEndTime } from '@/lib/patients/api/appointment-utils'
-import { jsonOk, unauthorized, badRequest, notFound, internalError, conflict } from '@/lib/api-helpers'
+import { jsonOk, jsonFail, unauthorized, forbidden, badRequest, notFound, internalError, conflict } from '@/lib/api-helpers'
 import { UpdatePatientAppointmentSchema } from '@/lib/zod/appointments'
+
+// PostgREST "no rows" (PGRST116) plus Postgres rule violations raised by triggers/constraints.
+const CANCEL_RULE_DB_CODES = new Set(['PGRST116', 'P0001', '22023', '23514', '23505', '23P01', '40001', '55000'])
 
 export const GET: APIRoute = async ({ request, params, locals }) => {
   const context = await resolvePatientContext(request, locals)
@@ -127,7 +130,17 @@ export const DELETE: APIRoute = async ({ request, params, locals }) => {
     }
     return jsonOk(cancelled)
   } catch (err) {
+    const typed = err as { code?: string; message?: string }
+    // Expected business rules answer with a readable 4xx, never a 500.
+    if (typed.code === 'INVALID_TRANSITION') return conflict(typed.message ?? 'appointment_not_cancellable')
+    if (typed.code === 'NOT_FOUND') return notFound('Appointment not found')
+    if (typed.code === '42501') return forbidden('appointment_cancellation_forbidden')
+    if (typed.code && CANCEL_RULE_DB_CODES.has(typed.code)) {
+      logger.warn('[appointments/[id]/DELETE] cancellation rejected by database rule', { code: typed.code, message: typed.message })
+      return jsonFail('CONFLICT', 'appointment_not_cancellable', 409, { reason: `${typed.code}: ${typed.message ?? ''}` })
+    }
     logger.error('[appointments/[id]/DELETE]', err)
-    return internalError()
+    const details = err instanceof Error ? `${err.name}: ${err.message}` : typed.message ?? String(err)
+    return internalError('appointment_cancel_failed', details)
   }
 }

@@ -423,6 +423,12 @@ export function usePatientProfilePage(
               ? 'Você possui uma consulta em andamento ou paga. Finalize o atendimento atual antes de trocar o país.'
               : 'Tenés una consulta activa o paga en curso. Finalizá la atención actual antes de cambiar de país.',
           );
+        } else if (err instanceof ApiError && err.status === 429) {
+          setCareCountryError(
+            isPortuguese
+              ? 'Você fez muitas tentativas seguidas. Aguarde cerca de um minuto antes de alterar o país de atendimento novamente.'
+              : 'Hiciste demasiados intentos seguidos. Esperá alrededor de un minuto antes de volver a cambiar el país de atención.',
+          );
         } else {
           setCareCountryError(
             isPortuguese
