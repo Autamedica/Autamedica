@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,6 +78,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -404,8 +405,8 @@ private fun LoginFormCard(
                 ),
             ) {
                 if (uiState.isGoogleLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
+                    AuSpinner(
+                        size = 18.dp,
                         color = AutamedicaTokens.Colors.TextSecondary,
                         strokeWidth = 2.dp,
                     )
@@ -596,8 +597,8 @@ private fun LoginFormCard(
                 ),
             ) {
                 if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
+                    AuSpinner(
+                        size = 20.dp,
                         color = AutamedicaTokens.Colors.OnBrandCeleste,
                         strokeWidth = 2.dp,
                     )
@@ -675,10 +676,7 @@ private fun WelcomeLoadingState(
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
-            CircularProgressIndicator(
-                color = AutamedicaTokens.Colors.BrandCeleste,
-                strokeWidth = 2.dp,
-            )
+            AuLoadingState()
         }
     }
 }

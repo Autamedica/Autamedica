@@ -36,11 +36,9 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -86,7 +84,9 @@ import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.RegulatoryJurisdiction
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
@@ -446,7 +446,7 @@ private fun VisualSignatureCard(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
-                FilterChip(
+                AuFilterChip(
                     selected = mode == SignatureInputMode.DRAW,
                     onClick = { onModeChange(SignatureInputMode.DRAW) },
                     enabled = !isUploading,
@@ -459,7 +459,7 @@ private fun VisualSignatureCard(
                         )
                     },
                 )
-                FilterChip(
+                AuFilterChip(
                     selected = mode == SignatureInputMode.UPLOAD,
                     onClick = { onModeChange(SignatureInputMode.UPLOAD) },
                     enabled = !isUploading,
@@ -572,10 +572,10 @@ private fun VisualSignatureCard(
                         modifier = Modifier.weight(1f),
                     ) {
                         if (isUploading) {
-                            CircularProgressIndicator(
+                            AuSpinner(
                                 strokeWidth = 2.dp,
                                 color = AutamedicaTokens.Colors.OnSkyAction,
-                                modifier = Modifier.size(16.dp),
+                                size = 16.dp,
                             )
                         } else {
                             Icon(
@@ -599,10 +599,10 @@ private fun VisualSignatureCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (isUploading) {
-                        CircularProgressIndicator(
+                        AuSpinner(
                             strokeWidth = 2.dp,
                             color = AutamedicaTokens.Colors.OnSkyAction,
-                            modifier = Modifier.size(16.dp),
+                            size = 16.dp,
                         )
                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(stringResource(R.string.doctor_visual_asset_uploading))
@@ -701,7 +701,7 @@ private fun VisualStampCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (isUploading) {
-                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                    AuSpinner(strokeWidth = 2.dp, size = 16.dp)
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(stringResource(R.string.doctor_visual_asset_uploading))
                 } else {
@@ -787,13 +787,13 @@ private fun DoctorCredentialsEditorCard(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
-                    FilterChip(
+                    AuFilterChip(
                         selected = state.licenseType.equals("MN", ignoreCase = true) || state.licenseType.isNullOrBlank(),
                         onClick = { onLicenseTypeChange("MN") },
                         enabled = !state.isSavingProfile,
                         label = { Text("MN") },
                     )
-                    FilterChip(
+                    AuFilterChip(
                         selected = state.licenseType.equals("MP", ignoreCase = true),
                         onClick = { onLicenseTypeChange("MP") },
                         enabled = !state.isSavingProfile,
@@ -978,10 +978,10 @@ private fun DoctorCredentialsEditorCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.isSavingProfile) {
-                    CircularProgressIndicator(
+                    AuSpinner(
                         strokeWidth = 2.dp,
                         color = AutamedicaTokens.Colors.OnSkyAction,
-                        modifier = Modifier.size(16.dp),
+                        size = 16.dp,
                     )
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(stringResource(R.string.doctor_credentials_saving))

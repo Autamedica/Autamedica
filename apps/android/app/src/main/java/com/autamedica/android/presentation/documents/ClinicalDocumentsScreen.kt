@@ -43,21 +43,16 @@ import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -93,10 +88,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ClinicalDocument
 import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuFloatingActionButton
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSnackbarHost
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.DocumentViewerSource
 import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.prescriptions.ClinicalDocumentMoment
@@ -252,7 +251,7 @@ fun ClinicalDocumentsScreen(
                 icon = Icons.Outlined.CloudUpload,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AuSnackbarHost(snackbarHostState) },
         containerColor = AutamedicaTokens.Colors.Background,
         modifier = modifier,
     ) { innerPadding ->
@@ -748,7 +747,7 @@ private fun UploadDocumentDialog(
     val selectedStateLabel = stringResource(R.string.clinical_docs_state_selected)
     val unselectedStateLabel = stringResource(R.string.clinical_docs_state_unselected)
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
@@ -841,15 +840,13 @@ private fun UploadDocumentDialog(
                 ) {
                     types.forEach { (key, label) ->
                         val isSelected = selectedType == key
-                        FilterChip(
+                        AuFilterChip(
                             selected = isSelected,
                             onClick = { if (!isUploading) selectedType = key },
-                            modifier = Modifier
-                                .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
-                                .semantics {
-                                    selected = isSelected
-                                    stateDescription = if (isSelected) selectedStateLabel else unselectedStateLabel
-                                },
+                            modifier = Modifier.semantics {
+                                selected = isSelected
+                                stateDescription = if (isSelected) selectedStateLabel else unselectedStateLabel
+                            },
                             label = {
                                 Text(
                                     text = label,
@@ -857,10 +854,6 @@ private fun UploadDocumentDialog(
                                     softWrap = false,
                                 )
                             },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                                selectedLabelColor = AutamedicaTokens.Colors.RxText,
-                            ),
                         )
                     }
                 }
@@ -874,8 +867,8 @@ private fun UploadDocumentDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
+                        AuSpinner(
+                            size = 24.dp,
                             color = DocsSkyPrimary,
                             strokeWidth = 2.5.dp,
                         )

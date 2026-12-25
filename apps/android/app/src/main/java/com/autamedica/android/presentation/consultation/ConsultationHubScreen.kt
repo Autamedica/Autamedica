@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +64,7 @@ import com.autamedica.android.presentation.common.AuButtonVariant
 import com.autamedica.android.presentation.common.AuCard
 import com.autamedica.android.presentation.common.AuCardTone
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.LocalReducedMotion
@@ -362,10 +362,10 @@ private fun DoctorRadarActionCard(
                 contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
             ) {
                 if (isLoading) {
-                    CircularProgressIndicator(
+                    AuSpinner(
                         color = AutamedicaTokens.Colors.OnBrandCeleste,
                         strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp),
+                        size = 18.dp,
                     )
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
@@ -597,10 +597,10 @@ private fun PendingPaymentBanner(
                     .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
             ) {
                 if (isPaying) {
-                    CircularProgressIndicator(
+                    AuSpinner(
                         color = Color.White,
                         strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp),
+                        size = 18.dp,
                     )
                 } else {
                     Text(

@@ -43,16 +43,13 @@ import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -99,8 +96,12 @@ import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.DoctorFeeFormatter
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
+import com.autamedica.android.presentation.common.AuDestructiveConfirmDialog
+import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuModalBottomSheet
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.CareCountryPicker
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
 import com.autamedica.android.presentation.theme.AuExpandableContent
@@ -153,9 +154,8 @@ fun AppointmentsScreen(
     }
 
     if (!isDoctor && uiState.needsCareCountry) {
-        AlertDialog(
+        AuDialog(
             onDismissRequest = {},
-            containerColor = AutamedicaTokens.Colors.Surface,
             title = {
                 Text(
                     text = stringResource(R.string.pharmacy_flow_country_title),
@@ -178,9 +178,9 @@ fun AppointmentsScreen(
                         color = AutamedicaTokens.Colors.TextSecondary,
                     )
                     if (uiState.isSavingCareCountry) {
-                        CircularProgressIndicator(
+                        AuSpinner(
                             color = AgendaSkyAccent,
-                            modifier = Modifier.size(20.dp),
+                            size = 20.dp,
                             strokeWidth = 2.dp,
                         )
                     }
@@ -500,51 +500,16 @@ fun AppointmentsScreen(
     }
 
     appointmentToCancel?.let { target ->
-        AlertDialog(
-            onDismissRequest = { appointmentToCancel = null },
-            containerColor = AutamedicaTokens.Colors.Surface,
-            title = {
-                Text(
-                    text = stringResource(R.string.appointments_cancel_dialog_title),
-                    style = AutamedicaTokens.Typography.Title,
-                    color = AutamedicaTokens.Colors.TextPrimary,
-                    modifier = Modifier.semantics { heading() },
-                )
+        AuDestructiveConfirmDialog(
+            title = stringResource(R.string.appointments_cancel_dialog_title),
+            message = stringResource(R.string.appointments_cancel_dialog_message, formatHeroDate(target.startTime)),
+            confirmLabel = stringResource(R.string.appointments_cancel_dialog_confirm),
+            dismissLabel = stringResource(R.string.appointments_cancel_dialog_dismiss),
+            onConfirm = {
+                viewModel.cancelAppointment(target)
+                appointmentToCancel = null
             },
-            text = {
-                Text(
-                    text = stringResource(R.string.appointments_cancel_dialog_message, formatHeroDate(target.startTime)),
-                    style = AutamedicaTokens.Typography.Body,
-                    color = AutamedicaTokens.Colors.TextSecondary,
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        viewModel.cancelAppointment(target)
-                        appointmentToCancel = null
-                    },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.appointments_cancel_dialog_confirm),
-                        color = AutamedicaTokens.Colors.DangerText,
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { appointmentToCancel = null },
-                    modifier = Modifier.minimumInteractiveComponentSize(),
-                ) {
-                    Text(
-                        text = stringResource(R.string.appointments_cancel_dialog_dismiss),
-                        color = AutamedicaTokens.Colors.TextSecondary,
-                        style = AutamedicaTokens.Typography.BodyStrong,
-                    )
-                }
-            },
+            onDismiss = { appointmentToCancel = null },
         )
     }
 
@@ -601,8 +566,8 @@ private fun AgendaPrimaryButton(
         ),
     ) {
         if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+            AuSpinner(
+                size = AutamedicaTokens.Sizing.IconInline,
                 color = contentColor,
                 strokeWidth = 2.dp,
             )
@@ -1695,10 +1660,10 @@ private fun BookingCalendarCard(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                                         ) {
-                                            CircularProgressIndicator(
+                                            AuSpinner(
                                                 color = AgendaSkyAccent,
                                                 strokeWidth = 2.dp,
-                                                modifier = Modifier.size(16.dp),
+                                                size = 16.dp,
                                             )
                                             Text(
                                                 text = stringResource(R.string.appointments_checking_doctor_availability),
@@ -1797,9 +1762,8 @@ private fun RescheduleSheet(
         onLoadSlots(appointment.doctorId, initialDate)
     }
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AutamedicaTokens.Colors.Surface,
     ) {
         Column(
             modifier = Modifier
@@ -1886,10 +1850,10 @@ private fun RescheduleSheet(
                             .semantics { liveRegion = LiveRegionMode.Polite },
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(
+                        AuSpinner(
                             strokeWidth = 2.dp,
                             color = AgendaSkyAccent,
-                            modifier = Modifier.size(22.dp),
+                            size = 22.dp,
                         )
                     }
                 }
@@ -2109,18 +2073,8 @@ private fun DoctorPickerBottomSheet(
         }
     }
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AutamedicaTokens.Colors.Surface,
-        dragHandle = {
-            Surface(
-                shape = AutamedicaTokens.Shapes.Pill,
-                color = AutamedicaTokens.Colors.BorderStrong,
-                modifier = Modifier
-                    .padding(vertical = AutamedicaTokens.Spacing.Sm)
-                    .size(width = 36.dp, height = 4.dp),
-            ) {}
-        },
     ) {
         Column(
             modifier = Modifier

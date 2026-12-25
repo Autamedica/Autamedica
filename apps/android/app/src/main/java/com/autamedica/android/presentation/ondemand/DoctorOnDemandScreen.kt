@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +74,8 @@ import com.autamedica.android.domain.model.dispatchTierLabel
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuProgressRing
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuStatusPill
 import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaMotion
@@ -318,10 +319,10 @@ private fun DutyToggleCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     if (isLoading) {
-                        CircularProgressIndicator(
+                        AuSpinner(
                             color = if (isOnDuty) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.TextMuted,
                             strokeWidth = 2.dp,
-                            modifier = Modifier.size(20.dp),
+                            size = 20.dp,
                         )
                     } else {
                         Box(
@@ -470,7 +471,7 @@ private fun IncomingDispatchOfferCard(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.size(36.dp),
                     ) {
-                        CircularProgressIndicator(
+                        AuProgressRing(
                             progress = { progress },
                             modifier = Modifier.fillMaxSize(),
                             color = if (secondsLeft <= 5) AutamedicaTokens.Colors.Danger else AutamedicaTokens.Colors.RxVivid,
@@ -593,10 +594,10 @@ private fun IncomingDispatchOfferCard(
                     ),
                 ) {
                     if (isClaiming) {
-                        CircularProgressIndicator(
+                        AuSpinner(
                             color = Color.White,
                             strokeWidth = 2.dp,
-                            modifier = Modifier.size(20.dp),
+                            size = 20.dp,
                         )
                     } else {
                         Row(

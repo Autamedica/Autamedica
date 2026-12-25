@@ -36,12 +36,15 @@ import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
 import com.autamedica.android.presentation.common.AuButton
 import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuFilterBar
 import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
 import com.autamedica.android.presentation.common.AuFloatingActionButton
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuSearchField
+import com.autamedica.android.presentation.common.AuSnackbarHost
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.common.DocumentListCard
 import com.autamedica.android.presentation.common.DocumentListType
@@ -152,7 +155,7 @@ fun DoctorCertificatesScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) {
                 AuTopAppBar(
@@ -339,7 +342,7 @@ fun DoctorCertificatesScreen(
 
     // Detail Modal / Sheet
     selectedCertForDetail?.let { cert ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { selectedCertForDetail = null },
             containerColor = AutamedicaTokens.Colors.Surface,
             title = {

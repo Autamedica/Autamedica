@@ -35,13 +35,16 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.MedicalOrder
 import com.autamedica.android.domain.model.StudyType
 import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuFilterBar
 import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
 import com.autamedica.android.presentation.common.AuFloatingActionButton
 import com.autamedica.android.presentation.common.AuListRow
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuSearchField
+import com.autamedica.android.presentation.common.AuSnackbarHost
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.common.DocumentListCard
 import com.autamedica.android.presentation.common.DocumentListType
@@ -133,7 +136,7 @@ fun DoctorMedicalOrdersScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) {
                 AuTopAppBar(
@@ -324,7 +327,7 @@ fun DoctorMedicalOrdersScreen(
 
     // QR & Verification Dialog
     selectedOrderForQr?.let { order ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { selectedOrderForQr = null },
             containerColor = AutamedicaTokens.Colors.Surface,
             confirmButton = {

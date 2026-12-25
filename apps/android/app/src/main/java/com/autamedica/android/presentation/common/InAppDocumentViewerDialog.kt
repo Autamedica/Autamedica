@@ -47,7 +47,6 @@ import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.material.icons.outlined.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -289,8 +288,8 @@ fun InAppDocumentViewerDialog(
                                 },
                             ) {
                                 if (isSaving) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
+                                    AuSpinner(
+                                        size = 18.dp,
                                         color = Color.White,
                                         strokeWidth = 2.dp,
                                     )
@@ -342,7 +341,7 @@ fun InAppDocumentViewerDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             ) {
-                                CircularProgressIndicator(color = PortalPatients, strokeWidth = 3.dp)
+                                AuSpinner(color = PortalPatients, strokeWidth = 3.dp, size = 36.dp)
                                 Text(
                                     text = stringResource(R.string.doc_viewer_loading),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -582,7 +581,7 @@ private fun NativePdfRendererCanvas(
     val activeDoc = pdfDoc
     if (activeDoc == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = PortalPatients, strokeWidth = 3.dp)
+            AuSpinner(color = PortalPatients, strokeWidth = 3.dp, size = 36.dp)
         }
         return
     }
@@ -722,10 +721,10 @@ private fun PdfPageCard(
                     .background(AuSurface),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator(
+                AuSpinner(
                     color = PortalPatients,
                     strokeWidth = 2.dp,
-                    modifier = Modifier.size(28.dp),
+                    size = 28.dp,
                 )
             }
         }
@@ -765,7 +764,7 @@ private fun NativeImageViewerCanvas(
     val bmp = bitmap
     if (bmp == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = PortalPatients, strokeWidth = 3.dp)
+            AuSpinner(color = PortalPatients, strokeWidth = 3.dp, size = 36.dp)
         }
         return
     }

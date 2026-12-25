@@ -11,6 +11,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.AuPrimaryAction
+import com.autamedica.android.presentation.common.AuRadioButton
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
@@ -82,10 +83,9 @@ fun AdverseEventsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 severities.forEach { (value, labelRes) ->
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        RadioButton(
+                        AuRadioButton(
                             selected = uiState.severity == value,
                             onClick = { viewModel.onSeverityChange(value) },
-                            colors = RadioButtonDefaults.colors(selectedColor = AutamedicaTokens.Colors.SkyAction)
                         )
                         Text(stringResource(labelRes), color = AutamedicaTokens.Colors.TextPrimary)
                     }

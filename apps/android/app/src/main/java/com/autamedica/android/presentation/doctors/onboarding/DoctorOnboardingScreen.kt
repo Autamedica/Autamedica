@@ -23,12 +23,9 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +52,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
 import com.autamedica.android.data.repository.BRAZIL_UFS
 import com.autamedica.android.domain.model.DoctorAccess
+import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.common.AuSuccessState
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
 import com.autamedica.android.presentation.doctors.common.DoctorLocale
@@ -133,63 +133,12 @@ private fun DoctorOnboardingForm(
                         .padding(AutamedicaTokens.Spacing.Lg),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Surface(
-                        shape = AutamedicaTokens.Shapes.Card,
-                        color = AutamedicaTokens.Colors.Surface,
-                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
-                        ) {
-                            Surface(
-                                shape = AutamedicaTokens.Shapes.Dialog,
-                                color = AutamedicaTokens.Colors.SuccessSurface,
-                                modifier = Modifier.size(64.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = null,
-                                        tint = AutamedicaTokens.Colors.Success,
-                                        modifier = Modifier.size(36.dp),
-                                    )
-                                }
-                            }
-                            Text(
-                                text = stringResource(R.string.doctor_onboarding_success_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = AutamedicaTokens.Colors.TextPrimary,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                            )
-                            Text(
-                                text = stringResource(R.string.doctor_onboarding_success_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AutamedicaTokens.Colors.TextSecondary,
-                                textAlign = TextAlign.Center,
-                            )
-                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
-                            Button(
-                                onClick = onOnboardingSubmitted,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AutamedicaTokens.Colors.BrandCyan,
-                                    contentColor = AutamedicaTokens.Colors.OnBrandCyan,
-                                ),
-                                shape = AutamedicaTokens.Shapes.Pill,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.doctor_onboarding_success_cta),
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
-                        }
-                    }
+                    AuSuccessState(
+                        title = stringResource(R.string.doctor_onboarding_success_title),
+                        description = stringResource(R.string.doctor_onboarding_success_body),
+                        actionLabel = stringResource(R.string.doctor_onboarding_success_cta),
+                        onAction = onOnboardingSubmitted,
+                    )
                 }
             }
 
@@ -245,25 +194,17 @@ private fun DoctorOnboardingForm(
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
-                                FilterChip(
+                                AuFilterChip(
                                     selected = uiState.careCountry == "AR",
                                     onClick = { viewModel.onCountryChange("AR") },
                                     label = { Text(stringResource(R.string.doctor_onboarding_country_ar)) },
                                     enabled = !uiState.isSubmitting,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                                        selectedLabelColor = AutamedicaTokens.Colors.RxText,
-                                    ),
                                 )
-                                FilterChip(
+                                AuFilterChip(
                                     selected = uiState.careCountry == "BR",
                                     onClick = { viewModel.onCountryChange("BR") },
                                     label = { Text(stringResource(R.string.doctor_onboarding_country_br)) },
                                     enabled = !uiState.isSubmitting,
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                                        selectedLabelColor = AutamedicaTokens.Colors.RxText,
-                                    ),
                                 )
                             }
                         }
@@ -344,25 +285,17 @@ private fun DoctorOnboardingForm(
                                     color = AutamedicaTokens.Colors.TextSecondary,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
-                                    FilterChip(
+                                    AuFilterChip(
                                         selected = uiState.licenseType == "MN",
                                         onClick = { viewModel.onLicenseTypeChange("MN") },
                                         label = { Text(stringResource(R.string.doctor_onboarding_license_mn)) },
                                         enabled = !uiState.isSubmitting,
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                                            selectedLabelColor = AutamedicaTokens.Colors.RxText,
-                                        ),
                                     )
-                                    FilterChip(
+                                    AuFilterChip(
                                         selected = uiState.licenseType == "MP",
                                         onClick = { viewModel.onLicenseTypeChange("MP") },
                                         label = { Text(stringResource(R.string.doctor_onboarding_license_mp)) },
                                         enabled = !uiState.isSubmitting,
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
-                                            selectedLabelColor = AutamedicaTokens.Colors.RxText,
-                                        ),
                                     )
                                 }
 
@@ -513,8 +446,8 @@ private fun DoctorOnboardingForm(
                             .height(52.dp),
                     ) {
                         if (uiState.isSubmitting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
+                            AuSpinner(
+                                size = 20.dp,
                                 strokeWidth = 2.dp,
                                 color = AutamedicaTokens.Colors.OnBrandCyan,
                             )

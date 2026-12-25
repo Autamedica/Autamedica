@@ -33,14 +33,10 @@ import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.MonetizationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,6 +64,8 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.ExplicitCurrency
 import com.autamedica.android.presentation.common.AuFilterBar
 import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuModalBottomSheet
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.health.components.BenefitCategoryCard
 import com.autamedica.android.presentation.health.components.DetailedPlanCard
@@ -939,14 +937,13 @@ fun HealthReserveDetailScreen(
     val planToActivate = selectedPlanForActivation
     if (planToActivate != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
+        AuModalBottomSheet(
             onDismissRequest = {
                 if (!isActivating) {
                     selectedPlanForActivation = null
                 }
             },
             sheetState = sheetState,
-            containerColor = AutamedicaTokens.Colors.Surface,
             scrimColor = AutamedicaTokens.VideoOverlay.Scrim,
         ) {
             Column(
@@ -1121,9 +1118,9 @@ fun HealthReserveDetailScreen(
                     ),
                 ) {
                     if (isActivating) {
-                        CircularProgressIndicator(
+                        AuSpinner(
                             color = confirmFg,
-                            modifier = Modifier.size(20.dp),
+                            size = 20.dp,
                             strokeWidth = 2.dp,
                         )
                         Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))

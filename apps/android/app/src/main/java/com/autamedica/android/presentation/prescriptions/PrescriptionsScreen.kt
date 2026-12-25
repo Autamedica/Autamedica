@@ -55,7 +55,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -102,6 +101,7 @@ import com.autamedica.android.presentation.common.AuErrorState
 import com.autamedica.android.presentation.common.AuFilterBar
 import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.common.AuSegmentedBar
 import com.autamedica.android.presentation.common.AuSegmentedTab
 import com.autamedica.android.presentation.common.DocumentViewerSource
@@ -1256,10 +1256,9 @@ private fun PrescriptionDetailBottomSheet(
         null
     }
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = AutamedicaTokens.Colors.Surface,
         dragHandle = null,
     ) {
         Column(
@@ -2388,13 +2387,8 @@ private fun CertificateDetailBottomSheet(
     val issuedFormatted = formatPrescriptionDate(certificate.startDate.ifBlank { certificate.createdAt })
     val endFormatted = certificate.endDate?.takeIf { it.isNotBlank() }?.let { formatPrescriptionDate(it) }.orEmpty()
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = AutamedicaTokens.Colors.Surface,
-        shape = RoundedCornerShape(
-            topStart = AutamedicaTokens.Radius.Sheet,
-            topEnd = AutamedicaTokens.Radius.Sheet,
-        ),
         modifier = modifier,
     ) {
         Column(

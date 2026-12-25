@@ -34,6 +34,7 @@ import com.autamedica.android.domain.model.Prescription
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.presentation.common.AuButton
 import com.autamedica.android.presentation.common.AuButtonVariant
+import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuEmptyState
 import com.autamedica.android.presentation.common.AuFilterBar
 import com.autamedica.android.presentation.common.AuFilterChip
@@ -41,6 +42,8 @@ import com.autamedica.android.presentation.common.AuFloatingActionButton
 import com.autamedica.android.presentation.common.AuListRow
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuSearchField
+import com.autamedica.android.presentation.common.AuSnackbarHost
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.common.DocumentListCard
 import com.autamedica.android.presentation.common.DocumentListType
@@ -131,7 +134,7 @@ fun DoctorPrescriptionsScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) {
                 AuTopAppBar(
@@ -313,7 +316,7 @@ fun DoctorPrescriptionsScreen(
 
     // Cancellation Dialog
     uiState.prescriptionToCancel?.let { target ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = {
                 if (!uiState.isCancelling) viewModel.onDismissCancelDialog()
             },
@@ -378,8 +381,8 @@ fun DoctorPrescriptionsScreen(
                     enabled = !uiState.isCancelling && cancellationReasonText.isNotBlank(),
                 ) {
                     if (uiState.isCancelling) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
+                        AuSpinner(
+                            size = 16.dp,
                             color = Color.White,
                             strokeWidth = 2.dp,
                         )

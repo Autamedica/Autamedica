@@ -48,6 +48,8 @@ import com.autamedica.android.domain.model.ClinicalJurisdictionResolution
 import com.autamedica.android.domain.model.DrugSearchMatchKind
 import com.autamedica.android.domain.model.VademecumIngredientSuggestion
 import com.autamedica.android.domain.model.resolveClinicalJurisdictionState
+import com.autamedica.android.presentation.common.AuDialog
+import com.autamedica.android.presentation.common.AuFilterChip
 import com.autamedica.android.presentation.doctors.common.ClinicalErrorAction
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
@@ -573,7 +575,7 @@ fun CreatePrescriptionScreen(
 
     // Success Modal Dialog
     uiState.createdPrescription?.let { created ->
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { /* Require explicit action */ },
             icon = {
                 Icon(
@@ -692,7 +694,7 @@ fun CreatePrescriptionScreen(
             doctorLicense = uiState.doctorEligibility?.doctorLicense,
         )
         val eligibility = uiState.doctorEligibility
-        AlertDialog(
+        AuDialog(
             onDismissRequest = { showRegulatoryInfoDialog = false },
             icon = {
                 Icon(
@@ -1469,10 +1471,15 @@ private fun SelectablePresetChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    FilterChip(
+    AuFilterChip(
         selected = selected,
         onClick = onClick,
-        modifier = Modifier.minimumInteractiveComponentSize(),
+        shape = AutamedicaTokens.Shapes.Card,
+        containerColor = DrugSelectorPalette.White,
+        selectedContainerColor = DrugSelectorPalette.SkySurfaceActive,
+        selectedLabelColor = DrugSelectorPalette.SkyText,
+        selectedIconColor = DrugSelectorPalette.SkyBlue,
+        selectedBorderColor = DrugSelectorPalette.SkyBlue,
         leadingIcon = if (selected) {
             {
                 Icon(
@@ -1491,22 +1498,6 @@ private fun SelectablePresetChip(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             )
         },
-        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = DrugSelectorPalette.White,
-            labelColor = AutamedicaTokens.Colors.TextPrimary,
-            selectedContainerColor = DrugSelectorPalette.SkySurfaceActive,
-            selectedLabelColor = DrugSelectorPalette.SkyText,
-            selectedLeadingIconColor = DrugSelectorPalette.SkyBlue,
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = AutamedicaTokens.Colors.Border,
-            selectedBorderColor = DrugSelectorPalette.SkyBlue,
-            borderWidth = AutamedicaTokens.Sizing.BorderHairline,
-            selectedBorderWidth = AutamedicaTokens.Sizing.BorderInteractive,
-        ),
     )
 }
 

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -853,14 +852,15 @@ fun AuFilterChip(
 @Composable
 fun AuFilterBar(
     modifier: Modifier = Modifier,
-    content: @Composable FlowRowScope.() -> Unit,
+    content: @Composable () -> Unit,
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-        content = content,
-    )
+    ) {
+        content()
+    }
 }
 
 /**

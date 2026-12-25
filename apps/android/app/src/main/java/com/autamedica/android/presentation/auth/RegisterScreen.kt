@@ -51,9 +51,6 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -100,6 +97,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.UserRole
+import com.autamedica.android.presentation.common.AuCheckbox
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -732,8 +731,8 @@ private fun AccountStepContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
+                AuSpinner(
+                    size = 16.dp,
                     color = OnboardingSkyAccent,
                     strokeWidth = 2.dp,
                 )
@@ -779,8 +778,8 @@ private fun AccountStepContent(
                         contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                     ) {
                         if (isGoogleLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                            AuSpinner(
+                                size = 18.dp,
                                 color = AutamedicaTokens.Colors.OnBrandCeleste,
                                 strokeWidth = 2.dp,
                             )
@@ -1001,14 +1000,11 @@ private fun AccountStepContent(
                                 .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Checkbox(
+                            AuCheckbox(
                                 checked = acceptedTerms,
                                 onCheckedChange = null,
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = OnboardingSkyAccent,
-                                    uncheckedColor = AutamedicaTokens.Colors.TextSecondary,
-                                    checkmarkColor = AutamedicaTokens.Colors.OnBrandCeleste,
-                                ),
+                                checkedColor = OnboardingSkyAccent,
+                                checkmarkColor = AutamedicaTokens.Colors.OnBrandCeleste,
                             )
                             Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
@@ -1073,8 +1069,8 @@ private fun AccountStepContent(
                         contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                     ) {
                         if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
+                            AuSpinner(
+                                size = 18.dp,
                                 color = AutamedicaTokens.Colors.OnBrandCeleste,
                                 strokeWidth = 2.dp,
                             )

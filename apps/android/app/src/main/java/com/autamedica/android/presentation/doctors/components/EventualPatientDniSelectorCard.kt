@@ -44,19 +44,14 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -98,6 +93,13 @@ import com.autamedica.android.R
 import com.autamedica.android.domain.model.PatientSearchNormalizer
 import com.autamedica.android.domain.model.PatientSelectorErrorKind
 import com.autamedica.android.domain.model.PrescriptionPatientItem
+import com.autamedica.android.presentation.common.AuErrorState
+import com.autamedica.android.presentation.common.AuFilterChip
+import com.autamedica.android.presentation.common.AuFilterChipAccent
+import com.autamedica.android.presentation.common.AuLoadingState
+import com.autamedica.android.presentation.common.AuModalBottomSheet
+import com.autamedica.android.presentation.common.AuOfflineState
+import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.PatientStrip
 import com.autamedica.android.presentation.doctors.common.PatientSelectorUiState
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -278,8 +280,8 @@ fun EventualPatientDniSelectorCard(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (isLoadingPatients) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
+                                    AuSpinner(
+                                        size = 18.dp,
                                         color = AutamedicaTokens.Colors.RxVivid,
                                         strokeWidth = 2.dp,
                                     )
@@ -485,9 +487,10 @@ fun EventualPatientDniSelectorCard(
                             ) {
                                 sexOptions.forEach { (code, label) ->
                                     val selected = genderInput == code
-                                    FilterChip(
+                                    AuFilterChip(
                                         selected = selected,
                                         onClick = { genderInput = code },
+                                        accent = AuFilterChipAccent.SKY_SOLID,
                                         leadingIcon = if (selected) {
                                             {
                                                 Icon(
@@ -507,25 +510,9 @@ fun EventualPatientDniSelectorCard(
                                                 overflow = TextOverflow.Ellipsis,
                                             )
                                         },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = PrimaryDark,
-                                            selectedLabelColor = Color.White,
-                                            selectedLeadingIconColor = Color.White,
-                                            containerColor = AuSurface,
-                                            labelColor = AuTextPrimary,
-                                        ),
-                                        border = FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = selected,
-                                            borderColor = AuInputBorder,
-                                            selectedBorderColor = PrimaryDark,
-                                            borderWidth = 1.dp,
-                                            selectedBorderWidth = 1.5.dp,
-                                        ),
+                                        borderColor = AuInputBorder,
                                         modifier = Modifier
-                                            .weight(1f)
-                                            .minimumInteractiveComponentSize()
-                                            .heightIn(min = 48.dp),
+                                            .weight(1f),
                                     )
                                 }
                             }
@@ -632,8 +619,8 @@ fun EventualPatientDniSelectorCard(
                             ),
                         ) {
                             if (isRegisteringDni) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
+                                AuSpinner(
+                                    size = 18.dp,
                                     color = Color.White,
                                     strokeWidth = 2.dp,
                                 )
@@ -728,12 +715,9 @@ private fun PatientSelectorModalSheet(
             }
     }
 
-    ModalBottomSheet(
+    AuModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = AuBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = AuInputBorder.copy(alpha = 0.45f)) },
-        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
     ) {
         Column(
             modifier = Modifier
@@ -803,11 +787,11 @@ private fun PatientSelectorModalSheet(
                     trailingIcon = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (selectorState.isSearching) {
-                                CircularProgressIndicator(
+                                AuSpinner(
                                     modifier = Modifier
-                                        .padding(end = if (searchQuery.isNotEmpty()) AutamedicaTokens.Spacing.Xxs else AutamedicaTokens.Spacing.Sm)
-                                        .size(18.dp),
-                                    color = PrimaryDark,
+                                        .padding(end = if (searchQuery.isNotEmpty()) AutamedicaTokens.Spacing.Xxs else AutamedicaTokens.Spacing.Sm),
+                                    size = 18.dp,
+                                    color = AutamedicaTokens.Colors.SkyAction,
                                     strokeWidth = 2.dp,
                                 )
                             }
@@ -878,105 +862,35 @@ private fun PatientSelectorModalSheet(
             ) {
                 when {
                     selectorState.isInitialLoading && selectorState.items.isEmpty() -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(AutamedicaTokens.Spacing.Lg)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            CircularProgressIndicator(
-                                color = PrimaryDark,
-                                strokeWidth = 2.5.dp,
-                                modifier = Modifier.size(34.dp),
-                            )
-                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
-                            Text(
-                                text = stringResource(R.string.doctor_dni_loading_initial),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AuTextSecondary,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
+                        AuLoadingState(
+                            message = stringResource(R.string.doctor_dni_loading_initial),
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
 
                     selectorState.errorKind != null && selectorState.items.isEmpty() -> {
                         val isOffline = selectorState.errorKind == PatientSelectorErrorKind.OFFLINE
-                        Column(
+                        Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(AutamedicaTokens.Spacing.Lg)
                                 .semantics { liveRegion = LiveRegionMode.Assertive },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
-                                color = if (isOffline) AuSurface else ErrorContainer,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isOffline) AuInputBorder else AuDangerText.copy(alpha = 0.45f),
-                                ),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(CircleShape)
-                                            .background(if (isOffline) PrimaryContainer else Color.White),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isOffline) Icons.Outlined.CloudOff else Icons.Rounded.Warning,
-                                            contentDescription = null,
-                                            tint = if (isOffline) PrimaryDark else AuDangerText,
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(
-                                            if (isOffline) R.string.doctor_dni_offline_title
-                                            else R.string.doctor_dni_error_title
-                                        ),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = if (isOffline) AuTextPrimary else AuDangerText,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            if (isOffline) R.string.doctor_dni_offline_body
-                                            else R.string.doctor_dni_error_body
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = AuTextSecondary,
-                                        textAlign = TextAlign.Center,
-                                    )
-                                    Button(
-                                        onClick = onRetry,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .minimumInteractiveComponentSize()
-                                            .heightIn(min = 48.dp),
-                                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = PrimaryDark,
-                                            contentColor = Color.White,
-                                        ),
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.doctor_dni_retry_btn),
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
-                                }
+                            if (isOffline) {
+                                AuOfflineState(
+                                    title = stringResource(R.string.doctor_dni_offline_title),
+                                    description = stringResource(R.string.doctor_dni_offline_body),
+                                    retryLabel = stringResource(R.string.doctor_dni_retry_btn),
+                                    onRetry = onRetry,
+                                )
+                            } else {
+                                AuErrorState(
+                                    title = stringResource(R.string.doctor_dni_error_title),
+                                    message = stringResource(R.string.doctor_dni_error_body),
+                                    retryLabel = stringResource(R.string.doctor_dni_retry_btn),
+                                    onRetry = onRetry,
+                                )
                             }
                         }
                     }
@@ -1106,9 +1020,9 @@ private fun PatientSelectorModalSheet(
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            color = PrimaryDark,
+                                        AuSpinner(
+                                            size = 18.dp,
+                                            color = AutamedicaTokens.Colors.SkyAction,
                                             strokeWidth = 2.dp,
                                         )
                                         Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))

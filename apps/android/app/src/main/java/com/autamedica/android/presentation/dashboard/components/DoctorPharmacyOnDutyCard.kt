@@ -30,12 +30,9 @@ import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorOnDutyPharmacyState
 import com.autamedica.android.domain.model.PharmacyConsultationRequest
+import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.common.AuSwitch
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
@@ -195,21 +194,14 @@ fun DoctorPharmacyOnDutyCard(
                     }
                 }
 
-                Switch(
+                AuSwitch(
                     checked = state.isOnDuty,
                     onCheckedChange = { isChecked ->
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         onToggleDuty(isChecked)
                     },
                     enabled = !state.isLoading,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = AutamedicaTokens.Colors.Success,
-                        uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = AutamedicaTokens.Colors.BorderStrong,
-                        checkedBorderColor = Color.Transparent,
-                        uncheckedBorderColor = Color.Transparent,
-                    )
+                    checkedTrackColor = AutamedicaTokens.Colors.Success,
                 )
             }
 
@@ -419,10 +411,10 @@ private fun PharmacyRequestItem(
                 )
             ) {
                 if (isClaiming) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
+                    AuSpinner(
+                        size = 16.dp,
                         strokeWidth = 2.dp,
-                        color = Color.White
+                        color = Color.White,
                     )
                     Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
