@@ -305,4 +305,18 @@
     <string name="doctor_create_rx_med_change">Cambiar</string>
     <string name="issuer_passkey_confirm">Confirmá con tu llave de acceso</string>
     <string name="issuer_passkey_required">Usá tu llave de acceso. Activala en autamedica.com/auth/2fa.</string>
+    <string name="doctor_orders_2fa_badge">Requisito de seguridad</string>
+    <string name="doctor_orders_2fa_title_not_enrolled">Activá el doble factor para emitir órdenes</string>
+    <string name="doctor_orders_2fa_title_revoked">Reactivá tu doble factor para emitir órdenes</string>
+    <string name="doctor_orders_2fa_body_not_enrolled">Para firmar y emitir órdenes médicas necesitás tener una llave de acceso (doble factor) activa en tu cuenta. Protege tu firma profesional en cada emisión.</string>
+    <string name="doctor_orders_2fa_body_not_enrolled_draft">Para firmar y emitir órdenes médicas necesitás tener una llave de acceso (doble factor) activa en tu cuenta. Podés activarla ahora y volver directo a esta orden sin perder lo que escribiste.</string>
+    <string name="doctor_orders_2fa_body_revoked">Tu llave de acceso anterior fue revocada. Recuperala y activá una nueva en AutaMedica para volver a firmar y emitir órdenes médicas.</string>
+    <string name="doctor_orders_2fa_body_revoked_draft">Tu llave de acceso anterior fue revocada. Recuperala y activá una nueva en AutaMedica; al volver tu orden sigue cargada sin perder lo que escribiste.</string>
+    <string name="doctor_orders_2fa_action_activate">Activar doble factor</string>
+    <string name="doctor_orders_2fa_action_activate_short">Activar 2FA</string>
+    <string name="doctor_orders_2fa_action_verify">Ya lo activé, verificar</string>
+    <string name="doctor_orders_2fa_checking">Verificando estado…</string>
+    <string name="doctor_orders_2fa_err_not_enrolled">Falta activar tu llave de acceso (doble factor) para firmar esta orden. Tu carga queda guardada al volver.</string>
+    <string name="doctor_orders_2fa_err_revoked">Tu llave de acceso fue revocada. Reactivala en AutaMedica para emitir esta orden; tus datos quedan guardados.</string>
+    <string name="doctor_orders_2fa_err_verification_cancelled">Confirmá con tu llave de acceso para emitir la orden. Si todavía no la configuraste en este teléfono, activala ahora sin perder tu carga.</string>
 </resources>

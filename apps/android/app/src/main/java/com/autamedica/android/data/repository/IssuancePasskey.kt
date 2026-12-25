@@ -3,6 +3,9 @@ package com.autamedica.android.data.repository
 import android.content.Context
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.IssuanceTwoFactorReason
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
+import com.autamedica.android.domain.model.IssuanceTwoFactorStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
@@ -18,6 +21,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -50,11 +54,21 @@ class IssuancePasskey @Inject constructor(@ApplicationContext private val contex
         .retryOnConnectionFailure(false)
         .build()
 
+    suspend fun status(accessToken: String): IssuanceTwoFactorStatus =
+        requestIssuanceTwoFactorStatus(client, BuildConfig.WEB_API_URL, accessToken)
+
     suspend fun proof(accessToken: String, scope: String): String {
         // A second begin would replace the outstanding challenge in this session.
-        check(inProgress.tryLock()) { context.getString(R.string.issuer_passkey_confirm) }
+        if (!inProgress.tryLock()) {
+            throw IssuanceTwoFactorRequiredException(
+                reason = IssuanceTwoFactorReason.IN_PROGRESS,
+                message = context.getString(R.string.issuer_passkey_confirm),
+            )
+        }
+        var promptShown = false
         try {
             return requestIssuanceProof(client, BuildConfig.WEB_API_URL, accessToken, scope) { options ->
+                promptShown = true
                 val pending = Prompt(options)
                 current.value = pending
                 try {
@@ -67,9 +81,48 @@ class IssuancePasskey @Inject constructor(@ApplicationContext private val contex
             throw e
         } catch (_: Exception) {
             // Never forward authenticator payloads or server responses to the UI or logs.
-            throw IllegalStateException(context.getString(R.string.issuer_passkey_required))
+            val reason = if (promptShown) {
+                IssuanceTwoFactorReason.VERIFICATION_CANCELLED
+            } else {
+                when (runCatching { requestIssuanceTwoFactorStatus(client, BuildConfig.WEB_API_URL, accessToken) }.getOrNull()) {
+                    IssuanceTwoFactorStatus.REVOKED -> IssuanceTwoFactorReason.REVOKED
+                    IssuanceTwoFactorStatus.READY -> IssuanceTwoFactorReason.VERIFICATION_CANCELLED
+                    else -> IssuanceTwoFactorReason.NOT_ENROLLED
+                }
+            }
+            throw IssuanceTwoFactorRequiredException(
+                reason = reason,
+                message = context.getString(R.string.issuer_passkey_required),
+            )
         } finally {
             inProgress.unlock()
+        }
+    }
+}
+
+internal suspend fun requestIssuanceTwoFactorStatus(
+    client: OkHttpClient,
+    baseUrl: String,
+    token: String,
+): IssuanceTwoFactorStatus = withContext(Dispatchers.IO) {
+    val body = buildJsonObject {
+        put("action", "status")
+    }
+    val request = Request.Builder()
+        .url("${baseUrl.trimEnd('/')}/api/auth/2fa")
+        .header("Authorization", "Bearer $token")
+        .header("Cache-Control", "no-store")
+        .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+        .build()
+    client.newCall(request).execute().use { response ->
+        check(response.isSuccessful)
+        val payload = Json.parseToJsonElement(response.body?.string().orEmpty()).jsonObject
+        val revoked = payload["revoked"]?.jsonPrimitive?.booleanOrNull == true
+        val hasPasskey = payload["passkey"]?.jsonPrimitive?.booleanOrNull == true
+        when {
+            revoked -> IssuanceTwoFactorStatus.REVOKED
+            hasPasskey -> IssuanceTwoFactorStatus.READY
+            else -> IssuanceTwoFactorStatus.NOT_ENROLLED
         }
     }
 }
