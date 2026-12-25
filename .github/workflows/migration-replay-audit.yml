@@ -110,3 +110,8 @@ jobs:
             --anon-allowlist scripts/db/anon_rpc_allowlist.json \
             --require-all-public-rls \
             --require-ops-ledger
+          python3 scripts/db/audit_migration_ledger.py \
+            --migrations-dir supabase/migrations \
+            --environment disposable_local \
+            --local-psql postgresql://postgres:postgres@127.0.0.1:54322/postgres \
+            --fail-on-divergence
