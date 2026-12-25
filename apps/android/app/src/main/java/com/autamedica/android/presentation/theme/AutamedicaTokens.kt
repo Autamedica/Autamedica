@@ -228,8 +228,9 @@ object AutamedicaTokens {
     }
 
     /**
-     * Translucent neutral scrim & glass tokens strictly for live video call overlays (Phase 2).
-     * Never use for app screen backgrounds or long-form text — icons and short labels only.
+     * Translucent neutral scrim & frosted glassmorphism tokens strictly for live video call overlays.
+     * Pure neutral black/charcoal glass (zero navy, zero cyan, zero amber) so live patient video
+     * stays visible and recognizable behind clinical panels and floating controls.
      */
     @Immutable
     object VideoOverlay {
@@ -242,14 +243,48 @@ object AutamedicaTokens {
         /** Stronger 65% black scrim for active controls & guaranteed legibility on bright video. */
         val ScrimStrong: Color = Color(0xA6000000)
 
-        /** Subtle 24% white glass rim around frosted controls. */
+        /** Strong frosted neutral glass panel floating over live video (zero navy/solid bar). */
+        val GlassPanel: Color = Color(0xBA111317)
+
+        /** Secondary frosted glass card inside clinical panels. */
+        val GlassCard: Color = Color(0x8C181B20)
+
+        /** Subtle translucent fill for unselected circular rail & secondary media controls. */
+        val GlassControl: Color = Color(0x66000000)
+
+        /** Subtle 24% white glass rim around frosted controls and panels. */
         val GlassBorder: Color = Color(0x3DFFFFFF)
 
-        /** Active icon & short label ink on video scrim. */
+        /** Crisp 42% white rim for selected matte controls (no glow/halo). */
+        val GlassBorderStrong: Color = Color(0x6BFFFFFF)
+
+        /** Active icon & clinical text ink on frosted glass scrim. */
         val OnScrim: Color = Color(0xFFFFFFFF)
 
-        /** Inactive translucent icon & short label ink on video mode carousel. */
-        val OnScrimMuted: Color = Color(0xB8FFFFFF)
+        /** Secondary label ink on frosted glass scrim. */
+        val OnScrimMuted: Color = Color(0xCCFFFFFF)
+
+        /** Low-emphasis icon ink for unselected rail actions until tapped. */
+        val OnScrimSubtle: Color = Color(0x99FFFFFF)
+
+        /** Semantic quality & safety indicators over video (zero amber). */
+        val QualityGood: Color = Colors.Success
+        val QualityFair: Color = Colors.BrandCeleste
+        val QualityPoor: Color = Colors.Danger
+
+        /** Translucent clinical alert chip over live video (allergies / red flags). */
+        val AlertSurface: Color = Color(0x47DC2626)
+        val AlertBorder: Color = Color(0x99F87171)
+        val AlertText: Color = Color(0xFFFECACA)
+
+        /** Unselected circular rail button alpha (recedes visually until selected). */
+        const val RailUnselectedAlpha: Float = 0.38f
+
+        /** Subtle nearly-invisible resting alpha for collapsed secondary media button on doctor camera. */
+        const val SecondaryMediaCollapsedAlpha: Float = 0.28f
+
+        /** Selected circular rail button alpha (matte, fully visible, zero glow). */
+        const val RailSelectedAlpha: Float = 1.0f
     }
 
     /**

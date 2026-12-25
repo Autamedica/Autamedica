@@ -1,15 +1,100 @@
 package com.autamedica.android.presentation.videocall
 
+import com.autamedica.android.domain.model.CertificateType
+import com.autamedica.android.domain.model.StudyType
+
 /**
- * Estado del panel clínico en call del médico.
- *
- * GUIDANCE: reposo (DoctorClinicalGuidePanel compacto sobre el video, 0 taps).
- * RESUMEN / PREGUNTAS / NOTAS: detent con pestañas del MISMO sheet (no modal,
- * el video queda visible arriba). El sheet morfea desde el reposo y colapsa a él.
+ * Estado del sub-panel interno de Ficha / Notas / SOAP durante la consulta.
  */
 enum class ClinicalSheetPanel {
     GUIDANCE,
     RESUMEN,
     PREGUNTAS,
     NOTAS,
+    SOAP,
 }
+
+/**
+ * Funciones del rail clínico vertical a la derecha en la videoconsulta del médico.
+ *
+ * Modelo clínico: una sola función abierta por vez. Cambiar a otra función cierra
+ * la anterior conservando intactos todos los borradores en estado.
+ */
+enum class ClinicalRailFunction {
+    PRESCRIPTION,
+    CERTIFICATE,
+    ORDERS,
+    CHART_SOAP,
+    GUIDE,
+}
+
+data class InCallPrescriptionDraftItem(
+    val medicationName: String = "",
+    val dosage: String = "",
+    val frequency: String = "",
+    val duration: String = "",
+    val instructions: String = "",
+) {
+    val hasContent: Boolean
+        get() = medicationName.isNotBlank() ||
+            dosage.isNotBlank() ||
+            frequency.isNotBlank() ||
+            duration.isNotBlank() ||
+            instructions.isNotBlank()
+}
+
+data class InCallPrescriptionDraft(
+    val items: List<InCallPrescriptionDraftItem> = listOf(InCallPrescriptionDraftItem()),
+    val diagnosis: String = "",
+    val notes: String = "",
+    val lastIssuedCuir: String? = null,
+    val errorMessage: String? = null,
+) {
+    val hasDraftContent: Boolean
+        get() = items.any { it.hasContent } || diagnosis.isNotBlank() || notes.isNotBlank()
+}
+
+data class InCallCertificateDraft(
+    val type: CertificateType = CertificateType.REPOSO_LABORAL,
+    val daysOfRest: Int = 2,
+    val diagnosis: String = "",
+    val hideDiagnosis: Boolean = false,
+    val lastIssuedCuir: String? = null,
+    val errorMessage: String? = null,
+) {
+    val hasDraftContent: Boolean
+        get() = diagnosis.isNotBlank() || daysOfRest != 2 || type != CertificateType.REPOSO_LABORAL
+}
+
+data class InCallOrderDraft(
+    val studyType: StudyType = StudyType.LABORATORY,
+    val practices: List<String> = listOf(""),
+    val diagnosis: String = "",
+    val notes: String = "",
+    val lastIssuedCuir: String? = null,
+    val errorMessage: String? = null,
+) {
+    val hasDraftContent: Boolean
+        get() = practices.any { it.isNotBlank() } || diagnosis.isNotBlank() || notes.isNotBlank()
+}
+
+/**
+ * Pure state transition for the single-active vertical clinical rail.
+ * Tapping the active function collapses it back to clean camera view (`null`).
+ * Tapping another function activates it without mutating any draft.
+ */
+fun resolveNextClinicalRailFunction(
+    current: ClinicalRailFunction?,
+    requested: ClinicalRailFunction?,
+): ClinicalRailFunction? = when {
+    requested == null -> null
+    current == requested -> null
+    else -> requested
+}
+
+/**
+ * Guide pill is shown when another clinical function (Prescription, Certificate, Orders, SOAP) is
+ * active so chief complaint and safety alert stay visible without cluttering clean camera view.
+ */
+fun shouldShowCollapsedGuidePill(activeFunction: ClinicalRailFunction?): Boolean =
+    activeFunction != null && activeFunction != ClinicalRailFunction.GUIDE

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -222,6 +223,7 @@ fun SoapEvolutionSheet(
                 IconButton(
                     onClick = onDismiss,
                     enabled = !isSaving,
+                    modifier = Modifier.size(AutamedicaTokens.Sizing.MinTouchTarget),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
@@ -514,9 +516,11 @@ fun SoapEvolutionSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     enabled = !isSaving,
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                    shape = AutamedicaTokens.Shapes.Pill,
                     border = BorderStroke(1.dp, AuBorderHover),
-                    modifier = Modifier.weight(0.35f),
+                    modifier = Modifier
+                        .weight(0.35f)
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                 ) {
                     Text(
                         text = stringResource(R.string.videocall_soap_exit),
@@ -528,12 +532,14 @@ fun SoapEvolutionSheet(
                 Button(
                     onClick = onSaveAndFinish,
                     enabled = !isSaving,
-                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                    shape = AutamedicaTokens.Shapes.Pill,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PortalDoctor,
-                        contentColor = Color.White,
+                        containerColor = AutamedicaTokens.Colors.ImagingVivid,
+                        contentColor = AutamedicaTokens.Colors.OnSuccess,
                     ),
-                    modifier = Modifier.weight(0.65f),
+                    modifier = Modifier
+                        .weight(0.65f)
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
                 ) {
                     if (isSaving) {
                         AuSpinner(

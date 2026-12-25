@@ -119,17 +119,17 @@ fun PatientPreconsultationSection(
     }
 
     val buttonColor by animateColorAsState(
-        targetValue = if (isSaved) Color(0xFF10B981) else Color(0xFF0284C7),
-        animationSpec = tween(300),
+        targetValue = if (isSaved) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.SkyAction,
+        animationSpec = tween(220),
         label = "saveButtonColor",
     )
 
-    // Modal Blanco / Light Mode Nivel Nubank & Apple Health
+    // Modal Blanco / Light Mode
     Surface(
         shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 24.dp,
+        color = AutamedicaTokens.Colors.Background,
+        border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
+        shadowElevation = AutamedicaTokens.Elevation.Modal,
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding(),
@@ -162,7 +162,7 @@ fun PatientPreconsultationSection(
                 ) {
                     Text(
                         text = stringResource(R.string.videocall_preconsultation_sheet_title),
-                        color = Color(0xFF0F172A),
+                        color = AutamedicaTokens.Colors.TextPrimary,
                         fontSize = AutamedicaTokens.Typography.Section.fontSize,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.3).sp,
@@ -199,15 +199,15 @@ fun PatientPreconsultationSection(
                     IconButton(
                         onClick = onClose,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(AutamedicaTokens.Sizing.MinTouchTarget)
                             .clip(CircleShape)
-                            .background(Color(0xFFF1F5F9)),
+                            .background(AutamedicaTokens.Colors.SurfaceMuted),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = stringResource(R.string.videocall_close),
-                            tint = Color(0xFF475569),
-                            modifier = Modifier.size(16.dp),
+                            tint = AutamedicaTokens.Colors.TextMuted,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                         )
                     }
                 }
@@ -265,7 +265,7 @@ fun PatientPreconsultationSection(
                                 Column {
                                     Text(
                                         text = stringResource(R.string.videocall_audio_symptoms_title),
-                                        color = Color(0xFF0F172A),
+                                        color = AutamedicaTokens.Colors.TextPrimary,
                                         fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                         fontWeight = FontWeight.SemiBold,
                                     )
@@ -280,12 +280,12 @@ fun PatientPreconsultationSection(
                             Button(
                                 onClick = { isRecording = true },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF0284C7),
-                                    contentColor = Color.White,
+                                    containerColor = AutamedicaTokens.Colors.SkyAction,
+                                    contentColor = AutamedicaTokens.Colors.OnSkyAction,
                                 ),
-                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
+                                shape = AutamedicaTokens.Shapes.Pill,
                                 contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = 0.dp),
-                                modifier = Modifier.height(36.dp),
+                                modifier = Modifier.height(AutamedicaTokens.Sizing.ButtonHeight),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Mic,
@@ -365,15 +365,15 @@ fun PatientPreconsultationSection(
                                     hasAudioRecording = true
                                 },
                                 modifier = Modifier
-                                    .size(34.dp)
+                                    .size(AutamedicaTokens.Sizing.MinTouchTarget)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFEF4444)),
+                                    .background(AutamedicaTokens.Colors.Danger),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Stop,
                                     contentDescription = stringResource(R.string.videocall_stop_recording),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(18.dp),
+                                    tint = AutamedicaTokens.Colors.OnDanger,
+                                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                                 )
                             }
                         }
@@ -392,15 +392,15 @@ fun PatientPreconsultationSection(
                                 IconButton(
                                     onClick = { isPlaying = !isPlaying },
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(AutamedicaTokens.Sizing.MinTouchTarget)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF0284C7)),
+                                        .background(AutamedicaTokens.Colors.SkyAction),
                                 ) {
                                     Icon(
                                         imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = stringResource(R.string.videocall_play_audio),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp),
+                                        tint = AutamedicaTokens.Colors.OnSkyAction,
+                                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                                     )
                                 }
 
@@ -411,7 +411,7 @@ fun PatientPreconsultationSection(
                                     ) {
                                         Text(
                                             text = if (isPlaying) stringResource(R.string.videocall_playing_audio) else stringResource(R.string.videocall_audio_attached),
-                                            color = Color(0xFF0F172A),
+                                            color = AutamedicaTokens.Colors.TextPrimary,
                                             fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
@@ -458,15 +458,15 @@ fun PatientPreconsultationSection(
                                     recordingDurationSeconds = 0
                                 },
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(AutamedicaTokens.Sizing.MinTouchTarget)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFFEE2E2)),
+                                    .background(AutamedicaTokens.Colors.DangerSurface),
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Delete,
                                     contentDescription = stringResource(R.string.videocall_rerecord_audio),
-                                    tint = Color(0xFFDC2626),
-                                    modifier = Modifier.size(16.dp),
+                                    tint = AutamedicaTokens.Colors.Danger,
+                                    modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
                                 )
                             }
                         }
@@ -478,7 +478,7 @@ fun PatientPreconsultationSection(
             Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.videocall_main_reason),
-                    color = Color(0xFF0F172A),
+                    color = AutamedicaTokens.Colors.TextPrimary,
                     fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -534,8 +534,8 @@ fun PatientPreconsultationSection(
                     .height(64.dp),
                 shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color(0xFF0F172A),
-                    unfocusedTextColor = Color(0xFF0F172A),
+                    focusedTextColor = AutamedicaTokens.Colors.TextPrimary,
+                    unfocusedTextColor = AutamedicaTokens.Colors.TextPrimary,
                     focusedContainerColor = Color(0xFFF8FAFC),
                     unfocusedContainerColor = Color(0xFFF8FAFC),
                     focusedBorderColor = Color(0xFF0284C7),
