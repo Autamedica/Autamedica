@@ -90,7 +90,7 @@ fun AnamnesisFormScreen(
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Text(
                             text = healthText("Anamnesis", "Anamnese"),
@@ -108,7 +108,7 @@ fun AnamnesisFormScreen(
                                     color = AutamedicaTokens.Colors.OnSkyAction,
                                     style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                                 )
                             }
                         }
@@ -146,7 +146,7 @@ fun AnamnesisFormScreen(
                                 }
                                 .heightIn(min = AutamedicaTokens.Sizing.MinTouchTarget)
                                 .wrapContentHeight(Alignment.CenterVertically)
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = AutamedicaTokens.Spacing.Sm),
                         )
                     }
                 },
@@ -180,7 +180,7 @@ fun AnamnesisFormScreen(
                             color = AutamedicaTokens.Colors.DangerText,
                             style = AutamedicaTokens.Typography.Body,
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
                         Button(onClick = onBack) { Text(stringResource(com.autamedica.android.R.string.common_back)) }
                     }
                 }
@@ -228,7 +228,7 @@ private fun AnamnesisFormContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(AutamedicaTokens.Colors.Surface)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -258,11 +258,11 @@ private fun AnamnesisFormContent(
                         style = AutamedicaTokens.Typography.Caption,
                         color = if (completed == total) AutamedicaTokens.Colors.Success else AutamedicaTokens.Colors.SkyAction,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 3.dp),
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier
@@ -275,8 +275,8 @@ private fun AnamnesisFormContent(
 
         // Horizontal Section Tabs
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             itemsIndexed(uiState.sections) { index, section ->
                 SectionChip(
@@ -298,13 +298,13 @@ private fun AnamnesisFormContent(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xxs),
                 shape = AutamedicaTokens.Shapes.Tag,
                 color = AutamedicaTokens.Colors.SuccessSurface,
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -318,7 +318,7 @@ private fun AnamnesisFormContent(
                             tint = AutamedicaTokens.Colors.Success,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = message,
                             style = AutamedicaTokens.Typography.Caption,
@@ -358,8 +358,8 @@ private fun AnamnesisFormContent(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                 ) {
                     item {
                         Column {
@@ -381,17 +381,17 @@ private fun AnamnesisFormContent(
                                 fontWeight = FontWeight.Bold,
                             )
                             if (subtitle.isNotBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                                 Text(
                                     text = subtitle,
                                     style = AutamedicaTokens.Typography.Body,
                                     color = AutamedicaTokens.Colors.TextSecondary,
                                 )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
                                 StatusChip(
                                     text = anamnesisStatusLabel(uiState.summary, isPortuguese),
@@ -409,7 +409,7 @@ private fun AnamnesisFormContent(
                                         border = BorderStroke(1.dp, AutamedicaTokens.Colors.SuccessBorder),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Icon(
@@ -418,7 +418,7 @@ private fun AnamnesisFormContent(
                                                 tint = AutamedicaTokens.Colors.Success,
                                                 modifier = Modifier.size(12.dp),
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                                             Text(
                                                 text = healthText("Completada", "Concluída"),
                                                 style = AutamedicaTokens.Typography.Caption,
@@ -495,7 +495,7 @@ private fun AnamnesisFormContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(AutamedicaTokens.Spacing.Md),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -530,7 +530,7 @@ private fun AnamnesisFormContent(
                                 color = AutamedicaTokens.Colors.OnSuccess,
                                 strokeWidth = 2.dp,
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         }
                         Text(stringResource(com.autamedica.android.R.string.health_submit_anamnesis), color = AutamedicaTokens.Colors.OnSuccess)
                     }
@@ -546,7 +546,7 @@ private fun AnamnesisFormContent(
                                 color = AutamedicaTokens.Colors.OnSkyAction,
                                 strokeWidth = 2.dp,
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         }
                         Text(
                             text = when {
@@ -574,8 +574,8 @@ private fun AnamnesisOverviewList(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(AutamedicaTokens.Spacing.Md),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
     ) {
         item {
             Text(
@@ -587,7 +587,7 @@ private fun AnamnesisOverviewList(
                 color = AutamedicaTokens.Colors.TextPrimary,
                 fontWeight = FontWeight.Bold,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             Text(
                 text = healthText(
                     es = "Podés completar las secciones en orden o seleccionar cualquiera para revisar su contenido.",
@@ -596,7 +596,7 @@ private fun AnamnesisOverviewList(
                 style = AutamedicaTokens.Typography.Caption,
                 color = AutamedicaTokens.Colors.TextSecondary,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
         }
 
         itemsIndexed(sections) { index, section ->
@@ -625,7 +625,7 @@ private fun AnamnesisOverviewList(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -713,10 +713,10 @@ private fun AnamnesisFieldRenderer(
                     color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     val isYesSelected = value.trim() == "true"
                     val isNoSelected = value.trim() == "false"
@@ -741,7 +741,7 @@ private fun AnamnesisFieldRenderer(
                                     tint = AutamedicaTokens.Colors.OnSkyAction,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             }
                             Text(
                                 text = healthText("Sí", "Sim"),
@@ -771,7 +771,7 @@ private fun AnamnesisFieldRenderer(
                                     tint = AutamedicaTokens.Colors.OnSkyAction,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             }
                             Text(
                                 text = healthText("No", "Não"),
@@ -790,8 +790,8 @@ private fun AnamnesisFieldRenderer(
                     color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     field.options.forEach { option ->
                         val isSelected = value.trim() == option.value
                         Surface(
@@ -802,7 +802,7 @@ private fun AnamnesisFieldRenderer(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
@@ -833,12 +833,12 @@ private fun AnamnesisFieldRenderer(
                     color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                 val selectedValues = parseMultiSelectValues(value)
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     field.options.forEach { option ->
                         val isSelected = selectedValues.contains(option.value)
@@ -854,7 +854,7 @@ private fun AnamnesisFieldRenderer(
                             border = BorderStroke(1.dp, if (isSelected) AutamedicaTokens.Colors.SkyAction else AutamedicaTokens.Colors.Border),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (isSelected) {
@@ -864,7 +864,7 @@ private fun AnamnesisFieldRenderer(
                                         tint = AutamedicaTokens.Colors.OnSkyAction,
                                         modifier = Modifier.size(14.dp),
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                                 }
                                 Text(
                                     text = option.label,
@@ -886,7 +886,7 @@ private fun AnamnesisFieldRenderer(
                     color = AutamedicaTokens.Colors.TextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -902,9 +902,9 @@ private fun AnamnesisFieldRenderer(
                         color = AutamedicaTokens.Colors.TextMuted,
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                 LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     items(field.scaleMax - field.scaleMin + 1) { offset ->
@@ -1023,7 +1023,7 @@ private fun AnamnesisFieldRenderer(
         }
 
         if (errorText != null && field.type in listOf(FieldType.BOOLEAN, FieldType.SELECT, FieldType.MULTISELECT, FieldType.SCALE)) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             Text(
                 text = errorText,
                 color = AutamedicaTokens.Colors.Danger,
@@ -1073,7 +1073,7 @@ private fun SectionChip(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isCompleted) {
@@ -1083,7 +1083,7 @@ private fun SectionChip(
                     modifier = Modifier.size(14.dp),
                     tint = AutamedicaTokens.Colors.Success,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
             }
             Text(
                 text = label,
@@ -1116,7 +1116,7 @@ private fun StatusChip(
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
         )
     }
 }
@@ -1136,7 +1136,7 @@ private fun InlineNotice(
             text = text,
             style = AutamedicaTokens.Typography.Caption,
             color = contentColor,
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
         )
     }
 }

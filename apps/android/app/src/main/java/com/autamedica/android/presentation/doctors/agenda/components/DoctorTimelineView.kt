@@ -104,14 +104,14 @@ fun DoctorTimelineView(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
+        shadowElevation = AutamedicaTokens.Elevation.Subtle,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // Header
             Row(
@@ -121,7 +121,7 @@ fun DoctorTimelineView(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Schedule,
@@ -140,7 +140,7 @@ fun DoctorTimelineView(
 
                 if (isToday) {
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                         color = Color(0xFFE0F2FE),
                     ) {
                         Text(
@@ -148,8 +148,8 @@ fun DoctorTimelineView(
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF0284C7),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                 }
@@ -166,7 +166,7 @@ fun DoctorTimelineView(
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     // Hour Row header & "Now" line if applicable
                     Row(
@@ -178,7 +178,7 @@ fun DoctorTimelineView(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isCurrentHour) FontWeight.ExtraBold else FontWeight.SemiBold,
                             color = if (isCurrentHour) PortalDoctors else AuTextTertiary,
-                            fontSize = 12.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             modifier = Modifier.width(48.dp),
                         )
 
@@ -200,19 +200,19 @@ fun DoctorTimelineView(
                                     .size(8.dp)
                                     .background(AuDanger.copy(alpha = pulseAlpha), CircleShape),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             HorizontalDivider(
                                 modifier = Modifier.weight(1f),
                                 color = AuDanger.copy(alpha = 0.8f),
                                 thickness = 1.5.dp,
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.doctor_agenda_timeline_now),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = AuDanger,
-                                fontSize = 9.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 letterSpacing = 1.sp,
                             )
                         } else {
@@ -261,7 +261,7 @@ private fun TimelineAppointmentCard(
     val isCompleted = appointment.status == AppointmentStatus.COMPLETED
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = when {
             isInProgress -> AutamedicaTokens.Colors.CertificateTint
             isConfirmed -> Color(0xFFF8FAFC)
@@ -276,7 +276,7 @@ private fun TimelineAppointmentCard(
                 else -> Color(0xFFE2E8F0)
             },
         ),
-        shadowElevation = if (isInProgress) 3.dp else 0.dp,
+        shadowElevation = if (isInProgress) 3.dp else AutamedicaTokens.Elevation.None,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
@@ -284,34 +284,34 @@ private fun TimelineAppointmentCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Text(
                         text = "$startTime - $endTime",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (isInProgress) AutamedicaTokens.Colors.CertificateText else PortalDoctors,
-                        fontSize = 12.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     )
 
                     AppointmentStatusBadge(status = appointment.status)
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
                 Text(
                     text = patientName,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     color = AuTextPrimary,
-                    fontSize = 15.sp,
+                    fontSize = AutamedicaTokens.Typography.Body.fontSize,
                 )
 
                 if (!appointment.notes.isNullOrBlank()) {
@@ -323,7 +323,7 @@ private fun TimelineAppointmentCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = AuTextSecondary,
                             maxLines = 1,
-                            fontSize = 12.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         )
                     }
                 }
@@ -331,22 +331,22 @@ private fun TimelineAppointmentCard(
 
             // Quick Call action button if Telemedicine
             if ((appointment.type == AppointmentType.TELEMEDICINE || appointment.meetingUrl != null) && (isInProgress || isConfirmed)) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Button(
                     onClick = onStartCall,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isInProgress) AutamedicaTokens.Colors.CertificateVivid else PortalDoctors,
                         contentColor = Color.White,
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 12.dp,
-                        vertical = 8.dp,
+                        horizontal = AutamedicaTokens.Spacing.Sm,
+                        vertical = AutamedicaTokens.Spacing.Xs,
                     ),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Icon(
                             imageVector = Icons.Default.VideoCall,
@@ -360,7 +360,7 @@ private fun TimelineAppointmentCard(
                                 stringResource(R.string.doctor_agenda_timeline_call)
                             },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         )
                     }
                 }
@@ -375,7 +375,7 @@ private fun EmptyTimelineSlot(
     onBookSlot: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         color = Color(0xFFFAFAFA),
         border = BorderStroke(1.dp, Color(0xFFE2E8F0).copy(alpha = 0.7f)),
         modifier = Modifier
@@ -385,7 +385,7 @@ private fun EmptyTimelineSlot(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -394,12 +394,12 @@ private fun EmptyTimelineSlot(
                 style = MaterialTheme.typography.bodySmall,
                 color = AuTextTertiary,
                 fontWeight = FontWeight.Medium,
-                fontSize = 12.sp,
+                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
             )
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
@@ -412,7 +412,7 @@ private fun EmptyTimelineSlot(
                     style = MaterialTheme.typography.labelSmall,
                     color = PortalDoctors,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 )
             }
         }

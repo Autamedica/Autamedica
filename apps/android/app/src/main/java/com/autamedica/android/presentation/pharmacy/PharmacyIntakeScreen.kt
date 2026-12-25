@@ -215,7 +215,7 @@ private fun PharmacyIntakeContent(
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                         Column {
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_header_title),
@@ -316,7 +316,7 @@ private fun PharmacyIntakeFormView(
     Column(
         modifier = modifier
             .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Sm),
     ) {
         if (uiState.careCountry == null && !uiState.isLoadingProfile && !uiState.isRestoringRequest) {
             CareCountryPicker(
@@ -325,7 +325,7 @@ private fun PharmacyIntakeFormView(
                 enabled = uiState.referralCode != "JORDAN",
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
         }
 
         // 1. Motivo de Consulta (Focus principal del usuario)
@@ -336,14 +336,14 @@ private fun PharmacyIntakeFormView(
             color = AutamedicaTokens.Colors.TextPrimary,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
         // Quick Reason Chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             reasonChips.forEach { chip ->
                 val isSelected = uiState.selectedReasonChip == chip
@@ -375,7 +375,7 @@ private fun PharmacyIntakeFormView(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
         // Free Text Reason
         OutlinedTextField(
@@ -395,7 +395,7 @@ private fun PharmacyIntakeFormView(
             ),
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
         // 2. Datos del Paciente (Autocompletados y editables)
         Text(
@@ -405,7 +405,7 @@ private fun PharmacyIntakeFormView(
             color = AutamedicaTokens.Colors.TextPrimary,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
         // Nombre y Apellido
         OutlinedTextField(
@@ -432,7 +432,7 @@ private fun PharmacyIntakeFormView(
             ),
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
         // DNI / Documento
         OutlinedTextField(
@@ -459,7 +459,7 @@ private fun PharmacyIntakeFormView(
             ),
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
         // Teléfono / WhatsApp
         OutlinedTextField(
@@ -487,7 +487,7 @@ private fun PharmacyIntakeFormView(
         )
 
         if (uiState.careCountry == "BR") {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = uiState.hasAcceptedLgpdConsent, onCheckedChange = onLgpdConsentChanged)
                 Text(
@@ -505,7 +505,7 @@ private fun PharmacyIntakeFormView(
             exit = fadeOut(),
         ) {
             uiState.statusNotice?.let { notice ->
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                 Surface(
                     shape = AutamedicaTokens.Shapes.Tag,
                     color = AutamedicaTokens.Colors.RxSurface,
@@ -516,7 +516,7 @@ private fun PharmacyIntakeFormView(
                         text = localizedPharmacyMessage(notice),
                         style = AutamedicaTokens.Typography.Caption,
                         color = AutamedicaTokens.Colors.TextPrimary,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                     )
                 }
             }
@@ -529,7 +529,7 @@ private fun PharmacyIntakeFormView(
             exit = fadeOut(),
         ) {
             uiState.error?.let { err ->
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                 Surface(
                     shape = AutamedicaTokens.Shapes.Tag,
                     color = AutamedicaTokens.Colors.DangerSurface,
@@ -540,13 +540,13 @@ private fun PharmacyIntakeFormView(
                         text = localizedPharmacyMessage(err),
                         style = AutamedicaTokens.Typography.Caption,
                         color = AutamedicaTokens.Colors.Danger,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
         // Submit Button
         Button(
@@ -571,7 +571,7 @@ private fun PharmacyIntakeFormView(
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(22.dp),
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                 Text(
                     text = stringResource(
                         if (uiState.isPersistingCareCountry) R.string.pharmacy_flow_country_saving
@@ -586,7 +586,7 @@ private fun PharmacyIntakeFormView(
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(
                         if (uiState.isAuthenticated && !uiState.careCountryPersisted) {
@@ -601,7 +601,7 @@ private fun PharmacyIntakeFormView(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
     }
 }
 
@@ -623,7 +623,7 @@ private fun PharmacyWaitingRoomView(
     Column(
         modifier = modifier
             .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md)
             .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -638,15 +638,15 @@ private fun PharmacyWaitingRoomView(
                     text = localizedPharmacyMessage(uiState.statusNotice),
                     style = AutamedicaTokens.Typography.Body,
                     color = AutamedicaTokens.Colors.TextPrimary,
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                 )
             }
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
         if (uiState.status == PharmacyConsultationStatus.COMPLETED) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Text(
                     text = if (uiState.careCountry == "BR") "Documentos da consulta" else "Documentos de la consulta",
@@ -663,8 +663,8 @@ private fun PharmacyWaitingRoomView(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(AutamedicaTokens.Spacing.Sm),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -740,7 +740,7 @@ private fun PharmacyWaitingRoomView(
                 if (uiState.isLoadingDocuments) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text("Buscando documentos...", style = AutamedicaTokens.Typography.Caption)
                     }
                 } else {
@@ -752,11 +752,11 @@ private fun PharmacyWaitingRoomView(
                     Text(stringResource(R.string.market_documents_error), style = AutamedicaTokens.Typography.Caption, color = AutamedicaTokens.Colors.TextSecondary)
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
             Button(onClick = onStartNewConsultation, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.pharmacy_flow_new_consultation))
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
         if (uiState.requiresDispatchPayment || uiState.fundedByCredit) {
             Surface(
@@ -766,8 +766,8 @@ private fun PharmacyWaitingRoomView(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     val consultationPrice = formatDispatchPrice(uiState.priceMinor, uiState.currency)
                     Text(
@@ -819,10 +819,10 @@ private fun PharmacyWaitingRoomView(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
         if (callReady) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             // Tarjeta de Médico Encontrado de Clase Mundial (Estilo Uber/Nubank)
             Surface(
@@ -833,7 +833,7 @@ private fun PharmacyWaitingRoomView(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // Avatar con pulso vivo Esmeralda
@@ -855,7 +855,7 @@ private fun PharmacyWaitingRoomView(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                     // Badge de Estado Instantáneo
                     Surface(
@@ -864,9 +864,9 @@ private fun PharmacyWaitingRoomView(
                         border = BorderStroke(0.5.dp, AutamedicaTokens.Colors.RxBorder),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -884,7 +884,7 @@ private fun PharmacyWaitingRoomView(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
                     Text(
                         text = stringResource(R.string.pharmacy_flow_ready_title),
@@ -893,7 +893,7 @@ private fun PharmacyWaitingRoomView(
                         color = AutamedicaTokens.Colors.TextPrimary,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                     Text(
                         text = uiState.assignedDoctorName ?: stringResource(R.string.pharmacy_flow_on_duty),
                         style = AutamedicaTokens.Typography.BodyStrong,
@@ -911,7 +911,7 @@ private fun PharmacyWaitingRoomView(
                         textAlign = TextAlign.Center,
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                     // Botón de Conexión Inmediata Ergonómico
                     Button(
@@ -933,7 +933,7 @@ private fun PharmacyWaitingRoomView(
                             contentDescription = null,
                             modifier = Modifier.size(22.dp),
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                         Text(
                             text = stringResource(R.string.pharmacy_flow_enter_call),
                             style = AutamedicaTokens.Typography.BodyStrong,
@@ -943,11 +943,11 @@ private fun PharmacyWaitingRoomView(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             CaseDetailsCard(uiState = uiState)
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Once a physician accepted, this is not a queued request.
             // Do not offer a misleading "Cancel request" action that the
@@ -974,7 +974,7 @@ private fun PharmacyWaitingRoomView(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             Text(
                 text = if (doctorAssigned)
                     stringResource(R.string.pharmacy_flow_assigned_hint)
@@ -985,7 +985,7 @@ private fun PharmacyWaitingRoomView(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // 1. Live Medical Dispatch Radar (Radar de Guardia en Vivo con médicos reales)
             // Market aggregate is authoritative. Do not display doctor
@@ -995,7 +995,7 @@ private fun PharmacyWaitingRoomView(
                 availableCount = uiState.availableDoctorsInMarket,
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Estado explícito si no hay capacidad clínica habilitada para despacho (Cero Amarillo - Paleta Cyan / Slate)
             if (!hasDispatchCapacity && !doctorAssigned) {
@@ -1005,12 +1005,12 @@ private fun PharmacyWaitingRoomView(
                     border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp),
+                        .padding(bottom = AutamedicaTokens.Spacing.Sm),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
@@ -1054,7 +1054,7 @@ private fun PharmacyWaitingRoomView(
             // 2. Ticker de Telemetría Dinámica (Dispatch Status Ticker)
             DispatchTelemetryTicker(dispatchAvailableDoctorCount = availableDoctorCount)
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // 3. Queue stats row (server-backed position & transparent wait estimate)
             val positionMode = resolveQueueDisplayMode(
@@ -1116,7 +1116,7 @@ private fun PharmacyWaitingRoomView(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Surface(
                     shape = AutamedicaTokens.Shapes.Card,
@@ -1125,7 +1125,7 @@ private fun PharmacyWaitingRoomView(
                     modifier = Modifier.weight(1f),
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -1162,7 +1162,7 @@ private fun PharmacyWaitingRoomView(
                     modifier = Modifier.weight(1f),
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1172,7 +1172,7 @@ private fun PharmacyWaitingRoomView(
                                 tint = AutamedicaTokens.Colors.TextMuted,
                                 modifier = Modifier.size(13.dp),
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(
                                 text = stringResource(R.string.pharmacy_flow_estimated_time),
                                 style = AutamedicaTokens.Typography.Caption,
@@ -1202,7 +1202,7 @@ private fun PharmacyWaitingRoomView(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Avoid showing a doctor roster that has not been verified for this country.
             // 5. Acción de Salir de la fila (Azul AutaMedica outline)
@@ -1225,7 +1225,7 @@ private fun PharmacyWaitingRoomView(
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
         }
     }
 }
@@ -1239,11 +1239,11 @@ private fun CaseDetailsCard(
         shape = AutamedicaTokens.Shapes.Dialog,
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
-        shadowElevation = 2.dp,
+        shadowElevation = AutamedicaTokens.Elevation.Card,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // Drag handle pill estilo Nubank
@@ -1251,11 +1251,11 @@ private fun CaseDetailsCard(
                 modifier = Modifier
                     .width(36.dp)
                     .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sm))
                     .background(AutamedicaTokens.Colors.Border)
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1296,7 +1296,7 @@ private fun CaseDetailsCard(
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.SemiBold,
                         color = AutamedicaTokens.Colors.SkyAction,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                     )
                 }
             }

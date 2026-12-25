@@ -36,9 +36,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.ConnectionState
 import com.autamedica.android.domain.model.StreamQualityLevel
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun CallTopBar(
@@ -87,18 +87,18 @@ fun CallTopBar(
     }
 
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
         color = Color(0xA80F172A),
         border = BorderStroke(1.dp, Color(0x4DE0F2FE)),
         shadowElevation = 10.dp,
         modifier = modifier
             .statusBarsPadding()
-            .padding(top = 10.dp, start = 12.dp, end = 12.dp),
+            .padding(top = AutamedicaTokens.Spacing.Sm, start = AutamedicaTokens.Spacing.Sm, end = AutamedicaTokens.Spacing.Sm),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = if (onMinimize != null) 6.dp else 12.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = if (onMinimize != null) AutamedicaTokens.Spacing.Xs else AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             if (onMinimize != null) {
                 IconButton(
@@ -115,7 +115,7 @@ fun CallTopBar(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 modifier = Modifier.weight(1f, fill = false),
             ) {
                 Box(
@@ -127,7 +127,7 @@ fun CallTopBar(
                 Text(
                     text = participantLabel,
                     color = Color.White,
-                    fontSize = 12.sp,
+                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -137,14 +137,14 @@ fun CallTopBar(
 
             if (hasSafety) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     color = Color(0x33EF4444),
                     border = BorderStroke(1.dp, Color(0x66EF4444)),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Warning,
@@ -155,7 +155,7 @@ fun CallTopBar(
                         Text(
                             text = safetyAlert.orEmpty(),
                             color = Color(0xFFFECACA),
-                            fontSize = 10.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -188,7 +188,7 @@ fun CallTopBar(
                             modifier = Modifier
                                 .width(2.5.dp)
                                 .height((4 + i * 2).dp)
-                                .clip(RoundedCornerShape(1.dp))
+                                .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sm))
                                 .background(if (i <= barsCount) barColor else Color(0x33FFFFFF)),
                         )
                     }
@@ -205,7 +205,7 @@ fun CallTopBar(
                     text = formattedDuration,
                     color = timerColor,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     fontWeight = FontWeight.SemiBold,
                 )
             }

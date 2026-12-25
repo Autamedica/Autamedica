@@ -40,6 +40,7 @@ import com.autamedica.android.presentation.doctors.agenda.formatAgendaTime
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalDoctors
 
 @Composable
@@ -64,12 +65,12 @@ fun TurnoActualHeroCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)), // neutral-200
-        shadowElevation = 2.dp,
+        shadowElevation = AutamedicaTokens.Elevation.Card,
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg)) {
             // Header: TURNO ACTUAL
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -81,23 +82,23 @@ fun TurnoActualHeroCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = AuTextTertiary,
                     fontWeight = FontWeight.ExtraBold,
-                    fontSize = 11.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     letterSpacing = 2.sp,
                 )
                 AppointmentStatusBadge(status = appointment.status)
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Time & Date Section (Sky themed container)
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = Color(0xFFF0F9FF), // sky-50
                 border = BorderStroke(1.dp, Color(0xFFBAE6FD)), // sky-200
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
@@ -109,11 +110,11 @@ fun TurnoActualHeroCard(
                             imageVector = Icons.Outlined.Schedule,
                             contentDescription = null,
                             tint = Color(0xFF0284C7), // sky-600
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Md))
 
                     Column {
                         Text(
@@ -121,7 +122,7 @@ fun TurnoActualHeroCard(
                             style = MaterialTheme.typography.headlineLarge,
                             color = AuTextPrimary,
                             fontWeight = FontWeight.Black,
-                            fontSize = 32.sp,
+                            fontSize = 32.sp, // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
                         )
                         Text(
                             text = dateStr,
@@ -133,7 +134,7 @@ fun TurnoActualHeroCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Patient Info Block
             Column {
@@ -142,7 +143,7 @@ fun TurnoActualHeroCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = AuTextTertiary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
+                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     letterSpacing = 1.sp,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -161,9 +162,9 @@ fun TurnoActualHeroCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = AuTextTertiary,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                     color = Color(0xFFF0F9FF), // sky-50
                     border = BorderStroke(1.dp, Color(0xFFE0F2FE)),
                 ) {
@@ -172,12 +173,12 @@ fun TurnoActualHeroCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF0369A1), // sky-700
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Action Button: Iniciar consulta / Videoconsulta
             Button(
@@ -187,12 +188,12 @@ fun TurnoActualHeroCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PortalDoctors,
                     contentColor = Color.White,
                 ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = AutamedicaTokens.Elevation.Card),
             ) {
                 if (isTelemed) {
                     Icon(
@@ -200,7 +201,7 @@ fun TurnoActualHeroCard(
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 }
                 Text(
                     text = if (isTelemed) {
@@ -223,16 +224,16 @@ fun TurnoActualHeroCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = AuTextTertiary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 9.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 letterSpacing = 1.sp,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .padding(top = 6.dp),
+                    .padding(top = AutamedicaTokens.Spacing.Xs),
             )
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
             HorizontalDivider(color = Color(0xFFF1F5F9))
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // Integrated Clinical Context Section
             Text(
@@ -240,9 +241,9 @@ fun TurnoActualHeroCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = AuTextTertiary,
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 10.sp,
+                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                 letterSpacing = 2.sp,
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Sm),
             )
 
             ClinicalContextSummary(

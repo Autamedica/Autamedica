@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
@@ -65,7 +64,7 @@ fun CompactServicesSection(
     ) {
         Text(
             text = stringResource(R.string.patient_home_other_services_heading),
-            style = AutamedicaTokens.Typography.Title.copy(fontSize = 18.sp, lineHeight = 24.sp),
+            style = AutamedicaTokens.Typography.Title.copy(fontSize = AutamedicaTokens.Typography.Section.fontSize, lineHeight = AutamedicaTokens.Typography.Section.lineHeight),
             color = AutamedicaTokens.Colors.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -148,7 +147,7 @@ private fun CompactServiceTile(
             AutamedicaTokens.Sizing.BorderHairline,
             AutamedicaTokens.Colors.Border,
         ),
-        shadowElevation = 0.dp,
+        shadowElevation = AutamedicaTokens.Elevation.None,
     ) {
         Row(
             modifier = Modifier
@@ -176,7 +175,7 @@ private fun CompactServiceTile(
             }
             Text(
                 text = title,
-                style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                style = AutamedicaTokens.Typography.BodyStrong.copy(fontSize = AutamedicaTokens.Typography.Caption.fontSize, lineHeight = AutamedicaTokens.Typography.Caption.lineHeight),
                 color = AutamedicaTokens.Colors.TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

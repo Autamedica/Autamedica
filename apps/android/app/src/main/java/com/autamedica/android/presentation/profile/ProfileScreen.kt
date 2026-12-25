@@ -105,8 +105,8 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             DoctorAccessPanel(
                 access = doctorDashboardState.access,
@@ -128,7 +128,7 @@ fun ProfileScreen(
                         .ifBlank { user.displayName }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                         color = AutamedicaTokens.Colors.Surface,
                         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     ) {
@@ -138,7 +138,7 @@ fun ProfileScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                             ) {
                                 ProfileAvatarBadge(
                                     avatarUrl = user.avatarUrl,
@@ -149,7 +149,7 @@ fun ProfileScreen(
                                     contentDescription = stringResource(R.string.profile_change_avatar_cd),
                                     onClick = launchAvatarPicker,
                                 )
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                                     Text(
                                         text = fullName.ifBlank { user.email },
                                         style = AutamedicaTokens.Typography.Title,
@@ -164,7 +164,7 @@ fun ProfileScreen(
                                             style = AutamedicaTokens.Typography.Caption,
                                             fontWeight = FontWeight.SemiBold,
                                             color = AutamedicaTokens.Colors.RxText,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 3.dp),
                                         )
                                     }
                                     Text(
@@ -280,11 +280,11 @@ private fun ProfileEditCard(
             label = { Text(stringResource(R.string.profile_name_label)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
             colors = textFieldColors,
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
         OutlinedTextField(
             value = uiState.lastName,
@@ -292,11 +292,11 @@ private fun ProfileEditCard(
             label = { Text(stringResource(R.string.profile_last_name_label)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
             colors = textFieldColors,
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
         OutlinedTextField(
             value = uiState.phone,
@@ -304,7 +304,7 @@ private fun ProfileEditCard(
             label = { Text(stringResource(R.string.profile_phone_label)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
             colors = textFieldColors,
         )
 
@@ -314,7 +314,7 @@ private fun ProfileEditCard(
                 color = AuDanger,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = AutamedicaTokens.Spacing.Sm),
             )
         }
 
@@ -326,8 +326,8 @@ private fun ProfileEditCard(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
-                shape = RoundedCornerShape(12.dp),
+                    .padding(top = AutamedicaTokens.Spacing.Sm),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 color = AutamedicaTokens.Colors.SuccessSurface,
                 border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.SuccessBorder),
             ) {
@@ -336,13 +336,13 @@ private fun ProfileEditCard(
                     color = AutamedicaTokens.Colors.SuccessText,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                     textAlign = TextAlign.Center,
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
         Button(
             onClick = onSave,
@@ -370,7 +370,7 @@ private fun ProfileEditCard(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     stringResource(R.string.profile_save_button),
                     fontWeight = FontWeight.SemiBold,
@@ -390,7 +390,7 @@ private fun SessionSection(onLogout: () -> Unit) {
         colors = ButtonDefaults.outlinedButtonColors(contentColor = AutamedicaTokens.Colors.DangerText),
     ) {
         Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
         Text(stringResource(R.string.profile_logout_action), fontWeight = FontWeight.SemiBold)
     }
 }
@@ -404,26 +404,26 @@ private fun SectionCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AuSurface,
         border = BorderStroke(1.dp, AuBorder),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
                     modifier = Modifier.size(40.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = AuSurfaceHover,
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        modifier = Modifier.padding(9.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                         tint = AuTextSecondary,
                     )
                 }
@@ -442,7 +442,7 @@ private fun SectionCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
             content()
         }
     }
@@ -462,7 +462,7 @@ private fun SecurityZoneSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
             border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.5f)),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = AuDanger,

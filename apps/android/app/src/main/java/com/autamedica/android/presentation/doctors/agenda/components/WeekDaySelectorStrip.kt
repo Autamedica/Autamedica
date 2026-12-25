@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
@@ -47,6 +46,7 @@ import com.autamedica.android.presentation.theme.AuSurface
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalDoctors
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -93,13 +93,13 @@ fun WeekDaySelectorStrip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp),
+                .padding(vertical = AutamedicaTokens.Spacing.Xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 modifier = Modifier.weight(1f),
             ) {
                 items(days, key = { it.toString() }) { date ->
@@ -117,7 +117,7 @@ fun WeekDaySelectorStrip(
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                         color = when {
                             isSelected -> PortalDoctors
                             isToday -> PortalDoctors.copy(alpha = 0.12f)
@@ -131,7 +131,7 @@ fun WeekDaySelectorStrip(
                                 else -> Color(0xFFE2E8F0)
                             },
                         ),
-                        shadowElevation = if (isSelected) 4.dp else 0.dp,
+                        shadowElevation = if (isSelected) 4.dp else AutamedicaTokens.Elevation.None,
                         modifier = Modifier
                             .width(58.dp)
                             .height(76.dp)
@@ -143,13 +143,13 @@ fun WeekDaySelectorStrip(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(4.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Xxs),
                         ) {
                             Text(
                                 text = dayOfWeekName,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 color = when {
                                     isSelected -> Color.White.copy(alpha = 0.9f)
                                     isToday -> PortalDoctors
@@ -163,7 +163,7 @@ fun WeekDaySelectorStrip(
                                 text = date.dayOfMonth.toString(),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp,
+                                fontSize = AutamedicaTokens.Typography.Section.fontSize,
                                 color = when {
                                     isSelected -> Color.White
                                     isToday -> PortalDoctors
@@ -183,7 +183,7 @@ fun WeekDaySelectorStrip(
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = count.toString(),
-                                            fontSize = 9.sp,
+                                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isSelected) PortalDoctors else Color.White,
                                         )
@@ -222,7 +222,7 @@ fun WeekDaySelectorStrip(
                             }
                         }
                     },
-                    modifier = Modifier.padding(end = 8.dp),
+                    modifier = Modifier.padding(end = AutamedicaTokens.Spacing.Xs),
                 ) {
                     Surface(
                         shape = CircleShape,
@@ -233,7 +233,7 @@ fun WeekDaySelectorStrip(
                             imageVector = Icons.Default.Today,
                             contentDescription = stringResource(R.string.doctor_agenda_go_to_today),
                             tint = PortalDoctors,
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                         )
                     }
                 }

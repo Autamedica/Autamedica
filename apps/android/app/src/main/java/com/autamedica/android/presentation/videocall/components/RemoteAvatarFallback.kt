@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun RemoteAvatarFallback(
@@ -89,7 +90,7 @@ fun RemoteAvatarFallback(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 32.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xl),
         ) {
             // Main Avatar Circle with Gradient & Status Badge
             Box(
@@ -126,7 +127,7 @@ fun RemoteAvatarFallback(
                             Text(
                                 text = initials,
                                 color = Color(0xFFF8FAFC),
-                                fontSize = 34.sp,
+                                fontSize = 34.sp, // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp,
                             )
@@ -180,29 +181,29 @@ fun RemoteAvatarFallback(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
             // Remote Participant Name
             Text(
                 text = name.ifBlank { stringResource(R.string.videocall_doctor_fallback) },
                 color = Color.White,
-                fontSize = 18.sp,
+                fontSize = AutamedicaTokens.Typography.Section.fontSize,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             // Subtitle status badge
             Surface(
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                 color = Color(0x801E293B),
                 border = BorderStroke(1.dp, Color(0x26FFFFFF)),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     if (isReconnecting) {
                         Box(
@@ -222,7 +223,7 @@ fun RemoteAvatarFallback(
                     Text(
                         text = subtitle,
                         color = Color(0xFF94A3B8),
-                        fontSize = 12.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center,
                     )
@@ -230,13 +231,13 @@ fun RemoteAvatarFallback(
             }
 
             if (onEndCall != null) {
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
                 Button(
                     onClick = onEndCall,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFDC2626),
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.CallEnd,
@@ -251,7 +252,7 @@ fun RemoteAvatarFallback(
                         ),
                         color = Color.White,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                     )
                 }
             }

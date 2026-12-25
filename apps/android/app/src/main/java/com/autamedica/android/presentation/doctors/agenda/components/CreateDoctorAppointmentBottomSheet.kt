@@ -125,15 +125,15 @@ fun CreateDoctorAppointmentBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 36.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
+                .padding(bottom = AutamedicaTokens.Spacing.Xl)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // Header
             Row(
@@ -171,10 +171,10 @@ fun CreateDoctorAppointmentBottomSheet(
             // Patient Selector Mode Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = if (!isGuestMode) Color(0xFFE0F2FE) else Color(0xFFF8FAFC),
                     border = BorderStroke(1.dp, if (!isGuestMode) PortalDoctors else Color(0xFFE2E8F0)),
                     modifier = Modifier
@@ -186,7 +186,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         },
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                        modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Sm, horizontal = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
@@ -196,7 +196,7 @@ fun CreateDoctorAppointmentBottomSheet(
                             tint = if (!isGuestMode) PortalDoctors else AuTextTertiary,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.doctor_agenda_create_tab_roster, patients.size),
                             style = MaterialTheme.typography.labelSmall,
@@ -207,7 +207,7 @@ fun CreateDoctorAppointmentBottomSheet(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = if (isGuestMode) Color(0xFFE0F2FE) else Color(0xFFF8FAFC),
                     border = BorderStroke(1.dp, if (isGuestMode) PortalDoctors else Color(0xFFE2E8F0)),
                     modifier = Modifier
@@ -219,7 +219,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         },
                 ) {
                     Row(
-                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                        modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Sm, horizontal = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
                     ) {
@@ -229,7 +229,7 @@ fun CreateDoctorAppointmentBottomSheet(
                             tint = if (isGuestMode) PortalDoctors else AuTextTertiary,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.doctor_agenda_create_tab_guest),
                             style = MaterialTheme.typography.labelSmall,
@@ -242,7 +242,7 @@ fun CreateDoctorAppointmentBottomSheet(
 
             // Patient Selection or Inputs
             if (isGuestMode) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                     OutlinedTextField(
                         value = guestName,
                         onValueChange = { guestName = it },
@@ -254,7 +254,7 @@ fun CreateDoctorAppointmentBottomSheet(
                             focusedBorderColor = PortalDoctors,
                             unfocusedBorderColor = Color(0xFFCBD5E1),
                         ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     )
 
                     OutlinedTextField(
@@ -268,7 +268,7 @@ fun CreateDoctorAppointmentBottomSheet(
                             focusedBorderColor = PortalDoctors,
                             unfocusedBorderColor = Color(0xFFCBD5E1),
                         ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     )
                 }
             } else {
@@ -279,7 +279,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         color = AuTextTertiary,
                     )
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                         Text(
                             text = stringResource(R.string.doctor_agenda_create_select_roster_patient),
                             style = MaterialTheme.typography.labelSmall,
@@ -289,7 +289,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         patients.take(6).forEach { patient ->
                             val isSelected = selectedPatientId == patient.id
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 color = if (isSelected) AutamedicaTokens.Colors.CertificateTint else Color(0xFFF8FAFC),
                                 border = BorderStroke(1.dp, if (isSelected) AutamedicaTokens.Colors.SuccessBorder else Color(0xFFE2E8F0)),
                                 modifier = Modifier
@@ -297,7 +297,7 @@ fun CreateDoctorAppointmentBottomSheet(
                                     .clickable { selectedPatientId = patient.id },
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(12.dp),
+                                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
@@ -315,7 +315,7 @@ fun CreateDoctorAppointmentBottomSheet(
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = AutamedicaTokens.Colors.CertificateVivid,
-                                            fontSize = 11.sp,
+                                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                         )
                                     }
                                 }
@@ -328,7 +328,7 @@ fun CreateDoctorAppointmentBottomSheet(
             // Horario & Duración
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 OutlinedTextField(
                     value = timeInput,
@@ -340,7 +340,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         focusedBorderColor = PortalDoctors,
                         unfocusedBorderColor = Color(0xFFCBD5E1),
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 )
 
                 // Duration selector (15, 30, 45, 60 min)
@@ -350,13 +350,13 @@ fun CreateDoctorAppointmentBottomSheet(
                         style = MaterialTheme.typography.labelSmall,
                         color = AuTextSecondary,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(bottom = 4.dp),
+                        modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Xxs),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                         listOf(15, 30, 45).forEach { dur ->
                             val isSelected = durationMinutes == dur
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                                 color = if (isSelected) PortalDoctors else Color(0xFFF1F5F9),
                                 modifier = Modifier
                                     .weight(1f)
@@ -367,7 +367,7 @@ fun CreateDoctorAppointmentBottomSheet(
                                     Text(
                                         text = "${dur}m",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
+                                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                         color = if (isSelected) Color.White else AuTextSecondary,
                                     )
                                 }
@@ -378,7 +378,7 @@ fun CreateDoctorAppointmentBottomSheet(
             }
 
             // Appointment Type Selector
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.doctor_agenda_create_type_label),
                     style = MaterialTheme.typography.labelSmall,
@@ -387,12 +387,12 @@ fun CreateDoctorAppointmentBottomSheet(
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     appointmentTypes.forEach { (typeKey, typeLabel, _) ->
                         val isSelected = selectedType == typeKey
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             color = if (isSelected) Color(0xFFE0F2FE) else Color(0xFFF8FAFC),
                             border = BorderStroke(1.dp, if (isSelected) PortalDoctors else Color(0xFFE2E8F0)),
                             modifier = Modifier
@@ -400,7 +400,7 @@ fun CreateDoctorAppointmentBottomSheet(
                                 .clickable { selectedType = typeKey },
                         ) {
                             Box(
-                                modifier = Modifier.padding(vertical = 10.dp),
+                                modifier = Modifier.padding(vertical = AutamedicaTokens.Spacing.Sm),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -408,7 +408,7 @@ fun CreateDoctorAppointmentBottomSheet(
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) PortalDoctors else AuTextTertiary,
-                                    fontSize = 11.sp,
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 )
                             }
                         }
@@ -427,7 +427,7 @@ fun CreateDoctorAppointmentBottomSheet(
                     focusedBorderColor = PortalDoctors,
                     unfocusedBorderColor = Color(0xFFCBD5E1),
                 ),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 maxLines = 3,
             )
 
@@ -439,7 +439,7 @@ fun CreateDoctorAppointmentBottomSheet(
             val displayError = validationError ?: submitError
             displayError?.let { err ->
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = Color(0xFFFEF2F2),
                     border = BorderStroke(1.dp, Color(0xFFFECACA)),
                     modifier = Modifier.fillMaxWidth(),
@@ -449,7 +449,7 @@ fun CreateDoctorAppointmentBottomSheet(
                         color = AuDanger,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
                     )
                 }
             }
@@ -501,7 +501,7 @@ fun CreateDoctorAppointmentBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PortalDoctors,
                     contentColor = Color.White,
@@ -513,13 +513,13 @@ fun CreateDoctorAppointmentBottomSheet(
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(20.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(stringResource(R.string.doctor_agenda_create_submitting), fontWeight = FontWeight.Bold)
                 } else {
                     Text(
                         text = stringResource(R.string.doctor_agenda_create_btn_confirm),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                     )
                 }
             }

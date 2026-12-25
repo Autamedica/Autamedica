@@ -33,8 +33,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,21 +60,21 @@ fun CallActionsOverflowSheet(
         sheetState = sheetState,
         containerColor = Color(0xFF0F172A),
         contentColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
+                .padding(bottom = AutamedicaTokens.Spacing.Xl),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Text(
                 text = stringResource(R.string.videocall_quality_indicator, "HD"),
                 color = Color.White,
-                fontSize = 16.sp,
+                fontSize = AutamedicaTokens.Typography.Section.fontSize,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 4.dp),
+                modifier = Modifier.padding(bottom = AutamedicaTokens.Spacing.Xxs),
             )
 
             if (isVideoEnabled) {
@@ -159,18 +159,18 @@ private fun OverflowActionRow(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = Color(0x14FFFFFF),
         border = BorderStroke(1.dp, Color(0x1FFFFFFF)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 color = accent.copy(alpha = 0.18f),
                 modifier = Modifier.size(40.dp),
             ) {
@@ -179,7 +179,7 @@ private fun OverflowActionRow(
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier
-                        .padding(10.dp)
+                        .padding(AutamedicaTokens.Spacing.Sm)
                         .size(20.dp),
                 )
             }
@@ -187,13 +187,13 @@ private fun OverflowActionRow(
                 Text(
                     text = title,
                     color = Color.White,
-                    fontSize = 15.sp,
+                    fontSize = AutamedicaTokens.Typography.Body.fontSize,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = subtitle,
                     color = Color(0xFF94A3B8),
-                    fontSize = 12.sp,
+                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                 )
             }
         }

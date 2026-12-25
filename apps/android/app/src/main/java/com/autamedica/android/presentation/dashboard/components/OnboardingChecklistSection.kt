@@ -48,9 +48,9 @@ fun OnboardingChecklistSection(
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
             Text(
                 text = stringResource(R.string.ui_onboarding_title),
                 style = MaterialTheme.typography.titleMedium,
@@ -64,7 +64,7 @@ fun OnboardingChecklistSection(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
             pendingItems.take(4).forEach { item ->
                 Surface(
                     modifier = Modifier
@@ -81,7 +81,7 @@ fun OnboardingChecklistSection(
                     shadowElevation = AutamedicaTokens.Elevation.Subtle,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -100,12 +100,12 @@ fun OnboardingChecklistSection(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = stringResource(R.string.ui_onboarding_completed_cd),
                                         tint = AutamedicaTokens.Colors.OnSuccess,
-                                        modifier = Modifier.padding(4.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Xxs),
                                     )
                                 }
                             }
 
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
                             Text(
                                 text = item.label,

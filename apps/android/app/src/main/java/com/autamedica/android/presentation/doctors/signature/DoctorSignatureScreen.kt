@@ -201,14 +201,14 @@ private fun DoctorCredentialEditor(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             if (state.isLoadingProfile) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 12.dp),
+                        .padding(vertical = AutamedicaTokens.Spacing.Sm),
                     contentAlignment = Alignment.Center,
                 ) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
@@ -222,14 +222,14 @@ private fun DoctorCredentialEditor(
 
             // Explicit disclaimer: visual signature/stamp assets are NOT cryptographic PAdES.
             if (showVisual) Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = AutamedicaTokens.Colors.RxSurface,
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     verticalAlignment = Alignment.Top,
                 ) {
                     Icon(
@@ -335,8 +335,8 @@ private fun DoctorCredentialEditor(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -371,7 +371,7 @@ private fun StatusPillBadge(
         else -> R.string.doctor_identity_status_pending
     }
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
         color = bgColor,
         modifier = Modifier.wrapContentWidth(unbounded = false),
     ) {
@@ -382,7 +382,7 @@ private fun StatusPillBadge(
             color = fgColor,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
         )
     }
 }
@@ -410,18 +410,18 @@ private fun VisualSignatureCard(
     val latestEndStroke by rememberUpdatedState(onEndStroke)
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -444,10 +444,10 @@ private fun VisualSignatureCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(112.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                         .background(AutamedicaTokens.Colors.SurfaceSubtle)
-                        .border(1.dp, AutamedicaTokens.Colors.BorderStrong, RoundedCornerShape(12.dp))
-                        .padding(8.dp),
+                        .border(1.dp, AutamedicaTokens.Colors.BorderStrong, RoundedCornerShape(AutamedicaTokens.Radius.Md))
+                        .padding(AutamedicaTokens.Spacing.Xs),
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
@@ -459,7 +459,7 @@ private fun VisualSignatureCard(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 FilterChip(
                     selected = mode == SignatureInputMode.DRAW,
                     onClick = { onModeChange(SignatureInputMode.DRAW) },
@@ -493,9 +493,9 @@ private fun VisualSignatureCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(170.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg))
                         .background(AutamedicaTokens.Colors.Surface)
-                        .border(1.5.dp, AutamedicaTokens.Colors.BorderInteractive, RoundedCornerShape(14.dp))
+                        .border(1.5.dp, AutamedicaTokens.Colors.BorderInteractive, RoundedCornerShape(AutamedicaTokens.Radius.Lg))
                         .onSizeChanged(onCanvasSizeChange)
                         .pointerInput(isUploading) {
                             if (isUploading) return@pointerInput
@@ -559,12 +559,12 @@ private fun VisualSignatureCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     OutlinedButton(
                         onClick = onClearStrokes,
                         enabled = !isUploading && (strokes.isNotEmpty() || currentStroke.isNotEmpty()),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(
@@ -572,7 +572,7 @@ private fun VisualSignatureCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.doctor_visual_signature_clear),
                             maxLines = 1,
@@ -582,7 +582,7 @@ private fun VisualSignatureCard(
                     Button(
                         onClick = onSaveDrawn,
                         enabled = !isUploading && (strokes.isNotEmpty() || currentStroke.isNotEmpty()),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
                         modifier = Modifier.weight(1f),
                     ) {
                         if (isUploading) {
@@ -597,7 +597,7 @@ private fun VisualSignatureCard(
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = stringResource(R.string.doctor_visual_signature_save_drawn),
                                 maxLines = 1,
@@ -618,7 +618,7 @@ private fun VisualSignatureCard(
                             color = AutamedicaTokens.Colors.OnSkyAction,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(stringResource(R.string.doctor_visual_asset_uploading))
                     } else {
                         Icon(
@@ -626,7 +626,7 @@ private fun VisualSignatureCard(
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(stringResource(R.string.doctor_visual_signature_pick_image))
                     }
                 }
@@ -660,18 +660,18 @@ private fun VisualStampCard(
     onPickImage: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -694,10 +694,10 @@ private fun VisualStampCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(120.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                         .background(AutamedicaTokens.Colors.SurfaceSubtle)
-                        .border(1.dp, AutamedicaTokens.Colors.BorderStrong, RoundedCornerShape(12.dp))
-                        .padding(8.dp),
+                        .border(1.dp, AutamedicaTokens.Colors.BorderStrong, RoundedCornerShape(AutamedicaTokens.Radius.Md))
+                        .padding(AutamedicaTokens.Spacing.Xs),
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
@@ -716,7 +716,7 @@ private fun VisualStampCard(
             ) {
                 if (isUploading) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(stringResource(R.string.doctor_visual_asset_uploading))
                 } else {
                     Icon(
@@ -724,7 +724,7 @@ private fun VisualStampCard(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(
                             if (stampImageUrl.isNullOrBlank()) R.string.doctor_visual_stamp_pick_image
@@ -774,14 +774,14 @@ private fun DoctorCredentialsEditorCard(
     var provinceDropdownOpen by remember { mutableStateOf(false) }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Text(
                 text = stringResource(R.string.doctor_credentials_section_title),
@@ -800,7 +800,7 @@ private fun DoctorCredentialsEditorCard(
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     FilterChip(
                         selected = state.licenseType.equals("MN", ignoreCase = true) || state.licenseType.isNullOrBlank(),
                         onClick = { onLicenseTypeChange("MN") },
@@ -997,7 +997,7 @@ private fun DoctorCredentialsEditorCard(
                         color = AutamedicaTokens.Colors.OnSkyAction,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(stringResource(R.string.doctor_credentials_saving))
                 } else {
                     Text(stringResource(R.string.doctor_credentials_save_button))
@@ -1016,18 +1016,18 @@ private fun OfficialLicenseVerificationCard(
     onVerify: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.VerifiedUser,

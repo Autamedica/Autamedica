@@ -7,10 +7,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * Centralized Design System foundation for the AutaMedica Android UI redesign (Phase 0).
@@ -284,6 +282,7 @@ object AutamedicaTokens {
         val Card: RoundedCornerShape = RoundedCornerShape(Radius.Md)
         val Dialog: RoundedCornerShape = RoundedCornerShape(Radius.Lg)
         val SheetTop: RoundedCornerShape = RoundedCornerShape(topStart = Radius.Sheet, topEnd = Radius.Sheet)
+        val Sheet: RoundedCornerShape = RoundedCornerShape(Radius.Sheet)
         val Pill: RoundedCornerShape = RoundedCornerShape(Radius.Pill)
     }
 
@@ -327,37 +326,26 @@ object AutamedicaTokens {
     }
 
     /**
-     * Real 3-size typographic scale on [InterFont]:
-     * 1 title size (22 sp), 1 body size (15 sp, regular or semibold), 1 caption size (12 sp).
+     * Figma type scale on [InterFont] (Heading/Page 22/28 bold, Heading/Section 16/22 semibold,
+     * Body 15/22, BodyStrong 15/22 semibold, Label/Button 15/20 semibold, Caption 12/16,
+     * Badge 11/14 bold). Values live in Type.kt and are shared with the Material3 theme.
      */
     @Immutable
     object Typography {
-        val Title: TextStyle = TextStyle(
-            fontFamily = InterFont,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            lineHeight = 28.sp,
-            letterSpacing = (-0.25).sp,
-        )
+        val Title: TextStyle = FigmaHeadingPage
 
-        val Body: TextStyle = TextStyle(
-            fontFamily = InterFont,
-            fontWeight = FontWeight.Normal,
-            fontSize = 15.sp,
-            lineHeight = 22.sp,
-            letterSpacing = 0.sp,
-        )
+        val Section: TextStyle = FigmaHeadingSection
+
+        val Body: TextStyle = FigmaBody
 
         /** Same font size as [Body] with semibold weight for numbers-first states, CTA labels, and neutral warnings. */
-        val BodyStrong: TextStyle = Body.copy(fontWeight = FontWeight.SemiBold)
+        val BodyStrong: TextStyle = FigmaBodyStrong
 
-        val Caption: TextStyle = TextStyle(
-            fontFamily = InterFont,
-            fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.2.sp,
-        )
+        val LabelButton: TextStyle = FigmaLabelButton
+
+        val Caption: TextStyle = FigmaCaption
+
+        val Badge: TextStyle = FigmaBadge
     }
 
     /**

@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.presentation.health.BenefitCategoryItem
 import com.autamedica.android.presentation.health.ReservePlan
 import com.autamedica.android.presentation.health.formatLocalizedMonthlyPlanPrice
@@ -68,8 +67,8 @@ internal fun BenefitCategoryCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -94,11 +93,11 @@ internal fun BenefitCategoryCard(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(AutamedicaTokens.Spacing.Sm))
                     Column {
                         Text(
                             text = category.title,
-                            fontSize = 14.sp,
+                            fontSize = AutamedicaTokens.Typography.Body.fontSize,
                             fontWeight = FontWeight.Bold,
                             color = AutamedicaTokens.Colors.TextPrimary,
                         )
@@ -125,7 +124,7 @@ internal fun BenefitCategoryCard(
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
                         color = category.accentColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
             }
@@ -134,7 +133,7 @@ internal fun BenefitCategoryCard(
                 text = category.description,
                 style = AutamedicaTokens.Typography.Caption,
                 color = AutamedicaTokens.Colors.TextSecondary,
-                lineHeight = 17.sp,
+                lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
             )
 
             Row(
@@ -148,7 +147,7 @@ internal fun BenefitCategoryCard(
                     color = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
                 if (hasEnoughCredits) {
                     Surface(
                         shape = AutamedicaTokens.Shapes.Pill,
@@ -157,7 +156,7 @@ internal fun BenefitCategoryCard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.CheckCircle,
@@ -165,7 +164,7 @@ internal fun BenefitCategoryCard(
                                 tint = AutamedicaTokens.Colors.SuccessText,
                                 modifier = Modifier.size(12.dp),
                             )
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(AutamedicaTokens.Spacing.Xxs))
                             Text(
                                 text = healthText("Alcanza con tu saldo", "Disponível no seu saldo"),
                                 style = AutamedicaTokens.Typography.Caption,
@@ -184,7 +183,7 @@ internal fun BenefitCategoryCard(
                             text = healthText("Faltan $missingCredits pts", "Faltam $missingCredits pts"),
                             style = AutamedicaTokens.Typography.Caption,
                             color = AutamedicaTokens.Colors.TextMuted,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                         )
                     }
                 }
@@ -216,8 +215,8 @@ internal fun DetailedPlanCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -237,17 +236,17 @@ internal fun DetailedPlanCard(
                         modifier = Modifier.size(22.dp),
                     )
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(AutamedicaTokens.Spacing.Sm))
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = plan.name,
-                            fontSize = 17.sp,
+                            fontSize = AutamedicaTokens.Typography.Section.fontSize,
                             fontWeight = FontWeight.Bold,
                             color = AutamedicaTokens.Colors.TextPrimary,
                         )
                         if (plan.badgeText != null) {
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Surface(
                                 shape = AutamedicaTokens.Shapes.Pill,
                                 color = planSurfaceTint,
@@ -257,7 +256,7 @@ internal fun DetailedPlanCard(
                                     style = AutamedicaTokens.Typography.Caption,
                                     fontWeight = FontWeight.Bold,
                                     color = plan.color,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                                 )
                             }
                         }
@@ -268,7 +267,7 @@ internal fun DetailedPlanCard(
                             isPortuguese = isPortuguese,
                             isBrazilMarket = isBrazilMarket,
                         ),
-                        fontSize = 13.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         fontWeight = FontWeight.SemiBold,
                         color = if (plan.priceMonthlyArs > 0) plan.color else AutamedicaTokens.Colors.TextSecondary,
                     )
@@ -284,7 +283,7 @@ internal fun DetailedPlanCard(
                             style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.Bold,
                             color = plan.color,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                 }
@@ -294,10 +293,10 @@ internal fun DetailedPlanCard(
                 text = plan.summaryText,
                 style = AutamedicaTokens.Typography.Caption,
                 color = AutamedicaTokens.Colors.TextSecondary,
-                lineHeight = 17.sp,
+                lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 plan.features.forEach { feature ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -306,7 +305,7 @@ internal fun DetailedPlanCard(
                             tint = if (feature.included) plan.color else AutamedicaTokens.Colors.TextMuted.copy(alpha = 0.45f),
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = feature.label,
                             style = AutamedicaTokens.Typography.Caption,
@@ -340,9 +339,9 @@ internal fun DetailedPlanCard(
                             healthText("Elegir Plan Gratuito", "Escolher Plano Gratuito")
                         },
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
@@ -361,7 +360,7 @@ internal fun DetailedPlanCard(
                     Text(
                         text = healthText("Tu membresía actual", "Sua assinatura atual"),
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         color = plan.color,
                     )
                 }
@@ -384,7 +383,7 @@ internal fun FaqAccordionItem(
                 role = Role.Button,
                 onClick = { expanded = !expanded },
             )
-            .padding(vertical = 6.dp),
+            .padding(vertical = AutamedicaTokens.Spacing.Xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -393,7 +392,7 @@ internal fun FaqAccordionItem(
         ) {
             Text(
                 text = question,
-                fontSize = 13.sp,
+                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                 fontWeight = FontWeight.SemiBold,
                 color = AutamedicaTokens.Colors.TextPrimary,
                 modifier = Modifier.weight(1f),
@@ -413,8 +412,8 @@ internal fun FaqAccordionItem(
                 text = answer,
                 style = AutamedicaTokens.Typography.Caption,
                 color = AutamedicaTokens.Colors.TextSecondary,
-                lineHeight = 17.sp,
-                modifier = Modifier.padding(top = 6.dp),
+                lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
+                modifier = Modifier.padding(top = AutamedicaTokens.Spacing.Xs),
             )
         }
     }

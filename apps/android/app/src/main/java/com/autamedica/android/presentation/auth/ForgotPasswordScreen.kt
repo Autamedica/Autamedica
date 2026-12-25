@@ -78,9 +78,9 @@ fun ForgotPasswordScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Md),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // ── AutaMedica Branding ──
             AutamedicaHeader()
@@ -88,7 +88,7 @@ fun ForgotPasswordScreen(
             // ── Heading ──
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
             ) {
                 Text(
                     text = stringResource(R.string.forgot_password_title),
@@ -115,8 +115,8 @@ fun ForgotPasswordScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
 
                     val textFieldColors = OutlinedTextFieldDefaults.colors(
@@ -170,7 +170,7 @@ fun ForgotPasswordScreen(
                                     .fillMaxWidth()
                                     .clip(AutamedicaTokens.Shapes.Card)
                                     .background(AutamedicaTokens.Colors.DangerSurface)
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
@@ -179,7 +179,7 @@ fun ForgotPasswordScreen(
                                     tint = AutamedicaTokens.Colors.Danger,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = error,
                                     color = AutamedicaTokens.Colors.Danger,
@@ -201,7 +201,7 @@ fun ForgotPasswordScreen(
                                     .fillMaxWidth()
                                     .clip(AutamedicaTokens.Shapes.Card)
                                     .background(AutamedicaTokens.Colors.SuccessSurface)
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
@@ -210,7 +210,7 @@ fun ForgotPasswordScreen(
                                     tint = AutamedicaTokens.Colors.Success,
                                     modifier = Modifier.size(16.dp),
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = success,
                                     color = AutamedicaTokens.Colors.Success,
@@ -279,7 +279,7 @@ fun ForgotPasswordScreen(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp),
+                    .padding(top = AutamedicaTokens.Spacing.Xxs, bottom = AutamedicaTokens.Spacing.Sm),
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Lock,
@@ -287,7 +287,7 @@ fun ForgotPasswordScreen(
                     tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(13.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.auth_encrypted_connection),
                     style = AutamedicaTokens.Typography.Caption,

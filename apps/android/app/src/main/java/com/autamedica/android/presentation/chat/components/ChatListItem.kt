@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.ChatStatus
 import com.autamedica.android.domain.model.MedicalChat
@@ -33,6 +32,7 @@ import com.autamedica.android.presentation.theme.AuSurfaceHover
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 @Composable
 fun ChatListItem(
@@ -44,11 +44,11 @@ fun ChatListItem(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         color = AuSurface,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         tonalElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Avatar circle with initial
@@ -63,11 +63,11 @@ fun ChatListItem(
                     text = (chat.otherParticipantName?.firstOrNull() ?: 'D').uppercase(),
                     color = AuAccent,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
+                    fontSize = AutamedicaTokens.Typography.Section.fontSize,
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
             // Content
             Column(
@@ -83,7 +83,7 @@ fun ChatListItem(
                         text = chat.otherParticipantName ?: chat.subject,
                         color = AuTextPrimary,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -92,7 +92,7 @@ fun ChatListItem(
                     Text(
                         text = formatChatTimestamp(chat.lastMessageAt),
                         color = AuTextTertiary,
-                        fontSize = 12.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     )
                 }
 
@@ -104,14 +104,14 @@ fun ChatListItem(
                     Text(
                         text = chat.lastMessagePreview ?: chat.subject,
                         color = AuTextSecondary,
-                        fontSize = 13.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
 
                     if (chat.unreadCount > 0) {
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         UnreadBadge(count = chat.unreadCount)
                     }
                 }
@@ -128,11 +128,11 @@ fun ChatListItem(
                         Text(
                             text = label,
                             color = AuTextTertiary,
-                            fontSize = 11.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             modifier = Modifier
                                 .padding(top = 2.dp)
-                                .background(AuSurfaceHover, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                                .background(AuSurfaceHover, RoundedCornerShape(AutamedicaTokens.Radius.Sm))
+                                .padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                         )
                     }
                 }
@@ -153,7 +153,7 @@ private fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
         Text(
             text = if (count > 9) "9+" else count.toString(),
             color = MaterialTheme.colorScheme.onPrimary,
-            fontSize = 10.sp,
+            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
             fontWeight = FontWeight.Bold,
         )
     }

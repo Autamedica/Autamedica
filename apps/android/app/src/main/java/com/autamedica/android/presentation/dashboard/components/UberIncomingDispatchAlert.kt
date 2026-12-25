@@ -164,19 +164,19 @@ fun UberIncomingDispatchAlert(
         if (isMinimized) {
             // Tira flotante minimizada de alto contraste (Uber Driver Style)
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
                 color = UberSheetBg,
                 border = BorderStroke(1.dp, SkyAccentBorder),
                 shadowElevation = 18.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs)
                     .clickable { isMinimized = false },
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
@@ -195,13 +195,13 @@ fun UberIncomingDispatchAlert(
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = initials,
-                                    fontSize = 12.sp,
+                                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                     fontWeight = FontWeight.Bold,
                                     color = SkyAccent,
                                 )
                             }
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
@@ -210,10 +210,10 @@ fun UberIncomingDispatchAlert(
                                         .clip(CircleShape)
                                         .background(EmeraldAccept)
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                                 Text(
                                     text = stringResource(R.string.ui_uber_compact_title, remainingSeconds),
-                                    fontSize = 11.sp,
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = SkyAccent,
                                     letterSpacing = 0.5.sp,
@@ -221,7 +221,7 @@ fun UberIncomingDispatchAlert(
                             }
                             Text(
                                 text = stringResource(R.string.ui_uber_compact_expand, cleanName),
-                                fontSize = 12.sp,
+                                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                 fontWeight = FontWeight.SemiBold,
                                 color = UberInkPrimary,
                                 maxLines = 1,
@@ -237,22 +237,22 @@ fun UberIncomingDispatchAlert(
                                 onAccept(request.id)
                             },
                             modifier = Modifier.height(36.dp),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AutamedicaTokens.Colors.Success,
                                 contentColor = AutamedicaTokens.Colors.OnSuccess,
                             ),
-                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md),
                         ) {
                             Text(
                                 text = stringResource(R.string.ui_uber_answer),
-                                fontSize = 12.sp,
+                                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = AutamedicaTokens.Colors.OnSuccess,
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
 
                         IconButton(
                             onClick = {
@@ -274,7 +274,7 @@ fun UberIncomingDispatchAlert(
         } else {
             // Tarjeta Completa Uber Driver Nocturna / Alta Fidelidad Clínica
             Surface(
-                shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+                shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
                 color = UberSheetBg,
                 border = BorderStroke(1.dp, SkyAccentBorder),
                 shadowElevation = 28.dp,
@@ -282,14 +282,14 @@ fun UberIncomingDispatchAlert(
                     .fillMaxWidth()
                     .shadow(
                         elevation = 20.dp,
-                        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp),
+                        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
                         spotColor = SkyAccentBorder,
                     ),
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // Barra superior táctil para minimizar (Drag handle ergonómico)
@@ -297,18 +297,18 @@ fun UberIncomingDispatchAlert(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { isMinimized = true }
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(width = 44.dp, height = 4.dp)
-                                .clip(RoundedCornerShape(2.dp))
+                                .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sm))
                                 .background(UberHairlineStrong)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
                     // Fila cabecera: Badge de telemetría de despacho + Botón de Minimizar
                     Row(
@@ -317,12 +317,12 @@ fun UberIncomingDispatchAlert(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                             color = SkyAccentSurface,
                             border = BorderStroke(1.dp, SkyAccentBorder),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
@@ -331,7 +331,7 @@ fun UberIncomingDispatchAlert(
                                     tint = SkyAccent,
                                     modifier = Modifier.size(14.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = stringResource(
                                         R.string.ui_uber_guard_title,
@@ -342,7 +342,7 @@ fun UberIncomingDispatchAlert(
                                         },
                                     ),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                         fontWeight = FontWeight.Black,
                                         letterSpacing = 0.6.sp,
                                     ),
@@ -364,7 +364,7 @@ fun UberIncomingDispatchAlert(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                     // Radial Countdown Ring (Uber Driver Style) en celeste sólido
                     Box(
@@ -391,7 +391,7 @@ fun UberIncomingDispatchAlert(
                             Text(
                                 text = "$remainingSeconds",
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = 28.sp,
+                                    fontSize = 28.sp, // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
                                     fontWeight = FontWeight.Black,
                                     fontFeatureSettings = "tnum",
                                 ),
@@ -400,7 +400,7 @@ fun UberIncomingDispatchAlert(
                             Text(
                                 text = stringResource(R.string.ui_uber_seconds_left),
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
+                                    fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.5.sp,
                                 ),
@@ -409,11 +409,11 @@ fun UberIncomingDispatchAlert(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                     // Patient Info Card estilo Dark Glass Slate
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                         color = UberCardBg,
                         border = BorderStroke(1.dp, UberHairline),
                         modifier = Modifier.fillMaxWidth(),
@@ -421,7 +421,7 @@ fun UberIncomingDispatchAlert(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
+                                .padding(AutamedicaTokens.Spacing.Md),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -440,14 +440,14 @@ fun UberIncomingDispatchAlert(
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = initials,
-                                            fontSize = 16.sp,
+                                            fontSize = AutamedicaTokens.Typography.Section.fontSize,
                                             fontWeight = FontWeight.Black,
                                             color = SkyAccent,
                                         )
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.width(12.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -455,7 +455,7 @@ fun UberIncomingDispatchAlert(
                                             ?: stringResource(R.string.uber_dispatch_patient_kiosk),
                                         style = MaterialTheme.typography.titleMedium.copy(
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp,
+                                            fontSize = AutamedicaTokens.Typography.Section.fontSize,
                                         ),
                                         color = UberInkPrimary,
                                         maxLines = 1,
@@ -464,14 +464,14 @@ fun UberIncomingDispatchAlert(
 
                                     Text(
                                         text = "${when (request.careCountry) { "BR" -> "CPF"; "AR" -> "DNI"; else -> stringResource(R.string.ui_document_generic) }} ${maskPatientDocument(request.patientDni)}",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = AutamedicaTokens.Typography.Caption.fontSize),
                                         color = UberInkMuted,
                                     )
                                 }
 
                                 // Tier Badge - Cyan Quirúrgico
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                                     color = SkyAccentSurface,
                                     border = BorderStroke(1.dp, SkyAccentBorder),
                                 ) {
@@ -479,10 +479,10 @@ fun UberIncomingDispatchAlert(
                                         text = dispatchTierLabel(request.tierRequested),
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp,
+                                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                         ),
                                         color = SkyAccent,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                                     )
                                 }
                             }
@@ -492,29 +492,29 @@ fun UberIncomingDispatchAlert(
                             // the reason actually entered by this patient.
                             val displayReason = request.symptomSummary?.takeIf { it.isNotBlank() }
                                 ?: stringResource(R.string.ui_uber_reason_unspecified)
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 color = UberCardInner,
                                 border = BorderStroke(1.dp, UberHairlineStrong),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
+                                Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm)) {
                                     Text(
                                         text = stringResource(R.string.ui_uber_reported_reason),
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
+                                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 0.5.sp,
                                         ),
                                         color = SkyAccent,
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                                     Text(
                                         text = displayReason,
                                         style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 13.sp,
-                                            lineHeight = 18.sp,
+                                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
+                                            lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
                                             fontWeight = FontWeight.Medium,
                                         ),
                                         color = UberInkPrimary,
@@ -524,7 +524,7 @@ fun UberIncomingDispatchAlert(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
                             // Origin badge
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -534,11 +534,11 @@ fun UberIncomingDispatchAlert(
                                     tint = EmeraldAccept,
                                     modifier = Modifier.size(14.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = stringResource(R.string.ui_uber_origin_immediate, stringResource(R.string.uber_dispatch_origin_label)),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
+                                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                         fontWeight = FontWeight.SemiBold,
                                     ),
                                     color = EmeraldAccept,
@@ -549,29 +549,29 @@ fun UberIncomingDispatchAlert(
 
                     // Inline Conflict or Error Message
                     if (!errorMessage.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             color = AutamedicaTokens.Colors.DangerSurface,
                             border = BorderStroke(1.dp, AutamedicaTokens.Colors.DangerBorder),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
                                 text = errorMessage,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = AutamedicaTokens.Typography.Caption.fontSize),
                                 color = CrimsonReject,
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(8.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
                     // Action Buttons Ergonómicos para el Pulgar
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         OutlinedButton(
                             onClick = {
@@ -579,12 +579,12 @@ fun UberIncomingDispatchAlert(
                                 onDismiss()
                             },
                             enabled = !isClaiming && remainingSeconds > 0,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                             border = BorderStroke(1.dp, AutamedicaTokens.Colors.DangerBorder),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 contentColor = CrimsonReject,
                             ),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 0.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp),
@@ -592,7 +592,7 @@ fun UberIncomingDispatchAlert(
                             Text(
                                 text = stringResource(R.string.uber_dispatch_reject_btn),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
+                                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                 maxLines = 1,
                             )
                         }
@@ -603,18 +603,18 @@ fun UberIncomingDispatchAlert(
                                 onAccept(request.id)
                             },
                             enabled = !isClaiming && remainingSeconds > 0,
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AutamedicaTokens.Colors.Success,
                                 contentColor = AutamedicaTokens.Colors.OnSuccess,
                             ),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 0.dp),
                             modifier = Modifier
                                 .weight(2.2f)
                                 .height(52.dp)
                                 .shadow(
                                     elevation = 8.dp,
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                                     spotColor = EmeraldAccept.copy(alpha = 0.4f),
                                 ),
                         ) {
@@ -630,11 +630,11 @@ fun UberIncomingDispatchAlert(
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = stringResource(R.string.uber_dispatch_accept_cta),
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 13.sp,
+                                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                     maxLines = 1,
                                     letterSpacing = 0.3.sp,
                                 )

@@ -38,12 +38,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.presentation.doctors.agenda.agendaLocalDate
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextTertiary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -87,12 +87,12 @@ fun ThirtyDayWaffleCalendar(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        shadowElevation = 1.dp,
+        shadowElevation = AutamedicaTokens.Elevation.Subtle,
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -101,18 +101,18 @@ fun ThirtyDayWaffleCalendar(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Surface(
                         modifier = Modifier.size(36.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = Color(0xFF09090B), // neutral-900
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.CalendarMonth,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Xs),
                         )
                     }
 
@@ -127,13 +127,13 @@ fun ThirtyDayWaffleCalendar(
                             text = stringResource(R.string.doctor_agenda_waffle_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = AuTextTertiary,
-                            fontSize = 11.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                         )
                     }
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                     color = Color(0xFFF1F5F9), // neutral-100
                 ) {
                     Text(
@@ -141,19 +141,19 @@ fun ThirtyDayWaffleCalendar(
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF475569),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             // 6-Column Waffle Grid (30 blocks)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(6),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(190.dp),
@@ -192,7 +192,7 @@ fun ThirtyDayWaffleCalendar(
                                 if (selectedDate == day.date) onSelectDate(null)
                                 else onSelectDate(day.date)
                             },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = bgColor,
                         border = BorderStroke(if (isSelected && !day.isToday) 2.dp else 1.dp, borderColor),
                     ) {
@@ -202,7 +202,7 @@ fun ThirtyDayWaffleCalendar(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = textColor,
-                                fontSize = 12.sp,
+                                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             )
                             // White dot indicator at bottom for consultations
                             if (day.appointmentsCount > 0) {
@@ -220,16 +220,16 @@ fun ThirtyDayWaffleCalendar(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
             HorizontalDivider(color = Color(0xFFF1F5F9))
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
             // Active Day Detail Info
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFF8FAFC), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .background(Color(0xFFF8FAFC), RoundedCornerShape(AutamedicaTokens.Radius.Md))
+                    .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -243,7 +243,7 @@ fun ThirtyDayWaffleCalendar(
                         style = MaterialTheme.typography.labelSmall,
                         color = AuTextTertiary,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
+                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                     )
                     Text(
                         text = activeDay.label,
@@ -255,7 +255,7 @@ fun ThirtyDayWaffleCalendar(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Group,
@@ -279,25 +279,25 @@ fun ThirtyDayWaffleCalendar(
             }
 
             // Legend
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                     Surface(modifier = Modifier.size(8.dp), shape = CircleShape, color = Color(0xFF0284C7)) {}
-                    Text(stringResource(R.string.doctor_agenda_waffle_legend_today), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = 10.sp)
+                    Text(stringResource(R.string.doctor_agenda_waffle_legend_today), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = AutamedicaTokens.Typography.Badge.fontSize)
                 }
-                Spacer(modifier = Modifier.width(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Md))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                     Surface(modifier = Modifier.size(8.dp), shape = CircleShape, color = Color(0xFF38BDF8)) {}
-                    Text(stringResource(R.string.doctor_agenda_waffle_legend_consultations), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = 10.sp)
+                    Text(stringResource(R.string.doctor_agenda_waffle_legend_consultations), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = AutamedicaTokens.Typography.Badge.fontSize)
                 }
-                Spacer(modifier = Modifier.width(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Md))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                     Surface(modifier = Modifier.size(8.dp), shape = CircleShape, color = Color(0xFFE2E8F0)) {}
-                    Text(stringResource(R.string.doctor_agenda_waffle_legend_free), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = 10.sp)
+                    Text(stringResource(R.string.doctor_agenda_waffle_legend_free), style = MaterialTheme.typography.labelSmall, color = AuTextTertiary, fontSize = AutamedicaTokens.Typography.Badge.fontSize)
                 }
             }
         }

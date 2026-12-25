@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
 import com.autamedica.android.presentation.common.AuPrimaryAction
@@ -42,7 +41,7 @@ fun ReadinessMetricsSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Lg),
     ) {
         // Status & Heading Card
         Surface(
@@ -53,8 +52,8 @@ fun ReadinessMetricsSection(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 AuStatusPill(
                     label = stringResource(
@@ -107,8 +106,8 @@ fun ReadinessMetricsSection(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 MetricProgressRow(
                     label = stringResource(R.string.ui_readiness_metric_record),
@@ -140,7 +139,7 @@ private fun MetricProgressRow(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -149,17 +148,17 @@ private fun MetricProgressRow(
         ) {
             Text(
                 text = label,
-                fontSize = 14.sp,
+                fontSize = AutamedicaTokens.Typography.Body.fontSize,
                 fontWeight = FontWeight.Medium,
                 color = AutamedicaTokens.Colors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = valueText,
-                fontSize = 24.sp,
+                fontSize = AutamedicaTokens.Typography.Title.fontSize,
                 fontWeight = FontWeight.Bold,
                 color = AutamedicaTokens.Colors.TextPrimary,
             )

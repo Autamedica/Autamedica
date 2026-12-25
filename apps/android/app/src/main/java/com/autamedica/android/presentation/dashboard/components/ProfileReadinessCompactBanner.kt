@@ -36,6 +36,7 @@ import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuBorder
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.PortalPatientsAction
 import com.autamedica.android.presentation.theme.PrimaryContainer
 
@@ -53,18 +54,18 @@ fun ProfileReadinessCompactBanner(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Sheet))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         color = Color(0xFFF0F9FF),
         border = BorderStroke(1.dp, AuBorder),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Box(
                 modifier = Modifier
@@ -105,7 +106,7 @@ fun ProfileReadinessCompactBanner(
                         softWrap = false,
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                 Text(
                     text = stringResource(R.string.patient_home_readiness_subtitle),
                     style = MaterialTheme.typography.bodySmall,
@@ -113,13 +114,13 @@ fun ProfileReadinessCompactBanner(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                 LinearProgressIndicator(
                     progress = { safePercent / 100f },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
-                        .clip(RoundedCornerShape(999.dp)),
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Pill)),
                     color = AuAccent,
                     trackColor = Color(0xFFDBEAFE),
                 )

@@ -45,6 +45,7 @@ import com.autamedica.android.domain.model.RenaperBlockReason
 import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperLookupPolicy
 import com.autamedica.android.domain.model.RenaperSexId
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 /**
  * Argentina-only patient identity lookup. Input and preview stay in Compose
@@ -80,12 +81,12 @@ fun RenaperIdentityCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = Color.White,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Text(
                 text = stringResource(R.string.renaper_title),
@@ -99,14 +100,14 @@ fun RenaperIdentityCard(
 
             if (patient.identityStatus == "verified_renaper") {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = Color(0xFFF0FDF4),
                     border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Text(
                             text = stringResource(R.string.renaper_status_recorded_title),
@@ -142,7 +143,7 @@ fun RenaperIdentityCard(
 
             if (dniSavedNotice) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = Color(0xFFF0FDF4),
                     border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
                     modifier = Modifier.fillMaxWidth(),
@@ -151,7 +152,7 @@ fun RenaperIdentityCard(
                         text = stringResource(R.string.renaper_dni_saved_notice),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFF166534),
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                     )
                 }
             }
@@ -175,14 +176,14 @@ fun RenaperIdentityCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(stringResource(R.string.renaper_register_dni_action))
                     }
                 }
             } else {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Text(
                         text = stringResource(R.string.renaper_dni_registered, maskedDni),
@@ -199,7 +200,7 @@ fun RenaperIdentityCard(
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(stringResource(R.string.renaper_edit_dni_action))
                         }
                     }
@@ -223,7 +224,7 @@ fun RenaperIdentityCard(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(stringResource(R.string.renaper_register_sex_action))
                     }
                 }
@@ -336,14 +337,14 @@ private fun RenaperResultDetails(
     val notProvided = stringResource(R.string.renaper_field_not_provided)
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = Color(0xFFF8FAFC),
         border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Text(
                 text = stringResource(R.string.renaper_data_matched),
@@ -372,7 +373,7 @@ private fun RenaperResultDetails(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (identity.hasPaid) com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.RxText else com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                 )
             }
 
@@ -447,14 +448,14 @@ private fun RenaperResultDetails(
             if (identity.photoAvailable) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Box(
                         modifier = Modifier
                             .size(56.dp)
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant,
-                                RoundedCornerShape(12.dp),
+                                RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -469,7 +470,7 @@ private fun RenaperResultDetails(
                             contentDescription = null,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(4.dp)
+                                .padding(AutamedicaTokens.Spacing.Xxs)
                                 .size(15.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -490,7 +491,7 @@ private fun RenaperResultDetails(
             } else {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Info,

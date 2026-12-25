@@ -152,9 +152,9 @@ fun DoctorOnDemandScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Md),
         ) {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
             when {
                 uiState.isLoading -> {
@@ -175,12 +175,12 @@ fun DoctorOnDemandScreen(
                     )
 
                     uiState.error?.let { error ->
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                         AuErrorState(message = error)
                     }
 
                     if (!uiState.activeRoomId.isNullOrBlank() && !uiState.activeRequestId.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                         Button(
                             onClick = viewModel::retryAcceptedCall,
                             shape = AutamedicaTokens.Shapes.Pill,
@@ -199,7 +199,7 @@ fun DoctorOnDemandScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -221,12 +221,12 @@ fun DoctorOnDemandScreen(
                                 style = AutamedicaTokens.Typography.Caption,
                                 color = if (uiState.searchingRequests.isNotEmpty()) AutamedicaTokens.Colors.OnSuccess else AutamedicaTokens.Colors.TextMuted,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 3.dp),
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
                     if (uiState.searchingRequests.isEmpty() || !uiState.isOnDuty) {
                         if (uiState.isOnDuty) {
@@ -242,8 +242,8 @@ fun DoctorOnDemandScreen(
                         }
                     } else {
                         LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            contentPadding = PaddingValues(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
+                            contentPadding = PaddingValues(bottom = AutamedicaTokens.Spacing.Lg),
                         ) {
                             items(
                                 items = uiState.searchingRequests,
@@ -288,7 +288,7 @@ private fun DutyToggleCard(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
@@ -317,7 +317,7 @@ private fun DutyToggleCard(
                     }
                 }
             }
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Md))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = when {
@@ -343,7 +343,7 @@ private fun DutyToggleCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
             Button(
                 onClick = onToggle,
                 enabled = !isLoading && (guardApproved == true || isOnDuty),
@@ -352,7 +352,7 @@ private fun DutyToggleCard(
                     containerColor = if (isOnDuty) AutamedicaTokens.Colors.Danger else AutamedicaTokens.Colors.SkyAction,
                     contentColor = Color.White,
                 ),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             ) {
                 Text(
                     text = when {
@@ -411,8 +411,8 @@ private fun IncomingDispatchOfferCard(
         shadowElevation = AutamedicaTokens.Elevation.Modal,
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -425,9 +425,9 @@ private fun IncomingDispatchOfferCard(
                     border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Box(
                             modifier = Modifier
@@ -448,7 +448,7 @@ private fun IncomingDispatchOfferCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -493,7 +493,7 @@ private fun IncomingDispatchOfferCard(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = request.patientName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ui_ondemand_patient_fallback),
@@ -536,7 +536,7 @@ private fun IncomingDispatchOfferCard(
             // Botones Ergonómicos de Alto Contraste (Aceptar / Rechazar)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 OutlinedButton(
                     onClick = onDecline,
@@ -555,7 +555,7 @@ private fun IncomingDispatchOfferCard(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                     Text(
                         text = stringResource(R.string.ui_ondemand_decline),
                         fontWeight = FontWeight.Bold,
@@ -585,7 +585,7 @@ private fun IncomingDispatchOfferCard(
                     } else {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Videocam,
@@ -650,9 +650,9 @@ private fun DoctorOnDutyRadar(
         shadowElevation = AutamedicaTokens.Elevation.Card,
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // Radar animado concéntrico
             Box(
@@ -718,11 +718,11 @@ private fun DoctorOnDutyRadar(
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Box(
                         modifier = Modifier
@@ -770,7 +770,7 @@ private fun EmptyQueueCard(
         onAction = onActivate,
         accentContainer = if (isOnDuty) AutamedicaTokens.Colors.SuccessSurface else AutamedicaTokens.Colors.RxSurface,
         accentTint = if (isOnDuty) AutamedicaTokens.Colors.SuccessText else AutamedicaTokens.Colors.RxText,
-        modifier = modifier.padding(top = 8.dp),
+        modifier = modifier.padding(top = AutamedicaTokens.Spacing.Xs),
     )
 }
 

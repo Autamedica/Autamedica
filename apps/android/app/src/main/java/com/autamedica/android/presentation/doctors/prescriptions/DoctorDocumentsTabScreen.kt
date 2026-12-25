@@ -41,7 +41,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.presentation.doctors.certificates.DoctorCertificatesScreen
@@ -74,21 +73,21 @@ fun DoctorDocumentsTabScreen(
             color = AutamedicaTokens.Colors.Background,
         ) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = AutamedicaTokens.Colors.SurfaceMuted,
                 border = BorderStroke(1.dp, AutamedicaTokens.Colors.Border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .selectableGroup()
                         .height(IntrinsicSize.Min)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(AutamedicaTokens.Spacing.Xxs),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
                     DoctorDocumentSegmentButton(
                         icon = Icons.Outlined.Medication,
@@ -178,19 +177,19 @@ private fun DoctorDocumentSegmentButton(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
         color = if (selected) activeSurfaceColor else Color.Transparent,
         border = if (selected) BorderStroke(1.5.dp, activeBorderColor) else null,
-        shadowElevation = if (selected) 1.dp else 0.dp,
+        shadowElevation = if (selected) AutamedicaTokens.Elevation.Subtle else AutamedicaTokens.Elevation.None,
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
             .heightIn(min = 72.dp)
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 10.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Xxs, vertical = AutamedicaTokens.Spacing.Sm),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -200,11 +199,11 @@ private fun DoctorDocumentSegmentButton(
                 tint = if (selected) activeIconColor else AutamedicaTokens.Colors.TextSecondary,
                 modifier = Modifier.size(24.dp),
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                fontSize = 13.sp,
+                fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 color = if (selected) activeTextColor else AutamedicaTokens.Colors.TextSecondary,
                 textAlign = TextAlign.Center,

@@ -128,7 +128,7 @@ fun LivePatientRadarDrawer(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             // Cabecera interactiva del Radar Drawer
             Row(
@@ -143,7 +143,7 @@ fun LivePatientRadarDrawer(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     // Mini icono de Radar Animado
                     Box(
@@ -186,7 +186,7 @@ fun LivePatientRadarDrawer(
                                 ),
                                 color = AutamedicaTokens.Colors.RxText,
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Box(
                                 modifier = Modifier
                                     .size(6.dp)
@@ -205,7 +205,7 @@ fun LivePatientRadarDrawer(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     if (liveWaitingQueue.isNotEmpty()) {
                         Surface(
@@ -218,7 +218,7 @@ fun LivePatientRadarDrawer(
                                 color = AutamedicaTokens.Colors.SuccessText,
                                 style = AutamedicaTokens.Typography.Caption,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                             )
                         }
                     }
@@ -250,9 +250,9 @@ fun LivePatientRadarDrawer(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(18.dp),
+                                .padding(AutamedicaTokens.Spacing.Md),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -273,7 +273,7 @@ fun LivePatientRadarDrawer(
                                 Text(
                                     text = stringResource(R.string.ui_medical_radar_empty_title),
                                     style = MaterialTheme.typography.titleSmall.copy(
-                                        fontSize = 14.sp,
+                                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                                         fontWeight = FontWeight.Bold,
                                     ),
                                     color = AutamedicaTokens.Colors.TextPrimary,
@@ -293,7 +293,7 @@ fun LivePatientRadarDrawer(
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         HorizontalPager(
                             state = pagerState,
@@ -314,7 +314,7 @@ fun LivePatientRadarDrawer(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 4.dp),
+                                    .padding(top = AutamedicaTokens.Spacing.Xxs),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -395,8 +395,8 @@ private fun RadarPatientCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(AutamedicaTokens.Spacing.Md),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 // Fila 1: Nombre del paciente + Badge de Triaje
                 Row(
@@ -410,7 +410,7 @@ private fun RadarPatientCard(
                         text = patientDisplayName,
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp,
+                            fontSize = AutamedicaTokens.Typography.Section.fontSize,
                             letterSpacing = (-0.3).sp,
                         ),
                         color = AutamedicaTokens.Colors.TextPrimary,
@@ -419,7 +419,7 @@ private fun RadarPatientCard(
                         modifier = Modifier.weight(1f),
                     )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
 
                     Surface(
                         shape = AutamedicaTokens.Shapes.Tag,
@@ -431,7 +431,7 @@ private fun RadarPatientCard(
                             style = AutamedicaTokens.Typography.Caption,
                             fontWeight = FontWeight.ExtraBold,
                             color = triageBadgeColor,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
                         )
                     }
                 }
@@ -440,7 +440,7 @@ private fun RadarPatientCard(
                 Text(
                     text = patient.reason,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         fontWeight = FontWeight.Medium,
                     ),
                     color = AutamedicaTokens.Colors.TextSecondary,
@@ -458,7 +458,7 @@ private fun RadarPatientCard(
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
                         color = AutamedicaTokens.Colors.TextPrimary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                         maxLines = 1,
                     )
                 }
@@ -471,7 +471,7 @@ private fun RadarPatientCard(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Timer,
@@ -494,7 +494,7 @@ private fun RadarPatientCard(
                         },
                         shape = AutamedicaTokens.Shapes.Pill,
                         border = BorderStroke(1.dp, AutamedicaTokens.Colors.RxBorder),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Description,
@@ -502,7 +502,7 @@ private fun RadarPatientCard(
                             tint = AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(14.dp),
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Text(
                             text = stringResource(R.string.ui_medical_radar_open_chart),
                             style = AutamedicaTokens.Typography.Caption,

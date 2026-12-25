@@ -133,8 +133,8 @@ fun HealthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             item {
                 AnamnesisFeatureCard(
@@ -196,7 +196,7 @@ private fun HealthFeatureCard(
 @Composable
 private fun HealthFeatureCardContent(feature: HealthFeature) {
     Row(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
@@ -207,12 +207,12 @@ private fun HealthFeatureCardContent(feature: HealthFeature) {
             Icon(
                 imageVector = feature.icon,
                 contentDescription = null,
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                 tint = feature.iconColor,
             )
         }
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Md))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -238,7 +238,7 @@ private fun HealthFeatureCardContent(feature: HealthFeature) {
                 style = AutamedicaTokens.Typography.Caption,
                 color = if (feature.isEnabled) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
             )
         }
     }
@@ -279,8 +279,8 @@ private fun AnamnesisFeatureCard(
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -293,12 +293,12 @@ private fun AnamnesisFeatureCard(
                     Icon(
                         imageVector = Icons.Outlined.Description,
                         contentDescription = null,
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                         tint = AutamedicaTokens.Colors.RxText,
                     )
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Md))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -323,7 +323,7 @@ private fun AnamnesisFeatureCard(
                         style = AutamedicaTokens.Typography.Caption,
                         color = statusContentColor,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
             }

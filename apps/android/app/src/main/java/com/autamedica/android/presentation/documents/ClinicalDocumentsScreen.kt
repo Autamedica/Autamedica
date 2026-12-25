@@ -395,7 +395,7 @@ fun ClinicalDocumentsScreen(
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Text(
                                     text = stringResource(R.string.clinical_docs_select_file),
                                     style = AutamedicaTokens.Typography.BodyStrong,
@@ -580,7 +580,7 @@ private fun ClinicalDocumentCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = iconBg,
                     modifier = Modifier.size(44.dp),
                 ) {
@@ -623,9 +623,9 @@ private fun ClinicalDocumentCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.CalendarMonth,
@@ -650,7 +650,7 @@ private fun ClinicalDocumentCard(
                     .clip(AutamedicaTokens.Shapes.Tag)
                     .clickable(onClick = onToggleExpand)
                     .semantics { stateDescription = expandStateLabel }
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -729,9 +729,9 @@ private fun ClinicalDocumentCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Schedule,
@@ -771,9 +771,9 @@ private fun ClinicalDocumentStatusBadge(moment: ClinicalDocumentMoment) {
         modifier = Modifier.semantics { stateDescription = label },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
         ) {
             Icon(
                 imageVector = icon,
@@ -846,16 +846,16 @@ private fun UploadDocumentDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                     color = AutamedicaTokens.Colors.SurfaceSubtle,
                     border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -864,7 +864,7 @@ private fun UploadDocumentDialog(
                             tint = AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(20.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Column {
                             Text(
                                 text = fileInfo.fileName,
@@ -920,8 +920,8 @@ private fun UploadDocumentDialog(
 
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     types.forEach { (key, label) ->
@@ -951,7 +951,7 @@ private fun UploadDocumentDialog(
                 }
 
                 if (isUploading) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -964,7 +964,7 @@ private fun UploadDocumentDialog(
                             color = DocsSkyPrimary,
                             strokeWidth = 2.5.dp,
                         )
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                         Text(
                             text = stringResource(R.string.clinical_docs_uploading),
                             style = AutamedicaTokens.Typography.Caption,

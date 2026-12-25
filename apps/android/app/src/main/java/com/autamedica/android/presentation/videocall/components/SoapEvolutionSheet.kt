@@ -3,6 +3,7 @@ package com.autamedica.android.presentation.videocall.components
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -171,7 +172,7 @@ fun SoapEvolutionSheet(
         sheetState = sheetState,
         containerColor = AuSurface,
         dragHandle = { BottomSheetDefaults.DragHandle(color = AuBorder) },
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
         modifier = modifier,
     ) {
         Column(
@@ -179,9 +180,9 @@ fun SoapEvolutionSheet(
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // Header
             Row(
@@ -191,10 +192,10 @@ fun SoapEvolutionSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = PortalDoctor.copy(alpha = 0.15f),
                         modifier = Modifier.size(42.dp),
                     ) {
@@ -237,15 +238,15 @@ fun SoapEvolutionSheet(
             // Error banner if any
             if (!errorMessage.isNullOrBlank()) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = ErrorContainer,
                     border = BorderStroke(1.dp, AuDanger.copy(alpha = 0.4f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.ErrorOutline,
@@ -285,18 +286,18 @@ fun SoapEvolutionSheet(
 
             // SECTION A: Apreciación / Diagnóstico con CIE-10
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                 color = AuBackground,
                 border = BorderStroke(1.dp, AuBorder),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Surface(
                             shape = CircleShape,
@@ -349,7 +350,7 @@ fun SoapEvolutionSheet(
                             focusedBorderColor = PortalDoctor,
                             unfocusedBorderColor = AuBorder,
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     )
 
                     // CIE-10 Selector Section
@@ -399,20 +400,20 @@ fun SoapEvolutionSheet(
                             focusedBorderColor = PortalDoctor,
                             unfocusedBorderColor = AuBorder,
                         ),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         singleLine = true,
                     )
 
                     // Quick select common chips / suggestions
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         filteredDiagnoses.forEach { diag ->
                             val isSelected = soapData.cie10Code.equals(diag.code, ignoreCase = true)
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                                 color = if (isSelected) PortalDoctor.copy(alpha = 0.2f) else AuSurface,
                                 border = BorderStroke(
                                     1.dp,
@@ -429,9 +430,9 @@ fun SoapEvolutionSheet(
                                 },
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xs),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                                 ) {
                                     Text(
                                         text = diag.code,
@@ -453,7 +454,7 @@ fun SoapEvolutionSheet(
                     // Editable Fields for Custom CIE-10 Code & Description
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         OutlinedTextField(
                             value = soapData.cie10Code,
@@ -469,7 +470,7 @@ fun SoapEvolutionSheet(
                                 focusedBorderColor = PortalDoctor,
                                 unfocusedBorderColor = AuBorder,
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             singleLine = true,
                         )
 
@@ -487,7 +488,7 @@ fun SoapEvolutionSheet(
                                 focusedBorderColor = PortalDoctor,
                                 unfocusedBorderColor = AuBorder,
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             singleLine = true,
                         )
                     }
@@ -504,20 +505,20 @@ fun SoapEvolutionSheet(
                 placeholder = stringResource(R.string.videocall_soap_p_placeholder),
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             // Action Buttons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(bottom = AutamedicaTokens.Spacing.Lg),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedButton(
                     onClick = onDismiss,
                     enabled = !isSaving,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     border = BorderStroke(1.dp, AuBorderHover),
                     modifier = Modifier.weight(0.35f),
                 ) {
@@ -531,7 +532,7 @@ fun SoapEvolutionSheet(
                 Button(
                     onClick = onSaveAndFinish,
                     enabled = !isSaving,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PortalDoctor,
                         contentColor = Color.White,
@@ -544,7 +545,7 @@ fun SoapEvolutionSheet(
                             color = Color.White,
                             strokeWidth = 2.dp,
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.videocall_soap_saving),
                             style = MaterialTheme.typography.labelLarge,
@@ -557,7 +558,7 @@ fun SoapEvolutionSheet(
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.videocall_soap_saved),
                             style = MaterialTheme.typography.labelLarge,
@@ -570,7 +571,7 @@ fun SoapEvolutionSheet(
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.videocall_soap_save_button),
                             style = MaterialTheme.typography.labelMedium,
@@ -594,18 +595,18 @@ private fun SoapSectionCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = AuBackground,
         border = BorderStroke(1.dp, AuBorder),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Surface(
                     shape = CircleShape,
@@ -657,7 +658,7 @@ private fun SoapSectionCard(
                     focusedBorderColor = PortalDoctor,
                     unfocusedBorderColor = AuBorder,
                 ),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
             )
         }
     }

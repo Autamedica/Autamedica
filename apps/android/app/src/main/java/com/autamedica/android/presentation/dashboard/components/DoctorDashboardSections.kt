@@ -134,7 +134,7 @@ internal fun UberEatsLiveAgendaSection(
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = AutamedicaTokens.Colors.RxText,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                     contentDescription = null,
@@ -144,7 +144,7 @@ internal fun UberEatsLiveAgendaSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
         if (todayScheduled.isEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,8 +155,8 @@ internal fun UberEatsLiveAgendaSection(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Text(
                         text = stringResource(R.string.doctor_moment_empty_agenda),
@@ -177,7 +177,7 @@ internal fun UberEatsLiveAgendaSection(
                             tint = AutamedicaTokens.Colors.RxText,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                         Text(
                             text = stringResource(R.string.doctor_schedule_new),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
@@ -197,7 +197,7 @@ internal fun UberEatsLiveAgendaSection(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                 ) {
                     todayScheduled.forEachIndexed { index, appointment ->
                         val patient = appointment.patientId?.let { patientsMap[it] }
@@ -232,7 +232,7 @@ internal fun UberEatsLiveAgendaSection(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
             TextButton(
                 onClick = onNavigateToCreateAppointment,
                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
@@ -243,7 +243,7 @@ internal fun UberEatsLiveAgendaSection(
                     tint = AutamedicaTokens.Colors.RxText,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                 Text(
                     text = stringResource(R.string.doctor_schedule_new),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
@@ -291,7 +291,7 @@ private fun UberEatsLiveRowItem(
                     stateDescription = detailStateLabel
                 }
                 .clickable(onClick = onToggleExpand)
-                .padding(vertical = 12.dp, horizontal = 4.dp),
+                .padding(vertical = AutamedicaTokens.Spacing.Sm, horizontal = AutamedicaTokens.Spacing.Xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -330,7 +330,7 @@ private fun UberEatsLiveRowItem(
                 }
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -350,7 +350,7 @@ private fun UberEatsLiveRowItem(
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
@@ -371,12 +371,12 @@ private fun UberEatsLiveRowItem(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 54.dp, end = 4.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(start = 54.dp, end = AutamedicaTokens.Spacing.Xxs, bottom = AutamedicaTokens.Spacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Surface(
                         shape = AutamedicaTokens.Shapes.Tag,
@@ -386,7 +386,7 @@ private fun UberEatsLiveRowItem(
                             text = statusText,
                             style = AutamedicaTokens.Typography.Caption.copy(fontWeight = FontWeight.Bold),
                             color = if (isJoinable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                     Text(
@@ -466,8 +466,8 @@ internal fun HeroNextInQueueCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(AutamedicaTokens.Spacing.Lg),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -476,7 +476,7 @@ internal fun HeroNextInQueueCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.MedicalServices,
@@ -506,7 +506,7 @@ internal fun HeroNextInQueueCard(
                         ),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = if (isJoinable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
             }
@@ -521,9 +521,9 @@ internal fun HeroNextInQueueCard(
                         stateDescription = detailStateLabel
                     }
                     .clickable { detailExpanded = !detailExpanded }
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
             ) {
                 Box(
                     modifier = Modifier
@@ -580,7 +580,7 @@ internal fun HeroNextInQueueCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     Surface(
                         shape = AutamedicaTokens.Shapes.Tag,
@@ -590,7 +590,7 @@ internal fun HeroNextInQueueCard(
                             text = statusText,
                             style = AutamedicaTokens.Typography.Caption.copy(fontWeight = FontWeight.Bold),
                             color = if (isJoinable) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                     Text(
@@ -634,9 +634,9 @@ internal fun PreConsultationBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Xs)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             val (triageLabel, triageColor, triageBg) = when (patient.triage) {
                 TriageLevel.URGENCY -> Triple("URGENCIA", AutamedicaTokens.Colors.DangerText, AutamedicaTokens.Colors.DangerSurface)
@@ -659,7 +659,7 @@ internal fun PreConsultationBottomSheet(
                         color = triageColor,
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                     )
                 }
 
@@ -693,7 +693,7 @@ internal fun PreConsultationBottomSheet(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.doctor_vitals_recorded),
                     style = AutamedicaTokens.Typography.Caption.copy(
@@ -710,12 +710,12 @@ internal fun PreConsultationBottomSheet(
                         text = patient.vitals,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = AutamedicaTokens.Colors.TextPrimary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     )
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.doctor_intake_anamnesis),
                     style = AutamedicaTokens.Typography.Caption.copy(
@@ -731,7 +731,7 @@ internal fun PreConsultationBottomSheet(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 Text(
                     text = stringResource(R.string.doctor_history_medication),
                     style = AutamedicaTokens.Typography.Caption.copy(
@@ -747,7 +747,7 @@ internal fun PreConsultationBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             AuPrimaryAction(
                 text = stringResource(R.string.doctor_close_record),
@@ -755,7 +755,7 @@ internal fun PreConsultationBottomSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
         }
     }
 }

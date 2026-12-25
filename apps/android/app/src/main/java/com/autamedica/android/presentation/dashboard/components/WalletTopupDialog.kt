@@ -31,13 +31,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.autamedica.android.R
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AuAccent
 import com.autamedica.android.presentation.theme.AuTextPrimary
 import com.autamedica.android.presentation.theme.AuTextSecondary
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 internal fun isSupportedWalletCurrency(currency: String?): Boolean =
     currency == "BRL" || currency == "ARS"
@@ -77,20 +77,20 @@ fun WalletTopupDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isLoading) onDismiss() },
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
         containerColor = Color.White,
         modifier = modifier,
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                 Text(
                     text = stringResource(R.string.wallet_topup),
-                    fontSize = 18.sp,
+                    fontSize = AutamedicaTokens.Typography.Section.fontSize,
                     fontWeight = FontWeight.Bold,
                     color = AuTextPrimary,
                 )
                 Text(
                     text = stringResource(R.string.wallet_topup_description),
-                    fontSize = 12.sp,
+                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     color = AuTextSecondary,
                 )
             }
@@ -98,7 +98,7 @@ fun WalletTopupDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 if (!supportedCurrency) {
                     Surface(
@@ -112,9 +112,9 @@ fun WalletTopupDialog(
                                 "No pudimos verificar la moneda de tu billetera. Completá tu documento (DNI/CPF) o país de atención en Perfil antes de cargar saldo.",
                                 "Não foi possível verificar a moeda da sua carteira. Complete seu CPF ou país de atendimento em Perfil antes de adicionar saldo.",
                             ),
-                            fontSize = 12.5.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             color = com.autamedica.android.presentation.theme.AutamedicaTokens.Colors.WarningContent,
-                            modifier = Modifier.padding(14.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                         )
                     }
                 } else {
@@ -148,12 +148,12 @@ fun WalletTopupDialog(
                     // Quick amount chips (48dp min touch target)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         quickAmounts.forEach { amount ->
                             val isSelected = amountText == amount
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                                 color = if (isSelected) Color(0xFFE0F2FE) else Color(0xFFF8FAFC),
                                 border = BorderStroke(
                                     1.dp,
@@ -167,11 +167,11 @@ fun WalletTopupDialog(
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+                                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Sm),
                                 ) {
                                     Text(
                                         text = "$chipSymbol$amount",
-                                        fontSize = 13.sp,
+                                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isSelected) Color(0xFF0369A1) else AuTextSecondary,
                                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -185,7 +185,7 @@ fun WalletTopupDialog(
                 if (!errorMessage.isNullOrBlank()) {
                     Text(
                         text = stringResource(R.string.market_payment_error),
-                        fontSize = 12.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFFDC2626),
                     )
@@ -200,7 +200,7 @@ fun WalletTopupDialog(
                         onConfirmTopup(parsed)
                     }
                 },
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                 enabled = !isLoading && supportedCurrency,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF0284C7),

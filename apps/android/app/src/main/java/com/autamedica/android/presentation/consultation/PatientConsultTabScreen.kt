@@ -157,12 +157,12 @@ private fun ConsultSegmentPill(
             .clickable(role = Role.Tab, onClick = onClick),
         shape = AutamedicaTokens.Shapes.Card,
         color = if (selected) AutamedicaTokens.Colors.BrandCeleste else Color.Transparent,
-        shadowElevation = if (selected) 1.dp else 0.dp,
+        shadowElevation = if (selected) AutamedicaTokens.Elevation.Subtle else AutamedicaTokens.Elevation.None,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = 10.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -172,7 +172,7 @@ private fun ConsultSegmentPill(
                 tint = if (selected) AutamedicaTokens.Colors.OnBrandCeleste else AutamedicaTokens.Colors.TextSecondary,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
             Text(
                 text = label,
                 style = AutamedicaTokens.Typography.BodyStrong,

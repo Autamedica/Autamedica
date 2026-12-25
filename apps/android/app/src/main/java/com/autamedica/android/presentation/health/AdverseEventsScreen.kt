@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
@@ -35,8 +34,8 @@ fun AdverseEventsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(AutamedicaTokens.Colors.Background)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(AutamedicaTokens.Spacing.Lg),
+        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md)
     ) {
         Text(
             text = stringResource(R.string.ui_adverse_title),
@@ -80,7 +79,7 @@ fun AdverseEventsScreen(
                 "Moderada" to R.string.ui_adverse_severity_moderate,
                 "Grave" to R.string.ui_adverse_severity_severe,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                 severities.forEach { (value, labelRes) ->
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         RadioButton(

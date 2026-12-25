@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
 import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import kotlinx.coroutines.launch
 
 private const val MEMED_JS_BRIDGE_NAME = "AutamedicaMemedBridge"
@@ -461,8 +462,8 @@ fun MemedPrescriberWebView(
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                     ) {
                         Text(
                             text = "AutaMedica · Memed",
@@ -510,7 +511,7 @@ private fun MemedWebViewErrorOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
-            .padding(24.dp)
+            .padding(AutamedicaTokens.Spacing.Lg)
             .semantics { liveRegion = LiveRegionMode.Assertive },
         contentAlignment = Alignment.Center,
     ) {
@@ -520,8 +521,8 @@ private fun MemedWebViewErrorOverlay(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -545,7 +546,7 @@ private fun MemedWebViewErrorOverlay(
                     color = Color(0xFF64748B),
                     textAlign = TextAlign.Center,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                 Button(
                     onClick = onRetry,
                     modifier = Modifier

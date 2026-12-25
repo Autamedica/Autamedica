@@ -71,7 +71,6 @@ import androidx.compose.ui.semantics.semantics
 import com.autamedica.android.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.InCallDocumentPolicy
 import androidx.compose.material.icons.outlined.Lock
@@ -157,7 +156,7 @@ fun InCallClinicalBottomSheet(
         sheetState = sheetState,
         containerColor = AuSurface,
         dragHandle = { BottomSheetDefaults.DragHandle(color = AuBorder) },
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
         modifier = modifier,
     ) {
         Column(
@@ -165,9 +164,9 @@ fun InCallClinicalBottomSheet(
                 .fillMaxWidth()
                 .fillMaxHeight(0.92f)
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
         ) {
             // Header: Title & Close
             Row(
@@ -177,10 +176,10 @@ fun InCallClinicalBottomSheet(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = PrimaryContainer,
                         modifier = Modifier.size(38.dp),
                     ) {
@@ -206,7 +205,7 @@ fun InCallClinicalBottomSheet(
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Box(
                                 modifier = Modifier
@@ -237,16 +236,16 @@ fun InCallClinicalBottomSheet(
             // Patient Banner
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                 color = AuBackground,
                 border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.35f)),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Person,
@@ -279,12 +278,12 @@ fun InCallClinicalBottomSheet(
                         .fillMaxWidth()
                         .semantics { liveRegion = LiveRegionMode.Assertive },
                     color = ErrorContainer,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
                 ) {
                     Text(
                         stringResource(R.string.in_call_patient_link_required),
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                         style = MaterialTheme.typography.bodySmall,
                         color = AuDangerText,
                         fontWeight = FontWeight.Medium,
@@ -328,12 +327,12 @@ fun InCallClinicalBottomSheet(
                         .fillMaxWidth()
                         .semantics { liveRegion = LiveRegionMode.Assertive },
                     color = ErrorContainer,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
                 ) {
                     Text(
                         stringResource(R.string.in_call_country_mismatch),
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                         style = MaterialTheme.typography.bodySmall,
                         color = AuDangerText,
                         fontWeight = FontWeight.Medium,
@@ -356,7 +355,7 @@ fun InCallClinicalBottomSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(AuBackground, RoundedCornerShape(12.dp)),
+                    .background(AuBackground, RoundedCornerShape(AutamedicaTokens.Radius.Md)),
             ) {
                 Tab(
                     selected = currentMode == InCallClinicalMode.PRESCRIPTION,
@@ -368,10 +367,10 @@ fun InCallClinicalBottomSheet(
                     text = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Icon(Icons.Outlined.Medication, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.in_call_tab_prescription), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(stringResource(R.string.in_call_tab_prescription), fontWeight = FontWeight.SemiBold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
                         }
                     },
                     selectedContentColor = PrimaryDark,
@@ -387,10 +386,10 @@ fun InCallClinicalBottomSheet(
                     text = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.in_call_tab_certificate), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(stringResource(R.string.in_call_tab_certificate), fontWeight = FontWeight.SemiBold, fontSize = AutamedicaTokens.Typography.Caption.fontSize)
                         }
                     },
                     selectedContentColor = PrimaryDark,
@@ -406,17 +405,17 @@ fun InCallClinicalBottomSheet(
                         .focusRequester(successFocusRequester)
                         .focusable()
                         .semantics { liveRegion = LiveRegionMode.Polite },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = SuccessContainer,
                     border = BorderStroke(1.dp, AuSuccessText.copy(alpha = 0.35f)),
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.CheckCircle,
@@ -444,7 +443,7 @@ fun InCallClinicalBottomSheet(
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                         ) {
                             Button(
                                 onClick = onDismiss,
@@ -452,7 +451,7 @@ fun InCallClinicalBottomSheet(
                                     .weight(1f)
                                     .minimumInteractiveComponentSize()
                                     .heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = PrimaryDark,
                                     contentColor = Color.White,
@@ -471,7 +470,7 @@ fun InCallClinicalBottomSheet(
                                     .weight(1f)
                                     .minimumInteractiveComponentSize()
                                     .heightIn(min = 48.dp),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 border = BorderStroke(1.dp, AuInputBorder.copy(alpha = 0.5f)),
                             ) {
                                 Text(stringResource(R.string.in_call_prepare_another), color = AuTextPrimary)
@@ -487,14 +486,14 @@ fun InCallClinicalBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .semantics { liveRegion = LiveRegionMode.Assertive },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                     color = ErrorContainer,
                     border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
                 ) {
                     Row(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.ErrorOutline,
@@ -534,7 +533,7 @@ fun InCallClinicalBottomSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .semantics { liveRegion = LiveRegionMode.Assertive },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                     color = ErrorContainer,
                                     border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
                                 ) {
@@ -543,7 +542,7 @@ fun InCallClinicalBottomSheet(
                                         color = AuDangerText,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                     )
                                 }
                             }
@@ -552,7 +551,7 @@ fun InCallClinicalBottomSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .semantics { liveRegion = LiveRegionMode.Polite },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                     color = PrimaryContainer,
                                     border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.35f)),
                                 ) {
@@ -561,7 +560,7 @@ fun InCallClinicalBottomSheet(
                                         color = PrimaryDark,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                     )
                                 }
                             }
@@ -572,7 +571,7 @@ fun InCallClinicalBottomSheet(
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
                                     .heightIn(min = 50.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = PrimaryDark,
                                     contentColor = Color.White,
@@ -584,7 +583,7 @@ fun InCallClinicalBottomSheet(
                                         color = Color.White,
                                         strokeWidth = 2.dp,
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 }
                                 Text(
                                     if (isSubmitting || isVerifyingMemedPrescription) {
@@ -616,7 +615,7 @@ fun InCallClinicalBottomSheet(
                                 unfocusedContainerColor = AuBackground,
                                 focusedContainerColor = AuBackground,
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         )
 
                         // Dosis / Frecuencia
@@ -637,7 +636,7 @@ fun InCallClinicalBottomSheet(
                                 unfocusedContainerColor = AuBackground,
                                 focusedContainerColor = AuBackground,
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         )
 
                         // In-call clinical diagnosis must be explicitly entered by the physician.
@@ -660,7 +659,7 @@ fun InCallClinicalBottomSheet(
                                 unfocusedContainerColor = AuBackground,
                                 focusedContainerColor = AuBackground,
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         )
 
                         // Instrucciones
@@ -682,7 +681,7 @@ fun InCallClinicalBottomSheet(
                                 unfocusedContainerColor = AuBackground,
                                 focusedContainerColor = AuBackground,
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         )
 
                         if (countryCode !in setOf("AR", "BR")) {
@@ -722,7 +721,7 @@ fun InCallClinicalBottomSheet(
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .heightIn(min = 50.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = PrimaryDark,
                                 contentColor = Color.White,
@@ -734,12 +733,12 @@ fun InCallClinicalBottomSheet(
                                     color = Color.White,
                                     strokeWidth = 2.dp,
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.in_call_prescription_issuing), fontSize = 14.sp)
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                Text(stringResource(R.string.in_call_prescription_issuing), fontSize = AutamedicaTokens.Typography.Body.fontSize)
                             } else {
                                 Icon(Icons.Outlined.Medication, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.in_call_prescription_submit), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                Text(stringResource(R.string.in_call_prescription_submit), fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Body.fontSize)
                             }
                         }
                         }
@@ -763,7 +762,7 @@ fun InCallClinicalBottomSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .semantics { liveRegion = LiveRegionMode.Assertive },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                     color = ErrorContainer,
                                     border = BorderStroke(1.dp, AuDangerText.copy(alpha = 0.35f)),
                                 ) {
@@ -772,7 +771,7 @@ fun InCallClinicalBottomSheet(
                                         color = AuDangerText,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                     )
                                 }
                             }
@@ -781,7 +780,7 @@ fun InCallClinicalBottomSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .semantics { liveRegion = LiveRegionMode.Polite },
-                                    shape = RoundedCornerShape(10.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                     color = PrimaryContainer,
                                     border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.35f)),
                                 ) {
@@ -790,7 +789,7 @@ fun InCallClinicalBottomSheet(
                                         color = PrimaryDark,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.Medium,
-                                        modifier = Modifier.padding(12.dp),
+                                        modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                     )
                                 }
                             }
@@ -801,7 +800,7 @@ fun InCallClinicalBottomSheet(
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
                                     .heightIn(min = 50.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = PrimaryDark,
                                     contentColor = Color.White,
@@ -813,7 +812,7 @@ fun InCallClinicalBottomSheet(
                                         color = Color.White,
                                         strokeWidth = 2.dp,
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 }
                                 Text(
                                     if (isSubmitting || isVerifyingMemedPrescription) {
@@ -833,8 +832,8 @@ fun InCallClinicalBottomSheet(
                             color = AuTextPrimary,
                         )
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             listOf(
@@ -846,7 +845,7 @@ fun InCallClinicalBottomSheet(
                             ).forEach { type ->
                                 val isSelected = selectedCertType == type
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                                     color = if (isSelected) PrimaryContainer else AuBackground,
                                     border = BorderStroke(
                                         1.dp,
@@ -862,9 +861,9 @@ fun InCallClinicalBottomSheet(
                                         )
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                                     ) {
                                         if (isSelected) {
                                             Icon(
@@ -907,8 +906,8 @@ fun InCallClinicalBottomSheet(
                             color = AuTextPrimary,
                         )
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             listOf(0, 1, 2, 3, 5, 7, 10, 14).forEach { days ->
@@ -916,7 +915,7 @@ fun InCallClinicalBottomSheet(
                                 val label = if (days == 0) stringResource(R.string.cert_no_rest)
                                 else stringResource(R.string.cert_rest_days_format, days)
                                 Surface(
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
                                     color = if (isSelected) PrimaryDark else AuBackground,
                                     border = BorderStroke(1.dp, if (isSelected) PrimaryDark else AuInputBorder.copy(alpha = 0.5f)),
                                     modifier = Modifier
@@ -933,7 +932,7 @@ fun InCallClinicalBottomSheet(
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                         color = if (isSelected) Color.White else AuTextPrimary,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                                     )
                                 }
                             }
@@ -959,7 +958,7 @@ fun InCallClinicalBottomSheet(
                                 unfocusedContainerColor = AuBackground,
                                 focusedContainerColor = AuBackground,
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         )
 
                         // Botón emitir certificado
@@ -982,7 +981,7 @@ fun InCallClinicalBottomSheet(
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .heightIn(min = 50.dp),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = PrimaryDark,
                                 contentColor = Color.White,
@@ -994,12 +993,12 @@ fun InCallClinicalBottomSheet(
                                     color = Color.White,
                                     strokeWidth = 2.dp,
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.in_call_certificate_saving), fontSize = 14.sp)
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                Text(stringResource(R.string.in_call_certificate_saving), fontSize = AutamedicaTokens.Typography.Body.fontSize)
                             } else {
                                 Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.in_call_certificate_submit), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                                Text(stringResource(R.string.in_call_certificate_submit), fontWeight = FontWeight.Bold, fontSize = AutamedicaTokens.Typography.Body.fontSize)
                             }
                         }
                         }
@@ -1007,7 +1006,7 @@ fun InCallClinicalBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
         }
     }
 }

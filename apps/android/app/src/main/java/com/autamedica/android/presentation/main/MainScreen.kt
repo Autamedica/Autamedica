@@ -86,7 +86,6 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.presentation.prescriptions.PrescriptionsScreen
 import com.autamedica.android.presentation.health.HealthReserveDetailScreen
 import com.autamedica.android.presentation.health.buildHealthReserveWebUrl
@@ -275,7 +274,7 @@ fun MainScreen(
                                     label = {
                                         Text(
                                             text = stringResource(tab.labelRes),
-                                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                                            style = MaterialTheme.typography.labelSmall.copy(lineHeight = AutamedicaTokens.Typography.Badge.lineHeight),
                                             maxLines = 2,
                                             softWrap = true,
                                             textAlign = TextAlign.Center,
@@ -314,7 +313,7 @@ fun MainScreen(
                                 label = {
                                     Text(
                                         text = stringResource(tab.labelRes),
-                                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = 13.sp),
+                                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = AutamedicaTokens.Typography.Badge.lineHeight),
                                         maxLines = 2,
                                         softWrap = true,
                                         textAlign = TextAlign.Center,
@@ -500,19 +499,19 @@ private fun WebPortalRedirectScreen(
         modifier = modifier
             .fillMaxSize()
             .background(AuBackground)
-            .padding(24.dp),
+            .padding(AutamedicaTokens.Spacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
             color = AuSurface,
             border = BorderStroke(1.dp, AuBorder),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 Surface(
                     modifier = Modifier.size(80.dp),

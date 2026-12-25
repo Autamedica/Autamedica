@@ -230,38 +230,38 @@ private fun IncomingCallContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp, vertical = 40.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg, vertical = AutamedicaTokens.Spacing.Xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             AutamedicaBrandLockup()
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(AutamedicaTokens.Spacing.Xxl))
 
             CallerAvatar(
                 avatarBitmap = avatarBitmap,
                 callerName = callerName,
             )
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(AutamedicaTokens.Spacing.Xl))
 
             Text(
                 text = callerName,
                 color = CallInk,
-                fontSize = 28.sp,
+                fontSize = 28.sp, // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             Text(
                 text = "Videollamada para tu consulta",
                 color = MutedText,
-                fontSize = 16.sp,
+                fontSize = AutamedicaTokens.Typography.Section.fontSize,
             )
 
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(AutamedicaTokens.Spacing.Lg))
 
             SecureCallPill()
 
@@ -269,20 +269,20 @@ private fun IncomingCallContent(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
             ) {
                 Button(
                     onClick = onDecline,
                     modifier = Modifier
                         .weight(1f)
                         .height(64.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.Danger),
                 ) {
                     Text(
                         text = androidx.compose.ui.res.stringResource(com.autamedica.android.R.string.ui_incoming_call_decline),
                         color = AutamedicaTokens.Colors.OnSuccess,
-                        fontSize = 16.sp,
+                        fontSize = AutamedicaTokens.Typography.Section.fontSize,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -292,13 +292,13 @@ private fun IncomingCallContent(
                     modifier = Modifier
                         .weight(1f)
                         .height(64.dp),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
                     colors = ButtonDefaults.buttonColors(containerColor = AutamedicaTokens.Colors.Success),
                 ) {
                     Text(
                         text = androidx.compose.ui.res.stringResource(com.autamedica.android.R.string.ui_incoming_call_answer),
                         color = AutamedicaTokens.Colors.OnSuccess,
-                        fontSize = 16.sp,
+                        fontSize = AutamedicaTokens.Typography.Section.fontSize,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -312,7 +312,7 @@ private fun AutamedicaBrandLockup() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             modifier = Modifier.size(64.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(AutamedicaTokens.Radius.Sheet),
             color = BrandTileSurface,
             border = BorderStroke(1.dp, BrandTileBorder),
             shadowElevation = 12.dp,
@@ -326,27 +326,27 @@ private fun AutamedicaBrandLockup() {
                     contentDescription = "AutaMedica",
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md)),
                     contentScale = ContentScale.Fit,
                 )
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(AutamedicaTokens.Spacing.Sm))
 
         Text(
             text = "AutaMedica",
             color = CallInk,
-            fontSize = 20.sp,
+            fontSize = AutamedicaTokens.Typography.Title.fontSize,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.3.sp,
         )
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Box(
                 modifier = Modifier
@@ -357,7 +357,7 @@ private fun AutamedicaBrandLockup() {
             Text(
                 text = "Llamada entrante",
                 color = PillText,
-                fontSize = 14.sp,
+                fontSize = AutamedicaTokens.Typography.Body.fontSize,
                 fontWeight = FontWeight.Medium,
             )
         }
@@ -436,7 +436,7 @@ private fun CallerAvatar(
                     Text(
                         text = initials,
                         color = CallAvatarInitials,
-                        fontSize = 38.sp,
+                        fontSize = 38.sp, // Excepción #1255: glifo de display (avatar/emoji/contador), fuera de la escala de texto Figma
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
                     )
@@ -450,12 +450,12 @@ private fun CallerAvatar(
 private fun SecureCallPill() {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Pill))
             .background(AutamedicaTokens.Colors.SurfaceSubtle)
-            .border(1.dp, AutamedicaTokens.Colors.Border, RoundedCornerShape(50))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .border(1.dp, AutamedicaTokens.Colors.Border, RoundedCornerShape(AutamedicaTokens.Radius.Pill))
+            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
     ) {
         Icon(
             imageVector = Icons.Default.Lock,
@@ -466,7 +466,7 @@ private fun SecureCallPill() {
         Text(
             text = "Videollamada segura · cifrada",
             color = MutedText,
-            fontSize = 12.sp,
+            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
             fontWeight = FontWeight.Medium,
         )
     }

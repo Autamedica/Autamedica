@@ -45,9 +45,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.NotificationType
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.service.patientNotificationTitle
 import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.presentation.theme.AuAccent
@@ -73,14 +73,14 @@ fun NotificationsBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = Color.White,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = RoundedCornerShape(topStart = AutamedicaTokens.Radius.Sheet, topEnd = AutamedicaTokens.Radius.Sheet),
         modifier = modifier,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
+                .padding(horizontal = AutamedicaTokens.Spacing.Lg)
+                .padding(bottom = AutamedicaTokens.Spacing.Xl),
         ) {
             // Header: Title + Unread badge + Mark all read button
             Row(
@@ -104,20 +104,20 @@ fun NotificationsBottomSheet(
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = stringResource(R.string.notifications_sheet_title),
-                                fontSize = 18.sp,
+                                fontSize = AutamedicaTokens.Typography.Section.fontSize,
                                 fontWeight = FontWeight.Bold,
                                 color = AuTextPrimary,
                             )
                             if (unreadCount > 0) {
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                                 Surface(
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                                     color = Color(0xFFEF4444).copy(alpha = 0.12f),
                                 ) {
                                     Text(
@@ -127,16 +127,16 @@ fun NotificationsBottomSheet(
                                             stringResource(R.string.notifications_sheet_unread_many, unreadCount)
                                         },
                                         color = Color(0xFFDC2626),
-                                        fontSize = 11.sp,
+                                        fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp),
                                     )
                                 }
                             }
                         }
                         Text(
                             text = stringResource(R.string.notifications_sheet_subtitle),
-                            fontSize = 12.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             color = AuTextTertiary,
                         )
                     }
@@ -145,7 +145,7 @@ fun NotificationsBottomSheet(
                 if (unreadCount > 0) {
                     TextButton(
                         onClick = onMarkAllAsRead,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Xs, vertical = AutamedicaTokens.Spacing.Xxs),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Check,
@@ -153,10 +153,10 @@ fun NotificationsBottomSheet(
                             tint = Color(0xFF0284C7),
                             modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Text(
                             text = stringResource(R.string.notifications_sheet_mark_all_read),
-                            fontSize = 12.sp,
+                            fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF0284C7),
                         )
@@ -164,14 +164,14 @@ fun NotificationsBottomSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             // Notifications List
             if (notifications.isEmpty()) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 40.dp),
+                        .padding(vertical = AutamedicaTokens.Spacing.Xxl),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
@@ -188,23 +188,23 @@ fun NotificationsBottomSheet(
                             modifier = Modifier.size(32.dp),
                         )
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                     Text(
                         text = stringResource(R.string.notifications_sheet_empty_title),
-                        fontSize = 15.sp,
+                        fontSize = AutamedicaTokens.Typography.Body.fontSize,
                         fontWeight = FontWeight.Bold,
                         color = AuTextPrimary,
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
                     Text(
                         text = stringResource(R.string.notifications_sheet_empty_subtitle),
-                        fontSize = 13.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         color = AuTextSecondary,
                     )
                 }
             } else {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     items(notifications, key = { it.id }) { item ->
@@ -229,7 +229,7 @@ private fun NotificationCard(
     val (icon, bgTint, iconTint) = resolveCategoryStyle(notification.category)
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),
         color = if (isUnread) Color(0xFFF8FAFC) else Color.White,
         border = BorderStroke(
             1.dp,
@@ -237,18 +237,18 @@ private fun NotificationCard(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(AutamedicaTokens.Radius.Lg))
             .clickable(onClick = onClick),
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
             verticalAlignment = Alignment.Top,
         ) {
             // Icon Pill
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(AutamedicaTokens.Radius.Md))
                     .background(bgTint),
                 contentAlignment = Alignment.Center,
             ) {
@@ -260,7 +260,7 @@ private fun NotificationCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -270,7 +270,7 @@ private fun NotificationCard(
                 ) {
                     Text(
                         text = stringResource(patientNotificationTitle(NotificationType.fromString(notification.type))),
-                        fontSize = 13.5.sp,
+                        fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                         fontWeight = if (isUnread) FontWeight.Bold else FontWeight.SemiBold,
                         color = AuTextPrimary,
                         maxLines = 1,
@@ -283,12 +283,12 @@ private fun NotificationCard(
                         if (timeStr.isNotBlank()) {
                             Text(
                                 text = timeStr,
-                                fontSize = 11.sp,
+                                fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                                 color = AuTextTertiary,
                             )
                         }
                         if (isUnread) {
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
@@ -299,33 +299,33 @@ private fun NotificationCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xxs))
 
                 Text(
                     text = stringResource(R.string.market_notification_open),
-                    fontSize = 12.5.sp,
+                    fontSize = AutamedicaTokens.Typography.Caption.fontSize,
                     color = if (isUnread) Color(0xFF334155) else AuTextSecondary,
-                    lineHeight = 17.sp,
+                    lineHeight = AutamedicaTokens.Typography.Caption.lineHeight,
                 )
 
                 if (!notification.actionLabel.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
                     Button(
                         onClick = onClick,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Pill),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF0284C7),
                             contentColor = Color.White,
                         ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
                         modifier = Modifier.height(34.dp),
                     ) {
                         Text(
                             text = stringResource(R.string.market_notification_action),
-                            fontSize = 11.5.sp,
+                            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xxs))
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,

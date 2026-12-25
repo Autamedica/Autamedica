@@ -150,7 +150,7 @@ private fun DoctorOnboardingForm(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
-                        .padding(24.dp),
+                        .padding(AutamedicaTokens.Spacing.Lg),
                     contentAlignment = Alignment.Center,
                 ) {
                     Surface(
@@ -160,9 +160,9 @@ private fun DoctorOnboardingForm(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier.padding(24.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Lg),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                         ) {
                             Surface(
                                 shape = AutamedicaTokens.Shapes.Dialog,
@@ -191,7 +191,7 @@ private fun DoctorOnboardingForm(
                                 color = AutamedicaTokens.Colors.TextSecondary,
                                 textAlign = TextAlign.Center,
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
                             Button(
                                 onClick = onOnboardingSubmitted,
                                 colors = ButtonDefaults.buttonColors(
@@ -219,8 +219,8 @@ private fun DoctorOnboardingForm(
                         .fillMaxSize()
                         .padding(innerPadding)
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Md),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md),
                 ) {
                     Surface(
                         shape = AutamedicaTokens.Shapes.Dialog,
@@ -229,8 +229,8 @@ private fun DoctorOnboardingForm(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
-                            modifier = Modifier.padding(14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                             verticalAlignment = Alignment.Top,
                         ) {
                             Icon(
@@ -255,8 +255,8 @@ private fun DoctorOnboardingForm(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_country_label),
@@ -264,7 +264,7 @@ private fun DoctorOnboardingForm(
                                 color = AutamedicaTokens.Colors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                                 FilterChip(
                                     selected = uiState.careCountry == "AR",
                                     onClick = { viewModel.onCountryChange("AR") },
@@ -297,8 +297,8 @@ private fun DoctorOnboardingForm(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_personal_section),
@@ -347,8 +347,8 @@ private fun DoctorOnboardingForm(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                         ) {
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_credentials_section),
@@ -363,7 +363,7 @@ private fun DoctorOnboardingForm(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = AutamedicaTokens.Colors.TextSecondary,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                                     FilterChip(
                                         selected = uiState.licenseType == "MN",
                                         onClick = { viewModel.onLicenseTypeChange("MN") },
@@ -417,7 +417,7 @@ private fun DoctorOnboardingForm(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = AutamedicaTokens.Colors.RxText,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                                     )
                                 }
 
@@ -515,7 +515,7 @@ private fun DoctorOnboardingForm(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = AutamedicaTokens.Colors.DangerText,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(12.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             )
                         }
                     }
@@ -538,7 +538,7 @@ private fun DoctorOnboardingForm(
                                 strokeWidth = 2.dp,
                                 color = AutamedicaTokens.Colors.OnBrandCyan,
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Sm))
                             Text(
                                 text = stringResource(R.string.doctor_onboarding_submitting),
                                 fontWeight = FontWeight.SemiBold,

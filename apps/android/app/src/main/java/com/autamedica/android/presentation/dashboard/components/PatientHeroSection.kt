@@ -69,7 +69,7 @@ fun PatientHeroSection(
         shape = AutamedicaTokens.Shapes.Dialog,
         color = AutamedicaTokens.Colors.Surface,
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border),
-        shadowElevation = 0.dp,
+        shadowElevation = AutamedicaTokens.Elevation.None,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -106,15 +106,15 @@ fun PatientHeroSection(
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(14.dp),
+                        .padding(AutamedicaTokens.Spacing.Md),
                     shape = AutamedicaTokens.Shapes.Pill,
                     color = AutamedicaTokens.Colors.Surface.copy(alpha = 0.94f),
-                    shadowElevation = 1.dp,
+                    shadowElevation = AutamedicaTokens.Elevation.Subtle,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         Box(
                             modifier = Modifier
@@ -137,7 +137,7 @@ fun PatientHeroSection(
                     text = greeting,
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                        .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                     style = AutamedicaTokens.Typography.Caption,
                     color = AutamedicaTokens.Colors.Surface,
                     fontWeight = FontWeight.SemiBold,

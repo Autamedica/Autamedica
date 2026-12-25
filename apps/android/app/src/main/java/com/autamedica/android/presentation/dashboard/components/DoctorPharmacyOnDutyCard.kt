@@ -106,7 +106,7 @@ fun DoctorPharmacyOnDutyCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp)
+                .padding(AutamedicaTokens.Spacing.Lg)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -138,7 +138,7 @@ fun DoctorPharmacyOnDutyCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Md))
 
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,12 +164,12 @@ fun DoctorPharmacyOnDutyCard(
                                 text = stringResource(R.string.pharmacy_on_demand_title),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 17.sp,
+                                    fontSize = AutamedicaTokens.Typography.Section.fontSize,
                                     letterSpacing = (-0.3).sp,
                                     color = AutamedicaTokens.Colors.TextPrimary
                                 )
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Box(
                                 modifier = Modifier
                                     .size(9.dp)
@@ -213,7 +213,7 @@ fun DoctorPharmacyOnDutyCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             Surface(
                 shape = AutamedicaTokens.Shapes.Card,
@@ -225,7 +225,7 @@ fun DoctorPharmacyOnDutyCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -234,7 +234,7 @@ fun DoctorPharmacyOnDutyCard(
                         tint = if (state.isOnDuty) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextMuted,
                         modifier = Modifier.size(16.dp),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = if (state.isOnDuty) {
                             stringResource(R.string.doctor_pharmacy_duty_connected)
@@ -256,7 +256,7 @@ fun DoctorPharmacyOnDutyCard(
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
-                Column(modifier = Modifier.padding(top = 16.dp)) {
+                Column(modifier = Modifier.padding(top = AutamedicaTokens.Spacing.Md)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -265,7 +265,7 @@ fun DoctorPharmacyOnDutyCard(
                                 if (state.waitingQueueCount > 0) AutamedicaTokens.Colors.RxSurface
                                 else AutamedicaTokens.Colors.SurfaceMuted
                             )
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                            .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -276,7 +276,7 @@ fun DoctorPharmacyOnDutyCard(
                                 tint = if (state.waitingQueueCount > 0) AutamedicaTokens.Colors.RxText else AutamedicaTokens.Colors.TextSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                             Text(
                                 text = if (state.waitingQueueCount > 0) {
                                     stringResource(R.string.pharmacy_on_demand_pending_badge, state.waitingQueueCount)
@@ -292,8 +292,8 @@ fun DoctorPharmacyOnDutyCard(
                     }
 
                     if (state.pendingRequests.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
+                        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
                             state.pendingRequests.forEach { request ->
                                 PharmacyRequestItem(
                                     request = request,
@@ -309,14 +309,14 @@ fun DoctorPharmacyOnDutyCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(AutamedicaTokens.Shapes.Tag)
                     .background(AutamedicaTokens.Colors.SurfaceSubtle)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
@@ -326,7 +326,7 @@ fun DoctorPharmacyOnDutyCard(
                     tint = AutamedicaTokens.Colors.TextMuted,
                     modifier = Modifier.size(13.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(
                     text = stringResource(R.string.pharmacy_on_demand_compliance_footer),
                     style = AutamedicaTokens.Typography.Caption,
@@ -351,7 +351,7 @@ private fun PharmacyRequestItem(
         color = AutamedicaTokens.Colors.SurfaceSubtle,
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.Border)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(AutamedicaTokens.Spacing.Md)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -385,13 +385,13 @@ private fun PharmacyRequestItem(
                                 color = if (request.minutesWaiting > 5) AutamedicaTokens.Colors.DangerText else AutamedicaTokens.Colors.TextSecondary,
                                 fontWeight = FontWeight.Bold
                             ),
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 2.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Xs))
 
             Text(
                 text = "${stringResource(R.string.pharmacy_on_demand_reason_label)} ${request.reason}",
@@ -401,7 +401,7 @@ private fun PharmacyRequestItem(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Sm))
 
             Button(
                 onClick = {
@@ -424,7 +424,7 @@ private fun PharmacyRequestItem(
                         strokeWidth = 2.dp,
                         color = Color.White
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.pharmacy_on_demand_claiming),
                         style = MaterialTheme.typography.labelMedium
@@ -435,7 +435,7 @@ private fun PharmacyRequestItem(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
                     Text(
                         text = stringResource(R.string.pharmacy_on_demand_claim_btn),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold)

@@ -51,6 +51,7 @@ import com.autamedica.android.presentation.doctors.components.MemedPrescriberWeb
 import com.autamedica.android.presentation.doctors.components.ShareDocumentToPatientButton
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -156,9 +157,9 @@ fun CreateCertificateScreen(
                                 .semantics { liveRegion = LiveRegionMode.Assertive }
                         ) {
                             Row(
-                                modifier = Modifier.padding(10.dp),
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)
                             ) {
                                 Icon(
                                     Icons.Default.Warning,
@@ -376,7 +377,7 @@ fun CreateCertificateScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
         }
     }
 
@@ -396,7 +397,7 @@ fun CreateCertificateScreen(
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     Text(
                         text = stringResource(
                             if (isBrazil) R.string.cert_create_legal_br else R.string.cert_create_legal_ar,
@@ -460,7 +461,7 @@ fun CreateCertificateScreen(
             },
             text = {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
@@ -473,15 +474,15 @@ fun CreateCertificateScreen(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
                         color = AuSurfaceHover,
                         border = BorderStroke(1.dp, PrimaryDark.copy(alpha = 0.3f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)
                         ) {
                             Text(
                                 text = stringResource(
@@ -506,7 +507,7 @@ fun CreateCertificateScreen(
                                 },
                                 modifier = Modifier.minimumInteractiveComponentSize(),
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp), tint = PrimaryDark)
                                     Text(
                                         text = stringResource(R.string.clinical_ops_copy),
@@ -617,8 +618,8 @@ private fun CertificateTypeSelectorSection(
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 CertificateType.entries.forEach { type ->
                     val isSelected = selectedType == type
@@ -722,7 +723,7 @@ private fun DaysOfRestSection(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(
                                 horizontal = AutamedicaTokens.Spacing.Xs,
-                                vertical = 4.dp,
+                                vertical = AutamedicaTokens.Spacing.Xxs,
                             ),
                         )
                     }
@@ -731,8 +732,8 @@ private fun DaysOfRestSection(
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 FilterChip(
                     selected = restPeriodUnit == "days",
@@ -808,8 +809,8 @@ private fun DaysOfRestSection(
             when (restPeriodUnit) {
                 "days" -> FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     presetDays.forEach { days ->
                         val chipText = when (days) {
@@ -845,8 +846,8 @@ private fun DaysOfRestSection(
                 }
                 "hours" -> FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     presetHours.forEach { hours ->
                         val isHourSelected = restHours == hours
@@ -887,8 +888,8 @@ private fun DaysOfRestSection(
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         FilterChip(
                             selected = startDate == todayStr,
@@ -947,8 +948,8 @@ private fun DaysOfRestSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)
                 ) {
                     if (restPeriodUnit == "days" || restPeriodUnit == "hours") {
                         Row(
@@ -1043,8 +1044,8 @@ private fun DiagnosisAndPrivacySection(
             // Common diagnoses chips
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 COMMON_CERT_DIAGNOSES_RES.take(4).forEach { resId ->
                     val diagText = stringResource(resId)

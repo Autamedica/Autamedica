@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.autamedica.android.R
+import com.autamedica.android.presentation.theme.AutamedicaTokens
 
 private const val MAX_AVATAR_BYTES = 2 * 1024 * 1024
 private val ALLOWED_AVATAR_MIMES = setOf("image/jpeg", "image/png", "image/webp")
@@ -151,7 +152,7 @@ internal fun ProfileAvatarBadge(
                 imageVector = Icons.Outlined.CameraAlt,
                 contentDescription = contentDescription,
                 tint = Color.White,
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(AutamedicaTokens.Spacing.Xxs),
             )
         }
     }

@@ -69,7 +69,7 @@ fun AppointmentStatusBadge(
     val style = status.toWebStyle()
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(AutamedicaTokens.Radius.Sm),
         color = style.containerColor,
     ) {
         Text(
@@ -77,11 +77,11 @@ fun AppointmentStatusBadge(
             style = MaterialTheme.typography.labelSmall,
             color = style.textColor,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
+            fontSize = AutamedicaTokens.Typography.Badge.fontSize,
             letterSpacing = 0.5.sp,
             maxLines = 1,
             softWrap = false,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Xs, vertical = 3.dp),
         )
     }
 }

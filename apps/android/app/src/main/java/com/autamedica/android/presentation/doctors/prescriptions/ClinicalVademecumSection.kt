@@ -94,7 +94,7 @@ fun ClinicalVademecumSection(
     ) {
         Column(
             modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -123,7 +123,7 @@ fun ClinicalVademecumSection(
             }
 
             if (activeDrugChips.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
                     Text(
                         text = stringResource(R.string.rx_vademecum_selected_drugs_title, activeDrugChips.size),
                         style = MaterialTheme.typography.labelSmall,
@@ -132,8 +132,8 @@ fun ClinicalVademecumSection(
                     )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                     ) {
                         activeDrugChips.forEach { chip ->
                             val tag = stringResource(
@@ -187,11 +187,11 @@ fun ClinicalVademecumSection(
 
             Column(
                 modifier = focusBringIntoView,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     OutlinedTextField(
                         value = state.query,
@@ -271,7 +271,7 @@ fun ClinicalVademecumSection(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = DrugSelectorPalette.SkyText,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                 }
@@ -293,7 +293,7 @@ fun ClinicalVademecumSection(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = DrugSelectorPalette.SkyText,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xxs),
                         )
                     }
                 }
@@ -340,9 +340,9 @@ fun ClinicalVademecumSection(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Sm),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
@@ -451,7 +451,7 @@ private fun SelectedClinicalDrug(
     patientIdForEvaluation: String?,
     onAdd: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
         Text(
             text = item.displayName,
             style = MaterialTheme.typography.titleMedium,
@@ -474,7 +474,7 @@ private fun SelectedClinicalDrug(
                     strokeWidth = 2.dp,
                     color = DrugSelectorPalette.SkyBlue,
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
                 Text(stringResource(R.string.rx_vademecum_loading_sheet), style = MaterialTheme.typography.bodySmall)
             }
         } else if (sheetStatus != ClinicalSheetStatus.AVAILABLE || sheet == null) {
@@ -546,7 +546,7 @@ private fun ClinicalSheetContent(sheet: ClinicalDrugSheet) {
     ClinicalListSection(stringResource(R.string.rx_vademecum_indications), sheet.indications)
 
     sheet.posology?.let { posology ->
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
             ClinicalSectionTitle(stringResource(R.string.rx_vademecum_posology, sheet.populationScope))
             posology.startingDose?.takeIf { it.isNotBlank() }?.let {
                 ClinicalLabelValue(stringResource(R.string.rx_vademecum_dose_start), it)
@@ -581,7 +581,7 @@ private fun SafetyAssessmentContent(
                 strokeWidth = 2.dp,
                 color = DrugSelectorPalette.SkyBlue,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(AutamedicaTokens.Spacing.Xs))
             Text(stringResource(R.string.rx_vademecum_evaluating), style = MaterialTheme.typography.bodySmall)
         }
         return
@@ -673,7 +673,7 @@ private fun ClinicalListSection(
     titleColor: Color = AutamedicaTokens.Colors.TextSecondary,
 ) {
     if (values.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs)) {
         if (title != null) ClinicalSectionTitle(title, titleColor)
         values.forEach { value ->
             Text(
@@ -733,9 +733,9 @@ private fun ClinicalStatusBanner(
         border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, tint.copy(alpha = 0.35f)),
     ) {
         Row(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
         ) {
             Icon(
                 imageVector = Icons.Default.Warning,
