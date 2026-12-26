@@ -156,9 +156,117 @@ class DoctorPrescriptionsViewModelTest {
         assertThat(state.prescriptions).hasSize(3)
         assertThat(state.totalCount).isEqualTo(3)
         assertThat(state.activeCount).isEqualTo(1)
+        assertThat(state.draftCount).isEqualTo(0)
         assertThat(state.dispensedCount).isEqualTo(1)
+        assertThat(state.expiredCount).isEqualTo(0)
+        assertThat(state.pendingCount).isEqualTo(0)
         assertThat(state.cancelledCount).isEqualTo(1)
+        assertThat(
+            state.activeCount + state.draftCount + state.dispensedCount +
+                state.expiredCount + state.pendingCount + state.cancelledCount,
+        ).isEqualTo(state.totalCount)
         assertThat(state.filteredPrescriptions).hasSize(3)
+    }
+
+    @Test
+    fun mixedPrescriptionStatusesSumHonestlyToTotalAndFilterExactly() = runTest {
+        val mixed = samplePrescriptions + listOf(
+            Prescription(
+                id = "rx-draft-1",
+                status = "draft",
+                cuir = null,
+                signedPdfUrl = null,
+                qrCodeContent = null,
+                medicationName = "Paracetamol 500 mg",
+                dosage = "500 mg",
+                frequency = "A cada 8 horas",
+                instructions = "Com alimentos",
+                doctorName = "Dr. Sintetico",
+                doctorLicense = "CRM-SP 000001",
+                createdAt = "2026-12-19T10:00:00Z",
+                countryCode = "BR",
+                patientName = "Ana Silva",
+            ),
+            Prescription(
+                id = "rx-draft-2",
+                status = "draft",
+                cuir = null,
+                signedPdfUrl = null,
+                qrCodeContent = null,
+                medicationName = "Dipirona 500 mg",
+                dosage = "500 mg",
+                frequency = "A cada 6 horas",
+                instructions = "Se dor",
+                doctorName = "Dr. Sintetico",
+                doctorLicense = "CRM-SP 000001",
+                createdAt = "2026-12-20T10:00:00Z",
+                countryCode = "BR",
+                patientName = "Bruno Costa",
+            ),
+            Prescription(
+                id = "rx-expired-1",
+                status = "expired",
+                cuir = "BR-RX-EXP-001",
+                signedPdfUrl = "https://storage.autamedica.com/exp.pdf",
+                qrCodeContent = null,
+                medicationName = "Omeprazol 20 mg",
+                dosage = "20 mg",
+                frequency = "1x ao dia",
+                instructions = "Em jejum",
+                doctorName = "Dr. Sintetico",
+                doctorLicense = "CRM-SP 000001",
+                createdAt = "2026-10-01T10:00:00Z",
+                countryCode = "BR",
+                patientName = "Carla Souza",
+            ),
+            Prescription(
+                id = "rx-pending-1",
+                status = "signed",
+                cuir = "BR-RX-PEND-001",
+                signedPdfUrl = null,
+                qrCodeContent = null,
+                medicationName = "Metformina 850 mg",
+                dosage = "850 mg",
+                frequency = "12/12h",
+                instructions = "Com refeição",
+                doctorName = "Dr. Sintetico",
+                doctorLicense = "CRM-SP 000001",
+                createdAt = "2026-12-21T10:00:00Z",
+                countryCode = "BR",
+                patientName = "Diego Lima",
+            ),
+        )
+        val vm = DoctorPrescriptionsViewModel(
+            FakeDoctorPrescriptionRepository(
+                prescriptions = mixed.toMutableList(),
+                patients = samplePatients,
+            ),
+        )
+
+        val state = vm.uiState.value
+        assertThat(state.totalCount).isEqualTo(7)
+        assertThat(state.activeCount).isEqualTo(1)
+        assertThat(state.draftCount).isEqualTo(2)
+        assertThat(state.dispensedCount).isEqualTo(1)
+        assertThat(state.expiredCount).isEqualTo(1)
+        assertThat(state.pendingCount).isEqualTo(1)
+        assertThat(state.cancelledCount).isEqualTo(1)
+        assertThat(
+            state.activeCount + state.draftCount + state.dispensedCount +
+                state.expiredCount + state.pendingCount + state.cancelledCount,
+        ).isEqualTo(state.totalCount)
+
+        vm.onStatusFilterChanged("borrador")
+        assertThat(vm.uiState.value.filteredPrescriptions.map { it.id })
+            .containsExactly("rx-draft-1", "rx-draft-2")
+
+        vm.onStatusFilterChanged("vencida")
+        assertThat(vm.uiState.value.filteredPrescriptions.map { it.id })
+            .containsExactly("rx-expired-1")
+
+        vm.onStatusFilterChanged("pendiente")
+        assertThat(vm.uiState.value.filteredPrescriptions.map { it.id })
+            .containsExactly("rx-pending-1")
     }
 
     @Test

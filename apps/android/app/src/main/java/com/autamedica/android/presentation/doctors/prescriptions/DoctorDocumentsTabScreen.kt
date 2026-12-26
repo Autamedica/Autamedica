@@ -61,7 +61,7 @@ fun DoctorDocumentsTabScreen(
             AuSegmentedBar(
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Sm),
+                    .padding(horizontal = AutamedicaTokens.Spacing.Md, vertical = AutamedicaTokens.Spacing.Xs),
             ) {
                 AuSegmentedTab(
                     label = stringResource(R.string.docs_tab_prescriptions_short),
@@ -72,7 +72,7 @@ fun DoctorDocumentsTabScreen(
                     activeSurfaceColor = AutamedicaTokens.Colors.RxSurface,
                     activeBorderColor = AutamedicaTokens.Colors.RxBorder,
                     activeTextColor = AutamedicaTokens.Colors.RxText,
-                    minHeight = 64.dp,
+                    minHeight = 52.dp,
                     onClick = { onSelectSegment(DoctorDocumentSegment.PRESCRIPTIONS) },
                     modifier = Modifier.weight(1f),
                 )
@@ -85,7 +85,7 @@ fun DoctorDocumentsTabScreen(
                     activeSurfaceColor = AutamedicaTokens.Colors.CertificateTint,
                     activeBorderColor = AutamedicaTokens.Colors.SuccessBorder,
                     activeTextColor = AutamedicaTokens.Colors.CertificateText,
-                    minHeight = 64.dp,
+                    minHeight = 52.dp,
                     onClick = { onSelectSegment(DoctorDocumentSegment.CERTIFICATES) },
                     modifier = Modifier.weight(1f),
                 )
@@ -98,7 +98,7 @@ fun DoctorDocumentsTabScreen(
                     activeSurfaceColor = AutamedicaTokens.Colors.OrdersSurface,
                     activeBorderColor = AutamedicaTokens.Colors.OrdersBorder,
                     activeTextColor = AutamedicaTokens.Colors.OrdersText,
-                    minHeight = 64.dp,
+                    minHeight = 52.dp,
                     onClick = { onSelectSegment(DoctorDocumentSegment.ORDERS) },
                     modifier = Modifier.weight(1f),
                 )

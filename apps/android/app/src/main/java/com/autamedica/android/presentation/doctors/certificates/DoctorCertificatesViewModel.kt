@@ -31,14 +31,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class CertificateStatusBucket(val filterKey: String) {
+    VALID("validos"),
+    DRAFT("borradores"),
+    PENDING("pendientes"),
+    CANCELLED("cancelados"),
+}
+
+internal fun classifyCertificateStatus(cert: MedicalCertificate): CertificateStatusBucket = when {
+    cert.isActive -> CertificateStatusBucket.VALID
+    cert.status.equals("cancelled", ignoreCase = true) -> CertificateStatusBucket.CANCELLED
+    cert.status.equals("draft", ignoreCase = true) -> CertificateStatusBucket.DRAFT
+    else -> CertificateStatusBucket.PENDING
+}
+
 data class DoctorCertificatesUiState(
     val isLoading: Boolean = false,
     val certificates: List<MedicalCertificate> = emptyList(),
     val filteredCertificates: List<MedicalCertificate> = emptyList(),
-    val selectedStatusFilter: String = "todos", // todos, validos, cancelados
+    val selectedStatusFilter: String = "todos", // todos, validos, borradores, pendientes, cancelados
     val searchQuery: String = "",
     val totalCount: Int = 0,
     val validCount: Int = 0,
+    val draftCount: Int = 0,
+    val pendingCount: Int = 0,
     val cancelledCount: Int = 0,
 
     // Formulario de emisión
@@ -140,9 +156,12 @@ class DoctorCertificatesViewModel private constructor(
             _uiState.update { it.copy(isLoading = true) }
             certificateRepository.getDoctorCertificates()
                 .onSuccess { list ->
+                    val buckets = list.groupingBy(::classifyCertificateStatus).eachCount()
                     val total = list.size
-                    val valid = list.count { it.isActive }
-                    val cancelled = list.count { it.status == "cancelled" }
+                    val valid = buckets[CertificateStatusBucket.VALID] ?: 0
+                    val draft = buckets[CertificateStatusBucket.DRAFT] ?: 0
+                    val pending = buckets[CertificateStatusBucket.PENDING] ?: 0
+                    val cancelled = buckets[CertificateStatusBucket.CANCELLED] ?: 0
 
                     _uiState.update { current ->
                         val filtered = applyFilterAndSearch(list, current.selectedStatusFilter, current.searchQuery)
@@ -152,6 +171,8 @@ class DoctorCertificatesViewModel private constructor(
                             filteredCertificates = filtered,
                             totalCount = total,
                             validCount = valid,
+                            draftCount = draft,
+                            pendingCount = pending,
                             cancelledCount = cancelled,
                         )
                     }
@@ -1007,8 +1028,10 @@ class DoctorCertificatesViewModel private constructor(
     ): List<MedicalCertificate> {
         return list.filter { cert ->
             val matchesFilter = when (statusFilter) {
-                "validos" -> cert.isActive
-                "cancelados" -> cert.status == "cancelled"
+                "validos" -> classifyCertificateStatus(cert) == CertificateStatusBucket.VALID
+                "borradores" -> classifyCertificateStatus(cert) == CertificateStatusBucket.DRAFT
+                "pendientes" -> classifyCertificateStatus(cert) == CertificateStatusBucket.PENDING
+                "cancelados" -> classifyCertificateStatus(cert) == CertificateStatusBucket.CANCELLED
                 else -> true
             }
 

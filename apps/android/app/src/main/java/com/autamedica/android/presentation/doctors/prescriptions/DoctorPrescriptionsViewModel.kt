@@ -80,15 +80,36 @@ data class AppliedDrugReplacement(
     val previousManualComedications: List<RegimenDrugInput>,
 )
 
+enum class PrescriptionStatusBucket(val filterKey: String) {
+    ACTIVE("activa"),
+    DRAFT("borrador"),
+    DISPENSED("dispensada"),
+    EXPIRED("vencida"),
+    PENDING("pendiente"),
+    CANCELLED("cancelada"),
+}
+
+internal fun classifyPrescriptionStatus(rx: Prescription): PrescriptionStatusBucket = when {
+    rx.isCancelled -> PrescriptionStatusBucket.CANCELLED
+    rx.isDispensed || rx.isCompleted -> PrescriptionStatusBucket.DISPENSED
+    rx.isActive -> PrescriptionStatusBucket.ACTIVE
+    rx.isExpired -> PrescriptionStatusBucket.EXPIRED
+    rx.status.equals("draft", ignoreCase = true) -> PrescriptionStatusBucket.DRAFT
+    else -> PrescriptionStatusBucket.PENDING
+}
+
 data class DoctorPrescriptionsUiState(
     val isLoading: Boolean = false,
     val prescriptions: List<Prescription> = emptyList(),
     val filteredPrescriptions: List<Prescription> = emptyList(),
-    val selectedStatusFilter: String = "todas", // todas, activa, dispensada, cancelada
+    val selectedStatusFilter: String = "todas", // todas, activa, borrador, dispensada, vencida, pendiente, cancelada
     val searchQuery: String = "",
     val totalCount: Int = 0,
     val activeCount: Int = 0,
+    val draftCount: Int = 0,
     val dispensedCount: Int = 0,
+    val expiredCount: Int = 0,
+    val pendingCount: Int = 0,
     val cancelledCount: Int = 0,
 
     // Cancellation
@@ -200,10 +221,14 @@ class DoctorPrescriptionsViewModel private constructor(
             _uiState.update { it.copy(isLoading = true, cancellationError = null) }
             prescriptionRepository.getDoctorPrescriptions()
                 .onSuccess { list ->
+                    val buckets = list.groupingBy(::classifyPrescriptionStatus).eachCount()
                     val total = list.size
-                    val active = list.count { it.isActive }
-                    val dispensed = list.count { it.isDispensed || it.isCompleted }
-                    val cancelled = list.count { it.isCancelled }
+                    val active = buckets[PrescriptionStatusBucket.ACTIVE] ?: 0
+                    val draft = buckets[PrescriptionStatusBucket.DRAFT] ?: 0
+                    val dispensed = buckets[PrescriptionStatusBucket.DISPENSED] ?: 0
+                    val expired = buckets[PrescriptionStatusBucket.EXPIRED] ?: 0
+                    val pending = buckets[PrescriptionStatusBucket.PENDING] ?: 0
+                    val cancelled = buckets[PrescriptionStatusBucket.CANCELLED] ?: 0
 
                     _uiState.update { current ->
                         val filtered = applyFilterAndSearch(list, current.selectedStatusFilter, current.searchQuery)
@@ -213,7 +238,10 @@ class DoctorPrescriptionsViewModel private constructor(
                             filteredPrescriptions = filtered,
                             totalCount = total,
                             activeCount = active,
+                            draftCount = draft,
                             dispensedCount = dispensed,
+                            expiredCount = expired,
+                            pendingCount = pending,
                             cancelledCount = cancelled,
                         )
                     }
@@ -1719,9 +1747,12 @@ class DoctorPrescriptionsViewModel private constructor(
         searchQuery: String,
     ): List<Prescription> {
         val filteredByStatus = when (statusFilter.lowercase()) {
-            "activa", "activas" -> list.filter { it.isActive }
-            "dispensada", "dispensadas" -> list.filter { it.isDispensed || it.isCompleted }
-            "cancelada", "canceladas" -> list.filter { it.isCancelled }
+            "activa", "activas" -> list.filter { classifyPrescriptionStatus(it) == PrescriptionStatusBucket.ACTIVE }
+            "borrador", "borradores", "draft" -> list.filter { classifyPrescriptionStatus(it) == PrescriptionStatusBucket.DRAFT }
+            "dispensada", "dispensadas" -> list.filter { classifyPrescriptionStatus(it) == PrescriptionStatusBucket.DISPENSED }
+            "vencida", "vencidas", "expired" -> list.filter { classifyPrescriptionStatus(it) == PrescriptionStatusBucket.EXPIRED }
+            "pendiente", "pendientes", "pending" -> list.filter { classifyPrescriptionStatus(it) == PrescriptionStatusBucket.PENDING }
+            "cancelada", "canceladas" -> list.filter { classifyPrescriptionStatus(it) == PrescriptionStatusBucket.CANCELLED }
             else -> list
         }
 

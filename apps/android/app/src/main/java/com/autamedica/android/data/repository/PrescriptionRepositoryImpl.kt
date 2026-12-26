@@ -247,7 +247,9 @@ class PrescriptionRepositoryImpl @Inject constructor(
             diagnosis = clinical.diagnosis,
             notes = clinical.notes,
             prescribedDate = clinical.prescribedDate ?: row.createdAt,
-            patientName = patId?.let { patientNameMap[it] },
+            patientName = patId?.let { patientNameMap[it] }
+                ?: (row.clinicalData as? JsonObject)?.memedString("patient_name", "patientName")
+                    ?.takeIf { !DoctorDocumentPatientResolver.isPlaceholderPatientName(it) },
             patientDni = patId?.let { patientDniMap[it] },
             items = clinical.items,
             vendorName = row.vendorName,
@@ -314,7 +316,9 @@ class PrescriptionRepositoryImpl @Inject constructor(
                 diagnosis = clinical.diagnosis,
                 notes = clinical.notes,
                 prescribedDate = clinical.prescribedDate ?: row.createdAt,
-                patientName = patId?.let { patientNameMap[it] },
+                patientName = patId?.let { patientNameMap[it] }
+                    ?: (row.clinicalData as? JsonObject)?.memedString("patient_name", "patientName")
+                        ?.takeIf { !DoctorDocumentPatientResolver.isPlaceholderPatientName(it) },
                 patientDni = patId?.let { patientDniMap[it] },
                 items = clinical.items,
                 vendorName = row.vendorName,
@@ -1146,58 +1150,13 @@ class PrescriptionRepositoryImpl @Inject constructor(
     }
 
     private suspend fun resolvePatientsInfo(
-        patientIds: List<String>
-    ): Pair<Map<String, String>, Map<String, String>> {
-        if (patientIds.isEmpty()) return emptyMap<String, String>() to emptyMap<String, String>()
-
-        val patients = try {
-            supabaseClient.postgrest
-                .from("patients")
-                .select(Columns.list("id", "user_id", "dni")) {
-                    filter { isIn("id", patientIds) }
-                }
-                .decodeList<PatientRecordDto>()
-        } catch (e: Exception) {
-            SecureLog.error("[Prescriptions] Failed loading patients info", e)
-            emptyList()
-        }
-
-        val userIds = patients.mapNotNull { it.userId }.distinct()
-        val profiles = if (userIds.isNotEmpty()) {
-            try {
-                supabaseClient.postgrest
-                    .from("profiles")
-                    .select(Columns.list("user_id", "first_name", "last_name")) {
-                        filter { isIn("user_id", userIds) }
-                    }
-                    .decodeList<DoctorProfileDto>()
-            } catch (e: Exception) {
-                SecureLog.error("[Prescriptions] Failed loading patient profiles", e)
-                emptyList()
-            }
-        } else {
-            emptyList()
-        }
-
-        val profileByUser = profiles.associateBy { it.userId }
-        val nameMap = mutableMapOf<String, String>()
-        val dniMap = mutableMapOf<String, String>()
-
-        for (pat in patients) {
-            val prof = pat.userId?.let { profileByUser[it] }
-            val fullName = if (prof != null) {
-                listOfNotNull(prof.firstName?.trim(), prof.lastName?.trim())
-                    .filter { it.isNotEmpty() }
-                    .joinToString(" ")
-            } else ""
-            nameMap[pat.id] = fullName.ifBlank { "Paciente" }
-            pat.dni?.takeIf { it.isNotBlank() }?.let {
-                dniMap[pat.id] = it
-            }
-        }
-
-        return nameMap to dniMap
-    }
+        patientIds: List<String>,
+    ): Pair<Map<String, String>, Map<String, String>> =
+        DoctorDocumentPatientResolver.resolvePatientsInfo(
+            supabaseClient = supabaseClient,
+            patientIds = patientIds,
+            logTag = "Prescriptions",
+        )
 
     private fun parseClinicalData(element: JsonElement?): ParsedClinicalData {
         if (element == null) {
@@ -1430,16 +1389,6 @@ class PrescriptionRepositoryImpl @Inject constructor(
         val contact: String? = null,
         @SerialName("coverage_name") val coverageName: String? = null,
         @SerialName("sort_key") val sortKey: String? = null,
-    )
-
-    @Serializable
-    private data class PatientRecordDto(
-        val id: String,
-        @SerialName("user_id") val userId: String? = null,
-        val dni: String? = null,
-        val cpf: String? = null,
-        @SerialName("birth_date") val birthDate: String? = null,
-        @SerialName("care_country") val careCountry: String? = null,
     )
 
     override suspend fun searchVademecumIngredients(

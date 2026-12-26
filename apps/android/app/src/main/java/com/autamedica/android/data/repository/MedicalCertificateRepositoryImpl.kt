@@ -301,6 +301,8 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
                 patientId = patientId,
                 doctorName = doctorNameMap[doctorId],
                 doctorLicense = doctorLicenseMap[doctorId],
+                knownPatientNames = patientNameMap,
+                knownPatientDnis = patientDniMap,
             )
         } else emptyList()
 
@@ -318,6 +320,8 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         patientId: String?,
         doctorName: String?,
         doctorLicense: String?,
+        knownPatientNames: Map<String, String> = emptyMap(),
+        knownPatientDnis: Map<String, String> = emptyMap(),
     ): List<MedicalCertificate> = withContext(Dispatchers.IO) {
         val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/') + "/api/doctors/certificates"
         val endpoint = if (patientId.isNullOrBlank()) {
@@ -367,8 +371,11 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
                             observations = item.optString("observations").takeIf { it.isNotBlank() },
                             doctorName = doctorName,
                             doctorLicense = doctorLicense,
-                            patientName = item.optString("patientName").takeIf { it.isNotBlank() },
-                            patientDni = item.optString("patientDni").takeIf { it.isNotBlank() },
+                            patientName = item.optString("patientName")
+                                .takeIf { !DoctorDocumentPatientResolver.isPlaceholderPatientName(it) }
+                                ?: knownPatientNames[patientRecordId],
+                            patientDni = item.optString("patientDni").takeIf { it.isNotBlank() }
+                                ?: knownPatientDnis[patientRecordId],
                             signedPdfUrl = pdfUrl,
                             qrCodeContent = qrContent,
                             countryCode = "BR",
@@ -616,56 +623,13 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
     }
 
     private suspend fun resolvePatientsInfo(
-        patientIds: List<String>
-    ): Pair<Map<String, String>, Map<String, String>> {
-        if (patientIds.isEmpty()) return emptyMap<String, String>() to emptyMap<String, String>()
-
-        val patients = try {
-            supabaseClient.postgrest
-                .from("patients")
-                .select(Columns.list("id", "user_id", "dni")) {
-                    filter { isIn("id", patientIds) }
-                }
-                .decodeList<PatientRecordDto>()
-        } catch (e: Exception) {
-            SecureLog.error("[Certificates] Failed loading patients info", e)
-            emptyList()
-        }
-
-        val userIds = patients.mapNotNull { it.userId }.distinct()
-        val profiles = if (userIds.isNotEmpty()) {
-            try {
-                supabaseClient.postgrest
-                    .from("profiles")
-                    .select(Columns.list("user_id", "first_name", "last_name")) {
-                        filter { isIn("user_id", userIds) }
-                    }
-                    .decodeList<DoctorProfileDto>()
-            } catch (e: Exception) {
-                SecureLog.error("[Certificates] Failed loading patient profiles", e)
-                emptyList()
-            }
-        } else emptyList()
-
-        val profileByUser = profiles.associateBy { it.userId }
-        val nameMap = mutableMapOf<String, String>()
-        val dniMap = mutableMapOf<String, String>()
-
-        for (pat in patients) {
-            val prof = pat.userId?.let { profileByUser[it] }
-            val fullName = if (prof != null) {
-                listOfNotNull(prof.firstName?.trim(), prof.lastName?.trim())
-                    .filter { it.isNotEmpty() }
-                    .joinToString(" ")
-            } else ""
-            nameMap[pat.id] = fullName.ifBlank { "Paciente" }
-            pat.dni?.takeIf { it.isNotBlank() }?.let {
-                dniMap[pat.id] = it
-            }
-        }
-
-        return nameMap to dniMap
-    }
+        patientIds: List<String>,
+    ): Pair<Map<String, String>, Map<String, String>> =
+        DoctorDocumentPatientResolver.resolvePatientsInfo(
+            supabaseClient = supabaseClient,
+            patientIds = patientIds,
+            logTag = "Certificates",
+        )
 
     @Serializable
     private data class MemedPatientCertificateRowDto(
@@ -729,12 +693,6 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         @SerialName("last_name") val lastName: String? = null,
     )
 
-    @Serializable
-    private data class PatientRecordDto(
-        val id: String,
-        @SerialName("user_id") val userId: String? = null,
-        val dni: String? = null,
-    )
 }
 
 internal data class IssuedElectronicCertificate(

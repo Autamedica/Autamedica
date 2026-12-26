@@ -54,6 +54,8 @@ import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.common.maskPatientDocument
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
+import com.autamedica.android.presentation.doctors.common.formatDocumentShortDate
+import com.autamedica.android.presentation.doctors.common.resolveVisiblePatientTitle
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
 
@@ -155,6 +157,7 @@ fun DoctorCertificatesScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
+        contentWindowInsets = if (showBackButton) ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
         snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) {
@@ -180,13 +183,36 @@ fun DoctorCertificatesScreen(
                 )
             }
         },
-        floatingActionButton = {
-            AuFloatingActionButton(
-                text = stringResource(R.string.cert_action_new_certificate),
-                onClick = onNavigateToCreateCertificate,
-                variant = AuButtonVariant.PRIMARY_ATESTADO,
-                icon = Icons.Rounded.Add,
-            )
+        bottomBar = {
+            Surface(
+                color = AutamedicaTokens.Colors.Background,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (showBackButton) Modifier.navigationBarsPadding() else Modifier),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = AutamedicaTokens.Sizing.BorderHairline,
+                        color = AutamedicaTokens.Colors.Border,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = AutamedicaTokens.Spacing.Md,
+                                vertical = AutamedicaTokens.Spacing.Xs,
+                            ),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        AuFloatingActionButton(
+                            text = stringResource(R.string.cert_action_new_certificate),
+                            onClick = onNavigateToCreateCertificate,
+                            variant = AuButtonVariant.PRIMARY_ATESTADO,
+                            icon = Icons.Rounded.Add,
+                        )
+                    }
+                }
+            }
         },
     ) { paddingValues ->
         Column(
@@ -198,10 +224,7 @@ fun DoctorCertificatesScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(
-                            horizontal = AutamedicaTokens.Spacing.Md,
-                            vertical = AutamedicaTokens.Spacing.Xs,
-                        ),
+                        .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                     verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     AuSearchField(
@@ -209,9 +232,13 @@ fun DoctorCertificatesScreen(
                         onQueryChange = { viewModel.onSearchQueryChange(it) },
                         placeholder = stringResource(R.string.cert_search_placeholder),
                         accentColor = AutamedicaTokens.Colors.CertificateVivid,
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md),
                     )
 
-                    AuFilterBar {
+                    AuFilterBar(
+                        singleRow = true,
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md),
+                    ) {
                         AuFilterChip(
                             label = stringResource(R.string.cert_filter_all, uiState.totalCount),
                             selected = uiState.selectedStatusFilter == "todos",
@@ -228,6 +255,26 @@ fun DoctorCertificatesScreen(
                             selectedContentColor = AutamedicaTokens.Colors.CertificateText,
                             selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                         )
+                        if (uiState.draftCount > 0 || uiState.selectedStatusFilter == "borradores") {
+                            AuFilterChip(
+                                label = stringResource(R.string.cert_filter_draft, uiState.draftCount),
+                                selected = uiState.selectedStatusFilter == "borradores",
+                                onClick = { viewModel.onSelectStatusFilter("borradores") },
+                                selectedContainerColor = AutamedicaTokens.Colors.OrdersSurface,
+                                selectedContentColor = AutamedicaTokens.Colors.OrdersText,
+                                selectedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
+                            )
+                        }
+                        if (uiState.pendingCount > 0 || uiState.selectedStatusFilter == "pendientes") {
+                            AuFilterChip(
+                                label = stringResource(R.string.cert_filter_pending, uiState.pendingCount),
+                                selected = uiState.selectedStatusFilter == "pendientes",
+                                onClick = { viewModel.onSelectStatusFilter("pendientes") },
+                                selectedContainerColor = AutamedicaTokens.Colors.RxSurface,
+                                selectedContentColor = AutamedicaTokens.Colors.RxText,
+                                selectedBorderColor = AutamedicaTokens.Colors.RxVivid,
+                            )
+                        }
                         AuFilterChip(
                             label = stringResource(R.string.cert_filter_cancelled, uiState.cancelledCount),
                             selected = uiState.selectedStatusFilter == "cancelados",
@@ -297,7 +344,7 @@ fun DoctorCertificatesScreen(
                                     start = AutamedicaTokens.Spacing.Md,
                                     end = AutamedicaTokens.Spacing.Md,
                                     top = AutamedicaTokens.Spacing.Xxs,
-                                    bottom = 88.dp,
+                                    bottom = AutamedicaTokens.Spacing.Sm,
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
@@ -467,20 +514,27 @@ private fun DoctorCertificateCard(
 ) {
     val isMemed = certificate.source == "memed_br"
     val isValid = certificate.isActive
+    val isDraft = certificate.status.equals("draft", ignoreCase = true)
     val isPendingVerification = certificate.status.equals("signed", ignoreCase = true) && !isValid
-    val isPending = certificate.status == "draft" || isPendingVerification || isMemed
 
-    val statusLabel = when {
+    val compactStatusLabel = when {
         isValid -> stringResource(R.string.cert_status_valid)
+        isMemed && certificate.providerSignatureReported -> stringResource(R.string.cert_badge_memed_reported)
+        isMemed || isPendingVerification -> stringResource(R.string.cert_badge_pending)
+        isDraft -> stringResource(R.string.doctor_orders_badge_draft)
+        else -> stringResource(R.string.cert_status_cancelled)
+    }
+    val detailedStatusNote = when {
+        isDraft -> stringResource(R.string.cert_status_draft)
         isMemed && certificate.providerSignatureReported -> stringResource(R.string.cert_memed_status_reported)
         isMemed -> stringResource(R.string.cert_memed_status_document)
         isPendingVerification -> stringResource(R.string.cert_status_pending_verification)
-        certificate.status == "draft" -> stringResource(R.string.cert_status_draft)
-        else -> stringResource(R.string.cert_status_cancelled)
+        else -> null
     }
     val statusLevel = when {
         isValid -> SeverityBadgeLevel.SAFE
-        isPending -> SeverityBadgeLevel.INFO
+        isDraft -> SeverityBadgeLevel.VIOLET
+        isMemed || isPendingVerification -> SeverityBadgeLevel.INFO
         else -> SeverityBadgeLevel.MAJOR
     }
 
@@ -491,15 +545,18 @@ private fun DoctorCertificateCard(
     val certTypeLabel = getCertificateTypeDisplayName(certificate.certificateType, certJurisdiction)
     val compactSubtitle = listOfNotNull(
         certTypeLabel.takeIf { it.isNotBlank() },
-        certificate.startDate.takeIf { it.isNotBlank() },
+        formatDocumentShortDate(certificate.startDate.ifBlank { certificate.createdAt }),
     ).joinToString(" · ")
 
     DocumentListCard(
         type = DocumentListType.ATESTADO,
-        title = certificate.patientName?.takeIf { it.isNotBlank() }
-            ?: stringResource(R.string.cert_card_default_patient_name),
+        title = resolveVisiblePatientTitle(
+            patientName = certificate.patientName,
+            patientDni = certificate.patientDni,
+            fallbackLabel = stringResource(R.string.cert_card_default_patient_name),
+        ),
         subtitle = compactSubtitle,
-        statusLabel = statusLabel,
+        statusLabel = compactStatusLabel,
         statusLevel = statusLevel,
         expanded = expanded,
         expandStateDescription = stringResource(
@@ -513,21 +570,19 @@ private fun DoctorCertificateCard(
                 color = AutamedicaTokens.Colors.SurfaceMuted,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = AutamedicaTokens.Spacing.Sm, vertical = AutamedicaTokens.Spacing.Xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
                 ) {
                     Text(
                         text = certTypeLabel,
                         style = AutamedicaTokens.Typography.Caption,
                         fontWeight = FontWeight.Bold,
                         color = AutamedicaTokens.Colors.CertificateText,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
                     val restText = when {
                         certificate.restHours > 0 -> stringResource(R.string.cert_rest_hours_format, certificate.restHours)
@@ -540,9 +595,17 @@ private fun DoctorCertificateCard(
                         style = AutamedicaTokens.Typography.Caption,
                         color = AutamedicaTokens.Colors.TextSecondary,
                         maxLines = 1,
-                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (!detailedStatusNote.isNullOrBlank()) {
+                        Text(
+                            text = detailedStatusNote,
+                            style = AutamedicaTokens.Typography.Caption,
+                            color = AutamedicaTokens.Colors.TextMuted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 

@@ -483,56 +483,13 @@ class MedicalOrderRepositoryImpl @Inject constructor(
     }
 
     private suspend fun resolvePatientsInfo(
-        patientIds: List<String>
-    ): Pair<Map<String, String>, Map<String, String>> {
-        if (patientIds.isEmpty()) return emptyMap<String, String>() to emptyMap<String, String>()
-
-        val patients = try {
-            supabaseClient.postgrest
-                .from("patients")
-                .select(Columns.list("id", "user_id", "dni")) {
-                    filter { isIn("id", patientIds) }
-                }
-                .decodeList<PatientRecordDto>()
-        } catch (e: Exception) {
-            SecureLog.error("[MedicalOrders] Failed loading patients info", e)
-            emptyList()
-        }
-
-        val userIds = patients.mapNotNull { it.userId }.distinct()
-        val profiles = if (userIds.isNotEmpty()) {
-            try {
-                supabaseClient.postgrest
-                    .from("profiles")
-                    .select(Columns.list("user_id", "first_name", "last_name")) {
-                        filter { isIn("user_id", userIds) }
-                    }
-                    .decodeList<DoctorProfileDto>()
-            } catch (e: Exception) {
-                SecureLog.error("[MedicalOrders] Failed loading patient profiles", e)
-                emptyList()
-            }
-        } else emptyList()
-
-        val profileByUser = profiles.associateBy { it.userId }
-        val nameMap = mutableMapOf<String, String>()
-        val dniMap = mutableMapOf<String, String>()
-
-        for (pat in patients) {
-            val prof = pat.userId?.let { profileByUser[it] }
-            val fullName = if (prof != null) {
-                listOfNotNull(prof.firstName?.trim(), prof.lastName?.trim())
-                    .filter { it.isNotEmpty() }
-                    .joinToString(" ")
-            } else ""
-            nameMap[pat.id] = fullName.ifBlank { "Paciente" }
-            pat.dni?.takeIf { it.isNotBlank() }?.let {
-                dniMap[pat.id] = it
-            }
-        }
-
-        return nameMap to dniMap
-    }
+        patientIds: List<String>,
+    ): Pair<Map<String, String>, Map<String, String>> =
+        DoctorDocumentPatientResolver.resolvePatientsInfo(
+            supabaseClient = supabaseClient,
+            patientIds = patientIds,
+            logTag = "MedicalOrders",
+        )
 
     @Serializable
     private data class RecordIdDto(val id: String)
@@ -567,10 +524,4 @@ class MedicalOrderRepositoryImpl @Inject constructor(
         @SerialName("last_name") val lastName: String? = null,
     )
 
-    @Serializable
-    private data class PatientRecordDto(
-        val id: String,
-        @SerialName("user_id") val userId: String? = null,
-        val dni: String? = null,
-    )
 }

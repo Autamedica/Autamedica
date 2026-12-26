@@ -145,8 +145,66 @@ class DoctorCertificatesViewModelTest {
         assertThat(state.certificates).hasSize(4)
         assertThat(state.totalCount).isEqualTo(4)
         assertThat(state.validCount).isEqualTo(2)
+        assertThat(state.draftCount).isEqualTo(0)
+        assertThat(state.pendingCount).isEqualTo(1)
         assertThat(state.cancelledCount).isEqualTo(1)
+        assertThat(
+            state.validCount + state.draftCount + state.pendingCount + state.cancelledCount,
+        ).isEqualTo(state.totalCount)
         assertThat(state.filteredCertificates).hasSize(4)
+    }
+
+    @Test
+    fun certificateDraftAndPendingBucketsSumHonestlyToTotalAndFilterExactly() = runTest {
+        val withDrafts = sampleCertificates + listOf(
+            MedicalCertificate(
+                id = "cert-draft-1",
+                cuir = "BR-CERT-20261219-000001",
+                status = "draft",
+                certificateType = CertificateType.REPOSO_LABORAL,
+                daysOfRest = 2,
+                startDate = "2026-12-19",
+                endDate = "2026-12-20",
+                diagnosis = "Cid sintético",
+                hideDiagnosis = true,
+                patientName = "Ana Silva",
+                countryCode = "BR",
+                createdAt = "2026-12-19T08:00:00Z",
+            ),
+            MedicalCertificate(
+                id = "cert-draft-2",
+                cuir = "BR-CERT-20261220-000002",
+                status = "draft",
+                certificateType = CertificateType.CONSTANCIA_ATENCION,
+                daysOfRest = 0,
+                startDate = "2026-12-20",
+                patientName = "Bruno Costa",
+                countryCode = "BR",
+                createdAt = "2026-12-20T09:00:00Z",
+            ),
+        )
+        val vm = DoctorCertificatesViewModel(
+            FakeDoctorCertificateRepository(withDrafts, samplePatients),
+            fakePrescriptionRepo,
+        )
+
+        val state = vm.uiState.value
+        assertThat(state.totalCount).isEqualTo(6)
+        assertThat(state.validCount).isEqualTo(2)
+        assertThat(state.draftCount).isEqualTo(2)
+        assertThat(state.pendingCount).isEqualTo(1)
+        assertThat(state.cancelledCount).isEqualTo(1)
+        assertThat(
+            state.validCount + state.draftCount + state.pendingCount + state.cancelledCount,
+        ).isEqualTo(state.totalCount)
+
+        vm.onSelectStatusFilter("borradores")
+        assertThat(vm.uiState.value.filteredCertificates.map { it.id })
+            .containsExactly("cert-draft-1", "cert-draft-2")
+
+        vm.onSelectStatusFilter("pendientes")
+        assertThat(vm.uiState.value.filteredCertificates.map { it.id })
+            .containsExactly("cert-2")
     }
 
     @Test

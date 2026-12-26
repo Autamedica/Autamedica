@@ -53,6 +53,9 @@ import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
+import com.autamedica.android.presentation.doctors.common.formatDocumentShortDate
+import com.autamedica.android.presentation.doctors.common.formatPrimaryMedicationSummary
+import com.autamedica.android.presentation.doctors.common.resolveVisiblePatientTitle
 import com.autamedica.android.presentation.theme.AuFilterTransition
 import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaMotion
@@ -135,6 +138,7 @@ fun DoctorPrescriptionsScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
+        contentWindowInsets = if (showBackButton) ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
         snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) {
@@ -160,13 +164,36 @@ fun DoctorPrescriptionsScreen(
                 )
             }
         },
-        floatingActionButton = {
-            AuFloatingActionButton(
-                text = stringResource(R.string.doctor_rx_action_new),
-                onClick = onNavigateToCreatePrescription,
-                variant = AuButtonVariant.PRIMARY_RECEITA,
-                icon = Icons.Rounded.Add,
-            )
+        bottomBar = {
+            Surface(
+                color = AutamedicaTokens.Colors.Background,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (showBackButton) Modifier.navigationBarsPadding() else Modifier),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = AutamedicaTokens.Sizing.BorderHairline,
+                        color = AutamedicaTokens.Colors.Border,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = AutamedicaTokens.Spacing.Md,
+                                vertical = AutamedicaTokens.Spacing.Xs,
+                            ),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        AuFloatingActionButton(
+                            text = stringResource(R.string.doctor_rx_action_new),
+                            onClick = onNavigateToCreatePrescription,
+                            variant = AuButtonVariant.PRIMARY_RECEITA,
+                            icon = Icons.Rounded.Add,
+                        )
+                    }
+                }
+            }
         },
     ) { paddingValues ->
         Column(
@@ -178,10 +205,7 @@ fun DoctorPrescriptionsScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(
-                            horizontal = AutamedicaTokens.Spacing.Md,
-                            vertical = AutamedicaTokens.Spacing.Xs,
-                        ),
+                        .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                     verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     AuSearchField(
@@ -191,9 +215,13 @@ fun DoctorPrescriptionsScreen(
                         searchContentDescription = stringResource(R.string.doctor_rx_search_desc),
                         clearContentDescription = stringResource(R.string.doctor_rx_clear_search_desc),
                         accentColor = AutamedicaTokens.Colors.RxVivid,
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md),
                     )
 
-                    AuFilterBar {
+                    AuFilterBar(
+                        singleRow = true,
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md),
+                    ) {
                         AuFilterChip(
                             label = stringResource(R.string.doctor_rx_filter_all, uiState.totalCount),
                             selected = uiState.selectedStatusFilter == "todas",
@@ -210,6 +238,16 @@ fun DoctorPrescriptionsScreen(
                             selectedContentColor = AutamedicaTokens.Colors.CertificateText,
                             selectedBorderColor = AutamedicaTokens.Colors.CertificateVivid,
                         )
+                        if (uiState.draftCount > 0 || uiState.selectedStatusFilter == "borrador") {
+                            AuFilterChip(
+                                label = stringResource(R.string.doctor_rx_filter_draft, uiState.draftCount),
+                                selected = uiState.selectedStatusFilter == "borrador",
+                                onClick = { viewModel.onStatusFilterChanged("borrador") },
+                                selectedContainerColor = AutamedicaTokens.Colors.OrdersSurface,
+                                selectedContentColor = AutamedicaTokens.Colors.OrdersText,
+                                selectedBorderColor = AutamedicaTokens.Colors.OrdersVivid,
+                            )
+                        }
                         AuFilterChip(
                             label = stringResource(R.string.doctor_rx_filter_dispensed, uiState.dispensedCount),
                             selected = uiState.selectedStatusFilter == "dispensada",
@@ -218,6 +256,26 @@ fun DoctorPrescriptionsScreen(
                             selectedContentColor = AutamedicaTokens.Colors.RxText,
                             selectedBorderColor = AutamedicaTokens.Colors.RxVivid,
                         )
+                        if (uiState.expiredCount > 0 || uiState.selectedStatusFilter == "vencida") {
+                            AuFilterChip(
+                                label = stringResource(R.string.doctor_rx_filter_expired, uiState.expiredCount),
+                                selected = uiState.selectedStatusFilter == "vencida",
+                                onClick = { viewModel.onStatusFilterChanged("vencida") },
+                                selectedContainerColor = AutamedicaTokens.Colors.SurfaceMuted,
+                                selectedContentColor = AutamedicaTokens.Colors.TextPrimary,
+                                selectedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                            )
+                        }
+                        if (uiState.pendingCount > 0 || uiState.selectedStatusFilter == "pendiente") {
+                            AuFilterChip(
+                                label = stringResource(R.string.doctor_rx_filter_pending, uiState.pendingCount),
+                                selected = uiState.selectedStatusFilter == "pendiente",
+                                onClick = { viewModel.onStatusFilterChanged("pendiente") },
+                                selectedContainerColor = AutamedicaTokens.Colors.SurfaceMuted,
+                                selectedContentColor = AutamedicaTokens.Colors.TextPrimary,
+                                selectedBorderColor = AutamedicaTokens.Colors.BorderStrong,
+                            )
+                        }
                         AuFilterChip(
                             label = stringResource(R.string.doctor_rx_filter_cancelled, uiState.cancelledCount),
                             selected = uiState.selectedStatusFilter == "cancelada",
@@ -277,7 +335,7 @@ fun DoctorPrescriptionsScreen(
                                     start = AutamedicaTokens.Spacing.Md,
                                     end = AutamedicaTokens.Spacing.Md,
                                     top = AutamedicaTokens.Spacing.Xxs,
-                                    bottom = 88.dp,
+                                    bottom = AutamedicaTokens.Spacing.Sm,
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
@@ -415,26 +473,46 @@ private fun DoctorPrescriptionCard(
     modifier: Modifier = Modifier,
 ) {
     val isDispensed = prescription.isDispensed || prescription.isCompleted
-    val (statusLabel, statusLevel) = when {
-        prescription.isCancelled -> stringResource(R.string.doctor_rx_badge_cancelled) to SeverityBadgeLevel.MAJOR
-        prescription.isDispensed -> stringResource(R.string.doctor_rx_badge_dispensed) to SeverityBadgeLevel.INFO
-        prescription.isActive -> stringResource(R.string.doctor_rx_badge_active) to SeverityBadgeLevel.SAFE
-        prescription.isExpired -> stringResource(R.string.doctor_rx_badge_expired) to SeverityBadgeLevel.NEUTRAL
-        prescription.status.equals("draft", ignoreCase = true) ->
+    val statusBucket = classifyPrescriptionStatus(prescription)
+    val (statusLabel, statusLevel) = when (statusBucket) {
+        PrescriptionStatusBucket.CANCELLED ->
+            stringResource(R.string.doctor_rx_badge_cancelled) to SeverityBadgeLevel.MAJOR
+        PrescriptionStatusBucket.DISPENSED -> {
+            val resId = if (prescription.isDispensed) {
+                R.string.doctor_rx_badge_dispensed
+            } else {
+                R.string.doctor_rx_badge_completed
+            }
+            stringResource(resId) to SeverityBadgeLevel.INFO
+        }
+        PrescriptionStatusBucket.ACTIVE ->
+            stringResource(R.string.doctor_rx_badge_active) to SeverityBadgeLevel.SAFE
+        PrescriptionStatusBucket.EXPIRED ->
+            stringResource(R.string.doctor_rx_badge_expired) to SeverityBadgeLevel.NEUTRAL
+        PrescriptionStatusBucket.DRAFT ->
             stringResource(R.string.doctor_orders_badge_draft) to SeverityBadgeLevel.VIOLET
-        else -> prescription.status.replaceFirstChar { it.uppercase() } to SeverityBadgeLevel.NEUTRAL
+        PrescriptionStatusBucket.PENDING ->
+            stringResource(R.string.doctor_rx_badge_pending) to SeverityBadgeLevel.NEUTRAL
     }
 
-    val primaryMed = prescription.displayItems.firstOrNull()?.medicationName?.takeIf { it.isNotBlank() }
+    val context = LocalContext.current
+    val primaryMedSummary = formatPrimaryMedicationSummary(
+        items = prescription.displayItems,
+        extraOneLabel = stringResource(R.string.doctor_rx_card_more_medications_one),
+        extraManyLabel = { count -> context.getString(R.string.doctor_rx_card_more_medications_many, count) },
+    )
     val compactSubtitle = listOfNotNull(
-        primaryMed,
-        prescription.createdAt.take(10).takeIf { it.isNotBlank() },
+        primaryMedSummary,
+        formatDocumentShortDate(prescription.prescribedDate ?: prescription.createdAt),
     ).joinToString(" · ")
 
     DocumentListCard(
         type = DocumentListType.RECEITA,
-        title = prescription.patientName?.takeIf { it.isNotBlank() }
-            ?: stringResource(R.string.doctor_rx_card_default_patient),
+        title = resolveVisiblePatientTitle(
+            patientName = prescription.patientName,
+            patientDni = prescription.patientDni,
+            fallbackLabel = stringResource(R.string.doctor_rx_card_default_patient),
+        ),
         subtitle = compactSubtitle,
         statusLabel = statusLabel,
         statusLevel = statusLevel,
