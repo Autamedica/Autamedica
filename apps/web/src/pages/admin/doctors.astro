@@ -1,7 +1,10 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import AdminHeader from '@/components/admin/AdminHeader.astro';
-import { DoctorAdminDashboard } from '@/components/admin/DoctorAdminDashboard';
+import {
+  DoctorAdminDashboard,
+  parseDoctorDashboardUrlFilters,
+} from '@/components/admin/DoctorAdminDashboard';
 import { resolveAdminRole } from '@/lib/admin/auth';
 import { getI18n } from '@/i18n/index';
 
@@ -19,6 +22,8 @@ const role = await resolveAdminRole(session, Astro.locals.supabase);
 if (!role) {
   return Astro.redirect('/admin/unauthorized');
 }
+
+const initialFilters = parseDoctorDashboardUrlFilters(Astro.url.searchParams);
 ---
 
 <Layout title={copy.metaTitle} description={copy.metaDescription}>
@@ -41,7 +46,11 @@ if (!role) {
       </section>
 
       <section>
-        <DoctorAdminDashboard initialLocale={locale} client:load />
+        <DoctorAdminDashboard
+          initialLocale={locale}
+          initialFilters={initialFilters}
+          client:load
+        />
       </section>
     </main>
   </div>

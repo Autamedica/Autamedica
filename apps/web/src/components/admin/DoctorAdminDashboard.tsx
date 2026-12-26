@@ -412,11 +412,40 @@ function DoctorCountryList({ country, doctors, selectedDoctorId, onSelect, local
   );
 }
 
-export interface DoctorAdminDashboardProps {
-  initialLocale?: Locale;
+export interface DoctorDashboardFilters {
+  searchQuery: string;
+  sisaFilter: string;
+  statusFilter: string;
+  qaScope: QaScopeFilter;
+  countryFilter: string;
 }
 
-export function DoctorAdminDashboard({ initialLocale }: DoctorAdminDashboardProps = {}) {
+export function parseDoctorDashboardUrlFilters(
+  search: string | URLSearchParams | null | undefined,
+): DoctorDashboardFilters {
+  const params =
+    search instanceof URLSearchParams
+      ? search
+      : new URLSearchParams(typeof search === 'string' ? search : '');
+  const rawQaScope = params.get('qaScope');
+  return {
+    searchQuery: params.get('q') ?? '',
+    sisaFilter: params.get('sisa') ?? 'all',
+    statusFilter: params.get('status') ?? 'all',
+    qaScope: rawQaScope === 'all' || rawQaScope === 'qa_only' ? rawQaScope : 'real_only',
+    countryFilter: params.get('country') ?? 'all',
+  };
+}
+
+export interface DoctorAdminDashboardProps {
+  initialLocale?: Locale;
+  initialFilters?: Partial<DoctorDashboardFilters>;
+}
+
+export function DoctorAdminDashboard({
+  initialLocale,
+  initialFilters,
+}: DoctorAdminDashboardProps = {}) {
   const { locale, timeZone, dict, isPt } = useAdminPreferences({ initialLocale });
   const licenseVerificationLock = useRef(createLicenseVerificationLock());
   const [doctors, setDoctors] = useState<Doctor[]>([]);
@@ -427,25 +456,17 @@ export function DoctorAdminDashboard({ initialLocale }: DoctorAdminDashboardProp
   const [error, setError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Search & Filter state (restored from URL)
-  const [searchQuery, setSearchQuery] = useState(() =>
-    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') ?? '' : '',
-  );
-  const [sisaFilter, setSisaFilter] = useState<string>(() =>
-    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('sisa') ?? 'all' : 'all',
-  );
-  const [statusFilter, setStatusFilter] = useState<string>(() =>
-    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('status') ?? 'all' : 'all',
-  );
+  // Search & Filter state (deterministic on SSR & initial hydration; URL synced post-hydration when omitted)
+  const [searchQuery, setSearchQuery] = useState<string>(() => initialFilters?.searchQuery ?? '');
+  const [sisaFilter, setSisaFilter] = useState<string>(() => initialFilters?.sisaFilter ?? 'all');
+  const [statusFilter, setStatusFilter] = useState<string>(() => initialFilters?.statusFilter ?? 'all');
   const [qaScope, setQaScope] = useState<QaScopeFilter>(() => {
-    if (typeof window === 'undefined') return 'real_only';
-    const raw = new URLSearchParams(window.location.search).get('qaScope');
+    const raw = initialFilters?.qaScope;
     return raw === 'all' || raw === 'qa_only' ? raw : 'real_only';
   });
-  const [countryFilter, setCountryFilter] = useState<string>(() =>
-    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('country') ?? 'all' : 'all',
-  );
+  const [countryFilter, setCountryFilter] = useState<string>(() => initialFilters?.countryFilter ?? 'all');
   const [localeFilter, setLocaleFilter] = useState<string>('all');
+  const [hasHydratedUrl, setHasHydratedUrl] = useState<boolean>(() => Boolean(initialFilters));
 
   const qaCopy = dict.admin.countryQa;
   const isoOptions = useMemo(() => getCountrySelectOptions(locale), [locale]);
@@ -558,8 +579,20 @@ export function DoctorAdminDashboard({ initialLocale }: DoctorAdminDashboardProp
   }, [qaScope]);
 
   useEffect(() => {
+    if (hasHydratedUrl) return;
+    const urlFilters = parseDoctorDashboardUrlFilters(window.location.search);
+    setSearchQuery(urlFilters.searchQuery);
+    setSisaFilter(urlFilters.sisaFilter);
+    setStatusFilter(urlFilters.statusFilter);
+    setQaScope(urlFilters.qaScope);
+    setCountryFilter(urlFilters.countryFilter);
+    setHasHydratedUrl(true);
+  }, [hasHydratedUrl]);
+
+  useEffect(() => {
+    if (!hasHydratedUrl) return;
     void fetchDoctors();
-  }, [fetchDoctors]);
+  }, [fetchDoctors, hasHydratedUrl]);
 
   const handleExportDoctorsCsv = () => {
     const params = new URLSearchParams();
@@ -571,6 +604,7 @@ export function DoctorAdminDashboard({ initialLocale }: DoctorAdminDashboardProp
   };
 
   useEffect(() => {
+    if (!hasHydratedUrl) return;
     syncAdminUrlParams(
       {
         q: searchQuery.trim() || null,
@@ -581,14 +615,17 @@ export function DoctorAdminDashboard({ initialLocale }: DoctorAdminDashboardProp
       },
       { replace: true },
     );
-  }, [searchQuery, sisaFilter, statusFilter, selectedDoctor?.id, timeZone]);
+  }, [hasHydratedUrl, searchQuery, sisaFilter, statusFilter, selectedDoctor?.id, timeZone]);
 
   useEffect(() => {
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search);
-      setSearchQuery(params.get('q') ?? '');
-      setSisaFilter(params.get('sisa') ?? 'all');
-      setStatusFilter(params.get('status') ?? 'all');
+      const urlFilters = parseDoctorDashboardUrlFilters(params);
+      setSearchQuery(urlFilters.searchQuery);
+      setSisaFilter(urlFilters.sisaFilter);
+      setStatusFilter(urlFilters.statusFilter);
+      setQaScope(urlFilters.qaScope);
+      setCountryFilter(urlFilters.countryFilter);
       const rec = params.get('record');
       setSelectedDoctor(rec ? doctors.find((d) => d.id === rec) ?? null : null);
     };
