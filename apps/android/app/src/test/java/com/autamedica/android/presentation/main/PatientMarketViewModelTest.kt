@@ -3,6 +3,7 @@ package com.autamedica.android.presentation.main
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.repository.PatientClinicStore
 import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.domain.model.CareCountrySwitchBlockReason
 import com.autamedica.android.domain.model.CareMarket
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.PatientProfileSnapshot
@@ -43,7 +44,9 @@ private class FakeAuthRepository : AuthRepository {
 private class FakeProfileRepository : ProfileRepository {
     var careCountry: Result<String?> = Result.success("AR")
     var switchResult: suspend (String, String?) -> Result<String> = { country, _ -> Result.success(country) }
+    var cancelPendingResult: suspend () -> Result<Int> = { Result.success(1) }
     var switchCalls = 0
+    var cancelCalls = 0
 
     override suspend fun getProfile(): Result<User> = Result.success(User("patient", "", UserRole.PATIENT))
     override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(null)
@@ -51,6 +54,10 @@ private class FakeProfileRepository : ProfileRepository {
     override suspend fun switchCareCountry(country: String, expected: String?): Result<String> {
         switchCalls++
         return switchResult(country, expected)
+    }
+    override suspend fun cancelPendingPaymentDispatches(): Result<Int> {
+        cancelCalls++
+        return cancelPendingResult()
     }
     override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> =
         Result.failure(NotImplementedError())
@@ -153,5 +160,107 @@ class PatientMarketViewModelTest {
         profiles.careCountry = Result.failure(IllegalStateException())
         model.select("BR")
         assertThat(model.state.value).isEqualTo(PatientSession.LookupFailed)
+    }
+
+    @Test
+    fun mapsEachRpcBlockingCauseInsteadOfCollapsingIntoGenericError() = runTest(dispatcher) {
+        val cases = listOf(
+            "care_country_dispatch_pending_payment" to CareCountrySwitchBlockReason.DISPATCH_PENDING_PAYMENT,
+            "care_country_appointment_payment_pending" to CareCountrySwitchBlockReason.APPOINTMENT_PAYMENT_PENDING,
+            "care_country_appointment_in_progress" to CareCountrySwitchBlockReason.APPOINTMENT_IN_PROGRESS,
+            "care_country_visit_active" to CareCountrySwitchBlockReason.GUARDIA_IN_PROGRESS,
+            "care_country_changed" to CareCountrySwitchBlockReason.COUNTRY_CHANGED_CONCURRENTLY,
+            "network_unavailable" to CareCountrySwitchBlockReason.UNKNOWN,
+        )
+
+        for ((rpcMessage, expectedReason) in cases) {
+            profiles.careCountry = Result.success("AR")
+            profiles.switchResult = { _, _ -> Result.failure(IllegalStateException(rpcMessage)) }
+            val model = create()
+
+            model.select("BR")
+            val blocked = model.state.value as PatientSession.Ready
+            assertThat(blocked.market).isEqualTo(CareMarket.AR)
+            assertThat(blocked.switchFailed).isTrue()
+            assertThat(blocked.switchFailure?.reason).isEqualTo(expectedReason)
+            assertThat(blocked.switchFailure?.targetCountry).isEqualTo("BR")
+            assertThat(blocked.switchedFromMarket).isNull()
+        }
+    }
+
+    @Test
+    fun cancelPendingDispatchAndRetrySwitchesCountryAndEmitsCurrencyNotice() = runTest(dispatcher) {
+        profiles.careCountry = Result.success("AR")
+        profiles.switchResult = { _, _ ->
+            Result.failure(IllegalStateException("care_country_dispatch_pending_payment"))
+        }
+        val model = create()
+
+        model.select("BR")
+        val blocked = model.state.value as PatientSession.Ready
+        assertThat(blocked.switchFailure?.reason).isEqualTo(CareCountrySwitchBlockReason.DISPATCH_PENDING_PAYMENT)
+        assertThat(blocked.switchFailure?.reason?.canCancelPendingDispatch).isTrue()
+
+        profiles.switchResult = { country, _ -> Result.success(country) }
+        profiles.careCountry = Result.success("BR")
+        model.cancelPendingDispatchAndRetry()
+
+        val confirmed = model.state.value as PatientSession.Ready
+        assertThat(profiles.cancelCalls).isEqualTo(1)
+        assertThat(confirmed.market).isEqualTo(CareMarket.BR)
+        assertThat(confirmed.switchFailed).isFalse()
+        assertThat(confirmed.switchFailure).isNull()
+        assertThat(confirmed.switchedFromMarket).isEqualTo(CareMarket.AR)
+
+        model.dismissSwitchNotice()
+        val dismissed = model.state.value as PatientSession.Ready
+        assertThat(dismissed.switchedFromMarket).isNull()
+    }
+
+    @Test
+    fun liveVisitStillBlocksAndRejectsCancelAction() = runTest(dispatcher) {
+        profiles.careCountry = Result.success("AR")
+        profiles.switchResult = { _, _ ->
+            Result.failure(IllegalStateException("care_country_visit_active"))
+        }
+        val model = create()
+
+        model.select("BR")
+        val blocked = model.state.value as PatientSession.Ready
+        assertThat(blocked.switchFailure?.reason).isEqualTo(CareCountrySwitchBlockReason.GUARDIA_IN_PROGRESS)
+        assertThat(blocked.switchFailure?.reason?.canCancelPendingDispatch).isFalse()
+
+        model.cancelPendingDispatchAndRetry()
+        assertThat(profiles.cancelCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun cancelPendingDispatchStillRespectsConcurrentLiveVisitOnRetry() = runTest(dispatcher) {
+        profiles.careCountry = Result.success("AR")
+        profiles.switchResult = { _, _ ->
+            Result.failure(IllegalStateException("care_country_dispatch_pending_payment"))
+        }
+        val model = create()
+
+        model.select("BR")
+        profiles.switchResult = { _, _ ->
+            Result.failure(IllegalStateException("care_country_visit_active"))
+        }
+        model.cancelPendingDispatchAndRetry()
+
+        val stillBlocked = model.state.value as PatientSession.Ready
+        assertThat(profiles.cancelCalls).isEqualTo(1)
+        assertThat(stillBlocked.market).isEqualTo(CareMarket.AR)
+        assertThat(stillBlocked.switchFailure?.reason).isEqualTo(CareCountrySwitchBlockReason.GUARDIA_IN_PROGRESS)
+    }
+
+    @Test
+    fun nestedCauseThrowableStillMapsBlockingReason() {
+        val wrapped = RuntimeException(
+            "RPC failed",
+            IllegalStateException("ERROR: care_country_appointment_payment_pending (SQLSTATE 55000)"),
+        )
+        assertThat(CareCountrySwitchBlockReason.fromThrowable(wrapped))
+            .isEqualTo(CareCountrySwitchBlockReason.APPOINTMENT_PAYMENT_PENDING)
     }
 }
