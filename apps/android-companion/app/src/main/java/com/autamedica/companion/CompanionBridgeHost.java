@@ -35,6 +35,8 @@ final class CompanionBridgeHost {
                 cdpProxy = new LocalCdpProxy(appCtx);
             }
             cdpProxy.start();
+
+            ShizukuBridgeManager.shared().ensureStarted(appCtx);
         }
     }
 
@@ -43,6 +45,7 @@ final class CompanionBridgeHost {
             if (AccessibilityControlService.isConnected() || CompanionRuntimeService.isRunning()) {
                 return;
             }
+            ShizukuBridgeManager.shared().stop();
             if (controlServer != null) {
                 controlServer.stop();
                 controlServer = null;

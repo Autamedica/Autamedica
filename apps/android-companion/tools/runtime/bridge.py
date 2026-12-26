@@ -106,18 +106,27 @@ class CompanionBridge:
         path: str,
         body: bytes | None = None,
         content_type: str | None = None,
+        timeout: float | None = None,
     ) -> tuple[int, dict[str, str], bytes]:
         headers = self._headers(content_type)
+        effective_timeout = max(0.5, float(timeout)) if timeout is not None else self.timeout
         last_conn_err: Exception | None = None
         for base in self._candidate_urls():
             for attempt in range(2):
                 with self._conn_lock:
                     conn = self._get_conn(base)
                     try:
+                        conn.timeout = effective_timeout
+                        if conn.sock is not None:
+                            try:
+                                conn.sock.settimeout(effective_timeout)
+                            except OSError:
+                                pass
                         conn.request(method, path, body=body, headers=headers)
                         if conn.sock is not None:
                             try:
                                 conn.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                                conn.sock.settimeout(effective_timeout)
                             except OSError:
                                 pass
                         resp = conn.getresponse()
@@ -125,6 +134,13 @@ class CompanionBridge:
                         resp_headers = {k.lower(): v for k, v in resp.getheaders()}
                         if resp_headers.get("connection", "").lower() == "close":
                             self._close_conn(base)
+                        else:
+                            conn.timeout = self.timeout
+                            if conn.sock is not None:
+                                try:
+                                    conn.sock.settimeout(self.timeout)
+                                except OSError:
+                                    pass
                         self.base_url = base
                         return resp.status, resp_headers, data
                     except (http.client.HTTPException, BrokenPipeError, ConnectionResetError) as exc:
@@ -147,9 +163,16 @@ class CompanionBridge:
             raise CompanionBridgeError(f"GET {path} failed with HTTP {status}: {raw}")
         return json.loads(raw) if raw else {"ok": True}
 
-    def post(self, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    def post(
+        self,
+        path: str,
+        payload: dict[str, Any] | None = None,
+        timeout: float | None = None,
+    ) -> dict[str, Any]:
         body = json.dumps(payload or {}).encode("utf-8")
-        status, _, raw_bytes = self._request_raw("POST", path, body=body, content_type="application/json")
+        status, _, raw_bytes = self._request_raw(
+            "POST", path, body=body, content_type="application/json", timeout=timeout
+        )
         raw = raw_bytes.decode("utf-8", errors="replace")
         if status >= 400:
             raise CompanionBridgeError(f"POST {path} failed with HTTP {status}: {raw}")
@@ -1010,6 +1033,39 @@ class CompanionBridge:
 
     def runtime_stop(self) -> dict[str, Any]:
         return self.post("/v1/runtime/stop", {})
+
+    # --- Shizuku Persistent Shell Bridge ---
+
+    def shizuku_status(self) -> dict[str, Any]:
+        return self.get("/v1/shizuku/status")
+
+    def shizuku_reconnect(self, timeout_ms: int = 5000) -> dict[str, Any]:
+        effective_timeout = max(self.timeout, (max(500, int(timeout_ms)) / 1000.0) + 5.0)
+        return self.post(
+            "/v1/shizuku/reconnect",
+            {"timeout_ms": int(timeout_ms)},
+            timeout=effective_timeout,
+        )
+
+    def shizuku_request_permission(self) -> dict[str, Any]:
+        return self.post("/v1/shizuku/request_permission", {})
+
+    def shizuku_exec(
+        self,
+        command: str,
+        timeout_ms: int = 10000,
+        max_output_bytes: int = 65536,
+    ) -> dict[str, Any]:
+        effective_timeout = max(self.timeout, (max(200, int(timeout_ms)) / 1000.0) + 5.0)
+        return self.post(
+            "/v1/shizuku/exec",
+            {
+                "command": command,
+                "timeout_ms": int(timeout_ms),
+                "max_output_bytes": int(max_output_bytes),
+            },
+            timeout=effective_timeout,
+        )
 
     def is_screen_ready(self) -> bool:
         h = self.health()

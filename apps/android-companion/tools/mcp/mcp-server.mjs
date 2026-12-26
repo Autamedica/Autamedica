@@ -71,6 +71,9 @@ const tools = [
   { name: "android_a11y_audit", description: "Ejecuta auditoría automática de accesibilidad WCAG/Material/TalkBack sobre la pantalla actual (etiquetas faltantes, touch targets <48dp, campos editables sin hint, recortes, headings).", inputSchema: { type: "object", properties: { display_id: { type: "integer", minimum: 0 }, all_windows: { type: "boolean" } }, additionalProperties: false } },
   { name: "android_ui_gate_check", description: "Detector pasivo de solo lectura sobre la UI nativa Android: clasifica login/password, 2FA/OTP, biometría, diálogos de permisos, CAPTCHA/verificación humana o confirmación de pago sin interactuar.", inputSchema: { type: "object", properties: { display_id: { type: "integer", minimum: 0 } }, additionalProperties: false } },
   { name: "android_recover_accessibility", description: "Abre Ajustes de Accesibilidad y/o publica notificación accionable para reactivar AccessibilityControlService cuando el bridge está en modo degradado.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "android_shizuku_status", description: "Devuelve el estado persistente de Shizuku (instalado, binder vivo, permiso, UserService UID 2000/0, último fallo).", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "android_shizuku_reconnect", description: "Fuerza reintento inmediato y espera a que el UserService de Shizuku quede enlazado (solo loopback 127.0.0.1).", inputSchema: { type: "object", properties: { timeout_ms: { type: "integer", minimum: 500, maximum: 15000 } }, additionalProperties: false } },
+  { name: "android_shizuku_exec", description: "Ejecuta un comando shell en el UserService persistente de Shizuku (UID 2000/0, estrictamente solo loopback 127.0.0.1).", inputSchema: { type: "object", properties: { command: { type: "string" }, timeout_ms: { type: "integer", minimum: 200, maximum: 20000 }, max_output_bytes: { type: "integer", minimum: 1024, maximum: 262144 } }, required: ["command"], additionalProperties: false } },
 
   { name: "android_set_text", description: "Inyecta texto directo en un nodo Android por path o ref+snapshot_id sin abrir teclado (~15 ms), con display_id, window_id y auto_heal opcionales.", inputSchema: { type: "object", properties: { path: { type: "string" }, ref: { type: "string" }, snapshot_id: { type: "string" }, display_id: { type: "integer", minimum: 0 }, window_id: { type: "integer", minimum: 1 }, expected_package: { type: "string" }, strict_generation: { type: "boolean" }, auto_heal: { type: "boolean" }, text: { type: "string" } }, required: ["text"], additionalProperties: false } },
   { name: "android_screenshot", description: "Captura rápida de pantalla o ventana Android (WebP escalado 0.5x por defecto; soporta display_id, window_id API 34+, format, scale, quality, fresh).", inputSchema: { type: "object", properties: { display_id: { type: "integer", minimum: 0 }, window_id: { type: "integer", minimum: 1 }, format: { type: "string", enum: ["webp", "jpeg", "png"] }, scale: { type: "number", minimum: 0.25, maximum: 1 }, quality: { type: "integer", minimum: 30, maximum: 100 }, fresh: { type: "boolean" } }, additionalProperties: false } },
@@ -406,6 +409,12 @@ async function callTool(name, args) {
     }
     case "android_recover_accessibility":
       return [{ type: "text", text: JSON.stringify(await post("/v1/recovery/accessibility_settings", {})) }];
+    case "android_shizuku_status":
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/shizuku/status")).json()) }];
+    case "android_shizuku_reconnect":
+      return [{ type: "text", text: JSON.stringify(await post("/v1/shizuku/reconnect", args)) }];
+    case "android_shizuku_exec":
+      return [{ type: "text", text: JSON.stringify(await post("/v1/shizuku/exec", args)) }];
     case "android_set_text":
       return [{ type: "text", text: JSON.stringify(await post("/v1/set_text", args)) }];
     case "android_screenshot": {
@@ -835,7 +844,7 @@ for await (const line of rl) {
       send({ jsonrpc: "2.0", id, result: {
         protocolVersion: PROTOCOL,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "autamedica-android", version: "0.9.1" }
+        serverInfo: { name: "autamedica-android", version: "0.9.3" }
       }});
     } else if (message.method === "ping") {
       send({ jsonrpc: "2.0", id, result: {} });
