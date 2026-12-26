@@ -159,9 +159,14 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     }
 
     const patient = patientRow as PatientRow | null
+    const patientCareCountry = (patient?.care_country ?? context.careCountry)?.trim().toUpperCase() ?? null
+    const doctorCareCountry = doctor.care_country?.trim().toUpperCase() ?? null
+    if (doctorCareCountry && patientCareCountry && doctorCareCountry !== patientCareCountry) {
+      return conflict('care_country_mismatch_or_unset')
+    }
+
     const billing = resolveBillingCurrency({
-      patientCareCountry: patient?.care_country ?? context.careCountry,
-      doctorCareCountry: doctor.care_country,
+      patientCareCountry,
     })
     if (!billing.ok || !('currency' in billing)) {
       return conflict('error' in billing ? billing.error : 'billing_currency_unresolved')

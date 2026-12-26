@@ -53,6 +53,7 @@ const APPOINTMENT_ID = '55555555-5555-4555-8555-555555555555'
 
 function makeSupabaseMock(options: {
   careCountry?: 'AR' | 'BR'
+  doctorCareCountry?: 'AR' | 'BR'
   doctorFee?: number
   walletBalanceCents?: number
   existingPaymentStatus?: string | null
@@ -75,7 +76,7 @@ function makeSupabaseMock(options: {
                   doctor: {
                     id: DOCTOR_ID,
                     consultation_fee: options.doctorFee ?? 1500000,
-                    care_country: options.careCountry ?? 'AR',
+                    care_country: options.doctorCareCountry ?? options.careCountry ?? 'AR',
                   },
                 },
                 error: null,
@@ -225,6 +226,25 @@ describe('POST /api/patients/appointments/[id]/payment/bricks', () => {
 
     const response = await POST(makeContext({ currency: 'BRL' }))
     expect(response.status).toBe(409)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('rejects cross-country patient and doctor mismatch without calling broker', async () => {
+    mockPatientContext.current = { patientId: PATIENT_ID, userId: USER_ID, careCountry: 'AR' }
+    mockAdminClient.current = makeSupabaseMock({
+      careCountry: 'AR',
+      doctorCareCountry: 'BR',
+      doctorFee: 1500000,
+    })
+    const fetchMock = vi.fn()
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    const response = await POST(makeContext())
+    const json = await response.json() as { success: boolean; error: { message: string } }
+
+    expect(response.status).toBe(409)
+    expect(json.success).toBe(false)
+    expect(json.error.message).toBe('care_country_mismatch_or_unset')
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
