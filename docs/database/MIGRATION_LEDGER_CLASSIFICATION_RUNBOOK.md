@@ -13,7 +13,7 @@
 > [!IMPORTANT]
 > **Declaración explícita: ninguna migración aplicada — cero escrituras sobre producción ni staging.**
 > Este documento clasifica de forma verificable las **13 migraciones históricas** (`13/13`) reportadas con `MISSING_OBJECTS` en la auditoría solo-lectura `verify_all` (run `51834009161`, 2026-12-25) sobre `qxjjrpksmwwrmubhvjew`, y define el procedimiento operativo por ambiente (aplicar, reconciliar y rollback forward-fix).
-> **No aplica ninguna migración, no crea archivos SQL en `supabase/migrations/`, no ejecuta `supabase db push --include-all`, no modifica `supabase_migrations.schema_migrations` y no contiene PII ni secretos.**
+> **Estado actual de forward-fix (1/3):** únicamente la Propuesta 1 P2 (`20260525060000`) tiene migración forward-fix en PR creado (`supabase/migrations/20261226151000_restore_equipment_events_audit_immutable_trigger.sql`, **NO aplicada en `qx`**, requiere "sí" específico de Eduardo para aplicar). No se aplicó ninguna migración, no se ejecutó `supabase db push --include-all`, no se modificó `supabase_migrations.schema_migrations` y no contiene PII ni secretos.
 
 ---
 
@@ -58,8 +58,8 @@ Fuente verificada: GitHub Actions run `51834009161` (`Migration Ledger Read-Only
 | **Superseded** (`7/13`) | **B. Superseded por endurecimiento de seguridad — PROHIBIDO restaurar** | **5** | `20260323100000`, `20260402110000`, `20260402132000`, `20260415150000`, `20260921203000` | **Crítico si se restaura** (reabriría huecos RLS/triggers `SECURITY DEFINER` cerrados y rompería contratos CI); **PROHIBIDO restaurar**. |
 | **Obsoleta** (`3/13`) | **C. Obsoleta / superseded funcional — NO aplicar** | **3** | `20260222224500`, `20260306173000`, `20261109150000` | **Crítico en `20261109150000`** (destruiría guardias de diciembre en `match_dispatch_doctors`); **Medio-Alto en `20260306173000`/`20260222224500`** (reintroduciría tablas/función dropeadas en `20260416235904`); **NO aplicar cruda**. |
 | **Forward-fix seguro propuesto** (`3/13`) | **D. Forward-fix P3 opcional (performance / unicidad sin duplicar índices)** | **2** | `20260318100000`, `20260419000000` | **Bajo si permanece ausente** (solo performance o unicidad de seeds); **NO aplicar cruda**; forward-fix acotado sujeto a `SELECT` previo en `qx` y aprobación de Eduardo (Secciones 4.2 y 4.3). |
-| **Forward-fix seguro propuesto** (`3/13`) | **E. Forward-fix P2 recomendado (inmutabilidad CEEDS)** | **1** | `20260525060000` | **Medio-Alto si permanece ausente** (`public.equipment_events` carece del trigger append-only que sí tienen sus 4 tablas hermanas CEEDS); **forward-fix propuesto** en Sección 4.1, **NO creado ni aplicado** sin aprobación explícita de Eduardo. |
-| **Total clasificado** | — | **13 / 13** | — | **0 migraciones aplicadas en este PR (`superseded: 7`, `obsoleta: 3`, `forward-fix seguro propuesto: 3`)** |
+| **Forward-fix seguro propuesto** (`3/13`) | **E. Forward-fix P2 recomendado (inmutabilidad CEEDS)** | **1** | `20260525060000` | **Medio-Alto si permanece ausente** (`public.equipment_events` carece del trigger append-only que sí tienen sus 4 tablas hermanas CEEDS); **PR creado, NO aplicado** en Sección 4.1 (`20261226151000_restore_equipment_events_audit_immutable_trigger.sql`, autorizado por Eduardo 2026-12-26 12:06 -03; requiere "sí" específico de Eduardo para aplicar en `qx`). |
+| **Total clasificado** | — | **13 / 13** | — | **0 migraciones aplicadas (`superseded: 7`, `obsoleta: 3`, `forward-fix seguro propuesto: 3` — `1/3` P2 con PR creado y NO aplicado, `2/3` P3 sin crear ni aplicar)** |
 
 ### 2.2 Tabla Maestra de las 13 Migraciones Históricas (`13/13`)
 
@@ -75,7 +75,7 @@ Fuente verificada: GitHub Actions run `51834009161` (`Migration Ledger Read-Only
 | 8 | `20260415150000_create_medical_audit_logs.sql` | Sí (`5` stmts) | `2/3` | `policy:public.audit_logs::Anyone authenticated can insert logs` | **Superseded** (seguridad — `#605`) | **Crítico** (reabriría `INSERT WITH CHECK (true)` en `audit_logs`) / **Nulo** (cerrado por `20261031091920` + `20261222030000`) | **PROHIBIDO restaurar** |
 | 9 | `20260416235904_remote_schema.sql` | Sí (`353` stmts) | `4/8` | `4` (`deleted_at` en 3 tablas + `view:public."user_identifiers`) | **Superseded** (falso positivo del parser) | **Alto** (reaplicar dump histórico rompería cambios posteriores) / **Nulo** (los 4 objetos fallaron solo por `"` huérfana) | **NO aplicar / NO forward-fix** |
 | 10 | `20260419000000_growth_os_schema.sql` | Sí (`36` stmts) | `9/17` | `8` índices `idx_growth_*` (`6` con equivalente autogenerado en `schema.sql` + `2` `UNIQUE`) | **Forward-fix seguro propuesto** (P3 opcional: 2/8 `UNIQUE`) | **Medio** (reaplicar cruda duplicaría 6 índices o fallaría si hay seeds duplicados) / **Bajo** (sin impacto clínico; previo `SELECT` en `qx`) | **NO aplicar cruda**; forward-fix P3 opcional (solo 2 `UNIQUE` tras `SELECT` en `qx`) |
-| 11 | `20260525060000_create_clinical_safety_rules_schema.sql` | Sí (`70` stmts) | `54/55` | `trigger:public.equipment_events::trg_equipment_events_audit_immutable` | **Forward-fix seguro propuesto** (P2 recomendado CEEDS) | **Bajo** en forward-fix aislado (`BEFORE UPDATE OR DELETE` append-only) / **Medio-Alto si permanece ausente** (brecha de inmutabilidad en log de auditoría CEEDS) | **Forward-fix P2 propuesto** (pendiente aprobación de Eduardo) |
+| 11 | `20260525060000_create_clinical_safety_rules_schema.sql` | Sí (`70` stmts) | `54/55` | `trigger:public.equipment_events::trg_equipment_events_audit_immutable` | **Forward-fix seguro propuesto** (P2 recomendado CEEDS) | **Bajo** en forward-fix aislado (`BEFORE UPDATE OR DELETE` append-only) / **Medio-Alto si permanece ausente** (brecha de inmutabilidad en log de auditoría CEEDS) | **Forward-fix P2 — PR creado, NO aplicado** (`20261226151000_restore_equipment_events_audit_immutable_trigger.sql`; requiere "sí" específico de Eduardo para aplicar en `qx`) |
 | 12 | `20260921203000_pharmacy_dispatch_patient_ownership.sql` | Sí (`11` stmts) | `2/4` (`1` sup.) | `policy:public.pharmacy_dispatch_requests::pharmacy_dispatch_requests_select_confined`, `..._update_assigned_or_owner` | **Superseded** (seguridad — confinamiento PHI) | **Crítico** (reintroduciría políticas permisivas que chocan con aislamiento de país y columnas inmutables) / **Nulo** (sustituida por `20261021234645`, `20261105060000`, `20261218181000`) | **PROHIBIDO restaurar** |
 | 13 | `20261109150000_jordan_generalist_only_dispatch.sql` | **No** (`only_in_repo`) | `1/5` | `3` funciones `app_private.*jordan*` + trigger `zz_guard_jordan_general_service_assignment` | **Obsoleta** (incompatible con guardias de dic-2026) | **Crítico** (sobrescribiría `public.match_dispatch_doctors` y rompería switch, créditos, boost vademécum, heartbeat 120s y precios dinámicos) / **Nulo** (flujo Jordan cubierto por ledger/guardias vigentes) | **PROHIBIDO aplicar** |
 
@@ -174,7 +174,7 @@ Fuente verificada: GitHub Actions run `51834009161` (`Migration Ledger Read-Only
   - `public.equipment_events` es consumida activamente por `apps/web/src/lib/clinical-safety/repos/equipment-safety.repo.ts` y declarada append-only en el diseño CEEDS (`HL7 FHIR: AuditEvent`).
   - Ninguna migración posterior eliminó intencionalmente este trigger.
 - **Riesgo:** **medio-alto si permanece ausente** (`equipment_events` admite `UPDATE`/`DELETE` sin el guard de inmutabilidad que sí protege al resto de tablas de auditoría CEEDS); **riesgo mínimo** en el forward-fix aislado de la Sección 4.1 (solo restaura el trigger `BEFORE UPDATE OR DELETE`, sin tocar RLS, datos ni otras funciones).
-- **Veredicto:** **Único objeto real de seguridad/auditoría faltante entre las 13 históricas.** Forward-fix seguro P2 propuesto en la Sección 4.1 (**NO creado ni aplicado** hasta aprobación explícita de Eduardo).
+- **Veredicto:** **Único objeto real de seguridad/auditoría faltante entre las 13 históricas.** Forward-fix seguro P2 implementado en `supabase/migrations/20261226151000_restore_equipment_events_audit_immutable_trigger.sql` (Sección 4.1) — **PR creado (autorizado por Eduardo 2026-12-26 12:06 -03), NO aplicado en `qx`** (requiere "sí" específico de Eduardo para aplicar).
 
 #### 12. `20260921203000_pharmacy_dispatch_patient_ownership.sql` — Superseded por seguridad (PROHIBIDO restaurar)
 - **Evidencia:** `in_ledger=true`, `11` statements, `2/4` presentes (`requested_by_user_id` y su índice), `1` superseded (`pharmacy_dispatch_requests_insert_owner`); faltan `policy:public.pharmacy_dispatch_requests::pharmacy_dispatch_requests_select_confined` y `policy:public.pharmacy_dispatch_requests::pharmacy_dispatch_requests_update_assigned_or_owner`.
@@ -221,26 +221,34 @@ El diagnóstico forense sobre el artefacto `run 51834009161` demostró cuatro li
 
 ---
 
-## 4. Propuestas de Forward-Fix (Referencia — NO Creadas ni Aplicadas Sin Aprobación de Eduardo)
+## 4. Propuestas de Forward-Fix (1/3 PR Creado — NO Aplicado; 2/3 Referencia Sin Crear)
 
 > [!WARNING]
-> **Ningún bloque SQL de esta sección está creado en `supabase/migrations/` ni aplicado en ningún ambiente.** Toda ejecución requiere: (1) aprobación explícita de Eduardo, (2) PR dedicado validado en CI por `migration-replay-audit.yml`, y (3) aplicación aislada mediante `.github/workflows/supabase-apply-migration.yml` (nunca `db push --include-all`).
+> **Ninguna migración de esta sección está aplicada en `qx` ni en `staging`.** Únicamente la Propuesta 1 (P2, `20260525060000`) cuenta con archivo forward-fix en PR creado (`supabase/migrations/20261226151000_restore_equipment_events_audit_immutable_trigger.sql`, autorizado por Eduardo `2026-12-26 12:06 -03`, **NO aplicado**); las Propuestas 2 y 3 (P3 opcionales) siguen sin crearse ni aplicarse. Toda aplicación en `qx` o `staging` requiere: (1) "sí" específico de Eduardo para aplicar, (2) PR validado en CI por `migration-replay-audit.yml` y mergeado en `main`, y (3) aplicación aislada mediante `.github/workflows/supabase-apply-migration.yml` (nunca `db push --include-all`).
 
 ### 4.1 Propuesta 1 (P2 — Recomendada): Inmutabilidad CEEDS en `public.equipment_events` (origen `20260525060000`)
 
+- **Estado:** **PR creado, NO aplicado** (autorizado por Eduardo `2026-12-26 12:06 -03`; archivo `supabase/migrations/20261226151000_restore_equipment_events_audit_immutable_trigger.sql`; **NO aplicado en `qx`**, requiere "sí" específico de Eduardo para aplicar).
 - **Objetivo:** restaurar el único objeto de seguridad/auditoría genuinamente ausente (`trg_equipment_events_audit_immutable`), alineando `public.equipment_events` con los 4 triggers hermanos ya vivos en `qx`.
 - **Riesgo de regresión:** mínimo (solo impide `UPDATE`/`DELETE` sobre un log append-only; no altera `INSERT`, `SELECT`, RLS ni `prevent_safety_audit_mutation()`).
-- **Verificación previa obligatoria en `qx` (solo lectura):** confirmar que `public.equipment_events` y `public.prevent_safety_audit_mutation()` existen y que ningún job/endpoint ejecuta `UPDATE`/`DELETE` sobre `equipment_events`.
-- **SQL forward-fix propuesto (nueva migración futura `YYYYMMDDHHMMSS_restore_equipment_events_audit_immutable_trigger.sql`):**
+- **Verificación en repo y pre-check en `qx`:** verificado en el repo que `public.prevent_safety_audit_mutation()` sigue definida en `20260525060000_create_clinical_safety_rules_schema.sql` (con `search_path = pg_catalog` en `20261029040528_fix_eighteen_mutable_search_paths_20261029.sql`) y nunca fue dropeada; en `qx` (run `51834009161`), `54/55` objetos de `20260525060000` (incluidos `public.equipment_events`, `public.prevent_safety_audit_mutation()` y los 4 triggers hermanos CEEDS) están presentes y únicamente falta `trg_equipment_events_audit_immutable`.
+- **SQL forward-fix creado en PR (NO aplicado — `supabase/migrations/20261226151000_restore_equipment_events_audit_immutable_trigger.sql`):**
 
 ```sql
--- Forward-fix propuesto (Ref #1052, origen 20260525060000):
+-- Ref #1052 (forward-fix P2 de 3 propuestos, origen 20260525060000_create_clinical_safety_rules_schema.sql):
 -- Restaura únicamente el trigger append-only faltante en public.equipment_events.
+-- La función public.prevent_safety_audit_mutation() sigue definida por 20260525060000
+-- (con search_path endurecido en 20261029040528) y no se modifica aquí.
+-- Idempotente tanto en replay limpio de CI como en producción qx.
+
 BEGIN;
+
 SET LOCAL lock_timeout = '3s';
 SET LOCAL statement_timeout = '15s';
 
-DROP TRIGGER IF EXISTS trg_equipment_events_audit_immutable ON public.equipment_events;
+DROP TRIGGER IF EXISTS trg_equipment_events_audit_immutable
+  ON public.equipment_events;
+
 CREATE TRIGGER trg_equipment_events_audit_immutable
   BEFORE UPDATE OR DELETE ON public.equipment_events
   FOR EACH STATEMENT
