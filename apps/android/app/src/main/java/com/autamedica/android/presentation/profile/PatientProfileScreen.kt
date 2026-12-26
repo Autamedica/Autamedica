@@ -93,6 +93,7 @@ import com.autamedica.android.presentation.common.LocalCareMarket
 import com.autamedica.android.presentation.common.PatientMarketSelector
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
 import com.autamedica.android.presentation.dashboard.components.formatCents
+import com.autamedica.android.presentation.payments.AutamedicaBricksPaymentSheet
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import java.util.Locale
 
@@ -458,6 +459,15 @@ fun PatientProfileScreen(
             onConfirmTopup = { amount ->
                 viewModel.topupWallet(amount)
             },
+        )
+    }
+
+    uiState.activeBricksPayment?.let { bricksSession ->
+        AutamedicaBricksPaymentSheet(
+            session = bricksSession,
+            onSubmitTokenizedPayment = viewModel::submitTopupBricksPayment,
+            onFallbackCheckoutPro = viewModel::fallbackToCheckoutProTopup,
+            onDismiss = viewModel::dismissTopupBricksPayment,
         )
     }
 

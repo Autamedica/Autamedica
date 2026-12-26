@@ -1,5 +1,8 @@
 package com.autamedica.android.domain.repository
 
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
+
 data class WalletBalanceDetails(
     val availableCreditCents: Long,
     val currency: String?,
@@ -17,4 +20,11 @@ interface WalletRepository {
         getWalletBalance().map { WalletBalanceDetails(it, null) }
 
     suspend fun createTopupPreference(amount: Double): Result<String>
+
+    suspend fun submitWalletTopupBricksPayment(
+        amount: Double,
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> =
+        Result.failure(UnsupportedOperationException("wallet_bricks_topup_unavailable"))
 }

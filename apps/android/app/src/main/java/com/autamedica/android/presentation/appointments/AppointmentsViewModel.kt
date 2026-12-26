@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.data.repository.PatientClinicStore
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.SchedulingConflictException
@@ -27,6 +29,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import com.autamedica.android.presentation.common.UiErrorMapper
+import com.autamedica.android.presentation.payments.BricksPaymentContext
+import com.autamedica.android.presentation.payments.BricksPaymentPolicy
+import com.autamedica.android.presentation.payments.BricksPaymentSession
 import javax.inject.Inject
 
 internal const val SCHEDULING_CONFLICT_ERROR_KEY = "appointments_error_scheduling_conflict"
@@ -57,6 +62,12 @@ data class AppointmentsUiState(
     val bookingPaymentMessage: String? = null,
     val bookingErrorMessage: String? = null,
     val checkoutUrlToLaunch: String? = null,
+    val activeBricksPayment: BricksPaymentSession? = null,
+    val pendingBricksAppointmentId: String? = null,
+    val pendingBricksFallbackCheckoutUrl: String? = null,
+    val pendingBricksDate: LocalDate? = null,
+    val pendingBricksSlot: String? = null,
+    val pendingBricksDoctorName: String? = null,
     val rescheduleSlots: List<String> = emptyList(),
     val rescheduleSelectedDate: LocalDate = LocalDate.now(),
     val rescheduleSelectedSlot: String? = null,
@@ -502,6 +513,48 @@ class AppointmentsViewModel @Inject constructor(
                 }
 
                 val checkoutUrl = payment.checkoutUrl?.takeIf { it.startsWith("https://") }
+                val useArBricks = BricksPaymentPolicy.shouldUseBricks(state.careCountry, payment.currency)
+
+                if (useArBricks) {
+                    val amountMinor = payment.amountCents ?: Math.round(consultationFee * 100.0)
+                    appointmentPaymentPollingJob?.cancel()
+                    _uiState.update { current ->
+                        current.copy(
+                            isBooking = false,
+                            isBookingExpanded = false,
+                            bookingSuccessMessage = null,
+                            bookingPaymentMessage = "Tu reserva quedó pendiente de pago. Completá el pago para confirmar el turno.",
+                            bookingErrorMessage = null,
+                            checkoutUrlToLaunch = null,
+                            activeBricksPayment = BricksPaymentSession(
+                                context = BricksPaymentContext.APPOINTMENT,
+                                referenceId = appointment.id,
+                                amountMinor = amountMinor,
+                                currency = "ARS",
+                                careCountry = "AR",
+                                summaryLabel = doctor.name,
+                            ),
+                            pendingBricksAppointmentId = appointment.id,
+                            pendingBricksFallbackCheckoutUrl = checkoutUrl,
+                            pendingBricksDate = state.selectedDate,
+                            pendingBricksSlot = slot,
+                            pendingBricksDoctorName = doctor.name,
+                            availableSlots = remainingSlots,
+                            selectedSlot = remainingSlots.firstOrNull(),
+                        )
+                    }
+                    clinicStore.refresh()
+                    startAppointmentPaymentPolling(
+                        appointmentId = appointment.id,
+                        date = state.selectedDate,
+                        slot = slot,
+                        doctorName = doctor.name,
+                        careCountry = state.careCountry,
+                    )
+                    return@launch
+                }
+
+                val validCheckoutUrl = checkoutUrl
                     ?: throw IllegalStateException("appointment_payment_checkout_url_missing")
 
                 appointmentPaymentPollingJob?.cancel()
@@ -516,49 +569,19 @@ class AppointmentsViewModel @Inject constructor(
                             "Tu reserva quedó pendiente de pago. Completá Mercado Pago para confirmar el turno."
                         },
                         bookingErrorMessage = null,
-                        checkoutUrlToLaunch = checkoutUrl,
+                        checkoutUrlToLaunch = validCheckoutUrl,
                         availableSlots = remainingSlots,
                         selectedSlot = remainingSlots.firstOrNull(),
                     )
                 }
                 clinicStore.refresh()
-                appointmentPaymentPollingJob = viewModelScope.launch {
-                    repeat(24) {
-                        delay(2_500L)
-                        when (appointmentRepository.getAppointmentPaymentStatus(appointment.id).getOrNull()) {
-                            "approved" -> {
-                                clinicStore.refresh()
-                                _uiState.update { current ->
-                                    current.copy(
-                                        bookingSuccessMessage = formatBookingSuccessMessage(
-                                            dateLabel = formatConfirmationDate(state.selectedDate),
-                                            slot = slot,
-                                            doctorName = doctor.name,
-                                            careCountry = state.careCountry,
-                                        ),
-                                        bookingPaymentMessage = null,
-                                        bookingErrorMessage = null,
-                                    )
-                                }
-                                return@launch
-                            }
-                            "rejected", "cancelled", "failed" -> {
-                                _uiState.update { current ->
-                                    current.copy(
-                                        bookingPaymentMessage = if (isPortugueseBookingContext(state.careCountry)) {
-                                            "O pagamento não foi aprovado. A reserva permanece pendente."
-                                        } else {
-                                            "El pago no fue aprobado. La reserva permanece pendiente."
-                                        },
-                                    )
-                                }
-                                clinicStore.refresh()
-                                return@launch
-                            }
-                        }
-                    }
-                    clinicStore.refresh()
-                }
+                startAppointmentPaymentPolling(
+                    appointmentId = appointment.id,
+                    date = state.selectedDate,
+                    slot = slot,
+                    doctorName = doctor.name,
+                    careCountry = state.careCountry,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -612,6 +635,155 @@ class AppointmentsViewModel @Inject constructor(
 
     fun clearCheckoutUrl() {
         _uiState.update { it.copy(checkoutUrlToLaunch = null) }
+    }
+
+    suspend fun submitBricksPayment(
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> {
+        val state = _uiState.value
+        val appointmentId = state.pendingBricksAppointmentId
+            ?: state.activeBricksPayment?.referenceId
+            ?: return Result.failure(IllegalStateException("appointment_not_found"))
+
+        val result = appointmentRepository.submitAppointmentBricksPayment(
+            appointmentId = appointmentId,
+            idempotencyKey = idempotencyKey,
+            formData = formData,
+        )
+        return result.map { submission ->
+            val serverStatus = if (submission.fundedByCredit) {
+                "approved"
+            } else {
+                appointmentRepository.getAppointmentPaymentStatus(appointmentId).getOrNull()
+                    ?: if (submission.status == "approved" && submission.reconciled) "approved"
+                    else if (submission.status == "approved") "pending"
+                    else submission.status
+            }
+            if (serverStatus == "approved") {
+                clinicStore.refresh()
+                val date = state.pendingBricksDate ?: state.selectedDate
+                val slot = state.pendingBricksSlot ?: state.selectedSlot.orEmpty()
+                val doctorName = state.pendingBricksDoctorName ?: state.selectedDoctor?.name.orEmpty()
+                _uiState.update { current ->
+                    current.copy(
+                        bookingSuccessMessage = formatBookingSuccessMessage(
+                            dateLabel = formatConfirmationDate(date),
+                            slot = slot,
+                            doctorName = doctorName,
+                            careCountry = current.careCountry,
+                        ),
+                        bookingPaymentMessage = null,
+                        bookingErrorMessage = null,
+                    )
+                }
+            } else if (serverStatus in setOf("pending", "in_process", "authorized")) {
+                startAppointmentPaymentPolling(
+                    appointmentId = appointmentId,
+                    date = state.pendingBricksDate ?: state.selectedDate,
+                    slot = state.pendingBricksSlot ?: state.selectedSlot.orEmpty(),
+                    doctorName = state.pendingBricksDoctorName ?: state.selectedDoctor?.name.orEmpty(),
+                    careCountry = state.careCountry,
+                )
+            }
+            submission.copy(status = serverStatus)
+        }
+    }
+
+    fun fallbackToCheckoutProFromBricks() {
+        val state = _uiState.value
+        val appointmentId = state.pendingBricksAppointmentId
+            ?: state.activeBricksPayment?.referenceId
+            ?: return
+        val cachedCheckoutUrl = state.pendingBricksFallbackCheckoutUrl?.takeIf { it.startsWith("https://") }
+        _uiState.update { it.copy(activeBricksPayment = null) }
+        if (cachedCheckoutUrl != null) {
+            _uiState.update { current ->
+                current.copy(
+                    checkoutUrlToLaunch = cachedCheckoutUrl,
+                    bookingPaymentMessage = if (isPortugueseBookingContext(current.careCountry)) {
+                        "Sua reserva está pendente de pagamento. Conclua o pagamento para confirmar a consulta."
+                    } else {
+                        "Tu reserva quedó pendiente de pago. Completá Mercado Pago para confirmar el turno."
+                    },
+                    bookingErrorMessage = null,
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            appointmentRepository.createAppointmentPayment(appointmentId)
+                .onSuccess { execution ->
+                    val url = execution.checkoutUrl?.takeIf { it.startsWith("https://") }
+                    if (execution.status == "approved") {
+                        clinicStore.refresh()
+                        _uiState.update { current ->
+                            current.copy(
+                                bookingPaymentMessage = null,
+                                bookingErrorMessage = null,
+                            )
+                        }
+                    } else if (url != null) {
+                        _uiState.update { it.copy(checkoutUrlToLaunch = url, bookingErrorMessage = null) }
+                    } else {
+                        onCheckoutLaunchFailed()
+                    }
+                }
+                .onFailure {
+                    onCheckoutLaunchFailed()
+                }
+        }
+    }
+
+    fun dismissBricksPayment() {
+        _uiState.update { it.copy(activeBricksPayment = null) }
+    }
+
+    private fun startAppointmentPaymentPolling(
+        appointmentId: String,
+        date: LocalDate,
+        slot: String,
+        doctorName: String,
+        careCountry: String?,
+    ) {
+        appointmentPaymentPollingJob?.cancel()
+        appointmentPaymentPollingJob = viewModelScope.launch {
+            repeat(24) {
+                delay(2_500L)
+                when (appointmentRepository.getAppointmentPaymentStatus(appointmentId).getOrNull()) {
+                    "approved" -> {
+                        clinicStore.refresh()
+                        _uiState.update { current ->
+                            current.copy(
+                                bookingSuccessMessage = formatBookingSuccessMessage(
+                                    dateLabel = formatConfirmationDate(date),
+                                    slot = slot,
+                                    doctorName = doctorName,
+                                    careCountry = careCountry,
+                                ),
+                                bookingPaymentMessage = null,
+                                bookingErrorMessage = null,
+                            )
+                        }
+                        return@launch
+                    }
+                    "rejected", "cancelled", "failed" -> {
+                        _uiState.update { current ->
+                            current.copy(
+                                bookingPaymentMessage = if (isPortugueseBookingContext(careCountry)) {
+                                    "O pagamento não foi aprovado. A reserva permanece pendente."
+                                } else {
+                                    "El pago no fue aprobado. La reserva permanece pendiente."
+                                },
+                            )
+                        }
+                        clinicStore.refresh()
+                        return@launch
+                    }
+                }
+            }
+            clinicStore.refresh()
+        }
     }
 
     fun onCheckoutLaunchFailed() {

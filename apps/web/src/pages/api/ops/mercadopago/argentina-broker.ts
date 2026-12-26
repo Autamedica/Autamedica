@@ -24,12 +24,14 @@ const PHARMACY_ACTIONS = new Set([
 
 const WALLET_TOPUP_ACTIONS = new Set([
   'create_wallet_topup_preference',
+  'create_wallet_topup_bricks_payment',
   'get_wallet_topup_payment',
   'search_wallet_topup_payment',
 ])
 
 const APPOINTMENT_ACTIONS = new Set([
   'create_appointment_preference',
+  'create_appointment_bricks_payment',
 ])
 
 interface MercadoPagoPayment {
@@ -121,6 +123,94 @@ function safeWalletTopupPayment(payment: MercadoPagoPayment, patientId: string) 
       amount_cents: amountCents,
       currency: 'ARS',
       country_code: 'AR',
+    },
+  }
+}
+
+interface ParsedBricksFormData {
+  cardToken: string
+  paymentMethodId: string
+  installments: number
+  issuerId?: string
+  payerEmail?: string
+  identification?: { type: string; number: string }
+}
+
+function parseSafeBricksFormData(raw: unknown): ParsedBricksFormData | null {
+  const formData = raw && typeof raw === 'object' && !Array.isArray(raw)
+    ? raw as Record<string, unknown>
+    : null
+  const cardToken = typeof formData?.token === 'string' ? formData.token.trim() : ''
+  const paymentMethodId = typeof formData?.payment_method_id === 'string' ? formData.payment_method_id.trim() : ''
+  if (!cardToken || !paymentMethodId) return null
+
+  const installments =
+    typeof formData?.installments === 'number' &&
+    Number.isSafeInteger(formData.installments) &&
+    formData.installments > 0
+      ? formData.installments
+      : 1
+  const issuerId = formData?.issuer_id != null ? String(formData.issuer_id).trim() : ''
+  const payerObj = formData?.payer && typeof formData.payer === 'object'
+    ? formData.payer as Record<string, unknown>
+    : null
+  const payerEmail = typeof payerObj?.email === 'string' && SIMPLE_EMAIL.test(payerObj.email.trim())
+    ? payerObj.email.trim()
+    : undefined
+  const identificationRaw = payerObj?.identification && typeof payerObj.identification === 'object'
+    ? payerObj.identification as Record<string, unknown>
+    : null
+  const identification =
+    identificationRaw?.type && identificationRaw?.number
+      ? { type: String(identificationRaw.type), number: String(identificationRaw.number) }
+      : undefined
+
+  return {
+    cardToken,
+    paymentMethodId,
+    installments,
+    ...(issuerId ? { issuerId } : {}),
+    ...(payerEmail ? { payerEmail } : {}),
+    ...(identification ? { identification } : {}),
+  }
+}
+
+function safeAppointmentPayment(
+  payment: MercadoPagoPayment,
+  appointmentId: string,
+  patientId: string,
+  doctorId: string,
+  expectedAmountMinor: number,
+) {
+  const amountCents = Number.isFinite(payment.transaction_amount)
+    ? Math.round(payment.transaction_amount * 100)
+    : 0
+  if (
+    !PAYMENT_ID.test(String(payment.id)) ||
+    payment.currency_id !== 'ARS' ||
+    payment.external_reference !== 'apt:' + appointmentId ||
+    !Number.isSafeInteger(amountCents) ||
+    amountCents !== expectedAmountMinor
+  ) return null
+
+  return {
+    id: String(payment.id),
+    status: payment.status,
+    status_detail: payment.status_detail ?? null,
+    transaction_amount: payment.transaction_amount,
+    transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
+    currency_id: 'ARS',
+    external_reference: 'apt:' + appointmentId,
+    date_approved: payment.date_approved ?? null,
+    metadata: {
+      payment_type: 'appointment',
+      appointment_id: appointmentId,
+      patient_id: patientId,
+      doctor_id: doctorId,
+      amount_cents: amountCents,
+      currency: 'ARS',
+      country_code: 'AR',
+      checkout_channel: 'bricks',
     },
   }
 }
@@ -497,6 +587,85 @@ export const POST: APIRoute = async ({ request, locals }) => {
       return jsonOk({ id: preference.id, init_point: preference.init_point, currency: 'ARS' })
     }
 
+    if (action === 'create_appointment_bricks_payment') {
+      failureStage = 'create_appointment_bricks_payment'
+      const amountMinor = Number(body.amountMinor)
+      const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        return badRequest('invalid_argentina_payment_amount')
+      }
+      if (!IDEMPOTENCY_KEY.test(idempotencyKey)) {
+        return badRequest('invalid_bricks_idempotency_key')
+      }
+      const parsed = parseSafeBricksFormData(body.bricksFormData)
+      if (!parsed) {
+        return badRequest('invalid_bricks_payment_data')
+      }
+      const fallbackPayerEmail = typeof body.payerEmail === 'string' && SIMPLE_EMAIL.test(body.payerEmail.trim())
+        ? body.payerEmail.trim()
+        : undefined
+      const resolvedPayerEmail = parsed.payerEmail ?? fallbackPayerEmail
+      const appointmentType = typeof body.appointmentType === 'string' && body.appointmentType.trim()
+        ? body.appointmentType.trim()
+        : 'consultation'
+
+      const response = await providerFetch('/v1/payments', token, {
+        method: 'POST',
+        headers: { 'X-Idempotency-Key': idempotencyKey },
+        body: JSON.stringify({
+          transaction_amount: amountMinor / 100,
+          currency_id: 'ARS',
+          description: `AutaMedica - Consulta ${appointmentType}`,
+          statement_descriptor: 'AUTAMEDICA',
+          token: parsed.cardToken,
+          payment_method_id: parsed.paymentMethodId,
+          installments: parsed.installments,
+          ...(parsed.issuerId ? { issuer_id: parsed.issuerId } : {}),
+          external_reference: 'apt:' + appointmentId,
+          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          payer: {
+            ...(resolvedPayerEmail ? { email: resolvedPayerEmail } : {}),
+            ...(parsed.identification ? { identification: parsed.identification } : {}),
+          },
+          metadata: {
+            payment_type: 'appointment',
+            appointment_id: appointmentId,
+            patient_id: patientId,
+            doctor_id: doctorId,
+            amount_cents: amountMinor,
+            currency: 'ARS',
+            country_code: 'AR',
+            care_model: 'episode_safe_closure',
+            ceeds_closure_included: true,
+            checkout_channel: 'bricks',
+          },
+        }),
+      })
+      if (!response.ok) {
+        const error = new Error('argentina_mercadopago_bricks_payment_unavailable')
+        captureSentryException(error, {
+          surface: 'mercadopago_argentina_broker',
+          layer: 'server',
+          owner: 'argentina_broker',
+          runtimeEnv: locals.runtime?.env,
+          tags: { country: 'AR', failure_stage: failureStage, provider_http_status: response.status },
+        })
+        return serviceUnavailable('argentina_mercadopago_bricks_payment_unavailable')
+      }
+      const createdPayment = await response.json() as MercadoPagoPayment
+      const verifiedPayment = safeAppointmentPayment(
+        createdPayment,
+        appointmentId,
+        patientId,
+        doctorId,
+        amountMinor,
+      )
+      if (!verifiedPayment) {
+        return serviceUnavailable('argentina_mercadopago_bricks_response_invalid')
+      }
+      return jsonOk({ found: true, payment: verifiedPayment, currency: 'ARS' })
+    }
+
     if (action === 'create_wallet_topup_preference') {
       failureStage = 'create_wallet_topup_preference'
       const amountMinor = Number(body.amountMinor)
@@ -557,6 +726,74 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return serviceUnavailable('argentina_mercadopago_preference_invalid')
       }
       return jsonOk({ id: preference.id, init_point: preference.init_point, currency: 'ARS' })
+    }
+
+    if (action === 'create_wallet_topup_bricks_payment') {
+      failureStage = 'create_wallet_topup_bricks_payment'
+      const amountMinor = Number(body.amountMinor)
+      const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : ''
+      const payerEmail = typeof body.payerEmail === 'string' ? body.payerEmail.trim() : ''
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+        return badRequest('invalid_argentina_payment_amount')
+      }
+      if (!IDEMPOTENCY_KEY.test(idempotencyKey)) {
+        return badRequest('invalid_bricks_idempotency_key')
+      }
+      const parsed = parseSafeBricksFormData(body.bricksFormData)
+      if (!parsed) {
+        return badRequest('invalid_bricks_payment_data')
+      }
+      const resolvedPayerEmail = parsed.payerEmail ?? (SIMPLE_EMAIL.test(payerEmail) ? payerEmail : '')
+      if (!resolvedPayerEmail) {
+        return badRequest('invalid_payer_email')
+      }
+
+      const response = await providerFetch('/v1/payments', token, {
+        method: 'POST',
+        headers: { 'X-Idempotency-Key': idempotencyKey },
+        body: JSON.stringify({
+          transaction_amount: amountMinor / 100,
+          currency_id: 'ARS',
+          description: 'AutaMedica - Carga de Saldo',
+          statement_descriptor: 'AUTAMEDICA',
+          token: parsed.cardToken,
+          payment_method_id: parsed.paymentMethodId,
+          installments: parsed.installments,
+          ...(parsed.issuerId ? { issuer_id: parsed.issuerId } : {}),
+          external_reference: 'wallet_topup:' + patientId,
+          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          payer: {
+            email: resolvedPayerEmail,
+            ...(parsed.identification ? { identification: parsed.identification } : {}),
+          },
+          metadata: {
+            type: 'wallet_topup',
+            payment_type: 'wallet_topup',
+            patient_id: patientId,
+            amount_cents: amountMinor,
+            currency: 'ARS',
+            country_code: 'AR',
+            checkout_channel: 'bricks',
+          },
+        }),
+      })
+      if (!response.ok) {
+        const error = new Error('argentina_mercadopago_bricks_payment_unavailable')
+        captureSentryException(error, {
+          surface: 'mercadopago_argentina_broker',
+          layer: 'server',
+          owner: 'argentina_broker',
+          runtimeEnv: locals.runtime?.env,
+          tags: { country: 'AR', failure_stage: failureStage, provider_http_status: response.status },
+        })
+        return serviceUnavailable('argentina_mercadopago_bricks_payment_unavailable')
+      }
+      const createdPayment = await response.json() as MercadoPagoPayment
+      const verifiedPayment = safeWalletTopupPayment(createdPayment, patientId)
+      if (!verifiedPayment) {
+        return serviceUnavailable('argentina_mercadopago_bricks_response_invalid')
+      }
+      return jsonOk({ found: true, payment: verifiedPayment, currency: 'ARS' })
     }
 
     if (action === 'get_wallet_topup_payment') {

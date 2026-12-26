@@ -8,6 +8,8 @@ import com.autamedica.android.R
 import com.autamedica.android.data.repository.RenaperIdentityClient
 import com.autamedica.android.domain.model.ArgentinePatientIdentityException
 import com.autamedica.android.domain.model.ArgentinePatientIdentityReason
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperLookupException
@@ -19,6 +21,9 @@ import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.repository.WalletRepository
 import com.autamedica.android.presentation.common.UiErrorMapper
+import com.autamedica.android.presentation.payments.BricksPaymentContext
+import com.autamedica.android.presentation.payments.BricksPaymentPolicy
+import com.autamedica.android.presentation.payments.BricksPaymentSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -57,6 +62,8 @@ data class ProfileUiState(
     val isTopupLoading: Boolean = false,
     val topupError: String? = null,
     val checkoutUrlToLaunch: String? = null,
+    val activeBricksPayment: BricksPaymentSession? = null,
+    val pendingTopupAmount: Double? = null,
     val isTopupDialogOpen: Boolean = false,
     val isUploadingAvatar: Boolean = false,
     val avatarError: String? = null,
@@ -477,8 +484,73 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun topupWallet(amount: Double) {
+        val state = _uiState.value
+        if (state.isTopupLoading || state.activeBricksPayment != null) return
+        val currency = state.walletCurrency
+        if (BricksPaymentPolicy.shouldUseBricks(
+                careCountry = if (currency == "ARS") "AR" else null,
+                currency = currency,
+            )
+        ) {
+            val amountMinor = Math.round(amount * 100.0)
+            if (amountMinor <= 0L) return
+            _uiState.update {
+                it.copy(
+                    isTopupDialogOpen = false,
+                    topupError = null,
+                    pendingTopupAmount = amount,
+                    activeBricksPayment = BricksPaymentSession(
+                        context = BricksPaymentContext.WALLET_TOPUP,
+                        referenceId = "wallet_$amountMinor",
+                        amountMinor = amountMinor,
+                        currency = "ARS",
+                        careCountry = "AR",
+                        summaryLabel = "Billetera AutaMedica",
+                    ),
+                )
+            }
+            return
+        }
+        launchWalletTopupCheckoutPro(amount)
+    }
+
+    suspend fun submitTopupBricksPayment(
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> {
+        val amount = _uiState.value.pendingTopupAmount
+            ?: return Result.failure(IllegalArgumentException("invalid_amount"))
+        val result = walletRepository.submitWalletTopupBricksPayment(
+            amount = amount,
+            idempotencyKey = idempotencyKey,
+            formData = formData,
+        )
+        return result.onSuccess {
+            walletRepository.getWalletBalanceDetails().onSuccess { details ->
+                _uiState.update {
+                    it.copy(
+                        walletBalanceCents = details.availableCreditCents,
+                        walletCurrency = details.currency ?: it.walletCurrency,
+                    )
+                }
+            }
+        }
+    }
+
+    fun fallbackToCheckoutProTopup() {
+        val amount = _uiState.value.pendingTopupAmount ?: return
+        _uiState.update { it.copy(activeBricksPayment = null) }
+        launchWalletTopupCheckoutPro(amount)
+    }
+
+    fun dismissTopupBricksPayment() {
+        _uiState.update { it.copy(activeBricksPayment = null) }
+        refreshWallet()
+    }
+
+    private fun launchWalletTopupCheckoutPro(amount: Double) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isTopupLoading = true, topupError = null) }
+            _uiState.update { it.copy(isTopupLoading = true, topupError = null, pendingTopupAmount = amount) }
             walletRepository.createTopupPreference(amount).fold(
                 onSuccess = { checkoutUrl ->
                     _uiState.update {

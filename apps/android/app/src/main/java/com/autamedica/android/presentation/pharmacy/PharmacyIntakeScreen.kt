@@ -91,6 +91,7 @@ import com.autamedica.android.presentation.common.AuQueueState
 import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.CareCountryPicker
 import com.autamedica.android.presentation.common.LocalCareMarket
+import com.autamedica.android.presentation.payments.AutamedicaBricksPaymentSheet
 import com.autamedica.android.presentation.pharmacy.components.DispatchTelemetryTicker
 import com.autamedica.android.presentation.pharmacy.components.LiveMedicalPresenceRadar
 import com.autamedica.android.presentation.theme.AuExpandableContent
@@ -186,6 +187,15 @@ private fun PharmacyIntakeContent(
             context.startActivity(intent)
         }
         viewModel.clearCheckoutUrl()
+    }
+
+    uiState.activeBricksPayment?.let { bricksSession ->
+        AutamedicaBricksPaymentSheet(
+            session = bricksSession,
+            onSubmitTokenizedPayment = viewModel::submitBricksPayment,
+            onFallbackCheckoutPro = viewModel::fallbackToCheckoutProFromBricks,
+            onDismiss = viewModel::dismissBricksPayment,
+        )
     }
 
     // Automatic navigation when the doctor attends the call and the room is ready

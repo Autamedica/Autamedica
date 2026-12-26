@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.domain.model.AnamnesisSummary
 import com.autamedica.android.domain.model.Appointment
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.DoctorBookingInfo
 import com.autamedica.android.domain.model.PatientPreventiveProfile
 import com.autamedica.android.domain.model.PatientProfileSnapshot
@@ -25,6 +27,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.autamedica.android.presentation.common.UiErrorMapper
+import com.autamedica.android.presentation.payments.BricksPaymentContext
+import com.autamedica.android.presentation.payments.BricksPaymentPolicy
+import com.autamedica.android.presentation.payments.BricksPaymentSession
 import javax.inject.Inject
 
 data class DashboardUiState(
@@ -62,6 +67,8 @@ data class DashboardUiState(
     val isTopupLoading: Boolean = false,
     val topupError: String? = null,
     val checkoutUrlToLaunch: String? = null,
+    val activeBricksPayment: BricksPaymentSession? = null,
+    val pendingTopupAmount: Double? = null,
     // Notifications
     val notifications: List<PortalNotification> = emptyList(),
     val unreadNotificationsCount: Int = 0,
@@ -138,8 +145,82 @@ class DashboardViewModel @Inject constructor(
     }
 
     fun topupWallet(amount: Double) {
+        val state = _uiState.value
+        if (state.isTopupLoading || state.activeBricksPayment != null) return
+        val currency = state.walletCurrency
+        if (BricksPaymentPolicy.shouldUseBricks(
+                careCountry = if (currency == "ARS") "AR" else null,
+                currency = currency,
+            )
+        ) {
+            val amountMinor = Math.round(amount * 100.0)
+            if (amountMinor <= 0L) return
+            _uiState.update {
+                it.copy(
+                    isTopupDialogOpen = false,
+                    topupError = null,
+                    pendingTopupAmount = amount,
+                    activeBricksPayment = BricksPaymentSession(
+                        context = BricksPaymentContext.WALLET_TOPUP,
+                        referenceId = "wallet_$amountMinor",
+                        amountMinor = amountMinor,
+                        currency = "ARS",
+                        careCountry = "AR",
+                        summaryLabel = "Billetera AutaMedica",
+                    ),
+                )
+            }
+            return
+        }
+        launchWalletTopupCheckoutPro(amount)
+    }
+
+    suspend fun submitTopupBricksPayment(
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> {
+        val amount = _uiState.value.pendingTopupAmount
+            ?: return Result.failure(IllegalArgumentException("invalid_amount"))
+        val result = walletRepository.submitWalletTopupBricksPayment(
+            amount = amount,
+            idempotencyKey = idempotencyKey,
+            formData = formData,
+        )
+        return result.onSuccess {
+            walletRepository.getWalletBalanceDetails().onSuccess { details ->
+                _uiState.update {
+                    it.copy(
+                        walletBalanceCents = details.availableCreditCents,
+                        walletCurrency = details.currency ?: it.walletCurrency,
+                    )
+                }
+            }
+        }
+    }
+
+    fun fallbackToCheckoutProTopup() {
+        val amount = _uiState.value.pendingTopupAmount ?: return
+        _uiState.update { it.copy(activeBricksPayment = null) }
+        launchWalletTopupCheckoutPro(amount)
+    }
+
+    fun dismissTopupBricksPayment() {
+        _uiState.update { it.copy(activeBricksPayment = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isTopupLoading = true, topupError = null) }
+            walletRepository.getWalletBalanceDetails().onSuccess { details ->
+                _uiState.update {
+                    it.copy(
+                        walletBalanceCents = details.availableCreditCents,
+                        walletCurrency = details.currency ?: it.walletCurrency,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun launchWalletTopupCheckoutPro(amount: Double) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTopupLoading = true, topupError = null, pendingTopupAmount = amount) }
             walletRepository.createTopupPreference(amount).fold(
                 onSuccess = { checkoutUrl ->
                     _uiState.update {

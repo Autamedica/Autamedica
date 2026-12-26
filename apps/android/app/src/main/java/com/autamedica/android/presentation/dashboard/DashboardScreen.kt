@@ -40,6 +40,7 @@ import com.autamedica.android.presentation.dashboard.components.PatientWalletBot
 import com.autamedica.android.presentation.dashboard.components.ProfileReadinessCompactBanner
 import com.autamedica.android.presentation.dashboard.components.UpcomingAppointmentHeroCard
 import com.autamedica.android.presentation.dashboard.components.WalletTopupDialog
+import com.autamedica.android.presentation.payments.AutamedicaBricksPaymentSheet
 import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
@@ -311,6 +312,15 @@ fun DashboardScreen(
             onConfirmTopup = { amount ->
                 viewModel.topupWallet(amount)
             },
+        )
+    }
+
+    uiState.activeBricksPayment?.let { bricksSession ->
+        AutamedicaBricksPaymentSheet(
+            session = bricksSession,
+            onSubmitTokenizedPayment = viewModel::submitTopupBricksPayment,
+            onFallbackCheckoutPro = viewModel::fallbackToCheckoutProTopup,
+            onDismiss = viewModel::dismissTopupBricksPayment,
         )
     }
 

@@ -2,6 +2,8 @@ package com.autamedica.android.data.repository
 
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.remote.invokeEdgeFunctionJson
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.repository.WalletBalanceDetails
 import com.autamedica.android.domain.repository.WalletRepository
 import com.autamedica.android.logging.SecureLog
@@ -22,6 +24,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.logging.HttpLoggingInterceptor
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,6 +36,14 @@ class WalletRepositoryImpl @Inject constructor(
 ) : WalletRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    // Strip HTTP body logging so tokenized card payloads never appear in debug logs.
+    private val bricksHttpClient: OkHttpClient by lazy {
+        okHttpClient.newBuilder().apply {
+            interceptors().removeAll { it is HttpLoggingInterceptor }
+            networkInterceptors().removeAll { it is HttpLoggingInterceptor }
+        }.build()
+    }
 
     override suspend fun getWalletBalance(): Result<Long> =
         getWalletBalanceDetails().map { it.availableCreditCents }
@@ -89,6 +100,75 @@ class WalletRepositoryImpl @Inject constructor(
             SecureLog.warn("[WalletRepository] createTopupPreference failed: ${e.message}")
         }
     }
+
+    override suspend fun submitWalletTopupBricksPayment(
+        amount: Double,
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(amount.isFinite() && amount > 0) { "Importe inválido" }
+            require(idempotencyKey.matches(Regex("^[A-Za-z0-9_-]{16,96}$"))) {
+                "invalid_bricks_idempotency_key"
+            }
+            val verifiedCurrency = getWalletBalanceDetails().getOrThrow().currency
+                ?: error("No se pudo verificar la moneda de la billetera")
+            require(verifiedCurrency == "ARS") {
+                "billing_currency_conflict"
+            }
+            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                ?: throw IllegalStateException("Sesión expirada. Volvé a iniciar sesión para cargar saldo.")
+
+            val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
+            val payload = buildJsonObject {
+                put("amount", amount)
+                put("currency", "ARS")
+                put("idempotencyKey", idempotencyKey)
+                put("formData", formData.toSafeJsonObject())
+            }.toString()
+
+            val request = Request.Builder()
+                .url("$baseUrl/api/patients/wallet/topup/bricks")
+                .header("Authorization", "Bearer $accessToken")
+                .header("Origin", baseUrl)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            bricksHttpClient.newCall(request).execute().use { response ->
+                val rawBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw parseWalletTopupApiError(rawBody = rawBody, currency = verifiedCurrency)
+                }
+                parseWalletBricksTopupResponse(rawBody = rawBody)
+            }
+        }.onFailure { e ->
+            SecureLog.warn("[WalletRepository] submitWalletTopupBricksPayment failed: ${e.message}")
+        }
+    }
+}
+
+internal fun parseWalletBricksTopupResponse(rawBody: String): BricksSubmissionResult {
+    val root = runCatching { Json.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+        ?: throw IllegalStateException("Respuesta inválida del servidor de pagos")
+    val payload = root["data"]?.let { it as? JsonObject } ?: root
+    val responseCurrency = payload["currency"]?.jsonPrimitive?.contentOrNull
+        ?.trim()
+        ?.uppercase(Locale.ROOT)
+    require(responseCurrency == "ARS") {
+        "La moneda del pago no coincide con la billetera (ARS)."
+    }
+    val status = payload["status"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        ?: throw IllegalStateException("Estado de recarga ausente en la respuesta del servidor")
+    return BricksSubmissionResult(
+        status = status,
+        paymentId = payload["paymentId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+        amountCents = payload["amountCents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+        currency = "ARS",
+        fundedByCredit = false,
+        reconciled = payload["reconciled"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+    )
 }
 
 internal fun parseWalletTopupApiResponse(

@@ -2,6 +2,8 @@ package com.autamedica.android.domain.repository
 
 import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.DoctorBookingInfo
 
 interface AppointmentRepository {
@@ -43,6 +45,12 @@ interface AppointmentRepository {
         appointmentId: String,
     ): Result<AppointmentPaymentExecution> = Result.failure(IllegalStateException("appointment_payment_creation_unavailable"))
 
+    suspend fun submitAppointmentBricksPayment(
+        appointmentId: String,
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> = Result.failure(UnsupportedOperationException("appointment_bricks_payment_unavailable"))
+
     suspend fun getAppointmentPaymentStatus(
         appointmentId: String,
     ): Result<String?> = Result.failure(IllegalStateException("appointment_payment_status_unavailable"))
@@ -59,5 +67,8 @@ interface AppointmentRepository {
 data class AppointmentPaymentExecution(
     val status: String,
     val checkoutUrl: String? = null,
+    val amountCents: Long? = null,
+    val currency: String? = null,
+    val paymentSource: String? = null,
 )
 

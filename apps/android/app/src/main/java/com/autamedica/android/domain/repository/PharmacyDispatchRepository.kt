@@ -1,5 +1,7 @@
 package com.autamedica.android.domain.repository
 
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
 import com.autamedica.android.domain.model.DoctorGuardApproval
@@ -126,6 +128,15 @@ interface PharmacyDispatchRepository {
      * Unsupported backends fail closed; no client-side payment confirmation. */
     suspend fun startDispatchCheckout(requestId: String): Result<DispatchCheckoutResult> =
         Result.failure(UnsupportedOperationException("Commercial checkout unavailable"))
+
+    /** Submits a tokenized Mercado Pago Payment Brick payload for Argentina (ARS)
+     * guardia consultations with server-enforced pricing and idempotency. */
+    suspend fun submitDispatchBricksPayment(
+        requestId: String,
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> =
+        Result.failure(UnsupportedOperationException("Commercial Bricks checkout unavailable"))
 
     /** Reads payment state from server (which reconciles against the PSP). */
     suspend fun getDispatchPaymentStatus(requestId: String): Result<DispatchCheckoutResult> =
