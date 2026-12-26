@@ -140,7 +140,8 @@ class DoctorDocumentsDensityAndPatientResolutionTest {
         ).isEqualTo("Laboratório")
 
         assertThat(resolveVisiblePatientTitle("Ana Silva", "12345678901", "Paciente")).isEqualTo("Ana Silva")
-        assertThat(resolveVisiblePatientTitle("Paciente", "12345678901", "Paciente")).contains("8901")
+        assertThat(resolveVisiblePatientTitle("Paciente", "12345678901", "Paciente"))
+            .isEqualTo("Paciente · •••••••••01")
         assertThat(resolveVisiblePatientTitle(null, null, "Paciente")).isEqualTo("Paciente")
     }
 
