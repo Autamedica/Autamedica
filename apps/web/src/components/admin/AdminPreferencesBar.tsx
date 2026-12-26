@@ -50,7 +50,7 @@ export function AdminPreferencesBar({
 
   const [pathname, setPathname] = useState<string>(currentPath);
   const [search, setSearch] = useState<string>('');
-  const [now, setNow] = useState<Date>(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -73,17 +73,18 @@ export function AdminPreferencesBar({
     };
   }, [currentPath]);
 
-  const formattedTime = formatTime(now);
-  const utcOffset = getUtcOffsetLabel(now, timeZone);
+  const formattedTime = now ? formatTime(now) : '--:--';
+  const utcOffset = now ? getUtcOffsetLabel(now, timeZone) : '';
 
   const timeZoneOptions = useMemo(() => {
     const hasCurrent = ADMIN_TIMEZONE_OPTIONS.some((opt) => opt.value === timeZone);
     if (hasCurrent) return ADMIN_TIMEZONE_OPTIONS;
+    const label = utcOffset ? `${timeZone} (${utcOffset})` : timeZone;
     return [
       {
         value: timeZone,
-        labelEs: `${timeZone} (${utcOffset})`,
-        labelPt: `${timeZone} (${utcOffset})`,
+        labelEs: label,
+        labelPt: label,
       },
       ...ADMIN_TIMEZONE_OPTIONS,
     ];
@@ -142,7 +143,7 @@ export function AdminPreferencesBar({
               {activeItem ? dict.admin.nav[activeItem.key] : dict.admin.nav.home}
             </span>
             <span className="truncate text-xs text-slate-500">
-              {formattedTime} ({utcOffset})
+              {utcOffset ? `${formattedTime} (${utcOffset})` : formattedTime}
             </span>
           </div>
           <button
@@ -220,7 +221,11 @@ export function AdminPreferencesBar({
         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
           <div
             className="flex items-center gap-1.5 rounded-md border border-sky-100 bg-white px-2.5 py-1.5"
-            title={`${dict.admin.preferencesBar.localTime}: ${timeZone} (${utcOffset})`}
+            title={
+              utcOffset
+                ? `${dict.admin.preferencesBar.localTime}: ${timeZone} (${utcOffset})`
+                : `${dict.admin.preferencesBar.localTime}: ${timeZone}`
+            }
           >
             <span className="font-semibold text-slate-700">
               {dict.admin.preferencesBar.localTime}:
@@ -228,7 +233,7 @@ export function AdminPreferencesBar({
             <span className="tabular-nums font-semibold text-slate-900">
               {formattedTime}
             </span>
-            <span className="text-slate-500">({utcOffset})</span>
+            {utcOffset && <span className="text-slate-500">({utcOffset})</span>}
           </div>
 
           <label className="inline-flex items-center gap-1.5">
