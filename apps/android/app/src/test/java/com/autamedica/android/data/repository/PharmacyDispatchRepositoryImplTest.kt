@@ -16,11 +16,13 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.Postgrest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -32,11 +34,20 @@ import io.mockk.mockk
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import timber.log.Timber
+import java.util.Collections
 import java.util.concurrent.TimeUnit
 import java.util.Base64
 
-private class FakeAuthRepository(var currentUser: User? = null) : AuthRepository {
-    override fun observeSession(): Flow<User?> = flowOf(currentUser)
+private class FakeAuthRepository(initialUser: User? = null) : AuthRepository {
+    private val _session = MutableStateFlow(initialUser)
+    var currentUser: User?
+        get() = _session.value
+        set(value) {
+            _session.value = value
+        }
+
+    override fun observeSession(): Flow<User?> = _session
     override suspend fun login(email: String, password: String, selectedRole: UserRole?): Result<User> =
         Result.failure(Exception("No user"))
     override suspend fun loginWithGoogle(idToken: String, selectedRole: UserRole?): Result<User> =
@@ -944,6 +955,221 @@ class PharmacyDispatchRepositoryImplTest {
         assertThat(status?.estimateBasis).isEqualTo("no_present_doctors_baseline")
         val recorded = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
         assertThat(recorded?.path).isEqualTo("/api/pharmacy/dispatch/$requestId")
+    }
+
+    private suspend fun authenticatePatient(userId: String) {
+        val email = "patient@example.invalid"
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """{"id":"$userId","aud":"authenticated","role":"authenticated","email":"$email","email_confirmed_at":"2026-01-01T00:00:00Z","created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email","providers":["email"],"role":"patient"},"user_metadata":{},"identities":[]}""",
+                ),
+        )
+        supabaseClient.auth.importAuthToken(
+            accessToken = syntheticAuthenticatedJwt(userId),
+            retrieveUser = true,
+            autoRefresh = false,
+        )
+        val authRequest = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+        assertThat(authRequest?.path).contains("/auth/v1/user")
+        fakeAuthRepository.currentUser = User(
+            id = userId,
+            email = email,
+            role = UserRole.PATIENT,
+        )
+    }
+
+    @Test
+    fun `getActiveOnDutyDoctors without authenticated session fails without logging Sentry ERROR`() = runTest {
+        val recordedErrors = Collections.synchronizedList(mutableListOf<String>())
+        val recordingTree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority >= 6) recordedErrors.add(message)
+            }
+        }
+        Timber.plant(recordingTree)
+        try {
+            val result = repository.getActiveOnDutyDoctors()
+            assertThat(result.isFailure).isTrue()
+            assertThat(mockWebServer.requestCount).isEqualTo(0)
+            assertThat(recordedErrors).isEmpty()
+        } finally {
+            Timber.uproot(recordingTree)
+        }
+    }
+
+    @Test
+    fun `observeActiveOnDutyDoctors skips RPC and emits empty list without authenticated session`() = runTest {
+        val recordedErrors = Collections.synchronizedList(mutableListOf<String>())
+        val recordingTree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority >= 6) recordedErrors.add(message)
+            }
+        }
+        Timber.plant(recordingTree)
+        try {
+            val doctors = withContext(Dispatchers.Default) {
+                withTimeout(5_000L) {
+                    repository.observeActiveOnDutyDoctors().first()
+                }
+            }
+            assertThat(doctors).isEmpty()
+            assertThat(mockWebServer.requestCount).isEqualTo(0)
+            assertThat(recordedErrors).isEmpty()
+        } finally {
+            Timber.uproot(recordingTree)
+        }
+    }
+
+    @Test
+    fun `observeActiveOnDutyDoctors recovers from transient 503 without logging Sentry ERROR`() = runTest {
+        authenticatePatient("patient-stream-503")
+        repository.onDutyDoctorsPollDelayProvider = { 50L }
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(503)
+                .setHeader("Content-Type", "application/json")
+                .setBody("""{"message":"Service Unavailable"}"""),
+        )
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """[
+                      {
+                        "id": "doc-synthetic-1",
+                        "name": "Dr. Synthetic Guard",
+                        "short_name": "Dr. Guard",
+                        "specialty": "Medicina General",
+                        "initials": "SG",
+                        "status_text": "De guardia",
+                        "is_available": true,
+                        "registration": "MN 1001"
+                      }
+                    ]""".trimIndent(),
+                ),
+        )
+
+        val recordedErrors = Collections.synchronizedList(mutableListOf<String>())
+        val recordedWarnings = Collections.synchronizedList(mutableListOf<String>())
+        val recordingTree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority >= 6) recordedErrors.add(message)
+                if (priority == 5) recordedWarnings.add(message)
+            }
+        }
+        Timber.plant(recordingTree)
+        try {
+            val doctors = withContext(Dispatchers.Default) {
+                withTimeout(5_000L) {
+                    repository.observeActiveOnDutyDoctors().first { it.isNotEmpty() }
+                }
+            }
+            assertThat(doctors.map { it.id }).containsExactly("doc-synthetic-1")
+            assertThat(recordedErrors).isEmpty()
+            assertThat(recordedWarnings).isNotEmpty()
+
+            val firstRpc = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+            val secondRpc = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+            assertThat(firstRpc?.path).isEqualTo("/rest/v1/rpc/get_active_on_duty_doctors")
+            assertThat(secondRpc?.path).isEqualTo("/rest/v1/rpc/get_active_on_duty_doctors")
+        } finally {
+            Timber.uproot(recordingTree)
+        }
+    }
+
+    @Test
+    fun `observeActiveOnDutyDoctors cancellation while RPC is in flight does not log Sentry ERROR`() = runTest {
+        authenticatePatient("patient-stream-cancel")
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody("[]")
+                .setBodyDelay(1, TimeUnit.SECONDS),
+        )
+
+        val recordedErrors = Collections.synchronizedList(mutableListOf<String>())
+        val recordingTree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority >= 6) recordedErrors.add(message)
+            }
+        }
+        Timber.plant(recordingTree)
+        try {
+            withContext(Dispatchers.Default) {
+                withTimeout(5_000L) {
+                    val job = launch {
+                        repository.observeActiveOnDutyDoctors().collect { }
+                    }
+                    val inFlight = mockWebServer.takeRequest(2, TimeUnit.SECONDS)
+                    assertThat(inFlight?.path).isEqualTo("/rest/v1/rpc/get_active_on_duty_doctors")
+                    job.cancelAndJoin()
+                }
+            }
+            assertThat(recordedErrors).isEmpty()
+        } finally {
+            Timber.uproot(recordingTree)
+        }
+    }
+
+    @Test
+    fun `observeActiveOnDutyDoctors reports persistent 403 error once without hiding it or flooding`() = runTest {
+        authenticatePatient("patient-stream-403")
+        repository.onDutyDoctorsPollDelayProvider = { 50L }
+        val forbiddenBody = """{"code":"42501","message":"permission denied for function get_active_on_duty_doctors"}"""
+        repeat(3) {
+            mockWebServer.enqueue(
+                MockResponse().setResponseCode(403)
+                    .setHeader("Content-Type", "application/json")
+                    .setBody(forbiddenBody),
+            )
+        }
+        mockWebServer.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "application/json")
+                .setBody(
+                    """[
+                      {
+                        "id": "doc-recovered-1",
+                        "name": "Dr. Synthetic Recovered",
+                        "short_name": "Dr. Recovered",
+                        "specialty": "Medicina General",
+                        "initials": "SR",
+                        "status_text": "De guardia",
+                        "is_available": true,
+                        "registration": "MN 2002"
+                      }
+                    ]""".trimIndent(),
+                ),
+        )
+
+        val recordedErrors = Collections.synchronizedList(mutableListOf<String>())
+        val recordedWarnings = Collections.synchronizedList(mutableListOf<String>())
+        val recordingTree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority >= 6) recordedErrors.add(message)
+                if (priority == 5) recordedWarnings.add(message)
+            }
+        }
+        Timber.plant(recordingTree)
+        try {
+            val doctors = withContext(Dispatchers.Default) {
+                withTimeout(5_000L) {
+                    repository.observeActiveOnDutyDoctors().first { it.isNotEmpty() }
+                }
+            }
+            assertThat(doctors.map { it.id }).containsExactly("doc-recovered-1")
+            assertThat(recordedErrors).hasSize(1)
+            assertThat(recordedErrors.single())
+                .contains("[PharmacyDispatch] Failed fetching active on-duty doctors in realtime stream")
+            assertThat(
+                recordedWarnings.count {
+                    it.contains("[PharmacyDispatch] Active on-duty doctors fetch still failing")
+                },
+            ).isEqualTo(2)
+        } finally {
+            Timber.uproot(recordingTree)
+        }
     }
 
 }
