@@ -1,5 +1,6 @@
 package com.autamedica.android.data.repository
 
+import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.remote.awaitAuthenticatedUserIdOrNull
 import com.autamedica.android.data.remote.invokeEdgeFunctionJson
@@ -7,6 +8,8 @@ import com.autamedica.android.domain.model.Appointment
 import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentTransitionRules
 import com.autamedica.android.domain.model.AppointmentType
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.ClinicalWorkspaceLogic
 import com.autamedica.android.domain.model.DEFAULT_APPOINTMENT_BOOKING_DURATION_MINUTES
 import com.autamedica.android.domain.model.DoctorBookingInfo
@@ -22,14 +25,26 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.logging.HttpLoggingInterceptor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.firstOrNull
 import javax.inject.Inject
@@ -65,7 +80,16 @@ class AppointmentRepositoryImpl @Inject constructor(
     private val supabaseClient: SupabaseClient,
     private val securePreferences: SecurePreferences,
     private val appointmentDao: AppointmentDao,
+    private val okHttpClient: OkHttpClient,
 ) : AppointmentRepository {
+
+    // Strip HTTP body logging so tokenized card payloads never appear in debug logs.
+    private val bricksHttpClient: OkHttpClient by lazy {
+        okHttpClient.newBuilder().apply {
+            interceptors().removeAll { it is HttpLoggingInterceptor }
+            networkInterceptors().removeAll { it is HttpLoggingInterceptor }
+        }.build()
+    }
 
     override suspend fun getUpcomingAppointments(): Result<List<Appointment>> = runCatching {
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
@@ -848,7 +872,53 @@ class AppointmentRepositoryImpl @Inject constructor(
         AppointmentPaymentExecution(
             status = dto.status,
             checkoutUrl = dto.checkoutUrl,
+            amountCents = dto.amountCents,
+            currency = dto.currency,
+            paymentSource = dto.paymentSource,
         )
+    }
+
+    override suspend fun submitAppointmentBricksPayment(
+        appointmentId: String,
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(appointmentId.isNotBlank()) { "appointment_not_found" }
+            require(idempotencyKey.matches(Regex("^[A-Za-z0-9_-]{16,96}$"))) {
+                "invalid_bricks_idempotency_key"
+            }
+            val accessToken = supabaseClient.auth.currentSessionOrNull()?.accessToken
+                ?: throw IllegalStateException("Sesión expirada. Volvé a iniciar sesión para pagar el turno.")
+
+            val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/')
+            val payload = buildJsonObject {
+                put("currency", "ARS")
+                put("idempotencyKey", idempotencyKey)
+                put("formData", formData.toSafeJsonObject())
+            }.toString()
+
+            val request = Request.Builder()
+                .url("$baseUrl/api/patients/appointments/$appointmentId/payment/bricks")
+                .header("Authorization", "Bearer $accessToken")
+                .header("Origin", baseUrl)
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            bricksHttpClient.newCall(request).execute().use { response ->
+                val rawBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val code = parseSafeBricksErrorCode(rawBody)
+                    val suffix = if (code != null) " [$code]" else ""
+                    throw IllegalStateException("No se pudo procesar el pago del turno (HTTP ${response.code})$suffix")
+                }
+                parseBricksSubmissionResponse(rawBody)
+            }
+        }.onFailure { err ->
+            SecureLog.warn("[AppointmentRepository] submitAppointmentBricksPayment failed: ${err.message}")
+        }
     }
 
     override suspend fun getAppointmentPaymentStatus(
@@ -931,7 +1001,42 @@ private data class AppointmentPaymentResponseDto(
     @SerialName("checkout_url") val checkoutUrl: String? = null,
     @SerialName("preference_id") val preferenceId: String? = null,
     @SerialName("appointment_payment_id") val appointmentPaymentId: String? = null,
+    @SerialName("amount_cents") val amountCents: Long? = null,
+    val currency: String? = null,
 )
+
+private val bricksResponseJson = Json { ignoreUnknownKeys = true }
+
+internal fun parseBricksSubmissionResponse(rawBody: String): BricksSubmissionResult {
+    val root = runCatching { bricksResponseJson.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+        ?: throw IllegalStateException("Respuesta inválida del servidor de pagos")
+    val payload = root["data"]?.let { it as? JsonObject } ?: root
+    val status = payload["status"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+        ?: throw IllegalStateException("Estado de pago ausente en la respuesta del servidor")
+    return BricksSubmissionResult(
+        status = status,
+        paymentId = payload["paymentId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
+        amountCents = payload["amountCents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+        currency = payload["currency"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "ARS",
+        fundedByCredit = payload["fundedByCredit"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+        reconciled = payload["reconciled"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+    )
+}
+
+internal fun parseSafeBricksErrorCode(rawBody: String): String? {
+    val root = runCatching { bricksResponseJson.parseToJsonElement(rawBody).jsonObject }.getOrNull()
+        ?: return null
+    val err = root["error"]
+    val candidates = listOfNotNull(
+        (err as? JsonObject)?.get("message")?.jsonPrimitive?.contentOrNull,
+        (err as? JsonObject)?.get("code")?.jsonPrimitive?.contentOrNull,
+        runCatching { err?.jsonPrimitive?.contentOrNull }.getOrNull(),
+        root["message"]?.jsonPrimitive?.contentOrNull,
+    )
+    return candidates
+        .map { it.trim().lowercase(java.util.Locale.ROOT) }
+        .firstOrNull { Regex("^[a-z][a-z0-9_]{2,80}$").matches(it) }
+}
 
 @Serializable
 private data class AppointmentPaymentStatusDto(

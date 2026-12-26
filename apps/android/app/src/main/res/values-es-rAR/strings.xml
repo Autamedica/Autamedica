@@ -54,4 +54,30 @@
     <string name="videocall_finish_consultation">Finalizar consulta</string>
     <string name="videocall_leave_call">Salir de la llamada</string>
     <string name="soap_cie10_code_label">CIE-10</string>
+    <!-- Mercado Pago Checkout Bricks (Argentina / ARS) -->
+    <string name="bricks_payment_context_guardia">Pago de guardia médica</string>
+    <string name="bricks_payment_context_appointment">Pago de turno médico</string>
+    <string name="bricks_payment_context_wallet">Recarga de billetera</string>
+    <string name="bricks_payment_close">Cerrar pago</string>
+    <string name="bricks_payment_security_note">Pago protegido y tokenizado directamente por Mercado Pago.</string>
+    <string name="bricks_payment_loading_title">Preparando formulario seguro</string>
+    <string name="bricks_payment_loading_subtitle">Cargando Mercado Pago dentro de la app sin perder tu solicitud.</string>
+    <string name="bricks_payment_processing_title">Procesando tu pago</string>
+    <string name="bricks_payment_processing_subtitle">Verificando la confirmación directamente con el servidor. No cierres esta pantalla.</string>
+    <string name="bricks_payment_approved_title">Pago confirmado</string>
+    <string name="bricks_payment_approved_body">El servidor confirmó tu pago correctamente. Ya podés continuar con tu atención.</string>
+    <string name="bricks_payment_pending_title">Pago en verificación</string>
+    <string name="bricks_payment_pending_body">Mercado Pago está procesando el cobro. Tu estado se actualizará automáticamente en cuanto se confirme.</string>
+    <string name="bricks_payment_offline_title">Sin conexión a internet</string>
+    <string name="bricks_payment_offline_body">Revisá tu conexión y reintentá. Tu solicitud y tus datos siguen guardados.</string>
+    <string name="bricks_payment_error_title">No pudimos completar el pago</string>
+    <string name="bricks_payment_error_body">Podés volver a intentar acá mismo o continuar con Checkout Pro sin perder tu solicitud.</string>
+    <string name="bricks_payment_fallback_title">Formulario embebido no disponible</string>
+    <string name="bricks_payment_fallback_body">Podés completar el pago de forma segura en Checkout Pro de Mercado Pago o reintentar.</string>
+    <string name="bricks_payment_diagnostic_code">Código: %1$s</string>
+    <string name="bricks_payment_continue_cta">Continuar</string>
+    <string name="bricks_payment_retry_cta">Reintentar pago</string>
+    <string name="bricks_payment_fallback_cta">Pagar con Checkout Pro</string>
+    <string name="bricks_payment_fallback_prompt">¿Preferís pagar en el navegador?</string>
+    <string name="bricks_payment_fallback_short_cta">Checkout Pro</string>
 </resources>

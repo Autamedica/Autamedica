@@ -104,6 +104,7 @@ import com.autamedica.android.presentation.common.AuModalBottomSheet
 import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.CareCountryPicker
 import com.autamedica.android.presentation.doctors.common.VividFunctionIconBadge
+import com.autamedica.android.presentation.payments.AutamedicaBricksPaymentSheet
 import com.autamedica.android.presentation.theme.AuExpandableContent
 import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -145,6 +146,15 @@ fun AppointmentsScreen(
             viewModel.clearCheckoutUrl()
             if (!opened) viewModel.onCheckoutLaunchFailed()
         }
+    }
+
+    uiState.activeBricksPayment?.let { bricksSession ->
+        AutamedicaBricksPaymentSheet(
+            session = bricksSession,
+            onSubmitTokenizedPayment = viewModel::submitBricksPayment,
+            onFallbackCheckoutPro = viewModel::fallbackToCheckoutProFromBricks,
+            onDismiss = viewModel::dismissBricksPayment,
+        )
     }
     val isDoctor = uiState.userRole == "doctor"
     val title = if (isDoctor) {

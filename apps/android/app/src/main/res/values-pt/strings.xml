@@ -410,4 +410,30 @@
     <string name="patient_ux_deletion_confirm_title">Solicitar exclusão da conta?</string>
     <string name="patient_ux_deletion_confirm_message">Seu e-mail será aberto para enviar o pedido de exclusão. Esta ação é sensível e processada pelo suporte.</string>
     <string name="patient_ux_deletion_confirm_action">Confirmar solicitação</string>
+    <!-- Mercado Pago Checkout Bricks -->
+    <string name="bricks_payment_context_guardia">Pagamento de plantão médico</string>
+    <string name="bricks_payment_context_appointment">Pagamento de consulta agendada</string>
+    <string name="bricks_payment_context_wallet">Recarga de carteira</string>
+    <string name="bricks_payment_close">Fechar pagamento</string>
+    <string name="bricks_payment_security_note">Pagamento protegido e tokenizado diretamente pelo Mercado Pago.</string>
+    <string name="bricks_payment_loading_title">Preparando formulário seguro</string>
+    <string name="bricks_payment_loading_subtitle">Carregando o Mercado Pago dentro do app sem perder sua solicitação.</string>
+    <string name="bricks_payment_processing_title">Processando seu pagamento</string>
+    <string name="bricks_payment_processing_subtitle">Verificando a confirmação diretamente no servidor. Não feche esta tela.</string>
+    <string name="bricks_payment_approved_title">Pagamento confirmado</string>
+    <string name="bricks_payment_approved_body">O servidor confirmou seu pagamento com sucesso. Você já pode continuar o atendimento.</string>
+    <string name="bricks_payment_pending_title">Pagamento em verificação</string>
+    <string name="bricks_payment_pending_body">O Mercado Pago está processando a cobrança. Seu status será atualizado automaticamente após a confirmação.</string>
+    <string name="bricks_payment_offline_title">Sem conexão com a internet</string>
+    <string name="bricks_payment_offline_body">Verifique sua conexão e tente novamente. Sua solicitação e seus dados permanecem salvos.</string>
+    <string name="bricks_payment_error_title">Não foi possível concluir o pagamento</string>
+    <string name="bricks_payment_error_body">Você pode tentar novamente aqui mesmo ou continuar com o Checkout Pro sem perder sua solicitação.</string>
+    <string name="bricks_payment_fallback_title">Formulário integrado indisponível</string>
+    <string name="bricks_payment_fallback_body">Você pode concluir o pagamento com segurança no Checkout Pro do Mercado Pago ou tentar novamente.</string>
+    <string name="bricks_payment_diagnostic_code">Código: %1$s</string>
+    <string name="bricks_payment_continue_cta">Continuar</string>
+    <string name="bricks_payment_retry_cta">Tentar novamente</string>
+    <string name="bricks_payment_fallback_cta">Pagar com Checkout Pro</string>
+    <string name="bricks_payment_fallback_prompt">Prefere pagar pelo navegador?</string>
+    <string name="bricks_payment_fallback_short_cta">Checkout Pro</string>
 </resources>

@@ -14,6 +14,8 @@ import okhttp3.logging.HttpLoggingInterceptor
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import com.autamedica.android.di.IoDispatcher
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.DEFAULT_DISPATCH_AVG_CONSULT_MINUTES
 import com.autamedica.android.domain.model.DispatchClaimResult
 import com.autamedica.android.domain.model.DoctorDutyStatus
@@ -857,6 +859,72 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         paymentRequest(requestId, "create")
     }.onFailure { SecureLog.warn("[PharmacyDispatch] Secure Brazilian checkout unavailable", it) }
 
+    override suspend fun submitDispatchBricksPayment(
+        requestId: String,
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> = runCatching {
+        withContext(ioDispatcher) {
+            require(requestId.matches(Regex("^[0-9a-fA-F-]{36}$"))) { "Invalid payment request" }
+            require(idempotencyKey.matches(Regex("^[A-Za-z0-9_-]{16,96}$"))) { "invalid_bricks_idempotency_key" }
+            val guestToken = runCatching { paymentGuestToken(requestId) }.getOrNull()
+            val bearerToken = if (guestToken == null) {
+                val sessionUserId = supabaseClient.currentAuthenticatedUserIdOrNull()
+                val currentUserId = authRepository.getCurrentUser()?.id
+                if (sessionUserId != null && sessionUserId == currentUserId) {
+                    supabaseClient.auth.currentSessionOrNull()?.accessToken?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+            if (guestToken == null && bearerToken == null) {
+                error("Signed payment credential unavailable")
+            }
+            val body = buildJsonObject {
+                put("requestId", requestId)
+                if (guestToken != null) {
+                    put("accessToken", guestToken)
+                }
+                put("currency", "ARS")
+                put("idempotencyKey", idempotencyKey)
+                put("formData", formData.toSafeJsonObject())
+            }
+            val requestBuilder = Request.Builder()
+                .url("$guestApiOrigin/api/pharmacy/dispatch/payment/bricks")
+                .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            if (bearerToken != null) {
+                requestBuilder.header("Authorization", "Bearer $bearerToken")
+            }
+            guestClient.newCall(requestBuilder.build()).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    val safeCode = extractSafeDispatchErrorCode(raw)
+                    val suffix = if (safeCode != null) " [$safeCode]" else ""
+                    error("Bricks payment API unavailable (HTTP ${response.code})$suffix")
+                }
+                check(raw.isNotBlank()) { "Empty Bricks payment response" }
+                val payment = json.parseToJsonElement(raw).jsonObject["data"]?.jsonObject
+                    ?: error("Missing Bricks payment response data")
+                val status = payment["status"]?.jsonPrimitive?.content ?: error("Missing payment status")
+                val paymentId = payment["paymentId"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+                val amountCents = payment["amountCents"]?.jsonPrimitive?.content?.toLongOrNull()
+                val currency = payment["currency"]?.jsonPrimitive?.content ?: "ARS"
+                val funded = payment["fundedByCredit"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
+                val reconciled = payment["reconciled"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
+                BricksSubmissionResult(
+                    status = status,
+                    paymentId = paymentId,
+                    amountCents = amountCents,
+                    currency = currency,
+                    fundedByCredit = funded,
+                    reconciled = reconciled,
+                )
+            }
+        }
+    }.onFailure { SecureLog.warn("[PharmacyDispatch] Argentina Bricks checkout unavailable", it) }
+
     override suspend fun getDispatchPaymentStatus(requestId: String): Result<DispatchCheckoutResult> = runCatching {
         paymentRequest(requestId, "status")
     }.onFailure { SecureLog.warn("[PharmacyDispatch] Payment confirmation not available", it) }
@@ -1367,4 +1435,10 @@ private val SAFE_DISPATCH_ERROR_CODES = setOf(
     "pharmacy_checkout_unavailable",
     "argentina_checkout_broker_unavailable",
     "argentina_checkout_reconciliation_unavailable",
+    "invalid_bricks_idempotency_key",
+    "invalid_bricks_payment_data",
+    "pharmacy_bricks_available_for_ar_general_only",
+    "pharmacy_bricks_payment_unavailable",
+    "pharmacy_quote_price_changed",
+    "billing_currency_conflict",
 )

@@ -3,6 +3,8 @@ package com.autamedica.android.presentation.pharmacy
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.autamedica.android.domain.model.BricksFormData
+import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.CareMarket
 import com.autamedica.android.domain.model.DEFAULT_DISPATCH_AVG_CONSULT_MINUTES
 import com.autamedica.android.domain.model.PatientDocumentKind
@@ -15,6 +17,9 @@ import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.PharmacyEncounterDocument
 import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.logging.SecureLog
+import com.autamedica.android.presentation.payments.BricksPaymentContext
+import com.autamedica.android.presentation.payments.BricksPaymentPolicy
+import com.autamedica.android.presentation.payments.BricksPaymentSession
 import java.time.Instant
 import java.time.Duration
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,6 +41,7 @@ data class PharmacyIntakeUiState(
     val paymentStatus: String = "not_started",
     val isPaymentLoading: Boolean = false,
     val paymentCheckoutUrl: String? = null,
+    val activeBricksPayment: BricksPaymentSession? = null,
     val paymentError: String? = null,
     val fundedByCredit: Boolean = false,
     val pharmacyName: String = "Farmacia de Turno",
@@ -673,12 +679,111 @@ class PharmacyIntakeViewModel @Inject constructor(
         }
     }
 
-    // AR and BR share the server checkout: AR preference is created by the MLA
-    // broker and opened in the browser; BR uses the MLB preference. Capacity
-    // never blocks payment: paid without attention becomes a credit.
+    // AR uses embedded Mercado Pago Checkout Bricks when ARS quote is ready,
+    // keeping Checkout Pro as fallback; BR keeps MLB Checkout Pro / PIX untouched.
+    // Capacity never blocks payment: paid without attention becomes a credit.
     fun beginDispatchCheckout() {
         val state = _uiState.value
         val requestId = state.activeRequestId ?: return
+        if (state.fundedByCredit || !state.requiresDispatchPayment || state.isPaymentLoading ||
+            state.activeBricksPayment != null ||
+            state.status !in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.ASSIGNED, PharmacyConsultationStatus.IN_CALL)) return
+
+        val amountMinor = state.priceMinor?.toLong() ?: 0L
+        if (BricksPaymentPolicy.shouldUseBricks(state.careCountry, state.currency) && amountMinor > 0L) {
+            _uiState.update { current ->
+                if (current.activeRequestId != requestId || current.fundedByCredit) return@update current
+                current.copy(
+                    paymentError = null,
+                    activeBricksPayment = BricksPaymentSession(
+                        context = BricksPaymentContext.GUARDIA,
+                        referenceId = requestId,
+                        amountMinor = amountMinor,
+                        currency = "ARS",
+                        careCountry = "AR",
+                        summaryLabel = current.pharmacyName,
+                    ),
+                )
+            }
+            return
+        }
+
+        launchDispatchCheckoutPro(requestId = requestId, expectedCareCountry = state.careCountry)
+    }
+
+    suspend fun submitBricksPayment(
+        idempotencyKey: String,
+        formData: BricksFormData,
+    ): Result<BricksSubmissionResult> {
+        val state = _uiState.value
+        val requestId = state.activeRequestId
+            ?: return Result.failure(IllegalStateException("pharmacy_payment_request_not_payable"))
+        if (state.fundedByCredit) {
+            return Result.success(
+                BricksSubmissionResult(
+                    status = "approved",
+                    amountCents = 0L,
+                    currency = "ARS",
+                    fundedByCredit = true,
+                    reconciled = true,
+                ),
+            )
+        }
+        val result = pharmacyDispatchRepository.submitDispatchBricksPayment(
+            requestId = requestId,
+            idempotencyKey = idempotencyKey,
+            formData = formData,
+        )
+        return result.map { submission ->
+            // Client/Brick submission return never unlocks the consultation by itself:
+            // re-verify authoritative server payment status before transitioning readyToJoinCall.
+            val serverVerification = if (submission.fundedByCredit) {
+                null
+            } else {
+                pharmacyDispatchRepository.getDispatchPaymentStatus(requestId).getOrNull()
+            }
+            val verifiedFunded = submission.fundedByCredit || (serverVerification?.fundedByCredit == true)
+            val verifiedStatus = when {
+                verifiedFunded -> "approved"
+                serverVerification != null -> serverVerification.status
+                submission.status == "approved" && submission.reconciled -> "approved"
+                submission.status == "approved" -> "pending"
+                else -> submission.status
+            }
+            _uiState.update { current ->
+                if (current.activeRequestId != requestId) return@update current
+                val monotonicStatus = if (current.paymentStatus == "approved") "approved" else verifiedStatus
+                current.copy(
+                    fundedByCredit = current.fundedByCredit || verifiedFunded,
+                    paymentStatus = monotonicStatus,
+                    paymentCheckoutUrl = if (verifiedFunded || monotonicStatus == "approved") null else current.paymentCheckoutUrl,
+                    paymentError = null,
+                    readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
+                        !current.hasJoinedCall &&
+                        !current.roomId.isNullOrBlank() &&
+                        monotonicStatus == "approved",
+                )
+            }
+            if (verifiedStatus !in setOf("approved", "rejected", "refunded", "cancelled", "expired", "failed")) {
+                startStatusPolling(requestId)
+            }
+            submission.copy(status = verifiedStatus, fundedByCredit = verifiedFunded)
+        }
+    }
+
+    fun fallbackToCheckoutProFromBricks() {
+        val state = _uiState.value
+        val requestId = state.activeRequestId ?: return
+        _uiState.update { it.copy(activeBricksPayment = null, paymentError = null) }
+        launchDispatchCheckoutPro(requestId = requestId, expectedCareCountry = state.careCountry)
+    }
+
+    fun dismissBricksPayment() {
+        _uiState.update { it.copy(activeBricksPayment = null) }
+    }
+
+    private fun launchDispatchCheckoutPro(requestId: String, expectedCareCountry: String?) {
+        val state = _uiState.value
         if (state.fundedByCredit || !state.requiresDispatchPayment || state.isPaymentLoading ||
             state.status !in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.ASSIGNED, PharmacyConsultationStatus.IN_CALL)) return
         viewModelScope.launch {
@@ -686,7 +791,7 @@ class PharmacyIntakeViewModel @Inject constructor(
             pharmacyDispatchRepository.startDispatchCheckout(requestId)
                 .onSuccess { payment ->
                     _uiState.update { current ->
-                        if (current.activeRequestId != requestId || current.careCountry != state.careCountry) return@update current
+                        if (current.activeRequestId != requestId || current.careCountry != expectedCareCountry) return@update current
                         current.copy(
                             isPaymentLoading = false,
                             fundedByCredit = current.fundedByCredit || payment.fundedByCredit,
@@ -702,7 +807,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                     SecureLog.warn("[PharmacyIntakeVM] Checkout failed", err)
                     val msg = err.message.orEmpty()
                     val safeCode = Regex("""\[([a-z0-9_]{2,80})]""").find(msg)?.groupValues?.getOrNull(1)
-                    val isAr = state.careCountry == "AR"
+                    val isAr = expectedCareCountry == "AR"
                     val baseError = when {
                         "pharmacy_checkout_not_enabled" in msg ||
                             "pharmacy_commercial_channel_paused" in msg ||
@@ -722,7 +827,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                     }
                     val userError = if (safeCode != null) "$baseError (Código: $safeCode)" else baseError
                     _uiState.update {
-                        if (it.activeRequestId != requestId || it.careCountry != state.careCountry) return@update it
+                        if (it.activeRequestId != requestId || it.careCountry != expectedCareCountry) return@update it
                         it.copy(
                             isPaymentLoading = false,
                             paymentError = userError,
@@ -913,6 +1018,7 @@ class PharmacyIntakeViewModel @Inject constructor(
                 paymentStatus = "not_started",
                 fundedByCredit = false,
                 paymentCheckoutUrl = null,
+                activeBricksPayment = null,
                 paymentError = null,
                 documents = emptyList(),
                 isLoadingDocuments = false,

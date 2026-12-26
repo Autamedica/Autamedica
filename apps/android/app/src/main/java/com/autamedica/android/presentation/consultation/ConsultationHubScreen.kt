@@ -65,6 +65,7 @@ import com.autamedica.android.presentation.common.AuCard
 import com.autamedica.android.presentation.common.AuCardTone
 import com.autamedica.android.presentation.common.AuLoadingState
 import com.autamedica.android.presentation.common.AuSpinner
+import com.autamedica.android.presentation.payments.AutamedicaBricksPaymentSheet
 import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.LocalReducedMotion
@@ -90,6 +91,15 @@ fun ConsultationHubScreen(
             context.startActivity(intent)
         }
         viewModel.clearCheckoutUrl()
+    }
+
+    uiState.activeBricksPayment?.let { bricksSession ->
+        AutamedicaBricksPaymentSheet(
+            session = bricksSession,
+            onSubmitTokenizedPayment = viewModel::submitBricksPayment,
+            onFallbackCheckoutPro = viewModel::fallbackToCheckoutProFromBricks,
+            onDismiss = viewModel::dismissBricksPayment,
+        )
     }
 
     PullToRefreshBox(

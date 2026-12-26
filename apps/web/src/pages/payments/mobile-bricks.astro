@@ -1,0 +1,232 @@
+---
+import { resolvePublicMercadoPagoArPublicKey } from '@/lib/runtime-env'
+
+export const prerender = false
+
+const publicKey = resolvePublicMercadoPagoArPublicKey(
+  Astro.locals.runtime?.env as Record<string, unknown> | undefined,
+)
+
+const rawAmountMinor = Astro.url.searchParams.get('amountMinor') ?? ''
+const parsedAmountMinor = Number(rawAmountMinor)
+const validAmountMinor =
+  Number.isSafeInteger(parsedAmountMinor) && parsedAmountMinor > 0
+    ? parsedAmountMinor
+    : 0
+const amountMajor = validAmountMinor > 0 ? validAmountMinor / 100 : 0
+
+const rawLocale = (Astro.url.searchParams.get('locale') ?? 'es-AR').trim()
+const brickLocale = rawLocale === 'pt-BR' ? 'pt-BR' : 'es-AR'
+---
+
+<!doctype html>
+<html lang={brickLocale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>AutaMedica · Mercado Pago Bricks</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+        color: #050505;
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #autamedica-mp-brick-root {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 12px 16px 24px;
+        background: #ffffff;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="autamedica-mp-brick-root">
+      <div id="autamedica-mp-brick" data-testid="mercadopago-payment-brick"></div>
+    </main>
+
+    <script
+      is:inline
+      define:vars={{
+        publicKey,
+        amountMajor,
+        brickLocale,
+      }}
+    >
+      (function () {
+        var MP_SDK_SRC = 'https://sdk.mercadopago.com/js/v2';
+        var pendingSubmits = new Map();
+        var submitCounter = 0;
+        var brickInstance = null;
+
+        function postBridge(payload) {
+          try {
+            if (window.AutamedicaBricksBridge && typeof window.AutamedicaBricksBridge.postMessage === 'function') {
+              window.AutamedicaBricksBridge.postMessage(JSON.stringify(payload));
+            }
+          } catch (_) {
+            // Host bridge unavailable outside embedded Android WebView.
+          }
+        }
+
+        function sanitizeCode(value, fallback) {
+          if (typeof value === 'string' && /^[a-z][a-z0-9_]{2,80}$/.test(value.trim())) {
+            return value.trim();
+          }
+          return fallback;
+        }
+
+        window.__autamedicaBricksResolve = function (submitId, ok, errorMessage) {
+          var pending = pendingSubmits.get(submitId);
+          if (!pending) return;
+          pendingSubmits.delete(submitId);
+          if (ok) {
+            pending.resolve();
+          } else {
+            pending.reject(new Error(typeof errorMessage === 'string' && errorMessage ? errorMessage : 'bricks_submit_failed'));
+          }
+        };
+
+        if (!publicKey) {
+          postBridge({ type: 'brick_unavailable', code: 'bricks_public_key_missing' });
+          return;
+        }
+
+        if (!Number.isFinite(amountMajor) || amountMajor <= 0) {
+          postBridge({ type: 'brick_error', code: 'invalid_bricks_amount' });
+          return;
+        }
+
+        function loadSdk() {
+          return new Promise(function (resolve, reject) {
+            if (window.MercadoPago) {
+              resolve(window.MercadoPago);
+              return;
+            }
+            var script = document.createElement('script');
+            script.src = MP_SDK_SRC;
+            script.async = true;
+            script.onload = function () {
+              if (window.MercadoPago) resolve(window.MercadoPago);
+              else reject(new Error('mp_sdk_missing'));
+            };
+            script.onerror = function () {
+              reject(new Error('mp_sdk_load_failed'));
+            };
+            document.head.appendChild(script);
+          });
+        }
+
+        loadSdk()
+          .then(function (MercadoPagoCtor) {
+            var mp = new MercadoPagoCtor(publicKey, { locale: brickLocale });
+            var bricksBuilder = mp.bricks();
+            return bricksBuilder.create('payment', 'autamedica-mp-brick', {
+              initialization: {
+                amount: amountMajor,
+              },
+              customization: {
+                paymentMethods: {
+                  creditCard: 'all',
+                  debitCard: 'all',
+                },
+                visual: {
+                  style: {
+                    theme: 'default',
+                  },
+                },
+              },
+              callbacks: {
+                onReady: function () {
+                  postBridge({ type: 'ready' });
+                },
+                onSubmit: function (param) {
+                  var formData = param && param.formData ? param.formData : null;
+                  var token = formData && typeof formData.token === 'string' ? formData.token.trim() : '';
+                  var paymentMethodId =
+                    formData && typeof formData.payment_method_id === 'string'
+                      ? formData.payment_method_id.trim()
+                      : '';
+                  if (!token || !paymentMethodId) {
+                    return Promise.reject(new Error('invalid_bricks_payment_data'));
+                  }
+
+                  var safeFormData = {
+                    token: token,
+                    payment_method_id: paymentMethodId,
+                    installments:
+                      typeof formData.installments === 'number' && Number.isInteger(formData.installments) && formData.installments > 0
+                        ? formData.installments
+                        : 1,
+                  };
+                  if (formData.issuer_id !== undefined && formData.issuer_id !== null && String(formData.issuer_id).trim()) {
+                    safeFormData.issuer_id = String(formData.issuer_id).trim();
+                  }
+                  if (formData.payer && typeof formData.payer === 'object') {
+                    var payer = {};
+                    if (typeof formData.payer.email === 'string' && formData.payer.email.trim()) {
+                      payer.email = formData.payer.email.trim();
+                    }
+                    if (
+                      formData.payer.identification &&
+                      typeof formData.payer.identification === 'object' &&
+                      formData.payer.identification.type &&
+                      formData.payer.identification.number
+                    ) {
+                      payer.identification = {
+                        type: String(formData.payer.identification.type),
+                        number: String(formData.payer.identification.number),
+                      };
+                    }
+                    if (Object.keys(payer).length > 0) {
+                      safeFormData.payer = payer;
+                    }
+                  }
+
+                  submitCounter += 1;
+                  var currentSubmitId = submitCounter;
+                  return new Promise(function (resolve, reject) {
+                    pendingSubmits.set(currentSubmitId, { resolve: resolve, reject: reject });
+                    postBridge({
+                      type: 'submit',
+                      submitId: currentSubmitId,
+                      formData: safeFormData,
+                    });
+                  });
+                },
+                onError: function (error) {
+                  var code = sanitizeCode(error && error.type, 'mp_brick_error');
+                  postBridge({ type: 'brick_error', code: code });
+                },
+              },
+            });
+          })
+          .then(function (instance) {
+            brickInstance = instance;
+          })
+          .catch(function (error) {
+            var code = sanitizeCode(error && error.message, 'mp_brick_mount_failed');
+            postBridge({ type: 'brick_error', code: code });
+          });
+
+        window.addEventListener('beforeunload', function () {
+          try {
+            if (brickInstance && typeof brickInstance.unmount === 'function') {
+              brickInstance.unmount();
+            }
+          } catch (_) {
+            // Ignore teardown errors on navigation.
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
