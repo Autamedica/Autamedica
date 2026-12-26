@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Pure-Java thread-safe request/response coordinator for interactive native prompts
@@ -150,7 +151,16 @@ final class NativePromptCoordinator {
 
     private static final class PendingEntry {
         final CompletableFuture<PromptResult> future = new CompletableFuture<>();
+        final AtomicBoolean cancelDispatched = new AtomicBoolean(false);
+        volatile boolean cancelled = false;
         volatile Runnable cancelUi;
+
+        void runCancelUiOnce() {
+            Runnable r = cancelUi;
+            if (r != null && cancelDispatched.compareAndSet(false, true)) {
+                try { r.run(); } catch (Exception ignored) {}
+            }
+        }
     }
 
     private static final NativePromptCoordinator SHARED = new NativePromptCoordinator();
@@ -170,17 +180,21 @@ final class NativePromptCoordinator {
     void attachCancelHandler(String requestId, Runnable cancelUi) {
         if (requestId == null) return;
         PendingEntry entry = pending.get(requestId);
-        if (entry != null) {
-            entry.cancelUi = cancelUi;
-            if (entry.future.isDone() && cancelUi != null) {
+        if (entry == null) {
+            if (cancelUi != null) {
                 try { cancelUi.run(); } catch (Exception ignored) {}
             }
+            return;
+        }
+        entry.cancelUi = cancelUi;
+        if (entry.cancelled) {
+            entry.runCancelUiOnce();
         }
     }
 
     boolean complete(String requestId, PromptResult result) {
         if (requestId == null || result == null) return false;
-        PendingEntry entry = pending.remove(requestId);
+        PendingEntry entry = pending.get(requestId);
         if (entry == null) return false;
         return entry.future.complete(result);
     }
@@ -189,14 +203,17 @@ final class NativePromptCoordinator {
         if (requestId == null) return;
         PendingEntry entry = pending.remove(requestId);
         if (entry == null) return;
-        entry.future.complete(reasonResult);
-        Runnable cancelUi = entry.cancelUi;
-        if (cancelUi != null) {
-            try { cancelUi.run(); } catch (Exception ignored) {}
+        boolean won = reasonResult == null || entry.future.complete(reasonResult);
+        if (won) {
+            entry.cancelled = true;
+            entry.runCancelUiOnce();
         }
     }
 
     PromptResult awaitResult(String requestId, long timeoutMs) {
+        if (requestId == null) {
+            return PromptResult.failure(NativeCapabilityPolicy.ERR_INTERNAL_ERROR, "Prompt request not found");
+        }
         PendingEntry entry = pending.get(requestId);
         if (entry == null) {
             return PromptResult.failure(NativeCapabilityPolicy.ERR_INTERNAL_ERROR, "Prompt request not found");
@@ -205,19 +222,22 @@ final class NativePromptCoordinator {
         try {
             return entry.future.get(clamped, TimeUnit.MILLISECONDS);
         } catch (TimeoutException timeout) {
-            cancelPending(requestId, PromptResult.timeout(clamped));
-            return PromptResult.timeout(clamped);
+            PromptResult timeoutResult = PromptResult.timeout(clamped);
+            cancelPending(requestId, timeoutResult);
+            return entry.future.getNow(timeoutResult);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            cancelPending(requestId, PromptResult.cancelled("", "Interrumpido mientras esperaba respuesta"));
-            return PromptResult.cancelled("", "Interrumpido mientras esperaba respuesta");
+            PromptResult cancelResult = PromptResult.cancelled("", "Interrumpido mientras esperaba respuesta");
+            cancelPending(requestId, cancelResult);
+            return entry.future.getNow(cancelResult);
         } catch (ExecutionException execErr) {
-            pending.remove(requestId);
             Throwable cause = execErr.getCause() != null ? execErr.getCause() : execErr;
             return PromptResult.failure(
                 NativeCapabilityPolicy.ERR_INTERNAL_ERROR,
                 cause.getClass().getSimpleName() + ": " + cause.getMessage()
             );
+        } finally {
+            pending.remove(requestId, entry);
         }
     }
 

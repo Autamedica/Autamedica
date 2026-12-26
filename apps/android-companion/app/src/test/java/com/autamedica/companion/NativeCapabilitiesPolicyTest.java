@@ -264,6 +264,8 @@ public class NativeCapabilitiesPolicyTest {
         // 2. Approval approved/rejected/cancelled are cleanly distinguishable
         String reqOk = coord.createRequest();
         assertTrue(coord.complete(reqOk, NativePromptCoordinator.PromptResult.approvalApproved("biometric")));
+        assertFalse("Duplicate completion before await must be ignored",
+            coord.complete(reqOk, NativePromptCoordinator.PromptResult.approvalRejected("biometric", "late")));
         NativePromptCoordinator.PromptResult resOk = coord.awaitResult(reqOk, 500L);
         assertTrue(resOk.ok);
         assertEquals("approved", resOk.action);
@@ -282,6 +284,11 @@ public class NativeCapabilitiesPolicyTest {
         assertFalse(resCancel.ok);
         assertEquals("cancelled", resCancel.action);
         assertEquals(NativeCapabilityPolicy.ERR_USER_CANCELLED, resCancel.reason);
+
+        AtomicBoolean lateDismissed = new AtomicBoolean(false);
+        coord.attachCancelHandler(reqTimeout, () -> lateDismissed.set(true));
+        assertTrue("Cancel handler attached after timeout must still dismiss UI", lateDismissed.get());
+        assertEquals("Completed and timed-out requests must not leak pending entries", 0, coord.activeCount());
     }
 
     @Test
