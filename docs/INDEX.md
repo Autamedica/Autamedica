@@ -27,6 +27,7 @@ Navigation index for contributors. For runtime feature/flow activation state, `p
 - [README.md](database/README.md) — Overview of schema artifacts in `docs/database/` (contains historical notes; verify live status against `NIVEL4_ESTADO_VERIFICADO_2026-11-04.md`).
 - [NIVEL4_ESTADO_VERIFICADO_2026-11-04.md](database/NIVEL4_ESTADO_VERIFICADO_2026-11-04.md) — Verified Level 4 recovery, Cloudflare R2 ciphertext custody, and open gate evidence (2026-11-04).
 - [BACKUP_RUNBOOK.md](database/BACKUP_RUNBOOK.md) — Backup and isolated recovery drill runbook.
+- [MIGRATION_LEDGER_CLASSIFICATION_RUNBOOK.md](database/MIGRATION_LEDGER_CLASSIFICATION_RUNBOOK.md) — Safe classification of the 13 historical `verify_all` `MISSING_OBJECTS` migrations and per-environment migration/rollback runbook (Ref `#1052`).
 - [CONTROL_PLANE_CHECKLIST.md](database/CONTROL_PLANE_CHECKLIST.md) — Pre-change checklist for new tables, RLS policies, roles, and grants.
 - [RUNTIME_ASSURANCE_CHECKLIST.md](database/RUNTIME_ASSURANCE_CHECKLIST.md) — Production change verification checklist for Supabase state and remote migrations.
 - [RETAINED_STORAGE_API_REPLAY.md](database/RETAINED_STORAGE_API_REPLAY.md) — Isolated Storage API byte-replay drill procedure for retained recovery #38.
