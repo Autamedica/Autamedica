@@ -103,6 +103,7 @@ jobs:
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/vademecum_dispatch_boost_contract.sql
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_agenda_guest_and_eventual_patient_appointments.sql
           PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/care_links_self_authorization_regression.sql
+          PGOPTIONS='-c autamedica.isolated_test=on' psql -X -v ON_ERROR_STOP=1 -f supabase/tests/doctor_ranking_dispatch_consultations_contract.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/ops_backup_runs_ledger_contract.sql
           python3 scripts/db/verify_post_restore.py \
             --dsn postgresql://postgres:postgres@127.0.0.1:54322/postgres \
