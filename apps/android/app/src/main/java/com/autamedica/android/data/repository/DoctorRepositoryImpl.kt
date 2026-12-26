@@ -5,6 +5,7 @@ import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.AppointmentType
 import com.autamedica.android.domain.model.DoctorAvailabilitySlot
 import com.autamedica.android.domain.model.DoctorProfile
+import com.autamedica.android.data.remote.awaitAuthenticatedUserIdOrNull
 import com.autamedica.android.data.remote.currentAuthenticatedUserIdOrNull
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.DoctorCredentialFile
@@ -20,10 +21,12 @@ import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.domain.repository.DoctorRepository
 import com.autamedica.android.logging.SecureLog
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
@@ -53,56 +56,140 @@ class DoctorRepositoryImpl @Inject constructor(
         if (it !is DoctorProfileMissingException) SecureLog.warn("[DoctorRepo] Professional identity unavailable")
     }
 
-    override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> = runCatching {
-        // The clinic's local calendar day, not midnight UTC.
-        val localZone = ZoneId.systemDefault()
-        val today = LocalDate.now(localZone)
-        val todayStartIso = today.atStartOfDay(localZone).toOffsetDateTime()
-            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        val weekStartIso = today.minusDays(6).atStartOfDay(localZone).toOffsetDateTime()
-            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        val now = Instant.now()
+    override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> {
+        var sessionUserId: String? = null
+        return runCatching {
+            if (doctorId.isBlank()) {
+                throw DoctorStatsSessionUnavailableException("doctor_id_blank")
+            }
+            val activeUserId = supabaseClient.awaitAuthenticatedUserIdOrNull()
+                ?: throw DoctorStatsSessionUnavailableException("doctor_stats_unauthenticated")
+            sessionUserId = activeUserId
 
-        // Use a single lower-bound filter per column so supabase-kt never drops an upper-bound
-        // filter on the same column; exact [todayStart, todayEnd) and [weekStart, todayEnd)
-        // windows are enforced locally in computeDoctorStats().
-        val appointmentsFromWeekStart = supabaseClient.postgrest
-            .from("appointments")
-            .select(Columns.list("id", "status", "start_time")) {
-                filter {
-                    eq("doctor_id", doctorId)
-                    gte("start_time", weekStartIso)
+            // The clinic's local calendar day, not midnight UTC.
+            val localZone = ZoneId.systemDefault()
+            val today = LocalDate.now(localZone)
+            val todayStartIso = today.atStartOfDay(localZone).toOffsetDateTime()
+                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+            val weekStartIso = today.minusDays(6).atStartOfDay(localZone).toOffsetDateTime()
+                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+            val now = Instant.now()
+
+            // Use a single lower-bound filter per column so supabase-kt never drops an upper-bound
+            // filter on the same column; exact [todayStart, todayEnd) and [weekStart, todayEnd)
+            // windows are enforced locally in computeDoctorStats().
+            val appointmentsFromWeekStart = executeAuthenticatedStatsQuery(activeUserId) {
+                supabaseClient.postgrest
+                    .from("appointments")
+                    .select(Columns.list("id", "status", "start_time")) {
+                        filter {
+                            eq("doctor_id", doctorId)
+                            gte("start_time", weekStartIso)
+                        }
+                    }
+                    .decodeList<DoctorStatsAppointmentDto>()
+                    .map { DoctorStatsAppointmentSample(id = it.id, status = it.status, startTime = it.startTime) }
+            }
+
+            val completedDispatchesFromToday = executeAuthenticatedStatsQuery(activeUserId) {
+                supabaseClient.postgrest
+                    .from("pharmacy_dispatch_requests")
+                    .select(Columns.list("id", "call_ended_at")) {
+                        filter {
+                            eq("assigned_doctor_id", doctorId)
+                            eq("status", "completed")
+                            gte("call_ended_at", todayStartIso)
+                        }
+                    }
+                    .decodeList<DoctorStatsDispatchDto>()
+                    .map { DoctorStatsDispatchSample(id = it.id, callEndedAt = it.callEndedAt) }
+            }
+
+            // Total unique patients across doctor_patient, active patient_care_team, and appointments
+            val totalPatients = executeAuthenticatedStatsQuery(activeUserId) {
+                resolveDoctorPatientIds(doctorId).size
+            }
+
+            ensureDoctorStatsSession(activeUserId)
+
+            computeDoctorStats(
+                appointments = appointmentsFromWeekStart,
+                completedDispatches = completedDispatchesFromToday,
+                totalPatients = totalPatients,
+                today = today,
+                now = now,
+                zone = localZone,
+            )
+        }.onFailure { error ->
+            when (
+                classifyDoctorStatsFailure(
+                    error = error,
+                    expectedUserId = sessionUserId,
+                    currentUserId = supabaseClient.currentAuthenticatedUserIdOrNull(),
+                )
+            ) {
+                DoctorStatsFailureKind.CANCELLED -> throw error
+                DoctorStatsFailureKind.SESSION_CHANGED -> {
+                    SecureLog.breadcrumb(
+                        "DoctorRepo",
+                        "Skipped doctor stats fetch without active authenticated session",
+                    )
+                }
+                DoctorStatsFailureKind.AUTH_EXPIRED -> {
+                    SecureLog.warn("[DoctorRepo] Doctor stats session expired", error)
+                }
+                DoctorStatsFailureKind.UNEXPECTED -> {
+                    SecureLog.error("[DoctorRepo] Failed fetching doctor stats", error)
                 }
             }
-            .decodeList<DoctorStatsAppointmentDto>()
-            .map { DoctorStatsAppointmentSample(id = it.id, status = it.status, startTime = it.startTime) }
+        }
+    }
 
-        val completedDispatchesFromToday = supabaseClient.postgrest
-            .from("pharmacy_dispatch_requests")
-            .select(Columns.list("id", "call_ended_at")) {
-                filter {
-                    eq("assigned_doctor_id", doctorId)
-                    eq("status", "completed")
-                    gte("call_ended_at", todayStartIso)
-                }
+    private fun ensureDoctorStatsSession(expectedUserId: String) {
+        if (supabaseClient.currentAuthenticatedUserIdOrNull() != expectedUserId) {
+            throw DoctorStatsSessionUnavailableException("doctor_session_changed")
+        }
+    }
+
+    private suspend fun <T> executeAuthenticatedStatsQuery(
+        expectedUserId: String,
+        block: suspend () -> T,
+    ): T {
+        ensureDoctorStatsSession(expectedUserId)
+        val result = try {
+            block()
+        } catch (error: Exception) {
+            if (error is CancellationException && error !is TimeoutCancellationException) {
+                throw error
             }
-            .decodeList<DoctorStatsDispatchDto>()
-            .map { DoctorStatsDispatchSample(id = it.id, callEndedAt = it.callEndedAt) }
-
-        // Total unique patients across doctor_patient, active patient_care_team, and appointments
-        val totalPatients = resolveDoctorPatientIds(doctorId).size
-
-        computeDoctorStats(
-            appointments = appointmentsFromWeekStart,
-            completedDispatches = completedDispatchesFromToday,
-            totalPatients = totalPatients,
-            today = today,
-            now = now,
-            zone = localZone,
-        )
-    }.onFailure {
-        if (it is CancellationException) throw it
-        SecureLog.error("[DoctorRepo] Failed fetching doctor stats", it)
+            if (supabaseClient.currentAuthenticatedUserIdOrNull() != expectedUserId) {
+                throw DoctorStatsSessionUnavailableException("doctor_session_changed")
+            }
+            if (!isExpiredJwtRestFailure(error)) {
+                throw error
+            }
+            val hasRefreshToken = supabaseClient.auth.currentSessionOrNull()
+                ?.refreshToken
+                ?.isNotBlank() == true
+            if (!hasRefreshToken) {
+                throw DoctorStatsSessionUnavailableException("doctor_session_expired")
+            }
+            val refreshed = try {
+                supabaseClient.auth.refreshCurrentSession()
+                true
+            } catch (refreshError: Exception) {
+                if (refreshError is CancellationException && refreshError !is TimeoutCancellationException) {
+                    throw refreshError
+                }
+                false
+            }
+            if (!refreshed || supabaseClient.currentAuthenticatedUserIdOrNull() != expectedUserId) {
+                throw DoctorStatsSessionUnavailableException("doctor_session_refresh_failed")
+            }
+            block()
+        }
+        ensureDoctorStatsSession(expectedUserId)
+        return result
     }
 
     override suspend fun getDoctorPatients(doctorId: String): Result<List<PatientSummary>> = runCatching {
