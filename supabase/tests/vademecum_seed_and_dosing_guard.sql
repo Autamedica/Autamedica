@@ -2,15 +2,17 @@
 -- Verifies that:
 --   1. The seed migrations load 78 chapters (6 completed_validated: APP-02, CH-30,
 --      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 336 active
---      ingredients (334 validated_monograph: 312 with nonblank dosing text [267 Goodman 14e
---      + 37 FDA label + 4 DailyMed + 4 ANVISA bula] and 22 NULL; plus 2 non-prescribable
+--      ingredients (334 validated_monograph: 324 with nonblank dosing text [258 Goodman 14e
+--      + 57 FDA label + 5 DailyMed + 4 ANVISA bula] and 10 NULL; plus 2 non-prescribable
 --      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
 --      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
---      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 37 remain pending.
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 37 remain pending
+--      (21 completed with verified numeric FDA/DailyMed adult dosing pending approval + 16 blocked).
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
---      dosing_source tracks 'Goodman 14e' (267), 'FDA label' (37), 'DailyMed' (4),
---      'ANVISA bula' (4), and NULL (24), and PK classifier families + interaction_trigger
---      fire live Guardia alerts without leaking triggers into prescribable search.
+--      dosing_source tracks 'Goodman 14e' (258), 'FDA label' (57), 'DailyMed' (5),
+--      'ANVISA bula' (4), and NULL (12), INT-T181-A5-065 QTc safety fix is present, and
+--      PK classifier families + interaction_trigger fire live Guardia alerts without leaking
+--      triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
 --      is not executable by anon, and rejects partial 'in_progress' chapters (23514).
 --   4. Approving CH-30, CH-36, and CH-42 publishes EXACTLY 89 monographs
@@ -98,8 +100,8 @@ BEGIN
   IF v_ing_total <> 336
      OR v_ing_val <> 334
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 312
-     OR v_ing_no_dosing <> 22
+     OR v_ing_with_dosing <> 324
+     OR v_ing_no_dosing <> 10
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -125,9 +127,21 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 267 OR v_src_fda <> 37 OR v_src_dailymed <> 4 OR v_src_anvisa <> 4 OR v_src_null <> 24 THEN
+  IF v_src_goodman <> 258 OR v_src_fda <> 57 OR v_src_dailymed <> 5 OR v_src_anvisa <> 4 OR v_src_null <> 12 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.vademecum_drug_interactions
+    WHERE id = 'INT-T181-A5-065'
+      AND publication_status = 'pending_clinical_approval'
+      AND action_now NOT ILIKE '%ni toxicidad aditiva%'
+      AND action_now NOT ILIKE '%preferir azitromicina%'
+      AND action_now ILIKE '%QTc%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: INT-T181-A5-065 must stay pending and omit unsafe azithromycin/QTc recommendation';
   END IF;
 
   SELECT count(*) INTO v_stale_stub_count
@@ -823,6 +837,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum PR1 seed & PK engine counts (336 entries: 334 validated_monograph + 2 interaction_trigger; 299 approved / 37 pending; 312 nonblank dosing / 22 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (267 Goodman + 37 FDA + 4 DailyMed + 4 ANVISA bula), PK families & triggers verified' AS result;
+SELECT 'PASS: vademecum PR1 + #1330 seed & PK engine counts (336 entries: 334 validated_monograph + 2 interaction_trigger; 299 approved / 37 pending [21 dose-completed pending approval + 16 blocked]; 324 nonblank dosing / 10 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (258 Goodman + 57 FDA + 5 DailyMed + 4 ANVISA bula + 12 NULL), INT-T181-A5-065 QTc fix, PK families & triggers verified' AS result;
 
 ROLLBACK;
