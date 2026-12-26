@@ -55,6 +55,7 @@ public final class MainActivity extends Activity {
                 sb.append("Chromium CDP: 127.0.0.1:").append(BuildConfig.CDP_PORT).append(" (solo loopback)\n");
                 sb.append("Segundo plano (FGS): ").append(fgsUp ? "ACTIVO" : "detenido").append("\n");
                 sb.append("Accesibilidad: ").append(a11yUp ? "ACTIVA" : "pendiente de autorización").append("\n");
+                sb.append("Shizuku: ").append(ShizukuBridgeManager.shared().getUiStatusLine()).append("\n");
                 sb.append("Notificaciones: ").append(notifUp ? "CONECTADAS" : "pendiente").append("\n");
                 sb.append("Estado HITL: ").append(ctx.state.name());
                 if (ctx.state == ExecutionStateMachine.State.AWAITING_USER && !ctx.pauseReason.isEmpty()) {
@@ -166,6 +167,57 @@ public final class MainActivity extends Activity {
         stopBackground.setText("Detener sesión en segundo plano");
         stopBackground.setOnClickListener(v -> stopBackgroundRuntime());
         root.addView(stopBackground, matchWrap());
+
+        Button shizukuBtn = new Button(this);
+        shizukuBtn.setText("4. Autorizar / Reconectar Shizuku");
+        shizukuBtn.setOnClickListener(v -> {
+            org.json.JSONObject st = ShizukuBridgeManager.shared().statusJson();
+            if (!st.optBoolean("installed")) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("market://details?id=" + ShizukuBridgePolicy.SHIZUKU_PACKAGE)));
+                } catch (Exception ignored) {
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/RikkaApps/Shizuku/releases")));
+                }
+                return;
+            }
+            if (!st.optBoolean("binderAlive")) {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(ShizukuBridgePolicy.SHIZUKU_PACKAGE);
+                if (launch != null) {
+                    startActivity(launch);
+                } else {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + ShizukuBridgePolicy.SHIZUKU_PACKAGE)));
+                }
+                return;
+            }
+            if (!st.optBoolean("permissionGranted")) {
+                ShizukuBridgeManager.shared().requestPermission();
+                handler.post(refreshStatus);
+                return;
+            }
+            shizukuBtn.setText("Reconectando Shizuku...");
+            new Thread(() -> {
+                ShizukuBridgeManager.shared().reconnect(5_000L);
+                handler.post(() -> {
+                    shizukuBtn.setText("4. Autorizar / Reconectar Shizuku");
+                    handler.post(refreshStatus);
+                });
+            }, "shizuku-ui-reconnect").start();
+        });
+        root.addView(shizukuBtn, matchWrap());
+
+        Button devSettings = new Button(this);
+        devSettings.setText("Abrir Depuración inalámbrica / Opciones desarrollador");
+        devSettings.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+            } catch (Exception ignored) {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            }
+        });
+        root.addView(devSettings, matchWrap());
 
         Button battery = new Button(this);
         battery.setText("Configurar batería sin restricciones");

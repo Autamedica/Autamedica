@@ -21,12 +21,15 @@ import com.autamedica.android.domain.model.StreamQualityLevel
 import com.autamedica.android.domain.model.StreamQualitySummary
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
+import com.autamedica.android.domain.model.CertificateCreationValidator
 import com.autamedica.android.domain.model.CertificateType
+import com.autamedica.android.domain.model.CertificateValidationException
 import com.autamedica.android.domain.model.CreateCertificateRequest
 import com.autamedica.android.domain.model.CreateMedicalOrderRequest
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.InCallDocumentPolicy
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
 import com.autamedica.android.domain.model.PracticeItem
 import com.autamedica.android.domain.model.PrescriptionItem
 import com.autamedica.android.domain.model.StudyType
@@ -43,6 +46,7 @@ import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.telemetry.CallTelemetry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import com.autamedica.android.navigation.VIDEO_PREVIEW_APPOINTMENT_ID
 import com.autamedica.android.presentation.common.UiErrorMapper
@@ -2405,6 +2409,21 @@ class VideoCallViewModel @Inject constructor(
         val trimmedDiagnosis = diagnosis.trim()
         val effectiveRest = daysOfRest
 
+        if (effectiveRest !in 0..365) {
+            _uiState.update {
+                it.copy(certificateDraft = it.certificateDraft.copy(errorMessage = invalidDaysMessage))
+            }
+            onResult(false, invalidDaysMessage)
+            return
+        }
+        if (effectiveRest > 0 && trimmedDiagnosis.isBlank()) {
+            _uiState.update {
+                it.copy(certificateDraft = it.certificateDraft.copy(errorMessage = diagnosisRequiredMessage))
+            }
+            onResult(false, diagnosisRequiredMessage)
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -2415,13 +2434,9 @@ class VideoCallViewModel @Inject constructor(
             }
             runCatching {
                 check(_uiState.value.canIssueDocuments) { "doctor_credentials_required" }
-                val country = InCallDocumentPolicy.requireCountry(_uiState.value.doctorCountryCode)
+                val country = CertificateCreationValidator.requireDoctorCountry(_uiState.value.doctorCountryCode)
                 if (country == "BR") {
                     throw IllegalStateException("Para o Brasil, emita o atestado pelo emissor digital oficial.")
-                }
-                require(effectiveRest in 0..365) { invalidDaysMessage }
-                require(effectiveRest == 0 || trimmedDiagnosis.isNotBlank()) {
-                    diagnosisRequiredMessage
                 }
                 var targetPatientId = _uiState.value.patientId.takeIf { it.isNotBlank() }
                 if (targetPatientId == null && appointmentId.isNotBlank() && !previewOnlyMode) {
@@ -2491,8 +2506,25 @@ class VideoCallViewModel @Inject constructor(
                 }
                 onResult(true, cuir)
             }.onFailure { err ->
+                if (err is CancellationException) throw err
                 val errorMsg = UiErrorMapper.map(err, fallbackErrorMessage)
-                SecureLog.error("[Telemedicine] Failed issuing certificate in-call", err)
+                when {
+                    CertificateValidationException.isDomainValidationError(err) -> {
+                        SecureLog.breadcrumb(
+                            "telemedicine.certificate",
+                            "[Telemedicine] Certificate issuance rejected by domain validation",
+                        )
+                    }
+                    err is IssuanceTwoFactorRequiredException -> {
+                        SecureLog.breadcrumb(
+                            "telemedicine.certificate",
+                            "[Telemedicine] Certificate issuance requires two-factor confirmation (${err.reason.name})",
+                        )
+                    }
+                    else -> {
+                        SecureLog.error("[Telemedicine] Failed issuing certificate in-call", err)
+                    }
+                }
                 _uiState.update { state ->
                     state.copy(
                         isIssuingCertificate = false,

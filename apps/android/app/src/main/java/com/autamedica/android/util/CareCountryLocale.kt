@@ -2,6 +2,7 @@ package com.autamedica.android.util
 
 import android.content.Context
 import android.content.res.Configuration
+import android.os.LocaleList
 import android.view.ContextThemeWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,10 +17,13 @@ object CareCountryLocale {
 
     fun wrap(base: Context, country: String?, config: Configuration = base.resources.configuration): Context {
         val market = CareMarket.from(country) ?: return base
+        val locale = Locale.forLanguageTag(market.languageTag)
+        val overrideConfig = Configuration(config).apply {
+            setLocale(locale)
+            setLocales(LocaleList(locale))
+        }
         return ContextThemeWrapper(base, 0).apply {
-            applyOverrideConfiguration(Configuration(config).apply {
-                setLocale(Locale.forLanguageTag(market.languageTag))
-            })
+            applyOverrideConfiguration(overrideConfig)
         }
     }
 

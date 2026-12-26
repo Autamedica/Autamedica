@@ -173,3 +173,26 @@ Para eliminar el toque ciego por coordenadas y la tipeada en buscadores, el Comp
   - `POST /v1/templates/run`
   - `POST /v1/runs/stop`
   - `POST /v1/dedup/clear`
+
+## Integración Shizuku persistente (v0.9.3)
+
+Companion integra el SDK oficial de Shizuku (`ShizukuProvider` + `ShizukuShellUserService` en modo `daemon=true`) gestionado por `ShizukuBridgeManager` dentro del Foreground Service (`CompanionRuntimeService`).
+
+### Cómo funciona la persistencia y autorreparación
+
+- Listeners sticky (`BinderReceived` / `BinderDead` / `PermissionResult`) y watchdog cada 15 s que verifica el binder vivo (`pingUid()`) y reenlaza el `UserService` automáticamente con backoff exponencial (2 s → 4 s → 8 s → 15 s → 30 s).
+- Notificación accionable si MIUI o un reinicio detienen `shizuku_server`, con acceso directo a Shizuku y a Opciones de desarrollador.
+- Reintento automático ante `DeadObjectException` durante una llamada `/v1/shizuku/exec`.
+
+### Seguridad de red (loopback vs Tailscale)
+
+- **Solo lectura en loopback + Tailscale (con Bearer):** `GET /v1/health` (campo `shizuku`) y `GET /v1/shizuku/status`.
+- **Estrictamente solo loopback (`127.0.0.1`):** `POST /v1/shizuku/exec`, `POST /v1/shizuku/reconnect` y `POST /v1/shizuku/request_permission`. Cualquier llamada desde Tailscale devuelve HTTP `403` (`reason: "loopback_only"`).
+- Salida truncada a un máximo de `262144` bytes (default `65536`) y timeout máximo de `20000` ms (default `10000`), sin registrar comandos ni salidas en logcat.
+
+### Checklist MIUI (Android 13 sin root)
+
+1. Aplicar **Batería → Sin restricciones**, **Inicio automático** y candado en **Recientes** tanto a **Autamedica Companion** como a **Shizuku** (`moe.shizuku.privileged.api`).
+2. En **Opciones de desarrollador**, activar **Depuración inalámbrica** (en red Wi-Fi estable), **Depuración USB** y **Depuración USB (Ajustes de seguridad)**.
+3. Abrir Autamedica Companion y tocar **“4. Autorizar / Reconectar Shizuku”** para otorgar permiso permanente en Shizuku.
+4. **Límite real tras reinicio (reboot):** sin root, Android 13 detiene `adbd` y `shizuku_server` al reiniciar el teléfono. Companion mostrará una notificación tras el arranque (`BootReceiver`) y volverá a enlazar el `UserService` automáticamente apenas reactives Depuración inalámbrica e inicies Shizuku.

@@ -1,7 +1,9 @@
 package com.autamedica.android.presentation.common
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,8 +12,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,11 +35,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.material3.TextButton
+import com.autamedica.android.domain.model.CareCountrySwitchBlockReason
 import com.autamedica.android.domain.model.CareMarket
 import com.autamedica.android.presentation.main.PatientSession
+import com.autamedica.android.util.CareCountryLocale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -144,6 +158,8 @@ internal fun PatientMarketContent(
     session: PatientSession.Ready,
     select: (String) -> Unit,
     dismissError: () -> Unit,
+    cancelPendingDispatchAndRetry: () -> Unit = {},
+    dismissSwitchNotice: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     if (session.patient != null && session.market == null) {
@@ -155,16 +171,191 @@ internal fun PatientMarketContent(
             content()
         }
     }
-    if (session.switchFailed) {
+    session.switchFailure?.let { failure ->
+        val visual = switchErrorVisualFor(failure.reason)
         AuDialog(
             onDismissRequest = dismissError,
-            title = { Text(stringResource(R.string.appointments_error_country_save)) },
+            icon = {
+                CareCountryLocale.Provide(session.market?.name) {
+                    Box(
+                        modifier = Modifier
+                            .size(AutamedicaTokens.Sizing.ButtonHeight)
+                            .clip(CircleShape)
+                            .background(visual.badgeContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = visual.icon,
+                            contentDescription = null,
+                            tint = visual.badgeTint,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
+                        )
+                    }
+                }
+            },
+            title = {
+                CareCountryLocale.Provide(session.market?.name) {
+                    Text(
+                        text = stringResource(visual.titleRes),
+                        style = AutamedicaTokens.Typography.Section,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                    )
+                }
+            },
+            text = {
+                CareCountryLocale.Provide(session.market?.name) {
+                    Text(
+                        text = stringResource(visual.bodyRes),
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+                }
+            },
             confirmButton = {
-                TextButton(onClick = dismissError) { Text(stringResource(R.string.common_back)) }
+                CareCountryLocale.Provide(session.market?.name) {
+                    if (failure.reason.canCancelPendingDispatch) {
+                        AuButton(
+                            text = stringResource(R.string.care_country_block_dispatch_pending_cancel_cta),
+                            onClick = cancelPendingDispatchAndRetry,
+                            variant = AuButtonVariant.SKY_ACTION,
+                            shape = AutamedicaTokens.Shapes.Pill,
+                            maxLines = 2,
+                        )
+                    } else {
+                        TextButton(onClick = dismissError) {
+                            Text(stringResource(R.string.care_country_dialog_back))
+                        }
+                    }
+                }
+            },
+            dismissButton = if (failure.reason.canCancelPendingDispatch) {
+                {
+                    CareCountryLocale.Provide(session.market?.name) {
+                        TextButton(onClick = dismissError) {
+                            Text(stringResource(R.string.care_country_dialog_back))
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+        )
+    }
+    val switchedFrom = session.switchedFromMarket
+    val currentMarket = session.market
+    if (session.switchFailure == null && switchedFrom != null && currentMarket != null) {
+        AuDialog(
+            onDismissRequest = dismissSwitchNotice,
+            icon = {
+                CareCountryLocale.Provide(currentMarket.name) {
+                    Box(
+                        modifier = Modifier
+                            .size(AutamedicaTokens.Sizing.ButtonHeight)
+                            .clip(CircleShape)
+                            .background(AutamedicaTokens.Colors.SuccessSurface),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = AutamedicaTokens.Colors.SuccessText,
+                            modifier = Modifier.size(AutamedicaTokens.Sizing.IconNav),
+                        )
+                    }
+                }
+            },
+            title = {
+                CareCountryLocale.Provide(currentMarket.name) {
+                    val targetLabel = if (currentMarket == CareMarket.BR) {
+                        "Brasil (BRL)"
+                    } else {
+                        "Argentina (ARS)"
+                    }
+                    Text(
+                        text = stringResource(R.string.care_country_switch_success_title, targetLabel),
+                        style = AutamedicaTokens.Typography.Section,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                    )
+                }
+            },
+            text = {
+                CareCountryLocale.Provide(currentMarket.name) {
+                    val bodyRes = if (switchedFrom == CareMarket.AR) {
+                        R.string.care_country_switch_currency_notice_from_ar
+                    } else {
+                        R.string.care_country_switch_currency_notice_from_br
+                    }
+                    Text(
+                        text = stringResource(bodyRes),
+                        style = AutamedicaTokens.Typography.Body,
+                        color = AutamedicaTokens.Colors.TextSecondary,
+                    )
+                }
+            },
+            confirmButton = {
+                CareCountryLocale.Provide(currentMarket.name) {
+                    TextButton(onClick = dismissSwitchNotice) {
+                        Text(stringResource(R.string.care_country_dialog_understood))
+                    }
+                }
             },
         )
     }
 }
+
+private data class SwitchErrorVisual(
+    val icon: ImageVector,
+    val badgeContainer: Color,
+    val badgeTint: Color,
+    val titleRes: Int,
+    val bodyRes: Int,
+)
+
+private fun switchErrorVisualFor(reason: CareCountrySwitchBlockReason): SwitchErrorVisual =
+    when (reason) {
+        CareCountrySwitchBlockReason.DISPATCH_PENDING_PAYMENT -> SwitchErrorVisual(
+            icon = Icons.Outlined.CreditCard,
+            badgeContainer = AutamedicaTokens.Colors.OrdersSurface,
+            badgeTint = AutamedicaTokens.Colors.OrdersVivid,
+            titleRes = R.string.care_country_block_dispatch_pending_title,
+            bodyRes = R.string.care_country_block_dispatch_pending_body,
+        )
+        CareCountrySwitchBlockReason.APPOINTMENT_PAYMENT_PENDING -> SwitchErrorVisual(
+            icon = Icons.Outlined.EventNote,
+            badgeContainer = AutamedicaTokens.Colors.WarningSurface,
+            badgeTint = AutamedicaTokens.Colors.SkyAction,
+            titleRes = R.string.care_country_block_appointment_payment_title,
+            bodyRes = R.string.care_country_block_appointment_payment_body,
+        )
+        CareCountrySwitchBlockReason.APPOINTMENT_IN_PROGRESS -> SwitchErrorVisual(
+            icon = Icons.Outlined.Videocam,
+            badgeContainer = AutamedicaTokens.Colors.DangerSurface,
+            badgeTint = AutamedicaTokens.Colors.DangerVivid,
+            titleRes = R.string.care_country_block_appointment_in_progress_title,
+            bodyRes = R.string.care_country_block_appointment_in_progress_body,
+        )
+        CareCountrySwitchBlockReason.GUARDIA_IN_PROGRESS -> SwitchErrorVisual(
+            icon = Icons.Outlined.MedicalServices,
+            badgeContainer = AutamedicaTokens.Colors.DangerSurface,
+            badgeTint = AutamedicaTokens.Colors.DangerVivid,
+            titleRes = R.string.care_country_block_guardia_active_title,
+            bodyRes = R.string.care_country_block_guardia_active_body,
+        )
+        CareCountrySwitchBlockReason.COUNTRY_CHANGED_CONCURRENTLY -> SwitchErrorVisual(
+            icon = Icons.Outlined.Sync,
+            badgeContainer = AutamedicaTokens.Colors.RxSurface,
+            badgeTint = AutamedicaTokens.Colors.RxText,
+            titleRes = R.string.care_country_block_changed_title,
+            bodyRes = R.string.care_country_block_changed_body,
+        )
+        CareCountrySwitchBlockReason.UNKNOWN -> SwitchErrorVisual(
+            icon = Icons.Outlined.ErrorOutline,
+            badgeContainer = AutamedicaTokens.Colors.DangerSurface,
+            badgeTint = AutamedicaTokens.Colors.DangerText,
+            titleRes = R.string.care_country_block_unknown_title,
+            bodyRes = R.string.care_country_block_unknown_body,
+        )
+    }
 
 @Composable
 internal fun PatientMarketSelector() {
@@ -194,13 +385,50 @@ internal fun PatientMarketSelector() {
         AuDialog(
             onDismissRequest = { expanded = false },
             text = {
-                CareCountryPicker(market.name, { country ->
-                    expanded = false
-                    select(country)
-                })
+                CareCountryLocale.Provide(market.name) {
+                    Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
+                        CareCountryPicker(market.name, { country ->
+                            expanded = false
+                            select(country)
+                        })
+                        Surface(
+                            shape = RoundedCornerShape(AutamedicaTokens.Radius.Md),
+                            color = AutamedicaTokens.Colors.RxSurface,
+                            border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = AutamedicaTokens.Colors.RxText,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (market == CareMarket.BR) {
+                                            R.string.care_country_switch_currency_notice_from_br
+                                        } else {
+                                            R.string.care_country_switch_currency_notice_from_ar
+                                        },
+                                    ),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextSecondary,
+                                )
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
-                TextButton(onClick = { expanded = false }) { Text(stringResource(R.string.common_back)) }
+                CareCountryLocale.Provide(market.name) {
+                    TextButton(onClick = { expanded = false }) {
+                        Text(stringResource(R.string.care_country_dialog_back))
+                    }
+                }
             },
         )
     }

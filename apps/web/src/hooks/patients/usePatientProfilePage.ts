@@ -10,6 +10,14 @@ import {
   type CareCountryCode,
 } from '@/i18n/patient-localization';
 import {
+  getCareCountrySwitchErrorCopy,
+  getCareCountrySwitchSuccessMessage,
+  isCareCountrySwitchBlockReason,
+  parseCareCountrySwitchError,
+  resolveCareCountryMarketLocale,
+  type CareCountrySwitchBlockReason,
+} from '@/lib/patients/care-country-switch';
+import {
   computeAppointmentCounters,
   selectNextUpcomingAppointment,
 } from '@/lib/patients/services/patient-counters';
@@ -49,7 +57,11 @@ export interface UsePatientProfilePageReturn {
   resetForm: () => void;
   lookupOfficialIdentity: () => Promise<boolean>;
   saveProfile: () => Promise<boolean>;
-  changeCareCountry: (nextCountry: CareCountryCode) => Promise<boolean>;
+  changeCareCountry: (
+    nextCountry: CareCountryCode,
+    options?: { cancelPendingPaymentDispatch?: boolean },
+  ) => Promise<boolean>;
+  cancelPendingDispatchAndSwitch: () => Promise<boolean>;
   isSaving: boolean;
   isLookingUpIdentity: boolean;
   isChangingCareCountry: boolean;
@@ -57,6 +69,8 @@ export interface UsePatientProfilePageReturn {
   identityLookupError: string | null;
   identityLookupSuccess: string | null;
   careCountryError: string | null;
+  careCountryBlockReason: CareCountrySwitchBlockReason | null;
+  careCountryCancelActionLabel: string | null;
   careCountrySuccess: string | null;
   saveError: string | null;
   saveSuccess: boolean;
@@ -140,6 +154,12 @@ export function usePatientProfilePage(
   const [identityLookupSuccess, setIdentityLookupSuccess] = useState<string | null>(null);
   const [isLookingUpIdentity, setIsLookingUpIdentity] = useState(false);
   const [careCountryError, setCareCountryError] = useState<string | null>(null);
+  const [careCountryBlockReason, setCareCountryBlockReason] =
+    useState<CareCountrySwitchBlockReason | null>(null);
+  const [careCountryCancelActionLabel, setCareCountryCancelActionLabel] =
+    useState<string | null>(null);
+  const [pendingTargetCountry, setPendingTargetCountry] =
+    useState<CareCountryCode | null>(null);
   const [careCountrySuccess, setCareCountrySuccess] = useState<string | null>(null);
   const [isChangingCareCountry, setIsChangingCareCountry] = useState(false);
 
@@ -380,23 +400,38 @@ export function usePatientProfilePage(
   }, [form, isPortuguese, refresh, updateProfile, user]);
 
   const changeCareCountry = useCallback(
-    async (nextCountry: CareCountryCode): Promise<boolean> => {
+    async (
+      nextCountry: CareCountryCode,
+      options?: { cancelPendingPaymentDispatch?: boolean },
+    ): Promise<boolean> => {
+      const marketLocale = resolveCareCountryMarketLocale(
+        patient?.careCountry ?? null,
+        isPortuguese ? 'pt' : 'es',
+      );
+      const isMarketPt = marketLocale === 'pt';
+
       if (!user) {
+        setCareCountryBlockReason(null);
+        setCareCountryCancelActionLabel(null);
+        setPendingTargetCountry(null);
         setCareCountryError(
-          isPortuguese
+          isMarketPt
             ? 'Faça login para alterar seu país de atendimento.'
             : 'Iniciá sesión para cambiar tu país de atención.',
         );
         return false;
       }
 
-      if (patient?.careCountry === nextCountry) {
+      const previousCountry = patient?.careCountry ?? null;
+      if (previousCountry === nextCountry) {
         return true;
       }
 
       try {
         setIsChangingCareCountry(true);
         setCareCountryError(null);
+        setCareCountryBlockReason(null);
+        setCareCountryCancelActionLabel(null);
         setCareCountrySuccess(null);
 
         const result = await fetchApi<{
@@ -405,36 +440,54 @@ export function usePatientProfilePage(
           timezone?: string;
         }>('/api/patients/care-country', {
           method: 'POST',
-          body: { care_country: nextCountry },
+          body: {
+            care_country: nextCountry,
+            ...(options?.cancelPendingPaymentDispatch
+              ? { cancel_pending_payment_dispatch: true }
+              : {}),
+          },
         });
 
         await refresh();
+        setPendingTargetCountry(null);
 
         setCareCountrySuccess(
-          isPortuguese
-            ? `País de atendimento atualizado para ${result.care_country === 'BR' ? 'Brasil (BRL)' : 'Argentina (ARS)'}.`
-            : `País de atención actualizado a ${result.care_country === 'BR' ? 'Brasil (BRL)' : 'Argentina (ARS)'}.`,
+          getCareCountrySwitchSuccessMessage(
+            previousCountry,
+            result.care_country,
+            resolveCareCountryMarketLocale(
+              result.care_country,
+              isPortuguese ? 'pt' : 'es',
+            ),
+          ),
         );
         return true;
       } catch (err) {
         if (err instanceof ApiError && err.status === 409) {
-          setCareCountryError(
-            isPortuguese
-              ? 'Você possui uma consulta em andamento ou paga. Finalize o atendimento atual antes de trocar o país.'
-              : 'Tenés una consulta activa o paga en curso. Finalizá la atención actual antes de cambiar de país.',
-          );
+          const detailReason = err.details?.['reason'];
+          const reason = isCareCountrySwitchBlockReason(detailReason)
+            ? detailReason
+            : parseCareCountrySwitchError(err.message);
+          const copy = getCareCountrySwitchErrorCopy(reason, marketLocale);
+          setCareCountryBlockReason(reason);
+          setCareCountryCancelActionLabel(copy.cancelActionLabel);
+          setPendingTargetCountry(copy.canCancelPendingDispatch ? nextCountry : null);
+          setCareCountryError(`${copy.title}. ${copy.message}`);
         } else if (err instanceof ApiError && err.status === 429) {
+          setCareCountryBlockReason(null);
+          setCareCountryCancelActionLabel(null);
+          setPendingTargetCountry(null);
           setCareCountryError(
-            isPortuguese
+            isMarketPt
               ? 'Você fez muitas tentativas seguidas. Aguarde cerca de um minuto antes de alterar o país de atendimento novamente.'
               : 'Hiciste demasiados intentos seguidos. Esperá alrededor de un minuto antes de volver a cambiar el país de atención.',
           );
         } else {
-          setCareCountryError(
-            isPortuguese
-              ? 'Não foi possível atualizar o país de atendimento agora. Tente novamente.'
-              : 'No pudimos actualizar el país de atención en este momento. Intentá nuevamente.',
-          );
+          const copy = getCareCountrySwitchErrorCopy('unknown', marketLocale);
+          setCareCountryBlockReason('unknown');
+          setCareCountryCancelActionLabel(null);
+          setPendingTargetCountry(null);
+          setCareCountryError(`${copy.title}. ${copy.message}`);
         }
         return false;
       } finally {
@@ -443,6 +496,15 @@ export function usePatientProfilePage(
     },
     [isPortuguese, patient?.careCountry, refresh, user],
   );
+
+  const cancelPendingDispatchAndSwitch = useCallback(async (): Promise<boolean> => {
+    if (!pendingTargetCountry) {
+      return false;
+    }
+    return changeCareCountry(pendingTargetCountry, {
+      cancelPendingPaymentDispatch: true,
+    });
+  }, [changeCareCountry, pendingTargetCountry]);
 
   const displayName = useMemo(() => {
     const fullName = [form.firstName, form.lastName]
@@ -600,6 +662,7 @@ export function usePatientProfilePage(
     lookupOfficialIdentity,
     saveProfile,
     changeCareCountry,
+    cancelPendingDispatchAndSwitch,
     isSaving,
     isLookingUpIdentity,
     isChangingCareCountry,
@@ -607,6 +670,8 @@ export function usePatientProfilePage(
     identityLookupError,
     identityLookupSuccess,
     careCountryError,
+    careCountryBlockReason,
+    careCountryCancelActionLabel,
     careCountrySuccess,
     saveError: saveError ?? mutationError,
     saveSuccess: success,

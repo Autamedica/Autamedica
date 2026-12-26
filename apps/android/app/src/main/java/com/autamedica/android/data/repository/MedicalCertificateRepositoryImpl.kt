@@ -2,9 +2,11 @@ package com.autamedica.android.data.repository
 
 import com.autamedica.android.BuildConfig
 import com.autamedica.android.data.local.SecurePreferences
+import com.autamedica.android.domain.model.CertificateCreationValidator
 import com.autamedica.android.domain.model.CertificateType
+import com.autamedica.android.domain.model.CertificateValidationException
 import com.autamedica.android.domain.model.CreateCertificateRequest
-import com.autamedica.android.domain.model.InCallDocumentPolicy
+import com.autamedica.android.domain.model.IssuanceTwoFactorRequiredException
 import com.autamedica.android.domain.model.MedicalCertificate
 import com.autamedica.android.domain.model.PrescriptionPatientItem
 import com.autamedica.android.domain.repository.MedicalCertificateRepository
@@ -29,6 +31,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -38,7 +41,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.net.URI
 import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -301,6 +303,8 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
                 patientId = patientId,
                 doctorName = doctorNameMap[doctorId],
                 doctorLicense = doctorLicenseMap[doctorId],
+                knownPatientNames = patientNameMap,
+                knownPatientDnis = patientDniMap,
             )
         } else emptyList()
 
@@ -318,6 +322,8 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         patientId: String?,
         doctorName: String?,
         doctorLicense: String?,
+        knownPatientNames: Map<String, String> = emptyMap(),
+        knownPatientDnis: Map<String, String> = emptyMap(),
     ): List<MedicalCertificate> = withContext(Dispatchers.IO) {
         val baseUrl = BuildConfig.WEB_API_URL.trimEnd('/') + "/api/doctors/certificates"
         val endpoint = if (patientId.isNullOrBlank()) {
@@ -367,8 +373,11 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
                             observations = item.optString("observations").takeIf { it.isNotBlank() },
                             doctorName = doctorName,
                             doctorLicense = doctorLicense,
-                            patientName = item.optString("patientName").takeIf { it.isNotBlank() },
-                            patientDni = item.optString("patientDni").takeIf { it.isNotBlank() },
+                            patientName = item.optString("patientName")
+                                .takeIf { !DoctorDocumentPatientResolver.isPlaceholderPatientName(it) }
+                                ?: knownPatientNames[patientRecordId],
+                            patientDni = item.optString("patientDni").takeIf { it.isNotBlank() }
+                                ?: knownPatientDnis[patientRecordId],
                             signedPdfUrl = pdfUrl,
                             qrCodeContent = qrContent,
                             countryCode = "BR",
@@ -384,40 +393,15 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
     }
 
     override suspend fun createCertificate(request: CreateCertificateRequest): Result<MedicalCertificate> = runCatching {
-        require(request.patientId.isNotBlank()) { "ID de paciente requerido" }
-        val startDate = runCatching { LocalDate.parse(request.startDate) }.getOrElse {
-            throw IllegalArgumentException("Fecha de inicio inválida. Elegí Hoy o Ayer.")
-        }
-        require(request.daysOfRest in 0..365) { "La duración del reposo debe estar entre 1 y 365 días." }
-        require(request.restHours in 0..8760) { "La duración del reposo en horas debe estar entre 1 y 8760 horas." }
-        require(request.daysOfRest == 0 || request.restHours == 0) {
-            "La dispensa debe expresarse en días o en horas, no en ambas unidades."
-        }
-        require(request.restHours == 0 || request.endDate == null) {
-            "Una dispensa por horas no debe definir una fecha de reintegro por días."
-        }
-        val expectedEndDate = InCallDocumentPolicy.inclusiveEndDate(startDate, request.daysOfRest)?.toString()
-        require(request.daysOfRest > 0 || request.endDate == null) {
-            "Elegí la duración del reposo en días o seleccioná Sin dispensa."
-        }
-        require(request.endDate == expectedEndDate) {
-            "La fecha de reintegro no coincide con la fecha de inicio y la duración elegida. Volvé a elegir la duración o la fecha de inicio."
-        }
-        require(
-            (request.daysOfRest == 0 && request.restHours == 0) || !request.diagnosis.isNullOrBlank()
-        ) {
-            "El diagnóstico clínico es obligatorio para justificar la dispensa"
-        }
+        val validated = CertificateCreationValidator.validate(request)
 
         val userId = securePreferences.getString(SecurePreferences.KEY_USER_ID)
             ?: throw IllegalStateException("No authenticated user ID found")
 
         val doctor = supabaseClient.requireClinicalDoctor(userId, issuing = true)
-        val resolvedCountry = InCallDocumentPolicy.requireCountry(doctor.countryCode)
-        check(request.countryCode.isBlank() || resolvedCountry == request.countryCode) {
-            "El país del certificado no coincide con la matrícula médica"
-        }
-        val verifiedPatient = prescriptionRepository.getEligiblePatientById(request.patientId).getOrElse {
+        val resolvedCountry = CertificateCreationValidator.requireDoctorCountry(doctor.countryCode)
+        CertificateCreationValidator.requireMatchingRequestCountry(validated.countryCode, resolvedCountry)
+        val verifiedPatient = prescriptionRepository.getEligiblePatientById(validated.patientId).getOrElse {
             throw IllegalStateException(
                 if (resolvedCountry == "BR") {
                     "Não foi possível verificar o vínculo clínico com o paciente"
@@ -427,7 +411,7 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
                 it,
             )
         }
-        check(verifiedPatient != null && verifiedPatient.patientId == request.patientId) {
+        check(verifiedPatient != null && verifiedPatient.patientId == validated.patientId) {
             if (resolvedCountry == "BR") {
                 "O médico não tem acesso clínico verificado a este paciente"
             } else {
@@ -436,9 +420,9 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         }
         val patientCountry = supabaseClient.postgrest.from("patients")
             .select(Columns.list("id", "care_country")) {
-                filter { eq("id", request.patientId) }
+                filter { eq("id", validated.patientId) }
             }.decodeSingleOrNull<PatientCountryDto>()?.countryCode
-        InCallDocumentPolicy.requireMatchingPatientCountry(patientCountry, resolvedCountry)
+        CertificateCreationValidator.requireMatchingPatientCountry(patientCountry, resolvedCountry)
 
         if (resolvedCountry == "BR") {
             throw IllegalStateException("Para o Brasil, emita o atestado pelo emissor digital oficial.")
@@ -454,21 +438,18 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         val insertPayload = buildJsonObject {
             put("id", certId)
             put("doctor_id", doctor.id)
-            put("patient_id", request.patientId)
+            put("patient_id", validated.patientId)
             put("cuir", cuir)
             put("status", "draft")
             put("certificate_type", request.certificateType.code)
-            put("days_of_rest", request.daysOfRest)
-            put("rest_hours", request.restHours)
-            put("start_date", request.startDate)
-            request.endDate?.let { put("end_date", it) }
-            request.diagnosis?.let { put("diagnosis", it) }
+            put("days_of_rest", validated.daysOfRest)
+            put("rest_hours", validated.restHours)
+            put("start_date", validated.startDate)
+            validated.endDate?.let { put("end_date", it) }
+            validated.diagnosis?.let { put("diagnosis", it) }
             put("hide_diagnosis", request.hideDiagnosis)
-            val trimmedCid10 = request.cid10Code?.trim()?.takeIf { it.isNotEmpty() }
-            if (trimmedCid10 != null) {
-                put("cid10_code", trimmedCid10)
-            }
-            request.observations?.let { put("observations", it) }
+            validated.cid10Code?.let { put("cid10_code", it) }
+            validated.observations?.let { put("observations", it) }
             put("country_code", resolvedCountry)
             put("created_at", now)
             put("updated_at", now)
@@ -499,13 +480,13 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
             throw e
         }
 
-        val (patientNameMap, patientDniMap) = resolvePatientsInfo(listOf(request.patientId))
+        val (patientNameMap, patientDniMap) = resolvePatientsInfo(listOf(validated.patientId))
         val (doctorNameMap, doctorLicenseMap) = resolveDoctorsInfo(listOf(doctor.id))
-        val resolvedPatientName = patientNameMap[request.patientId]
+        val resolvedPatientName = patientNameMap[validated.patientId]
             ?.takeUnless { it.isBlank() || it == "Paciente" }
             ?: verifiedPatient.fullName.takeIf { it.isNotBlank() }
-            ?: patientNameMap[request.patientId]
-        val resolvedPatientDni = patientDniMap[request.patientId]
+            ?: patientNameMap[validated.patientId]
+        val resolvedPatientDni = patientDniMap[validated.patientId]
             ?.takeIf { it.isNotBlank() }
             ?: verifiedPatient.dni?.takeIf { it.isNotBlank() }
 
@@ -514,13 +495,13 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
             cuir = issued?.cuir?.ifBlank { cuir } ?: cuir,
             status = issued?.status ?: "draft",
             certificateType = request.certificateType,
-            daysOfRest = request.daysOfRest,
-            restHours = request.restHours,
-            startDate = request.startDate,
-            endDate = request.endDate,
-            diagnosis = if (resolvedCountry == "BR" || request.hideDiagnosis) null else request.diagnosis,
+            daysOfRest = validated.daysOfRest,
+            restHours = validated.restHours,
+            startDate = validated.startDate,
+            endDate = validated.endDate,
+            diagnosis = if (resolvedCountry == "BR" || request.hideDiagnosis) null else validated.diagnosis,
             hideDiagnosis = resolvedCountry == "BR" || request.hideDiagnosis,
-            observations = request.observations,
+            observations = validated.observations,
             doctorName = doctorNameMap[doctor.id],
             doctorLicense = doctorLicenseMap[doctor.id] ?: doctor.licenseNumber,
             patientName = resolvedPatientName,
@@ -534,7 +515,7 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
             createdAt = now,
         )
     }.onFailure {
-        SecureLog.error("[Certificates] Failed creating medical certificate", it)
+        reportCertificateCreationFailure(it)
     }
 
     private suspend fun resolvePatientMarket(): PatientCountryDto {
@@ -616,56 +597,13 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
     }
 
     private suspend fun resolvePatientsInfo(
-        patientIds: List<String>
-    ): Pair<Map<String, String>, Map<String, String>> {
-        if (patientIds.isEmpty()) return emptyMap<String, String>() to emptyMap<String, String>()
-
-        val patients = try {
-            supabaseClient.postgrest
-                .from("patients")
-                .select(Columns.list("id", "user_id", "dni")) {
-                    filter { isIn("id", patientIds) }
-                }
-                .decodeList<PatientRecordDto>()
-        } catch (e: Exception) {
-            SecureLog.error("[Certificates] Failed loading patients info", e)
-            emptyList()
-        }
-
-        val userIds = patients.mapNotNull { it.userId }.distinct()
-        val profiles = if (userIds.isNotEmpty()) {
-            try {
-                supabaseClient.postgrest
-                    .from("profiles")
-                    .select(Columns.list("user_id", "first_name", "last_name")) {
-                        filter { isIn("user_id", userIds) }
-                    }
-                    .decodeList<DoctorProfileDto>()
-            } catch (e: Exception) {
-                SecureLog.error("[Certificates] Failed loading patient profiles", e)
-                emptyList()
-            }
-        } else emptyList()
-
-        val profileByUser = profiles.associateBy { it.userId }
-        val nameMap = mutableMapOf<String, String>()
-        val dniMap = mutableMapOf<String, String>()
-
-        for (pat in patients) {
-            val prof = pat.userId?.let { profileByUser[it] }
-            val fullName = if (prof != null) {
-                listOfNotNull(prof.firstName?.trim(), prof.lastName?.trim())
-                    .filter { it.isNotEmpty() }
-                    .joinToString(" ")
-            } else ""
-            nameMap[pat.id] = fullName.ifBlank { "Paciente" }
-            pat.dni?.takeIf { it.isNotBlank() }?.let {
-                dniMap[pat.id] = it
-            }
-        }
-
-        return nameMap to dniMap
-    }
+        patientIds: List<String>,
+    ): Pair<Map<String, String>, Map<String, String>> =
+        DoctorDocumentPatientResolver.resolvePatientsInfo(
+            supabaseClient = supabaseClient,
+            patientIds = patientIds,
+            logTag = "Certificates",
+        )
 
     @Serializable
     private data class MemedPatientCertificateRowDto(
@@ -729,12 +667,6 @@ class MedicalCertificateRepositoryImpl @Inject constructor(
         @SerialName("last_name") val lastName: String? = null,
     )
 
-    @Serializable
-    private data class PatientRecordDto(
-        val id: String,
-        @SerialName("user_id") val userId: String? = null,
-        val dni: String? = null,
-    )
 }
 
 internal data class IssuedElectronicCertificate(
@@ -937,3 +869,43 @@ private fun isMemedHttpsUrl(value: String): Boolean = runCatching {
         (host == "memed.com.br" || host.endsWith(".memed.com.br") ||
             host == "memed.com" || host.endsWith(".memed.com"))
 }.getOrDefault(false)
+
+/**
+ * Classifies certificate creation failures so expected domain validation or
+ * two-factor rejections stay as INFO breadcrumbs rather than Sentry ERROR alerts,
+ * while unexpected infrastructure or backend failures are still reported.
+ */
+internal fun reportCertificateCreationFailure(
+    error: Throwable,
+    recordBreadcrumb: (String, String) -> Unit = { category, message ->
+        SecureLog.breadcrumb(category, message)
+    },
+    recordError: (String, Throwable) -> Unit = { context, throwable ->
+        SecureLog.error(context, throwable)
+    },
+) {
+    if (error is CancellationException) throw error
+    when {
+        error is CertificateValidationException -> {
+            recordBreadcrumb(
+                "certificates.create",
+                "[Certificates] Rejected invalid certificate input (${error.reason.name})",
+            )
+        }
+        CertificateValidationException.isDomainValidationError(error) -> {
+            recordBreadcrumb(
+                "certificates.create",
+                "[Certificates] Rejected invalid certificate input",
+            )
+        }
+        error is IssuanceTwoFactorRequiredException -> {
+            recordBreadcrumb(
+                "certificates.create",
+                "[Certificates] Certificate issuance requires two-factor confirmation (${error.reason.name})",
+            )
+        }
+        else -> {
+            recordError("[Certificates] Failed creating medical certificate", error)
+        }
+    }
+}

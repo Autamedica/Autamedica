@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro'
 import { resolvePatientContext } from '@/lib/patients/api/patient-context'
 import { isCareCountry } from '@/lib/patients/care-country'
+import { parseCareCountrySwitchError } from '@/lib/patients/care-country-switch'
 import { CURRENCY_BY_COUNTRY, DEFAULT_TIMEZONE_BY_COUNTRY } from '@/i18n/patient-localization'
 import { createAstroBearerClient, createAstroServerClientFromRequest } from '@/lib/supabase'
 import { badRequest, conflict, forbidden, internalError, jsonOk, unauthorized } from '@/lib/api-helpers'
@@ -26,6 +27,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const isForm = request.headers.get('content-type')?.includes('application/x-www-form-urlencoded')
   if (isForm && !origin) return forbidden('origin_required')
   let country: unknown
+  let cancelPendingPaymentDispatch = false
   let returnTo = '/'
   try {
     if (isForm) {
@@ -37,6 +39,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
     } else {
       const body: unknown = await request.json()
       country = body && typeof body === 'object' && 'care_country' in body ? body.care_country : undefined
+      cancelPendingPaymentDispatch = Boolean(
+        body &&
+        typeof body === 'object' &&
+        'cancel_pending_payment_dispatch' in body &&
+        body.cancel_pending_payment_dispatch === true,
+      )
     }
   } catch { return badRequest('invalid_country_request') }
   if (!isCareCountry(country)) return badRequest('care_country_must_be_AR_or_BR')
@@ -44,10 +52,21 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const client = bearer && !locals.session?.user
     ? createAstroBearerClient(bearer, locals.runtime?.env)
     : locals.supabase ?? createAstroServerClientFromRequest(request, locals.runtime?.env)
+  if (cancelPendingPaymentDispatch) {
+    const { error: cancelError } = await client.rpc('cancel_my_pending_payment_dispatches')
+    if (cancelError) return internalError('care_country_pending_dispatch_cancel_failed')
+  }
   const { data, error } = await client.rpc('set_my_care_country', {
     p_country: country, p_expected_country: context.careCountry,
   })
-  if (error?.code === '40001' || error?.code === '55000') return conflict(error.message)
+  if (error?.code === '40001' || error?.code === '55000') {
+    const reason = parseCareCountrySwitchError(error.message)
+    return conflict(error.message, {
+      reason,
+      rpc_code: error.message,
+      can_cancel_pending_dispatch: reason === 'dispatch_pending_payment',
+    })
+  }
   if (error || data !== country) return internalError('care_country_save_failed')
 
   // If the patient was still on the opposite country's default timezone, align their default timezone.

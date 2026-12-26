@@ -49,9 +49,12 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -59,6 +62,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -176,6 +181,8 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
     }
     // Visible to the repository's MockWebServer tests; production defaults to WEB_API_URL.
     internal var guestApiOrigin = BuildConfig.WEB_API_URL.trimEnd('/')
+    // Visible to JVM stream tests; production uses exponential backoff starting at 2s.
+    internal var onDutyDoctorsPollDelayProvider: (Int) -> Long = ::nextOnDutyDoctorsPollDelayMs
 
     private suspend fun createGuestRequestViaSignedApi(payload: kotlinx.serialization.json.JsonObject, ownerUserId: String? = null): PharmacyDispatchRequest =
         withContext(ioDispatcher) {
@@ -1011,15 +1018,91 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         SecureLog.warn("[PharmacyDispatch] Country radar capacity temporarily unavailable")
     }
 
-    override suspend fun getActiveOnDutyDoctors(): Result<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>> = runCatching {
-        check(supabaseClient.currentAuthenticatedUserIdOrNull() != null) {
-            "Authenticated doctor session required for active on-duty doctors"
+    private suspend fun fetchActiveOnDutyDoctorsRpc(
+        expectedSessionUserId: String,
+    ): List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo> {
+        return try {
+            supabaseClient.postgrest
+                .rpc("get_active_on_duty_doctors")
+                .decodeAs<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>>()
+        } catch (error: Throwable) {
+            if (error is CancellationException && error !is TimeoutCancellationException) {
+                throw error
+            }
+            currentCoroutineContext().ensureActive()
+            val initialKind = classifyOnDutyDoctorsFetchFailure(
+                error = error,
+                sessionStillValid = supabaseClient.currentAuthenticatedUserIdOrNull() == expectedSessionUserId,
+            )
+            val hasRefreshToken =
+                supabaseClient.auth.currentSessionOrNull()?.refreshToken?.isNotBlank() == true
+            if (initialKind != OnDutyDoctorsFetchFailureKind.AUTH_EXPIRED || !hasRefreshToken) {
+                throw error
+            }
+            val refreshResult = runCatching {
+                supabaseClient.auth.refreshCurrentSession()
+            }
+            if (refreshResult.isFailure) {
+                val refreshErr = refreshResult.exceptionOrNull()
+                if (refreshErr is CancellationException && refreshErr !is TimeoutCancellationException) {
+                    throw refreshErr
+                }
+                currentCoroutineContext().ensureActive()
+                throw error
+            }
+            if (supabaseClient.currentAuthenticatedUserIdOrNull() != expectedSessionUserId) {
+                throw error
+            }
+            supabaseClient.postgrest
+                .rpc("get_active_on_duty_doctors")
+                .decodeAs<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>>()
         }
-        supabaseClient.postgrest
-            .rpc("get_active_on_duty_doctors")
-            .decodeAs<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>>()
-    }.onFailure {
-        SecureLog.error("[PharmacyDispatch] Failed fetching active on-duty doctors", it)
+    }
+
+    override suspend fun getActiveOnDutyDoctors(): Result<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>> {
+        val sessionUserId = supabaseClient.currentAuthenticatedUserIdOrNull()
+        if (sessionUserId == null) {
+            SecureLog.breadcrumb(
+                "pharmacy_dispatch.on_duty_doctors",
+                "Skipped active on-duty doctors RPC without authenticated session",
+            )
+            return Result.failure(
+                IllegalStateException("Authenticated doctor session required for active on-duty doctors"),
+            )
+        }
+        return try {
+            Result.success(fetchActiveOnDutyDoctorsRpc(sessionUserId))
+        } catch (error: Throwable) {
+            if (error is CancellationException && error !is TimeoutCancellationException) {
+                throw error
+            }
+            currentCoroutineContext().ensureActive()
+            when (
+                classifyOnDutyDoctorsFetchFailure(
+                    error = error,
+                    sessionStillValid = supabaseClient.currentAuthenticatedUserIdOrNull() == sessionUserId,
+                )
+            ) {
+                OnDutyDoctorsFetchFailureKind.CANCELLED -> throw error
+                OnDutyDoctorsFetchFailureKind.SESSION_CHANGED -> {
+                    SecureLog.breadcrumb(
+                        "pharmacy_dispatch.on_duty_doctors",
+                        "Skipped active on-duty doctors result after session change",
+                    )
+                }
+                OnDutyDoctorsFetchFailureKind.AUTH_EXPIRED,
+                OnDutyDoctorsFetchFailureKind.TRANSIENT -> {
+                    SecureLog.warn(
+                        "[PharmacyDispatch] Active on-duty doctors fetch temporarily unavailable",
+                        error,
+                    )
+                }
+                OnDutyDoctorsFetchFailureKind.UNEXPECTED -> {
+                    SecureLog.error("[PharmacyDispatch] Failed fetching active on-duty doctors", error)
+                }
+            }
+            Result.failure(error)
+        }
     }
 
     override fun observeActiveOnDutyDoctors(): Flow<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>> = callbackFlow {
@@ -1034,52 +1117,145 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 var activeChannel: RealtimeChannel? = null
                 var changeFlow: Flow<PostgresAction>? = null
                 try {
-                    try {
-                        val channel = supabaseClient.channel("doctor_duty_realtime_${UUID.randomUUID()}")
-                        activeChannel = channel
-                        val changes = channel.postgresChangeFlow<PostgresAction>(schema = "public") {
-                            table = "doctor_duty_status"
+                    if (shouldSubscribeDoctorDutyRealtime(user.role)) {
+                        try {
+                            val channel = supabaseClient.channel("doctor_duty_realtime_${UUID.randomUUID()}")
+                            activeChannel = channel
+                            val changes = channel.postgresChangeFlow<PostgresAction>(schema = "public") {
+                                table = "doctor_duty_status"
+                            }
+                            channel.subscribe()
+                            changeFlow = changes
+                        } catch (cancelled: CancellationException) {
+                            if (cancelled !is TimeoutCancellationException) throw cancelled
+                            SecureLog.warn(
+                                "[PharmacyDispatch] Active doctors realtime subscribe timed out; polling continues",
+                                cancelled,
+                            )
+                        } catch (error: Exception) {
+                            // Keep the polling fallback active while realtime reconnects.
+                            SecureLog.warn("[PharmacyDispatch] Active doctors realtime unavailable; polling continues", error)
                         }
-                        channel.subscribe()
-                        changeFlow = changes
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (error: Exception) {
-                        // Keep the polling fallback active while realtime reconnects.
-                        SecureLog.warn("[PharmacyDispatch] Active doctors realtime unavailable; polling continues", error)
                     }
 
+                    val fetchMutex = Mutex()
+                    var consecutiveFailures = 0
+                    var lastReportedUnexpectedSignature: String? = null
+                    var keepObserving = true
+
                     suspend fun fetchCurrent() {
-                        if (supabaseClient.currentAuthenticatedUserIdOrNull() != sessionUserId) {
-                            trySend(emptyList())
-                            return
-                        }
-                        runCatching {
-                            supabaseClient.postgrest
-                                .rpc("get_active_on_duty_doctors")
-                                .decodeAs<List<com.autamedica.android.presentation.pharmacy.components.OnDutyDoctorInfo>>()
-                        }.onSuccess { doctors ->
-                            if (supabaseClient.currentAuthenticatedUserIdOrNull() == sessionUserId) {
-                                trySend(doctors)
+                        fetchMutex.withLock {
+                            if (supabaseClient.currentAuthenticatedUserIdOrNull() != sessionUserId) {
+                                trySend(emptyList())
+                                keepObserving = false
+                                return@withLock
                             }
-                        }.onFailure { error ->
-                            SecureLog.error(
-                                "[PharmacyDispatch] Failed fetching active on-duty doctors in realtime stream",
-                                error,
-                            )
+                            try {
+                                val doctors = fetchActiveOnDutyDoctorsRpc(sessionUserId)
+                                if (supabaseClient.currentAuthenticatedUserIdOrNull() == sessionUserId) {
+                                    if (consecutiveFailures > 0) {
+                                        SecureLog.breadcrumb(
+                                            "pharmacy_dispatch.on_duty_doctors",
+                                            "Recovered active on-duty doctors stream after $consecutiveFailures failed attempt(s)",
+                                        )
+                                    }
+                                    consecutiveFailures = 0
+                                    lastReportedUnexpectedSignature = null
+                                    trySend(doctors)
+                                } else {
+                                    trySend(emptyList())
+                                    keepObserving = false
+                                }
+                            } catch (error: Throwable) {
+                                if (error is CancellationException && error !is TimeoutCancellationException) {
+                                    throw error
+                                }
+                                currentCoroutineContext().ensureActive()
+                                val kind = classifyOnDutyDoctorsFetchFailure(
+                                    error = error,
+                                    sessionStillValid = supabaseClient.currentAuthenticatedUserIdOrNull() == sessionUserId,
+                                )
+                                when (kind) {
+                                    OnDutyDoctorsFetchFailureKind.CANCELLED -> throw error
+                                    OnDutyDoctorsFetchFailureKind.SESSION_CHANGED -> {
+                                        trySend(emptyList())
+                                        keepObserving = false
+                                        SecureLog.breadcrumb(
+                                            "pharmacy_dispatch.on_duty_doctors",
+                                            "Stopped active on-duty doctors stream after session change",
+                                        )
+                                    }
+                                    OnDutyDoctorsFetchFailureKind.AUTH_EXPIRED -> {
+                                        consecutiveFailures += 1
+                                        trySend(emptyList())
+                                        if (consecutiveFailures == 1) {
+                                            SecureLog.warn(
+                                                "[PharmacyDispatch] Active on-duty doctors session expired; waiting for refresh",
+                                                error,
+                                            )
+                                        }
+                                    }
+                                    OnDutyDoctorsFetchFailureKind.TRANSIENT -> {
+                                        consecutiveFailures += 1
+                                        if (consecutiveFailures == 1) {
+                                            SecureLog.breadcrumb(
+                                                "pharmacy_dispatch.on_duty_doctors",
+                                                "Transient error fetching active on-duty doctors; retrying with backoff",
+                                            )
+                                        }
+                                        SecureLog.warn(
+                                            "[PharmacyDispatch] Active on-duty doctors fetch temporarily unavailable; retrying with backoff",
+                                            error,
+                                        )
+                                    }
+                                    OnDutyDoctorsFetchFailureKind.UNEXPECTED -> {
+                                        consecutiveFailures += 1
+                                        val signature = unexpectedOnDutyDoctorsFailureSignature(error)
+                                        if (signature != lastReportedUnexpectedSignature) {
+                                            lastReportedUnexpectedSignature = signature
+                                            SecureLog.error(
+                                                "[PharmacyDispatch] Failed fetching active on-duty doctors in realtime stream",
+                                                error,
+                                            )
+                                        } else {
+                                            SecureLog.warn(
+                                                "[PharmacyDispatch] Active on-duty doctors fetch still failing; retrying with backoff",
+                                                error,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
                     coroutineScope {
                         fetchCurrent()
                         val realtimeJob = changeFlow?.let { changes ->
-                            launch { changes.collect { fetchCurrent() } }
+                            launch {
+                                try {
+                                    changes.collect { fetchCurrent() }
+                                } catch (cancelled: CancellationException) {
+                                    if (cancelled !is TimeoutCancellationException) throw cancelled
+                                    SecureLog.warn(
+                                        "[PharmacyDispatch] Active doctors realtime stream timed out; polling continues",
+                                        cancelled,
+                                    )
+                                } catch (error: Exception) {
+                                    // Never let a Realtime channel drop cancel or kill the polling fallback.
+                                    SecureLog.warn(
+                                        "[PharmacyDispatch] Active doctors realtime stream interrupted; polling continues",
+                                        error,
+                                    )
+                                }
+                            }
                         }
                         try {
                             while (isActive &&
+                                keepObserving &&
                                 supabaseClient.currentAuthenticatedUserIdOrNull() == sessionUserId
                             ) {
-                                delay(2_000L)
+                                delay(onDutyDoctorsPollDelayProvider(consecutiveFailures))
                                 fetchCurrent()
                             }
                         } finally {

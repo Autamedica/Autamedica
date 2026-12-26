@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.repository.PatientClinicStore
 import dagger.Lazy
+import com.autamedica.android.domain.model.CareCountrySwitchBlockReason
+import com.autamedica.android.domain.model.CareCountrySwitchFailure
 import com.autamedica.android.domain.model.CareMarket
 import com.autamedica.android.domain.model.User
 import com.autamedica.android.domain.model.UserRole
@@ -26,9 +28,12 @@ internal sealed interface PatientSession {
         val route: Route,
         val patient: String? = null,
         val market: CareMarket? = null,
-        val switchFailed: Boolean = false,
+        val switchFailure: CareCountrySwitchFailure? = null,
+        val switchedFromMarket: CareMarket? = null,
         val revision: Long = 0,
-    ) : PatientSession
+    ) : PatientSession {
+        val switchFailed: Boolean get() = switchFailure != null
+    }
 }
 
 @HiltViewModel
@@ -64,23 +69,83 @@ internal class PatientMarketViewModel @Inject constructor(
         val ready = session.value as? PatientSession.Ready ?: return
         val patient = ready.patient ?: return
         if (CareMarket.from(country) == null || country == ready.market?.name) return
+        val previousMarket = ready.market
         // Withdraw every destination (including its retained booking and PDF state)
         // before the RPC can commit. A second tap cannot start a competing request.
         session.value = PatientSession.Loading
         clinic.get().clear()
         viewModelScope.launch {
-            val result = profiles.switchCareCountry(country, ready.market?.name)
+            val result = profiles.switchCareCountry(country, previousMarket?.name)
             appointments.clearCachedAppointmentsForCurrentUser()
             // An interrupted response does not imply rollback. Read back before rendering.
             if (result.getOrNull() == country) {
-                publish(patient, result)
+                publish(
+                    patient = patient,
+                    result = result,
+                    switchedFrom = previousMarket?.takeIf { it.name != country },
+                )
             } else {
-                publish(patient, profiles.getCareCountry(), requested = country)
+                val failureReason = CareCountrySwitchBlockReason.fromThrowable(result.exceptionOrNull())
+                publish(
+                    patient = patient,
+                    result = profiles.getCareCountry(),
+                    requested = country,
+                    failureReason = failureReason,
+                    switchedFrom = previousMarket?.takeIf { it.name != country },
+                )
             }
         }
     }
 
-    private fun publish(patient: String, result: Result<String?>, requested: String? = null) {
+    fun cancelPendingDispatchAndRetry() {
+        val ready = session.value as? PatientSession.Ready ?: return
+        val patient = ready.patient ?: return
+        val failure = ready.switchFailure ?: return
+        if (!failure.reason.canCancelPendingDispatch) return
+        val targetCountry = failure.targetCountry
+        val previousMarket = ready.market
+        if (CareMarket.from(targetCountry) == null) return
+
+        session.value = PatientSession.Loading
+        clinic.get().clear()
+        viewModelScope.launch {
+            val cancelResult = profiles.cancelPendingPaymentDispatches()
+            if (cancelResult.isFailure) {
+                publish(
+                    patient = patient,
+                    result = profiles.getCareCountry(),
+                    requested = targetCountry,
+                    failureReason = CareCountrySwitchBlockReason.fromThrowable(cancelResult.exceptionOrNull()),
+                )
+                return@launch
+            }
+            val switchResult = profiles.switchCareCountry(targetCountry, previousMarket?.name)
+            appointments.clearCachedAppointmentsForCurrentUser()
+            if (switchResult.getOrNull() == targetCountry) {
+                publish(
+                    patient = patient,
+                    result = switchResult,
+                    switchedFrom = previousMarket?.takeIf { it.name != targetCountry },
+                )
+            } else {
+                publish(
+                    patient = patient,
+                    result = profiles.getCareCountry(),
+                    requested = targetCountry,
+                    failureReason = CareCountrySwitchBlockReason.fromThrowable(switchResult.exceptionOrNull()),
+                    switchedFrom = previousMarket?.takeIf { it.name != targetCountry },
+                )
+            }
+        }
+    }
+
+    private fun publish(
+        patient: String,
+        result: Result<String?>,
+        requested: String? = null,
+        failureReason: CareCountrySwitchBlockReason? = null,
+        switchedFrom: CareMarket? = null,
+    ) {
         val country = result.getOrNull()
         val market = CareMarket.from(country)
         if (result.isFailure || (country != null && market == null)) {
@@ -95,17 +160,36 @@ internal class PatientMarketViewModel @Inject constructor(
         }
         preferences.saveNotificationCountry(patient, country)
         revision++
+        val failed = requested != null && requested != country
+        val effectiveSwitchedFrom = if (!failed && switchedFrom != null && market != null && switchedFrom != market) {
+            switchedFrom
+        } else {
+            null
+        }
         session.value = PatientSession.Ready(
             route = Route.Main,
             patient = patient,
             market = market,
-            switchFailed = requested != null && requested != country,
+            switchFailure = if (failed) {
+                CareCountrySwitchFailure(
+                    targetCountry = requested,
+                    reason = failureReason ?: CareCountrySwitchBlockReason.UNKNOWN,
+                )
+            } else {
+                null
+            },
+            switchedFromMarket = effectiveSwitchedFrom,
             revision = revision,
         )
     }
 
     fun dismissError() {
         val ready = session.value as? PatientSession.Ready ?: return
-        session.value = ready.copy(switchFailed = false)
+        session.value = ready.copy(switchFailure = null)
+    }
+
+    fun dismissSwitchNotice() {
+        val ready = session.value as? PatientSession.Ready ?: return
+        session.value = ready.copy(switchedFromMarket = null)
     }
 }

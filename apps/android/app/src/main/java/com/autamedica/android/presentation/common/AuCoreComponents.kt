@@ -6,6 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -846,20 +848,39 @@ fun AuFilterChip(
 }
 
 /**
- * Canonical wrapping filter bar using [FlowRow] so chips never clip behind horizontal scrolling.
+ * Canonical filter bar. Defaults to wrapping [FlowRow], and supports [singleRow] = true for
+ * compact single-row horizontally scrollable filter strips (e.g. clinical document hubs where
+ * 5+ compact rows must stay visible without multi-row chip stacking).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuFilterBar(
     modifier: Modifier = Modifier,
+    singleRow: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
     content: @Composable () -> Unit,
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-        verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
-    ) {
-        content()
+    if (singleRow) {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(contentPadding),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            content()
+        }
+    } else {
+        FlowRow(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(contentPadding),
+            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+        ) {
+            content()
+        }
     }
 }
 

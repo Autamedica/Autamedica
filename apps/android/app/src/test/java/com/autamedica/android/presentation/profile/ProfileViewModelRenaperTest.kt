@@ -2,6 +2,8 @@ package com.autamedica.android.presentation.profile
 
 import com.autamedica.android.R
 import com.autamedica.android.data.repository.RenaperIdentityClient
+import com.autamedica.android.domain.model.ArgentinePatientIdentityException
+import com.autamedica.android.domain.model.ArgentinePatientIdentityReason
 import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.RenaperIdentity
 import com.autamedica.android.domain.model.RenaperSexId
@@ -366,4 +368,36 @@ class ProfileViewModelRenaperTest {
         assertThat(normalizeProfileGenderKey("prefer_not_to_say")).isEqualTo("prefer_not_to_say")
         assertThat(normalizeProfileGenderKey("   ")).isNull()
     }
+
+    @Test
+    fun `saveArgentineDni maps typed identity exceptions and keeps generic RLS 42501 distinct from RENAPER lock`() =
+        runTest(testDispatcher) {
+            val (vm, repo) = buildViewModel(
+                PatientProfileSnapshot(careCountry = "AR", dni = null, gender = "male", identityStatus = "unverified"),
+            )
+            advanceUntilIdle()
+
+            vm.openDniEditor()
+            vm.onDniInputChange("35123456")
+            repo.updateIdentityResult = Result.failure(
+                ArgentinePatientIdentityException(ArgentinePatientIdentityReason.DUPLICATE_DNI),
+            )
+            vm.saveArgentineDni()
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_error_duplicate)
+
+            repo.updateIdentityResult = Result.failure(
+                ArgentinePatientIdentityException(ArgentinePatientIdentityReason.IDENTITY_LOCKED),
+            )
+            vm.saveArgentineDni()
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_error_locked)
+
+            repo.updateIdentityResult = Result.failure(
+                IllegalStateException("42501 permission denied for table patients"),
+            )
+            vm.saveArgentineDni()
+            advanceUntilIdle()
+            assertThat(vm.uiState.value.dniSaveErrorRes).isEqualTo(R.string.renaper_dni_editor_error_generic)
+        }
 }

@@ -10,6 +10,8 @@ interface ProfileRepository {
     suspend fun persistCareCountry(country: String): Result<String> = Result.failure(UnsupportedOperationException("Care country persistence is not implemented"))
     suspend fun switchCareCountry(country: String, expected: String?): Result<String> =
         Result.failure(UnsupportedOperationException("Care country switching is not implemented"))
+    suspend fun cancelPendingPaymentDispatches(): Result<Int> =
+        Result.failure(UnsupportedOperationException("Pending payment dispatch cancellation is not implemented"))
     suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User>
     suspend fun updatePatientDemographics(
         birthDate: String?,

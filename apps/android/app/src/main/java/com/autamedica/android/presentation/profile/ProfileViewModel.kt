@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.autamedica.android.R
 import com.autamedica.android.data.repository.RenaperIdentityClient
+import com.autamedica.android.domain.model.ArgentinePatientIdentityException
+import com.autamedica.android.domain.model.ArgentinePatientIdentityReason
 import com.autamedica.android.domain.model.BricksFormData
 import com.autamedica.android.domain.model.BricksSubmissionResult
 import com.autamedica.android.domain.model.PatientProfileSnapshot
@@ -319,6 +321,7 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun dismissDniEditor() {
+        if (_uiState.value.isSavingDni) return
         _uiState.update {
             it.copy(
                 isDniEditorOpen = false,
@@ -383,16 +386,7 @@ class ProfileViewModel @Inject constructor(
                     }
                 },
                 onFailure = { failure ->
-                    val raw = failure.message.orEmpty().lowercase()
-                    val errorRes = when {
-                        raw.contains("23505") || raw.contains("patients_dni_key") || raw.contains("duplicate") || raw.contains("unique") ->
-                            R.string.renaper_dni_editor_error_duplicate
-                        raw.contains("verified_patient_identity_locked") || raw.contains("42501") ->
-                            R.string.renaper_dni_editor_error_locked
-                        raw.contains("invalid_argentine_dni") ->
-                            R.string.renaper_dni_editor_error_invalid
-                        else -> R.string.renaper_dni_editor_error_generic
-                    }
+                    val errorRes = mapArgentineIdentitySaveErrorRes(failure)
                     _uiState.update {
                         it.copy(
                             isSavingDni = false,
@@ -619,5 +613,31 @@ class ProfileViewModel @Inject constructor(
                 onComplete()
             }
         }
+    }
+}
+
+@StringRes
+internal fun mapArgentineIdentitySaveErrorRes(failure: Throwable): Int {
+    val typed = failure as? ArgentinePatientIdentityException
+    if (typed != null) {
+        return when (typed.reason) {
+            ArgentinePatientIdentityReason.DUPLICATE_DNI -> R.string.renaper_dni_editor_error_duplicate
+            ArgentinePatientIdentityReason.IDENTITY_LOCKED -> R.string.renaper_dni_editor_error_locked
+            ArgentinePatientIdentityReason.INVALID_DNI -> R.string.renaper_dni_editor_error_invalid
+            ArgentinePatientIdentityReason.INVALID_GENDER -> R.string.renaper_dni_editor_sex_required
+            ArgentinePatientIdentityReason.CARE_COUNTRY_REQUIRED -> R.string.renaper_dni_editor_error_generic
+        }
+    }
+    val raw = failure.message.orEmpty().lowercase()
+    return when {
+        raw.contains("23505") || raw.contains("patients_dni_key") || raw.contains("duplicate") || raw.contains("unique") ->
+            R.string.renaper_dni_editor_error_duplicate
+        raw.contains("verified_patient_identity_locked") || raw.contains("official_identity_server_managed") ->
+            R.string.renaper_dni_editor_error_locked
+        raw.contains("invalid_argentine_dni") ->
+            R.string.renaper_dni_editor_error_invalid
+        raw.contains("invalid_patient_gender") ->
+            R.string.renaper_dni_editor_sex_required
+        else -> R.string.renaper_dni_editor_error_generic
     }
 }

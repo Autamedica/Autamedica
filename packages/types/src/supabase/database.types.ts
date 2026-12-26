@@ -14461,6 +14461,10 @@ export type Database = {
         Args: { p_actor: string; p_artifact: Json; p_clinical_data: Json; p_id: string; p_order: Json }
         Returns: string
       }
+      cancel_my_pending_payment_dispatches: {
+        Args: never
+        Returns: number
+      }
       cancel_my_pharmacy_dispatch_request: {
         Args: { p_request_id: string }
         Returns: Json

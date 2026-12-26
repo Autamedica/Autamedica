@@ -179,6 +179,8 @@ class MainActivity : ComponentActivity() {
                                     marketSession.select(country)
                                 },
                                 dismissError = marketSession::dismissError,
+                                cancelPendingDispatchAndRetry = marketSession::cancelPendingDispatchAndRetry,
+                                dismissSwitchNotice = marketSession::dismissSwitchNotice,
                             ) {
                                 AppNavHost(
                                     startDestination = current.route,
