@@ -8,11 +8,12 @@
 - **Antecedentes mergeados en `main`:**
   - PR `#1300` — Auditor 100 % solo-lectura (`scripts/db/audit_migration_ledger.py`, `.github/workflows/migration-ledger-readonly-audit.yml`, gate `--fail-on-divergence` en `.github/workflows/migration-replay-audit.yml`).
   - PR `#1302` (squash `9354fe2c018e9743fda14ad29857fb08f63a3b19`) — 3 migraciones forward-fix seguras aplicadas de forma aislada en producción `qx` (runs `51833752112`, `51833819696`, `51833907868`, `3/3` `success`, sin `db push --include-all`), verificadas objeto por objeto (`2/2`, `8/8` y `30/30`).
+  - PR `#1315` (squash `6b1c2d873550190390cfa7c1db85e54368684be0`) — Creación inicial de este runbook y clasificación `13/13`; completado en esta revisión con matriz de riesgo `13/13`, desglose exacto del baseline `20260222000000`, contraste de Jordan `20261109150000` frente a guardias de diciembre 2026 y endurecimiento verificable del parser en `scripts/db/audit_migration_ledger.py`.
 
 > [!IMPORTANT]
-> **Alcance estrictamente documental — cero escrituras sobre producción ni staging.**
-> Este documento clasifica de forma verificable las **13 migraciones históricas** reportadas con `MISSING_OBJECTS` en la auditoría solo-lectura `verify_all` (run `51834009161`, 2026-12-25) sobre `qxjjrpksmwwrmubhvjew`, y define el procedimiento operativo por ambiente (aplicar, reconciliar y rollback forward-fix).
-> **No aplica ninguna migración, no ejecuta `supabase db push --include-all`, no modifica `supabase_migrations.schema_migrations` y no contiene PII ni secretos.**
+> **Declaración explícita: ninguna migración aplicada — cero escrituras sobre producción ni staging.**
+> Este documento clasifica de forma verificable las **13 migraciones históricas** (`13/13`) reportadas con `MISSING_OBJECTS` en la auditoría solo-lectura `verify_all` (run `51834009161`, 2026-12-25) sobre `qxjjrpksmwwrmubhvjew`, y define el procedimiento operativo por ambiente (aplicar, reconciliar y rollback forward-fix).
+> **No aplica ninguna migración, no crea archivos SQL en `supabase/migrations/`, no ejecuta `supabase db push --include-all`, no modifica `supabase_migrations.schema_migrations` y no contiene PII ni secretos.**
 
 ---
 
@@ -51,41 +52,41 @@ Fuente verificada: GitHub Actions run `51834009161` (`Migration Ledger Read-Only
 
 ### 2.1 Resumen Ejecutivo (Denominador `13/13`)
 
-| Categoría de clasificación | Cantidad | Versiones | Acción sobre `qx` producción |
-| --- | ---: | --- | --- |
-| **A. Falso positivo del parser + superseded (`CASCADE`)** | **2** | `20260222000000`, `20260416235904` | **NO aplicar / NO crear forward-fix** (objetos vivos o dropeados intencionalmente) |
-| **B. Superseded por endurecimiento de seguridad — PROHIBIDO restaurar** | **5** | `20260323100000`, `20260402110000`, `20260402132000`, `20260415150000`, `20260921203000` | **PROHIBIDO restaurar** (reabriría huecos RLS/triggers cerrados y rompería contratos CI) |
-| **C. Obsoleta / superseded funcional — NO aplicar** | **3** | `20260222224500`, `20260306173000`, `20261109150000` | **NO aplicar cruda** (`20261109150000` degradaría `match_dispatch_doctors`; `20260306173000` solo si producto decide reactivar `clinical-ai-orchestrator` con nueva migración endurecida) |
-| **D. Mixta / Forward-fix opcional de baja prioridad (performance/dedupe)** | **2** | `20260318100000`, `20260419000000` | **NO aplicar cruda**; forward-fix opcional acotado solo a objetos no duplicados (ver Sección 4.2 y 4.3), sujeto a aprobación de Eduardo |
-| **E. Forward-fix recomendado (P2 seguridad/inmutabilidad CEEDS)** | **1** | `20260525060000` | **Forward-fix propuesto** (ver Sección 4.1) para restaurar `trg_equipment_events_audit_immutable` en `public.equipment_events`; **NO creado ni aplicado** hasta aprobación explícita de Eduardo |
-| **Total clasificado** | **13 / 13** | — | **0 migraciones aplicadas en este PR** |
+| Categoría canónica (`#1052`) | Subcategoría forense | Cantidad | Versiones | Riesgo principal / Acción sobre `qx` producción |
+| --- | --- | ---: | --- | --- |
+| **Superseded** (`7/13`) | **A. Superseded (`CASCADE`) + falso positivo del parser `verify_all`** | **2** | `20260222000000`, `20260416235904` | **Alto si se reaplica cruda** (sobrescribe esquema/políticas posteriores); **NO aplicar / NO forward-fix**; requiere nuevo `verify_all` solo-lectura con parser corregido para confirmar `0` faltantes residuales en `qx`. |
+| **Superseded** (`7/13`) | **B. Superseded por endurecimiento de seguridad — PROHIBIDO restaurar** | **5** | `20260323100000`, `20260402110000`, `20260402132000`, `20260415150000`, `20260921203000` | **Crítico si se restaura** (reabriría huecos RLS/triggers `SECURITY DEFINER` cerrados y rompería contratos CI); **PROHIBIDO restaurar**. |
+| **Obsoleta** (`3/13`) | **C. Obsoleta / superseded funcional — NO aplicar** | **3** | `20260222224500`, `20260306173000`, `20261109150000` | **Crítico en `20261109150000`** (destruiría guardias de diciembre en `match_dispatch_doctors`); **Medio-Alto en `20260306173000`/`20260222224500`** (reintroduciría tablas/función dropeadas en `20260416235904`); **NO aplicar cruda**. |
+| **Forward-fix seguro propuesto** (`3/13`) | **D. Forward-fix P3 opcional (performance / unicidad sin duplicar índices)** | **2** | `20260318100000`, `20260419000000` | **Bajo si permanece ausente** (solo performance o unicidad de seeds); **NO aplicar cruda**; forward-fix acotado sujeto a `SELECT` previo en `qx` y aprobación de Eduardo (Secciones 4.2 y 4.3). |
+| **Forward-fix seguro propuesto** (`3/13`) | **E. Forward-fix P2 recomendado (inmutabilidad CEEDS)** | **1** | `20260525060000` | **Medio-Alto si permanece ausente** (`public.equipment_events` carece del trigger append-only que sí tienen sus 4 tablas hermanas CEEDS); **forward-fix propuesto** en Sección 4.1, **NO creado ni aplicado** sin aprobación explícita de Eduardo. |
+| **Total clasificado** | — | **13 / 13** | — | **0 migraciones aplicadas en este PR (`superseded: 7`, `obsoleta: 3`, `forward-fix seguro propuesto: 3`)** |
 
-### 2.2 Tabla Maestra de las 13 Migraciones Históricas
+### 2.2 Tabla Maestra de las 13 Migraciones Históricas (`13/13`)
 
-| # | Versión y archivo | En ledger (`qx`) | Presentes / Esperados (`verify_all`) | Objetos reportados faltantes | Clasificación | Decisión operativa |
-| --- | --- | :---: | ---: | --- | --- | --- |
-| 1 | `20260222000000_baseline_remote.sql` | Sí (`4083` stmts) | `163/405` (`8` sup.) | `242` (`222` con `"` huérfana + `20` índices de tablas dropeadas) | **A. Falso positivo parser + Superseded (`CASCADE`)** | **NO aplicar / NO forward-fix** |
-| 2 | `20260222224500_auth_session_cleanup.sql` | Sí (`1` stmt) | `0/1` | `function:public.cleanup_duplicate_sessions` | **C. Superseded / Obsoleta** | **NO restaurar** |
-| 3 | `20260306173000_create_clinical_ai_pipeline_core.sql` | Sí (`101` stmts) | `2/37` | `35` (`10` tablas, `17` índices, `8` triggers `clinical_ai_*`) | **C. Superseded / Dropped en `20260416235904`** | **NO aplicar cruda** (evaluación producto) |
-| 4 | `20260318100000_mediagenda_foundation.sql` | Sí (`46` stmts) | `25/32` | `7` índices MediAgenda | **D. Superseded en `20260416235904` + Forward-fix opcional (6/7)** | **NO aplicar cruda**; forward-fix P3 opcional (6 índices) |
-| 5 | `20260323100000_link_calls_appointments.sql` | Sí (`10` stmts) | `6/7` | `trigger:public.calls::trg_sync_call_to_appointment` | **B. Superseded por seguridad (contrato CI activo)** | **PROHIBIDO restaurar** |
-| 6 | `20260402110000_resolve_security_advisor_warnings.sql` | Sí (`1` stmt) | `2/3` | `policy:public.audit_logs::audit_logs_insert_system` | **B. Superseded por seguridad (`#605`)** | **PROHIBIDO restaurar** |
-| 7 | `20260402132000_consolidate_duplicate_policies.sql` | Sí (`1` stmt) | `6/7` | `policy:public.calls::calls_participants_all` | **B. Superseded por seguridad** | **PROHIBIDO restaurar** |
-| 8 | `20260415150000_create_medical_audit_logs.sql` | Sí (`5` stmts) | `2/3` | `policy:public.audit_logs::Anyone authenticated can insert logs` | **B. Superseded por seguridad (`#605`)** | **PROHIBIDO restaurar** |
-| 9 | `20260416235904_remote_schema.sql` | Sí (`353` stmts) | `4/8` | `4` (`deleted_at` en 3 tablas + `view:public."user_identifiers`) | **A. Falso positivo parser (objetos presentes en `qx`)** | **NO aplicar / NO forward-fix** |
-| 10 | `20260419000000_growth_os_schema.sql` | Sí (`36` stmts) | `9/17` | `8` índices `idx_growth_*` | **D. Mixta: 6 ya existen con nombre autogenerado + 2 `UNIQUE` opcionales** | **NO aplicar cruda**; forward-fix P3 opcional (solo 2 `UNIQUE`) |
-| 11 | `20260525060000_create_clinical_safety_rules_schema.sql` | Sí (`70` stmts) | `54/55` | `trigger:public.equipment_events::trg_equipment_events_audit_immutable` | **E. Forward-fix propuesto (P2 inmutabilidad CEEDS)** | **Forward-fix P2 propuesto** (requiere aprobación de Eduardo) |
-| 12 | `20260921203000_pharmacy_dispatch_patient_ownership.sql` | Sí (`11` stmts) | `2/4` (`1` sup.) | `policy:public.pharmacy_dispatch_requests::pharmacy_dispatch_requests_select_confined`, `..._update_assigned_or_owner` | **B. Superseded por seguridad** | **PROHIBIDO restaurar** |
-| 13 | `20261109150000_jordan_generalist_only_dispatch.sql` | **No** (`only_in_repo`) | `1/5` | `3` funciones `app_private.*jordan*` + trigger `zz_guard_jordan_general_service_assignment` | **C. Obsoleta / Superseded (PR `#1302`)** | **PROHIBIDO aplicar** |
+| # | Versión y archivo | En ledger (`qx`) | Presentes / Esperados (`verify_all`) | Objetos reportados faltantes | Clasificación canónica | Riesgo (si se aplica cruda / si queda ausente) | Decisión operativa |
+| --- | --- | :---: | ---: | --- | --- | --- | --- |
+| 1 | `20260222000000_baseline_remote.sql` | Sí (`4083` stmts) | `163/405` (`8` sup.) | `242` (`222` con `"` huérfana: `132` policies, `45` triggers, `43` tablas, `2` views + `20` índices de 7 tablas dropeadas) | **Superseded** (falso positivo parser + `CASCADE`) | **Alto** (reaplicar baseline destruiría estado actual) / **Pendiente confirmar 0 residuales** tras re-run `verify_all` con parser corregido | **NO aplicar / NO forward-fix** |
+| 2 | `20260222224500_auth_session_cleanup.sql` | Sí (`1` stmt) | `0/1` | `function:public.cleanup_duplicate_sessions` | **Obsoleta** (superseded por cron nativo) | **Medio** (función `SECURITY DEFINER` sin `search_path` fijo que borra `auth.sessions`) / **Nulo** (reemplazada por `20260410090000` + `20261031195203`) | **NO restaurar** |
+| 3 | `20260306173000_create_clinical_ai_pipeline_core.sql` | Sí (`101` stmts) | `2/37` | `35` (`10` tablas, `17` índices, `8` triggers `clinical_ai_*`) | **Obsoleta** (dropeada en `20260416235904`) | **Medio** (recrearía 10 tablas sin contratos RLS/grants de dic-2026) / **Nulo en runtime web/Android** (sin consumidores en `apps/web` ni `apps/android`) | **NO aplicar cruda** (solo nueva migración endurecida si producto reactiva `clinical-ai-orchestrator`) |
+| 4 | `20260318100000_mediagenda_foundation.sql` | Sí (`46` stmts) | `25/32` | `7` índices MediAgenda (`1` ya duplicado por `20260402123000` + `6` de consulta) | **Forward-fix seguro propuesto** (P3 opcional: 6/7 índices) | **Medio** (reaplicar cruda duplica `idx_history_appointment`) / **Bajo** (solo rendimiento en queries MediAgenda; tablas/RLS/triggers presentes) | **NO aplicar cruda**; forward-fix P3 opcional (solo 6 índices) |
+| 5 | `20260323100000_link_calls_appointments.sql` | Sí (`10` stmts) | `6/7` | `trigger:public.calls::trg_sync_call_to_appointment` | **Superseded** (seguridad — contrato CI activo) | **Crítico** (evadiría `trg_appointment_actor_guard` y rompería `appointment_actor_guard_contract.sql`) / **Nulo** (ausencia exigida) | **PROHIBIDO restaurar** |
+| 6 | `20260402110000_resolve_security_advisor_warnings.sql` | Sí (`1` stmt) | `2/3` | `policy:public.audit_logs::audit_logs_insert_system` | **Superseded** (seguridad — `#605`) | **Crítico** (reabriría `INSERT` directo de `authenticated` en `audit_logs`) / **Nulo** (cerrado por `20261031091920` + `20261222030000`) | **PROHIBIDO restaurar** |
+| 7 | `20260402132000_consolidate_duplicate_policies.sql` | Sí (`1` stmt) | `6/7` | `policy:public.calls::calls_participants_all` | **Superseded** (seguridad — `20261101180139`) | **Crítico** (reabriría `FOR ALL TO public` en `public.calls`) / **Nulo** (sustituida por `calls_participants_read` `SELECT`-only) | **PROHIBIDO restaurar** |
+| 8 | `20260415150000_create_medical_audit_logs.sql` | Sí (`5` stmts) | `2/3` | `policy:public.audit_logs::Anyone authenticated can insert logs` | **Superseded** (seguridad — `#605`) | **Crítico** (reabriría `INSERT WITH CHECK (true)` en `audit_logs`) / **Nulo** (cerrado por `20261031091920` + `20261222030000`) | **PROHIBIDO restaurar** |
+| 9 | `20260416235904_remote_schema.sql` | Sí (`353` stmts) | `4/8` | `4` (`deleted_at` en 3 tablas + `view:public."user_identifiers`) | **Superseded** (falso positivo del parser) | **Alto** (reaplicar dump histórico rompería cambios posteriores) / **Nulo** (los 4 objetos fallaron solo por `"` huérfana) | **NO aplicar / NO forward-fix** |
+| 10 | `20260419000000_growth_os_schema.sql` | Sí (`36` stmts) | `9/17` | `8` índices `idx_growth_*` (`6` con equivalente autogenerado en `schema.sql` + `2` `UNIQUE`) | **Forward-fix seguro propuesto** (P3 opcional: 2/8 `UNIQUE`) | **Medio** (reaplicar cruda duplicaría 6 índices o fallaría si hay seeds duplicados) / **Bajo** (sin impacto clínico; previo `SELECT` en `qx`) | **NO aplicar cruda**; forward-fix P3 opcional (solo 2 `UNIQUE` tras `SELECT` en `qx`) |
+| 11 | `20260525060000_create_clinical_safety_rules_schema.sql` | Sí (`70` stmts) | `54/55` | `trigger:public.equipment_events::trg_equipment_events_audit_immutable` | **Forward-fix seguro propuesto** (P2 recomendado CEEDS) | **Bajo** en forward-fix aislado (`BEFORE UPDATE OR DELETE` append-only) / **Medio-Alto si permanece ausente** (brecha de inmutabilidad en log de auditoría CEEDS) | **Forward-fix P2 propuesto** (pendiente aprobación de Eduardo) |
+| 12 | `20260921203000_pharmacy_dispatch_patient_ownership.sql` | Sí (`11` stmts) | `2/4` (`1` sup.) | `policy:public.pharmacy_dispatch_requests::pharmacy_dispatch_requests_select_confined`, `..._update_assigned_or_owner` | **Superseded** (seguridad — confinamiento PHI) | **Crítico** (reintroduciría políticas permisivas que chocan con aislamiento de país y columnas inmutables) / **Nulo** (sustituida por `20261021234645`, `20261105060000`, `20261218181000`) | **PROHIBIDO restaurar** |
+| 13 | `20261109150000_jordan_generalist_only_dispatch.sql` | **No** (`only_in_repo`) | `1/5` | `3` funciones `app_private.*jordan*` + trigger `zz_guard_jordan_general_service_assignment` | **Obsoleta** (incompatible con guardias de dic-2026) | **Crítico** (sobrescribiría `public.match_dispatch_doctors` y rompería switch, créditos, boost vademécum, heartbeat 120s y precios dinámicos) / **Nulo** (flujo Jordan cubierto por ledger/guardias vigentes) | **PROHIBIDO aplicar** |
 
 ---
 
 ### 2.3 Ficha Forense Individual (1 a 13)
 
-#### 1. `20260222000000_baseline_remote.sql` — Falso positivo del parser + Superseded (`CASCADE`)
+#### 1. `20260222000000_baseline_remote.sql` — Superseded (`CASCADE`) + Falso positivo del parser
 - **Evidencia en run `51834009161`:** `in_ledger=true`, `4083` statements, `163/405` presentes, `8` superseded, `242` reportados faltantes.
-- **Desglose exacto de los `242`:**
-  - **`222 / 242`** contienen comilla doble huérfana `"` en la clave emitida por el auditor (p. ej. `table:public."ai_user_faq`, `policy:public."anamnesis::patient_insert_anamnesis`, `trigger:public."anamnesis::"set_updated_at_on_anamnesis`, `view:public."v_db_health`). Son falsos positivos de los regex de `scripts/db/audit_migration_ledger.py` (ver Sección 3).
+- **Desglose exacto y verificable de los `242`:**
+  - **`222 / 242`** contienen una comilla doble huérfana `"` en la clave emitida por el auditor previo (`132` `policy`, `45` `trigger`, `43` `table`, `2` `view`, p. ej. `table:public."ai_user_faq`, `policy:public."anamnesis::patient_insert_anamnesis`, `trigger:public."anamnesis::"set_updated_at_on_anamnesis`, `view:public."v_db_health`). Esos `222` mezclan **objetos vivos en `qx`** que no pudieron matchear contra el catálogo por la comilla huérfana y **objetos legítimamente dropeados/consolidados después** (p. ej. las `7` tablas huérfanas de `20260323220000` con sus políticas/triggers, `policy:public.calls::doctors_own_calls`/`patients_own_calls` dropeadas en `20260402132000`, `policy:public.audit_logs::audit_logs_insert_system` dropeada en `20261031091920`/`20261222030000`), cuyo `DROP` tampoco empataba por el mismo bug.
   - **`20 / 242`** son índices sin comillas, y **20/20** pertenecen exactamente a las **7 tablas huérfanas** eliminadas intencionalmente con `DROP TABLE IF EXISTS ... CASCADE` en `20260323220000_drop_orphaned_tables.sql`:
     - `public.medical_audit_log` (2): `idx_audit_log_patient_date`, `idx_audit_log_user_date`.
     - `public.consultation_rooms` (5): `idx_consultation_rooms_consultation`, `idx_consultation_rooms_created`, `idx_consultation_rooms_doctor`, `idx_consultation_rooms_patient`, `idx_consultation_rooms_status`.
@@ -94,24 +95,28 @@ Fuente verificada: GitHub Actions run `51834009161` (`Migration Ledger Read-Only
     - `public.screening_reminder_notifications` (3): `idx_reminders_patient`, `idx_reminders_patient_screening`, `idx_reminders_unread`.
     - `public.risk_factors` (1): `idx_risk_factors_category`.
     - `public.telemedicine_session_events` (2): `idx_session_events_session`, `idx_session_events_type`.
-- **Veredicto:** **NO aplicar, NO crear forward-fix.** Cero objetos faltantes reales.
+- **Riesgo y límite de prueba:** reaplicar el baseline completo es **alto riesgo / destructivo** (ya está en ledger con `4083` statements y antecede a más de 400 migraciones). En cuanto a los `222` ítems con comilla huérfana, **NO afirmamos que producción `qx` esté probada con `0` faltantes residuales en `20260222000000` hasta re-ejecutar `migration-ledger-readonly-audit.yml` (`verify_all=true`) con el parser corregido de la Sección 3**.
+- **Veredicto:** **Superseded (`CASCADE`) + falso positivo de parser — NO aplicar, NO crear forward-fix.**
 
-#### 2. `20260222224500_auth_session_cleanup.sql` — Superseded / Obsoleta
+#### 2. `20260222224500_auth_session_cleanup.sql` — Obsoleta / Superseded
 - **Evidencia:** `in_ledger=true`, falta `function:public.cleanup_duplicate_sessions` (`0/1`).
-- **Traza de reemplazo:** eliminada explícitamente en `20260416235904_remote_schema.sql:561` (`drop function if exists "public"."cleanup_duplicate_sessions"();`). La higiene de sesiones pasó a `20260410090000_cleanup_stuck_sessions_cron.sql` (`1/1` presente) y `20261031195203_repair_native_session_cleanup_cron_20261031.sql` (`1/1` presente). El auditor no la clasificó como superseded por la comilla doble en `"public"."cleanup_duplicate_sessions"`.
-- **Veredicto:** **Superseded / Obsoleta — NO restaurar.**
+- **Traza de reemplazo:** eliminada explícitamente en `20260416235904_remote_schema.sql:561` (`drop function if exists "public"."cleanup_duplicate_sessions"();`). La higiene de sesiones pasó a `20260410090000_cleanup_stuck_sessions_cron.sql` (`1/1` presente) y `20261031195203_repair_native_session_cleanup_cron_20261031.sql` (`1/1` presente). El auditor previo no la clasificó como superseded por la comilla doble en `"public"."cleanup_duplicate_sessions"`.
+- **Riesgo:** restaurarla reintroduciría una función `SECURITY DEFINER` sin `SET search_path` que ejecuta `DELETE FROM auth.sessions`; riesgo de mantenerla ausente: **nulo**.
+- **Veredicto:** **Obsoleta / Superseded — NO restaurar.**
 
-#### 3. `20260306173000_create_clinical_ai_pipeline_core.sql` — Superseded / Dropped en `20260416235904`
+#### 3. `20260306173000_create_clinical_ai_pipeline_core.sql` — Obsoleta / Dropped en `20260416235904`
 - **Evidencia:** `in_ledger=true`, `2/37` presentes, `35` faltantes (`10` tablas `public.clinical_ai_*`, `17` índices `idx_clinical_ai_*`, `8` triggers `trg_clinical_ai_*_updated_at`).
 - **Traza de eliminación:** todos los `35` objetos fueron eliminados explícitamente en `20260416235904_remote_schema.sql` (triggers líneas 13–27, políticas líneas 29–45, índices líneas 621–653, tablas líneas 669–687, todos entrecomillados `"public"."clinical_ai_*"`).
 - **Consumo en código:** solo el microservicio MVP independiente `apps/clinical-ai-orchestrator/src/supabase-store.ts` referencia estas tablas; no hay consumidores en `apps/web` ni en `apps/android`.
-- **Veredicto:** **Superseded / Dropped — NO aplicar cruda.** Si Eduardo decide en el futuro activar `clinical-ai-orchestrator` en producción, deberá hacerse mediante una **nueva migración forward-fix** diseñada con los contratos RLS/grants vigentes (no reaplicando el archivo de marzo).
+- **Riesgo:** aplicar cruda la migración de marzo crearía 10 tablas sin alinearlas a los contratos RLS/grants vigentes de diciembre 2026; riesgo de mantenerla ausente en producción web/Android: **nulo**.
+- **Veredicto:** **Obsoleta / Dropped — NO aplicar cruda.** Si Eduardo decide en el futuro activar `clinical-ai-orchestrator` en producción, deberá hacerse mediante una **nueva migración forward-fix** diseñada con los contratos RLS/grants vigentes.
 
-#### 4. `20260318100000_mediagenda_foundation.sql` — Superseded en `20260416235904` + Forward-fix opcional de performance
+#### 4. `20260318100000_mediagenda_foundation.sql` — Forward-fix seguro propuesto (P3 opcional: 6/7 índices)
 - **Evidencia:** `in_ledger=true`, `25/32` presentes (las 5 tablas MediAgenda, sus triggers y políticas están presentes); faltan `7` índices: `idx_availability_doctor_day`, `idx_history_appointment`, `idx_history_doctor_date`, `idx_history_patient_date`, `idx_overrides_doctor_date`, `idx_reminders_pending_schedule`, `idx_waitlist_doctor_waiting`.
 - **Traza de eliminación:** los `7` índices fueron eliminados explícitamente en `20260416235904_remote_schema.sql` (líneas 619, 655–665, con identificadores entrecomillados `"public"."idx_*"`).
 - **Prevención de duplicados:** `idx_history_appointment` (sobre `public.appointment_history(appointment_id)`) **ya fue reemplazado** por `idx_appointment_history_appointment_id` en `20260402123000_reduce_performance_lints.sql:12` (`10/10` presentes en `qx`). No debe duplicarse.
-- **Veredicto:** **NO aplicar cruda.** Los `6` índices restantes son puramente de performance sobre tablas MediAgenda activas (sin impacto funcional ni de seguridad); se incluye propuesta opcional de baja prioridad en la Sección 4.3.
+- **Riesgo:** reaplicar cruda duplicaría `idx_history_appointment` y reejecutaría DDL redundante; mantener ausentes los `6` índices restantes solo tiene riesgo **bajo** de latencia en consultas MediAgenda (sin impacto funcional ni de seguridad).
+- **Veredicto:** **NO aplicar cruda.** Forward-fix P3 opcional acotado a los `6` índices no duplicados (Sección 4.3), sujeto a aprobación de Eduardo.
 
 #### 5. `20260323100000_link_calls_appointments.sql` — Superseded por seguridad (PROHIBIDO restaurar)
 - **Evidencia:** `in_ledger=true`, `6/7` presentes; falta `trigger:public.calls::trg_sync_call_to_appointment`.
@@ -120,50 +125,56 @@ Fuente verificada: GitHub Actions run `51834009161` (`Migration Ledger Read-Only
   - Su ausencia está **exigida activamente por el contrato CI** `supabase/tests/appointment_actor_guard_contract.sql:27-33`:
     > `update_call_status accepts either participant. The old definer trigger completed clinical appointments on hangup and was removed in 20260416235904.`
     > `IF EXISTS (... tgrelid='public.calls'::regclass ... tgfoid=to_regprocedure('public.sync_call_to_appointment()')) THEN RAISE EXCEPTION 'Review actor authorization before restoring call-driven completion';`
-  - Restaurar este trigger `SECURITY DEFINER` permitiría evadir `trg_appointment_actor_guard` (`20261222090000_limit_appointment_updates_by_actor.sql`).
-- **Veredicto:** **PROHIBIDO restaurar.**
+- **Riesgo:** **crítico si se restaura** — el trigger `SECURITY DEFINER` permitiría evadir `trg_appointment_actor_guard` (`20261222090000_limit_appointment_updates_by_actor.sql`) y rompería `migration-replay-audit.yml`; riesgo de mantenerlo ausente: **nulo**.
+- **Veredicto:** **Superseded por seguridad — PROHIBIDO restaurar.**
 
 #### 6. `20260402110000_resolve_security_advisor_warnings.sql` — Superseded por seguridad (PROHIBIDO restaurar)
 - **Evidencia:** `in_ledger=true`, `2/3` presentes; falta `policy:public.audit_logs::audit_logs_insert_system`.
-- **Traza de seguridad:** política `INSERT` permisiva sobre `public.audit_logs` eliminada intencionalmente para impedir inserciones directas desde clientes autenticados en `20261031091920_restrict_audit_log_direct_inserts_20261031.sql:32` y reconciliada en `20261222030000_restrict_audit_logs_client_inserts.sql:16-20` (Ref `#605`). El auditor no vio el `DROP POLICY` porque se ejecuta dentro de un bloque `DO $...$`.
-- **Veredicto:** **PROHIBIDO restaurar.**
+- **Traza de seguridad:** política `INSERT` permisiva sobre `public.audit_logs` eliminada intencionalmente para impedir inserciones directas desde clientes autenticados en `20261031091920_restrict_audit_log_direct_inserts_20261031.sql:32` y reconciliada en `20261222030000_restrict_audit_logs_client_inserts.sql:16-20` (Ref `#605`). El auditor previo no vio el `DROP POLICY` porque se ejecuta dentro de un bloque `DO $...$`.
+- **Riesgo:** **crítico si se restaura** (falsificación de logs de auditoría médica por clientes `authenticated`); riesgo de mantenerla ausente: **nulo**.
+- **Veredicto:** **Superseded por seguridad — PROHIBIDO restaurar.**
 
 #### 7. `20260402132000_consolidate_duplicate_policies.sql` — Superseded por seguridad (PROHIBIDO restaurar)
 - **Evidencia:** `in_ledger=true`, `6/7` presentes; falta `policy:public.calls::calls_participants_all`.
-- **Traza de seguridad:** política `FOR ALL` sobre `public.calls` eliminada intencionalmente en `20261101180139_harden_telemedicine_call_integrity.sql:94` (`DROP POLICY IF EXISTS calls_participants_all ON public.calls;`), donde se revocó `INSERT/UPDATE/DELETE/TRUNCATE` a `PUBLIC, anon, authenticated` y se reemplazó por `calls_participants_read` (`FOR SELECT TO authenticated`). El auditor no vio el `DROP POLICY` porque `DROP_POLICY_RE` requiere comillas dobles en el nombre de la política.
-- **Veredicto:** **PROHIBIDO restaurar.**
+- **Traza de seguridad:** política `FOR ALL TO public` sobre `public.calls` eliminada intencionalmente en `20261101180139_harden_telemedicine_call_integrity.sql:94` (`DROP POLICY IF EXISTS calls_participants_all ON public.calls;`), donde se revocó `INSERT/UPDATE/DELETE/TRUNCATE` a `PUBLIC, anon, authenticated` y se reemplazó por `calls_participants_read` (`FOR SELECT TO authenticated`). El auditor previo no vio el `DROP POLICY` porque `DROP_POLICY_RE` exigía comillas dobles en el nombre de política.
+- **Riesgo:** **crítico si se restaura** (reabriría escrituras directas RLS en `public.calls` sobre el flujo de videoconsultas); riesgo de mantenerla ausente: **nulo**.
+- **Veredicto:** **Superseded por seguridad — PROHIBIDO restaurar.**
 
 #### 8. `20260415150000_create_medical_audit_logs.sql` — Superseded por seguridad (PROHIBIDO restaurar)
 - **Evidencia:** `in_ledger=true`, `2/3` presentes; falta `policy:public.audit_logs::Anyone authenticated can insert logs`.
 - **Traza de seguridad:** política `FOR INSERT TO authenticated WITH CHECK (true)` eliminada intencionalmente en `20261031091920_restrict_audit_log_direct_inserts_20261031.sql:31` y `20261222030000_restrict_audit_logs_client_inserts.sql:10` (dentro de bloques `DO $...$`).
-- **Veredicto:** **PROHIBIDO restaurar.**
+- **Riesgo:** **crítico si se restaura** (permite insertar registros arbitrarios en `public.audit_logs` con `WITH CHECK (true)`); riesgo de mantenerla ausente: **nulo**.
+- **Veredicto:** **Superseded por seguridad — PROHIBIDO restaurar.**
 
-#### 9. `20260416235904_remote_schema.sql` — Falso positivo del parser (objetos presentes en `qx`)
+#### 9. `20260416235904_remote_schema.sql` — Superseded / Falso positivo del parser
 - **Evidencia:** `in_ledger=true`, `353` statements, `4/8` presentes; los `4` reportados faltantes son `column:public.audit_logs."deleted_at`, `column:public.company_members."deleted_at`, `column:public.profiles."deleted_at` y `view:public."user_identifiers`.
-- **Causa exacta:** `4/4` tienen una comilla doble huérfana `"` producida por el bug de frontera `\b` en `ALTER_ADD_COL_RE` y `CREATE_VIEW_RE` al parsear SQL generado por `pg_dump` (`alter table "public"."profiles" add column "deleted_at"`, `create or replace view "public"."user_identifiers"`). Además, `public.user_identifiers` fue verificada presente en `20260301200000` (`3/3`) y endurecida en `20261220120000` (`10/10`).
+- **Causa exacta:** `4/4` tienen una comilla doble huérfana `"` producida por el bug de frontera `\b` en `ALTER_ADD_COL_RE` y `CREATE_VIEW_RE` al parsear SQL generado por `pg_dump` (`20260416235904_remote_schema.sql:691-695` y `create or replace view "public"."user_identifiers"`). Además, `public.user_identifiers` fue verificada presente en `20260301200000` (`3/3`) y endurecida en `20261220120000` (`10/10`).
+- **Riesgo:** **alto si se reaplica cruda** (dump remoto de abril que sobrescribiría funciones/vistas posteriores); para confirmar en producción las 3 columnas `deleted_at` sin comilla huérfana se requiere el próximo re-run solo-lectura de `verify_all` con el parser corregido.
 - **Veredicto:** **Falso positivo del parser — NO aplicar, NO crear forward-fix.**
 
-#### 10. `20260419000000_growth_os_schema.sql` — Mixta (6 equivalentes con nombre autogenerado + 2 `UNIQUE` opcionales)
-- **Evidencia:** `in_ledger=true`, `36` statements, `9/17` presentes (las `8` tablas `growth_os.*` y `growth_os.is_channel_enabled` están presentes); faltan `8` nombres de índice `idx_growth_*`.
-- **Contraste con el esquema real de `qx` (`docs/database/schema.sql:10869-11053`):**
-  - **6/8 índices YA EXISTEN en `qx` bajo nombre autogenerado por PostgreSQL** (el SQL original aplicado usó `CREATE INDEX ON ...` sin nombre explícito y el archivo en repo recibió luego nombres `idx_growth_*`):
+#### 10. `20260419000000_growth_os_schema.sql` — Forward-fix seguro propuesto (P3 opcional: 2/8 `UNIQUE`, previo `SELECT` en `qx`)
+- **Evidencia en `qx` (run `51834009161`):** `in_ledger=true`, `36` statements, `9/17` presentes (las `8` tablas `growth_os.*` y `growth_os.is_channel_enabled` están presentes en `qx`; los `8` nombres exactos `idx_growth_*` no figuran en `pg_indexes` de `qx`).
+- **Contraste con el snapshot de esquema del repo (`docs/database/schema.sql:10869-11053`, sujeto a confirmación en vivo vía `SELECT` en `qx`):**
+  - **6/8 índices aparecen en `docs/database/schema.sql` bajo nombre autogenerado por PostgreSQL** (el SQL original aplicado usó `CREATE INDEX ON ...` sin nombre explícito y el archivo en repo recibió luego nombres `idx_growth_*`):
     - `idx_growth_brand_voice_embedding` ↔ `brand_voice_examples_embedding_idx` (`ivfflat`, `vector_cosine_ops`, `lists='100'`)
     - `idx_growth_content_pieces_status_scheduled` ↔ `content_pieces_status_scheduled_at_idx` (`btree(status, scheduled_at)`)
     - `idx_growth_content_pieces_target_channels` ↔ `content_pieces_target_channels_idx` (`gin(target_channels)`)
     - `idx_growth_geo_citations_llm_sampled` ↔ `geo_citations_llm_sampled_at_idx` (`btree(llm, sampled_at DESC)`)
     - `idx_growth_publish_log_channel_published` ↔ `publish_log_channel_published_at_idx` (`btree(channel, published_at DESC)`)
     - `idx_growth_publish_log_content_piece` ↔ `publish_log_content_piece_id_idx` (`btree(content_piece_id)`)
-    Crear estos 6 nombres introduciría **6 índices duplicados exactos** innecesarios.
+    Crear estos 6 nombres introduciría **6 índices duplicados exactos** innecesarios si siguen vigentes en `qx`.
   - **2/8 índices `UNIQUE` de deduplicación de seeds** (`idx_growth_claims_patterns_pattern` en `growth_os.medical_claims_patterns(pattern)` e `idx_growth_brand_voice_seed_key` en `growth_os.brand_voice_examples(channel, language, md5(content))`) no aparecen bajo nombre autogenerado en `docs/database/schema.sql`.
-- **Veredicto:** **NO aplicar cruda.** No duplicar los 6 índices existentes; se documenta forward-fix opcional de baja prioridad solo para los 2 índices `UNIQUE` en la Sección 4.2 (previo `SELECT` de 0 duplicados en `qx`).
+- **Riesgo:** reaplicar cruda duplicaría índices o fallaría en `CREATE UNIQUE INDEX` si existen duplicados en `qx`; mantener ausentes los 2 `UNIQUE` solo implica riesgo **bajo** de duplicación en re-seeds de `growth_os` (cero impacto clínico).
+- **Veredicto:** **NO aplicar cruda.** Antes de aprobar el forward-fix P3 opcional de la Sección 4.2 (solo los 2 `UNIQUE`), ejecutar `SELECT` solo-lectura sobre `pg_indexes` y verificación de `0` duplicados en `qx`.
 
-#### 11. `20260525060000_create_clinical_safety_rules_schema.sql` — Forward-fix propuesto (P2 seguridad/inmutabilidad CEEDS)
-- **Evidencia:** `in_ledger=true`, `70` statements, `54/55` presentes; falta únicamente `trigger:public.equipment_events::trg_equipment_events_audit_immutable`.
+#### 11. `20260525060000_create_clinical_safety_rules_schema.sql` — Forward-fix seguro propuesto (P2 recomendado: inmutabilidad CEEDS)
+- **Evidencia:** `in_ledger=true`, `70` statements, `54/55` presentes en `qx` (run `51834009161`); falta únicamente `trigger:public.equipment_events::trg_equipment_events_audit_immutable`.
 - **Contraste verificado:**
-  - La tabla `public.equipment_events`, la función `public.prevent_safety_audit_mutation()`, y los otros **4 triggers hermanos de inmutabilidad CEEDS** (`trg_clinical_incident_events_audit_immutable`, `trg_clinical_rule_executions_immutable`, `trg_clinical_rule_overrides_immutable`, `trg_clinical_rule_audit_events_immutable`) están presentes en `qx` (confirmado también en `docs/database/schema.sql:12449-12461`).
+  - La tabla `public.equipment_events`, la función `public.prevent_safety_audit_mutation()`, y los otros **4 triggers hermanos de inmutabilidad CEEDS** (`trg_clinical_incident_events_audit_immutable`, `trg_clinical_rule_executions_immutable`, `trg_clinical_rule_overrides_immutable`, `trg_clinical_rule_audit_events_immutable`) están verificados presentes en `qx` en run `51834009161` (`54/55`) y reflejados en `docs/database/schema.sql:12449-12461`.
   - `public.equipment_events` es consumida activamente por `apps/web/src/lib/clinical-safety/repos/equipment-safety.repo.ts` y declarada append-only en el diseño CEEDS (`HL7 FHIR: AuditEvent`).
   - Ninguna migración posterior eliminó intencionalmente este trigger.
-- **Veredicto:** **Único objeto real de seguridad/auditoría faltante entre las 13 históricas.** Se propone forward-fix idempotente y aislado en la Sección 4.1 (**NO creado ni aplicado** hasta aprobación explícita de Eduardo).
+- **Riesgo:** **medio-alto si permanece ausente** (`equipment_events` admite `UPDATE`/`DELETE` sin el guard de inmutabilidad que sí protege al resto de tablas de auditoría CEEDS); **riesgo mínimo** en el forward-fix aislado de la Sección 4.1 (solo restaura el trigger `BEFORE UPDATE OR DELETE`, sin tocar RLS, datos ni otras funciones).
+- **Veredicto:** **Único objeto real de seguridad/auditoría faltante entre las 13 históricas.** Forward-fix seguro P2 propuesto en la Sección 4.1 (**NO creado ni aplicado** hasta aprobación explícita de Eduardo).
 
 #### 12. `20260921203000_pharmacy_dispatch_patient_ownership.sql` — Superseded por seguridad (PROHIBIDO restaurar)
 - **Evidencia:** `in_ledger=true`, `11` statements, `2/4` presentes (`requested_by_user_id` y su índice), `1` superseded (`pharmacy_dispatch_requests_insert_owner`); faltan `policy:public.pharmacy_dispatch_requests::pharmacy_dispatch_requests_select_confined` y `policy:public.pharmacy_dispatch_requests::pharmacy_dispatch_requests_update_assigned_or_owner`.
@@ -171,29 +182,42 @@ Fuente verificada: GitHub Actions run `51834009161` (`Migration Ledger Read-Only
   - `20261021234645_restrict_authenticated_kiosk_dispatch_pii_20261021.sql` (`pharmacy_dispatch_requests_select_scoped`, `pharmacy_dispatch_requests_update_scoped`, más revocación de `UPDATE` de columnas clínicas sensibles — `2/2` presentes).
   - `20261105060000_guard_clinical_dispatch_offers.sql` (`pharmacy_dispatch_requests_select_scoped` endurecida — `3/3` presentes).
   - `20261218181000_patient_care_country_switch.sql` (`patient_market_dispatch` `AS RESTRICTIVE` — `17/17` presentes).
-- **Veredicto:** **PROHIBIDO restaurar** (reabriría políticas antiguas incompatibles con el confinamiento actual de PHI).
+- **Riesgo:** **crítico si se restaura** — `pharmacy_dispatch_requests_select_confined` permitía `SELECT` a cualquier médico `is_on_duty` sin filtrar país ni aprobación clínica, y `..._update_assigned_or_owner` omitía el confinamiento actual de columnas sensibles; riesgo de mantenerlas ausentes: **nulo**.
+- **Veredicto:** **Superseded por seguridad — PROHIBIDO restaurar.**
 
-#### 13. `20261109150000_jordan_generalist_only_dispatch.sql` — Obsoleta / Superseded (PROHIBIDO aplicar)
-- **Evidencia:** **`in_ledger=false`** (`only_in_repo`), `1/5` presente (solo `public.match_dispatch_doctors`, en versión posterior); faltan `app_private.guard_jordan_general_service_assignment`, `app_private.is_jordan_br_eligible_doctor`, `app_private.match_jordan_br_general_requests` y `trigger:public.pharmacy_dispatch_requests::zz_guard_jordan_general_service_assignment`.
-- **Riesgo de regresión crítica:** ya clasificada como obsoleta en PR `#1302`. Aplicarla cruda sobrescribiría `public.match_dispatch_doctors(uuid)` con una implementación histórica (tarifas hardcodeadas `40.00 / 69.90 / 159.90 / 179.90` y ventana fija de heartbeat `90 seconds`), destruyendo migraciones posteriores activas en `qx`:
-  - `20261114065959` / `20261114070050` (despachador en `app_private`),
-  - `20261115110000` / `20261115140000` (pricing dinámico por país y separación de cotizaciones),
-  - `20261117203000` / `20261128170000` / `20261212193000` / `20261219170000` (presencia unificada y guardas de heartbeat),
-  - `20261224160000` (escalera de despacho fondeado).
+#### 13. `20261109150000_jordan_generalist_only_dispatch.sql` — Obsoleta / Incompatible con guardias de diciembre (PROHIBIDO aplicar)
+- **Evidencia:** **`in_ledger=false`** (`only_in_repo`), `1/5` presente (solo `public.match_dispatch_doctors`, en versión posterior de diciembre); faltan `function:app_private.guard_jordan_general_service_assignment`, `function:app_private.is_jordan_br_eligible_doctor`, `function:app_private.match_jordan_br_general_requests` y `trigger:public.pharmacy_dispatch_requests::zz_guard_jordan_general_service_assignment`.
+- **Riesgo:** **crítico si se aplica** — sobrescribe íntegramente `public.match_dispatch_doctors(uuid)` y añade un trigger `BEFORE UPDATE` con ventana fija de `90 seconds`, destruyendo guardias de noviembre y diciembre ya activas en `qx` (ver contraste completo en Sección 2.4). Riesgo de mantenerla sin aplicar: **nulo**.
 - **Veredicto:** **Obsoleta — PROHIBIDO aplicar y NO generar forward-fix.**
 
 ---
 
-## 3. Limitaciones Identificadas del Parser (`scripts/db/audit_migration_ledger.py`)
+### 2.4 Contraste Forense: Jordan (`20261109150000`) frente a Guardias de Diciembre 2026
 
-El diagnóstico forense anterior identificó cuatro limitaciones deterministas en el parser estático de `scripts/db/audit_migration_ledger.py` que explican por qué `10` de las `13` migraciones aparecieron como `MISSING_OBJECTS` sin tener pérdida real de esquema:
+Aplicar `20261109150000_jordan_generalist_only_dispatch.sql` (o portar sus 4 objetos faltantes sin rediseño) entraría en colisión directa con las siguientes migraciones activas y verificadas en `qx` (run `51834009161`):
 
-1. **Regex con frontera `\b` tras comilla opcional `\"?`:** en `CREATE_TABLE_RE`, `ALTER_ADD_COL_RE`, `CREATE_VIEW_RE`, `CREATE_POLICY_RE`, `CREATE_TRIGGER_RE` y `DROP_*_RE`, `\b` no puede coincidir después de `"` (carácter no alfanumérico); el motor retrocede y omite la comilla de cierre, por lo que `_unquote()` recibe `'"tabla'` y conserva la comilla inicial. Afecta a `20260222000000` (`222` falsos positivos), `20260416235904` (`4/4` falsos positivos) y oculta los `DROP` entrecomillados de `20260416235904` sobre `20260222224500`, `20260306173000`, `20260318100000` y `20260323100000`.
-2. **`DROP POLICY` dentro de bloques `DO $...$`:** `strip_sql_comments_and_dollar_bodies()` reemplaza cuerpos dollar-quoted por `''`, omitiendo los `DROP POLICY` de `20261031091920` y `20261222030000` sobre `public.audit_logs` (`20260402110000` y `20260415150000`).
-3. **`DROP_POLICY_RE` exige comillas dobles en el nombre de política:** no reconoce `DROP POLICY IF EXISTS calls_participants_all ON public.calls;` sin comillas en `20261101180139` (`20260402132000`).
-4. **`DROP TABLE ... CASCADE` no propaga `superseded` a índices dependientes:** los `20` índices de las 7 tablas dropeadas en `20260323220000` siguen figurando como esperados en `20260222000000`.
+| Dimensión / Objeto en `20261109150000` | Comportamiento histórico en `20261109150000` | Guardias posteriores y de diciembre 2026 activas en `qx` | Regresión si se aplica `20261109150000` |
+| --- | --- | --- | --- |
+| **Wrapper y switch operativo de `public.match_dispatch_doctors(uuid)`** | Reemplaza `public.match_dispatch_doctors(uuid)` con un monolito `CREATE OR REPLACE` que no consulta `app_private.match_dispatch_doctors_without_switch(uuid)` ni los switches operativos | `20261114065959` + `20261114070050` (matcher privado + wrapper con switch) + `20261117123001` (payment-first) | **Crítica:** desacopla el matcher público del matcher privado y anula cualquier parche quirúrgico aplicado sobre `app_private.match_dispatch_doctors_without_switch`. |
+| **Créditos de consulta y guard `payment-first`** | No verifica `v_config.require_payment_before_dispatch` ni `app_private.has_verified_dispatch_credit(...)` | `20261224120000_consultation_credit_ledger_and_reconciliation.sql:469-497` (`24/24` presentes) parchea `public.match_dispatch_doctors` y `app_private.match_dispatch_doctors_without_switch` para aceptar pago verificado o crédito verificado | **Crítica:** rompe el gate de financiamiento (permite ofertar sin pago/crédito validado o rompe futuros parches que validan el token exacto del guard). |
+| **Presencia en vivo y ventana de heartbeat** | Hardcodea `dds.last_heartbeat_at > now() - interval '90 seconds'` en `match_jordan_br_general_requests`, en `zz_guard_jordan_general_service_assignment` y en `match_dispatch_doctors` | `20261212193000_doctor_live_presence_dispatch_gate.sql` (`5/5`) + `20261219170000_dispatch_heartbeat_guard.sql` (`4/4`) unifican `app_private.has_doctor_dispatch_presence(uuid)` con `app_private.dispatch_heartbeat_window()` configurable (`30..300s`, default `120s`) y `advance_expired_dispatch_offers()` | **Alta:** el trigger `zz_guard_jordan_general_service_assignment` rechazaría (`23514`) asignaciones legítimas de médicos con heartbeat entre `90s` y `120s` aprobados por la ventana canónica. |
+| **Ranking / boost de validadores del Vademécum** | Ordenamiento FIFO fijo `ORDER BY dds.duty_started_at ASC` | `20261214190000_vademecum_validator_visibility_and_dispatch_boost.sql:130-185` (`3/3`) inyecta `app_private.get_doctor_vademecum_dispatch_boost(d.id)` en `app_private.match_dispatch_doctors_without_switch` | **Alta:** destruye el ordenamiento por tasa de aceptación + boost acotado de validadores. |
+| **Tarifas dinámicas, cotizaciones y ledger Jordan** | Hardcodea `price_brl = 79.00`, `doctor_fee_brl = 40.00` y ofertas fijas `40.00 / 69.90 / 159.90 / 179.90` dentro del matcher | `20261115110000` / `20261115140000` (pricing dinámico por país) + `20261202031500_jordan_ar_refunds_and_partner_payout_destinations.sql` (`8/8`) + `20261223090000` (`46/46`) + `20261223140000` (`27/27`) | **Crítica:** rechaza solicitudes Jordan ante cualquier cambio tarifario legítimo configurado por admin y rompe el desacoplamiento de cotización/ledger. |
+| **Escalera de aviso financiada y aislamiento por país/licencia** | No integra `dispatch_escalation_notifications` ni `patient_market_dispatch`; duplica cheques de licencia | `20261218181000` (`17/17`), `20261221120000` (`18/18`), `20261222010000` (`3/3`), `20261224160000` (`15/15`), `20261225120000` (`2/2`), `20261225120200` (`30/30`), `20261226000000` | **Alta:** diverge la elegibilidad de guardia respecto a la escalera financiada (`list_funded_searching_dispatches_for_escalation`) y el aislamiento país vigente. |
 
-> Estas mejoras del parser quedan documentadas como **follow-up técnico opcional** en un PR de código separado si Eduardo desea reducir el ruido de `verify_all` de `13` a `<= 3`; no se modifica código en este PR documental.
+---
+
+## 3. Correcciones del Parser en `scripts/db/audit_migration_ledger.py` (Verificabilidad de `verify_all`)
+
+El diagnóstico forense sobre el artefacto `run 51834009161` demostró cuatro limitaciones deterministas del parser estático inicial de `scripts/db/audit_migration_ledger.py` que provocaban ruido en `10` de las `13` migraciones reportadas con `MISSING_OBJECTS`. En este PR se aplican los ajustes mínimos al auditor y sus pruebas sintéticas (`scripts/db/test_audit_migration_ledger.py`, validados en CI por `.github/workflows/migration-ledger-readonly-audit.yml`):
+
+1. **Identificadores entrecomillados `pg_dump` sin comilla huérfana (`_IDENT`):** reemplaza `\"?[a-zA-Z_][a-zA-Z0-9_]*\"?\b` por `(?:"[a-zA-Z_][a-zA-Z0-9_]*"|[a-zA-Z_][a-zA-Z0-9_]*\b)` en todos los patrones `CREATE_*_RE` y `DROP_*_RE`. Elimina las comillas huérfanas de `20260222000000` (`222` claves) y `20260416235904` (`4/4` claves), y permite reconocer los `DROP` entrecomillados de `20260416235904` sobre `20260222224500`, `20260306173000`, `20260318100000` y `20260323100000`.
+2. **`DROP POLICY` sin comillas (`_POLICY_NAME`):** `DROP_POLICY_RE` acepta nombres entrecomillados o sin comillas, reconociendo `DROP POLICY IF EXISTS calls_participants_all ON public.calls;` (`20261101180139` → `20260402132000`).
+3. **`DROP` directos dentro de bloques `DO $...$` (`DO_BLOCK_RE`):** extrae únicamente sentencias `DROP` fuera de comentarios y literales single-quoted dentro de bloques `DO` top-level, reconociendo `20261031091920` y `20261222030000` sobre `public.audit_logs` (`20260402110000` y `20260415150000`), manteniendo intacto el bloqueo de `CREATE` dentro de cuerpos de función y el guard `assert_readonly_sql`.
+4. **Propagación `CASCADE` solo cuando la tabla dueña no existe en el catálogo vivo (`_is_superseded`):** `CREATE_INDEX_RE` registra la tabla dueña de cada índice; si una migración posterior ejecuta `DROP TABLE` y esa tabla está ausente en el snapshot vivo, sus columnas, políticas, triggers e índices dependientes se clasifican como `superseded` (`20260323220000` → `20` índices de `20260222000000`). Si la tabla dueña sigue viva (p. ej. `public.equipment_events`), un objeto ausente **sigue reportándose como `MISSING_OBJECTS`**.
+
+> [!NOTE]
+> **Límite honesto de verificación:** estos ajustes del parser se validan mediante pruebas unitarias sintéticas en GitHub Actions (`migration-ledger-readonly-audit.yml`). **No se ha re-ejecutado `verify_all` contra `qx` producción en este PR**; el efecto real sobre los conteos de `qx` quedará demostrado recién cuando Eduardo dispare un nuevo `workflow_dispatch` solo-lectura sobre `main`.
 
 ---
 
