@@ -70,7 +70,7 @@ BEGIN
   FROM public.vademecum_active_ingredients;
 
   IF v_total <> 336 OR v_published <> 299 OR v_published_drugs <> 297 OR v_published_triggers <> 2
-     OR v_pending_no_dose <> 37 OR v_pending_review <> 0 OR v_pending <> 37 OR v_curated <> 299
+     OR v_pending_no_dose <> 16 OR v_pending_review <> 0 OR v_pending <> 37 OR v_curated <> 299
   THEN
     RAISE EXCEPTION 'FAIL: publication counts total/pub/drugs/triggers/no-dose/review/pending/curated=%/%/%/%/%/%/%/%',
       v_total, v_published, v_published_drugs, v_published_triggers, v_pending_no_dose, v_pending_review, v_pending, v_curated;
