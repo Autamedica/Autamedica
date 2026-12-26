@@ -53,6 +53,9 @@ import com.autamedica.android.presentation.common.InAppDocumentViewerDialog
 import com.autamedica.android.presentation.common.SeverityBadgeLevel
 import com.autamedica.android.presentation.doctors.common.ClinicalIssuanceAccessPolicy
 import com.autamedica.android.presentation.doctors.common.DoctorDocumentBlock
+import com.autamedica.android.presentation.doctors.common.formatDocumentShortDate
+import com.autamedica.android.presentation.doctors.common.formatPrimaryOrderPracticeSummary
+import com.autamedica.android.presentation.doctors.common.resolveVisiblePatientTitle
 import com.autamedica.android.presentation.doctors.common.vividIconAndColors
 import com.autamedica.android.presentation.prescriptions.components.QrCodeView
 import com.autamedica.android.presentation.theme.*
@@ -136,6 +139,7 @@ fun DoctorMedicalOrdersScreen(
     Scaffold(
         modifier = modifier,
         containerColor = AutamedicaTokens.Colors.Background,
+        contentWindowInsets = if (showBackButton) ScaffoldDefaults.contentWindowInsets else WindowInsets(0, 0, 0, 0),
         snackbarHost = { AuSnackbarHost(snackbarHostState) },
         topBar = {
             if (showBackButton) {
@@ -162,13 +166,36 @@ fun DoctorMedicalOrdersScreen(
                 )
             }
         },
-        floatingActionButton = {
-            AuFloatingActionButton(
-                text = stringResource(R.string.doctor_orders_action_new),
-                onClick = onNavigateToCreateOrder,
-                variant = AuButtonVariant.PRIMARY_PEDIDO,
-                icon = Icons.Rounded.Add,
-            )
+        bottomBar = {
+            Surface(
+                color = AutamedicaTokens.Colors.Background,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (showBackButton) Modifier.navigationBarsPadding() else Modifier),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = AutamedicaTokens.Sizing.BorderHairline,
+                        color = AutamedicaTokens.Colors.Border,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = AutamedicaTokens.Spacing.Md,
+                                vertical = AutamedicaTokens.Spacing.Xs,
+                            ),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        AuFloatingActionButton(
+                            text = stringResource(R.string.doctor_orders_action_new),
+                            onClick = onNavigateToCreateOrder,
+                            variant = AuButtonVariant.PRIMARY_PEDIDO,
+                            icon = Icons.Rounded.Add,
+                        )
+                    }
+                }
+            }
         },
     ) { paddingValues ->
         Column(
@@ -194,10 +221,7 @@ fun DoctorMedicalOrdersScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(
-                            horizontal = AutamedicaTokens.Spacing.Md,
-                            vertical = AutamedicaTokens.Spacing.Xs,
-                        ),
+                        .padding(vertical = AutamedicaTokens.Spacing.Xxs),
                     verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                 ) {
                     AuSearchField(
@@ -206,9 +230,13 @@ fun DoctorMedicalOrdersScreen(
                         placeholder = stringResource(R.string.doctor_orders_search_placeholder),
                         clearContentDescription = stringResource(R.string.doctor_orders_clear_search_desc),
                         accentColor = AutamedicaTokens.Colors.OrdersVivid,
+                        modifier = Modifier.padding(horizontal = AutamedicaTokens.Spacing.Md),
                     )
 
-                    AuFilterBar {
+                    AuFilterBar(
+                        singleRow = true,
+                        contentPadding = PaddingValues(horizontal = AutamedicaTokens.Spacing.Md),
+                    ) {
                         OrderFilter.entries.forEach { filter ->
                             val isSelected = uiState.selectedFilter == filter
                             val count = when (filter) {
@@ -296,7 +324,7 @@ fun DoctorMedicalOrdersScreen(
                                     start = AutamedicaTokens.Spacing.Md,
                                     end = AutamedicaTokens.Spacing.Md,
                                     top = AutamedicaTokens.Spacing.Xxs,
-                                    bottom = 88.dp,
+                                    bottom = AutamedicaTokens.Spacing.Sm,
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
                             ) {
@@ -435,7 +463,7 @@ fun MedicalOrderCard(
         "signed", "sent" -> SeverityBadgeLevel.SAFE to stringResource(R.string.doctor_orders_badge_signed)
         "draft" -> SeverityBadgeLevel.VIOLET to stringResource(R.string.doctor_orders_badge_draft)
         "cancelled" -> SeverityBadgeLevel.MAJOR to stringResource(R.string.doctor_orders_badge_cancelled)
-        else -> SeverityBadgeLevel.NEUTRAL to order.status.replaceFirstChar { it.uppercase() }
+        else -> SeverityBadgeLevel.NEUTRAL to stringResource(R.string.doctor_rx_badge_pending)
     }
 
     val (_, studyVivid, studySoft) = order.studyType.vividIconAndColors()
@@ -452,15 +480,24 @@ fun MedicalOrderCard(
         StudyType.OTHER -> DocumentListType.OTHER
     }
 
+    val primaryPracticeSummary = formatPrimaryOrderPracticeSummary(
+        practices = order.practices,
+        fallbackStudyLabel = studyLabel,
+        extraOneLabel = stringResource(R.string.doctor_orders_card_more_practices_one),
+        extraManyLabel = { count -> context.getString(R.string.doctor_orders_card_more_practices_many, count) },
+    )
     val compactSubtitle = listOfNotNull(
-        studyLabel.takeIf { it.isNotBlank() },
-        order.createdAt.take(10).takeIf { it.isNotBlank() },
+        primaryPracticeSummary.takeIf { it.isNotBlank() },
+        formatDocumentShortDate(order.createdAt),
     ).joinToString(" · ")
 
     DocumentListCard(
         type = documentType,
-        title = order.patientName?.takeIf { it.isNotBlank() }
-            ?: stringResource(R.string.doctor_orders_card_patient_default),
+        title = resolveVisiblePatientTitle(
+            patientName = order.patientName,
+            patientDni = order.patientDni,
+            fallbackLabel = stringResource(R.string.doctor_orders_card_patient_default),
+        ),
         subtitle = compactSubtitle,
         statusLabel = badgeText,
         statusLevel = badgeLevel,

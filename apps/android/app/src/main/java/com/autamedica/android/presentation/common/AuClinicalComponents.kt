@@ -686,12 +686,12 @@ fun DocumentListCard(
         borderColor = borderColor,
         shadowElevation = AutamedicaTokens.Elevation.Card,
         contentPadding = PaddingValues(
-            horizontal = 14.dp,
-            vertical = if (isCollapsible) 10.dp else AutamedicaTokens.Spacing.Sm,
+            horizontal = 12.dp,
+            vertical = if (isCollapsible) AutamedicaTokens.Spacing.Xs else AutamedicaTokens.Spacing.Sm,
         ),
         onClick = onClick,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm)) {
+        Column(verticalArrangement = Arrangement.spacedBy(if (isCollapsible) AutamedicaTokens.Spacing.Xs else AutamedicaTokens.Spacing.Sm)) {
             if (!isCollapsible && topContent != null) {
                 topContent()
                 HorizontalDivider(
@@ -707,7 +707,7 @@ fun DocumentListCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(if (isCollapsible) 36.dp else 40.dp)
                         .clip(AutamedicaTokens.Shapes.Card)
                         .background(type.containerColor),
                     contentAlignment = Alignment.Center,

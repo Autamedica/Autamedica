@@ -21,7 +21,10 @@
     <!-- Status Filters -->
     <string name="doctor_rx_filter_all">Todas (%1$d)</string>
     <string name="doctor_rx_filter_active">Ativas (%1$d)</string>
+    <string name="doctor_rx_filter_draft">Rascunhos (%1$d)</string>
     <string name="doctor_rx_filter_dispensed">Dispensadas (%1$d)</string>
+    <string name="doctor_rx_filter_expired">Vencidas (%1$d)</string>
+    <string name="doctor_rx_filter_pending">Pendentes (%1$d)</string>
     <string name="doctor_rx_filter_cancelled">Canceladas (%1$d)</string>
 
     <!-- Empty States -->
@@ -38,6 +41,8 @@
     <string name="doctor_rx_card_dni_prefix">CPF: %1$s</string>
     <string name="doctor_rx_card_diagnosis_label">Diagnóstico:</string>
     <string name="doctor_rx_card_medications_title">Medicamentos Prescritos (%1$d):</string>
+    <string name="doctor_rx_card_more_medications_one">+1 medicamento</string>
+    <string name="doctor_rx_card_more_medications_many">+%1$d medicamentos</string>
     <string name="doctor_rx_card_duration_format">durante %1$s</string>
     <string name="doctor_rx_card_instruction_prefix">Posologia: %1$s</string>
     <string name="doctor_rx_card_notes_prefix">Obs: %1$s</string>
@@ -45,10 +50,12 @@
     <string name="doctor_rx_card_cancel_action">Cancelar Receita</string>
 
     <!-- Status Badges -->
-    <string name="doctor_rx_badge_cancelled">CANCELADA</string>
-    <string name="doctor_rx_badge_dispensed">DISPENSADA</string>
-    <string name="doctor_rx_badge_active">ATIVA</string>
-    <string name="doctor_rx_badge_expired">VENCIDA</string>
+    <string name="doctor_rx_badge_cancelled">Cancelada</string>
+    <string name="doctor_rx_badge_dispensed">Dispensada</string>
+    <string name="doctor_rx_badge_completed">Concluída</string>
+    <string name="doctor_rx_badge_active">Ativa</string>
+    <string name="doctor_rx_badge_expired">Vencida</string>
+    <string name="doctor_rx_badge_pending">Pendente</string>
     <string name="doctor_rx_dispatch_renapdis_pending_farmalink">ReNaPDiS 0268 · Farmalink prod pendente de credenciais</string>
     <string name="doctor_rx_dispatch_farmalink_confirmed">Farmalink confirmado</string>
 
@@ -152,6 +159,8 @@
     <!-- Medical Order Card -->
     <string name="doctor_orders_card_patient_default">Paciente</string>
     <string name="doctor_orders_practices_header">Procedimentos e exames solicitados:</string>
+    <string name="doctor_orders_card_more_practices_one">+1 exame</string>
+    <string name="doctor_orders_card_more_practices_many">+%1$d exames</string>
     <string name="doctor_orders_dx_prefix">Dx: %1$s</string>
     <string name="doctor_orders_notes_prefix">Instruções: %1$s</string>
     <string name="doctor_orders_cuir_prefix">Código de validação: %1$s</string>

@@ -21,7 +21,10 @@
     <!-- Status Filters -->
     <string name="doctor_rx_filter_all">Todas (%1$d)</string>
     <string name="doctor_rx_filter_active">Activas (%1$d)</string>
+    <string name="doctor_rx_filter_draft">Borradores (%1$d)</string>
     <string name="doctor_rx_filter_dispensed">Dispensadas (%1$d)</string>
+    <string name="doctor_rx_filter_expired">Vencidas (%1$d)</string>
+    <string name="doctor_rx_filter_pending">Pendientes (%1$d)</string>
     <string name="doctor_rx_filter_cancelled">Canceladas (%1$d)</string>
 
     <!-- Empty States -->
@@ -38,6 +41,8 @@
     <string name="doctor_rx_card_dni_prefix">DNI: %1$s</string>
     <string name="doctor_rx_card_diagnosis_label">Diagnóstico:</string>
     <string name="doctor_rx_card_medications_title">Medicamentos Prescriptos (%1$d):</string>
+    <string name="doctor_rx_card_more_medications_one">+1 medicamento</string>
+    <string name="doctor_rx_card_more_medications_many">+%1$d medicamentos</string>
     <string name="doctor_rx_card_duration_format">durante %1$s</string>
     <string name="doctor_rx_card_instruction_prefix">Indicación: %1$s</string>
     <string name="doctor_rx_card_notes_prefix">Obs: %1$s</string>
@@ -45,10 +50,12 @@
     <string name="doctor_rx_card_cancel_action">Anular Receta</string>
 
     <!-- Status Badges -->
-    <string name="doctor_rx_badge_cancelled">CANCELADA</string>
-    <string name="doctor_rx_badge_dispensed">DISPENSADA</string>
-    <string name="doctor_rx_badge_active">ACTIVA</string>
-    <string name="doctor_rx_badge_expired">VENCIDA</string>
+    <string name="doctor_rx_badge_cancelled">Cancelada</string>
+    <string name="doctor_rx_badge_dispensed">Dispensada</string>
+    <string name="doctor_rx_badge_completed">Completada</string>
+    <string name="doctor_rx_badge_active">Activa</string>
+    <string name="doctor_rx_badge_expired">Vencida</string>
+    <string name="doctor_rx_badge_pending">Pendiente</string>
     <string name="doctor_rx_dispatch_renapdis_pending_farmalink">ReNaPDiS 0268 · Farmalink prod pendiente de credenciales</string>
     <string name="doctor_rx_dispatch_farmalink_confirmed">Farmalink confirmado</string>
 
@@ -152,6 +159,8 @@
     <!-- Medical Order Card -->
     <string name="doctor_orders_card_patient_default">Paciente</string>
     <string name="doctor_orders_practices_header">Prácticas y estudios solicitados:</string>
+    <string name="doctor_orders_card_more_practices_one">+1 estudio</string>
+    <string name="doctor_orders_card_more_practices_many">+%1$d estudios</string>
     <string name="doctor_orders_dx_prefix">Dx: %1$s</string>
     <string name="doctor_orders_notes_prefix">Indicaciones: %1$s</string>
     <string name="doctor_orders_cuir_prefix">CUIR: %1$s</string>
