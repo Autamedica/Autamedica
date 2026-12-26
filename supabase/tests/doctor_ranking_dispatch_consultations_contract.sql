@@ -216,6 +216,12 @@ BEGIN
   -- ARS 15.000 doctor earning) MUST auto-increment completed_consultations to 1
   -- and appear in get_patient_doctor_directory().
   -- -------------------------------------------------------------------------
+  -- Trusted service_role JWT context required by public.assign_dispatch_patient_id()
+  -- when seeding server-managed pharmacy_dispatch_requests with requested_by_user_id.
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
   INSERT INTO public.pharmacy_dispatch_requests (
     id, patient_id, requested_by_user_id, assigned_doctor_id,
     patient_dni, patient_phone, patient_name,
@@ -283,9 +289,9 @@ BEGIN
   SELECT public.get_patient_doctor_directory() INTO v_dir_json;
 
   RESET ROLE;
-  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
   PERFORM set_config('request.jwt.claim.sub', '', true);
-  PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
 
   SELECT (elem->>'completed_consultations')::integer
   INTO v_dir_completed
@@ -548,6 +554,10 @@ BEGIN
   IF v_completed <> 4 THEN
     RAISE EXCEPTION 'FAIL Scenario G: recalculate_all_rankings did not restore completed_consultations=4 (got %)', v_completed;
   END IF;
+
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
 
   RAISE NOTICE 'PASS: #1270 doctor ranking dispatch, deduplication, evidence, QA isolation, and backfill contracts verified';
 END $regression$;
