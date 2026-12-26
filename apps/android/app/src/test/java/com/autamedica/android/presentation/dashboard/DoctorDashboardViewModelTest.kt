@@ -12,6 +12,7 @@ import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.MedicalChat
 import com.autamedica.android.domain.model.MedicalMessage
 import com.autamedica.android.domain.model.PatientDetail
+import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.PatientSummary
 import com.autamedica.android.domain.model.PharmacyClaimResult
 import com.autamedica.android.domain.model.PharmacyConsultationRequest
@@ -24,11 +25,13 @@ import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.ChatRepository
 import com.autamedica.android.domain.repository.DoctorRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
+import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.domain.repository.TelemedicineRepository
 import com.autamedica.android.domain.repository.TelemedicineSessionInfo
 import com.autamedica.android.domain.repository.UserRegistrationResult
 import com.autamedica.android.util.ConnectivityObserver
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -402,6 +405,80 @@ class DoctorDashboardViewModelTest {
 
         assertThat(viewModel.uiState.value.simulatedDispatchAlert).isNull()
         assertThat(dispatchRepo.declinedOfferIds).containsExactly("offer-owned-999")
+
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `session logout cancels in-flight dashboard load before getDoctorStats runs`() = runTest(testDispatcher) {
+        val doctorUser = User(
+            id = "user-123",
+            email = "doctor@example.invalid",
+            firstName = "Dra. Sintetica",
+            lastName = "Prueba",
+            role = UserRole.DOCTOR,
+        )
+        val sessionFlow = MutableStateFlow<User?>(doctorUser)
+        val reactiveAuthRepo = object : AuthRepository {
+            override fun observeSession(): Flow<User?> = sessionFlow
+            override suspend fun login(email: String, password: String, selectedRole: UserRole?): Result<User> =
+                Result.success(doctorUser)
+            override suspend fun loginWithGoogle(idToken: String, selectedRole: UserRole?): Result<User> =
+                Result.success(doctorUser)
+            override suspend fun register(email: String, password: String, selectedRole: UserRole): Result<UserRegistrationResult> =
+                Result.success(UserRegistrationResult(user = doctorUser, requiresEmailConfirmation = false))
+            override suspend fun logout() {
+                sessionFlow.value = null
+            }
+            override suspend fun getCurrentUser(): User? = sessionFlow.value
+        }
+
+        val profileGate = CompletableDeferred<Result<User>>()
+        val suspendingProfileRepo = object : ProfileRepository {
+            override suspend fun getProfile(): Result<User> = profileGate.await()
+            override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(null)
+            override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> =
+                Result.success(doctorUser)
+            override suspend fun persistLgpdConsent(userId: String, acceptedAt: String, version: String): Result<Unit> =
+                Result.success(Unit)
+        }
+
+        var statsCalls = 0
+        val countingDoctorRepo = object : DoctorRepository by doctorRepo {
+            override suspend fun getDoctorStats(doctorId: String): Result<DoctorStats> {
+                statsCalls += 1
+                return Result.success(DoctorStats())
+            }
+        }
+
+        val viewModel = DoctorDashboardViewModel(
+            doctorRepository = countingDoctorRepo,
+            appointmentRepository = appointmentRepo,
+            authRepository = reactiveAuthRepo,
+            telemedicineRepository = telemedicineRepo,
+            chatRepository = chatRepo,
+            pharmacyDispatchRepository = dispatchRepo,
+            connectivityObserver = connectivityObserver,
+            ioDispatcher = testDispatcher,
+            profileRepository = suspendingProfileRepo,
+        )
+        activeViewModels += viewModel
+
+        testScheduler.runCurrent()
+        assertThat(viewModel.uiState.value.doctorId).isEqualTo("doctor-456")
+        assertThat(statsCalls).isEqualTo(0)
+
+        // Doctor logs out while canonical profile lookup is still in flight
+        sessionFlow.value = null
+        testScheduler.runCurrent()
+
+        profileGate.complete(Result.success(doctorUser))
+        testScheduler.runCurrent()
+
+        assertThat(statsCalls).isEqualTo(0)
+        assertThat(viewModel.uiState.value.doctorId).isEmpty()
+        assertThat(viewModel.uiState.value.statsAvailable).isFalse()
+        assertThat(viewModel.uiState.value.access.status).isEqualTo(DoctorAccessStatus.ERROR)
 
         viewModel.viewModelScope.cancel()
     }

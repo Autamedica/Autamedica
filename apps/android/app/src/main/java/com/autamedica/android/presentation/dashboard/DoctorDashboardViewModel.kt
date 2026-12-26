@@ -20,6 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.MedicalChat
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.model.isTelemedicineJoinCandidate
 import com.autamedica.android.domain.repository.AppointmentRepository
 import com.autamedica.android.domain.repository.AuthRepository
@@ -109,7 +110,54 @@ class DoctorDashboardViewModel @Inject constructor(
     private var chatsJob: Job? = null
 
     init {
+        observeAuthSession()
         loadAll()
+    }
+
+    private fun observeAuthSession() {
+        viewModelScope.launch {
+            var lastAuthenticatedUserId: String? = null
+            authRepository.observeSession().collect { user ->
+                val currentUserId = user?.id?.takeIf { it.isNotBlank() }
+                val sessionEndedOrSwitched = when {
+                    user == null || user.role != UserRole.DOCTOR || currentUserId == null -> true
+                    lastAuthenticatedUserId != null && lastAuthenticatedUserId != currentUserId -> true
+                    else -> false
+                }
+                if (sessionEndedOrSwitched) {
+                    val hasActiveDoctorWork = lastAuthenticatedUserId != null ||
+                        _uiState.value.doctorId.isNotBlank() ||
+                        _uiState.value.userId.isNotBlank() ||
+                        loadJob?.isActive == true
+                    if (hasActiveDoctorWork) {
+                        teardownDoctorSessionState()
+                    }
+                    lastAuthenticatedUserId = null
+                } else {
+                    lastAuthenticatedUserId = currentUserId
+                }
+            }
+        }
+    }
+
+    private fun teardownDoctorSessionState() {
+        loadJob?.cancel()
+        loadJob = null
+        dutyJob?.cancel()
+        dutyJob = null
+        chatsJob?.cancel()
+        chatsJob = null
+        incomingOffersJob?.cancel()
+        incomingOffersJob = null
+        stopGuardFcmRegistration()
+        stopHeartbeat()
+        stopPersistentGuardHeartbeat()
+        _isOnDuty.value = false
+        _uiState.value = DoctorDashboardUiState(
+            access = DoctorAccess.error(DoctorAccessError.SESSION),
+            isLoading = false,
+            isRefreshing = false,
+        )
     }
 
     fun refresh() {
