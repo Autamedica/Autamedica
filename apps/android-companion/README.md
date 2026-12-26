@@ -196,3 +196,24 @@ Companion integra el SDK oficial de Shizuku (`ShizukuProvider` + `ShizukuShellUs
 2. En **Opciones de desarrollador**, activar **Depuración inalámbrica** (en red Wi-Fi estable), **Depuración USB** y **Depuración USB (Ajustes de seguridad)**.
 3. Abrir Autamedica Companion y tocar **“4. Autorizar / Reconectar Shizuku”** para otorgar permiso permanente en Shizuku.
 4. **Límite real tras reinicio (reboot):** sin root, Android 13 detiene `adbd` y `shizuku_server` al reiniciar el teléfono. Companion mostrará una notificación tras el arranque (`BootReceiver`) y volverá a enlazar el `UserService` automáticamente apenas reactives Depuración inalámbrica e inicies Shizuku.
+
+## 12 capacidades nativas equivalentes a Termux:API (`#1322`)
+
+Companion incorpora 12 capacidades nativas en Android expuestas por el Control Bridge con la misma autenticación Bearer vigente (sin token válido: HTTP `401 Unauthorized`):
+
+1. **Batería:** `GET /v1/native/battery` (nivel, estado de carga, fuente, temperatura, voltaje, salud).
+2. **Wake-lock acotado:** `GET /v1/native/wakelock`, `POST /v1/native/wakelock/acquire` (máx. 600 s con auto-liberación), `POST /v1/native/wakelock/release`.
+3. **Wi-Fi info:** `GET /v1/native/wifi` (conexión, SSID/BSSID cuando `ACCESS_FINE_LOCATION` y ubicación lo permiten, IP, velocidad de enlace y señal).
+4. **Notificaciones propias de Companion:** `GET /v1/native/notifications`, `POST /v1/native/notifications/post`, `POST /v1/native/notifications/cancel` (aisladas por tag `companion_native`; no lee notificaciones de otras apps).
+5. **Clipboard:** `GET /v1/native/clipboard`, `POST /v1/native/clipboard` (y `/v1/clipboard` existente), sin registrar contenido en logs.
+6. **Dialog:** `POST /v1/native/dialog` (`confirm`, `text`, `select` single/multi) con timeout acotado y cancelación distinguibles.
+7. **Cámara sin app del sistema:** `GET /v1/native/camera/list`, `POST /v1/native/camera/capture` (Camera2 trasera/frontal headless), `GET /v1/native/camera/photo?id=<photoId>`.
+8. **Ubicación:** `GET /v1/native/location`, `POST /v1/native/location` (`accuracy`: `high`/`balanced`/`coarse`, timeout acotado, coordenadas/precisión/antigüedad sin registrar en logs).
+9. **Job-scheduler persistente:** `GET /v1/native/jobs`, `POST /v1/native/jobs/schedule` (`once`/`periodic`, restricciones red/carga/batería/idle, sobrevive reinicio del proceso vía `JobScheduler` + SQLite), `POST /v1/native/jobs/cancel`, `DELETE /v1/native/jobs/<id>`.
+10. **Toast:** `POST /v1/native/toast` (`duration`: `short`/`long`).
+11. **Vibrate:** `POST /v1/native/vibrate` (duración o patrón acotados), `POST /v1/native/vibrate/cancel`.
+12. **Huella / aprobación en pantalla:** `GET /v1/native/approval/status`, `POST /v1/native/approval` (alias `POST /v1/native/fingerprint`), devuelve `approved`/`rejected`/`cancelled`/`timeout` y actúa como puerta opcional para cámara, ubicación y clipboard vía flags (`native_require_approval_camera`, `native_require_approval_location`, `native_require_approval_clipboard`) o `require_approval: true`.
+
+Endpoints de soporte transversal:
+- `GET /v1/native/permissions` y `POST /v1/native/permissions/request` (permisos runtime por capacidad).
+- `GET /v1/native/audit` (auditoría por invocación: capacidad, acción, resultado, duración y uso de aprobación, sin contenido sensible).

@@ -46,6 +46,7 @@ final class CompanionBridgeHost {
                 return;
             }
             ShizukuBridgeManager.shared().stop();
+            NativeCapabilitiesManager.shared().shutdown();
             if (controlServer != null) {
                 controlServer.stop();
                 controlServer = null;
@@ -121,6 +122,7 @@ final class CompanionBridgeHost {
         ExecutionStateMachine.shared().attachPersistence(store, store, CompanionEventBus.shared());
         TemplateFlowCoordinator.shared().attachContext(ctx);
         TemplateFlowCoordinator.shared().attachStorage(store);
+        NativeCapabilitiesManager.shared().attach(ctx, store);
         subsystemsInitialized = true;
     }
 }

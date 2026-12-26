@@ -75,6 +75,21 @@ const tools = [
   { name: "android_shizuku_reconnect", description: "Fuerza reintento inmediato y espera a que el UserService de Shizuku quede enlazado (solo loopback 127.0.0.1).", inputSchema: { type: "object", properties: { timeout_ms: { type: "integer", minimum: 500, maximum: 15000 } }, additionalProperties: false } },
   { name: "android_shizuku_exec", description: "Ejecuta un comando shell en el UserService persistente de Shizuku (UID 2000/0, estrictamente solo loopback 127.0.0.1).", inputSchema: { type: "object", properties: { command: { type: "string" }, timeout_ms: { type: "integer", minimum: 200, maximum: 20000 }, max_output_bytes: { type: "integer", minimum: 1024, maximum: 262144 } }, required: ["command"], additionalProperties: false } },
 
+  // --- 12 Native Capabilities (Termux:API equivalents, #1322) ---
+  { name: "native_battery", description: "Lee nivel, carga, fuente, temperatura y salud de la batería de forma nativa.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "native_wakelock", description: "Consulta estado, adquiere (con duración acotada y auto-liberación) o libera wake-lock nativo.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "acquire", "release"] }, duration_ms: { type: "integer", minimum: 1000, maximum: 600000 }, level: { type: "string", enum: ["partial", "screen"] }, tag: { type: "string" } }, required: ["action"], additionalProperties: false } },
+  { name: "native_wifi", description: "Lee estado Wi-Fi nativo (conexión, SSID/BSSID con permiso, IP, velocidad de enlace y señal).", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
+  { name: "native_notification", description: "Publica, lista o cancela notificaciones propias de Companion por id (no lee otras apps).", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["post", "cancel", "list"] }, id: { type: "string" }, title: { type: "string" }, content: { type: "string" }, priority: { type: "string", enum: ["low", "default", "high"] }, ongoing: { type: "boolean" }, all: { type: "boolean" } }, required: ["action"], additionalProperties: false } },
+  { name: "native_dialog", description: "Muestra diálogo nativo en pantalla (confirm sí/no, text libre o select) con timeout y cancelación distinguibles.", inputSchema: { type: "object", properties: { type: { type: "string", enum: ["confirm", "text", "select"] }, title: { type: "string" }, message: { type: "string" }, options: { type: "array", items: { type: "string" } }, multi_select: { type: "boolean" }, hint: { type: "string" }, initial_text: { type: "string" }, timeout_ms: { type: "integer", minimum: 1000, maximum: 120000 } }, required: ["type"], additionalProperties: false } },
+  { name: "native_camera_capture", description: "Captura foto nativa trasera/frontal sin abrir la app de cámara del sistema y devuelve referencia/archivo.", inputSchema: { type: "object", properties: { facing: { type: "string", enum: ["back", "front"] }, camera_id: { type: "string" }, quality: { type: "integer", minimum: 10, maximum: 100 }, max_width: { type: "integer", minimum: 0, maximum: 4096 }, timeout_ms: { type: "integer", minimum: 2000, maximum: 30000 }, include_base64: { type: "boolean" }, require_approval: { type: "boolean" } }, additionalProperties: false } },
+  { name: "native_location", description: "Obtiene ubicación actual con precisión y timeout, devolviendo coordenadas, precisión y antigüedad sin registrar en logs.", inputSchema: { type: "object", properties: { accuracy: { type: "string", enum: ["high", "balanced", "coarse"] }, timeout_ms: { type: "integer", minimum: 1000, maximum: 60000 }, max_age_ms: { type: "integer", minimum: 0 }, fallback_last_known: { type: "boolean" }, require_approval: { type: "boolean" } }, additionalProperties: false } },
+  { name: "native_job_scheduler", description: "Programa, lista o cancela trabajos diferidos/periódicos persistentes en Android JobScheduler.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["schedule", "list", "cancel"] }, job_id: { type: "string" }, mode: { type: "string", enum: ["once", "periodic"] }, delay_ms: { type: "integer", minimum: 0 }, interval_ms: { type: "integer", minimum: 900000 }, action_type: { type: "string", enum: ["record", "notify", "ensure_bridge", "toast", "vibrate"] }, payload: { type: "object" }, network: { type: "string", enum: ["none", "any", "unmetered", "cellular"] }, requires_charging: { type: "boolean" }, requires_battery_not_low: { type: "boolean" }, requires_device_idle: { type: "boolean" }, all: { type: "boolean" }, limit: { type: "integer", minimum: 1, maximum: 200 } }, required: ["action"], additionalProperties: false } },
+  { name: "native_toast", description: "Muestra un toast nativo con texto y duración corta o larga.", inputSchema: { type: "object", properties: { text: { type: "string" }, duration: { type: "string", enum: ["short", "long"] } }, required: ["text"], additionalProperties: false } },
+  { name: "native_vibrate", description: "Vibra el dispositivo con duración o patrón acotados (o cancela vibración activa).", inputSchema: { type: "object", properties: { duration_ms: { type: "integer", minimum: 10, maximum: 10000 }, pattern_ms: { type: "array", items: { type: "integer", minimum: 0, maximum: 5000 } }, amplitude: { type: "integer", minimum: -1, maximum: 255 }, cancel: { type: "boolean" } }, additionalProperties: false } },
+  { name: "native_approval", description: "Solicita aprobación biométrica (huella) o confirmación explícita en pantalla devolviendo approved/rejected/cancelled.", inputSchema: { type: "object", properties: { title: { type: "string" }, subtitle: { type: "string" }, description: { type: "string" }, method: { type: "string", enum: ["auto", "biometric", "screen"] }, require_biometric_only: { type: "boolean" }, timeout_ms: { type: "integer", minimum: 2000, maximum: 120000 } }, additionalProperties: false } },
+  { name: "native_permissions", description: "Consulta estado de permisos runtime por capacidad o solicita permisos faltantes explícitamente.", inputSchema: { type: "object", properties: { action: { type: "string", enum: ["status", "request"] }, capability: { type: "string", enum: ["camera", "location", "wifi", "notification"] }, timeout_ms: { type: "integer", minimum: 1000, maximum: 120000 } }, additionalProperties: false } },
+  { name: "native_audit", description: "Consulta la auditoría de invocaciones de capacidades nativas (capacidad, resultado y duración, sin datos sensibles).", inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 200 }, capability: { type: "string" } }, additionalProperties: false } },
+
   { name: "android_set_text", description: "Inyecta texto directo en un nodo Android por path o ref+snapshot_id sin abrir teclado (~15 ms), con display_id, window_id y auto_heal opcionales.", inputSchema: { type: "object", properties: { path: { type: "string" }, ref: { type: "string" }, snapshot_id: { type: "string" }, display_id: { type: "integer", minimum: 0 }, window_id: { type: "integer", minimum: 1 }, expected_package: { type: "string" }, strict_generation: { type: "boolean" }, auto_heal: { type: "boolean" }, text: { type: "string" } }, required: ["text"], additionalProperties: false } },
   { name: "android_screenshot", description: "Captura rápida de pantalla o ventana Android (WebP escalado 0.5x por defecto; soporta display_id, window_id API 34+, format, scale, quality, fresh).", inputSchema: { type: "object", properties: { display_id: { type: "integer", minimum: 0 }, window_id: { type: "integer", minimum: 1 }, format: { type: "string", enum: ["webp", "jpeg", "png"] }, scale: { type: "number", minimum: 0.25, maximum: 1 }, quality: { type: "integer", minimum: 30, maximum: 100 }, fresh: { type: "boolean" } }, additionalProperties: false } },
   { name: "android_open_app", description: "Abre una aplicación Android por package name (soporta display_id opcional para lanzar en pantalla virtual sin ADB).", inputSchema: { type: "object", properties: { package: { type: "string" }, display_id: { type: "integer", minimum: 0 } }, required: ["package"], additionalProperties: false } },
@@ -181,7 +196,7 @@ const tools = [
   { name: "job_resume", description: "Reanuda un job pausado en SQLite desde su step_index guardado sin repetir pasos completados.", inputSchema: { type: "object", properties: { job_id: { type: "string" } }, required: ["job_id"], additionalProperties: false } }
 ];
 
-async function request(reqPath, options = {}) {
+async function request(reqPath, options = {}, timeoutMs = 25000) {
   const candidates = [activeBase, ...DEFAULT_CANDIDATE_BASES.filter(b => b !== activeBase)];
   let lastNetworkError = null;
   for (const base of candidates) {
@@ -189,7 +204,7 @@ async function request(reqPath, options = {}) {
       const response = await fetch(base + reqPath, {
         ...options,
         headers: { Authorization: "Bearer " + TOKEN, ...(options.headers || {}) },
-        signal: AbortSignal.timeout(25000)
+        signal: AbortSignal.timeout(Math.max(5000, Number(timeoutMs) || 25000))
       });
       activeBase = base;
       if (!response.ok) {
@@ -205,12 +220,12 @@ async function request(reqPath, options = {}) {
   throw lastNetworkError || new Error("Android Companion no responde en puertos " + candidates.join(", "));
 }
 
-async function post(reqPath, args) {
+async function post(reqPath, args, timeoutMs = 25000) {
   const response = await request(reqPath, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args)
-  });
+  }, timeoutMs);
   return response.json();
 }
 
@@ -415,6 +430,72 @@ async function callTool(name, args) {
       return [{ type: "text", text: JSON.stringify(await post("/v1/shizuku/reconnect", args)) }];
     case "android_shizuku_exec":
       return [{ type: "text", text: JSON.stringify(await post("/v1/shizuku/exec", args)) }];
+    case "native_battery":
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/native/battery")).json()) }];
+    case "native_wakelock": {
+      if (args.action === "acquire") {
+        return [{ type: "text", text: JSON.stringify(await post("/v1/native/wakelock/acquire", args)) }];
+      }
+      if (args.action === "release") {
+        return [{ type: "text", text: JSON.stringify(await post("/v1/native/wakelock/release", {})) }];
+      }
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/native/wakelock")).json()) }];
+    }
+    case "native_wifi":
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/native/wifi")).json()) }];
+    case "native_notification": {
+      if (args.action === "post") {
+        return [{ type: "text", text: JSON.stringify(await post("/v1/native/notifications/post", args)) }];
+      }
+      if (args.action === "cancel") {
+        return [{ type: "text", text: JSON.stringify(await post("/v1/native/notifications/cancel", args)) }];
+      }
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/native/notifications")).json()) }];
+    }
+    case "native_dialog": {
+      const waitMs = Math.max(25000, Number(args.timeout_ms || 30000) + 10000);
+      return [{ type: "text", text: JSON.stringify(await post("/v1/native/dialog", args, waitMs)) }];
+    }
+    case "native_camera_capture": {
+      const waitMs = Math.max(25000, Number(args.timeout_ms || 15000) + 15000);
+      return [{ type: "text", text: JSON.stringify(await post("/v1/native/camera/capture", args, waitMs)) }];
+    }
+    case "native_location": {
+      const waitMs = Math.max(25000, Number(args.timeout_ms || 15000) + 15000);
+      return [{ type: "text", text: JSON.stringify(await post("/v1/native/location", args, waitMs)) }];
+    }
+    case "native_job_scheduler": {
+      if (args.action === "schedule") {
+        return [{ type: "text", text: JSON.stringify(await post("/v1/native/jobs/schedule", args)) }];
+      }
+      if (args.action === "cancel") {
+        return [{ type: "text", text: JSON.stringify(await post("/v1/native/jobs/cancel", args)) }];
+      }
+      const qs = args.limit ? `?limit=${Number(args.limit)}` : "";
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/native/jobs" + qs)).json()) }];
+    }
+    case "native_toast":
+      return [{ type: "text", text: JSON.stringify(await post("/v1/native/toast", args)) }];
+    case "native_vibrate":
+      return [{ type: "text", text: JSON.stringify(await post("/v1/native/vibrate", args)) }];
+    case "native_approval": {
+      const waitMs = Math.max(25000, Number(args.timeout_ms || 30000) + 10000);
+      return [{ type: "text", text: JSON.stringify(await post("/v1/native/approval", args, waitMs)) }];
+    }
+    case "native_permissions": {
+      if (args.action === "request") {
+        const waitMs = Math.max(25000, Number(args.timeout_ms || 30000) + 10000);
+        return [{ type: "text", text: JSON.stringify(await post("/v1/native/permissions/request", args, waitMs)) }];
+      }
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/native/permissions")).json()) }];
+    }
+    case "native_audit": {
+      const qs = new URLSearchParams();
+      if (args.limit !== undefined) qs.set("limit", String(args.limit));
+      if (args.capability) qs.set("capability", String(args.capability));
+      const suffix = qs.toString() ? "?" + qs.toString() : "";
+      return [{ type: "text", text: JSON.stringify(await (await request("/v1/native/audit" + suffix)).json()) }];
+    }
     case "android_set_text":
       return [{ type: "text", text: JSON.stringify(await post("/v1/set_text", args)) }];
     case "android_screenshot": {

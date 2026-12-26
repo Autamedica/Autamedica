@@ -16,6 +16,10 @@ final class CompanionFeatureFlags {
     static final String FLAG_API_FIRST_ROUTING = "api_first_routing";
     static final String FLAG_SELF_HEALING_RESOLVER = "self_healing_resolver";
     static final String FLAG_STRUCTURED_LOGGING = "structured_run_logging";
+    static final String FLAG_APPROVAL_CAMERA = "native_require_approval_camera";
+    static final String FLAG_APPROVAL_LOCATION = "native_require_approval_location";
+    static final String FLAG_APPROVAL_CLIPBOARD = "native_require_approval_clipboard";
+    static final String FLAG_APPROVAL_BIOMETRIC = "native_require_approval_biometric";
 
     interface Storage {
         Map<String, Boolean> loadAll();
@@ -47,6 +51,10 @@ final class CompanionFeatureFlags {
         m.put(FLAG_API_FIRST_ROUTING, Boolean.TRUE);
         m.put(FLAG_SELF_HEALING_RESOLVER, Boolean.TRUE);
         m.put(FLAG_STRUCTURED_LOGGING, Boolean.TRUE);
+        m.put(FLAG_APPROVAL_CAMERA, Boolean.FALSE);
+        m.put(FLAG_APPROVAL_LOCATION, Boolean.FALSE);
+        m.put(FLAG_APPROVAL_CLIPBOARD, Boolean.FALSE);
+        m.put(FLAG_APPROVAL_BIOMETRIC, Boolean.TRUE);
         DEFAULTS = Collections.unmodifiableMap(m);
     }
 

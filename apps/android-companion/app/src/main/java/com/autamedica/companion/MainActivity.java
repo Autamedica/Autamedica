@@ -65,7 +65,14 @@ public final class MainActivity extends Activity {
                 sb.append("Flujo templates: ").append(TemplateFlowCoordinator.shared().getUiSummaryLine()).append("\n");
                 sb.append("Templates registrados: ").append(TemplateFlowCoordinator.shared().getTotalTemplateCount())
                     .append(" (").append(TemplateFlowCoordinator.shared().getRuntimeTemplateCount()).append(" runtime)\n");
-                sb.append("Registro anti-duplicado: ").append(TemplateFlowCoordinator.shared().getDedupCount()).append(" envíos");
+                sb.append("Registro anti-duplicado: ").append(TemplateFlowCoordinator.shared().getDedupCount()).append(" envíos\n");
+                boolean camOk = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                boolean locOk = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+                boolean notifOk = Build.VERSION.SDK_INT < 33
+                    || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+                sb.append("Capacidades nativas (12/12): cámara=").append(camOk ? "OK" : "pendiente")
+                    .append(", ubicación=").append(locOk ? "OK" : "pendiente")
+                    .append(", notif=").append(notifOk ? "OK" : "pendiente");
                 statusView.setText(sb.toString());
 
                 if (resumeHitlButton != null) {
@@ -218,6 +225,11 @@ public final class MainActivity extends Activity {
             }
         });
         root.addView(devSettings, matchWrap());
+
+        Button nativePerms = new Button(this);
+        nativePerms.setText("5. Permisos nativos (Cámara, Ubicación, Notificaciones)");
+        nativePerms.setOnClickListener(v -> requestNativeCapabilityPermissions());
+        root.addView(nativePerms, matchWrap());
 
         Button battery = new Button(this);
         battery.setText("Configurar batería sin restricciones");
@@ -392,6 +404,28 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 18770);
+        }
+    }
+
+    private void requestNativeCapabilityPermissions() {
+        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.CAMERA);
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!missing.isEmpty()) {
+            requestPermissions(missing.toArray(new String[0]), 18771);
+        } else {
+            handler.post(refreshStatus);
         }
     }
 

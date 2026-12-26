@@ -1067,6 +1067,257 @@ class CompanionBridge:
             timeout=effective_timeout,
         )
 
+    # --- 12 Native Termux:API-equivalent Capabilities (#1322) ---
+
+    def native_battery(self) -> dict[str, Any]:
+        return self.get("/v1/native/battery")
+
+    def native_wakelock_status(self) -> dict[str, Any]:
+        return self.get("/v1/native/wakelock")
+
+    def native_wakelock_acquire(
+        self, duration_ms: int = 60000, level: str = "partial", tag: str = "default"
+    ) -> dict[str, Any]:
+        return self.post(
+            "/v1/native/wakelock/acquire",
+            {"duration_ms": int(duration_ms), "level": level, "tag": tag},
+        )
+
+    def native_wakelock_release(self) -> dict[str, Any]:
+        return self.post("/v1/native/wakelock/release", {})
+
+    def native_wifi(self) -> dict[str, Any]:
+        return self.get("/v1/native/wifi")
+
+    def native_notifications_list(self) -> dict[str, Any]:
+        return self.get("/v1/native/notifications")
+
+    def native_notification_post(
+        self,
+        content: str,
+        title: str = "Autamedica Companion",
+        notification_id: str = "",
+        priority: str = "default",
+        ongoing: bool = False,
+        auto_cancel: bool = True,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "title": title,
+            "content": content,
+            "priority": priority,
+            "ongoing": bool(ongoing),
+            "auto_cancel": bool(auto_cancel),
+        }
+        if notification_id:
+            payload["id"] = notification_id
+        return self.post("/v1/native/notifications/post", payload)
+
+    def native_notification_cancel(
+        self, notification_id: str = "", cancel_all: bool = False
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {"all": bool(cancel_all)}
+        if notification_id:
+            payload["id"] = notification_id
+        return self.post("/v1/native/notifications/cancel", payload)
+
+    def native_clipboard_get(
+        self, require_approval: bool = False, approval_reason: str = ""
+    ) -> dict[str, Any]:
+        params: list[str] = []
+        if require_approval:
+            params.append("require_approval=1")
+        if approval_reason:
+            params.append(f"approval_reason={urllib.parse.quote(approval_reason)}")
+        qs = ("?" + "&".join(params)) if params else ""
+        return self.get(f"/v1/native/clipboard{qs}")
+
+    def native_clipboard_set(
+        self,
+        text: str,
+        require_approval: bool = False,
+        approval_reason: str = "",
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {"text": text}
+        if require_approval:
+            payload["require_approval"] = True
+        if approval_reason:
+            payload["approval_reason"] = approval_reason
+        return self.post("/v1/native/clipboard", payload)
+
+    def native_dialog(
+        self,
+        dialog_type: str = "confirm",
+        title: str = "Autamedica Companion",
+        message: str = "",
+        timeout_ms: int = 30000,
+        **extra: Any,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "type": dialog_type,
+            "title": title,
+            "message": message,
+            "timeout_ms": int(timeout_ms),
+        }
+        payload.update(extra)
+        effective_timeout = max(self.timeout, (max(1000, int(timeout_ms)) / 1000.0) + 5.0)
+        return self.post("/v1/native/dialog", payload, timeout=effective_timeout)
+
+    def native_camera_list(self) -> dict[str, Any]:
+        return self.get("/v1/native/camera/list")
+
+    def native_camera_capture(
+        self,
+        facing: str = "back",
+        quality: int = 85,
+        max_width: int = 1920,
+        timeout_ms: int = 15000,
+        include_base64: bool = False,
+        require_approval: bool = False,
+        camera_id: str = "",
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "facing": facing,
+            "quality": int(quality),
+            "max_width": int(max_width),
+            "timeout_ms": int(timeout_ms),
+            "include_base64": bool(include_base64),
+            "require_approval": bool(require_approval),
+        }
+        if camera_id:
+            payload["camera_id"] = camera_id
+        effective_timeout = max(self.timeout, (max(2000, int(timeout_ms)) / 1000.0) + 10.0)
+        return self.post("/v1/native/camera/capture", payload, timeout=effective_timeout)
+
+    def native_camera_download(self, photo_id: str, out_path: Path) -> Path:
+        qs = f"?id={urllib.parse.quote(photo_id)}"
+        status, _, data = self._request_raw("GET", f"/v1/native/camera/photo{qs}")
+        if status >= 400:
+            err_body = data.decode("utf-8", errors="replace")
+            raise CompanionBridgeError(f"GET /v1/native/camera/photo{qs} failed with HTTP {status}: {err_body}")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(data)
+        return out_path
+
+    def native_location(
+        self,
+        accuracy: str = "high",
+        timeout_ms: int = 15000,
+        max_age_ms: int = 0,
+        fallback_last_known: bool = False,
+        require_approval: bool = False,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "accuracy": accuracy,
+            "timeout_ms": int(timeout_ms),
+            "max_age_ms": int(max_age_ms),
+            "fallback_last_known": bool(fallback_last_known),
+            "require_approval": bool(require_approval),
+        }
+        effective_timeout = max(self.timeout, (max(1000, int(timeout_ms)) / 1000.0) + 10.0)
+        return self.post("/v1/native/location", payload, timeout=effective_timeout)
+
+    def native_jobs_list(self, limit: int = 50) -> dict[str, Any]:
+        return self.get(f"/v1/native/jobs?limit={int(limit)}")
+
+    def native_job_schedule(
+        self,
+        job_id: str = "",
+        mode: str = "once",
+        delay_ms: int = 5000,
+        interval_ms: int = 0,
+        action_type: str = "record",
+        payload: dict[str, Any] | None = None,
+        network: str = "none",
+        requires_charging: bool = False,
+        requires_battery_not_low: bool = False,
+        requires_device_idle: bool = False,
+        persisted: bool = True,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "mode": mode,
+            "delay_ms": int(delay_ms),
+            "action_type": action_type,
+            "network": network,
+            "requires_charging": bool(requires_charging),
+            "requires_battery_not_low": bool(requires_battery_not_low),
+            "requires_device_idle": bool(requires_device_idle),
+            "persisted": bool(persisted),
+        }
+        if job_id:
+            body["job_id"] = job_id
+        if interval_ms > 0:
+            body["interval_ms"] = int(interval_ms)
+        if payload is not None:
+            body["payload"] = payload
+        return self.post("/v1/native/jobs/schedule", body)
+
+    def native_job_cancel(self, job_id: str = "", cancel_all: bool = False) -> dict[str, Any]:
+        body: dict[str, Any] = {"all": bool(cancel_all)}
+        if job_id:
+            body["job_id"] = job_id
+        return self.post("/v1/native/jobs/cancel", body)
+
+    def native_toast(self, text: str, duration: str = "short") -> dict[str, Any]:
+        return self.post("/v1/native/toast", {"text": text, "duration": duration})
+
+    def native_vibrate(
+        self,
+        duration_ms: int = 200,
+        pattern_ms: list[int] | None = None,
+        amplitude: int = -1,
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"duration_ms": int(duration_ms), "amplitude": int(amplitude)}
+        if pattern_ms is not None:
+            body["pattern_ms"] = [int(x) for x in pattern_ms]
+        return self.post("/v1/native/vibrate", body)
+
+    def native_vibrate_cancel(self) -> dict[str, Any]:
+        return self.post("/v1/native/vibrate/cancel", {})
+
+    def native_approval_status(self) -> dict[str, Any]:
+        return self.get("/v1/native/approval/status")
+
+    def native_approval_request(
+        self,
+        title: str = "Aprobación requerida",
+        description: str = "Confirmá en el dispositivo para continuar.",
+        method: str = "auto",
+        require_biometric_only: bool = False,
+        timeout_ms: int = 30000,
+    ) -> dict[str, Any]:
+        effective_timeout = max(self.timeout, (max(2000, int(timeout_ms)) / 1000.0) + 5.0)
+        return self.post(
+            "/v1/native/approval",
+            {
+                "title": title,
+                "description": description,
+                "method": method,
+                "require_biometric_only": bool(require_biometric_only),
+                "timeout_ms": int(timeout_ms),
+            },
+            timeout=effective_timeout,
+        )
+
+    def native_permissions(self) -> dict[str, Any]:
+        return self.get("/v1/native/permissions")
+
+    def native_permissions_request(
+        self, capability: str = "", permissions: list[str] | None = None, timeout_ms: int = 30000
+    ) -> dict[str, Any]:
+        body: dict[str, Any] = {"timeout_ms": int(timeout_ms)}
+        if capability:
+            body["capability"] = capability
+        if permissions:
+            body["permissions"] = list(permissions)
+        effective_timeout = max(self.timeout, (max(1000, int(timeout_ms)) / 1000.0) + 5.0)
+        return self.post("/v1/native/permissions/request", body, timeout=effective_timeout)
+
+    def native_audit(self, limit: int = 50, capability: str = "") -> dict[str, Any]:
+        qs = f"limit={int(limit)}"
+        if capability:
+            qs += f"&capability={urllib.parse.quote(capability)}"
+        return self.get(f"/v1/native/audit?{qs}")
+
     def is_screen_ready(self) -> bool:
         h = self.health()
         return bool(h.get("screenInteractive", True)) and not bool(h.get("deviceLocked", False))

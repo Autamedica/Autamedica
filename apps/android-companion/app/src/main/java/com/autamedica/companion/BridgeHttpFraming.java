@@ -288,7 +288,8 @@ final class BridgeHttpFraming {
             String extraHeaders,
             byte[] body,
             boolean keepAlive) throws Exception {
-        String label = status == 200 ? "OK" : status == 400 ? "Bad Request" : status == 401 ? "Unauthorized" :
+        String label = status == 200 ? "OK" : status == 201 ? "Created" : status == 400 ? "Bad Request" :
+            status == 401 ? "Unauthorized" : status == 403 ? "Forbidden" :
             status == 404 ? "Not Found" : status == 408 ? "Request Timeout" :
             status == 409 ? "Action Failed" : status == 413 ? "Payload Too Large" :
             status == 503 ? "Service Unavailable" : "Internal Server Error";
