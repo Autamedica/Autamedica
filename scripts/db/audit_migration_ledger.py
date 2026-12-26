@@ -35,59 +35,68 @@ FORBIDDEN_WRITE_SQL_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Matches either a double-quoted SQL identifier ("foo") or an unquoted identifier (foo)
+# without leaving a dangling opening quote due to a trailing \b after '"'.
+_IDENT = r'(?:"[a-zA-Z_][a-zA-Z0-9_]*"|[a-zA-Z_][a-zA-Z0-9_]*\b)'
+_POLICY_NAME = r'(?:"([^"]+)"|([a-zA-Z_][a-zA-Z0-9_]*)\b)'
+
 # SQL statement extraction patterns (run on comment-stripped, dollar-body-stripped SQL).
 CREATE_TABLE_RE = re.compile(
-    r"\bCREATE\s+(?:UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bCREATE\s+(?:UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 ALTER_ADD_COL_RE = re.compile(
-    r"\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\s+ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:({_IDENT})\.)?({_IDENT})\s+ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?({_IDENT})",
     re.IGNORECASE,
 )
 CREATE_FUNC_RE = re.compile(
-    r"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\s*\(",
+    rf"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:({_IDENT})\.)?({_IDENT})\s*\(",
     re.IGNORECASE,
 )
 CREATE_VIEW_RE = re.compile(
-    r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 CREATE_POLICY_RE = re.compile(
-    r"\bCREATE\s+POLICY\s+\"([^\"]+)\"\s+ON\s+(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf'\bCREATE\s+POLICY\s+"([^"]+)"\s+ON\s+(?:({_IDENT})\.)?({_IDENT})',
     re.IGNORECASE,
 )
 CREATE_INDEX_RE = re.compile(
-    r"\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\s+ON\b",
+    rf"\bCREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+NOT\s+EXISTS\s+)?({_IDENT})\s+ON\s+(?:ONLY\s+)?(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 CREATE_TRIGGER_RE = re.compile(
-    r"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b[\s\S]{0,200}?\bON\s+(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+({_IDENT})[\s\S]{{0,200}}?\bON\s+(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 
 # Drop patterns (used to detect objects legitimately dropped/replaced by a later migration).
 DROP_TABLE_RE = re.compile(
-    r"\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 DROP_VIEW_RE = re.compile(
-    r"\bDROP\s+(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+EXISTS\s+)?(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bDROP\s+(?:MATERIALIZED\s+)?VIEW\s+(?:IF\s+EXISTS\s+)?(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 DROP_FUNC_RE = re.compile(
-    r"\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 DROP_POLICY_RE = re.compile(
-    r"\bDROP\s+POLICY\s+(?:IF\s+EXISTS\s+)?\"([^\"]+)\"\s+ON\s+(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bDROP\s+POLICY\s+(?:IF\s+EXISTS\s+)?{_POLICY_NAME}\s+ON\s+(?:({_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 DROP_INDEX_RE = re.compile(
-    r"\bDROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?(?:(?:\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bDROP\s+INDEX\s+(?:CONCURRENTLY\s+)?(?:IF\s+EXISTS\s+)?(?:(?:{_IDENT})\.)?({_IDENT})",
     re.IGNORECASE,
 )
 DROP_TRIGGER_RE = re.compile(
-    r"\bDROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\s+ON\s+(?:(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\.)?(\"?[a-zA-Z_][a-zA-Z0-9_]*\"?)\b",
+    rf"\bDROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?({_IDENT})\s+ON\s+(?:({_IDENT})\.)?({_IDENT})",
+    re.IGNORECASE,
+)
+DO_BLOCK_RE = re.compile(
+    r"\bDO\s+(?:LANGUAGE\s+[a-zA-Z_][a-zA-Z0-9_]*\s+)?(?P<tag>\$[a-zA-Z0-9_]*\$)(?P<body>[\s\S]*?)(?P=tag)",
     re.IGNORECASE,
 )
 
@@ -113,8 +122,8 @@ def _unquote(ident: str | None, default_schema: str | None = None) -> str:
     return raw.lower()
 
 
-def strip_sql_comments_and_dollar_bodies(sql: str) -> str:
-    """Remove SQL comments and dollar-quoted function/DO bodies so only top-level DDL remains."""
+def _strip_sql(sql: str, *, strip_dollar_bodies: bool) -> str:
+    """Remove SQL comments and optionally dollar-quoted function/DO bodies."""
     out: list[str] = []
     i = 0
     n = len(sql)
@@ -141,7 +150,7 @@ def strip_sql_comments_and_dollar_bodies(sql: str) -> str:
             out.append(" ")
             continue
         # Dollar-quoted string $tag$ ... $tag$
-        if ch == "$":
+        if strip_dollar_bodies and ch == "$":
             m = re.match(r"\$[a-zA-Z0-9_]*\$", sql[i:])
             if m:
                 tag = m.group(0)
@@ -155,11 +164,35 @@ def strip_sql_comments_and_dollar_bodies(sql: str) -> str:
     return "".join(out)
 
 
-def extract_ddl_objects(sql: str) -> tuple[set[str], set[str]]:
-    """Return ``(created_objects, dropped_objects)`` as canonical ``kind:name`` keys."""
+def strip_sql_comments_and_dollar_bodies(sql: str) -> str:
+    """Remove SQL comments and dollar-quoted function/DO bodies so only top-level DDL remains."""
+    return _strip_sql(sql, strip_dollar_bodies=True)
+
+
+def _collect_drops(sql_fragment: str, dropped: set[str]) -> None:
+    for m in DROP_TABLE_RE.finditer(sql_fragment):
+        dropped.add(f"table:{_unquote(m.group(1), 'public')}.{_unquote(m.group(2))}")
+    for m in DROP_VIEW_RE.finditer(sql_fragment):
+        dropped.add(f"view:{_unquote(m.group(1), 'public')}.{_unquote(m.group(2))}")
+    for m in DROP_FUNC_RE.finditer(sql_fragment):
+        dropped.add(f"function:{_unquote(m.group(1), 'public')}.{_unquote(m.group(2))}")
+    for m in DROP_POLICY_RE.finditer(sql_fragment):
+        pol = m.group(1) if m.group(1) is not None else m.group(2).lower()
+        dropped.add(f"policy:{_unquote(m.group(3), 'public')}.{_unquote(m.group(4))}::{pol}")
+    for m in DROP_INDEX_RE.finditer(sql_fragment):
+        dropped.add(f"index:{_unquote(m.group(1))}")
+    for m in DROP_TRIGGER_RE.finditer(sql_fragment):
+        dropped.add(
+            f"trigger:{_unquote(m.group(2), 'public')}.{_unquote(m.group(3))}::{_unquote(m.group(1))}"
+        )
+
+
+def extract_ddl_metadata(sql: str) -> tuple[set[str], set[str], dict[str, str]]:
+    """Return ``(created_objects, dropped_objects, index_tables)`` as canonical keys."""
     clean = strip_sql_comments_and_dollar_bodies(sql)
     created: set[str] = set()
     dropped: set[str] = set()
+    index_tables: dict[str, str] = {}
 
     for m in CREATE_TABLE_RE.finditer(clean):
         schema = _unquote(m.group(1), "public")
@@ -195,8 +228,13 @@ def extract_ddl_objects(sql: str) -> tuple[set[str], set[str]]:
 
     for m in CREATE_INDEX_RE.finditer(clean):
         idx = _unquote(m.group(1))
+        schema = _unquote(m.group(2), "public")
+        table = _unquote(m.group(3))
         if idx and idx != "on":
-            created.add(f"index:{idx}")
+            key = f"index:{idx}"
+            created.add(key)
+            if table:
+                index_tables[key] = f"table:{schema}.{table}"
 
     for m in CREATE_TRIGGER_RE.finditer(clean):
         trg = _unquote(m.group(1))
@@ -205,20 +243,23 @@ def extract_ddl_objects(sql: str) -> tuple[set[str], set[str]]:
         if trg and table:
             created.add(f"trigger:{schema}.{table}::{trg}")
 
-    # Collect dropped objects
-    for m in DROP_TABLE_RE.finditer(clean):
-        dropped.add(f"table:{_unquote(m.group(1), 'public')}.{_unquote(m.group(2))}")
-    for m in DROP_VIEW_RE.finditer(clean):
-        dropped.add(f"view:{_unquote(m.group(1), 'public')}.{_unquote(m.group(2))}")
-    for m in DROP_FUNC_RE.finditer(clean):
-        dropped.add(f"function:{_unquote(m.group(1), 'public')}.{_unquote(m.group(2))}")
-    for m in DROP_POLICY_RE.finditer(clean):
-        dropped.add(f"policy:{_unquote(m.group(2), 'public')}.{_unquote(m.group(3))}::{m.group(1)}")
-    for m in DROP_INDEX_RE.finditer(clean):
-        dropped.add(f"index:{_unquote(m.group(1))}")
-    for m in DROP_TRIGGER_RE.finditer(clean):
-        dropped.add(f"trigger:{_unquote(m.group(2), 'public')}.{_unquote(m.group(3))}::{_unquote(m.group(1))}")
+    # Collect top-level dropped objects
+    _collect_drops(clean, dropped)
 
+    # Also collect direct DROP statements executed inside top-level DO $...$ blocks
+    # (e.g. audit_logs policy hardening in 20261031091920 and 20261222030000).
+    no_comments = _strip_sql(sql, strip_dollar_bodies=False)
+    for m in DO_BLOCK_RE.finditer(no_comments):
+        do_body = strip_sql_comments_and_dollar_bodies(m.group("body"))
+        do_body = re.sub(r"'(?:''|[^'])*'", "''", do_body)
+        _collect_drops(do_body, dropped)
+
+    return created, dropped, index_tables
+
+
+def extract_ddl_objects(sql: str) -> tuple[set[str], set[str]]:
+    """Return ``(created_objects, dropped_objects)`` as canonical ``kind:name`` keys."""
+    created, dropped, _ = extract_ddl_metadata(sql)
     return created, dropped
 
 
@@ -403,6 +444,35 @@ def build_live_object_set(snapshot: dict[str, Any]) -> set[str]:
     return live
 
 
+def _is_superseded(
+    obj: str,
+    *,
+    dropped: set[str],
+    live_objects: set[str],
+    index_tables: dict[str, str],
+) -> bool:
+    if obj in live_objects:
+        return False
+    if obj in dropped:
+        return True
+    # If a later migration dropped the owning table and that table is absent from the live catalog,
+    # dependent columns, policies, triggers, and indexes were dropped with it (CASCADE).
+    owner_table: str | None = None
+    if obj.startswith("column:"):
+        parts = obj[len("column:") :].split(".")
+        if len(parts) == 3:
+            owner_table = f"table:{parts[0]}.{parts[1]}"
+    elif obj.startswith("policy:"):
+        schema_tbl = obj[len("policy:") :].partition("::")[0]
+        owner_table = f"table:{schema_tbl}"
+    elif obj.startswith("trigger:"):
+        schema_tbl = obj[len("trigger:") :].partition("::")[0]
+        owner_table = f"table:{schema_tbl}"
+    elif obj.startswith("index:"):
+        owner_table = index_tables.get(obj)
+    return bool(owner_table and owner_table in dropped and owner_table not in live_objects)
+
+
 def audit_migrations(
     migrations_dir: pathlib.Path,
     snapshot: dict[str, Any],
@@ -445,10 +515,10 @@ def audit_migrations(
 
     # Parse all repo files once so we know if a later migration drops an earlier object.
     sorted_repo_vers = sorted(repo.by_version.keys())
-    parsed_ddl: dict[str, tuple[set[str], set[str]]] = {}
+    parsed_ddl: dict[str, tuple[set[str], set[str], dict[str, str]]] = {}
     for v in sorted_repo_vers:
         sql_text = (migrations_dir / repo.by_version[v]).read_text(encoding="utf-8")
-        parsed_ddl[v] = extract_ddl_objects(sql_text)
+        parsed_ddl[v] = extract_ddl_metadata(sql_text)
 
     # Precompute union of drops strictly AFTER each version.
     dropped_after: dict[str, set[str]] = {}
@@ -469,8 +539,17 @@ def audit_migrations(
 
     object_checks: list[dict[str, Any]] = []
     for v in versions_to_verify:
-        created, _ = parsed_ddl[v]
-        superseded = sorted(obj for obj in created if obj in dropped_after[v] and obj not in live_objects)
+        created, _, index_tables = parsed_ddl[v]
+        superseded = sorted(
+            obj
+            for obj in created
+            if _is_superseded(
+                obj,
+                dropped=dropped_after[v],
+                live_objects=live_objects,
+                index_tables=index_tables,
+            )
+        )
         active_expected = sorted(obj for obj in created if obj not in superseded)
         present = sorted(obj for obj in active_expected if obj in live_objects)
         missing = sorted(obj for obj in active_expected if obj not in live_objects)
