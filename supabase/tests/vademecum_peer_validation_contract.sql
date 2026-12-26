@@ -75,6 +75,12 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF has_function_privilege('anon', 'app_private.backfill_vademecum_validator_public_profiles()'::regprocedure, 'EXECUTE')
+     OR has_function_privilege('authenticated', 'app_private.backfill_vademecum_validator_public_profiles()'::regprocedure, 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'app_private.backfill_vademecum_validator_public_profiles()'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: app_private.backfill_vademecum_validator_public_profiles() must be service_role-only';
+  END IF;
+
   IF (SELECT public.get_vademecum_top_featured_limit()) <> 20 THEN
     RAISE EXCEPTION 'FAIL: expected default TOP_FEATURED_VALIDATORS = 20';
   END IF;
@@ -98,6 +104,12 @@ DECLARE
   v_doc2_uid uuid := gen_random_uuid();
   v_doc3_uid uuid := gen_random_uuid();
   v_doc_auto_uid uuid := gen_random_uuid();
+  v_doc_prior_uid uuid := gen_random_uuid();
+  v_doc_pre_optout_uid uuid := gen_random_uuid();
+  v_doc_bf_repair_uid uuid := gen_random_uuid();
+  v_doc_bf_optout_uid uuid := gen_random_uuid();
+  v_doc_bf_post_optout_uid uuid := gen_random_uuid();
+  v_doc_bf_nonval_uid uuid := gen_random_uuid();
   v_doc_burst_uid uuid := gen_random_uuid();
   v_doc_unver_uid uuid := gen_random_uuid();
   v_pat_uid uuid := gen_random_uuid();
@@ -107,9 +119,22 @@ DECLARE
   v_doc2_id uuid := gen_random_uuid();
   v_doc3_id uuid := gen_random_uuid();
   v_doc_auto_id uuid := gen_random_uuid();
+  v_doc_prior_id uuid := gen_random_uuid();
+  v_doc_pre_optout_id uuid := gen_random_uuid();
+  v_doc_bf_repair_id uuid := gen_random_uuid();
+  v_doc_bf_optout_id uuid := gen_random_uuid();
+  v_doc_bf_post_optout_id uuid := gen_random_uuid();
+  v_doc_bf_nonval_id uuid := gen_random_uuid();
   v_doc_burst_id uuid := gen_random_uuid();
   v_doc_unver_id uuid := gen_random_uuid();
   v_auto_enabled boolean;
+  v_auto_opt_out boolean;
+  v_auto_opt_out_at timestamptz;
+  v_repaired_count int;
+  v_pub_validators jsonb;
+  v_pub_profile jsonb;
+  v_pub_detail jsonb;
+  v_pub_sitemap jsonb;
 
   v_pub_drug_int text;
   v_pub_family_int text;
@@ -214,8 +239,8 @@ BEGIN
     public_profile_updated_by = EXCLUDED.public_profile_updated_by
   RETURNING id INTO v_doc2_id;
 
-  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_updated_by)
-  VALUES (v_doc3_id, v_doc3_uid, 'CRM', 'V1092-3-' || left(v_suffix, 6), 'RS', 'Clínica Médica', true, false, v_doc3_uid)
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, specialty, active, public_profile_enabled, public_profile_opt_out, public_profile_updated_by)
+  VALUES (v_doc3_id, v_doc3_uid, 'CRM', 'V1092-3-' || left(v_suffix, 6), 'RS', 'Clínica Médica', true, false, true, v_doc3_uid)
   ON CONFLICT (user_id) DO UPDATE SET
     license_type = EXCLUDED.license_type,
     license_number = EXCLUDED.license_number,
@@ -223,6 +248,7 @@ BEGIN
     specialty = EXCLUDED.specialty,
     active = EXCLUDED.active,
     public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_opt_out = EXCLUDED.public_profile_opt_out,
     public_profile_updated_by = EXCLUDED.public_profile_updated_by
   RETURNING id INTO v_doc3_id;
 
@@ -544,27 +570,389 @@ BEGIN
     RAISE EXCEPTION 'FAIL: first validation must auto-enable public_profile_enabled: enabled=% res=%', v_auto_enabled, v_res;
   END IF;
 
-  -- Explicit opt-out: once physician turns public_profile_enabled OFF, later validations must NOT reactivate it
+  -- Explicit opt-out: once physician turns public_profile_enabled OFF, trigger records
+  -- public_profile_opt_out = TRUE and later validations must NOT reactivate it
   UPDATE public.doctors
   SET public_profile_enabled = false,
       public_profile_updated_by = v_doc_auto_uid
   WHERE id = v_doc_auto_id;
+
+  SELECT d.public_profile_opt_out, d.public_profile_opt_out_at
+  INTO v_auto_opt_out, v_auto_opt_out_at
+  FROM public.doctors d
+  WHERE d.id = v_doc_auto_id;
+
+  IF v_auto_opt_out IS NOT TRUE OR v_auto_opt_out_at IS NULL THEN
+    RAISE EXCEPTION 'FAIL: physician-initiated disable must record explicit public_profile_opt_out: opt_out=% at=%',
+      v_auto_opt_out, v_auto_opt_out_at;
+  END IF;
 
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_auto_uid, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   v_res := public.upsert_vademecum_interaction_validation(v_pub_drug_int, 'correct', NULL, 9000);
   RESET ROLE;
 
-  SELECT d.public_profile_enabled INTO v_auto_enabled
+  SELECT d.public_profile_enabled, d.public_profile_opt_out
+  INTO v_auto_enabled, v_auto_opt_out
   FROM public.doctors d
   WHERE d.id = v_doc_auto_id;
 
   IF v_auto_enabled IS TRUE
+     OR v_auto_opt_out IS NOT TRUE
      OR EXISTS (
        SELECT 1 FROM jsonb_array_elements(v_res -> 'featured_validators') fv
        WHERE (fv ->> 'doctor_id')::uuid = v_doc_auto_id
      ) THEN
-    RAISE EXCEPTION 'FAIL: explicit opt-out must not be reactivated by validation: enabled=% res=%', v_auto_enabled, v_res;
+    RAISE EXCEPTION 'FAIL: explicit opt-out must not be reactivated by validation: enabled=% opt_out=% res=%',
+      v_auto_enabled, v_auto_opt_out, v_res;
+  END IF;
+
+  -- 13. Issue #1327: explicit opt-out vs prior non-opt-out metadata, admin disable, and safe backfill
+  -- 13a. Prior non-opt-out metadata (updated_by/updated_at/published_at ALL non-null) must NOT block auto-enable
+  INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  ) VALUES
+    (v_doc_prior_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'vad-1327-prior-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()),
+    (v_doc_pre_optout_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'vad-1327-preopt-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()),
+    (v_doc_bf_repair_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'vad-1327-bfrep-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()),
+    (v_doc_bf_optout_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'vad-1327-bfopt-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()),
+    (v_doc_bf_post_optout_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'vad-1327-bfpost-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()),
+    (v_doc_bf_nonval_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+     'vad-1327-bfnon-' || v_suffix || '@synthetic.invalid', '', now(), '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now());
+
+  UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'PrevMeta' WHERE user_id = v_doc_prior_uid;
+  UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'PreOptOut' WHERE user_id = v_doc_pre_optout_uid;
+  UPDATE public.profiles SET role = 'doctor', active = true, sss_validation_status = 'valid', first_name = 'Sint', last_name = 'BackfillOk' WHERE user_id = v_doc_bf_repair_uid;
+  UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'BackfillOptOut' WHERE user_id = v_doc_bf_optout_uid;
+  UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'BackfillPostOpt' WHERE user_id = v_doc_bf_post_optout_uid;
+  UPDATE public.profiles SET role = 'doctor', active = true, first_name = 'Sint', last_name = 'BackfillNonVal' WHERE user_id = v_doc_bf_nonval_uid;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, specialty, active,
+    public_profile_enabled, public_profile_opt_out,
+    public_profile_updated_at, public_profile_updated_by, public_profile_published_at
+  ) VALUES (
+    v_doc_prior_id, v_doc_prior_uid, 'CRM', 'V1327-PM-' || left(v_suffix, 6), 'SP', 'Cardiologia', true,
+    false, false, now() - interval '30 days', v_admin_uid, now() - interval '30 days'
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = false,
+    public_profile_opt_out = false,
+    public_profile_updated_at = EXCLUDED.public_profile_updated_at,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by,
+    public_profile_published_at = EXCLUDED.public_profile_published_at
+  RETURNING id INTO v_doc_prior_id;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, specialty, active,
+    public_profile_enabled, public_profile_opt_out, public_profile_updated_by
+  ) VALUES (
+    v_doc_pre_optout_id, v_doc_pre_optout_uid, 'CRM', 'V1327-PO-' || left(v_suffix, 6), 'RJ', 'Clínica Médica', true,
+    false, true, v_doc_pre_optout_uid
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = false,
+    public_profile_opt_out = true,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_doc_pre_optout_id;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, enrollment_jurisdiction, specialty, active,
+    public_profile_enabled, public_profile_opt_out,
+    public_profile_updated_at, public_profile_updated_by, public_profile_published_at
+  ) VALUES (
+    v_doc_bf_repair_id, v_doc_bf_repair_uid, 'MN', 'V1327-BR-' || left(v_suffix, 6), NULL, 'CABA', 'Clínica Médica', true,
+    false, false, now() - interval '30 days', v_doc_bf_repair_uid, now() - interval '30 days'
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = NULL,
+    enrollment_jurisdiction = EXCLUDED.enrollment_jurisdiction,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = false,
+    public_profile_opt_out = false,
+    public_profile_updated_at = EXCLUDED.public_profile_updated_at,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by,
+    public_profile_published_at = EXCLUDED.public_profile_published_at
+  RETURNING id INTO v_doc_bf_repair_id;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, specialty, active,
+    public_profile_enabled, public_profile_opt_out, public_profile_updated_by
+  ) VALUES (
+    v_doc_bf_optout_id, v_doc_bf_optout_uid, 'CRM', 'V1327-BO-' || left(v_suffix, 6), 'RS', 'Clínica Médica', true,
+    false, true, v_doc_bf_optout_uid
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = false,
+    public_profile_opt_out = true,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_doc_bf_optout_id;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, specialty, active,
+    public_profile_enabled, public_profile_opt_out,
+    public_profile_updated_at, public_profile_updated_by, public_profile_published_at
+  ) VALUES (
+    v_doc_bf_post_optout_id, v_doc_bf_post_optout_uid, 'CRM', 'V1327-BP-' || left(v_suffix, 6), 'MG', 'Clínica Médica', true,
+    false, false, now() - interval '1 day', v_doc_bf_post_optout_uid, now() - interval '2 days'
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = false,
+    public_profile_opt_out = false,
+    public_profile_updated_at = EXCLUDED.public_profile_updated_at,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by,
+    public_profile_published_at = EXCLUDED.public_profile_published_at
+  RETURNING id INTO v_doc_bf_post_optout_id;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, specialty, active,
+    public_profile_enabled, public_profile_opt_out
+  ) VALUES (
+    v_doc_bf_nonval_id, v_doc_bf_nonval_uid, 'CRM', 'V1327-BN-' || left(v_suffix, 6), 'PR', 'Clínica Médica', true,
+    false, false
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = false,
+    public_profile_opt_out = false
+  RETURNING id INTO v_doc_bf_nonval_id;
+
+  INSERT INTO public.doctor_licenses (doctor_id, license_type, license_number, status)
+  VALUES (v_doc_bf_repair_id, 'MN', 'V1327-BR-' || left(v_suffix, 6), 'active');
+
+  INSERT INTO public.doctor_licenses (
+    doctor_id, license_type, license_number, uf_brazil, status,
+    cfm_validation_status, cfm_evidence_path, cfm_review_notes,
+    cfm_reviewed_by, cfm_reviewed_at, cfm_last_checked_at
+  ) VALUES
+    (v_doc_prior_id, 'CRM', 'V1327-PM-' || left(v_suffix, 6), 'SP', 'active', 'valid', 'ci/1327/pm.pdf', 'Synthetic #1327', v_admin_uid, now(), now()),
+    (v_doc_pre_optout_id, 'CRM', 'V1327-PO-' || left(v_suffix, 6), 'RJ', 'active', 'valid', 'ci/1327/po.pdf', 'Synthetic #1327', v_admin_uid, now(), now()),
+    (v_doc_bf_optout_id, 'CRM', 'V1327-BO-' || left(v_suffix, 6), 'RS', 'active', 'valid', 'ci/1327/bo.pdf', 'Synthetic #1327', v_admin_uid, now(), now()),
+    (v_doc_bf_post_optout_id, 'CRM', 'V1327-BP-' || left(v_suffix, 6), 'MG', 'active', 'valid', 'ci/1327/bp.pdf', 'Synthetic #1327', v_admin_uid, now(), now()),
+    (v_doc_bf_nonval_id, 'CRM', 'V1327-BN-' || left(v_suffix, 6), 'PR', 'active', 'valid', 'ci/1327/bn.pdf', 'Synthetic #1327', v_admin_uid, now(), now());
+
+  -- Prior non-opt-out metadata does NOT block auto-enable on validation
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_prior_uid, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_res := public.upsert_vademecum_interaction_validation(v_pub_family_int, 'correct', NULL, 9000);
+  RESET ROLE;
+
+  SELECT d.public_profile_enabled, d.public_profile_opt_out
+  INTO v_auto_enabled, v_auto_opt_out
+  FROM public.doctors d
+  WHERE d.id = v_doc_prior_id;
+
+  IF v_auto_enabled IS NOT TRUE
+     OR v_auto_opt_out IS TRUE
+     OR NOT EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v_res -> 'featured_validators') fv
+       WHERE (fv ->> 'doctor_id')::uuid = v_doc_prior_id
+     ) THEN
+    RAISE EXCEPTION 'FAIL: prior non-opt-out metadata must NOT block auto-enable: enabled=% opt_out=% res=%',
+      v_auto_enabled, v_auto_opt_out, v_res;
+  END IF;
+
+  -- 13b. Admin disable (actor <> doctor.user_id) must NOT infer physician opt-out
+  UPDATE public.doctors
+  SET public_profile_enabled = false,
+      public_profile_updated_by = v_admin_uid
+  WHERE id = v_doc_prior_id;
+
+  SELECT d.public_profile_enabled, d.public_profile_opt_out
+  INTO v_auto_enabled, v_auto_opt_out
+  FROM public.doctors d
+  WHERE d.id = v_doc_prior_id;
+
+  IF v_auto_enabled IS TRUE OR v_auto_opt_out IS TRUE THEN
+    RAISE EXCEPTION 'FAIL: admin disable must not infer physician opt-out: enabled=% opt_out=%',
+      v_auto_enabled, v_auto_opt_out;
+  END IF;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_prior_uid, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_res := public.upsert_vademecum_interaction_validation(v_pub_drug_int, 'correct', NULL, 9000);
+  RESET ROLE;
+
+  SELECT d.public_profile_enabled INTO v_auto_enabled
+  FROM public.doctors d
+  WHERE d.id = v_doc_prior_id;
+
+  IF v_auto_enabled IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL: validation after non-opt-out admin disable must re-enable public_profile_enabled';
+  END IF;
+
+  -- 13c. Explicit opt-out recorded before first validation must NOT auto-enable
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_doc_pre_optout_uid, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+  v_res := public.upsert_vademecum_interaction_validation(v_pub_family_int, 'correct', NULL, 9000);
+  RESET ROLE;
+
+  SELECT d.public_profile_enabled, d.public_profile_opt_out
+  INTO v_auto_enabled, v_auto_opt_out
+  FROM public.doctors d
+  WHERE d.id = v_doc_pre_optout_id;
+
+  IF v_auto_enabled IS TRUE
+     OR v_auto_opt_out IS NOT TRUE
+     OR EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v_res -> 'featured_validators') fv
+       WHERE (fv ->> 'doctor_id')::uuid = v_doc_pre_optout_id
+     ) THEN
+    RAISE EXCEPTION 'FAIL: pre-validation explicit opt-out must stay private: enabled=% opt_out=%',
+      v_auto_enabled, v_auto_opt_out;
+  END IF;
+
+  -- 13d. Safe backfill repairs existing validators without opt-out (even with prior pre-validation audit/timestamps)
+  --      and never exposes validators with explicit opt-out, post-validation self-disable, or non-validators
+  INSERT INTO public.vademecum_interaction_validations (
+    interaction_id, doctor_id, verdict, nuance_comment, review_duration_ms,
+    status, abuse_flag_active, created_at, updated_at
+  ) VALUES
+    (v_pub_drug_int, v_doc_bf_repair_id, 'correct', NULL, 9000, 'active', false, now() - interval '2 days', now() - interval '2 days'),
+    (v_pub_drug_int, v_doc_bf_optout_id, 'correct', NULL, 9000, 'active', false, now() - interval '2 days', now() - interval '2 days'),
+    (v_pub_drug_int, v_doc_bf_post_optout_id, 'correct', NULL, 9000, 'active', false, now() - interval '2 days', now() - interval '2 days');
+
+  -- Pre-validation visibility toggle (30d ago < validation 2d ago) must NOT block repair
+  INSERT INTO public.audit_logs (user_id, action, resource_type, resource_id, metadata, created_at)
+  VALUES (
+    v_doc_bf_repair_uid,
+    'doctor_public_profile_visibility_changed',
+    'doctors',
+    v_doc_bf_repair_id,
+    '{"previous_enabled": true, "enabled": false}'::jsonb,
+    now() - interval '30 days'
+  );
+
+  -- Post-validation physician self-disable (1d ago > validation 2d ago) MUST be preserved as opt-out
+  INSERT INTO public.audit_logs (user_id, action, resource_type, resource_id, metadata, created_at)
+  VALUES (
+    v_doc_bf_post_optout_uid,
+    'doctor_public_profile_visibility_changed',
+    'doctors',
+    v_doc_bf_post_optout_id,
+    '{"previous_enabled": true, "enabled": false}'::jsonb,
+    now() - interval '1 day'
+  );
+
+  v_repaired_count := app_private.backfill_vademecum_validator_public_profiles();
+  IF v_repaired_count < 1 THEN
+    RAISE EXCEPTION 'FAIL: backfill must repair at least the synthetic validator without opt-out (got %)', v_repaired_count;
+  END IF;
+
+  SELECT d.public_profile_enabled, d.public_profile_opt_out
+  INTO v_auto_enabled, v_auto_opt_out
+  FROM public.doctors d
+  WHERE d.id = v_doc_bf_repair_id;
+  IF v_auto_enabled IS NOT TRUE OR v_auto_opt_out IS TRUE THEN
+    RAISE EXCEPTION 'FAIL: existing validator without opt-out was not repaired by backfill: enabled=% opt_out=%',
+      v_auto_enabled, v_auto_opt_out;
+  END IF;
+
+  SELECT d.public_profile_enabled, d.public_profile_opt_out
+  INTO v_auto_enabled, v_auto_opt_out
+  FROM public.doctors d
+  WHERE d.id = v_doc_bf_optout_id;
+  IF v_auto_enabled IS TRUE OR v_auto_opt_out IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL: existing validator with explicit opt-out was exposed by backfill: enabled=% opt_out=%',
+      v_auto_enabled, v_auto_opt_out;
+  END IF;
+
+  SELECT d.public_profile_enabled, d.public_profile_opt_out
+  INTO v_auto_enabled, v_auto_opt_out
+  FROM public.doctors d
+  WHERE d.id = v_doc_bf_post_optout_id;
+  IF v_auto_enabled IS TRUE OR v_auto_opt_out IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL: post-validation self-disable was not preserved as opt-out by backfill: enabled=% opt_out=%',
+      v_auto_enabled, v_auto_opt_out;
+  END IF;
+
+  SELECT d.public_profile_enabled INTO v_auto_enabled
+  FROM public.doctors d
+  WHERE d.id = v_doc_bf_nonval_id;
+  IF v_auto_enabled IS TRUE THEN
+    RAISE EXCEPTION 'FAIL: non-validator doctor must not be enabled by backfill';
+  END IF;
+
+  -- Backfill must be idempotent
+  IF app_private.backfill_vademecum_validator_public_profiles() <> 0 THEN
+    RAISE EXCEPTION 'FAIL: second backfill call must be idempotent (return 0)';
+  END IF;
+
+  -- Full public chain check after backfill: validators RPC, profile RPC, detail RPC, sitemap RPC
+  v_pub_validators := public.list_public_vademecum_validators(100);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_pub_validators) v
+    WHERE (v ->> 'doctor_id')::uuid = v_doc_bf_repair_id
+      AND (v ->> 'full_name') = 'Sint BackfillOk'
+      AND jsonb_array_length(v -> 'licenses') >= 1
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_pub_validators) v
+    WHERE (v ->> 'doctor_id')::uuid IN (v_doc_bf_optout_id, v_doc_bf_post_optout_id, v_doc_pre_optout_id)
+  ) THEN
+    RAISE EXCEPTION 'FAIL: list_public_vademecum_validators mismatch after backfill: %', v_pub_validators;
+  END IF;
+
+  v_pub_profile := public.get_public_doctor_profile(v_doc_bf_repair_id);
+  IF v_pub_profile IS NULL
+     OR (v_pub_profile ->> 'id')::uuid <> v_doc_bf_repair_id
+     OR public.get_public_doctor_profile(v_doc_bf_optout_id) IS NOT NULL
+     OR public.get_public_doctor_profile(v_doc_bf_post_optout_id) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: get_public_doctor_profile mismatch after backfill: %', v_pub_profile;
+  END IF;
+
+  v_pub_detail := public.get_public_vademecum_interaction(v_pub_drug_int);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_pub_detail -> 'featured_validators') fv
+    WHERE (fv ->> 'doctor_id')::uuid = v_doc_bf_repair_id
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_pub_detail -> 'featured_validators') fv
+    WHERE (fv ->> 'doctor_id')::uuid IN (v_doc_bf_optout_id, v_doc_bf_post_optout_id)
+  ) THEN
+    RAISE EXCEPTION 'FAIL: get_public_vademecum_interaction mismatch after backfill: %', v_pub_detail -> 'featured_validators';
+  END IF;
+
+  v_pub_sitemap := public.list_public_vademecum_sitemap_entries();
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_pub_sitemap -> 'doctors') d
+    WHERE (d ->> 'id')::uuid = v_doc_bf_repair_id
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_pub_sitemap -> 'doctors') d
+    WHERE (d ->> 'id')::uuid IN (v_doc_bf_optout_id, v_doc_bf_post_optout_id)
+  ) THEN
+    RAISE EXCEPTION 'FAIL: list_public_vademecum_sitemap_entries mismatch after backfill: %', v_pub_sitemap -> 'doctors';
   END IF;
 
   RESET ROLE;

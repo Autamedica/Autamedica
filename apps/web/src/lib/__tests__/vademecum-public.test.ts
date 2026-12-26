@@ -4,6 +4,7 @@ import {
   buildInteractionQuestionTitle,
   buildInteractionShortAnswer,
   buildInteractionStructuredData,
+  buildMethodologyStructuredData,
   buildVademecumHreflangAlternates,
   computeValidatorInitials,
   escapeXml,
@@ -213,5 +214,50 @@ describe('vademecum-public (#1093)', () => {
     expect(computeValidatorInitials('Dr. Martín Pérez')).toBe('DP');
     expect(computeValidatorInitials('Single')).toBe('SI');
     expect(computeValidatorInitials('   ')).toBe('AM');
+  });
+
+  it('emits reviewedBy with name, license, and profile URL in methodology JSON-LD when public validators exist (#1327)', () => {
+    const canonical = 'https://www.autamedica.com/vademecum/metodologia';
+    const docId = '550e8400-e29b-41d4-a716-446655440001';
+    const withValidators = buildMethodologyStructuredData(
+      {
+        total_published_interactions: 489,
+        validated_interactions_count: 11,
+        interactions_with_disagreement_count: 0,
+        total_active_validations: 11,
+        active_validators_count: 1,
+        featured_validators_limit: 20,
+        last_activity_at: '2026-12-26T12:00:00Z',
+        by_severity: {},
+      },
+      [
+        {
+          doctor_id: docId,
+          first_name: 'Sint',
+          last_name: 'Validador',
+          full_name: 'Sint Validador',
+          avatar_url: 'https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/sint-val.png',
+          specialty: 'Clínica Médica',
+          care_country: 'AR',
+          enrollment_jurisdiction: 'CABA',
+          licenses: [{ license_type: 'MN', license_number: '90001' }],
+          active_validations_count: 7,
+          last_validated_at: '2026-12-26T12:00:00Z',
+        },
+      ],
+      canonical,
+    );
+
+    const serialized = JSON.stringify(withValidators);
+    expect(serialized).toContain('MedicalWebPage');
+    expect(serialized).toContain('reviewedBy');
+    expect(serialized).toContain('Sint Validador');
+    expect(serialized).toContain('MN 90001');
+    expect(serialized).toContain(`https://www.autamedica.com/ar/medicos/sint-validador-${docId}`);
+    expect(serialized).not.toContain('aggregateRating');
+    expect(serialized).not.toContain('MedicalOrganization');
+
+    const withoutValidators = buildMethodologyStructuredData(null, [], canonical);
+    expect('reviewedBy' in withoutValidators).toBe(false);
   });
 });

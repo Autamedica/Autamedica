@@ -442,6 +442,69 @@ export function buildVademecumHreflangAlternates(
   }
 }
 
+function buildValidatorReviewedByEntry(validator: {
+  doctor_id: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name: string;
+  avatar_url?: string | null;
+  specialty: string | null;
+  care_country: 'AR' | 'BR';
+  uf_brazil?: string | null;
+  licenses?: PublicValidatorLicense[] | null;
+}): Record<string, unknown> {
+  const formattedLicenses = formatValidatorLicenses(validator);
+  const safeAvatar = sanitizePublicAvatarUrl(validator.avatar_url);
+  return {
+    '@type': 'Person',
+    name: validator.full_name,
+    url: `${SITE_ORIGIN}${buildDoctorProfileHref({
+      id: validator.doctor_id,
+      care_country: validator.care_country,
+      first_name: validator.first_name,
+      last_name: validator.last_name,
+      full_name: validator.full_name,
+    })}`,
+    ...(safeAvatar ? { image: safeAvatar } : {}),
+    ...(validator.specialty ? { jobTitle: validator.specialty } : {}),
+    ...(formattedLicenses.length > 0
+      ? {
+          identifier: formattedLicenses.map((license) => ({
+            '@type': 'PropertyValue',
+            name: license.split(' ')[0],
+            value: license,
+          })),
+        }
+      : {}),
+  };
+}
+
+export function buildMethodologyStructuredData(
+  coverage: PublicVademecumCoverage | null,
+  publicValidators: PublicVademecumValidatorDirectoryEntry[],
+  canonicalUrl: string,
+): Record<string, unknown> {
+  const reviewedBy = publicValidators
+    .filter((validator) => Boolean(validator.full_name?.trim()))
+    .map((validator) => buildValidatorReviewedByEntry(validator));
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'MedicalWebPage',
+    name: 'Metodología del Vademécum Clínico AutaMedica',
+    url: canonicalUrl,
+    inLanguage: 'es',
+    dateModified: coverage?.last_activity_at ?? '2026-12-14T00:00:00Z',
+    description: 'Cómo se curan, publican y validan las interacciones medicamentosas en AutaMedica con revisión abierta entre médicos verificados y desacuerdo visible.',
+    ...(reviewedBy.length > 0 ? { reviewedBy } : {}),
+    publisher: {
+      '@type': 'Organization',
+      name: 'AutaMedica',
+      url: SITE_ORIGIN,
+    },
+  };
+}
+
 export function buildInteractionStructuredData(
   detail: PublicVademecumDetail,
   canonicalUrl: string,
@@ -450,32 +513,7 @@ export function buildInteractionStructuredData(
   const shortAnswer = buildInteractionShortAnswer(detail.interaction);
   const reviewedBy = detail.featured_validators
     .slice(0, detail.consensus.featured_validators_limit)
-    .map((validator) => {
-      const formattedLicenses = formatValidatorLicenses(validator);
-      const safeAvatar = sanitizePublicAvatarUrl(validator.avatar_url);
-      return {
-        '@type': 'Person',
-        name: validator.full_name,
-        url: `${SITE_ORIGIN}${buildDoctorProfileHref({
-          id: validator.doctor_id,
-          care_country: validator.care_country,
-          first_name: validator.first_name,
-          last_name: validator.last_name,
-          full_name: validator.full_name,
-        })}`,
-        ...(safeAvatar ? { image: safeAvatar } : {}),
-        ...(validator.specialty ? { jobTitle: validator.specialty } : {}),
-        ...(formattedLicenses.length > 0
-          ? {
-              identifier: formattedLicenses.map((license) => ({
-                '@type': 'PropertyValue',
-                name: license.split(' ')[0],
-                value: license,
-              })),
-            }
-          : {}),
-      };
-    });
+    .map((validator) => buildValidatorReviewedByEntry(validator));
 
   return {
     '@context': 'https://schema.org',
