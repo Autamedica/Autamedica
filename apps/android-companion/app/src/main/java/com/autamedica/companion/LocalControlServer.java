@@ -192,6 +192,7 @@ final class LocalControlServer {
             result.put("ignoringBatteryOptimizations", isIgnoringBatteryOptimizations());
             result.put("runtimeServiceRunning", CompanionRuntimeService.isRunning());
             result.put("shizuku", ShizukuBridgeManager.shared().statusJson());
+            result.put("nativeCapabilities", NativeCapabilitiesManager.shared().healthSummary());
             result.put("hitlState", ExecutionStateMachine.shared().getContext().state.name());
             JSONArray globalActions = new JSONArray();
             for (String name : AccessibilityControlService.supportedGlobalActionNames(Build.VERSION.SDK_INT)) {
@@ -240,12 +241,111 @@ final class LocalControlServer {
                 .put("flow_dedup_sqlite").put("whatsapp_forward_groups")
                 .put("global_actions_v2").put("wake")
                 .put("screenshot_compressed_default").put("notifications_recent_dedup")
-                .put("shizuku_persistent").put("shizuku_exec_loopback_only"));
+                .put("shizuku_persistent").put("shizuku_exec_loopback_only")
+                .put("native_battery").put("native_wakelock").put("native_wifi")
+                .put("native_notifications").put("native_clipboard").put("native_dialog")
+                .put("native_camera").put("native_location").put("native_job_scheduler")
+                .put("native_toast").put("native_vibrate").put("native_approval")
+                .put("native_audit"));
             respondJson(output, 200, result);
             return;
         }
         if ("GET".equals(method) && "/v1/shizuku/status".equals(path)) {
             respondJson(output, 200, ShizukuBridgeManager.shared().statusJson().put("ok", true));
+            return;
+        }
+        // --- Native 12 capabilities GET endpoints (#1322) ---
+        if ("GET".equals(method) && "/v1/native/battery".equals(path)) {
+            respondNative(output, NativeCapabilitiesManager.shared().getBatteryInfo());
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/wakelock".equals(path)) {
+            respondNative(output, NativeCapabilitiesManager.shared().getWakeLockStatus());
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/wifi".equals(path)) {
+            respondNative(output, NativeCapabilitiesManager.shared().getWifiInfo());
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/notifications".equals(path)) {
+            respondNative(output, NativeCapabilitiesManager.shared().listOwnNotifications());
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/clipboard".equals(path)) {
+            boolean reqApproval = isTruthy(query.get("require_approval"));
+            String reason = query.getOrDefault("approval_reason", "");
+            respondNative(output, NativeCapabilitiesManager.shared().readClipboard(reqApproval, reason));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/camera/list".equals(path)) {
+            respondNative(output, NativeCapabilitiesManager.shared().listCameras());
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/camera/photo".equals(path)) {
+            long t0 = SystemClock.uptimeMillis();
+            String photoId = query.getOrDefault("id", "").trim();
+            if (!NativeCapabilityPolicy.isValidPhotoId(photoId)) {
+                NativeCapabilitiesManager.shared().recordExternalAudit(
+                    NativeCapabilityPolicy.CAP_CAMERA, "download_photo", false,
+                    NativeCapabilityPolicy.ERR_INVALID_ARGUMENT,
+                    SystemClock.uptimeMillis() - t0, false
+                );
+                respondJson(output, 400, new JSONObject()
+                    .put("ok", false)
+                    .put("capability", NativeCapabilityPolicy.CAP_CAMERA)
+                    .put("reason", NativeCapabilityPolicy.ERR_INVALID_ARGUMENT)
+                    .put("error", "Parámetro 'id' de foto inválido"));
+                return;
+            }
+            byte[] photoBytes = NativeCapabilitiesManager.shared().readCapturedPhoto(photoId);
+            if (photoBytes == null) {
+                NativeCapabilitiesManager.shared().recordExternalAudit(
+                    NativeCapabilityPolicy.CAP_CAMERA, "download_photo", false,
+                    NativeCapabilityPolicy.ERR_NOT_FOUND,
+                    SystemClock.uptimeMillis() - t0, false
+                );
+                respondJson(output, 404, new JSONObject()
+                    .put("ok", false)
+                    .put("capability", NativeCapabilityPolicy.CAP_CAMERA)
+                    .put("reason", NativeCapabilityPolicy.ERR_NOT_FOUND)
+                    .put("error", "Foto no encontrada: " + photoId));
+                return;
+            }
+            NativeCapabilitiesManager.shared().recordExternalAudit(
+                NativeCapabilityPolicy.CAP_CAMERA, "download_photo", true, "ok",
+                SystemClock.uptimeMillis() - t0, false
+            );
+            respond(output, 200, "image/jpeg", photoBytes);
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/location".equals(path)) {
+            JSONObject locArgs = new JSONObject();
+            if (query.containsKey("accuracy")) locArgs.put("accuracy", query.get("accuracy"));
+            if (query.containsKey("timeout_ms")) locArgs.put("timeout_ms", parseLong(query.get("timeout_ms"), 0L));
+            if (query.containsKey("max_age_ms")) locArgs.put("max_age_ms", parseLong(query.get("max_age_ms"), 0L));
+            if (isTruthy(query.get("fallback_last_known"))) locArgs.put("fallback_last_known", true);
+            if (isTruthy(query.get("require_approval"))) locArgs.put("require_approval", true);
+            if (query.containsKey("approval_reason")) locArgs.put("approval_reason", query.get("approval_reason"));
+            respondNative(output, NativeCapabilitiesManager.shared().getLocation(locArgs));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/jobs".equals(path)) {
+            int limit = (int) parseLong(query.get("limit"), 50L);
+            respondNative(output, NativeCapabilitiesManager.shared().listJobs(limit));
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/approval/status".equals(path)) {
+            respondNative(output, NativeCapabilitiesManager.shared().getApprovalStatus());
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/permissions".equals(path)) {
+            respondNative(output, NativeCapabilitiesManager.shared().getPermissionsStatus());
+            return;
+        }
+        if ("GET".equals(method) && "/v1/native/audit".equals(path)) {
+            int limit = (int) parseLong(query.get("limit"), 50L);
+            String capFilter = query.getOrDefault("capability", "");
+            respondNative(output, NativeCapabilitiesManager.shared().getAuditLog(limit, capFilter));
             return;
         }
         if ("GET".equals(method) && "/v1/displays".equals(path)) {
@@ -401,8 +501,9 @@ final class LocalControlServer {
             return;
         }
         if ("GET".equals(method) && "/v1/clipboard".equals(path)) {
-            String clip = a11yOpt != null ? a11yOpt.getClipboard() : getClipboardFallback();
-            respondJson(output, 200, new JSONObject().put("ok", true).put("text", clip));
+            boolean reqApproval = isTruthy(query.get("require_approval"));
+            String reason = query.getOrDefault("approval_reason", "");
+            respondNative(output, NativeCapabilitiesManager.shared().readClipboard(reqApproval, reason));
             return;
         }
         if ("GET".equals(method) && "/v1/notifications/recent".equals(path)) {
@@ -527,11 +628,69 @@ final class LocalControlServer {
                     respondJson(output, waitRes.optBoolean("ok") ? 200 : 408, waitRes);
                     return;
                 }
-                case "/v1/clipboard": {
-                    String clipText = args.optString("text", "");
-                    if (clipText.length() > 32768) throw new IllegalArgumentException("clipboard text too long");
-                    boolean ok = a11yOpt != null ? a11yOpt.setClipboard(clipText) : setClipboardFallback(clipText);
-                    respondJson(output, ok ? 200 : 409, new JSONObject().put("ok", ok));
+                case "/v1/clipboard":
+                case "/v1/native/clipboard": {
+                    respondNative(output, NativeCapabilitiesManager.shared().writeClipboard(args));
+                    return;
+                }
+                // --- Native 12 capabilities POST endpoints (#1322) ---
+                case "/v1/native/wakelock/acquire": {
+                    respondNative(output, NativeCapabilitiesManager.shared().acquireWakeLock(args));
+                    return;
+                }
+                case "/v1/native/wakelock/release": {
+                    respondNative(output, NativeCapabilitiesManager.shared().releaseWakeLock());
+                    return;
+                }
+                case "/v1/native/notifications/post": {
+                    respondNative(output, NativeCapabilitiesManager.shared().postNotification(args));
+                    return;
+                }
+                case "/v1/native/notifications/cancel": {
+                    respondNative(output, NativeCapabilitiesManager.shared().cancelNotification(args));
+                    return;
+                }
+                case "/v1/native/dialog": {
+                    respondNative(output, NativeCapabilitiesManager.shared().showDialog(args));
+                    return;
+                }
+                case "/v1/native/camera/capture": {
+                    respondNative(output, NativeCapabilitiesManager.shared().capturePhoto(args));
+                    return;
+                }
+                case "/v1/native/location": {
+                    respondNative(output, NativeCapabilitiesManager.shared().getLocation(args));
+                    return;
+                }
+                case "/v1/native/jobs/schedule": {
+                    respondNative(output, NativeCapabilitiesManager.shared().scheduleJob(args));
+                    return;
+                }
+                case "/v1/native/jobs/cancel": {
+                    String jid = args.optString("job_id", args.optString("id", ""));
+                    boolean all = args.optBoolean("all", false);
+                    respondNative(output, NativeCapabilitiesManager.shared().cancelJob(jid, all));
+                    return;
+                }
+                case "/v1/native/toast": {
+                    respondNative(output, NativeCapabilitiesManager.shared().showToast(args));
+                    return;
+                }
+                case "/v1/native/vibrate": {
+                    respondNative(output, NativeCapabilitiesManager.shared().vibrate(args));
+                    return;
+                }
+                case "/v1/native/vibrate/cancel": {
+                    respondNative(output, NativeCapabilitiesManager.shared().cancelVibrate());
+                    return;
+                }
+                case "/v1/native/approval":
+                case "/v1/native/fingerprint": {
+                    respondNative(output, NativeCapabilitiesManager.shared().requestApproval(args));
+                    return;
+                }
+                case "/v1/native/permissions/request": {
+                    respondNative(output, NativeCapabilitiesManager.shared().requestRuntimePermissions(args));
                     return;
                 }
                 case "/v1/runtime/start": {
@@ -1196,6 +1355,11 @@ final class LocalControlServer {
                 respondJson(output, regErr.httpStatus, new JSONObject()
                     .put("ok", false).put("reason", regErr.reason).put("error", regErr.getMessage()));
             }
+            return;
+        }
+        if ("DELETE".equals(method) && path.startsWith("/v1/native/jobs/") && path.indexOf('/', "/v1/native/jobs/".length()) < 0) {
+            String jobId = path.substring("/v1/native/jobs/".length()).trim();
+            respondNative(output, NativeCapabilitiesManager.shared().cancelJob(jobId, false));
             return;
         }
         if ("DELETE".equals(method) && path.startsWith("/v1/templates/") && path.indexOf('/', "/v1/templates/".length()) < 0) {
@@ -1964,6 +2128,10 @@ final class LocalControlServer {
     private void respondAction(OutputStream output, AccessibilityControlService.ActionResult result) throws Exception {
         JSONObject json = result.toJson(CompanionEventBus.shared().getGeneration());
         respondJson(output, result.ok ? 200 : 409, json);
+    }
+
+    private void respondNative(OutputStream output, NativeCapabilitiesManager.CapabilityResponse response) throws Exception {
+        respondJson(output, response.httpStatus, response.payload);
     }
 
     private void respondJson(OutputStream output, int status, JSONObject json) throws Exception {
