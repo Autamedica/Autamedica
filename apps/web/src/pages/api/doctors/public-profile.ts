@@ -53,15 +53,32 @@ function isTablePending(error: unknown): boolean {
     || (text.includes('relation') && text.includes('does not exist'));
 }
 
+const DOCTOR_PROFILE_BASE_COLUMNS =
+  'id,care_country,uf_brazil,enrollment_jurisdiction,specialty,subspecialty,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at';
+const DOCTOR_PROFILE_EXTENDED_COLUMNS =
+  `${DOCTOR_PROFILE_BASE_COLUMNS},public_profile_opt_out,public_profile_opt_out_at`;
+const DOCTOR_PATCH_BASE_COLUMNS =
+  'id,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity';
+const DOCTOR_PATCH_EXTENDED_COLUMNS =
+  `${DOCTOR_PATCH_BASE_COLUMNS},public_profile_opt_out,public_profile_opt_out_at`;
+
 // Supabase's generated Database types predate the additive migration on this branch.
 // The route uses a server-only admin client and a strictly allowlisted column set.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getDoctor(admin: any, userId: string) {
-  return admin
+  const extended = await admin
     .from('doctors')
-    .select('id,care_country,uf_brazil,enrollment_jurisdiction,specialty,subspecialty,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at')
+    .select(DOCTOR_PROFILE_EXTENDED_COLUMNS)
     .eq('user_id', userId)
     .maybeSingle();
+  if (extended.error && isProfileSchemaPending(extended.error)) {
+    return admin
+      .from('doctors')
+      .select(DOCTOR_PROFILE_BASE_COLUMNS)
+      .eq('user_id', userId)
+      .maybeSingle();
+  }
+  return extended;
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -145,6 +162,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
         professional_experience: data.professional_experience,
         academic_activity: data.academic_activity,
         public_profile_enabled: data.public_profile_enabled,
+        public_profile_opt_out: Boolean(data.public_profile_opt_out),
+        public_profile_opt_out_at: data.public_profile_opt_out_at ?? null,
         public_profile_accepts_consultations: data.public_profile_accepts_consultations,
         public_profile_headline: data.public_profile_headline,
         public_profile_published_at: data.public_profile_published_at,
@@ -246,23 +265,48 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
       }
     }
 
+    const supportsOptOutColumns = 'public_profile_opt_out' in doctor;
+    const currentEnabled = Boolean(doctor.public_profile_enabled);
+    let unchangedVisibilityOnly = false;
+
     if (typeof input.public_profile_enabled === 'boolean') {
-      patch.public_profile_enabled = input.public_profile_enabled;
+      if (input.public_profile_enabled !== currentEnabled) {
+        patch.public_profile_enabled = input.public_profile_enabled;
+        patch.public_profile_updated_by = auth.user.id;
+      } else {
+        unchangedVisibilityOnly = true;
+      }
+    }
+
+    if (typeof input.public_profile_opt_out === 'boolean') {
+      patch.public_profile_opt_out = input.public_profile_opt_out;
       patch.public_profile_updated_by = auth.user.id;
+      if (input.public_profile_opt_out) {
+        patch.public_profile_enabled = false;
+      }
     }
 
     if (typeof input.public_profile_accepts_consultations === 'boolean') {
       patch.public_profile_accepts_consultations = input.public_profile_accepts_consultations;
     }
 
-    if (!Object.keys(patch).length) return jsonResponse({ error: 'no_editable_fields' }, 400);
+    if (!Object.keys(patch).length) {
+      if (unchangedVisibilityOnly) {
+        return jsonResponse({ data: doctor });
+      }
+      return jsonResponse({ error: 'no_editable_fields' }, 400);
+    }
+
+    const selectColumns = supportsOptOutColumns
+      ? DOCTOR_PATCH_EXTENDED_COLUMNS
+      : DOCTOR_PATCH_BASE_COLUMNS;
 
     const { data: updated, error: updateError } = await admin
       .from('doctors')
       .update(patch)
       .eq('id', doctor.id)
       .eq('user_id', auth.user.id)
-      .select('id,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity')
+      .select(selectColumns)
       .single();
     if (updateError) throw updateError;
 

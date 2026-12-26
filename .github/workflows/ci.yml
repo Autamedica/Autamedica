@@ -288,7 +288,25 @@ jobs:
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Start isolated local Supabase
-        run: env -u SUPABASE_INTERNAL_IMAGE_REGISTRY supabase start
+        run: |
+          set -euo pipefail
+          existing_reserved="$(sysctl -n net.ipv4.ip_local_reserved_ports 2>/dev/null || true)"
+          if [[ -n "$existing_reserved" ]]; then
+            sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${existing_reserved},54320-54329" || true
+          else
+            sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329 || true
+          fi
+          for attempt in 1 2 3; do
+            if env -u SUPABASE_INTERNAL_IMAGE_REGISTRY supabase start; then
+              exit 0
+            fi
+            if [[ "$attempt" -eq 3 ]]; then
+              exit 1
+            fi
+            echo "supabase start failed on attempt ${attempt}; cleaning up and retrying..."
+            supabase stop --no-backup || true
+            sleep 5
+          done
       - name: Replay every migration from scratch
         run: supabase db reset --local
       - name: Run RLS checks against the local database

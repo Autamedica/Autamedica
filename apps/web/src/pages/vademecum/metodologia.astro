@@ -8,6 +8,7 @@ import {
   PUBLIC_SEO_CACHE_CONTROL,
   SITE_ORIGIN,
   buildDoctorProfileHref,
+  buildMethodologyStructuredData,
   computeValidatorInitials,
   fetchPublicVademecumList,
   fetchPublicVademecumValidators,
@@ -49,20 +50,7 @@ const validatorsCopy = {
   photoAlt: (name: string) => isPortuguese ? `Foto profissional de ${name}` : `Foto profesional de ${name}`,
 };
 
-const pageSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'MedicalWebPage',
-  name: 'Metodología del Vademécum Clínico AutaMedica',
-  url: canonicalUrl,
-  inLanguage: 'es',
-  dateModified: coverage?.last_activity_at ?? '2026-12-14T00:00:00Z',
-  description: 'Cómo se curan, publican y validan las interacciones medicamentosas en AutaMedica con revisión abierta entre médicos verificados y desacuerdo visible.',
-  publisher: {
-    '@type': 'Organization',
-    name: 'AutaMedica',
-    url: SITE_ORIGIN,
-  },
-};
+const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, canonicalUrl);
 ---
 
 <Layout

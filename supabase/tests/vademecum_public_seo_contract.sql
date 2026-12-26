@@ -172,8 +172,8 @@ BEGIN
     public_profile_updated_by = EXCLUDED.public_profile_updated_by
   RETURNING id INTO v_br_doc_id;
 
-  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, enrollment_jurisdiction, specialty, active, public_profile_enabled, public_profile_updated_by)
-  VALUES (v_priv_doc_id, v_priv_uid, 'CRM', 'V1093-PV-' || left(v_suffix, 6), 'RJ', NULL, 'Clínica Médica', true, false, v_priv_uid)
+  INSERT INTO public.doctors (id, user_id, license_type, license_number, uf_brazil, enrollment_jurisdiction, specialty, active, public_profile_enabled, public_profile_opt_out, public_profile_updated_by)
+  VALUES (v_priv_doc_id, v_priv_uid, 'CRM', 'V1093-PV-' || left(v_suffix, 6), 'RJ', NULL, 'Clínica Médica', true, false, true, v_priv_uid)
   ON CONFLICT (user_id) DO UPDATE SET
     license_type = EXCLUDED.license_type,
     license_number = EXCLUDED.license_number,
@@ -182,6 +182,7 @@ BEGIN
     specialty = EXCLUDED.specialty,
     active = EXCLUDED.active,
     public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_opt_out = EXCLUDED.public_profile_opt_out,
     public_profile_updated_by = EXCLUDED.public_profile_updated_by
   RETURNING id INTO v_priv_doc_id;
 
