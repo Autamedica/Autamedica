@@ -43,6 +43,10 @@ import { PatientPrivacy } from './PatientPrivacy';
 import { PatientPaymentsHistorySection } from './PatientPaymentsHistorySection';
 import { maskOfficialAddress } from '@/lib/patients/services/renaper-display-privacy';
 import { getCountryLabel, getCountrySelectOptions } from '@/lib/identity/country-identity';
+import {
+  getCareCountryCurrencyNotice,
+  resolveCareCountryMarketLocale,
+} from '@/lib/patients/care-country-switch';
 import { MetricCard } from '@/components/shared/MetricCard';
 import { CrossModuleCard } from '@/components/shared/CrossModuleCard';
 import {
@@ -77,6 +81,7 @@ function AuthenticatedPatientProfilePage({
     lookupOfficialIdentity,
     saveProfile,
     changeCareCountry,
+    cancelPendingDispatchAndSwitch,
     isSaving,
     isLookingUpIdentity,
     isChangingCareCountry,
@@ -84,6 +89,8 @@ function AuthenticatedPatientProfilePage({
     identityLookupError,
     identityLookupSuccess,
     careCountryError,
+    careCountryBlockReason,
+    careCountryCancelActionLabel,
     careCountrySuccess,
     saveError,
     saveSuccess,
@@ -658,20 +665,44 @@ function AuthenticatedPatientProfilePage({
                       </div>
                       <p className="mt-2 text-xs text-[var(--au-text-secondary)]">
                         {isPortuguese
-                          ? `Moeda de cobrança ativa: ${localization.currency ?? 'Não definida'}. Não convertemos preços automaticamente entre moedas.`
-                          : `Moneda de cobro activa: ${localization.currency ?? 'Sin definir'}. No convertimos precios automáticamente entre monedas.`}
+                          ? `Moeda de cobrança ativa: ${localization.currency ?? 'Não definida'}. `
+                          : `Moneda de cobro activa: ${localization.currency ?? 'Sin definir'}. `}
+                        {getCareCountryCurrencyNotice(
+                          session.patient?.careCountry ?? null,
+                          resolveCareCountryMarketLocale(
+                            session.patient?.careCountry ?? null,
+                            isPortuguese ? 'pt' : 'es',
+                          ),
+                        )}
                       </p>
                       {careCountrySuccess ? (
                         <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-[var(--au-text-primary)]">
-                          <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--au-brand-primary,#0ea5e9)]" />
+                          <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--au-success-text,#15803d)]" />
                           <span>{careCountrySuccess}</span>
                         </p>
                       ) : null}
                       {careCountryError ? (
-                        <p className="mt-2 flex items-start gap-1.5 text-xs font-medium text-[var(--au-danger-text)]">
-                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>{careCountryError}</span>
-                        </p>
+                        <div className="mt-2 rounded-xl border border-[var(--au-danger-border,#fecaca)] bg-[var(--au-danger-surface,#fef2f2)] p-3 text-xs text-[var(--au-danger-text,#b91c1c)]">
+                          <p className="flex items-start gap-1.5 font-medium">
+                            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>{careCountryError}</span>
+                          </p>
+                          {careCountryBlockReason === 'dispatch_pending_payment' &&
+                          careCountryCancelActionLabel ? (
+                            <div className="mt-2.5 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={isChangingCareCountry}
+                                onClick={() => {
+                                  void cancelPendingDispatchAndSwitch();
+                                }}
+                                className="inline-flex min-h-[36px] items-center rounded-full bg-[var(--au-brand-primary,#0ea5e9)] px-3.5 py-1.5 text-xs font-semibold text-[var(--au-brand-on-primary,#050505)] transition-colors hover:bg-[var(--au-brand-primary-hover,#0284c7)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--au-focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60"
+                              >
+                                {careCountryCancelActionLabel}
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
                       ) : null}
                     </div>
 

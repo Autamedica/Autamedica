@@ -100,6 +100,16 @@ class ProfileRepositoryImpl @Inject constructor(
         confirmed
     }
 
+    override suspend fun cancelPendingPaymentDispatches(): Result<Int> = runCatching {
+        authenticatedPatientUserId()
+        supabaseClient.postgrest
+            .rpc("cancel_my_pending_payment_dispatches")
+            .decodeAs<Int>()
+    }.onFailure {
+        if (it is CancellationException) throw it
+        SecureLog.error("[Profile] Failed cancelling pending payment dispatches", it)
+    }
+
     override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = runCatching {
         val userId = authenticatedPatientUserId()
         supabaseClient.postgrest

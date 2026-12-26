@@ -104,4 +104,22 @@
     <string name="pharmacy_flow_error_patient_role">Ingresá con una cuenta de paciente para solicitar una consulta.</string>
     <string name="pharmacy_flow_error_country_required">Seleccioná y confirmá tu país de atención (Argentina o Brasil) para continuar.</string>
     <string name="pharmacy_flow_error_server_permission">El servicio de Guardia encontró un error interno de permisos. Tus datos están bien; intentá nuevamente en unos minutos o contactá soporte.</string>
+    <string name="care_country_dialog_back">Volver</string>
+    <string name="care_country_dialog_understood">Entendido</string>
+    <string name="care_country_block_dispatch_pending_title">Tenés una guardia pendiente de pago</string>
+    <string name="care_country_block_dispatch_pending_body">Hay una solicitud de guardia esperando confirmación de pago. Podés completar el pago o cancelarla ahora para cambiar de país. No se borran pagos aprobados ni créditos.</string>
+    <string name="care_country_block_dispatch_pending_cancel_cta">Cancelar solicitud y cambiar país</string>
+    <string name="care_country_block_appointment_payment_title">Tenés un turno futuro pendiente de pago</string>
+    <string name="care_country_block_appointment_payment_body">Completá el pago o cancelá el turno pendiente desde tu agenda antes de cambiar tu país de atención.</string>
+    <string name="care_country_block_appointment_in_progress_title">Tenés una consulta en curso</string>
+    <string name="care_country_block_appointment_in_progress_body">Finalizá tu consulta actual antes de cambiar el país de atención.</string>
+    <string name="care_country_block_guardia_active_title">Tenés una consulta de guardia activa</string>
+    <string name="care_country_block_guardia_active_body">Tu solicitud de guardia está buscando médico o en atención. Finalizala o cancelala antes de cambiar el país de atención.</string>
+    <string name="care_country_block_changed_title">Tu país de atención ya cambió</string>
+    <string name="care_country_block_changed_body">Actualizamos tu país de atención desde otra sesión. Volvé a intentarlo si querés seleccionar otro mercado.</string>
+    <string name="care_country_block_unknown_title">No se pudo cambiar el país de atención</string>
+    <string name="care_country_block_unknown_body">Ocurrió un error al guardar el cambio. Verificá tu conexión e intentá nuevamente.</string>
+    <string name="care_country_switch_success_title">País actualizado a %1$s</string>
+    <string name="care_country_switch_currency_notice_from_ar">Tus créditos y saldo de billetera en ARS se conservan en su moneda original sin conversión y vuelven a estar disponibles al regresar a Argentina.</string>
+    <string name="care_country_switch_currency_notice_from_br">Tus créditos y saldo de billetera en BRL se conservan en su moneda original sin conversión y vuelven a estar disponibles al regresar a Brasil.</string>
 </resources>

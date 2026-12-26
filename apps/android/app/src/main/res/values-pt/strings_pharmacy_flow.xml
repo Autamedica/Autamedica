@@ -118,4 +118,22 @@
     <string name="market_notification_action">Ver detalhes</string>
     <string name="market_rx_end">Fim do tratamento · %1$s</string>
     <string name="market_rx_expiry">Validade · %1$s</string>
+    <string name="care_country_dialog_back">Voltar</string>
+    <string name="care_country_dialog_understood">Entendido</string>
+    <string name="care_country_block_dispatch_pending_title">Você tem um plantão aguardando pagamento</string>
+    <string name="care_country_block_dispatch_pending_body">Há uma solicitação de plantão aguardando confirmação de pagamento. Você pode concluir o pagamento ou cancelá-la agora para alterar o país. Pagamentos aprovados e créditos não são apagados.</string>
+    <string name="care_country_block_dispatch_pending_cancel_cta">Cancelar solicitação e alterar país</string>
+    <string name="care_country_block_appointment_payment_title">Você tem uma consulta futura aguardando pagamento</string>
+    <string name="care_country_block_appointment_payment_body">Conclua o pagamento ou cancele a consulta pendente na sua agenda antes de alterar o país de atendimento.</string>
+    <string name="care_country_block_appointment_in_progress_title">Você tem uma consulta em andamento</string>
+    <string name="care_country_block_appointment_in_progress_body">Finalize a consulta atual antes de alterar o país de atendimento.</string>
+    <string name="care_country_block_guardia_active_title">Você tem um plantão ativo</string>
+    <string name="care_country_block_guardia_active_body">Sua solicitação de plantão está buscando médico ou em atendimento. Finalize ou cancele o plantão antes de alterar o país de atendimento.</string>
+    <string name="care_country_block_changed_title">Seu país de atendimento já foi alterado</string>
+    <string name="care_country_block_changed_body">Atualizamos seu país de atendimento a partir de outra sessão. Tente novamente se desejar escolher outro mercado.</string>
+    <string name="care_country_block_unknown_title">Não foi possível alterar o país de atendimento</string>
+    <string name="care_country_block_unknown_body">Ocorreu um erro ao salvar a alteração. Verifique sua conexão e tente novamente.</string>
+    <string name="care_country_switch_success_title">País atualizado para %1$s</string>
+    <string name="care_country_switch_currency_notice_from_ar">Seus créditos e saldo da carteira em ARS permanecem na moeda de origem sem conversão e voltam a ficar disponíveis ao retornar à Argentina.</string>
+    <string name="care_country_switch_currency_notice_from_br">Seus créditos e saldo da carteira em BRL permanecem na moeda de origem sem conversão e voltam a ficar disponíveis ao retornar ao Brasil.</string>
 </resources>

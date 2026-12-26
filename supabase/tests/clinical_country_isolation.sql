@@ -449,6 +449,144 @@ DO $$ BEGIN
   IF has_table_privilege('anon','public.doctors','SELECT') THEN
     RAISE EXCEPTION 'Anonymous direct SELECT remains granted on public.doctors';
   END IF;
+  IF has_function_privilege('anon','public.cancel_my_pending_payment_dispatches()','EXECUTE') THEN
+    RAISE EXCEPTION 'Guest cancel_my_pending_payment_dispatches permission';
+  END IF;
 END $$;
+
+-- Issue #1277 regression: abandoned unpaid pending_payment dispatches expire safely
+-- on switch without deleting rows/payments, recent pending_payment dispatches report
+-- care_country_dispatch_pending_payment and unlock via cancel_my_pending_payment_dispatches(),
+-- while future pending-payment appointments and in-progress appointments report their own codes.
+DO $issue_1277$
+DECLARE
+  v_patient_uid uuid;
+  v_patient_id uuid;
+  v_doctor_id uuid;
+  v_abandoned_id uuid;
+  v_recent_id uuid;
+  v_appt_pending_id uuid;
+  v_appt_live_id uuid;
+  v_cancelled_count integer;
+BEGIN
+  SELECT uid, id INTO v_patient_uid, v_patient_id FROM country_fixture WHERE kind = 'patient_ar';
+  SELECT id INTO v_doctor_id FROM country_fixture WHERE kind = 'doctor_ar';
+
+  -- Clear prior authenticated JWT claim before inserting synthetic service fixtures.
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  -- 1. Abandoned (>15m) unpaid pending_payment dispatch does not block AR -> BR forever.
+  INSERT INTO public.pharmacy_dispatch_requests(
+    patient_dni, patient_phone, patient_name, tier_requested, status,
+    requested_by_user_id, care_country, cloudflare_room_id, created_at, payment_started_at
+  )
+  VALUES (
+    'CI-1277-OLD', '0000000000', 'Synthetic CI abandoned', 'general', 'pending_payment',
+    v_patient_uid, 'AR', 'ci-1277-abandoned-' || gen_random_uuid(),
+    now() - interval '2 hours', now() - interval '2 hours'
+  )
+  RETURNING id INTO v_abandoned_id;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', v_patient_uid)::text, true);
+  IF public.set_my_care_country('BR', 'AR') IS DISTINCT FROM 'BR' THEN
+    RAISE EXCEPTION 'Abandoned pending_payment dispatch blocked AR -> BR switch';
+  END IF;
+  -- Return to AR to exercise remaining causes.
+  PERFORM public.set_my_care_country('AR', 'BR');
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.pharmacy_dispatch_requests
+    WHERE id = v_abandoned_id AND status = 'expired'
+  ) THEN
+    RAISE EXCEPTION 'Abandoned pending_payment dispatch was deleted or not marked expired';
+  END IF;
+
+  -- 2. Recent (<15m) unpaid pending_payment dispatch blocks with specific code and unlocks on cancel.
+  INSERT INTO public.pharmacy_dispatch_requests(
+    patient_dni, patient_phone, patient_name, tier_requested, status,
+    requested_by_user_id, care_country, cloudflare_room_id, created_at, payment_started_at
+  )
+  VALUES (
+    'CI-1277-NEW', '0000000000', 'Synthetic CI recent', 'general', 'pending_payment',
+    v_patient_uid, 'AR', 'ci-1277-recent-' || gen_random_uuid(),
+    now() - interval '2 minutes', now() - interval '2 minutes'
+  )
+  RETURNING id INTO v_recent_id;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', v_patient_uid)::text, true);
+  BEGIN
+    PERFORM public.set_my_care_country('BR', 'AR');
+    RAISE EXCEPTION 'Recent pending_payment dispatch failed to block switch';
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN
+    IF SQLERRM <> 'care_country_dispatch_pending_payment' THEN RAISE; END IF;
+  END;
+
+  v_cancelled_count := public.cancel_my_pending_payment_dispatches();
+  IF v_cancelled_count < 1 THEN
+    RAISE EXCEPTION 'cancel_my_pending_payment_dispatches did not cancel recent pending_payment row';
+  END IF;
+  IF public.set_my_care_country('BR', 'AR') IS DISTINCT FROM 'BR' THEN
+    RAISE EXCEPTION 'Switch failed after cancelling pending_payment dispatch';
+  END IF;
+  PERFORM public.set_my_care_country('AR', 'BR');
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.pharmacy_dispatch_requests
+    WHERE id = v_recent_id AND status = 'cancelled'
+  ) THEN
+    RAISE EXCEPTION 'Cancelled pending_payment dispatch row was not preserved as cancelled';
+  END IF;
+
+  -- 3. Future appointment pending payment blocks with care_country_appointment_payment_pending.
+  INSERT INTO public.appointments(patient_id, doctor_id, start_time, end_time, status, type)
+  VALUES (
+    v_patient_id, v_doctor_id, now() + interval '2 days', now() + interval '2 days 30 minutes',
+    'payment_pending', 'telemedicine'
+  )
+  RETURNING id INTO v_appt_pending_id;
+
+  INSERT INTO public.appointment_payments(
+    appointment_id, patient_id, doctor_id, gross_amount, currency, status, checkout_url
+  )
+  VALUES (
+    v_appt_pending_id, v_patient_id, v_doctor_id, 100, 'ARS', 'pending', 'https://example.invalid/checkout'
+  );
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', v_patient_uid)::text, true);
+  BEGIN
+    PERFORM public.set_my_care_country('BR', 'AR');
+    RAISE EXCEPTION 'Future payment_pending appointment failed to block switch';
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN
+    IF SQLERRM <> 'care_country_appointment_payment_pending' THEN RAISE; END IF;
+  END;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  -- 4. In-progress appointment blocks with care_country_appointment_in_progress (takes precedence).
+  INSERT INTO public.appointments(patient_id, doctor_id, start_time, end_time, status, type)
+  VALUES (
+    v_patient_id, v_doctor_id, now() - interval '5 minutes', now() + interval '25 minutes',
+    'in_progress', 'telemedicine'
+  )
+  RETURNING id INTO v_appt_live_id;
+
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('role', 'authenticated', 'sub', v_patient_uid)::text, true);
+  BEGIN
+    PERFORM public.set_my_care_country('BR', 'AR');
+    RAISE EXCEPTION 'In-progress appointment failed to block switch';
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN
+    IF SQLERRM <> 'care_country_appointment_in_progress' THEN RAISE; END IF;
+  END;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+END $issue_1277$;
 ROLLBACK;
 
