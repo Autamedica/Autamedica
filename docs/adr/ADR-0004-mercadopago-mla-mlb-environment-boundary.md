@@ -2,7 +2,7 @@
 
 ## Estado
 
-Aceptado (2026-12-02)
+Aceptado (2026-12-02) · Actualizado (2026-12-27, Issue #1334: recepción de webhook MLA en Pacientes verificando vía broker HMAC de Empresas)
 
 ## Contexto
 
@@ -38,23 +38,26 @@ Se formaliza e impone mediante código y tests en CI el siguiente contrato de fr
 
 | País / Moneda | Cuenta Mercado Pago | Entorno propietario | Creación y consulta de pagos | Webhook y reconciliación |
 | --- | --- | --- | --- | --- |
-| **Argentina (`ARS`)** | **MLA** | `autamedica-companies` (`empresa.autamedica.com`) | Web/Pacientes firma HMAC (`GUEST_TOKEN_SECRET`) y llama a `POST https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker` (`create_wallet_topup_preference`, `get_wallet_topup_payment`, `search_wallet_topup_payment`) | Mercado Pago MLA → `POST https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook` (valida firma webhook MLA + consulta `/v1/payments/{id}` con token MLA) → `POST https://paciente.autamedica.com/api/ops/mercadopago/verified-argentina-payment` (HMAC `GUEST_TOKEN_SECRET`) → valida `ARS`, monto exacto y billetera `ARS` → `grant_patient_wallet_credit` idempotente |
+| **Argentina (`ARS`)** | **MLA** | `autamedica-companies` (`empresa.autamedica.com`) | Web/Pacientes firma HMAC (`GUEST_TOKEN_SECRET`) y llama a `POST https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker` (`create_preference`, `create_bricks_payment`, `create_appointment_preference`, `create_appointment_bricks_payment`, `create_wallet_topup_preference`, `create_wallet_topup_bricks_payment`, `get_*`, `search_*`, `verify_webhook_payment`) | Mercado Pago MLA → `POST https://paciente.autamedica.com/api/ops/mercadopago/argentina-webhook` (payload no confiable: solo `type=payment` + `id` numérico; persiste auditoría minimizada en `payment_webhook_events` antes de procesar y nunca lee secretos MP locales) → `POST https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker` (`action: 'verify_webhook_payment'`, HMAC `GUEST_TOKEN_SECRET`; valida `/users/me` AR/MLA, consulta `/v1/payments/{id}` con token MLA, valida `ARS`, cuenta y dominio `apt:` / `wallet_topup:` / `pharm:` y devuelve evidencia segura sin PII ni token) → reconciliación local en Pacientes (`argentina-verified-payment-reconciliation.ts`) con reglas de monto/moneda/referencia/idempotencia |
 | **Brasil (`BRL`)** | **MLB** | `autamedica-web` / `autamedica-patients` | Web/Pacientes llama directo a `api.mercadopago.com` con `MERCADOPAGO_ACCESS_TOKEN` local (o `MERCADOPAGO_ACCESS_TOKEN_BR` si algún día se agrega explícitamente) | Mercado Pago MLB → `POST ${appUrl}/api/payments/mercadopago/webhook` (valida firma webhook MLB + consulta `/v1/payments/{id}` con token MLB) → valida `BRL`, monto y billetera `BRL` → `grant_patient_wallet_credit` idempotente |
 
 ### Reglas invariantes obligatorias
 
 1. **Prohibición de credenciales argentinas en el entorno Web/Pacientes**:
-   - El servicio de pagos de pacientes (`appointment-payments.service.ts`) y `billing-currency.ts` **nunca** deben leer `MERCADOPAGO_ACCESS_TOKEN_AR` ni caer al `MERCADOPAGO_ACCESS_TOKEN` de Web/Pacientes cuando la moneda resuelta es `ARS`.
+   - El servicio de pagos de pacientes (`appointment-payments.service.ts`), `billing-currency.ts` y el receptor de notificaciones `apps/web/src/pages/api/ops/mercadopago/argentina-webhook.ts` **nunca** deben leer `MERCADOPAGO_ACCESS_TOKEN_AR`, `MERCADOPAGO_ACCESS_TOKEN` ni `MERCADOPAGO_WEBHOOK_SECRET` para procesar cobros `ARS`.
    - `getMercadoPagoMarketToken('ARS', getSecret)` en `apps/web` devuelve `null` inmediatamente sin invocar `getSecret`.
+   - `autamedica-companies` conserva únicamente `MERCADOPAGO_ACCESS_TOKEN` (MLA) y `GUEST_TOKEN_SECRET`; no requiere `MERCADOPAGO_WEBHOOK_SECRET` ni credenciales de Supabase para la recepción o auditoría de webhooks MLA.
 2. **Validación de identidad de cuenta MLA en el broker**:
-   - `apps/web/src/pages/api/ops/mercadopago/argentina-broker.ts` valida en cada operación `GET /users/me` exigiendo `country_id === 'AR'` y `site_id === 'MLA'`. Si alguien configurara por error un token MLB en `autamedica-companies`, el broker falla cerrado (`503 argentina_mercadopago_token_wrong_account`).
+   - `apps/web/src/pages/api/ops/mercadopago/argentina-broker.ts` valida en cada operación (incluida `verify_webhook_payment`) `GET /users/me` exigiendo `country_id === 'AR'` y `site_id === 'MLA'`. Si alguien configurara por error un token MLB en `autamedica-companies`, el broker falla cerrado (`503 argentina_mercadopago_token_wrong_account`).
+   - Las 6 creaciones de preferencia/pago en `argentina-broker.ts` envían `notification_url = 'https://paciente.autamedica.com/api/ops/mercadopago/argentina-webhook'`.
 3. **Aislamiento de webhooks y protección anti-bot**:
    - `apps/web/src/middleware.ts` exime del filtro de `User-Agent` únicamente los dos endpoints server-to-server autenticados por firma HMAC con timestamp:
      - `POST /api/ops/mercadopago/argentina-broker`
      - `POST /api/ops/mercadopago/verified-argentina-payment`
    - Ambos mantienen activos la verificación HMAC, el control anti-abuso por IP y el rate limiting de `/api/`.
+   - El receptor `POST https://paciente.autamedica.com/api/ops/mercadopago/argentina-webhook` trata todo payload entrante como no confiable, registra el evento minimizado en `payment_webhook_events` antes de procesar y reconcilia únicamente con evidencia autoritativa devuelta por el broker MLA (`verify_webhook_payment`).
 4. **Soberanía de billetera en acreditación**:
-   - `apps/web/src/lib/payments/wallet-topup-reconciliation.ts` exige coincidencia exacta entre la moneda del webhook receptor (`ARS` en `verified-argentina-payment.ts`, `BRL` en `appointment-payments.service.ts`), la moneda del pago devuelto por Mercado Pago y la moneda soberana resuelta del paciente (`patient_wallets.currency` / `cpf` / `dni` / `care_country`) antes de invocar `grant_patient_wallet_credit`.
+   - `apps/web/src/lib/payments/wallet-topup-reconciliation.ts` exige coincidencia exacta entre la moneda del webhook receptor (`ARS` en `argentina-verified-payment-reconciliation.ts` / `verified-argentina-payment.ts`, `BRL` en `appointment-payments.service.ts`), la moneda del pago devuelto por Mercado Pago y la moneda soberana resuelta del paciente (`patient_wallets.currency` / `cpf` / `dni` / `care_country`) antes de invocar `grant_patient_wallet_credit`.
 5. **Preservación de secretos productivos y circuitos independientes**:
    - No se requieren renombrados ni rotación de credenciales existentes en Cloudflare Pages.
    - El circuito móvil Android (`supabase/functions/patients-wallet-topup` y `mobile-payments-webhook`) corre en Supabase Edge Functions con su propio aislamiento de secretos y no comparte runtime con Cloudflare Pages.
@@ -63,16 +66,16 @@ Se formaliza e impone mediante código y tests en CI el siguiente contrato de fr
 
 ```mermaid
 flowchart LR
-  subgraph PatientWeb["Cloudflare Pages: autamedica-web / autamedica-patients (MLB)"]
+  subgraph PatientWeb["Cloudflare Pages: autamedica-web / autamedica-patients (MLB + Supabase)"]
     TopupAPI["POST /api/patients/wallet/topup"]
     PaySvc["appointmentPaymentsService"]
     BrWebhook["POST /api/payments/mercadopago/webhook"]
+    ArWebhook["POST /api/ops/mercadopago/argentina-webhook"]
     VerifiedAR["POST /api/ops/mercadopago/verified-argentina-payment"]
   end
 
   subgraph CompanyAR["Cloudflare Pages: autamedica-companies (MLA)"]
     ArBroker["POST /api/ops/mercadopago/argentina-broker"]
-    ArWebhook["POST /api/ops/mercadopago/argentina-webhook"]
   end
 
   subgraph MP["Mercado Pago"]
@@ -81,19 +84,23 @@ flowchart LR
   end
 
   subgraph DB["Supabase Postgres"]
-    WalletRPC["grant_patient_wallet_credit (idempotente)"]
+    AuditLog["payment_webhook_events"]
+    ReconcileDB["appointment_payments / pharmacy_dispatch_payments / grant_patient_wallet_credit"]
   end
 
   TopupAPI -->|"resolveBillingCurrency"| PaySvc
   PaySvc -->|"BRL: MERCADOPAGO_ACCESS_TOKEN local"| MLB
   MLB -->|"Webhook MLB"| BrWebhook
-  BrWebhook -->|"Valida BRL + billetera BRL"| WalletRPC
+  BrWebhook -->|"Valida BRL + billetera BRL"| ReconcileDB
 
   PaySvc -->|"ARS: POST firmado HMAC (sin leer token local)"| ArBroker
   ArBroker -->|"Valida /users/me AR/MLA + token MLA"| MLA
-  MLA -->|"Webhook MLA"| ArWebhook
-  ArWebhook -->|"POST firmado HMAC"| VerifiedAR
-  VerifiedAR -->|"Valida ARS + billetera ARS"| WalletRPC
+  MLA -->|"Webhook MLA (notificación no confiable)"| ArWebhook
+  ArWebhook -->|"1. Persiste recibo minimizado"| AuditLog
+  ArWebhook -->|"2. verify_webhook_payment (HMAC)"| ArBroker
+  ArBroker -->|"3. Evidencia segura AR/MLA sin PII"| ArWebhook
+  ArWebhook -->|"4. Reconcilia ARS idempotente"| ReconcileDB
+  VerifiedAR -->|"Reconciliación HMAC directa"| ReconcileDB
 ```
 
 ## Controles en CI
@@ -103,7 +110,8 @@ Los siguientes tests automatizados bloquean cualquier regresión futura de esta 
 - `apps/web/src/lib/payments/billing-currency.test.ts`: garantiza que `ARS` nunca lee secretos en el entorno Web y que `BRL` opera con `MERCADOPAGO_ACCESS_TOKEN` (sin exigir `_BR`).
 - `apps/web/src/pages/api/patients/wallet/topup.test.ts`: verifica el endpoint `POST /api/patients/wallet/topup` para pacientes AR (enrutado al broker de Empresas), pacientes BR (MLB directo), degradación `503` ante broker no disponible y `409` por conflicto monetario.
 - `apps/web/src/lib/payments/services/appointment-payments.wallet-topup.test.ts`: verifica el enrutamiento real de creación, consulta y webhook para `ARS` (broker HMAC `empresa.autamedica.com`) y `BRL` (MLB directo), e incluye un contrato estático que prohíbe referencias a `MERCADOPAGO_ACCESS_TOKEN_AR` en el servicio de pacientes y endpoint de topup.
-- `apps/web/src/pages/api/ops/mercadopago/argentina-wallet-topup-broker.test.ts`: prueba punta a punta el broker MLA (`create_wallet_topup_preference`, `get_wallet_topup_payment`, `search_wallet_topup_payment`), rechazo de token MLB en `/users/me`, `argentina-webhook.ts` y acreditación en `verified-argentina-payment.ts`.
+- `apps/web/src/pages/api/ops/mercadopago/argentina-wallet-topup-broker.test.ts`: prueba punta a punta el broker MLA (`create_wallet_topup_preference`, `get_wallet_topup_payment`, `search_wallet_topup_payment`, `verify_webhook_payment`), rechazo de token MLB en `/users/me`, recepción en `argentina-webhook.ts` (Pacientes) verificando vía broker y acreditación en `verified-argentina-payment.ts`.
+- `apps/web/src/lib/payments/argentina-webhook-broker-verification.test.ts`: cubre el contrato completo de la issue #1334 (payload/firma falsa sin evidencia MLA, reconciliación `appointment`/`wallet_topup`/`pharmacy_dispatch`, rechazo de token MLB, mismatches de monto/moneda/referencia, duplicados idempotentes, reintento `503` ante broker caído o auditoría no disponible, ausencia de PII/tokens y contrato estático de las 6 `notification_url` y ADR-0004).
 - `apps/web/src/middleware.test.ts`: verifica que ambos endpoints server-to-server firmados por HMAC queden exentos del filtro de `User-Agent`.
 
 ## Consecuencias
