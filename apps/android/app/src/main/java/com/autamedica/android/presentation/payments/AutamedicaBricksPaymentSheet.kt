@@ -221,7 +221,15 @@ fun AutamedicaBricksPaymentSheet(
     var webViewInstanceKey by remember(session.referenceId) { mutableIntStateOf(0) }
     var diagnosticCode by remember(session.referenceId) { mutableStateOf<String?>(null) }
     var detailMessage by remember(session.referenceId) { mutableStateOf<String?>(null) }
+    var walletReleasedOnError by remember(session.referenceId) { mutableStateOf(false) }
     var isFallingBack by remember(session.referenceId) { mutableStateOf(false) }
+
+    val formattedTotalAmount = remember(session.totalAmountMinor, locale) {
+        BricksPaymentPolicy.formatArsAmount(session.totalAmountMinor, locale)
+    }
+    val formattedWalletApplied = remember(session.walletAppliedMinor, locale) {
+        BricksPaymentPolicy.formatArsAmount(session.walletAppliedMinor, locale)
+    }
 
     fun reloadBrickForRetry() {
         if (phase == BricksContainerPhase.PROCESSING) return
@@ -229,6 +237,7 @@ fun AutamedicaBricksPaymentSheet(
         activeIdempotencyKey = BricksPaymentPolicy.generateIdempotencyKey(session.context, session.referenceId)
         diagnosticCode = null
         detailMessage = null
+        walletReleasedOnError = false
         phase = BricksContainerPhase.LOADING_BRICK
         webViewInstanceKey += 1
     }
@@ -304,6 +313,92 @@ fun AutamedicaBricksPaymentSheet(
                     thickness = AutamedicaTokens.Sizing.BorderHairline,
                     color = AutamedicaTokens.Colors.Border,
                 )
+
+                // 1b. Authoritative mixed-wallet breakdown when wallet credit reduces the MP charge
+                AuExpandableContent(
+                    visible = session.isMixedWalletPayment &&
+                        (phase == BricksContainerPhase.READY || phase == BricksContainerPhase.LOADING_BRICK),
+                    label = "BricksMixedWalletBreakdown",
+                ) {
+                    Surface(
+                        color = AutamedicaTokens.Colors.RxSurface,
+                        border = BorderStroke(
+                            AutamedicaTokens.Sizing.BorderHairline,
+                            AutamedicaTokens.Colors.RxBorder,
+                        ),
+                        shape = AutamedicaTokens.Shapes.Card,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = AutamedicaTokens.Spacing.Md,
+                                end = AutamedicaTokens.Spacing.Md,
+                                top = AutamedicaTokens.Spacing.Sm,
+                            ),
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                            modifier = Modifier.padding(
+                                horizontal = AutamedicaTokens.Spacing.Sm,
+                                vertical = AutamedicaTokens.Spacing.Xs,
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.bricks_payment_mixed_total_label),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.TextSecondary,
+                                )
+                                Text(
+                                    text = formattedTotalAmount,
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    fontWeight = FontWeight.Medium,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.bricks_payment_mixed_wallet_applied_label),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    color = AutamedicaTokens.Colors.RxText,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                                Text(
+                                    text = "- $formattedWalletApplied",
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AutamedicaTokens.Colors.RxText,
+                                )
+                            }
+                            HorizontalDivider(
+                                thickness = AutamedicaTokens.Sizing.BorderHairline,
+                                color = AutamedicaTokens.Colors.RxBorder,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.bricks_payment_mixed_difference_label),
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AutamedicaTokens.Colors.TextPrimary,
+                                )
+                                Text(
+                                    text = formattedAmount,
+                                    style = AutamedicaTokens.Typography.Caption,
+                                    fontWeight = FontWeight.Bold,
+                                    color = AutamedicaTokens.Colors.SkyAction,
+                                )
+                            }
+                        }
+                    }
+                }
 
                 // 2. Security / status strip (animated with AuExpandableContent respecting reduced motion)
                 AuExpandableContent(
@@ -453,6 +548,7 @@ fun AutamedicaBricksPaymentSheet(
                                                                                 resolveBrickSubmitInPage(webViewRef.value, event.submitId, false, code)
                                                                                 diagnosticCode = code
                                                                                 detailMessage = null
+                                                                                walletReleasedOnError = submission.walletReleased || session.isMixedWalletPayment
                                                                                 phase = BricksContainerPhase.ERROR
                                                                             }
                                                                         }
@@ -470,6 +566,7 @@ fun AutamedicaBricksPaymentSheet(
                                                                         resolveBrickSubmitInPage(webViewRef.value, event.submitId, false, code)
                                                                         diagnosticCode = code
                                                                         detailMessage = err.message
+                                                                        walletReleasedOnError = session.isMixedWalletPayment
                                                                         phase = if (offline) {
                                                                             BricksContainerPhase.OFFLINE
                                                                         } else {
@@ -646,6 +743,12 @@ fun AutamedicaBricksPaymentSheet(
                                 )
                             }
                             BricksContainerPhase.ERROR -> {
+                                val currentDetail = detailMessage
+                                val errorBody = when {
+                                    walletReleasedOnError -> stringResource(R.string.bricks_payment_wallet_released_body)
+                                    !currentDetail.isNullOrBlank() && !currentDetail.contains("{") -> currentDetail
+                                    else -> stringResource(R.string.bricks_payment_error_body)
+                                }
                                 BricksOutcomeCard(
                                     icon = Icons.Rounded.ErrorOutline,
                                     iconTint = AutamedicaTokens.Colors.Danger,
@@ -653,8 +756,7 @@ fun AutamedicaBricksPaymentSheet(
                                     borderColor = AutamedicaTokens.Colors.DangerBorder,
                                     titleColor = AutamedicaTokens.Colors.DangerText,
                                     title = stringResource(R.string.bricks_payment_error_title),
-                                    body = detailMessage?.takeIf { it.isNotBlank() && !it.contains("{") }
-                                        ?: stringResource(R.string.bricks_payment_error_body),
+                                    body = errorBody,
                                     diagnosticCode = diagnosticCode,
                                     primaryLabel = stringResource(R.string.bricks_payment_retry_cta),
                                     primaryIcon = Icons.Rounded.Refresh,

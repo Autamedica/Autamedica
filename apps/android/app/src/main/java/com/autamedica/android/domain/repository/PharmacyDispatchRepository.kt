@@ -19,6 +19,10 @@ data class DispatchCheckoutResult(
     val status: String,
     val checkoutUrl: String? = null,
     val fundedByCredit: Boolean = false,
+    val totalAmountCents: Long? = null,
+    val walletAppliedCents: Long = 0L,
+    val externalAmountCents: Long? = null,
+    val walletReleased: Boolean = false,
 )
 
 data class PharmacyEncounterDocument(

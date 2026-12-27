@@ -38,6 +38,7 @@ import {
   type AttributionOriginType,
   type PaymentLifecycleStatus,
 } from '@/lib/payments/reconciliation-state-machine'
+import { mixedWalletService } from '@/lib/payments/mixed-wallet.service'
 
 type Db = SupabaseClient<Database>
 
@@ -49,6 +50,9 @@ type ExistingAppointmentPayment = {
   checkout_url: string | null
   provider_preference_id: string | null
   gross_amount: number
+  wallet_credit_cents?: number | null
+  external_amount_cents?: number | null
+  wallet_reservation_id?: string | null
   currency: string
   patient_id: string
   doctor_id: string
@@ -501,8 +505,12 @@ export const appointmentPaymentsService = {
     checkoutUrl: string | null
     preferenceId: string | null
     amount: number
+    totalAmountCents?: number
+    walletAppliedCents?: number
+    externalAmountCents?: number
+    walletReservationId?: string | null
     currency: string
-    paymentSource: 'mercadopago' | 'patient_wallet'
+    paymentSource: 'mercadopago' | 'patient_wallet' | 'mixed_wallet_mercadopago'
     status: 'checkout_required' | 'covered_by_credit'
     walletLedgerId?: string | null
     remainingCreditCents?: number | null
@@ -539,11 +547,11 @@ export const appointmentPaymentsService = {
       throw new Error('payment_offer_amount_mismatch')
     }
 
-    const existing = await supabase
+    const existing = await (supabase as unknown as SupabaseClient)
       .from('appointment_payments')
-      .select('id, status, checkout_url, provider_preference_id, gross_amount, currency, patient_id, doctor_id')
+      .select('id, status, checkout_url, provider_preference_id, gross_amount, wallet_credit_cents, external_amount_cents, wallet_reservation_id, currency, patient_id, doctor_id')
       .eq('appointment_id', appointment.id)
-      .maybeSingle()
+      .maybeSingle<ExistingAppointmentPayment>()
 
     if (existing.error) {
       logger.error('[appointment-payments] existing payment lookup failed', {
@@ -578,14 +586,22 @@ export const appointmentPaymentsService = {
       existing.data.provider_preference_id &&
       existing.data.gross_amount === amountCents
     ) {
-      const existingPayment = existing.data as ExistingAppointmentPayment
+      const existingPayment = existing.data as unknown as ExistingAppointmentPayment
+      const existingWalletApplied = Number(existingPayment.wallet_credit_cents ?? 0)
+      const existingExternalCents = typeof existingPayment.external_amount_cents === 'number'
+        ? existingPayment.external_amount_cents
+        : Math.max(0, existingPayment.gross_amount - existingWalletApplied)
       return {
         appointmentPaymentId: existingPayment.id,
         checkoutUrl: existingPayment.checkout_url,
         preferenceId: existingPayment.provider_preference_id,
-        amount: existingPayment.gross_amount,
+        amount: existingExternalCents,
+        totalAmountCents: existingPayment.gross_amount,
+        walletAppliedCents: existingWalletApplied,
+        externalAmountCents: existingExternalCents,
+        walletReservationId: existingPayment.wallet_reservation_id ?? null,
         currency: existingPayment.currency,
-        paymentSource: 'mercadopago',
+        paymentSource: existingWalletApplied > 0 ? 'mixed_wallet_mercadopago' : 'mercadopago',
         status: 'checkout_required',
       }
     }
@@ -651,6 +667,9 @@ export const appointmentPaymentsService = {
         checkoutUrl: null,
         preferenceId: null,
         amount: walletPayment.amount_cents,
+        totalAmountCents: amountCents,
+        walletAppliedCents: amountCents,
+        externalAmountCents: 0,
         currency: billingCurrency,
         paymentSource: 'patient_wallet',
         status: 'covered_by_credit',
@@ -659,112 +678,165 @@ export const appointmentPaymentsService = {
       }
     }
 
+    // Partial wallet credit: atomically reserve available balance in locked_credit_cents
+    // before creating Mercado Pago preference for ONLY the remaining difference.
+    let walletAppliedCents = 0
+    let externalAmountCents = amountCents
+    let walletReservationId: string | null = null
+
+    if (
+      availableCreditCents > 0 &&
+      availableCreditCents < amountCents &&
+      (!walletCurrency || walletCurrency === billingCurrency)
+    ) {
+      const reservation = await mixedWalletService.reserveForPayment(
+        supabase as unknown as SupabaseClient,
+        {
+          patientId: input.patientId,
+          paymentDomain: 'appointment',
+          targetId: appointment.id,
+          totalAmountCents: amountCents,
+          currency: billingCurrency,
+        },
+      )
+      if (!reservation.ok) {
+        throw new Error(reservation.error ?? 'billing_currency_conflict')
+      }
+      if (reservation.mode === 'mixed' && reservation.walletAppliedCents > 0 && reservation.externalAmountCents > 0) {
+        walletAppliedCents = reservation.walletAppliedCents
+        externalAmountCents = reservation.externalAmountCents
+        walletReservationId = reservation.reservationId
+      }
+    }
+
     const marketExecution = resolveMercadoPagoMarketExecution(billingCurrency)
     if ('error' in marketExecution) {
+      if (walletReservationId) {
+        await mixedWalletService.releaseReservation(
+          supabase as unknown as SupabaseClient,
+          walletReservationId,
+          marketExecution.error,
+        ).catch(() => {})
+      }
       throw new Error(marketExecution.error)
     }
     let preferenceId = ''
     let checkoutUrl = ''
 
-    if (marketExecution.boundary === 'argentina_company_broker_mla') {
-      const brokerBody = JSON.stringify({
-        action: 'create_appointment_preference',
-        appointmentId: appointment.id,
-        patientId: input.patientId,
-        doctorId: appointment.doctor_id,
-        amountMinor: amountCents,
-        appointmentType: appointment.type ?? 'consultation',
-        returnBaseUrl: normalizeWalletTopupReturnOrigin(input.returnBaseUrl),
-      })
-      const brokerHeaders = await createMercadoPagoBrokerHeaders(
-        'POST',
-        marketExecution.brokerPath,
-        brokerBody,
-        input.runtimeEnv,
-      )
-      const brokerResponse = await fetch(
-        marketExecution.brokerUrl,
-        {
-          method: 'POST',
-          headers: brokerHeaders,
-          body: brokerBody,
-          signal: AbortSignal.timeout(18000),
-        },
-      )
-      if (!brokerResponse.ok) {
-        logger.error('[appointment-payments] Argentina appointment checkout broker unavailable', {
-          status: brokerResponse.status,
+    try {
+      if (marketExecution.boundary === 'argentina_company_broker_mla') {
+        const brokerBody = JSON.stringify({
+          action: 'create_appointment_preference',
           appointmentId: appointment.id,
+          patientId: input.patientId,
+          doctorId: appointment.doctor_id,
+          amountMinor: externalAmountCents,
+          appointmentType: appointment.type ?? 'consultation',
+          returnBaseUrl: normalizeWalletTopupReturnOrigin(input.returnBaseUrl),
         })
-        throw new Error('argentina_appointment_broker_unavailable')
-      }
+        const brokerHeaders = await createMercadoPagoBrokerHeaders(
+          'POST',
+          marketExecution.brokerPath,
+          brokerBody,
+          input.runtimeEnv,
+        )
+        const brokerResponse = await fetch(
+          marketExecution.brokerUrl,
+          {
+            method: 'POST',
+            headers: brokerHeaders,
+            body: brokerBody,
+            signal: AbortSignal.timeout(18000),
+          },
+        )
+        if (!brokerResponse.ok) {
+          logger.error('[appointment-payments] Argentina appointment checkout broker unavailable', {
+            status: brokerResponse.status,
+            appointmentId: appointment.id,
+          })
+          throw new Error('argentina_appointment_broker_unavailable')
+        }
 
-      const brokerResult = await brokerResponse.json() as {
-        success?: boolean
-        data?: { id?: string; init_point?: string; currency?: string }
-      }
-      if (
-        brokerResult.success !== true ||
-        brokerResult.data?.currency !== 'ARS' ||
-        !brokerResult.data?.id ||
-        !brokerResult.data?.init_point?.startsWith('https://')
-      ) {
-        throw new Error('argentina_appointment_broker_response_invalid')
-      }
+        const brokerResult = await brokerResponse.json() as {
+          success?: boolean
+          data?: { id?: string; init_point?: string; currency?: string }
+        }
+        if (
+          brokerResult.success !== true ||
+          brokerResult.data?.currency !== 'ARS' ||
+          !brokerResult.data?.id ||
+          !brokerResult.data?.init_point?.startsWith('https://')
+        ) {
+          throw new Error('argentina_appointment_broker_response_invalid')
+        }
 
-      preferenceId = brokerResult.data.id
-      checkoutUrl = brokerResult.data.init_point
-    } else {
-      assertWebhookRuntimeConfigured(input.runtimeEnv)
+        preferenceId = brokerResult.data.id
+        checkoutUrl = brokerResult.data.init_point
+      } else {
+        assertWebhookRuntimeConfigured(input.runtimeEnv)
 
-      const token = getMercadoPagoMarketToken('BRL', (name) => readRuntimeString(name, input.runtimeEnv))
-      if (!token) {
-        throw new Error('mercadopago_br_token_missing')
+        const token = getMercadoPagoMarketToken('BRL', (name) => readRuntimeString(name, input.runtimeEnv))
+        if (!token) {
+          throw new Error('mercadopago_br_token_missing')
+        }
+
+        const appUrl = getAppUrl(input.runtimeEnv)
+        const returnOrigin = input.returnBaseUrl
+          ? normalizeWalletTopupReturnOrigin(input.returnBaseUrl)
+          : appUrl
+        const amount = centsToMajorUnit(externalAmountCents)
+        const mpResponse = await mpFetch<MercadoPagoPreferenceResponse>(
+          '/checkout/preferences',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              items: [{
+                title: walletAppliedCents > 0
+                  ? 'AutaMedica - Consulta médica (diferença após saldo)'
+                  : 'AutaMedica - Consulta médica',
+                description: `Consulta ${appointment.type ?? 'consultation'} com revisão de encerramento incluída quando indicada`,
+                quantity: 1,
+                unit_price: amount,
+                currency_id: 'BRL',
+              }],
+              back_urls: {
+                success: `${returnOrigin}/patients/appointments?payment=success&appointmentId=${appointment.id}`,
+                failure: `${returnOrigin}/patients/appointments?payment=failure&appointmentId=${appointment.id}`,
+                pending: `${returnOrigin}/patients/appointments?payment=pending&appointmentId=${appointment.id}`,
+              },
+              auto_return: 'approved',
+              statement_descriptor: MERCADOPAGO_STATEMENT_DESCRIPTOR,
+              external_reference: `apt:${appointment.id}`,
+              notification_url: `${appUrl}/api/payments/mercadopago/webhook`,
+              metadata: {
+                payment_type: 'appointment',
+                appointment_id: appointment.id,
+                patient_id: appointment.patient_id,
+                doctor_id: appointment.doctor_id,
+                amount_cents: externalAmountCents,
+                total_amount_cents: amountCents,
+                wallet_credit_cents: walletAppliedCents,
+                currency: 'BRL',
+                country_code: 'BR',
+                care_model: 'episode_safe_closure',
+                ceeds_closure_included: true,
+              },
+            }),
+          },
+          token,
+        )
+        preferenceId = mpResponse.id
+        checkoutUrl = mpResponse.init_point
       }
-
-      const appUrl = getAppUrl(input.runtimeEnv)
-      const returnOrigin = input.returnBaseUrl
-        ? normalizeWalletTopupReturnOrigin(input.returnBaseUrl)
-        : appUrl
-      const amount = centsToMajorUnit(amountCents)
-      const mpResponse = await mpFetch<MercadoPagoPreferenceResponse>(
-        '/checkout/preferences',
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            items: [{
-              title: 'AutaMedica - Consulta médica',
-              description: `Consulta ${appointment.type ?? 'consultation'} com revisão de encerramento incluída quando indicada`,
-              quantity: 1,
-              unit_price: amount,
-              currency_id: 'BRL',
-            }],
-            back_urls: {
-              success: `${returnOrigin}/patients/appointments?payment=success&appointmentId=${appointment.id}`,
-              failure: `${returnOrigin}/patients/appointments?payment=failure&appointmentId=${appointment.id}`,
-              pending: `${returnOrigin}/patients/appointments?payment=pending&appointmentId=${appointment.id}`,
-            },
-            auto_return: 'approved',
-            statement_descriptor: MERCADOPAGO_STATEMENT_DESCRIPTOR,
-            external_reference: `apt:${appointment.id}`,
-            notification_url: `${appUrl}/api/payments/mercadopago/webhook`,
-            metadata: {
-              payment_type: 'appointment',
-              appointment_id: appointment.id,
-              patient_id: appointment.patient_id,
-              doctor_id: appointment.doctor_id,
-              amount_cents: amountCents,
-              currency: 'BRL',
-              country_code: 'BR',
-              care_model: 'episode_safe_closure',
-              ceeds_closure_included: true,
-            },
-          }),
-        },
-        token,
-      )
-      preferenceId = mpResponse.id
-      checkoutUrl = mpResponse.init_point
+    } catch (providerError) {
+      if (walletReservationId) {
+        await mixedWalletService.releaseReservation(
+          supabase as unknown as SupabaseClient,
+          walletReservationId,
+          'appointment_checkout_create_failed',
+        ).catch(() => {})
+      }
+      throw providerError
     }
 
     const { data, error } = await supabase
@@ -774,6 +846,11 @@ export const appointmentPaymentsService = {
         patient_id: input.patientId,
         doctor_id: appointment.doctor_id,
         gross_amount: amountCents,
+        ...(walletAppliedCents > 0 ? {
+          wallet_credit_cents: walletAppliedCents,
+          external_amount_cents: externalAmountCents,
+          wallet_reservation_id: walletReservationId,
+        } : {}),
         currency: billingCurrency,
         status: 'pending',
         provider: APPOINTMENT_PAYMENT_PROVIDER,
@@ -790,6 +867,12 @@ export const appointmentPaymentsService = {
           care_model: 'episode_safe_closure',
           ceeds_closure_included: true,
           patient_billable_ceeds_review: false,
+          ...(walletAppliedCents > 0 ? {
+            wallet_credit_cents: walletAppliedCents,
+            external_amount_cents: externalAmountCents,
+            wallet_reservation_id: walletReservationId,
+            funding_source: 'mixed_wallet_mercadopago',
+          } : {}),
           ...(input.attribution?.originType ? { origin_type: input.attribution.originType } : {}),
           ...(input.attribution?.sourceCode ? { source_code: input.attribution.sourceCode } : {}),
           ...(input.attribution?.campaignCode ? { campaign_code: input.attribution.campaignCode } : {}),
@@ -802,6 +885,13 @@ export const appointmentPaymentsService = {
       .single()
 
     if (error) {
+      if (walletReservationId) {
+        await mixedWalletService.releaseReservation(
+          supabase as unknown as SupabaseClient,
+          walletReservationId,
+          'appointment_payment_upsert_failed',
+        ).catch(() => {})
+      }
       logger.error('[appointment-payments] upsert appointment payment failed', {
         appointmentId: appointment.id,
         error,
@@ -817,9 +907,13 @@ export const appointmentPaymentsService = {
       appointmentPaymentId: data.id,
       checkoutUrl,
       preferenceId,
-      amount: amountCents,
+      amount: externalAmountCents,
+      totalAmountCents: amountCents,
+      walletAppliedCents,
+      externalAmountCents,
+      walletReservationId,
       currency: billingCurrency,
-      paymentSource: 'mercadopago',
+      paymentSource: walletAppliedCents > 0 ? 'mixed_wallet_mercadopago' : 'mercadopago',
       status: 'checkout_required',
     }
   },
@@ -1018,9 +1112,9 @@ export const appointmentPaymentsService = {
       return { handled: false, ignored: true, reason: 'payment_currency_mismatch' }
     }
 
-    const { data: existingPayment, error: existingPaymentError } = await supabase
+    const { data: existingPayment, error: existingPaymentError } = await (supabase as unknown as SupabaseClient)
       .from('appointment_payments')
-      .select('id, status, gross_amount, currency, patient_id, doctor_id, provider_payment_id, refunded_amount_cents')
+      .select('id, status, gross_amount, wallet_credit_cents, external_amount_cents, wallet_reservation_id, currency, patient_id, doctor_id, provider_payment_id, refunded_amount_cents')
       .eq('appointment_id', appointment.id)
       .maybeSingle()
 
@@ -1037,6 +1131,9 @@ export const appointmentPaymentsService = {
       id: string
       status?: string | null
       gross_amount: number
+      wallet_credit_cents?: number | null
+      external_amount_cents?: number | null
+      wallet_reservation_id?: string | null
       currency: string
       patient_id: string
       doctor_id: string
@@ -1051,15 +1148,20 @@ export const appointmentPaymentsService = {
           ? 'ARS'
           : null
 
-    const expectedAmountCents = existingRow?.gross_amount ?? appointment.doctor?.consultation_fee ?? null
+    const existingWalletCreditCents = Number(existingRow?.wallet_credit_cents ?? 0)
+    const expectedExternalAmountCents = existingRow
+      ? (typeof existingRow.external_amount_cents === 'number'
+        ? existingRow.external_amount_cents
+        : Math.max(0, existingRow.gross_amount - existingWalletCreditCents))
+      : (appointment.doctor?.consultation_fee ?? null)
     const expectedCurrency = existingRow?.currency ?? marketCurrency ?? options?.expectedCurrency ?? null
 
     if (!expectedCurrency || currency !== expectedCurrency) {
       throw new Error(`payment_currency_mismatch:${currency}:${expectedCurrency ?? 'unresolved'}`)
     }
 
-    if (status === 'approved' && expectedAmountCents !== null && amountCents !== expectedAmountCents) {
-      throw new Error(`payment_amount_mismatch:${amountCents}:${expectedAmountCents}`)
+    if (status === 'approved' && expectedExternalAmountCents !== null && amountCents !== expectedExternalAmountCents) {
+      throw new Error(`payment_amount_mismatch:${amountCents}:${expectedExternalAmountCents}`)
     }
 
     if (
@@ -1126,13 +1228,19 @@ export const appointmentPaymentsService = {
         ? payment.date_approved ?? new Date().toISOString()
         : null
 
+    const grossAmountCents = existingRow?.gross_amount ?? amountCents
     const { error } = await supabase
       .from('appointment_payments')
       .upsert({
         appointment_id: appointment.id,
         patient_id: appointment.patient_id,
         doctor_id: appointment.doctor_id,
-        gross_amount: amountCents,
+        gross_amount: grossAmountCents,
+        ...(existingWalletCreditCents > 0 ? {
+          wallet_credit_cents: existingWalletCreditCents,
+          external_amount_cents: expectedExternalAmountCents ?? amountCents,
+          wallet_reservation_id: existingRow?.wallet_reservation_id ?? null,
+        } : {}),
         currency,
         status,
         provider: APPOINTMENT_PAYMENT_PROVIDER,
@@ -1150,6 +1258,12 @@ export const appointmentPaymentsService = {
           mp_date_last_updated: payment.date_last_updated ?? null,
           mp_transaction_details: payment.transaction_details ?? null,
           payment_method_id: payment.payment_method_id ?? null,
+          ...(existingWalletCreditCents > 0 ? {
+            wallet_credit_cents: existingWalletCreditCents,
+            external_amount_cents: expectedExternalAmountCents ?? amountCents,
+            wallet_reservation_id: existingRow?.wallet_reservation_id ?? null,
+            funding_source: 'mixed_wallet_mercadopago',
+          } : {}),
         }),
         updated_at: new Date().toISOString(),
       } as never, {

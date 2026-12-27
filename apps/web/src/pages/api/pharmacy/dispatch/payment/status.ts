@@ -17,6 +17,7 @@ import {
 } from '@/lib/pharmacy/payments/referral-finance'
 import { logger } from '@autamedica/shared'
 import { consultationCreditsService } from '@/lib/payments/consultation-credits.service'
+import { mixedWalletService } from '@/lib/payments/mixed-wallet.service'
 
 /**
  * Patient-facing read is protected by the original scoped guest token and
@@ -38,7 +39,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     if (!dispatch) return unauthorized('pharmacy_request_token_required')
 
     const fetchPayment = async () => admin.from('pharmacy_dispatch_payments')
-      .select('id,provider,provider_payment_id,provider_preference_id,status,amount_minor,currency,metadata')
+      .select('id,provider,provider_payment_id,provider_preference_id,status,amount_minor,wallet_credit_cents,external_amount_minor,wallet_reservation_id,currency,metadata')
       .eq('dispatch_request_id',dispatch.id)
       .maybeSingle()
 
@@ -58,11 +59,53 @@ export const POST: APIRoute = async ({ request, locals }) => {
         fundingSource: 'consultation_credit',
         creditId: credit.creditId,
         amountCents: 0,
+        totalAmountCents: 0,
+        walletAppliedCents: 0,
+        externalAmountCents: 0,
         currency: dispatch.care_country === 'BR' ? 'BRL' : 'ARS',
         manualApprovalRequired: false,
       })
     }
-    if (!local) return jsonOk({ status: 'not_started', fundedByCredit: false })
+
+    const walletPatientId = dispatch.patient_id && dispatch.requested_by_user_id ? dispatch.patient_id : null
+    const expectedCurrency = dispatch.care_country === 'BR' ? 'BRL' : 'ARS'
+
+    if (!local) {
+      if (walletPatientId && (dispatch.care_country === 'AR' || dispatch.care_country === 'BR')) {
+        const { data: pricing } = await (admin as any)
+          .from('pharmacy_dispatch_pricing_configs')
+          .select('consultation_price_minor,currency')
+          .eq('country_code', dispatch.care_country)
+          .maybeSingle()
+        const totalMinor = Number(pricing?.consultation_price_minor ?? 0)
+        if (totalMinor > 0) {
+          const quote = await mixedWalletService.quotePayment(admin, {
+            patientId: walletPatientId,
+            totalAmountCents: totalMinor,
+            currency: expectedCurrency,
+            paymentDomain: 'pharmacy_dispatch',
+            targetId: dispatch.id,
+          }).catch(() => null)
+          if (quote?.ok) {
+            return jsonOk({
+              status: 'not_started',
+              fundedByCredit: false,
+              mode: quote.mode,
+              currency: quote.currency,
+              amountCents: quote.externalAmountCents,
+              totalAmountCents: quote.totalAmountCents,
+              walletAvailableCents: quote.walletAvailableCents,
+              walletAppliedCents: quote.walletAppliedCents,
+              externalAmountCents: quote.externalAmountCents,
+              remainingWalletCents: quote.remainingWalletCents,
+              walletReservationId: quote.reservationId,
+              walletReservationStatus: quote.reservationStatus,
+            })
+          }
+        }
+      }
+      return jsonOk({ status: 'not_started', fundedByCredit: false })
+    }
 
     const isManualOverride = String(local.provider_payment_id ?? '').startsWith('MANUAL_OVERRIDE_')
     const returnedPaymentId = typeof body?.paymentId === 'string' && /^\d{1,20}$/.test(body.paymentId.trim())
@@ -174,6 +217,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
                 dispatch_request_id: dispatch.id,
                 provider_payment_id: null,
                 amount_minor: local.amount_minor,
+                wallet_credit_cents: (local as { wallet_credit_cents?: number | null }).wallet_credit_cents ?? 0,
+                external_amount_minor: (local as { external_amount_minor?: number | null }).external_amount_minor ?? null,
                 currency: local.currency,
                 status: local.status,
                 provider: local.provider,
@@ -201,9 +246,50 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
     const { data: latest, error: latestError } = await fetchPayment()
     if (latestError) throw latestError
+    const latestWalletApplied = Number((latest as { wallet_credit_cents?: number | null } | null)?.wallet_credit_cents ?? 0)
+    const latestTotalMinor = latest?.amount_minor ?? null
+    const latestExternalMinor = latestTotalMinor != null
+      ? (typeof (latest as { external_amount_minor?: number | null } | null)?.external_amount_minor === 'number'
+        ? Number((latest as { external_amount_minor?: number | null }).external_amount_minor)
+        : Math.max(0, latestTotalMinor - latestWalletApplied))
+      : null
+    const fundedByWallet = latest?.provider === 'autamedica_wallet' && latest?.status === 'approved'
+    const walletReleased = latest != null
+      && ['rejected', 'cancelled', 'failed'].includes(latest.status)
+      && latestWalletApplied > 0
+
+    // If a previous attempt failed/rejected, compute fresh wallet quote so UI can immediately retry.
+    let retryQuote: Awaited<ReturnType<typeof mixedWalletService.quotePayment>> | null = null
+    if (
+      walletPatientId
+      && latest != null
+      && ['rejected', 'cancelled', 'failed'].includes(latest.status)
+      && latestTotalMinor != null
+      && latestTotalMinor > 0
+    ) {
+      retryQuote = await mixedWalletService.quotePayment(admin, {
+        patientId: walletPatientId,
+        totalAmountCents: latestTotalMinor,
+        currency: expectedCurrency,
+        paymentDomain: 'pharmacy_dispatch',
+        targetId: dispatch.id,
+      }).catch(() => null)
+    }
+
     return jsonOk({
       status: latest?.status ?? 'not_started',
-      amountCents: latest?.amount_minor ?? null,
+      fundedByCredit: fundedByWallet,
+      ...(fundedByWallet ? { fundingSource: 'patient_wallet' } : {}),
+      amountCents: retryQuote?.ok ? retryQuote.externalAmountCents : (fundedByWallet ? 0 : latestExternalMinor),
+      totalAmountCents: latestTotalMinor,
+      walletAppliedCents: retryQuote?.ok ? retryQuote.walletAppliedCents : latestWalletApplied,
+      externalAmountCents: retryQuote?.ok ? retryQuote.externalAmountCents : (fundedByWallet ? 0 : latestExternalMinor),
+      ...(retryQuote?.ok ? {
+        mode: retryQuote.mode,
+        walletAvailableCents: retryQuote.walletAvailableCents,
+        remainingWalletCents: retryQuote.remainingWalletCents,
+      } : {}),
+      walletReleased,
       currency: latest?.currency ?? null,
       // Legacy rows created by the old manual fallback are recovered by the
       // next Pagar action; never block the real Mercado Pago checkout behind review.

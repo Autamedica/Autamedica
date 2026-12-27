@@ -249,6 +249,145 @@ class BricksThreePlacesViewModelTest {
             brVm.viewModelScope.cancel()
         }
 
+    @Test
+    fun `guardia AR mixed wallet mounts Bricks only for ARS 18000 difference, settles 100pct wallet without Bricks, and exposes walletReleased on rejection`() =
+        runTest(testDispatcher) {
+            val arDispatch = PharmacyDispatchRequest(
+                id = "11111111-1111-4111-8111-111111111199",
+                careCountry = "AR",
+                currency = "ARS",
+                priceMinor = 3_800_000,
+                patientDni = "28999888",
+                patientPhone = "+5491122334455",
+                patientName = "Lucia Gomez",
+                status = "pending_payment",
+                cloudflareRoomId = "cf-room-ar-mixed",
+                createdAt = "2026-12-27T01:00:00Z",
+            )
+            val mixedRepo = FakeBricksPharmacyRepo(activeRequest = arDispatch)
+            mixedRepo.paymentStatusResult = Result.success(
+                DispatchCheckoutResult(
+                    status = "not_started",
+                    totalAmountCents = 3_800_000L,
+                    walletAppliedCents = 2_000_000L,
+                    externalAmountCents = 1_800_000L,
+                ),
+            )
+            val vm = PharmacyIntakeViewModel(
+                savedStateHandle = SavedStateHandle(),
+                authRepository = FakeBricksAuthRepo(syntheticArUser),
+                profileRepository = FakeBricksProfileRepo(syntheticArUser, careCountry = "AR"),
+                pharmacyDispatchRepository = mixedRepo,
+            )
+            testScheduler.runCurrent()
+
+            vm.beginDispatchCheckout()
+            testScheduler.runCurrent()
+
+            val session = vm.uiState.value.activeBricksPayment
+            assertThat(session).isNotNull()
+            assertThat(session!!.amountMinor).isEqualTo(1_800_000L)
+            assertThat(session.totalAmountMinor).isEqualTo(3_800_000L)
+            assertThat(session.walletAppliedMinor).isEqualTo(2_000_000L)
+            assertThat(session.isMixedWalletPayment).isTrue()
+            val hostedUrl = BricksPaymentPolicy.buildHostedBrickUrl(
+                baseOrigin = "https://paciente.autamedica.com",
+                amountMinor = session.amountMinor,
+                locale = "es-AR",
+            )
+            assertThat(hostedUrl).contains("amountMinor=1800000")
+
+            // Rejected Bricks payment releases wallet hold without losing queue
+            mixedRepo.bricksResult = Result.success(
+                BricksSubmissionResult(
+                    status = "rejected",
+                    paymentId = "mp-rej-1",
+                    amountCents = 1_800_000L,
+                    totalAmountCents = 3_800_000L,
+                    walletAppliedCents = 2_000_000L,
+                    externalAmountCents = 1_800_000L,
+                    walletReleased = true,
+                    reconciled = true,
+                ),
+            )
+            mixedRepo.paymentStatusResult = Result.success(
+                DispatchCheckoutResult(
+                    status = "rejected",
+                    totalAmountCents = 3_800_000L,
+                    walletAppliedCents = 2_000_000L,
+                    externalAmountCents = 1_800_000L,
+                    walletReleased = true,
+                ),
+            )
+            val submitRes = vm.submitBricksPayment("brk_grd_mixed_0000000001", syntheticFormData)
+            assertThat(submitRes.isSuccess).isTrue()
+            assertThat(vm.uiState.value.walletReleased).isTrue()
+            assertThat(vm.uiState.value.activeRequestId).isEqualTo(arDispatch.id)
+
+            // 100% wallet coverage -> settles via create endpoint without mounting Bricks
+            val fullWalletRepo = FakeBricksPharmacyRepo(activeRequest = arDispatch)
+            fullWalletRepo.paymentStatusResult = Result.success(
+                DispatchCheckoutResult(
+                    status = "not_started",
+                    totalAmountCents = 3_800_000L,
+                    walletAppliedCents = 3_800_000L,
+                    externalAmountCents = 0L,
+                ),
+            )
+            val fullVm = PharmacyIntakeViewModel(
+                savedStateHandle = SavedStateHandle(),
+                authRepository = FakeBricksAuthRepo(syntheticArUser),
+                profileRepository = FakeBricksProfileRepo(syntheticArUser, careCountry = "AR"),
+                pharmacyDispatchRepository = fullWalletRepo,
+            )
+            testScheduler.runCurrent()
+            fullVm.beginDispatchCheckout()
+            testScheduler.runCurrent()
+            assertThat(fullVm.uiState.value.activeBricksPayment).isNull()
+            assertThat(fullWalletRepo.checkoutProCalls).isEqualTo(1)
+
+            vm.viewModelScope.cancel()
+            fullVm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun `appointments AR mixed wallet mounts Bricks only for external difference and exposes breakdown`() =
+        runTest(testDispatcher) {
+            val arRepo = FakeBricksAppointmentRepo(careCountry = "AR")
+            arRepo.paymentExecution = Result.success(
+                AppointmentPaymentExecution(
+                    status = "pending",
+                    checkoutUrl = "https://www.mercadopago.com.ar/checkout/apt-mixed-18k",
+                    amountCents = 1_800_000L,
+                    totalAmountCents = 3_800_000L,
+                    walletAppliedCents = 2_000_000L,
+                    externalAmountCents = 1_800_000L,
+                    currency = "ARS",
+                    paymentSource = "mixed_wallet_mercadopago",
+                ),
+            )
+            val store = PatientClinicStore(arRepo, FakeBricksTelemedicineRepo(), testDispatcher)
+            val vm = AppointmentsViewModel(store, arRepo, FakeBricksAuthRepo(syntheticArUser))
+            advanceUntilIdle()
+
+            vm.toggleBookingSection()
+            vm.selectDoctor(vm.uiState.value.availableDoctors.first())
+            advanceUntilIdle()
+
+            vm.confirmQuickBooking()
+            testScheduler.runCurrent()
+
+            val session = vm.uiState.value.activeBricksPayment
+            assertThat(session).isNotNull()
+            assertThat(session!!.context).isEqualTo(BricksPaymentContext.APPOINTMENT)
+            assertThat(session.amountMinor).isEqualTo(1_800_000L)
+            assertThat(session.totalAmountMinor).isEqualTo(3_800_000L)
+            assertThat(session.walletAppliedMinor).isEqualTo(2_000_000L)
+            assertThat(session.isMixedWalletPayment).isTrue()
+
+            vm.viewModelScope.cancel()
+        }
+
     // ── PLACE 2: TURNOS ANDROID (AppointmentsViewModel + ConsultationHubViewModel) ─
 
     @Test

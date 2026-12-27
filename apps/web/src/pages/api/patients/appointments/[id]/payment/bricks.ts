@@ -20,6 +20,7 @@ import {
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
 import { getOperationalPaymentSwitches } from '@/lib/payments/operational-switches'
 import { appointmentPaymentsService } from '@/lib/payments/services/appointment-payments.service'
+import { mixedWalletService } from '@/lib/payments/mixed-wallet.service'
 import { captureSentryException } from '@/lib/observability/sentry'
 
 export const prerender = false
@@ -88,6 +89,8 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
 
   let failureStage = 'initialize'
   let brokerHttpStatus: number | null = null
+  let reservedWalletId: string | null = null
+  let admin: SupabaseClient | null = null
 
   try {
     const body = await request.json().catch(() => null)
@@ -110,8 +113,9 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       return badRequest('invalid_bricks_payment_data')
     }
 
-    const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
-    const switches = await getOperationalPaymentSwitches(admin).catch(() => null)
+    const adminClient = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient
+    admin = adminClient
+    const switches = await getOperationalPaymentSwitches(adminClient).catch(() => null)
     if (!switches?.global_pix_mp_payments_enabled) {
       return serviceUnavailable('global_pix_mp_payments_disabled')
     }
@@ -234,9 +238,72 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
           fundedByCredit: true,
           paymentSource: 'patient_wallet',
           amountCents: 0,
+          totalAmountCents: amountCents,
+          walletAppliedCents: amountCents,
+          externalAmountCents: 0,
           currency: 'ARS',
           reconciled: true,
         })
+      }
+    }
+
+    // Partial wallet balance: atomically hold available credit in locked_credit_cents
+    // and charge Mercado Pago Bricks ONLY for the remaining difference.
+    let walletAppliedCents = 0
+    let externalAmountCents = amountCents
+    let walletReservationId: string | null = null
+
+    if (
+      availableCreditCents > 0 &&
+      availableCreditCents < amountCents &&
+      (!walletCurrency || walletCurrency === 'ARS')
+    ) {
+      failureStage = 'reserve_partial_wallet_credit'
+      const reservation = await mixedWalletService.reserveForPayment(admin, {
+        patientId: context.patientId,
+        paymentDomain: 'appointment',
+        targetId: appointment.id,
+        totalAmountCents: amountCents,
+        currency: 'ARS',
+        idempotencyKey: `bricks_appt_wallet:${appointment.id}:${idempotencyKey}`,
+      })
+      if (!reservation.ok) {
+        return conflict(reservation.error ?? 'billing_currency_conflict')
+      }
+      if (reservation.mode === 'mixed' && reservation.walletAppliedCents > 0 && reservation.externalAmountCents > 0) {
+        walletAppliedCents = reservation.walletAppliedCents
+        externalAmountCents = reservation.externalAmountCents
+        walletReservationId = reservation.reservationId
+        reservedWalletId = reservation.reservationId
+
+        const { error: preUpsertError } = await admin
+          .from('appointment_payments')
+          .upsert({
+            appointment_id: appointment.id,
+            patient_id: context.patientId,
+            doctor_id: appointment.doctor_id,
+            gross_amount: amountCents,
+            wallet_credit_cents: walletAppliedCents,
+            external_amount_cents: externalAmountCents,
+            wallet_reservation_id: walletReservationId,
+            currency: 'ARS',
+            status: 'pending',
+            provider: 'mercadopago',
+            idempotency_key: `appointment_payment:${appointment.id}`,
+            metadata: {
+              payment_type: 'appointment',
+              appointment_id: appointment.id,
+              patient_id: context.patientId,
+              doctor_id: appointment.doctor_id,
+              wallet_credit_cents: walletAppliedCents,
+              external_amount_cents: externalAmountCents,
+              wallet_reservation_id: walletReservationId,
+              funding_source: 'mixed_wallet_mercadopago',
+              checkout_channel: 'bricks',
+            },
+            updated_at: new Date().toISOString(),
+          } as never, { onConflict: 'appointment_id' })
+        if (preUpsertError) throw preUpsertError
       }
     }
 
@@ -255,7 +322,7 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       patientId: context.patientId,
       doctorId: appointment.doctor_id,
       appointmentType: appointment.type ?? 'consultation',
-      amountMinor: amountCents,
+      amountMinor: externalAmountCents,
       idempotencyKey,
       ...(typeof profileRow?.email === 'string' && profileRow.email.trim()
         ? { payerEmail: profileRow.email.trim() }
@@ -280,6 +347,10 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
 
     if (!brokerResponse.ok) {
       brokerHttpStatus = brokerResponse.status
+      if (reservedWalletId) {
+        await mixedWalletService.releaseReservation(admin, reservedWalletId, 'appointment_bricks_broker_unavailable').catch(() => {})
+        reservedWalletId = null
+      }
       return serviceUnavailable('argentina_appointment_bricks_broker_unavailable')
     }
 
@@ -290,6 +361,10 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     }
     const verifiedPayment = brokerResult.data?.payment
     if (brokerResult.success !== true || !verifiedPayment) {
+      if (reservedWalletId) {
+        await mixedWalletService.releaseReservation(admin, reservedWalletId, 'appointment_bricks_response_invalid').catch(() => {})
+        reservedWalletId = null
+      }
       return serviceUnavailable('argentina_appointment_bricks_response_invalid')
     }
 
@@ -319,16 +394,30 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       (latestRow as { status?: string } | null)?.status ??
       (verifiedPayment.status === 'approved' ? 'pending' : verifiedPayment.status)
 
+    let walletReleased = false
+    if (reservedWalletId && ['rejected', 'cancelled', 'failed'].includes(resolvedStatus)) {
+      const rel = await mixedWalletService.releaseReservation(admin, reservedWalletId, `appointment_bricks_${resolvedStatus}`).catch(() => null)
+      walletReleased = rel?.released === true
+    }
+    reservedWalletId = null
+
     return jsonOk({
       status: resolvedStatus,
       paymentId:
         (latestRow as { provider_payment_id?: string } | null)?.provider_payment_id ??
         String(verifiedPayment.id),
-      amountCents,
+      amountCents: externalAmountCents,
+      totalAmountCents: amountCents,
+      walletAppliedCents,
+      externalAmountCents,
+      walletReleased,
       currency: 'ARS',
       reconciled: reconciled.handled,
     })
   } catch (error) {
+    if (admin && reservedWalletId) {
+      await mixedWalletService.releaseReservation(admin, reservedWalletId, `appointment_bricks_error:${failureStage}`).catch(() => {})
+    }
     const reason = error instanceof Error ? error.message : 'unknown'
     logger.error('[patients/appointments/[id]/payment/bricks] POST error', {
       appointmentId,

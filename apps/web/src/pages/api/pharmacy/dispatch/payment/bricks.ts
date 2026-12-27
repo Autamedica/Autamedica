@@ -10,6 +10,7 @@ import {
 } from '@/lib/pharmacy/payments/referral-finance'
 import { logger } from '@autamedica/shared'
 import { captureSentryException } from '@/lib/observability/sentry'
+import { mixedWalletService } from '@/lib/payments/mixed-wallet.service'
 
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,96}$/
 
@@ -163,6 +164,7 @@ async function readArgentinaBrokerErrorCode(response: Response): Promise<string 
 export const POST: APIRoute = async ({ request, locals }) => {
   let admin: SupabaseClient | null = null
   let initializedPaymentId: string | null = null
+  let reservedWalletId: string | null = null
   let failureStage = 'initialize'
   let brokerHttpStatus: number | null = null
   let brokerErrorCode: string | null = null
@@ -230,9 +232,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const amountCents = Number(pricing.consultation_price_minor)
     const currency = 'ARS' as const
 
+    const sessionUserId = (locals as { user?: { id?: string } }).user?.id ?? locals.session?.user?.id ?? null
+    if (sessionUserId && dispatch.requested_by_user_id && sessionUserId !== dispatch.requested_by_user_id) {
+      return unauthorized('pharmacy_dispatch_session_mismatch')
+    }
+    const walletPatientId = dispatch.patient_id && dispatch.requested_by_user_id ? dispatch.patient_id : null
+
     const { data: existing, error: existingError } = await admin
       .from('pharmacy_dispatch_payments')
-      .select('id,status,amount_minor,currency,provider,provider_payment_id,metadata')
+      .select('id,status,amount_minor,wallet_credit_cents,external_amount_minor,wallet_reservation_id,currency,provider,provider_payment_id,metadata')
       .eq('dispatch_request_id', dispatch.id)
       .maybeSingle()
     if (existingError) throw existingError
@@ -244,12 +252,20 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (existing.amount_minor !== amountCents) {
         return bricksQuotePriceChangedConflict(currency, Number(existing.amount_minor), amountCents)
       }
+      const existingWalletApplied = Number((existing as { wallet_credit_cents?: number | null }).wallet_credit_cents ?? 0)
+      const existingExternalMinor = typeof (existing as { external_amount_minor?: number | null }).external_amount_minor === 'number'
+        ? Number((existing as { external_amount_minor?: number | null }).external_amount_minor)
+        : Math.max(0, amountCents - existingWalletApplied)
       if (existing.status === 'approved') {
         return jsonOk({
           status: 'approved',
           paymentId: existing.provider_payment_id ?? null,
-          amountCents,
+          amountCents: existing.provider === 'autamedica_wallet' ? 0 : existingExternalMinor,
+          totalAmountCents: amountCents,
+          walletAppliedCents: existingWalletApplied,
+          externalAmountCents: existing.provider === 'autamedica_wallet' ? 0 : existingExternalMinor,
           currency,
+          fundedByCredit: existing.provider === 'autamedica_wallet',
           idempotentReplay: true,
         })
       }
@@ -260,7 +276,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return jsonOk({
           status: existing.status,
           paymentId: existing.provider_payment_id,
-          amountCents,
+          amountCents: existingExternalMinor,
+          totalAmountCents: amountCents,
+          walletAppliedCents: existingWalletApplied,
+          externalAmountCents: existingExternalMinor,
           currency,
           idempotentReplay: true,
         })
@@ -272,21 +291,121 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return jsonOk({
           status: existing.status,
           paymentId: existing.provider_payment_id,
-          amountCents,
+          amountCents: existingExternalMinor,
+          totalAmountCents: amountCents,
+          walletAppliedCents: existingWalletApplied,
+          externalAmountCents: existingExternalMinor,
           currency,
           idempotentReplay: true,
         })
       }
+    }
+
+    let walletAppliedCents = 0
+    let externalAmountCents = amountCents
+    let walletReservationId: string | null = null
+
+    if (walletPatientId) {
+      failureStage = 'mixed_wallet_quote'
+      const quote = await mixedWalletService.quotePayment(admin, {
+        patientId: walletPatientId,
+        totalAmountCents: amountCents,
+        currency,
+        paymentDomain: 'pharmacy_dispatch',
+        targetId: dispatch.id,
+      })
+      if (!quote.ok) {
+        return conflict(quote.error ?? 'billing_currency_conflict')
+      }
+      if (quote.mode === 'wallet_full') {
+        failureStage = 'full_wallet_dispatch_payment'
+        const fullPay = await mixedWalletService.payDispatchWithWallet(admin, {
+          dispatchRequestId: dispatch.id,
+          patientId: walletPatientId,
+          idempotencyKey: `patient_wallet_dispatch_payment:${dispatch.id}`,
+        })
+        if (fullPay.success && fullPay.dispatchPaymentId) {
+          return jsonOk({
+            status: 'approved',
+            paymentId: fullPay.dispatchPaymentId,
+            fundedByCredit: true,
+            fundingSource: 'patient_wallet',
+            amountCents: 0,
+            totalAmountCents: amountCents,
+            walletAppliedCents: amountCents,
+            externalAmountCents: 0,
+            remainingWalletCents: fullPay.newAvailableCreditCents,
+            currency,
+            reconciled: true,
+          })
+        }
+      }
+
+      failureStage = 'mixed_wallet_reserve'
+      const reservation = await mixedWalletService.reserveForPayment(admin, {
+        patientId: walletPatientId,
+        paymentDomain: 'pharmacy_dispatch',
+        targetId: dispatch.id,
+        totalAmountCents: amountCents,
+        currency,
+        idempotencyKey: `bricks_wallet:${dispatch.id}:${idempotencyKey}`,
+      })
+      if (!reservation.ok) {
+        return conflict(reservation.error ?? 'billing_currency_conflict')
+      }
+      if (reservation.mode === 'wallet_full' && reservation.reservationId) {
+        await mixedWalletService.releaseReservation(admin, reservation.reservationId, 'upgraded_to_full_wallet')
+        const fullPay = await mixedWalletService.payDispatchWithWallet(admin, {
+          dispatchRequestId: dispatch.id,
+          patientId: walletPatientId,
+          idempotencyKey: `patient_wallet_dispatch_payment:${dispatch.id}`,
+        })
+        if (fullPay.success && fullPay.dispatchPaymentId) {
+          return jsonOk({
+            status: 'approved',
+            paymentId: fullPay.dispatchPaymentId,
+            fundedByCredit: true,
+            fundingSource: 'patient_wallet',
+            amountCents: 0,
+            totalAmountCents: amountCents,
+            walletAppliedCents: amountCents,
+            externalAmountCents: 0,
+            remainingWalletCents: fullPay.newAvailableCreditCents,
+            currency,
+            reconciled: true,
+          })
+        }
+      }
+      walletAppliedCents = reservation.walletAppliedCents
+      externalAmountCents = reservation.externalAmountCents
+      walletReservationId = reservation.reservationId
+      reservedWalletId = reservation.reservationId
+    }
+
+    if (existing) {
+      const existingMeta = existing.metadata && typeof existing.metadata === 'object'
+        ? existing.metadata as Record<string, unknown>
+        : {}
       const { data: claimed, error: claimError } = await admin
         .from('pharmacy_dispatch_payments')
         .update({
           status: 'initializing',
           provider: 'mercadopago',
+          ...(walletAppliedCents > 0 ? {
+            wallet_credit_cents: walletAppliedCents,
+            external_amount_minor: externalAmountCents,
+            wallet_reservation_id: walletReservationId,
+          } : {}),
           metadata: {
             ...existingMeta,
             payment_mode: 'mercadopago_bricks',
             manual_approval_pending: false,
             bricks_idempotency_key: idempotencyKey,
+            ...(walletAppliedCents > 0 ? {
+              wallet_credit_cents: walletAppliedCents,
+              external_amount_minor: externalAmountCents,
+              wallet_reservation_id: walletReservationId,
+            } : {}),
           },
         })
         .eq('id', existing.id)
@@ -294,7 +413,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .select('id')
         .maybeSingle()
       if (claimError) throw claimError
-      if (!claimed) return serviceUnavailable('checkout_already_initializing')
+      if (!claimed) {
+        if (reservedWalletId) {
+          await mixedWalletService.releaseReservation(admin, reservedWalletId, 'checkout_already_initializing').catch(() => {})
+          reservedWalletId = null
+        }
+        return serviceUnavailable('checkout_already_initializing')
+      }
       initializedPaymentId = existing.id
     } else {
       const { data: created, error: createError } = await admin
@@ -302,19 +427,35 @@ export const POST: APIRoute = async ({ request, locals }) => {
         .insert({
           dispatch_request_id: dispatch.id,
           amount_minor: amountCents,
+          ...(walletAppliedCents > 0 ? {
+            wallet_credit_cents: walletAppliedCents,
+            external_amount_minor: externalAmountCents,
+            wallet_reservation_id: walletReservationId,
+          } : {}),
           currency,
           metadata: {
             payment_type: 'pharmacy_consultation',
             dispatch_id: dispatch.id,
             payment_mode: 'mercadopago_bricks',
             bricks_idempotency_key: idempotencyKey,
+            ...(walletAppliedCents > 0 ? {
+              wallet_credit_cents: walletAppliedCents,
+              external_amount_minor: externalAmountCents,
+              wallet_reservation_id: walletReservationId,
+            } : {}),
           },
           status: 'initializing',
           provider: 'mercadopago',
         })
         .select('id')
         .single()
-      if (createError?.code === '23505') return serviceUnavailable('checkout_already_initializing')
+      if (createError?.code === '23505') {
+        if (reservedWalletId) {
+          await mixedWalletService.releaseReservation(admin, reservedWalletId, 'checkout_already_initializing').catch(() => {})
+          reservedWalletId = null
+        }
+        return serviceUnavailable('checkout_already_initializing')
+      }
       if (createError || !created) throw createError ?? new Error('payment_row_creation_failed')
       initializedPaymentId = created.id
     }
@@ -331,7 +472,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const brokerBody = JSON.stringify({
       action: 'create_bricks_payment',
       dispatchId: dispatch.id,
-      amountMinor: amountCents,
+      amountMinor: externalAmountCents,
       idempotencyKey,
       bricksFormData: safeFormData,
     })
@@ -375,10 +516,25 @@ export const POST: APIRoute = async ({ request, locals }) => {
       .maybeSingle()
 
     const resolvedStatus = latestRow?.status ?? (verifiedPayment.status === 'approved' ? 'pending' : verifiedPayment.status)
+    let walletReleased = false
+    if (reservedWalletId && ['rejected', 'cancelled', 'failed'].includes(resolvedStatus)) {
+      const rel = await mixedWalletService.releaseReservation(
+        admin,
+        reservedWalletId,
+        `bricks_${resolvedStatus}`,
+      ).catch(() => null)
+      walletReleased = rel?.released === true
+    }
+    reservedWalletId = null
+
     return jsonOk({
       status: resolvedStatus,
       paymentId: latestRow?.provider_payment_id ?? String(verifiedPayment.id),
-      amountCents,
+      amountCents: externalAmountCents,
+      totalAmountCents: amountCents,
+      walletAppliedCents,
+      externalAmountCents,
+      walletReleased,
       currency,
       reconciled: reconciled.handled,
     })
@@ -404,6 +560,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
       },
       fingerprint: ['pharmacy-payment-bricks', 'AR', failureStage],
     })
+    if (admin && reservedWalletId) {
+      await mixedWalletService.releaseReservation(
+        admin,
+        reservedWalletId,
+        `bricks_failed:${failureStage}`,
+      ).catch(() => {})
+    }
     if (admin && initializedPaymentId) {
       const { data: failedRow } = await admin
         .from('pharmacy_dispatch_payments')

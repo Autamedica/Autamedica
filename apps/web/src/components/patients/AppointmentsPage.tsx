@@ -286,8 +286,43 @@ export default function AppointmentsPage({
 
     const params = new URLSearchParams(window.location.search)
     const paymentStatus = params.get('payment')
+    const returnedAppointmentId = params.get('appointmentId')
 
     if (!paymentStatus) return
+
+    const reconcileReturnedAppointment = async () => {
+      if (!returnedAppointmentId) {
+        await refreshAppointments()
+        return
+      }
+      try {
+        const verified = await fetchApi<{
+          status: string
+          walletAppliedCents?: number
+          walletReleased?: boolean
+        }>(`/api/patients/appointments/${encodeURIComponent(returnedAppointmentId)}/payment`)
+        if (verified?.status === 'approved') {
+          setPaymentMessage(
+            isPt
+              ? 'Pagamento confirmado! Sua consulta já está confirmada na agenda.'
+              : '¡Pago confirmado! Tu turno ya quedó confirmado en tu agenda.',
+          )
+        } else if (verified?.walletReleased) {
+          setPaymentMessage(
+            isPt
+              ? 'O pagamento externo não foi concluído e o saldo reservado foi devolvido à sua carteira. Você pode tentar novamente.'
+              : 'El pago externo no se completó y el saldo reservado volvió a tu billetera. Podés reintentar sin perder el turno.',
+          )
+        }
+      } catch {
+        // Backup reconciliation is best-effort; refreshAppointments still reflects persisted status.
+      } finally {
+        await refreshAppointments()
+        void fetchApi<PatientWalletSummary>('/api/patients/wallet')
+          .then(setWalletSummary)
+          .catch(() => {})
+      }
+    }
 
     if (paymentStatus === 'success') {
       setPaymentMessage(
@@ -295,23 +330,25 @@ export default function AppointmentsPage({
           ? 'Estamos confirmando seu pagamento. A consulta será atualizada em alguns segundos.'
           : 'Estamos confirmando tu pago. El turno se actualiza en unos segundos.',
       )
-      void refreshAppointments()
+      void reconcileReturnedAppointment()
     } else if (paymentStatus === 'pending') {
       setPaymentMessage(
         isPt
           ? 'Seu pagamento ficou pendente. Assim que for aprovado, a consulta será confirmada.'
           : 'Tu pago quedó pendiente. Apenas se acredite, la consulta se confirma.',
       )
-      void refreshAppointments()
+      void reconcileReturnedAppointment()
     } else if (paymentStatus === 'failure') {
       setPaymentMessage(
         isPt
-          ? 'Não foi possível concluir o pagamento. Você pode tentar novamente na sua consulta.'
-          : 'No se pudo completar el pago. Podés reintentarlo desde tu turno.',
+          ? 'Não foi possível concluir o pagamento. Se havia saldo reservado, ele será liberado para tentar novamente.'
+          : 'No se pudo completar el pago. Si había saldo reservado, se libera para que puedas reintentar.',
       )
+      void reconcileReturnedAppointment()
     }
 
     params.delete('payment')
+    params.delete('appointmentId')
     const nextUrl = params.toString()
       ? `${window.location.pathname}?${params.toString()}`
       : window.location.pathname

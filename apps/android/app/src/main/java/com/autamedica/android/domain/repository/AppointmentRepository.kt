@@ -68,6 +68,9 @@ data class AppointmentPaymentExecution(
     val status: String,
     val checkoutUrl: String? = null,
     val amountCents: Long? = null,
+    val totalAmountCents: Long? = null,
+    val walletAppliedCents: Long = 0L,
+    val externalAmountCents: Long? = null,
     val currency: String? = null,
     val paymentSource: String? = null,
 )

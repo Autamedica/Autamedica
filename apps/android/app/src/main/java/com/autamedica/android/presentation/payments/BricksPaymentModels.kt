@@ -57,7 +57,12 @@ data class BricksPaymentSession(
     val careCountry: String = "AR",
     val summaryLabel: String,
     val idempotencyKey: String = BricksPaymentPolicy.generateIdempotencyKey(context, referenceId),
-)
+    val totalAmountMinor: Long = amountMinor,
+    val walletAppliedMinor: Long = 0L,
+) {
+    val isMixedWalletPayment: Boolean
+        get() = walletAppliedMinor > 0L && totalAmountMinor > amountMinor
+}
 
 enum class BricksWebViewNavigationAction {
     ALLOW_IN_WEBVIEW,

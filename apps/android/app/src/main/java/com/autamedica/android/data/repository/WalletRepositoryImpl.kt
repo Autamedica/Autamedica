@@ -55,6 +55,7 @@ class WalletRepositoryImpl @Inject constructor(
         WalletBalanceDetails(
             availableCreditCents = dto.availableCreditCents ?: dto.balance?.availableCreditCents ?: 0L,
             currency = currency,
+            lockedCreditCents = dto.lockedCreditCents ?: dto.balance?.lockedCreditCents ?: 0L,
         )
     }.onFailure { e ->
         SecureLog.warn("[WalletRepository] Could not verify wallet denomination: ${e.message}")
@@ -262,10 +263,12 @@ internal fun parseWalletTopupApiError(
 private data class WalletBalanceResponseDto(
     val currency: String? = null,
     @SerialName("available_credit_cents") val availableCreditCents: Long? = null,
+    @SerialName("locked_credit_cents") val lockedCreditCents: Long? = null,
     val balance: WalletBalanceInnerDto? = null,
 )
 
 @Serializable
 private data class WalletBalanceInnerDto(
     @SerialName("available_credit_cents") val availableCreditCents: Long? = null,
+    @SerialName("locked_credit_cents") val lockedCreditCents: Long? = null,
 )

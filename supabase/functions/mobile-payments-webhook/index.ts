@@ -81,11 +81,40 @@ export async function handler(req: Request): Promise<Response> {
     if (metadata.currency != null && metadata.currency !== currency) {
       return json(409, { error: 'metadata_currency_mismatch' })
     }
-    if (payment.status !== 'approved') return json(200, { received: true, status: payment.status })
-
     const db = createClient(supabaseUrl, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     })
+
+    // Handle external failure / cancellation / refund / chargeback transitions so
+    // any linked wallet reservation is atomically released or refunded by DB triggers.
+    if (payment.status !== 'approved') {
+      const normalizedStatus =
+        payment.status === 'canceled' ? 'cancelled' : payment.status
+      const appointmentIdForTransition = typeof metadata.appointment_id === 'string'
+        ? metadata.appointment_id
+        : null
+      if (
+        appointmentIdForTransition &&
+        payment.external_reference === appointmentIdForTransition &&
+        ['rejected', 'cancelled', 'refunded', 'charged_back'].includes(normalizedStatus)
+      ) {
+        const { error: transitionError } = await db
+          .from('appointment_payments')
+          .update({
+            status: normalizedStatus,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('appointment_id', appointmentIdForTransition)
+          .eq('currency', currency)
+        if (transitionError) {
+          console.error('[mobile-payments-webhook] appointment transition update failed:', transitionError)
+          return json(503, { error: 'appointment_transition_failed' })
+        }
+        return json(200, { received: true, status: normalizedStatus, reconciled: true })
+      }
+      return json(200, { received: true, status: payment.status })
+    }
+
     const patientId = typeof metadata.patient_id === 'string' ? metadata.patient_id : null
     if (!patientId) return json(409, { error: 'missing_patient_reference' })
 
