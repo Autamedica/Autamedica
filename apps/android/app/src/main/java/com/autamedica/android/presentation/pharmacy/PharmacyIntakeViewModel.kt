@@ -44,6 +44,9 @@ data class PharmacyIntakeUiState(
     val activeBricksPayment: BricksPaymentSession? = null,
     val paymentError: String? = null,
     val fundedByCredit: Boolean = false,
+    val walletAppliedMinor: Long = 0L,
+    val externalAmountMinor: Long? = null,
+    val walletReleased: Boolean = false,
     val pharmacyName: String = "Farmacia de Turno",
     val patientName: String = "",
     val patientPhone: String = "",
@@ -689,16 +692,29 @@ class PharmacyIntakeViewModel @Inject constructor(
             state.activeBricksPayment != null ||
             state.status !in setOf(PharmacyConsultationStatus.PENDING, PharmacyConsultationStatus.ASSIGNED, PharmacyConsultationStatus.IN_CALL)) return
 
-        val amountMinor = state.priceMinor?.toLong() ?: 0L
-        if (BricksPaymentPolicy.shouldUseBricks(state.careCountry, state.currency) && amountMinor > 0L) {
+        val totalAmountMinor = state.priceMinor?.toLong() ?: 0L
+        val walletApplied = state.walletAppliedMinor.coerceAtLeast(0L)
+        val externalMinor = state.externalAmountMinor ?: (totalAmountMinor - walletApplied).coerceAtLeast(0L)
+
+        // When the patient's wallet covers 100% of the consultation, settle directly
+        // through /api/pharmacy/dispatch/payment/create without mounting Bricks or MP.
+        if (walletApplied > 0L && externalMinor == 0L) {
+            launchDispatchCheckoutPro(requestId = requestId, expectedCareCountry = state.careCountry)
+            return
+        }
+
+        if (BricksPaymentPolicy.shouldUseBricks(state.careCountry, state.currency) && externalMinor > 0L) {
             _uiState.update { current ->
                 if (current.activeRequestId != requestId || current.fundedByCredit) return@update current
                 current.copy(
                     paymentError = null,
+                    walletReleased = false,
                     activeBricksPayment = BricksPaymentSession(
                         context = BricksPaymentContext.GUARDIA,
                         referenceId = requestId,
-                        amountMinor = amountMinor,
+                        amountMinor = externalMinor,
+                        totalAmountMinor = totalAmountMinor.coerceAtLeast(externalMinor),
+                        walletAppliedMinor = walletApplied,
                         currency = "ARS",
                         careCountry = "AR",
                         summaryLabel = current.pharmacyName,
@@ -756,6 +772,9 @@ class PharmacyIntakeViewModel @Inject constructor(
                 current.copy(
                     fundedByCredit = current.fundedByCredit || verifiedFunded,
                     paymentStatus = monotonicStatus,
+                    walletAppliedMinor = if (submission.walletAppliedCents > 0L) submission.walletAppliedCents else current.walletAppliedMinor,
+                    externalAmountMinor = submission.externalAmountCents ?: current.externalAmountMinor,
+                    walletReleased = submission.walletReleased || (serverVerification?.walletReleased == true),
                     paymentCheckoutUrl = if (verifiedFunded || monotonicStatus == "approved") null else current.paymentCheckoutUrl,
                     paymentError = null,
                     readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&
@@ -977,6 +996,9 @@ class PharmacyIntakeViewModel @Inject constructor(
                                         current.copy(
                                             fundedByCredit = current.fundedByCredit || payment.fundedByCredit,
                                             paymentStatus = nextStatus,
+                                            walletAppliedMinor = payment.walletAppliedCents,
+                                            externalAmountMinor = payment.externalAmountCents ?: current.externalAmountMinor,
+                                            walletReleased = payment.walletReleased,
                                             paymentCheckoutUrl = if (payment.fundedByCredit) null else current.paymentCheckoutUrl,
                                             paymentError = if (payment.fundedByCredit) null else current.paymentError,
                                             readyToJoinCall = current.status == PharmacyConsultationStatus.IN_CALL &&

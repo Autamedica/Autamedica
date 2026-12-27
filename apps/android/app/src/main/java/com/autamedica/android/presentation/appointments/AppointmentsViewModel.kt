@@ -516,20 +516,30 @@ class AppointmentsViewModel @Inject constructor(
                 val useArBricks = BricksPaymentPolicy.shouldUseBricks(state.careCountry, payment.currency)
 
                 if (useArBricks) {
-                    val amountMinor = payment.amountCents ?: Math.round(consultationFee * 100.0)
+                    val totalMinor = payment.totalAmountCents ?: Math.round(consultationFee * 100.0)
+                    val walletApplied = payment.walletAppliedCents.coerceAtLeast(0L)
+                    val amountMinor = payment.externalAmountCents
+                        ?: payment.amountCents
+                        ?: (totalMinor - walletApplied).coerceAtLeast(0L)
                     appointmentPaymentPollingJob?.cancel()
                     _uiState.update { current ->
                         current.copy(
                             isBooking = false,
                             isBookingExpanded = false,
                             bookingSuccessMessage = null,
-                            bookingPaymentMessage = "Tu reserva quedó pendiente de pago. Completá el pago para confirmar el turno.",
+                            bookingPaymentMessage = if (walletApplied > 0L) {
+                                "Aplicamos tu saldo AutaMedica. Completá la diferencia en Mercado Pago para confirmar el turno."
+                            } else {
+                                "Tu reserva quedó pendiente de pago. Completá el pago para confirmar el turno."
+                            },
                             bookingErrorMessage = null,
                             checkoutUrlToLaunch = null,
                             activeBricksPayment = BricksPaymentSession(
                                 context = BricksPaymentContext.APPOINTMENT,
                                 referenceId = appointment.id,
                                 amountMinor = amountMinor,
+                                totalAmountMinor = totalMinor.coerceAtLeast(amountMinor),
+                                walletAppliedMinor = walletApplied,
                                 currency = "ARS",
                                 careCountry = "AR",
                                 summaryLabel = doctor.name,

@@ -3,6 +3,7 @@ import { getRuntimeEnvValue } from '@/lib/runtime-env'
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
 import {
   reconcilePharmacyProviderPayment,
+  resolveExpectedExternalMinor,
   type VerifiedPharmacyProviderPayment,
 } from '@/lib/pharmacy/payments/referral-finance'
 
@@ -17,6 +18,9 @@ interface RefundPaymentRow {
   provider: string
   provider_payment_id: string | null
   amount_minor: number
+  wallet_credit_cents?: number | null
+  external_amount_minor?: number | null
+  wallet_reservation_id?: string | null
   currency: string
   status: string
 }
@@ -82,10 +86,11 @@ function validateProviderPayment(
   request: RefundRequestRow,
 ): void {
   const expectedCurrency = expectedCurrencyForCountry(request.care_country)
+  const expectedExternalMinor = resolveExpectedExternalMinor(local)
   if (String(payment.id) !== local.provider_payment_id
       || payment.currency_id !== local.currency
       || payment.currency_id !== expectedCurrency
-      || Math.round(payment.transaction_amount * 100) !== local.amount_minor
+      || Math.round(payment.transaction_amount * 100) !== expectedExternalMinor
       || payment.external_reference !== 'pharm:' + request.id
       || payment.metadata?.payment_type !== 'pharmacy_consultation'
       || payment.metadata?.dispatch_id !== request.id) {
@@ -237,7 +242,7 @@ export async function refundPharmacyDispatchPayment(
 
   const { data: payment, error: paymentError } = await admin
     .from('pharmacy_dispatch_payments')
-    .select('id,dispatch_request_id,provider,provider_payment_id,amount_minor,currency,status')
+    .select('id,dispatch_request_id,provider,provider_payment_id,amount_minor,wallet_credit_cents,external_amount_minor,wallet_reservation_id,currency,status')
     .eq('id', input.paymentId)
     .eq('dispatch_request_id', input.requestId)
     .maybeSingle()
@@ -272,10 +277,11 @@ export async function refundPharmacyDispatchPayment(
   if (local.status === 'charged_back' && providerPayment.status !== 'charged_back') {
     throw new Error('pharmacy_refund_local_chargeback_provider_state_conflict')
   }
+  const expectedExternalMinor = resolveExpectedExternalMinor(local)
   const verifiedRefundedMinor = providerPayment.status === 'refunded'
-    ? local.amount_minor
+    ? expectedExternalMinor
     : Math.round((providerPayment.transaction_amount_refunded ?? 0) * 100)
-  if (local.status === 'refunded' && verifiedRefundedMinor < local.amount_minor) {
+  if (local.status === 'refunded' && verifiedRefundedMinor < expectedExternalMinor) {
     throw new Error('pharmacy_refund_local_provider_state_conflict')
   }
 
@@ -295,7 +301,7 @@ export async function refundPharmacyDispatchPayment(
   }
 
   const alreadyRefundedMinor = verifiedRefundedMinor
-  const remainingMinor = Math.max(0, local.amount_minor - alreadyRefundedMinor)
+  const remainingMinor = Math.max(0, expectedExternalMinor - alreadyRefundedMinor)
   if (providerPayment.status === 'refunded' || remainingMinor === 0) {
     const reconciled = await reconcilePharmacyProviderPayment(admin, providerPayment)
     if (!reconciled.handled) throw new Error(reconciled.reason ?? 'pharmacy_refund_reconciliation_failed')
@@ -455,7 +461,7 @@ export async function refundPharmacyDispatchPayment(
   const reconciliation = await reconcilePharmacyProviderPayment(admin, verifiedAfterRefund)
   if (!reconciliation.handled) throw new Error(reconciliation.reason ?? 'pharmacy_refund_reconciliation_failed')
 
-  if (verifiedAfterRefund.status === 'refunded' || totalRefundedMinor >= local.amount_minor) {
+  if (verifiedAfterRefund.status === 'refunded' || totalRefundedMinor >= expectedExternalMinor) {
     const { error } = await admin.from('pharmacy_dispatch_refunds')
       .update({ status: 'approved', completed_at: new Date().toISOString() })
       .eq('id', operation.id)

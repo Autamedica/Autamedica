@@ -2,6 +2,7 @@ import { captureEdgeException, withEdgeSentry } from '../_shared/sentry.ts';
 import { createClient } from '@supabase/supabase-js'
 import { corsHeaders } from '../_shared/cors.ts'
 import { resolveBillingCurrency } from '../_shared/billing-currency.ts'
+import { computeMixedPaymentQuote } from '../_shared/mixed-wallet-quote.ts'
 import {
   createArgentinaBrokerPreference,
   DEFAULT_PATIENT_RETURN_ORIGIN,
@@ -259,7 +260,7 @@ export async function handler(req: Request): Promise<Response> {
     // 5. Check if appointment already has payment
     const { data: existingPayment, error: paymentLookupError } = await supabaseAdmin
       .from('appointment_payments')
-      .select('id, status, checkout_url, provider_preference_id, gross_amount, currency')
+      .select('id, status, checkout_url, provider_preference_id, gross_amount, wallet_credit_cents, external_amount_cents, wallet_reservation_id, currency')
       .eq('appointment_id', appointmentId)
       .maybeSingle()
 
@@ -324,14 +325,22 @@ export async function handler(req: Request): Promise<Response> {
       existingPayment.provider_preference_id &&
       (existingPayment.gross_amount == null || Number(existingPayment.gross_amount) === amountCents)
     ) {
+      const existingWalletApplied = Number((existingPayment as { wallet_credit_cents?: number | null }).wallet_credit_cents ?? 0)
+      const existingExternalCents = typeof (existingPayment as { external_amount_cents?: number | null }).external_amount_cents === 'number'
+        ? Number((existingPayment as { external_amount_cents?: number | null }).external_amount_cents)
+        : Math.max(0, amountCents - existingWalletApplied)
       return new Response(
         JSON.stringify({
           ok: true,
           status: 'pending',
-          payment_source: 'mercadopago',
+          payment_source: existingWalletApplied > 0 ? 'mixed_wallet_mercadopago' : 'mercadopago',
           checkout_url: existingPayment.checkout_url,
           preference_id: existingPayment.provider_preference_id,
           appointment_payment_id: existingPayment.id,
+          amount_cents: existingExternalCents,
+          total_amount_cents: amountCents,
+          wallet_applied_cents: existingWalletApplied,
+          external_amount_cents: existingExternalCents,
           currency: existingPayment.currency,
         }),
         {
@@ -426,12 +435,81 @@ export async function handler(req: Request): Promise<Response> {
       console.warn('[create-appointment-payment] Wallet payment returned unsuccess:', walletPayResult)
     }
 
-    // 9. Wallet insufficient: resolve unified market execution path (ADR-0004).
+    // 9. Partial wallet balance: atomically reserve available balance in locked_credit_cents
+    //    and charge Mercado Pago ONLY for the remaining difference.
+    let walletAppliedCents = 0
+    let externalAmountCents = amountCents
+    let walletReservationId: string | null = null
+
+    const mixedPreview = walletRecord?.currency === billingCurrency && availableCreditCents > 0
+      ? computeMixedPaymentQuote({
+        totalAmountCents: amountCents,
+        availableCreditCents,
+        currency: billingCurrency,
+        walletCurrency: walletRecord.currency,
+      })
+      : null
+
+    if (
+      mixedPreview?.ok &&
+      mixedPreview.mode === 'mixed' &&
+      mixedPreview.walletAppliedCents > 0
+    ) {
+      const { data: reserveData, error: reserveError } = await supabaseAdmin
+        .rpc('reserve_patient_wallet_for_payment', {
+          p_patient_id: patient.id,
+          p_payment_domain: 'appointment',
+          p_target_id: appointmentId,
+          p_total_amount_cents: amountCents,
+          p_currency: billingCurrency,
+          p_idempotency_key: `edge_appt_wallet:${appointmentId}`,
+          p_ttl_minutes: 30,
+        })
+
+      if (reserveError) {
+        const msg = String((reserveError as { message?: unknown })?.message ?? '')
+        if (msg.includes('billing_currency_conflict')) {
+          return new Response(JSON.stringify({ error: 'billing_currency_conflict' }), {
+            status: 409,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
+        // If mixed-wallet RPC is not yet deployed in a test/staging DB, degrade cleanly to full external charge.
+        console.warn('[create-appointment-payment] Mixed wallet reserve unavailable, proceeding with full external charge:', msg)
+      } else if (reserveData && typeof reserveData === 'object') {
+        const resObj = reserveData as Record<string, unknown>
+        if (
+          resObj.ok === true &&
+          resObj.mode === 'mixed' &&
+          Number(resObj.wallet_applied_cents ?? 0) > 0 &&
+          Number(resObj.external_amount_cents ?? 0) > 0
+        ) {
+          walletAppliedCents = Number(resObj.wallet_applied_cents)
+          externalAmountCents = Number(resObj.external_amount_cents)
+          walletReservationId = typeof resObj.reservation_id === 'string' ? resObj.reservation_id : null
+        }
+      }
+    }
+
+    const releaseReservedWallet = async (reason: string) => {
+      if (!walletReservationId) return
+      try {
+        await supabaseAdmin.rpc('release_patient_wallet_reservation', {
+          p_reservation_id: walletReservationId,
+          p_reason: reason,
+        })
+      } catch {
+        // Best-effort hold release; reservation TTL also auto-releases.
+      }
+    }
+
+    // 10. Resolve unified market execution path (ADR-0004).
     // - AR (ARS / MLA): HMAC-signed broker on autamedica-companies (empresa.autamedica.com)
     //   using GUEST_TOKEN_SECRET (same path as immediate attention & web appointments).
     // - BR (BRL / MLB): direct Mercado Pago API using MERCADOPAGO_ACCESS_TOKEN_BR.
     const marketExecution = resolveMercadoPagoMarketExecution(billingCurrency)
     if (!marketExecution.ok) {
+      await releaseReservedWallet(marketExecution.error)
       return new Response(
         JSON.stringify({
           error: marketExecution.error,
@@ -453,12 +531,13 @@ export async function handler(req: Request): Promise<Response> {
         appointmentId,
         patientId: patient.id,
         doctorId: appointment.doctor_id,
-        amountMinor: amountCents,
+        amountMinor: externalAmountCents,
         appointmentType: appointment.type ?? 'consultation',
         returnBaseUrl: DEFAULT_PATIENT_RETURN_ORIGIN,
       })
 
       if (!brokerResult.ok) {
+        await releaseReservedWallet(brokerResult.code ?? 'argentina_appointment_broker_unavailable')
         const isConfigError = brokerResult.code === 'mercadopago_broker_signing_secret_missing'
         const errorCode = isConfigError
           ? 'mercadopago_broker_signing_secret_missing'
@@ -511,6 +590,7 @@ export async function handler(req: Request): Promise<Response> {
     } else {
       const mpAccessToken = getMercadoPagoMarketToken('BRL')
       if (!mpAccessToken) {
+        await releaseReservedWallet('mercadopago_br_token_missing')
         console.error('[create-appointment-payment] Brazil MercadoPago credential is missing:', {
           secretName: marketExecution.secretName,
         })
@@ -544,9 +624,11 @@ export async function handler(req: Request): Promise<Response> {
       const mpPayload = {
         items: [
           {
-            title: 'AutaMedica - Consulta medica',
+            title: walletAppliedCents > 0
+              ? 'AutaMedica - Consulta medica (diferenca apos saldo)'
+              : 'AutaMedica - Consulta medica',
             quantity: 1,
-            unit_price: amountCents / 100,
+            unit_price: externalAmountCents / 100,
             currency_id: billingCurrency,
           },
         ],
@@ -563,6 +645,11 @@ export async function handler(req: Request): Promise<Response> {
           appointment_id: appointmentId,
           patient_id: patient.id,
           doctor_id: appointment.doctor_id,
+          ...(walletAppliedCents > 0 ? {
+            total_amount_cents: amountCents,
+            wallet_credit_cents: walletAppliedCents,
+            external_amount_cents: externalAmountCents,
+          } : {}),
         },
       }
 
@@ -576,6 +663,7 @@ export async function handler(req: Request): Promise<Response> {
       })
 
       if (!mpResponse.ok) {
+        await releaseReservedWallet('mercadopago_preference_failed')
         const errorText = await mpResponse.text()
         console.error('[create-appointment-payment] MercadoPago API error:', mpResponse.status, errorText)
         return new Response(
@@ -600,7 +688,7 @@ export async function handler(req: Request): Promise<Response> {
       }
     }
 
-    // 10. Upsert appointment_payments record
+    // 11. Upsert appointment_payments record
     const { error: upsertError } = await supabaseAdmin
       .from('appointment_payments')
       .upsert(
@@ -609,6 +697,11 @@ export async function handler(req: Request): Promise<Response> {
           patient_id: patient.id,
           doctor_id: appointment.doctor_id,
           gross_amount: amountCents,
+          ...(walletAppliedCents > 0 ? {
+            wallet_credit_cents: walletAppliedCents,
+            external_amount_cents: externalAmountCents,
+            wallet_reservation_id: walletReservationId,
+          } : {}),
           currency: billingCurrency,
           status: 'pending',
           provider: 'mercadopago',
@@ -622,6 +715,12 @@ export async function handler(req: Request): Promise<Response> {
             currency: billingCurrency,
             country_code: marketExecution.market,
             market_boundary: marketExecution.boundary,
+            ...(walletAppliedCents > 0 ? {
+              wallet_credit_cents: walletAppliedCents,
+              external_amount_cents: externalAmountCents,
+              wallet_reservation_id: walletReservationId,
+              funding_source: 'mixed_wallet_mercadopago',
+            } : {}),
           },
           updated_at: new Date().toISOString(),
         },
@@ -629,6 +728,7 @@ export async function handler(req: Request): Promise<Response> {
       )
 
     if (upsertError) {
+      await releaseReservedWallet('appointment_payment_upsert_failed')
       console.error('[create-appointment-payment] Failed to upsert payment record:', upsertError)
       return new Response(
         JSON.stringify({ error: 'Failed to save appointment payment', details: upsertError.message }),
@@ -639,7 +739,7 @@ export async function handler(req: Request): Promise<Response> {
       )
     }
 
-    // 11. Update appointment status to payment_pending
+    // 12. Update appointment status to payment_pending
     const { error: updateApptError } = await supabaseAdmin
       .from('appointments')
       .update({
@@ -656,9 +756,14 @@ export async function handler(req: Request): Promise<Response> {
       JSON.stringify({
         ok: true,
         status: 'pending',
-        payment_source: 'mercadopago',
+        payment_source: walletAppliedCents > 0 ? 'mixed_wallet_mercadopago' : 'mercadopago',
         checkout_url: mpData.init_point,
         preference_id: mpData.id,
+        amount_cents: externalAmountCents,
+        total_amount_cents: amountCents,
+        wallet_applied_cents: walletAppliedCents,
+        external_amount_cents: externalAmountCents,
+        ...(walletReservationId ? { wallet_reservation_id: walletReservationId } : {}),
         currency: billingCurrency,
       }),
       {

@@ -580,3 +580,148 @@ Deno.test("create-appointment-payment - rejects old ARS checkout for Brazilian p
     assertEquals(touchedWallet, false);
   } finally { globalThis.fetch = previousFetch; }
 });
+
+Deno.test("create-appointment-payment - mixed wallet (ARS 20.000) + ARS 18.000 difference on ARS 38.000 appointment", async () => {
+  Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
+  Deno.env.set("SUPABASE_ANON_KEY", "dummy_anon");
+  Deno.env.set(["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"), "dummy_admin_key");
+  Deno.env.set("GUEST_TOKEN_SECRET", "ab".repeat(32));
+
+  const previousFetch = globalThis.fetch;
+  let sentBrokerAmountMinor: number | null = null;
+  let upsertedPaymentBody: Record<string, unknown> | null = null;
+
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const method = init?.method ?? "GET";
+
+    if (url.includes("/auth/v1/user")) return Response.json({ id: "user-ar-mixed" });
+    if (url.includes("/rest/v1/patients")) {
+      return Response.json({ id: "pat-ar-mixed", user_id: "user-ar-mixed", care_country: "AR" });
+    }
+    if (url.includes("/rest/v1/appointments") && method === "GET") {
+      return Response.json({
+        id: "apt-ar-mixed",
+        patient_id: "pat-ar-mixed",
+        doctor_id: "doc-ar-mixed",
+        status: "payment_pending",
+        type: "telemedicine",
+        doctor: { id: "doc-ar-mixed", consultation_fee: 3_800_000, care_country: "AR" },
+      });
+    }
+    if (url.includes("/rest/v1/appointment_payments") && method === "GET") {
+      return new Response("null", { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (url.includes("/rest/v1/patient_wallets")) {
+      return Response.json({ currency: "ARS" });
+    }
+    if (url.includes("/rest/v1/rpc/patient_wallet_get_balance")) {
+      return Response.json([{
+        patient_id: "pat-ar-mixed",
+        available_credit_cents: 2_000_000,
+        locked_credit_cents: 0,
+        total_credit_cents: 2_000_000,
+        currency: "ARS",
+      }]);
+    }
+    if (url.includes("/rest/v1/rpc/reserve_patient_wallet_for_payment")) {
+      return Response.json({
+        ok: true,
+        mode: "mixed",
+        idempotent: false,
+        reservation_id: "res-mixed-edge-1",
+        currency: "ARS",
+        total_amount_cents: 3_800_000,
+        wallet_applied_cents: 2_000_000,
+        external_amount_cents: 1_800_000,
+      });
+    }
+    if (url.includes("/api/ops/mercadopago/argentina-broker")) {
+      const payload = JSON.parse(String(init?.body)) as { amountMinor?: number };
+      sentBrokerAmountMinor = payload.amountMinor ?? null;
+      return Response.json({
+        success: true,
+        data: {
+          id: "mla-pref-mixed-18k",
+          init_point: "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=mla-pref-mixed-18k",
+          currency: "ARS",
+        },
+      });
+    }
+    if (url.includes("/rest/v1/appointment_payments") && method === "POST") {
+      upsertedPaymentBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return Response.json({ id: "pay-ar-mixed" });
+    }
+    if (url.includes("/rest/v1/appointments") && method === "PATCH") {
+      return Response.json({ status: "payment_pending" });
+    }
+    return previousFetch(input, init);
+  };
+
+  try {
+    const res = await handler(new Request("http://localhost/create-appointment-payment", {
+      method: "POST",
+      headers: { Authorization: "Bearer valid", "Content-Type": "application/json" },
+      body: JSON.stringify({ appointmentId: "apt-ar-mixed" }),
+    }));
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.ok, true);
+    assertEquals(body.payment_source, "mixed_wallet_mercadopago");
+    assertEquals(body.amount_cents, 1_800_000);
+    assertEquals(body.total_amount_cents, 3_800_000);
+    assertEquals(body.wallet_applied_cents, 2_000_000);
+    assertEquals(body.external_amount_cents, 1_800_000);
+    assertEquals(sentBrokerAmountMinor, 1_800_000);
+    const saved = upsertedPaymentBody as Record<string, unknown> | null;
+    assertEquals(saved?.gross_amount, 3_800_000);
+    assertEquals(saved?.wallet_credit_cents, 2_000_000);
+    assertEquals(saved?.external_amount_cents, 1_800_000);
+    assertEquals(saved?.wallet_reservation_id, "res-mixed-edge-1");
+  } finally {
+    Deno.env.delete("GUEST_TOKEN_SECRET");
+    globalThis.fetch = previousFetch;
+  }
+});
+
+Deno.test("mixed wallet quote helper handles exact-full, total-1c minimum cap, and cross-currency rejection", async () => {
+  const { computeMixedPaymentQuote } = await import("../_shared/mixed-wallet-quote.ts");
+
+  const mixed = computeMixedPaymentQuote({
+    totalAmountCents: 3_800_000,
+    availableCreditCents: 2_000_000,
+    currency: "ARS",
+    walletCurrency: "ARS",
+  });
+  assertEquals(mixed.ok, true);
+  if (mixed.ok) {
+    assertEquals(mixed.mode, "mixed");
+    assertEquals(mixed.walletAppliedCents, 2_000_000);
+    assertEquals(mixed.externalAmountCents, 1_800_000);
+  }
+
+  const edgeOneCent = computeMixedPaymentQuote({
+    totalAmountCents: 3_800_000,
+    availableCreditCents: 3_799_999,
+    currency: "ARS",
+    walletCurrency: "ARS",
+  });
+  assertEquals(edgeOneCent.ok, true);
+  if (edgeOneCent.ok) {
+    assertEquals(edgeOneCent.mode, "mixed");
+    assertEquals(edgeOneCent.walletAppliedCents, 3_799_900);
+    assertEquals(edgeOneCent.externalAmountCents, 100);
+    assertEquals(edgeOneCent.remainingWalletCents, 99);
+  }
+
+  const crossCurrency = computeMixedPaymentQuote({
+    totalAmountCents: 7_900,
+    availableCreditCents: 2_000_000,
+    currency: "BRL",
+    walletCurrency: "ARS",
+  });
+  assertEquals(crossCurrency.ok, false);
+  if (!crossCurrency.ok) {
+    assertEquals(crossCurrency.error, "billing_currency_conflict");
+  }
+});

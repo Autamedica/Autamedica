@@ -872,7 +872,10 @@ class AppointmentRepositoryImpl @Inject constructor(
         AppointmentPaymentExecution(
             status = dto.status,
             checkoutUrl = dto.checkoutUrl,
-            amountCents = dto.amountCents,
+            amountCents = dto.externalAmountCents ?: dto.amountCents,
+            totalAmountCents = dto.totalAmountCents,
+            walletAppliedCents = dto.walletAppliedCents ?: 0L,
+            externalAmountCents = dto.externalAmountCents ?: dto.amountCents,
             currency = dto.currency,
             paymentSource = dto.paymentSource,
         )
@@ -1002,6 +1005,9 @@ private data class AppointmentPaymentResponseDto(
     @SerialName("preference_id") val preferenceId: String? = null,
     @SerialName("appointment_payment_id") val appointmentPaymentId: String? = null,
     @SerialName("amount_cents") val amountCents: Long? = null,
+    @SerialName("total_amount_cents") val totalAmountCents: Long? = null,
+    @SerialName("wallet_applied_cents") val walletAppliedCents: Long? = null,
+    @SerialName("external_amount_cents") val externalAmountCents: Long? = null,
     val currency: String? = null,
 )
 
@@ -1013,10 +1019,15 @@ internal fun parseBricksSubmissionResponse(rawBody: String): BricksSubmissionRes
     val payload = root["data"]?.let { it as? JsonObject } ?: root
     val status = payload["status"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
         ?: throw IllegalStateException("Estado de pago ausente en la respuesta del servidor")
+    val amountCents = payload["amountCents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
     return BricksSubmissionResult(
         status = status,
         paymentId = payload["paymentId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
-        amountCents = payload["amountCents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+        amountCents = amountCents,
+        totalAmountCents = payload["totalAmountCents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+        walletAppliedCents = payload["walletAppliedCents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L,
+        externalAmountCents = payload["externalAmountCents"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: amountCents,
+        walletReleased = payload["walletReleased"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
         currency = payload["currency"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "ARS",
         fundedByCredit = payload["fundedByCredit"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
         reconciled = payload["reconciled"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,

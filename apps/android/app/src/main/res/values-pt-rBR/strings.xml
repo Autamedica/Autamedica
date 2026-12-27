@@ -436,4 +436,8 @@
     <string name="bricks_payment_fallback_cta">Pagar com Checkout Pro</string>
     <string name="bricks_payment_fallback_prompt">Prefere pagar pelo navegador?</string>
     <string name="bricks_payment_fallback_short_cta">Checkout Pro</string>
+    <string name="bricks_payment_mixed_total_label">Valor total da consulta</string>
+    <string name="bricks_payment_mixed_wallet_applied_label">Saldo AutaMedica aplicado</string>
+    <string name="bricks_payment_mixed_difference_label">Diferença no Mercado Pago</string>
+    <string name="bricks_payment_wallet_released_body">O saldo reservado foi devolvido à sua carteira. Você pode tentar novamente aqui ou usar o Checkout Pro sem perder sua solicitação.</string>
 </resources>

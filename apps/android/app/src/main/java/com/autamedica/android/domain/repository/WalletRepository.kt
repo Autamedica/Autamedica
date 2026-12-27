@@ -6,6 +6,7 @@ import com.autamedica.android.domain.model.BricksSubmissionResult
 data class WalletBalanceDetails(
     val availableCreditCents: Long,
     val currency: String?,
+    val lockedCreditCents: Long = 0L,
 )
 
 interface WalletRepository {

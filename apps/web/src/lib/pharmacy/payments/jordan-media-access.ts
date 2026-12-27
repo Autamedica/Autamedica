@@ -72,11 +72,13 @@ export async function checkJordanMediaAccess(
 
   const providerId = String(payment?.provider_payment_id ?? '')
   const numericMercadoPago = payment?.provider === 'mercadopago' && /^\d{1,20}$/.test(providerId)
+  const verifiedWalletPayment = payment?.provider === 'autamedica_wallet'
+    && /^wallet_[0-9a-f-]{36}$/i.test(providerId)
   const auditedManualOverride = providerId.startsWith('MANUAL_OVERRIDE_')
     && typeof payment?.metadata?.manual_override_by === 'string'
     && Boolean(payment.metadata.manual_override_by)
   return payment?.status === 'approved'
-    && (numericMercadoPago || auditedManualOverride)
+    && (numericMercadoPago || verifiedWalletPayment || auditedManualOverride)
     && Boolean(payment.paid_at)
     && payment.amount_minor === pricing.consultation_price_minor
     && payment.currency === pricing.currency

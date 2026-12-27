@@ -29,8 +29,12 @@ interface UseAppointmentsResult {
     checkoutUrl: string | null;
     preferenceId: string | null;
     amount: number;
+    totalAmountCents?: number;
+    walletAppliedCents?: number;
+    externalAmountCents?: number;
+    walletReservationId?: string | null;
     currency: string;
-    paymentSource: 'mercadopago' | 'patient_wallet';
+    paymentSource: 'mercadopago' | 'patient_wallet' | 'mixed_wallet_mercadopago';
     status: 'checkout_required' | 'covered_by_credit';
     walletLedgerId?: string | null;
     remainingCreditCents?: number | null;
@@ -110,8 +114,12 @@ export function useAppointments(localeProp?: Locale): UseAppointmentsResult {
         checkoutUrl: string | null;
         preferenceId: string | null;
         amount: number;
+        totalAmountCents?: number;
+        walletAppliedCents?: number;
+        externalAmountCents?: number;
+        walletReservationId?: string | null;
         currency: string;
-        paymentSource: 'mercadopago' | 'patient_wallet';
+        paymentSource: 'mercadopago' | 'patient_wallet' | 'mixed_wallet_mercadopago';
         status: 'checkout_required' | 'covered_by_credit';
         walletLedgerId?: string | null;
         remainingCreditCents?: number | null;

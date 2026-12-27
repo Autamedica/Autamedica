@@ -117,17 +117,27 @@ export function JordanPaymentWidget({
   onStatusChange?: (status: PaymentStatus) => void
 }) {
   const copy = getClientI18n(locale).dict.patientPortal.pharmacyPayment
+  const isPt = locale === 'pt'
   const brickContainerId = useId().replace(/:/g, '_')
-  const amountLabel = new Intl.NumberFormat(locale === 'pt' ? 'pt-BR' : 'es-AR', {
-    style: 'currency',
-    currencyDisplay: 'code',
-    currency,
-    minimumFractionDigits: 2,
-  }).format(amountMinor / 100)
+  const formatAmount = useCallback(
+    (minor: number) =>
+      new Intl.NumberFormat(isPt ? 'pt-BR' : 'es-AR', {
+        style: 'currency',
+        currencyDisplay: 'code',
+        currency,
+        minimumFractionDigits: 2,
+      }).format(minor / 100),
+    [currency, isPt],
+  )
 
   const [status, setStatus] = useState<PaymentStatus>('not_started')
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
   const [manualApprovalRequired, setManualApprovalRequired] = useState(false)
+  const [quoteLoaded, setQuoteLoaded] = useState(false)
+  const [totalAmountCents, setTotalAmountCents] = useState(amountMinor)
+  const [walletAppliedCents, setWalletAppliedCents] = useState(0)
+  const [externalAmountCents, setExternalAmountCents] = useState(amountMinor)
+  const [walletReleased, setWalletReleased] = useState(false)
   const [busy, setBusy] = useState(false)
   const [brickLoading, setBrickLoading] = useState(false)
   const [bricksFallbackActive, setBricksFallbackActive] = useState(false)
@@ -136,6 +146,12 @@ export function JordanPaymentWidget({
   const idempotencyKeyRef = useRef<string | null>(null)
   const brickInstanceRef = useRef<MercadoPagoBrickInstance | null>(null)
 
+  const isWalletFull = quoteLoaded && walletAppliedCents > 0 && externalAmountCents === 0
+  const isMixedPayment = walletAppliedCents > 0 && externalAmountCents > 0
+  const amountLabel = formatAmount(totalAmountCents)
+  const walletAppliedLabel = formatAmount(walletAppliedCents)
+  const externalAmountLabel = formatAmount(externalAmountCents)
+
   const publicKey = (
     (typeof window !== 'undefined' ? window.__ENV?.PUBLIC_MERCADOPAGO_AR_PUBLIC_KEY : undefined)
     || resolvePublicClientEnv().publicMercadoPagoArPublicKey
@@ -143,14 +159,28 @@ export function JordanPaymentWidget({
   ).trim()
 
   const bricksConfigErrorCode =
-    countryCode === 'AR' && currency === 'ARS' && !publicKey
+    countryCode === 'AR' && currency === 'ARS' && !publicKey && !isWalletFull
       ? 'bricks_public_key_missing'
       : null
-  const useBricks = countryCode === 'AR' && currency === 'ARS' && Boolean(publicKey) && !bricksFallbackActive
+  const useBricks =
+    countryCode === 'AR' &&
+    currency === 'ARS' &&
+    Boolean(publicKey) &&
+    !bricksFallbackActive &&
+    quoteLoaded &&
+    !isWalletFull &&
+    externalAmountCents > 0
 
   const refreshStatus = useCallback(async () => {
     try {
-      const result = await fetchApi<{ status: PaymentStatus; manualApprovalRequired?: boolean }>(
+      const result = await fetchApi<{
+        status: PaymentStatus
+        manualApprovalRequired?: boolean
+        totalAmountCents?: number | null
+        walletAppliedCents?: number | null
+        externalAmountCents?: number | null
+        walletReleased?: boolean
+      }>(
         '/api/pharmacy/dispatch/payment/status',
         {
           method: 'POST',
@@ -159,12 +189,27 @@ export function JordanPaymentWidget({
       )
       setStatus(result.status)
       setManualApprovalRequired(result.manualApprovalRequired === true)
+      if (typeof result.totalAmountCents === 'number' && result.totalAmountCents > 0) {
+        setTotalAmountCents(result.totalAmountCents)
+      }
+      if (typeof result.walletAppliedCents === 'number' && result.walletAppliedCents >= 0) {
+        setWalletAppliedCents(result.walletAppliedCents)
+      }
+      if (typeof result.externalAmountCents === 'number' && result.externalAmountCents >= 0) {
+        setExternalAmountCents(result.externalAmountCents)
+      }
+      if (result.walletReleased === true) {
+        setWalletReleased(true)
+      }
+      setQuoteLoaded(true)
       onStatusChange?.(result.status)
       if (result.status === 'approved') {
         setCheckoutUrl(null)
         setError(null)
+        setWalletReleased(false)
       }
     } catch {
+      setQuoteLoaded(true)
       onStatusChange?.('not_started')
     }
   }, [dispatchId, guestToken, onStatusChange])
@@ -176,10 +221,19 @@ export function JordanPaymentWidget({
   }, [refreshStatus])
 
   const beginCheckout = useCallback(async (causeCode?: string) => {
+    if (submittingRef.current) return
+    submittingRef.current = true
     setBusy(true)
     setError(causeCode ? formatPaymentError(copy.checkoutError, causeCode) : null)
     try {
-      const res = await fetchApi<{ status: PaymentStatus; checkoutUrl: string | null; manualApprovalRequired?: boolean }>(
+      const res = await fetchApi<{
+        status: PaymentStatus
+        checkoutUrl: string | null
+        manualApprovalRequired?: boolean
+        totalAmountCents?: number
+        walletAppliedCents?: number
+        externalAmountCents?: number
+      }>(
         '/api/pharmacy/dispatch/payment/create',
         {
           method: 'POST',
@@ -188,6 +242,16 @@ export function JordanPaymentWidget({
       )
       setStatus(res.status)
       setManualApprovalRequired(res.manualApprovalRequired === true)
+      if (typeof res.totalAmountCents === 'number' && res.totalAmountCents > 0) {
+        setTotalAmountCents(res.totalAmountCents)
+      }
+      if (typeof res.walletAppliedCents === 'number' && res.walletAppliedCents >= 0) {
+        setWalletAppliedCents(res.walletAppliedCents)
+      }
+      if (typeof res.externalAmountCents === 'number' && res.externalAmountCents >= 0) {
+        setExternalAmountCents(res.externalAmountCents)
+      }
+      setWalletReleased(false)
       onStatusChange?.(res.status)
       setCheckoutUrl(res.checkoutUrl)
     } catch (cause) {
@@ -196,17 +260,19 @@ export function JordanPaymentWidget({
         layer: 'client',
         owner: 'JordanPaymentWidget',
         tags: { country: countryCode, currency, operation: 'create_preference' },
-        context: { amountMinor, dispatchIdPresent: Boolean(dispatchId) },
+        context: { amountMinor: externalAmountCents, dispatchIdPresent: Boolean(dispatchId) },
         fingerprint: ['pharmacy-payment-checkout', countryCode, 'create-preference'],
       })
       setError(formatPaymentError(
         copy.checkoutError,
         safePaymentErrorCode(cause, 'checkout_create_failed'),
       ))
+      void refreshStatus()
     } finally {
+      submittingRef.current = false
       setBusy(false)
     }
-  }, [amountMinor, copy.checkoutError, countryCode, currency, dispatchId, guestToken, onStatusChange])
+  }, [copy.checkoutError, countryCode, currency, dispatchId, externalAmountCents, guestToken, onStatusChange, refreshStatus])
 
   useEffect(() => {
     if (!useBricks || status === 'approved') return
@@ -222,7 +288,7 @@ export function JordanPaymentWidget({
         const bricksBuilder = mp.bricks()
         const instance = await bricksBuilder.create('payment', brickContainerId, {
           initialization: {
-            amount: amountMinor / 100,
+            amount: externalAmountCents / 100,
           },
           customization: {
             paymentMethods: {
@@ -244,11 +310,17 @@ export function JordanPaymentWidget({
               submittingRef.current = true
               setBusy(true)
               setError(null)
+              setWalletReleased(false)
               if (!idempotencyKeyRef.current) {
                 idempotencyKeyRef.current = `bricks_${dispatchId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)}_${Date.now().toString(36)}`
               }
               try {
-                const res = await fetchApi<{ status: PaymentStatus }>(
+                const res = await fetchApi<{
+                  status: PaymentStatus
+                  walletReleased?: boolean
+                  walletAppliedCents?: number
+                  externalAmountCents?: number
+                }>(
                   '/api/pharmacy/dispatch/payment/bricks',
                   {
                     method: 'POST',
@@ -262,8 +334,18 @@ export function JordanPaymentWidget({
                   },
                 )
                 setStatus(res.status)
+                if (res.walletReleased === true) {
+                  setWalletReleased(true)
+                  idempotencyKeyRef.current = null
+                }
+                if (typeof res.walletAppliedCents === 'number') {
+                  setWalletAppliedCents(res.walletAppliedCents)
+                }
+                if (typeof res.externalAmountCents === 'number') {
+                  setExternalAmountCents(res.externalAmountCents)
+                }
                 onStatusChange?.(res.status)
-                if (res.status === 'approved') {
+                if (res.status === 'approved' || res.status === 'rejected' || res.status === 'cancelled' || res.status === 'failed') {
                   idempotencyKeyRef.current = null
                 }
                 return Promise.resolve()
@@ -275,10 +357,12 @@ export function JordanPaymentWidget({
                   tags: { country: 'AR', currency: 'ARS', operation: 'bricks_submit' },
                   fingerprint: ['pharmacy-payment-bricks', 'AR', 'bricks-submit'],
                 })
+                idempotencyKeyRef.current = null
                 setError(formatPaymentError(
                   copy.checkoutError,
                   safePaymentErrorCode(cause, 'bricks_submit_failed'),
                 ))
+                void refreshStatus()
                 return Promise.reject(cause)
               } finally {
                 submittingRef.current = false
@@ -314,7 +398,7 @@ export function JordanPaymentWidget({
       brickInstanceRef.current?.unmount?.()
       brickInstanceRef.current = null
     }
-  }, [amountMinor, beginCheckout, brickContainerId, copy.checkoutError, dispatchId, guestToken, locale, onStatusChange, publicKey, status, useBricks])
+  }, [beginCheckout, brickContainerId, copy.checkoutError, dispatchId, externalAmountCents, guestToken, locale, onStatusChange, publicKey, refreshStatus, status, useBricks])
 
   return (
     <aside
@@ -322,18 +406,57 @@ export function JordanPaymentWidget({
       aria-label={copy.title}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className="font-semibold text-slate-900">Consulta médica</span>
+        <span className="font-semibold text-slate-900">
+          {isPt ? 'Consulta médica' : 'Consulta médica'}
+        </span>
         <strong className="text-base tabular-nums text-slate-900">{amountLabel}</strong>
       </div>
+      {(isMixedPayment || isWalletFull) && status !== 'approved' && (
+        <div
+          data-testid="mixed-wallet-breakdown"
+          className="mt-2.5 space-y-1.5 rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 text-xs"
+        >
+          <div className="flex items-center justify-between text-slate-700">
+            <span>{isPt ? 'Saldo AutaMedica aplicado' : 'Saldo AutaMedica aplicado'}</span>
+            <strong className="tabular-nums text-[var(--au-text-primary,#050505)]">- {walletAppliedLabel}</strong>
+          </div>
+          <div className="flex items-center justify-between border-t border-sky-200/80 pt-1.5 font-semibold text-slate-900">
+            <span>
+              {isWalletFull
+                ? (isPt ? 'Diferença a pagar' : 'Diferencia a pagar')
+                : (isPt ? 'Diferença no Mercado Pago' : 'Diferencia en Mercado Pago')}
+            </span>
+            <strong className="text-sm tabular-nums text-[#0284C7]">{externalAmountLabel}</strong>
+          </div>
+        </div>
+      )}
       {status === 'approved' ? (
         <p role="status" className="mt-2 text-sm font-semibold text-sky-600">{copy.confirmed}</p>
       ) : (
         <>
+          {busy && (
+            <p role="status" className="mt-2 text-xs font-medium text-[#0284C7]">
+              {isPt ? 'Processando pagamento…' : 'Procesando pago…'}
+            </p>
+          )}
+          {isWalletFull && (
+            <button
+              onClick={() => void beginCheckout()}
+              disabled={busy}
+              type="button"
+              data-testid="pay-full-wallet-cta"
+              className="mt-3 min-h-12 w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+            >
+              {busy
+                ? (isPt ? 'Confirmando com saldo…' : 'Confirmando con saldo…')
+                : (isPt ? 'Confirmar com meu saldo' : 'Confirmar con mi saldo')}
+            </button>
+          )}
           {useBricks && (
             <div className="mt-3">
               {brickLoading && (
                 <p role="status" className="mb-2 text-xs text-sky-600">
-                  {locale === 'pt' ? 'Carregando pagamento no cartão…' : 'Cargando pago con tarjeta…'}
+                  {isPt ? 'Carregando pagamento no cartão…' : 'Cargando pago con tarjeta…'}
                 </p>
               )}
               <div id={brickContainerId} data-testid="mercadopago-payment-brick" />
@@ -344,9 +467,9 @@ export function JordanPaymentWidget({
                   setBricksFallbackActive(true)
                   void beginCheckout()
                 }}
-                className="mt-2 w-full rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-sky-600 hover:bg-sky-100 disabled:opacity-50"
+                className="mt-2 w-full rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-medium text-[#0284C7] hover:bg-sky-100 disabled:opacity-50"
               >
-                {locale === 'pt' ? 'Usar Checkout Pro do Mercado Pago' : 'Usar Checkout Pro de Mercado Pago'}
+                {isPt ? 'Usar Checkout Pro do Mercado Pago' : 'Usar Checkout Pro de Mercado Pago'}
               </button>
             </div>
           )}
@@ -355,7 +478,7 @@ export function JordanPaymentWidget({
               {formatPaymentError(copy.checkoutError, bricksConfigErrorCode)}
             </p>
           )}
-          {!useBricks && (
+          {!useBricks && !isWalletFull && (
             manualApprovalRequired ? (
               <p role="status" className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-slate-900">{copy.preparing}</p>
             ) : checkoutUrl ? (
@@ -365,7 +488,9 @@ export function JordanPaymentWidget({
                 rel="noopener noreferrer"
                 className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400"
               >
-                {copy.proceed}
+                {isMixedPayment
+                  ? (isPt ? `Pagar diferença (${externalAmountLabel})` : `Pagar diferencia (${externalAmountLabel})`)
+                  : copy.proceed}
               </a>
             ) : (
               <button
@@ -374,9 +499,24 @@ export function JordanPaymentWidget({
                 type="button"
                 className="mt-3 min-h-12 w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
               >
-                {busy ? copy.opening : copy.pay}
+                {busy
+                  ? copy.opening
+                  : isMixedPayment
+                    ? (isPt ? `Pagar diferença (${externalAmountLabel})` : `Pagar diferencia (${externalAmountLabel})`)
+                    : copy.pay}
               </button>
             )
+          )}
+          {walletReleased && (
+            <p
+              role="status"
+              data-testid="wallet-released-notice"
+              className="mt-2 rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-slate-800"
+            >
+              {isPt
+                ? 'O saldo reservado foi liberado para sua carteira. Você pode tentar novamente sem perder seu lugar na fila.'
+                : 'El saldo reservado fue liberado a tu billetera. Podés reintentar sin perder tu lugar en la fila.'}
+            </p>
           )}
           {status === 'pending' && !manualApprovalRequired && (
             <p role="status" className="mt-2 text-xs text-slate-600">{copy.pending}</p>
@@ -385,16 +525,30 @@ export function JordanPaymentWidget({
             <p role="status" className="mt-2 text-xs text-slate-600">{copy.refunded}</p>
           )}
           {status === 'rejected' && (
-            <p role="status" className="mt-2 text-xs text-sky-600">{copy.rejected}</p>
+            <p role="status" className="mt-2 text-xs text-rose-700">{copy.rejected}</p>
           )}
           {status === 'cancelled' && (
             <p role="status" className="mt-2 text-xs text-slate-600">{copy.cancelled}</p>
           )}
           {status === 'failed' && (
-            <p role="status" className="mt-2 text-xs text-sky-600">{copy.failed}</p>
+            <p role="status" className="mt-2 text-xs text-rose-700">{copy.failed}</p>
           )}
           {error && (
-            <p role="alert" className="mt-2 text-xs text-sky-600">{error}</p>
+            <div className="mt-2 space-y-2">
+              <p role="alert" className="text-xs text-rose-700">{error}</p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setError(null)
+                  setCheckoutUrl(null)
+                  void beginCheckout()
+                }}
+                className="w-full rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-[#0284C7] hover:bg-sky-50 disabled:opacity-50"
+              >
+                {isPt ? 'Tentar pagamento novamente' : 'Reintentar pago'}
+              </button>
+            </div>
           )}
         </>
       )}

@@ -171,3 +171,39 @@ Deno.test('mobile webhook never acknowledges a failed wallet credit RPC', async 
     assertEquals(creditRpcCalled, true)
   } finally { globalThis.fetch = previousFetch }
 })
+
+Deno.test('mobile webhook updates appointment_payments on rejected payment so wallet reservation releases', async () => {
+  Deno.env.set('MERCADOPAGO_WEBHOOK_SECRET_AR', 'webhook-test-secret')
+  Deno.env.set('MERCADOPAGO_ACCESS_TOKEN_AR', 'ar-merchant-token')
+  Deno.env.set('SUPABASE_URL', 'https://dummy.supabase.co')
+  Deno.env.set(['SUPABASE', 'SERVICE', 'ROLE', 'KEY'].join('_'), 'dummy-service')
+  const previousFetch = globalThis.fetch
+  let updatedStatus: string | null = null
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.includes('api.mercadopago.com/v1/payments/99882')) {
+      return Response.json({
+        id: 99882,
+        status: 'rejected',
+        currency_id: 'ARS',
+        transaction_amount: 18000,
+        external_reference: 'apt-mixed-rej',
+        metadata: { appointment_id: 'apt-mixed-rej', patient_id: 'pat-ar-1', doctor_id: 'doc-ar-1' },
+      })
+    }
+    if (url.includes('/rest/v1/appointment_payments') && init?.method === 'PATCH') {
+      const patchBody = JSON.parse(String(init.body)) as { status?: string }
+      updatedStatus = patchBody.status ?? null
+      return Response.json([])
+    }
+    return previousFetch(input, init)
+  }
+  try {
+    const response = await handler(await signedRequest('AR', '99882'))
+    assertEquals(response.status, 200)
+    const body = await response.json()
+    assertEquals(body.status, 'rejected')
+    assertEquals(body.reconciled, true)
+    assertEquals(updatedStatus, 'rejected')
+  } finally { globalThis.fetch = previousFetch }
+})

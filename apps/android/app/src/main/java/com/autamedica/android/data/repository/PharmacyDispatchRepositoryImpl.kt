@@ -857,8 +857,21 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 }
                 val url = payment["checkoutUrl"]?.jsonPrimitive?.content?.takeIf { it.startsWith("https://") }
                 val funded = payment["fundedByCredit"]?.jsonPrimitive?.content?.toBooleanStrictOrNull()
-                    ?: (payment["fundingSource"]?.jsonPrimitive?.content == "consultation_credit")
-                DispatchCheckoutResult(status = status, checkoutUrl = url, fundedByCredit = funded)
+                    ?: (payment["fundingSource"]?.jsonPrimitive?.content in setOf("consultation_credit", "patient_wallet"))
+                val totalAmountCents = payment["totalAmountCents"]?.jsonPrimitive?.content?.toLongOrNull()
+                val walletAppliedCents = payment["walletAppliedCents"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L
+                val externalAmountCents = payment["externalAmountCents"]?.jsonPrimitive?.content?.toLongOrNull()
+                    ?: payment["amountCents"]?.jsonPrimitive?.content?.toLongOrNull()
+                val walletReleased = payment["walletReleased"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
+                DispatchCheckoutResult(
+                    status = status,
+                    checkoutUrl = url,
+                    fundedByCredit = funded,
+                    totalAmountCents = totalAmountCents,
+                    walletAppliedCents = walletAppliedCents,
+                    externalAmountCents = externalAmountCents,
+                    walletReleased = walletReleased,
+                )
             }
         }
 
@@ -917,6 +930,10 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 val status = payment["status"]?.jsonPrimitive?.content ?: error("Missing payment status")
                 val paymentId = payment["paymentId"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
                 val amountCents = payment["amountCents"]?.jsonPrimitive?.content?.toLongOrNull()
+                val totalAmountCents = payment["totalAmountCents"]?.jsonPrimitive?.content?.toLongOrNull()
+                val walletAppliedCents = payment["walletAppliedCents"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L
+                val externalAmountCents = payment["externalAmountCents"]?.jsonPrimitive?.content?.toLongOrNull() ?: amountCents
+                val walletReleased = payment["walletReleased"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
                 val currency = payment["currency"]?.jsonPrimitive?.content ?: "ARS"
                 val funded = payment["fundedByCredit"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
                 val reconciled = payment["reconciled"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
@@ -924,6 +941,10 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                     status = status,
                     paymentId = paymentId,
                     amountCents = amountCents,
+                    totalAmountCents = totalAmountCents,
+                    walletAppliedCents = walletAppliedCents,
+                    externalAmountCents = externalAmountCents,
+                    walletReleased = walletReleased,
                     currency = currency,
                     fundedByCredit = funded,
                     reconciled = reconciled,

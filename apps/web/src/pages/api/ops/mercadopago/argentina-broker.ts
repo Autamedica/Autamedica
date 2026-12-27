@@ -43,6 +43,8 @@ const WALLET_TOPUP_ACTIONS = new Set([
 const APPOINTMENT_ACTIONS = new Set([
   'create_appointment_preference',
   'create_appointment_bricks_payment',
+  'get_appointment_payment',
+  'search_appointment_payment',
 ])
 
 // Read-only verification of an MLA payment notified to the patient portal.
@@ -198,7 +200,7 @@ function safeAppointmentPayment(
   appointmentId: string,
   patientId: string,
   doctorId: string,
-  expectedAmountMinor: number,
+  expectedAmountMinor?: number,
 ) {
   const amountCents = Number.isFinite(payment.transaction_amount)
     ? Math.round(payment.transaction_amount * 100)
@@ -208,7 +210,8 @@ function safeAppointmentPayment(
     payment.currency_id !== 'ARS' ||
     payment.external_reference !== 'apt:' + appointmentId ||
     !Number.isSafeInteger(amountCents) ||
-    amountCents !== expectedAmountMinor
+    amountCents <= 0 ||
+    (expectedAmountMinor != null && amountCents !== expectedAmountMinor)
   ) return null
 
   return {
@@ -228,7 +231,9 @@ function safeAppointmentPayment(
       amount_cents: amountCents,
       currency: 'ARS',
       country_code: 'AR',
-      checkout_channel: 'bricks',
+      checkout_channel: typeof payment.metadata?.checkout_channel === 'string'
+        ? payment.metadata.checkout_channel
+        : 'bricks',
     },
   }
 }
@@ -823,6 +828,40 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return serviceUnavailable('argentina_mercadopago_bricks_response_invalid')
       }
       return jsonOk({ found: true, payment: verifiedPayment, currency: 'ARS' })
+    }
+
+    if (action === 'get_appointment_payment') {
+      failureStage = 'get_appointment_payment'
+      const paymentId = typeof body.paymentId === 'string' ? body.paymentId : ''
+      if (!PAYMENT_ID.test(paymentId)) return badRequest('invalid_provider_payment_id')
+      const response = await providerFetch('/v1/payments/' + encodeURIComponent(paymentId), token)
+      if (response.status === 404) return jsonOk({ found: false })
+      if (!response.ok) return serviceUnavailable('argentina_mercadopago_payment_lookup_unavailable')
+      const payment = safeAppointmentPayment(
+        await response.json() as MercadoPagoPayment,
+        appointmentId,
+        patientId,
+        doctorId,
+      )
+      return payment ? jsonOk({ found: true, payment }) : jsonOk({ found: false })
+    }
+
+    if (action === 'search_appointment_payment') {
+      failureStage = 'search_appointment_payment'
+      const query = new URLSearchParams({
+        external_reference: 'apt:' + appointmentId,
+        sort: 'date_created',
+        criteria: 'desc',
+        limit: '10',
+      })
+      const response = await providerFetch('/v1/payments/search?' + query.toString(), token)
+      if (!response.ok) return serviceUnavailable('argentina_mercadopago_search_unavailable')
+      const result = await response.json() as { results?: MercadoPagoPayment[] }
+      const matches = (result.results ?? [])
+        .map((payment) => safeAppointmentPayment(payment, appointmentId, patientId, doctorId))
+        .filter((payment): payment is NonNullable<ReturnType<typeof safeAppointmentPayment>> => payment !== null)
+      const selected = selectBestPharmacyPayment(matches)
+      return selected ? jsonOk({ found: true, payment: selected }) : jsonOk({ found: false })
     }
 
     if (action === 'create_wallet_topup_preference') {

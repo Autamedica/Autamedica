@@ -33,9 +33,22 @@ export interface LocalPharmacyPayment {
   dispatch_request_id: string
   provider_payment_id: string | null
   amount_minor: number
+  wallet_credit_cents?: number | null
+  external_amount_minor?: number | null
+  wallet_reservation_id?: string | null
   currency: string
   status: string
   provider: string
+}
+
+export function resolveExpectedExternalMinor(local: Pick<LocalPharmacyPayment, 'amount_minor' | 'wallet_credit_cents' | 'external_amount_minor'>): number {
+  if (typeof local.external_amount_minor === 'number' && Number.isSafeInteger(local.external_amount_minor) && local.external_amount_minor >= 0) {
+    return local.external_amount_minor
+  }
+  const walletCents = typeof local.wallet_credit_cents === 'number' && Number.isSafeInteger(local.wallet_credit_cents) && local.wallet_credit_cents > 0
+    ? local.wallet_credit_cents
+    : 0
+  return Math.max(0, local.amount_minor - walletCents)
 }
 
 const PHARMACY_EXTERNAL_REFERENCE = /^pharm:([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i
@@ -75,7 +88,8 @@ export function classifyVerifiedPharmacyPayment(
   if (local.provider !== 'mercadopago' || !['BRL', 'ARS'].includes(local.currency)) return null
   if (local.provider_payment_id && local.provider_payment_id !== providerId) return null
   if (payment.currency_id !== local.currency) return null
-  if (local.amount_minor !== Math.round(payment.transaction_amount * 100)) return null
+  const expectedExternalMinor = resolveExpectedExternalMinor(local)
+  if (expectedExternalMinor !== Math.round(payment.transaction_amount * 100)) return null
   const resolvedDispatchId = resolvePharmacyPaymentDispatchId(payment)
   if (!resolvedDispatchId || resolvedDispatchId !== local.dispatch_request_id.toLowerCase()) return null
 
@@ -257,7 +271,7 @@ export async function reconcilePharmacyProviderPayment(
 
   const { data: row, error } = await (admin as any)
     .from('pharmacy_dispatch_payments')
-    .select('id,dispatch_request_id,provider_payment_id,amount_minor,currency,status,provider,paid_at,provider_amount_refunded_minor,provider_chargeback_minor,provider_fee_minor')
+    .select('id,dispatch_request_id,provider_payment_id,amount_minor,wallet_credit_cents,external_amount_minor,wallet_reservation_id,currency,status,provider,paid_at,provider_amount_refunded_minor,provider_chargeback_minor,provider_fee_minor')
     .eq('dispatch_request_id', dispatchId)
     .maybeSingle()
   if (error) throw error
@@ -289,8 +303,9 @@ export async function reconcilePharmacyProviderPayment(
   }
   // Reconciliation is idempotent via dispatch_request_id, provider_payment_id
   // uniqueness and the DB trigger's single commission row per dispatch.
+  const expectedExternalMinor = resolveExpectedExternalMinor(row as LocalPharmacyPayment)
   const refundedMinor = payment.status === 'refunded'
-    ? row.amount_minor
+    ? expectedExternalMinor
     : Math.round((payment.transaction_amount_refunded ?? 0) * 100)
   // A charged_back status identifies a dispute, not its disputed amount.
   // Preserve only a separately verified /v1/chargebacks/{case_id} amount.
