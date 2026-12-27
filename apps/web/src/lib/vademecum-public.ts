@@ -353,31 +353,31 @@ export function formatSeverityMeta(tier: string): {
     return {
       label: 'Interacción contraindicada',
       shortLabel: 'Contraindicada',
-      badgeClass: 'border-red-200 bg-red-50 text-red-700',
-      borderClass: 'border-red-200 bg-red-50/70',
+      badgeClass: 'border-[var(--au-icon-danger,#e5002b)] bg-[var(--au-icon-danger,#e5002b)] text-white',
+      borderClass: 'border-[var(--au-danger-border)] bg-[var(--au-danger-surface)]',
     };
   }
   if (tier === 'major_action_required') {
     return {
       label: 'Mayor · requiere acción',
       shortLabel: 'Mayor',
-      badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
-      borderClass: 'border-amber-200 bg-amber-50/70',
+      badgeClass: 'border-[var(--au-icon-danger,#e5002b)] bg-[var(--au-danger-surface)] text-[var(--au-danger-text)]',
+      borderClass: 'border-[var(--au-danger-border)] bg-[var(--au-danger-surface)]',
     };
   }
   if (tier === 'moderate_monitor') {
     return {
       label: 'Moderada · monitorear',
       shortLabel: 'Moderada',
-      badgeClass: 'border-sky-200 bg-sky-50 text-[#0284C7]',
-      borderClass: 'border-sky-200 bg-sky-50/70',
+      badgeClass: 'border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] text-[var(--au-accent-text)]',
+      borderClass: 'border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)]',
     };
   }
   return {
     label: 'Menor · seguimiento',
     shortLabel: 'Menor',
-    badgeClass: 'border-slate-200 bg-slate-100 text-slate-700',
-    borderClass: 'border-slate-200 bg-slate-50',
+    badgeClass: 'border-[var(--au-border-strong)] bg-[var(--au-disabled-surface)] text-[var(--au-text-secondary)]',
+    borderClass: 'border-[var(--au-border-strong)] bg-[var(--au-surface)]',
   };
 }
 
@@ -442,6 +442,41 @@ export function buildVademecumHreflangAlternates(
   }
 }
 
+const FOUNDER_CURATOR_DOCTOR_ID = '080fb7ae-92b4-44d4-8941-a6db65004b9f';
+const FOUNDER_CURATOR_TEST_CRM_DIGITS = '006402';
+
+/**
+ * Pure presentation guard for the founder/curator profile on public vademecum
+ * surfaces so it renders as editorial curator/founder without claiming an
+ * active clinical license (e.g. test CRM 006402), without altering DB/RPC data.
+ */
+export function isFounderCuratorPresentation(validator: {
+  doctor_id?: string | null;
+  full_name?: string | null;
+  licenses?: PublicValidatorLicense[] | null;
+}): boolean {
+  if (validator.doctor_id === FOUNDER_CURATOR_DOCTOR_ID) return true;
+  const normalizedName = (validator.full_name ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (!normalizedName.includes('eduardo') || !normalizedName.includes('marques')) {
+    return false;
+  }
+  const rows = Array.isArray(validator.licenses) ? validator.licenses : [];
+  return rows.some((entry) => {
+    const type = typeof entry?.license_type === 'string' ? entry.license_type.trim().toUpperCase() : '';
+    const digits = typeof entry?.license_number === 'string'
+      ? entry.license_number.replace(/[^0-9]/g, '')
+      : '';
+    return type === 'CRM' && digits === FOUNDER_CURATOR_TEST_CRM_DIGITS;
+  });
+}
+
+export function getFounderCuratorRoleLabel(_isPortuguese = false): string {
+  return 'Curador editorial · Fundador';
+}
+
 function buildValidatorReviewedByEntry(validator: {
   doctor_id: string;
   first_name?: string | null;
@@ -453,8 +488,12 @@ function buildValidatorReviewedByEntry(validator: {
   uf_brazil?: string | null;
   licenses?: PublicValidatorLicense[] | null;
 }): Record<string, unknown> {
-  const formattedLicenses = formatValidatorLicenses(validator);
+  const isFounderCurator = isFounderCuratorPresentation(validator);
+  const formattedLicenses = isFounderCurator ? [] : formatValidatorLicenses(validator);
   const safeAvatar = sanitizePublicAvatarUrl(validator.avatar_url);
+  const jobTitle = isFounderCurator
+    ? getFounderCuratorRoleLabel(false)
+    : validator.specialty;
   return {
     '@type': 'Person',
     name: validator.full_name,
@@ -466,7 +505,7 @@ function buildValidatorReviewedByEntry(validator: {
       full_name: validator.full_name,
     })}`,
     ...(safeAvatar ? { image: safeAvatar } : {}),
-    ...(validator.specialty ? { jobTitle: validator.specialty } : {}),
+    ...(jobTitle ? { jobTitle } : {}),
     ...(formattedLicenses.length > 0
       ? {
           identifier: formattedLicenses.map((license) => ({

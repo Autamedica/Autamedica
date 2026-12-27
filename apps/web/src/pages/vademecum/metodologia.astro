@@ -15,6 +15,8 @@ import {
   formatIsoDateEs,
   formatValidatorLicenses,
   formatValidatorLocation,
+  getFounderCuratorRoleLabel,
+  isFounderCuratorPresentation,
   sanitizePublicAvatarUrl,
 } from '@/lib/vademecum-public';
 import { formatSpecialtyLabel } from '@/lib/doctors/public-profile-view';
@@ -64,23 +66,42 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
   <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
   <Navbar localeOverride="es" showLanguageSwitcher={false} />
 
-  <main class="min-h-screen bg-slate-50 pb-20 pt-24 text-slate-900">
+  <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-      <nav aria-label="Migas de pan" class="mb-4 text-xs text-slate-500">
-        <a href="/vademecum" class="font-medium text-[#0284C7] hover:underline">Vademécum</a>
-        <span class="mx-2">/</span>
-        <span>Metodología</span>
+      <nav aria-label="Migas de pan" class="vdm-reveal mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--au-text-muted)]">
+        <a
+          href="/vademecum"
+          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+        >
+          Vademécum
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="font-medium text-[var(--au-text-secondary)]">Metodología</span>
       </nav>
 
-      <article class="space-y-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+      <article class="vdm-reveal vdm-reveal-delay-1 space-y-10 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-10">
         <header>
-          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#0284C7]">
-            Transparencia editorial y clínica
-          </p>
-          <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--au-accent-text)]">
+            <svg
+              class="h-4 w-4 shrink-0 text-[var(--au-icon-rx)]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>Transparencia editorial y clínica</span>
+          </div>
+
+          <h1 class="mt-4 text-3xl font-bold tracking-tight text-[var(--au-text-primary)] sm:text-4xl">
             Metodología del Vademécum Clínico y validación entre pares
           </h1>
-          <p class="mt-4 text-base leading-7 text-slate-600">
+          <p class="mt-4 text-base leading-7 text-[var(--au-text-secondary)]">
             El Vademécum de AutaMedica combina una base farmacológica estructurada con un modelo de revisión
             abierta entre médicos verificados. Publicamos tanto el consenso como los matices y desacuerdos para
             priorizar la transparencia por encima de una apariencia de certeza absoluta.
@@ -88,41 +109,94 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
         </header>
 
         {coverage && (
-          <section class="grid grid-cols-1 gap-4 rounded-2xl border border-sky-200 bg-sky-50/70 p-5 sm:grid-cols-3">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Publicadas validadas</p>
-              <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+          <section
+            aria-label="Indicadores de cobertura del vademécum"
+            class="vdm-reveal vdm-reveal-delay-2 grid grid-cols-1 gap-4 rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-4 sm:grid-cols-3 sm:p-5"
+          >
+            <div class="au-interactive rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success)]"
+                  aria-hidden="true"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <path d="m9 11 3 3L22 4" />
+                  </svg>
+                </span>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Publicadas validadas</p>
+              </div>
+              <p class="mt-3 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
                 {coverage.validated_interactions_count}
-                <span class="text-base font-medium text-slate-500"> / {coverage.total_published_interactions}</span>
+                <span class="text-base font-medium text-[var(--au-text-muted)]"> / {coverage.total_published_interactions}</span>
               </p>
             </div>
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Médicos validadores</p>
-              <p class="mt-1 text-2xl font-bold tabular-nums text-slate-900">{coverage.active_validators_count}</p>
+
+            <div class="au-interactive rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-icon-rx)]"
+                  aria-hidden="true"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </span>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Médicos validadores</p>
+              </div>
+              <p class="mt-3 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">{coverage.active_validators_count}</p>
             </div>
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Última actividad</p>
-              <p class="mt-1 text-base font-semibold text-slate-900">{formatIsoDateEs(coverage.last_activity_at)}</p>
+
+            <div class="au-interactive rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[var(--au-icon-orders)]"
+                  aria-hidden="true"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </span>
+                <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Última actividad</p>
+              </div>
+              <p class="mt-3 text-lg font-semibold text-[var(--au-text-primary)]">{formatIsoDateEs(coverage.last_activity_at)}</p>
             </div>
           </section>
         )}
 
         {publicValidators.length > 0 && (
-          <section aria-labelledby="public-validators-heading" class="space-y-4 border-t border-slate-100 pt-6">
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="public-validators-heading" class="text-xl font-bold text-slate-900">
-                {validatorsCopy.heading}
-              </h2>
-              <span class="text-xs font-semibold text-[#0284C7]">
+          <section aria-labelledby="public-validators-heading" class="vdm-reveal vdm-reveal-delay-2 space-y-5 border-t border-[#E2E8F0] pt-8">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span
+                  class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success)]"
+                  aria-hidden="true"
+                >
+                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </span>
+                <h2 id="public-validators-heading" class="text-xl font-bold text-[var(--au-text-primary)]">
+                  {validatorsCopy.heading}
+                </h2>
+              </div>
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-3 py-1 text-xs font-semibold text-[var(--au-success-text)]">
+                <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-icon-success)]" aria-hidden="true" />
                 {validatorsCopy.countLabel(publicValidators.length)}
               </span>
             </div>
 
-            <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {publicValidators.map((validator) => {
-                const licenses = formatValidatorLicenses(validator);
+            <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {publicValidators.map((validator, index) => {
+                const isFounderCurator = isFounderCuratorPresentation(validator);
+                const licenses = isFounderCurator ? [] : formatValidatorLicenses(validator);
                 const location = formatValidatorLocation(validator);
-                const specialty = formatSpecialtyLabel(validator.specialty, isPortuguese);
+                const specialty = isFounderCurator ? '' : formatSpecialtyLabel(validator.specialty, isPortuguese);
                 const avatarUrl = sanitizePublicAvatarUrl(validator.avatar_url);
                 const initials = computeValidatorInitials(validator.full_name);
                 const profileHref = buildDoctorProfileHref({
@@ -134,9 +208,12 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
                 });
 
                 return (
-                  <li class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <div class="flex items-start gap-3">
-                      <a href={profileHref} class="shrink-0" aria-label={validator.full_name}>
+                  <li
+                    class="vdm-card-reveal au-interactive flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-surface)]"
+                    style={`--vdm-stagger-index: ${Math.min(index, 8)};`}
+                  >
+                    <div class="flex items-start gap-3.5">
+                      <a href={profileHref} class="au-focus-ring shrink-0 rounded-full" aria-label={validator.full_name}>
                         {avatarUrl ? (
                           <img
                             src={avatarUrl}
@@ -145,36 +222,81 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
                             height="44"
                             loading="lazy"
                             decoding="async"
-                            class="h-11 w-11 rounded-full border border-slate-200 bg-white object-cover"
+                            class="h-11 w-11 rounded-full border border-[#E2E8F0] bg-[var(--au-bg)] object-cover"
                           />
                         ) : (
                           <span
                             aria-hidden="true"
-                            class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-sky-200 bg-sky-50 text-xs font-bold text-[#0284C7]"
+                            class={`inline-flex h-11 w-11 items-center justify-center rounded-full border text-xs font-bold ${
+                              isFounderCurator
+                                ? 'border-[#F0ABFC] bg-[#FDF4FF] text-[#86198F]'
+                                : 'border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-accent-text)]'
+                            }`}
                           >
                             {initials}
                           </span>
                         )}
                       </a>
                       <div class="min-w-0 flex-1">
-                        <a href={profileHref} class="text-sm font-semibold text-slate-900 hover:text-[#0284C7] hover:underline">
+                        <a
+                          href={profileHref}
+                          class="au-focus-ring break-words rounded text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:text-[var(--au-accent-text)]"
+                        >
                           {validator.full_name}
                         </a>
-                        {specialty && (
-                          <p class="mt-0.5 text-xs text-slate-600">{specialty}</p>
+                        {isFounderCurator ? (
+                          <>
+                            <div class="mt-1.5">
+                              <span class="inline-flex items-center gap-1.5 rounded-full border border-[#F0ABFC] bg-[#FDF4FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#86198F]">
+                                <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-icon-other)]" aria-hidden="true" />
+                                {getFounderCuratorRoleLabel(isPortuguese)}
+                              </span>
+                            </div>
+                            <p class="mt-1.5 text-xs font-medium text-[var(--au-text-muted)]">
+                              {location}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            {specialty && (
+                              <p class="mt-0.5 text-xs text-[var(--au-text-secondary)]">{specialty}</p>
+                            )}
+                            <p class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium text-[var(--au-text-secondary)]">
+                              <svg
+                                class="h-3.5 w-3.5 shrink-0 text-[var(--au-icon-success)]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.4"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="m20 6-11 11-5-5" />
+                              </svg>
+                              <span class="break-words">{licenses.join(' · ') || validatorsCopy.verifiedFallback} · {location}</span>
+                            </p>
+                          </>
                         )}
-                        <p class="mt-1 text-xs font-medium text-slate-700">
-                          {licenses.join(' · ') || validatorsCopy.verifiedFallback} · {location}
-                        </p>
-                        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span class="font-semibold tabular-nums text-[#0284C7]">
-                            {validatorsCopy.validationsCount(validator.active_validations_count)}
-                          </span>
-                          <a href={profileHref} class="font-semibold text-[#0284C7] hover:underline">
-                            {validatorsCopy.profileLink}
-                          </a>
-                        </div>
                       </div>
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3 text-xs">
+                      <span
+                        class={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold tabular-nums ${
+                          isFounderCurator
+                            ? 'border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]'
+                            : 'border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-success-text)]'
+                        }`}
+                      >
+                        {validatorsCopy.validationsCount(validator.active_validations_count)}
+                      </span>
+                      <a
+                        href={profileHref}
+                        class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+                      >
+                        {validatorsCopy.profileLink}
+                      </a>
                     </div>
                   </li>
                 );
@@ -183,102 +305,193 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
           </section>
         )}
 
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-          <h2 class="text-xl font-bold text-slate-900">1. Fuente primaria y curaduría inicial</h2>
-          <p class="text-sm leading-7 text-slate-700">
-            La estructura clínica inicial se elabora a partir de <strong>Goodman &amp; Gilman: Las bases farmacológicas
-            de la terapéutica (14ª edición)</strong>, identificando capítulo, páginas, mecanismo, magnitud (cuando está
-            documentada en la fuente), ventana de aparición, consecuencia clínica, conducta recomendada y monitoreo.
-            Solo los registros curados en estado <code>approved_published</code> por Eduardo Marques como curador inicial
-            se muestran en las páginas públicas y en la cola abierta de validación.
-          </p>
-          <p class="text-sm leading-7 text-slate-700">
-            Las interacciones abarcan los tres patrones presentes en la base clínica: combinaciones fármaco↔fármaco,
-            fármaco↔familia terapéutica y disparadores no prescriptibles como etanol o jugo de toronja (pomelo).
-          </p>
-        </section>
+        <div class="vdm-reveal vdm-reveal-delay-3 space-y-5 border-t border-[#E2E8F0] pt-8">
+          <section class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-icon-rx)]"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1 space-y-3">
+                <h2 class="text-xl font-bold text-[var(--au-text-primary)]">1. Fuente primaria y curaduría inicial</h2>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  La estructura clínica inicial se elabora a partir de <strong class="text-[var(--au-text-primary)]">Goodman &amp; Gilman: Las bases farmacológicas
+                  de la terapéutica (14ª edición)</strong>, identificando capítulo, páginas, mecanismo, magnitud (cuando está
+                  documentada en la fuente), ventana de aparición, consecuencia clínica, conducta recomendada y monitoreo.
+                  Solo los registros curados en estado <code class="vdm-code">approved_published</code> por Eduardo Marques como curador inicial
+                  se muestran en las páginas públicas y en la cola abierta de validación.
+                </p>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  Las interacciones abarcan los tres patrones presentes en la base clínica: combinaciones fármaco↔fármaco,
+                  fármaco↔familia terapéutica y disparadores no prescriptibles como etanol o jugo de toronja (pomelo).
+                </p>
+              </div>
+            </div>
+          </section>
 
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-          <h2 class="text-xl font-bold text-slate-900">2. Validación abierta modelo Wikipedia (sin aprobador central)</h2>
-          <p class="text-sm leading-7 text-slate-700">
-            Cada médico con matrícula verificada y habilitada (<code>MN</code>/<code>MP</code> en Argentina o
-            <code>CRM</code> validado en Brasil, además de cualquier jurisdicción aprobada por el predicado canónico de
-            la plataforma) puede revisar interacciones publicadas y emitir un veredicto inmediato:
-          </p>
-          <ul class="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">
-            <li><strong>Correcta:</strong> coincide con la evidencia clínica, severidad y conducta indicada.</li>
-            <li><strong>Correcta con matiz:</strong> válida en lo esencial, acompañada de una aclaración clínica útil.</li>
-            <li><strong>Incorrecta:</strong> señala un error o desacuerdo relevante que queda visible públicamente.</li>
-          </ul>
-          <p class="text-sm leading-7 text-slate-700">
-            Las validaciones <strong>no</strong> dependen de una aprobación manual central ni de Eduardo como gate.
-            Cada profesional solo escribe su propia fila, toda modificación queda registrada en un historial inmutable
-            (append-only) y cualquier par verificado puede disputar, revertir o restaurar mediante quórum y eventos
-            separados trazables.
-          </p>
-        </section>
+          <section class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success)]"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1 space-y-3">
+                <h2 class="text-xl font-bold text-[var(--au-text-primary)]">2. Validación abierta modelo Wikipedia (sin aprobador central)</h2>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  Cada médico con matrícula verificada y habilitada (<code class="vdm-code">MN</code>/<code class="vdm-code">MP</code> en Argentina o
+                  <code class="vdm-code">CRM</code> validado en Brasil, además de cualquier jurisdicción aprobada por el predicado canónico de
+                  la plataforma) puede revisar interacciones publicadas y emitir un veredicto inmediato:
+                </p>
+                <ul class="space-y-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                  <li class="flex items-start gap-2.5 rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-3.5 py-2.5">
+                    <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--au-icon-success)]" aria-hidden="true" />
+                    <span><strong class="text-[var(--au-success-text)]">Correcta:</strong> coincide con la evidencia clínica, severidad y conducta indicada.</span>
+                  </li>
+                  <li class="flex items-start gap-2.5 rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] px-3.5 py-2.5">
+                    <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--au-icon-orders)]" aria-hidden="true" />
+                    <span><strong class="text-[#5B21B6]">Correcta con matiz:</strong> válida en lo esencial, acompañada de una aclaración clínica útil.</span>
+                  </li>
+                  <li class="flex items-start gap-2.5 rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] px-3.5 py-2.5">
+                    <span class="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--au-icon-danger)]" aria-hidden="true" />
+                    <span><strong class="text-[var(--au-danger-text)]">Incorrecta:</strong> señala un error o desacuerdo relevante que queda visible públicamente.</span>
+                  </li>
+                </ul>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  Las validaciones <strong class="text-[var(--au-text-primary)]">no</strong> dependen de una aprobación manual central ni de Eduardo como gate.
+                  Cada profesional solo escribe su propia fila, toda modificación queda registrada en un historial inmutable
+                  (append-only) y cualquier par verificado puede disputar, revertir o restaurar mediante quórum y eventos
+                  separados trazables.
+                </p>
+              </div>
+            </div>
+          </section>
 
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-          <h2 class="text-xl font-bold text-slate-900">3. Top {topFeaturedLimit} validadores destacados (sin cerrar la validación)</h2>
-          <p class="text-sm leading-7 text-slate-700">
-            Para mantener cada ficha legible, la página pública destaca hasta{' '}
-            <strong>{topFeaturedLimit} médicos verificados</strong> con perfil público activo
-            (<code>TOP_FEATURED_VALIDATORS = {topFeaturedLimit}</code>, parámetro configurable y reversible). Ese tope
-            aplica únicamente a la visibilidad destacada: <strong>nunca cierra la validación</strong> ni descarta
-            aportes adicionales del consenso global.
-          </p>
-          <p class="text-sm leading-7 text-slate-700">
-            El orden de destacados <strong>no premia el clic más rápido</strong>: prioriza validaciones que aportan
-            matiz o comentario clínico útil y luego actividad sostenida no marcada por abuso.
-          </p>
-        </section>
+          <section class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[var(--au-icon-orders)]"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                  <polyline points="2 17 12 22 22 17" />
+                  <polyline points="2 12 12 17 22 12" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1 space-y-3">
+                <h2 class="text-xl font-bold text-[var(--au-text-primary)]">3. Top {topFeaturedLimit} validadores destacados (sin cerrar la validación)</h2>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  Para mantener cada ficha legible, la página pública destaca hasta{' '}
+                  <strong class="text-[var(--au-text-primary)]">{topFeaturedLimit} médicos verificados</strong> con perfil público activo
+                  (<code class="vdm-code">TOP_FEATURED_VALIDATORS = {topFeaturedLimit}</code>, parámetro configurable y reversible). Ese tope
+                  aplica únicamente a la visibilidad destacada: <strong class="text-[var(--au-text-primary)]">nunca cierra la validación</strong> ni descarta
+                  aportes adicionales del consenso global.
+                </p>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  El orden de destacados <strong class="text-[var(--au-text-primary)]">no premia el clic más rápido</strong>: prioriza validaciones que aportan
+                  matiz o comentario clínico útil y luego actividad sostenida no marcada por abuso.
+                </p>
+              </div>
+            </div>
+          </section>
 
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-          <h2 class="text-xl font-bold text-slate-900">4. Conteo global separado del opt-in público</h2>
-          <p class="text-sm leading-7 text-slate-700">
-            La atribución nominal en páginas públicas es estrictamente voluntaria: solo mostramos nombre, especialidad,
-            jurisdicción (<code>care_country</code> + <code>uf_brazil</code> o <code>enrollment_jurisdiction</code>),
-            matrícula verificada y enlace al perfil público cuando el médico activa explícitamente su perfil público.
-            Si un médico validó pero no activó su perfil público, su voto igual suma al consenso numérico y su nota de
-            matiz o desacuerdo se muestra de forma anónima como “Médico verificado”.
-          </p>
-        </section>
+          <section class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F0ABFC] bg-[#FDF4FF] text-[var(--au-icon-other)]"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1 space-y-3">
+                <h2 class="text-xl font-bold text-[var(--au-text-primary)]">4. Conteo global separado del opt-in público</h2>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  La atribución nominal en páginas públicas es estrictamente voluntaria: solo mostramos nombre, especialidad,
+                  jurisdicción (<code class="vdm-code">care_country</code> + <code class="vdm-code">uf_brazil</code> o <code class="vdm-code">enrollment_jurisdiction</code>),
+                  matrícula verificada y enlace al perfil público cuando el médico activa explícitamente su perfil público.
+                  Si un médico validó pero no activó su perfil público, su voto igual suma al consenso numérico y su nota de
+                  matiz o desacuerdo se muestra de forma anónima como “Médico verificado”.
+                </p>
+              </div>
+            </div>
+          </section>
 
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-          <h2 class="text-xl font-bold text-slate-900">5. Control anti-abuso e intervención editorial</h2>
-          <p class="text-sm leading-7 text-slate-700">
-            Las ráfagas automatizadas o revisiones con duración implausible disparan banderas anti-abuso separadas que
-            excluyen temporalmente esas filas del consenso activo hasta revisión entre pares o intervención editorial
-            auditada. El fundador o equipo editor actúa solo como un editor más ante abuso, nunca como filtro previo de
-            las validaciones clínicas.
-          </p>
-        </section>
+          <section class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] text-[var(--au-icon-cardio)]"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2" />
+                  <line x1="12" x2="12" y1="8" y2="12" />
+                  <line x1="12" x2="12.01" y1="16" y2="16" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1 space-y-3">
+                <h2 class="text-xl font-bold text-[var(--au-text-primary)]">5. Control anti-abuso e intervención editorial</h2>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  Las ráfagas automatizadas o revisiones con duración implausible disparan banderas anti-abuso separadas que
+                  excluyen temporalmente esas filas del consenso activo hasta revisión entre pares o intervención editorial
+                  auditada. El fundador o equipo editor actúa solo como un editor más ante abuso, nunca como filtro previo de
+                  las validaciones clínicas.
+                </p>
+              </div>
+            </div>
+          </section>
 
-        <section class="space-y-3 border-t border-slate-100 pt-6">
-          <h2 class="text-xl font-bold text-slate-900">6. Idioma y alcance</h2>
-          <p class="text-sm leading-7 text-slate-700">
-            Actualmente el contenido curado de interacciones y familias está publicado en español. No generamos
-            traducciones automáticas ni declaramos <code>hreflang=&quot;pt-BR&quot;</code> hacia páginas en español;
-            solo se habilitarán variantes en portugués cuando exista texto clínico curado y aprobado en ese idioma.
-          </p>
-        </section>
+          <section class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] text-[var(--au-icon-rx)]"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                  <path d="M2 12h20" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1 space-y-3">
+                <h2 class="text-xl font-bold text-[var(--au-text-primary)]">6. Idioma y alcance</h2>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  Actualmente el contenido curado de interacciones y familias está publicado en español. No generamos
+                  traducciones automáticas ni declaramos <code class="vdm-code">hreflang=&quot;pt-BR&quot;</code> hacia páginas en español;
+                  solo se habilitarán variantes en portugués cuando exista texto clínico curado y aprobado en ese idioma.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
 
-        <footer class="flex flex-wrap gap-3 border-t border-slate-100 pt-6">
+        <footer class="flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-6">
           <a
             href="/vademecum"
-            class="inline-flex items-center rounded-xl bg-[#0EA5E9] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0284C7]"
+            class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
           >
             Explorar interacciones
           </a>
           <a
             href="/doctors/vademecum"
-            class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
           >
             Ir a cola de validación médica
           </a>
           <a
             href="/consulta-medica-online"
-            class="inline-flex items-center rounded-xl border border-sky-300 bg-sky-50 px-5 py-2.5 text-sm font-semibold text-[#0284C7] transition hover:bg-sky-100"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-tint)]"
           >
             Consultar con un médico
           </a>
@@ -286,6 +499,63 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
       </article>
     </div>
   </main>
+
+  <style>
+    @keyframes vdm-clinical-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .vdm-reveal {
+      animation: vdm-clinical-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+    }
+
+    .vdm-reveal-delay-1 {
+      animation-delay: 50ms;
+    }
+
+    .vdm-reveal-delay-2 {
+      animation-delay: 100ms;
+    }
+
+    .vdm-reveal-delay-3 {
+      animation-delay: 150ms;
+    }
+
+    .vdm-card-reveal {
+      animation: vdm-clinical-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+      animation-delay: calc(80ms + var(--vdm-stagger-index, 0) * 35ms);
+    }
+
+    .vdm-code {
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      padding: 0.125rem 0.375rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--au-text-primary);
+      word-break: break-word;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vdm-reveal,
+      .vdm-reveal-delay-1,
+      .vdm-reveal-delay-2,
+      .vdm-reveal-delay-3,
+      .vdm-card-reveal {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
 
   <Footer localeOverride="es" />
 </Layout>
