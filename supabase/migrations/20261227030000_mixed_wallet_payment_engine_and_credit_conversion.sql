@@ -1858,6 +1858,7 @@ DECLARE
   v_skipped_currency_conflict integer := 0;
   v_credit public.patient_consultation_credits%ROWTYPE;
   v_wallet public.patient_wallets%ROWTYPE;
+  v_patient_currency text;
   v_ref text;
   v_ledger_id uuid;
 BEGIN
@@ -1897,17 +1898,39 @@ BEGIN
     ORDER BY c.patient_id ASC, c.created_at ASC, c.id ASC
     FOR UPDATE SKIP LOCKED
   LOOP
-    -- Ensure wallet in the credit's exact currency; never convert ARS <-> BRL.
-    INSERT INTO public.patient_wallets (patient_id, currency)
-    VALUES (v_credit.patient_id, v_credit.currency)
-    ON CONFLICT (patient_id) DO NOTHING;
-
+    -- Check existing wallet first: never attempt INSERT INTO patient_wallets when a
+    -- wallet already exists, because BEFORE INSERT trigger guard_new_wallet_market
+    -- fires before ON CONFLICT DO NOTHING and raises 42501 billing_currency_conflict.
+    -- Never convert ARS <-> BRL; skip conflicting credits and leave them intact.
     SELECT * INTO v_wallet
     FROM public.patient_wallets
     WHERE patient_id = v_credit.patient_id
     FOR UPDATE;
 
-    IF v_wallet.currency IS DISTINCT FROM v_credit.currency THEN
+    IF NOT FOUND THEN
+      SELECT CASE p.care_country WHEN 'AR' THEN 'ARS' WHEN 'BR' THEN 'BRL' END
+        INTO v_patient_currency
+      FROM public.patients p
+      WHERE p.id = v_credit.patient_id
+        AND p.active IS TRUE
+      FOR SHARE;
+
+      IF v_patient_currency IS DISTINCT FROM v_credit.currency THEN
+        v_skipped_currency_conflict := v_skipped_currency_conflict + 1;
+        CONTINUE;
+      END IF;
+
+      INSERT INTO public.patient_wallets (patient_id, currency)
+      VALUES (v_credit.patient_id, v_credit.currency)
+      ON CONFLICT (patient_id) DO NOTHING;
+
+      SELECT * INTO v_wallet
+      FROM public.patient_wallets
+      WHERE patient_id = v_credit.patient_id
+      FOR UPDATE;
+    END IF;
+
+    IF v_wallet.id IS NULL OR v_wallet.currency IS DISTINCT FROM v_credit.currency THEN
       v_skipped_currency_conflict := v_skipped_currency_conflict + 1;
       CONTINUE;
     END IF;
@@ -2656,6 +2679,8 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_payment public.pharmacy_dispatch_payments%ROWTYPE;
+  v_wallet public.patient_wallets%ROWTYPE;
+  v_patient_currency text;
   v_res_id uuid;
 BEGIN
   IF NEW.status::text NOT IN ('expired', 'cancelled')
@@ -2695,15 +2720,32 @@ BEGIN
   IF FOUND THEN
     -- Credit the patient's monetary wallet for the exact amount paid (never a
     -- unit consultation credit that could inflate value against future tariffs).
-    INSERT INTO public.patient_wallets (patient_id, currency)
-    VALUES (NEW.patient_id, v_payment.currency)
-    ON CONFLICT (patient_id) DO NOTHING;
+    -- Query existing wallet first so BEFORE INSERT trg_new_wallet_market never
+    -- aborts when a wallet already exists or the patient's market currency differs.
+    SELECT * INTO v_wallet
+    FROM public.patient_wallets w
+    WHERE w.patient_id = NEW.patient_id;
 
-    IF EXISTS (
-      SELECT 1 FROM public.patient_wallets w
-      WHERE w.patient_id = NEW.patient_id
-        AND w.currency = v_payment.currency
-    ) THEN
+    IF NOT FOUND THEN
+      SELECT CASE p.care_country WHEN 'AR' THEN 'ARS' WHEN 'BR' THEN 'BRL' END
+        INTO v_patient_currency
+      FROM public.patients p
+      WHERE p.id = NEW.patient_id
+        AND p.active IS TRUE
+      FOR SHARE;
+
+      IF v_patient_currency = v_payment.currency THEN
+        INSERT INTO public.patient_wallets (patient_id, currency)
+        VALUES (NEW.patient_id, v_payment.currency)
+        ON CONFLICT (patient_id) DO NOTHING;
+
+        SELECT * INTO v_wallet
+        FROM public.patient_wallets w
+        WHERE w.patient_id = NEW.patient_id;
+      END IF;
+    END IF;
+
+    IF v_wallet.id IS NOT NULL AND v_wallet.currency = v_payment.currency THEN
       PERFORM public.grant_patient_wallet_credit(
         NEW.patient_id,
         v_payment.amount_minor::bigint,

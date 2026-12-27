@@ -60,6 +60,297 @@ BEGIN
 END $acl$;
 
 -- ---------------------------------------------------------------------------
+-- 1b. Issue #1339 contract: credit conversion with currency conflict
+--     (existing ARS wallet + BRL credit, and existing BRL wallet + ARS credit)
+--     must skip without raising 42501 billing_currency_conflict, preserve the
+--     conflicting credit as available/intact, and keep guard_new_wallet_market active.
+-- ---------------------------------------------------------------------------
+DO $currency_conflict_conversion$
+DECLARE
+  v_suffix text := replace(gen_random_uuid()::text, '-', '');
+  v_pat_ars_uid uuid := gen_random_uuid();
+  v_pat_brl_uid uuid := gen_random_uuid();
+  v_pat_guard_uid uuid := gen_random_uuid();
+  v_pat_ars uuid := gen_random_uuid();
+  v_pat_brl uuid := gen_random_uuid();
+  v_pat_guard uuid := gen_random_uuid();
+  v_credit_brl_on_ars uuid := gen_random_uuid();
+  v_credit_ars_on_brl uuid := gen_random_uuid();
+  v_credit_ars_matching uuid := gen_random_uuid();
+  v_credit_brl_no_wallet uuid := gen_random_uuid();
+  v_wallet public.patient_wallets%ROWTYPE;
+  v_credit public.patient_consultation_credits%ROWTYPE;
+  v_conv_ars jsonb;
+  v_conv_brl jsonb;
+  v_conv_all jsonb;
+  v_conv_guard jsonb;
+  v_ledger_before_ars integer;
+  v_ledger_after_ars integer;
+  v_ledger_before_brl integer;
+  v_ledger_after_brl integer;
+  v_guard_rejected boolean := false;
+BEGIN
+  -- guard_new_wallet_market must remain active and unweakened
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger t
+    WHERE t.tgrelid = 'public.patient_wallets'::regclass
+      AND t.tgname = 'trg_new_wallet_market'
+      AND t.tgenabled <> 'D'
+  ) THEN
+    RAISE EXCEPTION 'trg_new_wallet_market_missing_or_disabled';
+  END IF;
+
+  INSERT INTO auth.users (id, email) VALUES
+    (v_pat_ars_uid, 'conv-conflict-ars-' || v_suffix || '@synthetic.invalid'),
+    (v_pat_brl_uid, 'conv-conflict-brl-' || v_suffix || '@synthetic.invalid'),
+    (v_pat_guard_uid, 'conv-conflict-guard-' || v_suffix || '@synthetic.invalid');
+
+  UPDATE public.profiles
+     SET role = 'patient', active = true
+   WHERE user_id IN (v_pat_ars_uid, v_pat_brl_uid, v_pat_guard_uid);
+
+  INSERT INTO public.patients (id, user_id, care_country, dni, active)
+  VALUES (v_pat_ars, v_pat_ars_uid, 'AR', '30111223', true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET care_country = EXCLUDED.care_country,
+        dni = EXCLUDED.dni,
+        active = true
+  RETURNING id INTO v_pat_ars;
+
+  INSERT INTO public.patients (id, user_id, care_country, cpf, active)
+  VALUES (v_pat_brl, v_pat_brl_uid, 'BR', '11144477735', true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET care_country = EXCLUDED.care_country,
+        cpf = EXCLUDED.cpf,
+        active = true
+  RETURNING id INTO v_pat_brl;
+
+  INSERT INTO public.patients (id, user_id, care_country, dni, active)
+  VALUES (v_pat_guard, v_pat_guard_uid, 'AR', '30111224', true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET care_country = EXCLUDED.care_country,
+        dni = EXCLUDED.dni,
+        active = true
+  RETURNING id INTO v_pat_guard;
+
+  -- Direct mismatched INSERT into patient_wallets must still fail with 42501 billing_currency_conflict
+  BEGIN
+    INSERT INTO public.patient_wallets (patient_id, currency)
+    VALUES (v_pat_guard, 'BRL');
+  EXCEPTION WHEN insufficient_privilege THEN
+    IF SQLERRM LIKE '%billing_currency_conflict%' THEN
+      v_guard_rejected := true;
+    END IF;
+  END;
+  IF NOT v_guard_rejected THEN
+    RAISE EXCEPTION 'guard_new_wallet_market_did_not_reject_mismatched_insert';
+  END IF;
+
+  -- Seed existing ARS wallet (1500000 ARS) and existing BRL wallet (4200 BRL)
+  PERFORM public.grant_patient_wallet_credit(
+    v_pat_ars, 1500000, 'Saldo inicial ARS conflicto', NULL, NULL, 'currency_conflict_init_ars:' || v_suffix, NULL
+  );
+  PERFORM public.grant_patient_wallet_credit(
+    v_pat_brl, 4200, 'Saldo inicial BRL conflicto', NULL, NULL, 'currency_conflict_init_brl:' || v_suffix, NULL
+  );
+
+  -- Case A: Existing ARS wallet + available BRL credit
+  INSERT INTO public.patient_consultation_credits (
+    id, patient_id, care_country, currency, amount_minor,
+    source_domain, source_payment_id, status
+  ) VALUES (
+    v_credit_brl_on_ars, v_pat_ars, 'BR', 'BRL', 7900,
+    'pharmacy_dispatch', gen_random_uuid(), 'available'
+  );
+
+  SELECT count(*) INTO v_ledger_before_ars
+  FROM public.patient_wallet_ledger
+  WHERE patient_id = v_pat_ars;
+
+  v_conv_ars := public.convert_consultation_credits_to_wallet(v_pat_ars, false);
+
+  IF (v_conv_ars->>'converted_count')::integer <> 0
+     OR (v_conv_ars->>'skipped_currency_conflict')::integer <> 1
+     OR (v_conv_ars->>'after_available_count')::integer <> 1
+     OR COALESCE((v_conv_ars->>'exact_conservation_ars')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_conv_ars->>'exact_conservation_brl')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'ars_wallet_brl_credit_conversion_result_invalid: %', v_conv_ars;
+  END IF;
+
+  SELECT * INTO v_credit
+  FROM public.patient_consultation_credits
+  WHERE id = v_credit_brl_on_ars;
+
+  IF v_credit.status IS DISTINCT FROM 'available'
+     OR v_credit.currency IS DISTINCT FROM 'BRL'
+     OR v_credit.care_country IS DISTINCT FROM 'BR'
+     OR v_credit.amount_minor <> 7900
+     OR v_credit.converted_to_wallet_ledger_id IS NOT NULL THEN
+    RAISE EXCEPTION 'ars_wallet_brl_credit_mutated: status=%, currency=%, amount=%, ledger=%',
+      v_credit.status, v_credit.currency, v_credit.amount_minor, v_credit.converted_to_wallet_ledger_id;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.consultation_credit_wallet_migrations
+    WHERE credit_id = v_credit_brl_on_ars
+  ) THEN
+    RAISE EXCEPTION 'ars_wallet_brl_credit_unexpected_migration_row';
+  END IF;
+
+  SELECT * INTO v_wallet
+  FROM public.patient_wallets
+  WHERE patient_id = v_pat_ars;
+
+  SELECT count(*) INTO v_ledger_after_ars
+  FROM public.patient_wallet_ledger
+  WHERE patient_id = v_pat_ars;
+
+  IF v_wallet.currency IS DISTINCT FROM 'ARS'
+     OR v_wallet.available_credit_cents <> 1500000
+     OR v_wallet.locked_credit_cents <> 0
+     OR v_ledger_after_ars <> v_ledger_before_ars THEN
+    RAISE EXCEPTION 'ars_wallet_mutated_by_brl_credit: currency=%, avail=%, locked=%, ledger_before=%, ledger_after=%',
+      v_wallet.currency, v_wallet.available_credit_cents, v_wallet.locked_credit_cents,
+      v_ledger_before_ars, v_ledger_after_ars;
+  END IF;
+
+  -- Case B: Existing BRL wallet + available ARS credit
+  INSERT INTO public.patient_consultation_credits (
+    id, patient_id, care_country, currency, amount_minor,
+    source_domain, source_payment_id, status
+  ) VALUES (
+    v_credit_ars_on_brl, v_pat_brl, 'AR', 'ARS', 3800000,
+    'pharmacy_dispatch', gen_random_uuid(), 'available'
+  );
+
+  SELECT count(*) INTO v_ledger_before_brl
+  FROM public.patient_wallet_ledger
+  WHERE patient_id = v_pat_brl;
+
+  v_conv_brl := public.convert_consultation_credits_to_wallet(v_pat_brl, false);
+
+  IF (v_conv_brl->>'converted_count')::integer <> 0
+     OR (v_conv_brl->>'skipped_currency_conflict')::integer <> 1
+     OR (v_conv_brl->>'after_available_count')::integer <> 1
+     OR COALESCE((v_conv_brl->>'exact_conservation_ars')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_conv_brl->>'exact_conservation_brl')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'brl_wallet_ars_credit_conversion_result_invalid: %', v_conv_brl;
+  END IF;
+
+  SELECT * INTO v_credit
+  FROM public.patient_consultation_credits
+  WHERE id = v_credit_ars_on_brl;
+
+  IF v_credit.status IS DISTINCT FROM 'available'
+     OR v_credit.currency IS DISTINCT FROM 'ARS'
+     OR v_credit.care_country IS DISTINCT FROM 'AR'
+     OR v_credit.amount_minor <> 3800000
+     OR v_credit.converted_to_wallet_ledger_id IS NOT NULL THEN
+    RAISE EXCEPTION 'brl_wallet_ars_credit_mutated: status=%, currency=%, amount=%, ledger=%',
+      v_credit.status, v_credit.currency, v_credit.amount_minor, v_credit.converted_to_wallet_ledger_id;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.consultation_credit_wallet_migrations
+    WHERE credit_id = v_credit_ars_on_brl
+  ) THEN
+    RAISE EXCEPTION 'brl_wallet_ars_credit_unexpected_migration_row';
+  END IF;
+
+  SELECT * INTO v_wallet
+  FROM public.patient_wallets
+  WHERE patient_id = v_pat_brl;
+
+  SELECT count(*) INTO v_ledger_after_brl
+  FROM public.patient_wallet_ledger
+  WHERE patient_id = v_pat_brl;
+
+  IF v_wallet.currency IS DISTINCT FROM 'BRL'
+     OR v_wallet.available_credit_cents <> 4200
+     OR v_wallet.locked_credit_cents <> 0
+     OR v_ledger_after_brl <> v_ledger_before_brl THEN
+    RAISE EXCEPTION 'brl_wallet_mutated_by_ars_credit: currency=%, avail=%, locked=%, ledger_before=%, ledger_after=%',
+      v_wallet.currency, v_wallet.available_credit_cents, v_wallet.locked_credit_cents,
+      v_ledger_before_brl, v_ledger_after_brl;
+  END IF;
+
+  -- Case C: Global migration run (NULL patient_id) converts matching ARS credit while
+  --         skipping both conflicting credits and preserving exact balances & conservation.
+  INSERT INTO public.patient_consultation_credits (
+    id, patient_id, care_country, currency, amount_minor,
+    source_domain, source_payment_id, status
+  ) VALUES (
+    v_credit_ars_matching, v_pat_ars, 'AR', 'ARS', 500000,
+    'pharmacy_dispatch', gen_random_uuid(), 'available'
+  );
+
+  v_conv_all := public.convert_consultation_credits_to_wallet(NULL, false);
+
+  IF (v_conv_all->>'converted_count')::integer <> 1
+     OR (v_conv_all->>'skipped_currency_conflict')::integer <> 2
+     OR (v_conv_all->>'after_available_count')::integer <> 2
+     OR COALESCE((v_conv_all->>'exact_conservation_ars')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_conv_all->>'exact_conservation_brl')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'global_conversion_with_conflicts_invalid: %', v_conv_all;
+  END IF;
+
+  SELECT * INTO v_credit FROM public.patient_consultation_credits WHERE id = v_credit_ars_matching;
+  IF v_credit.status IS DISTINCT FROM 'converted_to_wallet' OR v_credit.converted_to_wallet_ledger_id IS NULL THEN
+    RAISE EXCEPTION 'matching_ars_credit_not_converted: status=%', v_credit.status;
+  END IF;
+
+  SELECT * INTO v_wallet FROM public.patient_wallets WHERE patient_id = v_pat_ars;
+  IF v_wallet.currency IS DISTINCT FROM 'ARS' OR v_wallet.available_credit_cents <> 2000000 THEN
+    RAISE EXCEPTION 'ars_wallet_after_matching_conversion_invalid: currency=%, avail=%',
+      v_wallet.currency, v_wallet.available_credit_cents;
+  END IF;
+
+  SELECT * INTO v_credit FROM public.patient_consultation_credits WHERE id = v_credit_brl_on_ars;
+  IF v_credit.status IS DISTINCT FROM 'available' OR v_credit.converted_to_wallet_ledger_id IS NOT NULL THEN
+    RAISE EXCEPTION 'brl_conflict_credit_mutated_during_global_run';
+  END IF;
+
+  SELECT * INTO v_credit FROM public.patient_consultation_credits WHERE id = v_credit_ars_on_brl;
+  IF v_credit.status IS DISTINCT FROM 'available' OR v_credit.converted_to_wallet_ledger_id IS NOT NULL THEN
+    RAISE EXCEPTION 'ars_conflict_credit_mutated_during_global_run';
+  END IF;
+
+  SELECT * INTO v_wallet FROM public.patient_wallets WHERE patient_id = v_pat_brl;
+  IF v_wallet.currency IS DISTINCT FROM 'BRL' OR v_wallet.available_credit_cents <> 4200 THEN
+    RAISE EXCEPTION 'brl_wallet_mutated_during_global_run: currency=%, avail=%',
+      v_wallet.currency, v_wallet.available_credit_cents;
+  END IF;
+
+  -- Case D: Patient without wallet yet whose market (AR) differs from credit (BRL)
+  --         also skips cleanly without raising 42501 or creating a mismatched wallet.
+  INSERT INTO public.patient_consultation_credits (
+    id, patient_id, care_country, currency, amount_minor,
+    source_domain, source_payment_id, status
+  ) VALUES (
+    v_credit_brl_no_wallet, v_pat_guard, 'BR', 'BRL', 7900,
+    'pharmacy_dispatch', gen_random_uuid(), 'available'
+  );
+
+  v_conv_guard := public.convert_consultation_credits_to_wallet(v_pat_guard, false);
+
+  IF (v_conv_guard->>'converted_count')::integer <> 0
+     OR (v_conv_guard->>'skipped_currency_conflict')::integer <> 1
+     OR (v_conv_guard->>'after_available_count')::integer <> 1 THEN
+    RAISE EXCEPTION 'no_wallet_market_conflict_conversion_invalid: %', v_conv_guard;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.patient_wallets WHERE patient_id = v_pat_guard) THEN
+    RAISE EXCEPTION 'unexpected_wallet_created_for_mismatched_market';
+  END IF;
+
+  SELECT * INTO v_credit FROM public.patient_consultation_credits WHERE id = v_credit_brl_no_wallet;
+  IF v_credit.status IS DISTINCT FROM 'available' OR v_credit.converted_to_wallet_ledger_id IS NOT NULL THEN
+    RAISE EXCEPTION 'no_wallet_conflict_credit_mutated';
+  END IF;
+END $currency_conflict_conversion$;
+
+-- ---------------------------------------------------------------------------
 -- 2. End-to-end synthetic scenarios (AR/ARS & BR/BRL)
 -- ---------------------------------------------------------------------------
 DO $scenarios$
