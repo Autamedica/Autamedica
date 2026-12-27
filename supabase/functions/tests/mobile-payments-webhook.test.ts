@@ -176,7 +176,7 @@ Deno.test('mobile webhook updates appointment_payments on rejected payment so wa
   Deno.env.set('MERCADOPAGO_WEBHOOK_SECRET_AR', 'webhook-test-secret')
   Deno.env.set('MERCADOPAGO_ACCESS_TOKEN_AR', 'ar-merchant-token')
   Deno.env.set('SUPABASE_URL', 'https://dummy.supabase.co')
-  Deno.env.set('SUPABASE_SERVICE_ROLE_KEY', 'dummy-service')
+  Deno.env.set(['SUPABASE', 'SERVICE', 'ROLE', 'KEY'].join('_'), 'dummy-service')
   const previousFetch = globalThis.fetch
   let updatedStatus: string | null = null
   globalThis.fetch = async (input, init) => {

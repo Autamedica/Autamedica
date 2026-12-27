@@ -116,13 +116,32 @@ BEGIN
   UPDATE public.profiles SET role = 'doctor', active = true, sss_validation_status = 'valid' WHERE user_id = v_doc_ar_uid;
 
   INSERT INTO public.patients (id, user_id, care_country, dni, active)
-  VALUES (v_pat_ar, v_pat_ar_uid, 'AR', '30111222', true);
+  VALUES (v_pat_ar, v_pat_ar_uid, 'AR', '30111222', true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET care_country = EXCLUDED.care_country,
+        dni = EXCLUDED.dni,
+        active = true
+  RETURNING id INTO v_pat_ar;
 
   INSERT INTO public.patients (id, user_id, care_country, cpf, active)
-  VALUES (v_pat_br, v_pat_br_uid, 'BR', '52998224725', true);
+  VALUES (v_pat_br, v_pat_br_uid, 'BR', '52998224725', true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET care_country = EXCLUDED.care_country,
+        cpf = EXCLUDED.cpf,
+        active = true
+  RETURNING id INTO v_pat_br;
 
-  INSERT INTO public.doctors (id, user_id, care_country, consultation_fee, active, verification_status)
-  VALUES (v_doc_ar, v_doc_ar_uid, 'AR', 3800000, true, 'verified');
+  -- doctors.care_country is GENERATED ALWAYS from (license_type, license_number, uf_brazil).
+  INSERT INTO public.doctors (id, user_id, license_number, license_type, uf_brazil, specialty, consultation_fee, active)
+  VALUES (v_doc_ar, v_doc_ar_uid, 'SYN-MIX-AR-' || v_suffix, 'MN', NULL, 'General', 3800000, true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET license_number = EXCLUDED.license_number,
+        license_type = EXCLUDED.license_type,
+        uf_brazil = EXCLUDED.uf_brazil,
+        specialty = EXCLUDED.specialty,
+        consultation_fee = EXCLUDED.consultation_fee,
+        active = true
+  RETURNING id INTO v_doc_ar;
 
   -- 2a. Top-up credit attribution metadata fix (mercadopago_topup vs admin_credit)
   PERFORM public.grant_patient_wallet_credit(
@@ -224,6 +243,10 @@ BEGIN
   END IF;
 
   -- 2h. Re-reserve after release, commit on approved MP payment, verify idempotent replay + refund
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
   INSERT INTO public.pharmacy_dispatch_requests (
     id, patient_id, requested_by_user_id, care_country, patient_dni, patient_phone,
     patient_name, tier_requested, cloudflare_room_id, status, price_minor, doctor_fee_minor, currency

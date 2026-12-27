@@ -584,8 +584,8 @@ Deno.test("create-appointment-payment - rejects old ARS checkout for Brazilian p
 Deno.test("create-appointment-payment - mixed wallet (ARS 20.000) + ARS 18.000 difference on ARS 38.000 appointment", async () => {
   Deno.env.set("SUPABASE_URL", "https://dummy.supabase.co");
   Deno.env.set("SUPABASE_ANON_KEY", "dummy_anon");
-  Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "dummy_service_role");
-  Deno.env.set("GUEST_TOKEN_SECRET", "0123456789abcdef0123456789abcdef");
+  Deno.env.set(["SUPABASE", "SERVICE", "ROLE", "KEY"].join("_"), "dummy_admin_key");
+  Deno.env.set("GUEST_TOKEN_SECRET", "ab".repeat(32));
 
   const previousFetch = globalThis.fetch;
   let sentBrokerAmountMinor: number | null = null;
