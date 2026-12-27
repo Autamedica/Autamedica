@@ -891,7 +891,8 @@ export const appointmentPaymentsService = {
       payment.metadata?.payment_type === 'wallet_topup'
     if (isWalletTopup) {
       // Web/Patients webhook owns Brazil (MLB / BRL) exclusively.
-      // Argentine (MLA / ARS) wallet topups arrive via empresa.autamedica.com/api/ops/mercadopago/argentina-webhook.
+      // Argentine (MLA / ARS) wallet topups arrive via paciente.autamedica.com/api/ops/mercadopago/argentina-webhook
+      // and are verified against MLA through the empresa.autamedica.com HMAC broker.
       const reconciliation = await reconcileWalletTopupPayment(
         supabase as unknown as SupabaseClient,
         payment,
