@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   buildDoctorProfileHref,
@@ -12,6 +15,8 @@ import {
   formatTargetKindLabel,
   formatValidatorLicenses,
   formatValidatorLocation,
+  getFounderCuratorRoleLabel,
+  isFounderCuratorPresentation,
   sanitizePublicAvatarUrl,
   slugifyPublicSegment,
   type PublicVademecumDetail,
@@ -259,5 +264,89 @@ describe('vademecum-public (#1093)', () => {
 
     const withoutValidators = buildMethodologyStructuredData(null, [], canonical);
     expect('reviewedBy' in withoutValidators).toBe(false);
+  });
+
+  it('presents founder curator entry without claiming CRM 006402 clinical license (#1340)', () => {
+    const founderEntry = {
+      doctor_id: '080fb7ae-92b4-44d4-8941-a6db65004b9f',
+      first_name: 'Eduardo',
+      last_name: 'Marques',
+      full_name: 'Eduardo Marques',
+      avatar_url: null,
+      specialty: 'Clínica Médica',
+      care_country: 'BR' as const,
+      uf_brazil: 'RS',
+      enrollment_jurisdiction: null,
+      licenses: [{ license_type: 'CRM', license_number: '006402' }],
+      active_validations_count: 5,
+      last_validated_at: '2026-12-26T12:00:00Z',
+    };
+    const clinicalValidator = {
+      doctor_id: '550e8400-e29b-41d4-a716-446655440099',
+      first_name: 'Sint',
+      last_name: 'Clinica',
+      full_name: 'Sint Clinica',
+      avatar_url: null,
+      specialty: 'Clínica Médica',
+      care_country: 'BR' as const,
+      uf_brazil: 'RS',
+      enrollment_jurisdiction: null,
+      licenses: [{ license_type: 'CRM', license_number: '54321' }],
+      active_validations_count: 6,
+      last_validated_at: '2026-12-26T12:00:00Z',
+    };
+
+    expect(isFounderCuratorPresentation(founderEntry)).toBe(true);
+    expect(isFounderCuratorPresentation(clinicalValidator)).toBe(false);
+    expect(getFounderCuratorRoleLabel(false)).toBe('Curador editorial · Fundador');
+    expect(getFounderCuratorRoleLabel(true)).toBe('Curador editorial · Fundador');
+
+    const schema = buildMethodologyStructuredData(
+      null,
+      [founderEntry, clinicalValidator],
+      'https://www.autamedica.com/vademecum/metodologia',
+    );
+    const serialized = JSON.stringify(schema);
+    expect(serialized).toContain('Curador editorial · Fundador');
+    expect(serialized).not.toContain('006402');
+    expect(serialized).toContain('CRM/RS 54321');
+  });
+
+  it('enforces Figma design system palette, WCAG AA CTAs, and reduced-motion across public vademecum surfaces (#1340)', () => {
+    const severities = ['contraindicated', 'major_action_required', 'moderate_monitor', 'minor'] as const;
+    for (const tier of severities) {
+      const meta = formatSeverityMeta(tier);
+      expect(meta.badgeClass).not.toMatch(/\bamber-\d{2,3}\b|\bcyan-\d{2,3}\b|\bemerald-\d{2,3}\b|\bteal-\d{2,3}\b|\bnavy\b/i);
+      expect(meta.borderClass).not.toMatch(/\bamber-\d{2,3}\b|\bcyan-\d{2,3}\b|\bemerald-\d{2,3}\b|\bteal-\d{2,3}\b|\bnavy\b/i);
+    }
+
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const webSrc = path.resolve(testDir, '../..');
+    const publicPages = [
+      'pages/vademecum/index.astro',
+      'pages/vademecum/metodologia.astro',
+      'pages/vademecum/interacciones/[slug].astro',
+    ];
+    const forbiddenPatterns = [
+      /\bamber-\d{2,3}\b/,
+      /\bcyan-\d{2,3}\b/,
+      /\bemerald-\d{2,3}\b/,
+      /\bteal-\d{2,3}\b/,
+      /\bnavy\b/i,
+      /\bbg-gradient-to-/,
+      /\bbackdrop-blur/,
+      /--shadow-glow/,
+      /bg-(?:\[var\(--au-accent\)\]|\[#0ea5e9\]|sky-500)[^\n"']*text-white/i,
+    ];
+
+    for (const relPath of publicPages) {
+      const source = readFileSync(path.join(webSrc, relPath), 'utf8');
+      for (const pattern of forbiddenPatterns) {
+        expect(source, `${relPath} must not contain ${pattern.source}`).not.toMatch(pattern);
+      }
+      expect(source, `${relPath} must respect prefers-reduced-motion`).toContain('prefers-reduced-motion: reduce');
+      expect(source, `${relPath} must use design system focus rings`).toContain('au-focus-ring');
+      expect(source, `${relPath} must use design system interactive motion`).toContain('au-interactive');
+    }
   });
 });
