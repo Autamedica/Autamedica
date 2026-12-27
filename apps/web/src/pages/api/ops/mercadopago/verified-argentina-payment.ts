@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const classified = classifyVerifiedArgentinaPayment(body.payment)
-  if (!classified.ok) return badRequest(classified.reason)
+  if (classified.ok === false) return badRequest(classified.reason)
 
   try {
     const admin = createAstroAdminClient(locals.runtime?.env) as unknown as SupabaseClient

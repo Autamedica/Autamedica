@@ -240,8 +240,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const classified = evidenceMatches
     ? classifyVerifiedArgentinaPayment(evidence)
     : { ok: false as const, reason: 'mla_evidence_inconsistent' }
-  if (!classified.ok || classified.domain !== verification.domain) {
-    const reason = classified.ok ? 'mla_evidence_domain_mismatch' : classified.reason
+  if (classified.ok === false || classified.domain !== verification.domain) {
+    const reason = classified.ok === false ? classified.reason : 'mla_evidence_domain_mismatch'
     await completeWebhookEvent(admin, eventId, 'failed', reason)
     logger.warn('[argentina-webhook] MLA evidence failed local validation', { paymentId, reason })
     return jsonOk({ received: true, ignored: true, reason })

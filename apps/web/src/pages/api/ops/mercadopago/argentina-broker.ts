@@ -451,7 +451,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       }
       const accountId = account.id != null && String(account.id).trim() ? String(account.id).trim() : null
       const evidence = resolveWebhookPaymentEvidence(await response.json() as MercadoPagoPayment, paymentId, accountId)
-      if (!evidence.verified) {
+      if (evidence.verified === false) {
         return jsonOk({ found: true, verified: false, reason: evidence.reason })
       }
       return jsonOk({
