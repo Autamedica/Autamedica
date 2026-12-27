@@ -35,8 +35,8 @@ vi.mock('@/lib/clinical-safety/services/care-episodes.service', () => ({
 }))
 
 import { createMercadoPagoBrokerHeaders } from '@/lib/payments/mercadopago-broker-signature'
-import { POST as brokerPost } from './argentina-broker'
-import { POST as argentinaWebhookPost } from './argentina-webhook'
+import { POST as brokerPost } from '@/pages/api/ops/mercadopago/argentina-broker'
+import { POST as argentinaWebhookPost } from '@/pages/api/ops/mercadopago/argentina-webhook'
 
 const PATIENT_ID = '22222222-2222-4222-8222-222222222222'
 const OTHER_PATIENT_ID = '99999999-9999-4999-8999-999999999999'
@@ -991,10 +991,16 @@ describe('MLA webhook on paciente verified via empresa HMAC broker (Issue #1334)
   })
 
   it('enforces static contract: all 6 broker notification_url point to paciente, patient receiver reads no MP secrets, and ADR-0004 is aligned', () => {
-    const brokerSource = readFileSync(path.resolve(__dirname, 'argentina-broker.ts'), 'utf8')
-    const webhookSource = readFileSync(path.resolve(__dirname, 'argentina-webhook.ts'), 'utf8')
+    const brokerSource = readFileSync(
+      path.resolve(__dirname, '../../pages/api/ops/mercadopago/argentina-broker.ts'),
+      'utf8',
+    )
+    const webhookSource = readFileSync(
+      path.resolve(__dirname, '../../pages/api/ops/mercadopago/argentina-webhook.ts'),
+      'utf8',
+    )
     const adrSource = readFileSync(
-      path.resolve(__dirname, '../../../../../../../docs/adr/ADR-0004-mercadopago-mla-mlb-environment-boundary.md'),
+      path.resolve(__dirname, '../../../../../docs/adr/ADR-0004-mercadopago-mla-mlb-environment-boundary.md'),
       'utf8',
     )
 
