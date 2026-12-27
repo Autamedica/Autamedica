@@ -418,7 +418,7 @@ export function JordanPaymentWidget({
         >
           <div className="flex items-center justify-between text-slate-700">
             <span>{isPt ? 'Saldo AutaMedica aplicado' : 'Saldo AutaMedica aplicado'}</span>
-            <strong className="tabular-nums text-sky-700">- {walletAppliedLabel}</strong>
+            <strong className="tabular-nums text-[var(--au-text-primary,#050505)]">- {walletAppliedLabel}</strong>
           </div>
           <div className="flex items-center justify-between border-t border-sky-200/80 pt-1.5 font-semibold text-slate-900">
             <span>
@@ -445,7 +445,7 @@ export function JordanPaymentWidget({
               disabled={busy}
               type="button"
               data-testid="pay-full-wallet-cta"
-              className="mt-3 min-h-12 w-full rounded-xl bg-[#0EA5E9] px-4 py-3 font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50"
+              className="mt-3 min-h-12 w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
             >
               {busy
                 ? (isPt ? 'Confirmando com saldo…' : 'Confirmando con saldo…')
@@ -486,7 +486,7 @@ export function JordanPaymentWidget({
                 href={checkoutUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0EA5E9] px-4 py-3 font-semibold text-white transition hover:bg-[#0284C7]"
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400"
               >
                 {isMixedPayment
                   ? (isPt ? `Pagar diferença (${externalAmountLabel})` : `Pagar diferencia (${externalAmountLabel})`)
@@ -497,7 +497,7 @@ export function JordanPaymentWidget({
                 onClick={() => void beginCheckout()}
                 disabled={busy}
                 type="button"
-                className="mt-3 min-h-12 w-full rounded-xl bg-[#0EA5E9] px-4 py-3 font-semibold text-white transition hover:bg-[#0284C7] disabled:opacity-50"
+                className="mt-3 min-h-12 w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
               >
                 {busy
                   ? copy.opening
