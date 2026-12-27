@@ -88,11 +88,16 @@ CREATE TABLE IF NOT EXISTS public.consultation_credit_wallet_migrations (
   care_country text NOT NULL CHECK (care_country IN ('AR', 'BR')),
   currency text NOT NULL CHECK (currency IN ('ARS', 'BRL')),
   amount_minor bigint NOT NULL CHECK (amount_minor > 0),
-  wallet_ledger_id uuid NOT NULL REFERENCES public.patient_wallet_ledger(id) ON DELETE RESTRICT,
+  wallet_ledger_id uuid REFERENCES public.patient_wallet_ledger(id) ON DELETE RESTRICT,
   previous_credit_status text NOT NULL DEFAULT 'available',
-  migrated_at timestamptz NOT NULL DEFAULT now(),
+  migrated_at timestamptz DEFAULT now(),
   rolled_back_at timestamptz,
   rollback_ledger_id uuid REFERENCES public.patient_wallet_ledger(id) ON DELETE SET NULL,
+  CONSTRAINT consultation_credit_wallet_migrations_outcome_ck CHECK (
+    (wallet_ledger_id IS NOT NULL AND migrated_at IS NOT NULL)
+    OR (wallet_ledger_id IS NULL AND migrated_at IS NULL
+        AND rolled_back_at IS NULL AND rollback_ledger_id IS NULL)
+  ),
   CONSTRAINT consultation_credit_wallet_migrations_country_currency_ck
     CHECK ((care_country = 'AR' AND currency = 'ARS') OR (care_country = 'BR' AND currency = 'BRL'))
 );
@@ -1834,6 +1839,48 @@ GRANT EXECUTE ON FUNCTION public.confirm_mobile_appointment_payment(
 -- 10. Reversible exact-value conversion of patient_consultation_credits -> patient_wallets
 --     + strict price-parity guard in reserve_patient_consultation_credit
 -- ---------------------------------------------------------------------------
+-- guard_new_wallet_market runs BEFORE INSERT, even with ON CONFLICT DO NOTHING.
+-- Lock an existing wallet regardless of the current market. Only open a new
+-- one if the source market is still active, serialized with country changes.
+CREATE OR REPLACE FUNCTION app_private.lock_patient_wallet_for_credit(
+  p_patient_id uuid,
+  p_care_country text
+)
+RETURNS public.patient_wallets
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_wallet public.patient_wallets%ROWTYPE;
+BEGIN
+  SELECT * INTO v_wallet
+  FROM public.patient_wallets
+  WHERE patient_id = p_patient_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    PERFORM 1 FROM public.patients
+    WHERE id = p_patient_id AND active IS TRUE AND care_country = p_care_country
+    FOR SHARE;
+    IF NOT FOUND THEN
+      RETURN NULL;
+    END IF;
+
+    PERFORM public.ensure_patient_wallet(p_patient_id);
+    SELECT * INTO STRICT v_wallet
+    FROM public.patient_wallets
+    WHERE patient_id = p_patient_id
+    FOR UPDATE;
+  END IF;
+
+  RETURN v_wallet;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION app_private.lock_patient_wallet_for_credit(uuid, text)
+  FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.convert_consultation_credits_to_wallet(
   p_patient_id uuid DEFAULT NULL,
   p_dry_run boolean DEFAULT false
@@ -1897,17 +1944,16 @@ BEGIN
     ORDER BY c.patient_id ASC, c.created_at ASC, c.id ASC
     FOR UPDATE SKIP LOCKED
   LOOP
-    -- Ensure wallet in the credit's exact currency; never convert ARS <-> BRL.
-    INSERT INTO public.patient_wallets (patient_id, currency)
-    VALUES (v_credit.patient_id, v_credit.currency)
-    ON CONFLICT (patient_id) DO NOTHING;
-
-    SELECT * INTO v_wallet
-    FROM public.patient_wallets
-    WHERE patient_id = v_credit.patient_id
-    FOR UPDATE;
-
+    v_wallet := app_private.lock_patient_wallet_for_credit(v_credit.patient_id, v_credit.care_country);
     IF v_wallet.currency IS DISTINCT FROM v_credit.currency THEN
+      INSERT INTO public.consultation_credit_wallet_migrations (
+        credit_id, patient_id, care_country, currency, amount_minor, wallet_ledger_id, migrated_at
+      ) VALUES (
+        v_credit.id, v_credit.patient_id, v_credit.care_country, v_credit.currency,
+        v_credit.amount_minor, NULL, NULL
+      )
+      ON CONFLICT (credit_id) DO NOTHING;
+
       v_skipped_currency_conflict := v_skipped_currency_conflict + 1;
       CONTINUE;
     END IF;
@@ -1962,7 +2008,8 @@ BEGIN
      WHERE id = v_credit.id
        AND status = 'available';
 
-    INSERT INTO public.consultation_credit_wallet_migrations (
+    -- A previously skipped credit can become eligible on a later run.
+    INSERT INTO public.consultation_credit_wallet_migrations AS audit (
       credit_id,
       patient_id,
       care_country,
@@ -1979,7 +2026,10 @@ BEGIN
       v_ledger_id,
       'available'
     )
-    ON CONFLICT (credit_id) DO NOTHING;
+    ON CONFLICT (credit_id) DO UPDATE
+      SET wallet_ledger_id = EXCLUDED.wallet_ledger_id,
+          migrated_at = EXCLUDED.migrated_at
+      WHERE audit.wallet_ledger_id IS NULL;
 
     v_converted_count := v_converted_count + 1;
     IF v_credit.currency = 'ARS' THEN
@@ -2043,6 +2093,7 @@ BEGIN
   SELECT * INTO v_mig
   FROM public.consultation_credit_wallet_migrations
   WHERE credit_id = p_credit_id
+    AND wallet_ledger_id IS NOT NULL
   FOR UPDATE;
 
   IF NOT FOUND THEN
@@ -2656,6 +2707,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_payment public.pharmacy_dispatch_payments%ROWTYPE;
+  v_wallet public.patient_wallets%ROWTYPE;
   v_res_id uuid;
 BEGIN
   IF NEW.status::text NOT IN ('expired', 'cancelled')
@@ -2695,15 +2747,8 @@ BEGIN
   IF FOUND THEN
     -- Credit the patient's monetary wallet for the exact amount paid (never a
     -- unit consultation credit that could inflate value against future tariffs).
-    INSERT INTO public.patient_wallets (patient_id, currency)
-    VALUES (NEW.patient_id, v_payment.currency)
-    ON CONFLICT (patient_id) DO NOTHING;
-
-    IF EXISTS (
-      SELECT 1 FROM public.patient_wallets w
-      WHERE w.patient_id = NEW.patient_id
-        AND w.currency = v_payment.currency
-    ) THEN
+    v_wallet := app_private.lock_patient_wallet_for_credit(NEW.patient_id, NEW.care_country);
+    IF v_wallet.currency = v_payment.currency THEN
       PERFORM public.grant_patient_wallet_credit(
         NEW.patient_id,
         v_payment.amount_minor::bigint,
@@ -2747,6 +2792,6 @@ SELECT public.convert_consultation_credits_to_wallet(NULL, false);
 COMMENT ON TABLE public.patient_wallet_reservations IS
   'Atomic wallet holds backed by patient_wallets.locked_credit_cents for mixed wallet + Mercado Pago checkout across appointments and pharmacy dispatch.';
 COMMENT ON TABLE public.consultation_credit_wallet_migrations IS
-  'Reversible exact-amount audit log of legacy patient_consultation_credits converted into monetary patient_wallets balances.';
+  'Exact-amount audit log of legacy credit conversions. NULL wallet_ledger_id and migrated_at mean skipped_currency_conflict.';
 
 COMMIT;

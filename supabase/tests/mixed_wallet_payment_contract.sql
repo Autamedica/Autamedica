@@ -54,7 +54,9 @@ BEGIN
      OR has_function_privilege('anon', 'public.pay_pharmacy_dispatch_with_patient_wallet(uuid,uuid,text)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.pay_pharmacy_dispatch_with_patient_wallet(uuid,uuid,text)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.convert_consultation_credits_to_wallet(uuid,boolean)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.convert_consultation_credits_to_wallet(uuid,boolean)', 'EXECUTE') THEN
+     OR has_function_privilege('authenticated', 'public.convert_consultation_credits_to_wallet(uuid,boolean)', 'EXECUTE')
+     OR has_function_privilege('anon', 'app_private.lock_patient_wallet_for_credit(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'app_private.lock_patient_wallet_for_credit(uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'mixed_wallet_rpc_exposed_to_client';
   END IF;
 END $acl$;
@@ -75,6 +77,8 @@ DECLARE
   v_dispatch_2 uuid := gen_random_uuid();
   v_dispatch_full uuid := gen_random_uuid();
   v_dispatch_credit_guard uuid := gen_random_uuid();
+  v_unattended uuid := gen_random_uuid();
+  v_unattended_payment uuid := gen_random_uuid();
   v_appt_mixed uuid := gen_random_uuid();
   v_quote jsonb;
   v_res_1 jsonb;
@@ -92,6 +96,9 @@ DECLARE
   v_source text;
   v_credit_20k uuid := gen_random_uuid();
   v_credit_br uuid := gen_random_uuid();
+  v_conflict_ar public.patient_consultation_credits%ROWTYPE;
+  v_conflict_br public.patient_consultation_credits%ROWTYPE;
+  v_skipped public.patient_consultation_credits%ROWTYPE;
   v_reserve_credit jsonb;
   v_dry_run jsonb;
   v_conv jsonb;
@@ -330,6 +337,19 @@ BEGIN
     RAISE EXCEPTION 'credit_conversion_dry_run_failed: %', v_dry_run;
   END IF;
 
+  -- #1338. Process a conflict first in each batch. AR already has a wallet.
+  -- BR must skip the historical ARS credit before opening its BRL wallet.
+  INSERT INTO public.patient_consultation_credits (
+    patient_id, care_country, currency, amount_minor, source_domain, source_payment_id, created_at
+  ) VALUES (
+    v_pat_ar, 'BR', 'BRL', 7891, 'appointment', gen_random_uuid(), now() - interval '1 day'
+  ) RETURNING * INTO v_conflict_ar;
+  INSERT INTO public.patient_consultation_credits (
+    patient_id, care_country, currency, amount_minor, source_domain, source_payment_id, created_at
+  ) VALUES (
+    v_pat_br, 'AR', 'ARS', 123457, 'appointment', gen_random_uuid(), now() - interval '1 day'
+  ) RETURNING * INTO v_conflict_br;
+
   -- Reserve guard on AR 20k credit vs AR 38k guardia -> converts to wallet, does NOT grant free 38k consult!
   INSERT INTO public.pharmacy_dispatch_requests (
     id, patient_id, requested_by_user_id, care_country, patient_dni, patient_phone,
@@ -346,16 +366,54 @@ BEGIN
 
   -- Wallet now holds 700000 + 2000000 = 2700000 ARS exact!
   SELECT * INTO v_wallet FROM public.patient_wallets WHERE patient_id = v_pat_ar;
-  IF v_wallet.available_credit_cents <> 2700000 THEN
+  IF v_wallet.available_credit_cents IS DISTINCT FROM 2700000
+     OR v_wallet.currency IS DISTINCT FROM 'ARS' THEN
     RAISE EXCEPTION 'expected_2700000_after_exact_credit_conversion_got_%', v_wallet.available_credit_cents;
   END IF;
 
   -- Full conversion + reversible rollback on BR credit
   v_conv := public.convert_consultation_credits_to_wallet(v_pat_br, false);
-  IF (v_conv->>'converted_count')::integer <> 1
-     OR COALESCE((v_conv->>'exact_conservation_brl')::boolean, false) IS NOT TRUE THEN
+  IF (v_conv @> '{"converted_count":1, "skipped_currency_conflict":1, "exact_conservation_brl":true,
+                  "converted_sum_by_currency":{"ARS":0,"BRL":7900}}') IS NOT TRUE THEN
     RAISE EXCEPTION 'br_credit_conversion_failed: %', v_conv;
   END IF;
+
+  -- Both wallets now exist. A replay must preserve every skipped credit field
+  -- and cannot post a second credit or reverse an unposted one.
+  FOREACH v_skipped IN ARRAY ARRAY[v_conflict_ar, v_conflict_br] LOOP
+    SELECT * INTO STRICT v_wallet FROM public.patient_wallets WHERE patient_id = v_skipped.patient_id;
+    v_conv := public.convert_consultation_credits_to_wallet(v_skipped.patient_id, false);
+    IF (v_conv @> '{"converted_count":0, "skipped_currency_conflict":1, "after_available_count":1,
+                    "converted_sum_by_currency":{"ARS":0,"BRL":0}}') IS NOT TRUE THEN
+      RAISE EXCEPTION 'currency_conflict_replay_failed: %', v_conv;
+    END IF;
+
+    v_rb := public.rollback_consultation_credit_wallet_conversion(v_skipped.id);
+    IF (v_rb @> '{"rolled_back":false,"code":"MIGRATION_NOT_FOUND"}') IS NOT TRUE
+       OR NOT EXISTS (
+         SELECT 1 FROM public.patient_consultation_credits c
+         JOIN public.consultation_credit_wallet_migrations m ON m.credit_id = c.id
+         WHERE c.id = v_skipped.id AND c IS NOT DISTINCT FROM v_skipped
+           AND c.status = 'available' AND c.converted_to_wallet_ledger_id IS NULL
+           AND m.currency = c.currency AND m.amount_minor = c.amount_minor
+           AND m.wallet_ledger_id IS NULL AND m.migrated_at IS NULL
+       ) THEN
+      RAISE EXCEPTION 'skipped_credit_changed_or_not_audited';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.patient_wallets w
+      WHERE w.id = v_wallet.id AND w IS NOT DISTINCT FROM v_wallet
+    ) OR EXISTS (
+      SELECT 1 FROM public.patient_wallet_ledger
+      WHERE ref = 'consultation_credit_convert:' || v_skipped.id::text
+    ) OR (
+      SELECT count(*) FROM public.patient_wallet_ledger
+      WHERE patient_id = v_skipped.patient_id AND metadata->>'source' = 'consultation_credit_migration'
+    ) <> 1 THEN
+      RAISE EXCEPTION 'currency_conflict_changed_wallet_or_ledger';
+    END IF;
+  END LOOP;
 
   v_rb := public.rollback_consultation_credit_wallet_conversion(v_credit_br);
   IF COALESCE((v_rb->>'rolled_back')::boolean, false) IS NOT TRUE
@@ -400,6 +458,52 @@ BEGIN
   SELECT * INTO v_wallet FROM public.patient_wallets WHERE patient_id = v_pat_ar;
   IF v_wallet.available_credit_cents <> 0 OR v_wallet.locked_credit_cents <> 0 THEN
     RAISE EXCEPTION 'wallet_not_zeroed_after_mixed_appt_commit: avail=%, locked=%', v_wallet.available_credit_cents, v_wallet.locked_credit_cents;
+  END IF;
+
+  -- 2l. An unattended AR dispatch with a pre-existing BRL wallet must
+  -- preserve the ARS payment as a legacy credit, even after a return to BR.
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('role','authenticated','sub',v_pat_br_uid)::text, true);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claim.sub', v_pat_br_uid::text, true);
+  PERFORM public.set_my_care_country('AR', 'BR');
+
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  INSERT INTO public.pharmacy_dispatch_requests (
+    id, patient_id, requested_by_user_id, care_country, patient_phone,
+    patient_name, tier_requested, cloudflare_room_id, status, currency
+  ) VALUES (
+    v_unattended, v_pat_br, v_pat_br_uid, 'AR', '0000000000',
+    'SYNTHETIC', 'general', 'cf-unattended-' || v_suffix, 'pending_payment', 'ARS'
+  );
+  INSERT INTO public.pharmacy_dispatch_payments (
+    id, dispatch_request_id, amount_minor, currency, provider, provider_payment_id, status, paid_at
+  )
+  SELECT v_unattended_payment, id, price_minor, currency, 'mercadopago', '9913380001', 'approved', now()
+  FROM public.pharmacy_dispatch_requests WHERE id = v_unattended;
+  UPDATE public.pharmacy_dispatch_requests SET status = 'expired' WHERE id = v_unattended;
+
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('role','authenticated','sub',v_pat_br_uid)::text, true);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claim.sub', v_pat_br_uid::text, true);
+  PERFORM public.set_my_care_country('BR', 'AR');
+  UPDATE public.pharmacy_dispatch_requests SET status = 'cancelled' WHERE id = v_unattended;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.patient_consultation_credits c
+    JOIN public.pharmacy_dispatch_payments p ON p.id = c.source_payment_id
+    WHERE p.id = v_unattended_payment AND c.source_domain = 'pharmacy_dispatch'
+      AND c.patient_id = v_pat_br AND c.status = 'available'
+      AND c.currency = 'ARS' AND c.amount_minor = p.amount_minor
+  ) OR EXISTS (
+    SELECT 1 FROM public.patient_wallet_ledger
+    WHERE ref = 'unattended_dispatch_wallet_credit:' || v_unattended_payment::text
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.patient_wallets
+    WHERE patient_id = v_pat_br AND currency = 'BRL' AND available_credit_cents = 0
+  ) THEN
+    RAISE EXCEPTION 'unattended_dispatch_currency_conflict_failed';
   END IF;
 END $scenarios$;
 
