@@ -34,7 +34,6 @@ vi.mock('@/lib/pharmacy/payments/guest-payment-access', () => ({
 
 import { POST as brokerPost } from './argentina-broker'
 import { POST as argentinaWebhookPost } from './argentina-webhook'
-import { POST as verifiedPaymentPost } from './verified-argentina-payment'
 import { POST as paymentStatusPost } from '@/pages/api/pharmacy/dispatch/payment/status'
 import {
   classifyVerifiedPharmacyPayment,
@@ -47,30 +46,9 @@ const DISPATCH_ID = '11111111-1111-4111-8111-111111111111'
 const PAYMENT_ROW_ID = '22222222-2222-4222-8222-222222222222'
 const BROKER_SECRET = 'ab'.repeat(32)
 const MLA_TOKEN = 'APP_USR-mla-pharmacy-test-token'
-const MLA_WEBHOOK_SECRET = 'mla-webhook-secret-1227-test'
 const CONSULTATION_ARS_MINOR = 3800000
-const WEBHOOK_ENDPOINT = 'http://localhost/api/ops/mercadopago/argentina-webhook'
+const WEBHOOK_ENDPOINT = 'https://paciente.autamedica.com/api/ops/mercadopago/argentina-webhook'
 const STATUS_ENDPOINT = 'http://localhost/api/pharmacy/dispatch/payment/status'
-
-async function signMercadoPagoWebhook(
-  paymentId: string,
-  requestId: string,
-  ts: string,
-  secret: string,
-): Promise<string> {
-  const encoder = new TextEncoder()
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const manifest = `id:${paymentId};request-id:${requestId};ts:${ts};`
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(manifest))
-  const hex = Array.from(new Uint8Array(signature), (b) => b.toString(16).padStart(2, '0')).join('')
-  return `ts=${ts},v1=${hex}`
-}
 
 interface StoredPaymentRow {
   id: string
@@ -223,22 +201,32 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
     globalThis.fetch = originalFetch
   })
 
-  it('reconciles an approved AR pharmacy webhook (ARS 38.000) and records processed audit trace', async () => {
+  it('reconciles an approved AR pharmacy webhook (ARS 38.000) via MLA broker and records processed audit trace', async () => {
     const db = makePharmacyReconcileDb()
     mockAdminClient.current = db.client
 
-    const env = {
+    const patientEnv = { GUEST_TOKEN_SECRET: BROKER_SECRET }
+    const companyEnv = {
       GUEST_TOKEN_SECRET: BROKER_SECRET,
       MERCADOPAGO_ACCESS_TOKEN: MLA_TOKEN,
-      MERCADOPAGO_WEBHOOK_SECRET: MLA_WEBHOOK_SECRET,
     }
 
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
+      if (url === 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker') {
+        return brokerPost({
+          request: new Request(url, init),
+          locals: { runtime: { env: companyEnv } },
+        } as never)
+      }
+      if (url.endsWith('/users/me')) {
+        return new Response(JSON.stringify({ id: 55003, country_id: 'AR', site_id: 'MLA' }), { status: 200 })
+      }
       if (url.endsWith('/v1/payments/138000101')) {
         return new Response(
           JSON.stringify({
             id: 138000101,
+            collector_id: 55003,
             status: 'approved',
             transaction_amount: 38000,
             currency_id: 'ARS',
@@ -252,30 +240,21 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
           { status: 200 },
         )
       }
-      if (url.endsWith('/api/ops/mercadopago/verified-argentina-payment')) {
-        return verifiedPaymentPost({
-          request: new Request(url, init),
-          locals: { runtime: { env: { GUEST_TOKEN_SECRET: BROKER_SECRET } } },
-        } as never)
-      }
       return new Response('unexpected', { status: 500 })
     }) as unknown as typeof fetch
 
     const requestId = 'req-ar-pharm-approved-1'
-    const ts = String(Math.floor(Date.now() / 1000))
-    const xSignature = await signMercadoPagoWebhook('138000101', requestId, ts, MLA_WEBHOOK_SECRET)
 
     const response = await argentinaWebhookPost({
       request: new Request(WEBHOOK_ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-signature': xSignature,
           'x-request-id': requestId,
         },
         body: JSON.stringify({ type: 'payment', action: 'payment.updated', data: { id: 138000101 } }),
       }),
-      locals: { runtime: { env } },
+      locals: { runtime: { env: patientEnv } },
     } as never)
 
     expect(response.status).toBe(200)
@@ -293,17 +272,32 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
     })
   })
 
-  it('records invalid webhook signature without secrets/PII and never reconciles', async () => {
+  it('records spoofed/invalid signature payload without MLA evidence, strips secrets/PII, and never reconciles', async () => {
     const db = makePharmacyReconcileDb()
     mockAdminClient.current = db.client
-    const fetchMock = vi.fn()
-    globalThis.fetch = fetchMock as unknown as typeof fetch
 
-    const env = {
+    const patientEnv = { GUEST_TOKEN_SECRET: BROKER_SECRET }
+    const companyEnv = {
       GUEST_TOKEN_SECRET: BROKER_SECRET,
       MERCADOPAGO_ACCESS_TOKEN: MLA_TOKEN,
-      MERCADOPAGO_WEBHOOK_SECRET: MLA_WEBHOOK_SECRET,
     }
+
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url === 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker') {
+        return brokerPost({
+          request: new Request(url, init),
+          locals: { runtime: { env: companyEnv } },
+        } as never)
+      }
+      if (url.endsWith('/users/me')) {
+        return new Response(JSON.stringify({ id: 55003, country_id: 'AR', site_id: 'MLA' }), { status: 200 })
+      }
+      if (url.endsWith('/v1/payments/138000102')) {
+        return new Response(JSON.stringify({ message: 'Payment not found' }), { status: 404 })
+      }
+      return new Response('unexpected', { status: 500 })
+    }) as unknown as typeof fetch
 
     const response = await argentinaWebhookPost({
       request: new Request(WEBHOOK_ENDPOINT, {
@@ -316,14 +310,16 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
         body: JSON.stringify({
           type: 'payment',
           data: { id: '138000102' },
+          status: 'approved',
           email: 'patient@invalid.test',
         }),
       }),
-      locals: { runtime: { env } },
+      locals: { runtime: { env: patientEnv } },
     } as never)
 
-    expect(response.status).toBe(401)
-    expect(fetchMock).not.toHaveBeenCalled()
+    expect(response.status).toBe(200)
+    const body = await response.json() as { data: { ignored?: boolean; reason?: string } }
+    expect(body.data).toMatchObject({ ignored: true, reason: 'provider_payment_not_found' })
     expect(db.row.status).toBe('pending')
     expect(db.updates).toHaveLength(0)
 
@@ -332,9 +328,9 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
     expect(recorded[0]).toMatchObject({
       provider_payment_id: '138000102',
       processing_status: 'failed',
-      error_detail: 'invalid_webhook_signature',
+      error_detail: 'provider_payment_not_found',
     })
-    expect(JSON.stringify(recorded[0]?.minimized_payload)).not.toContain(MLA_WEBHOOK_SECRET)
+    expect(JSON.stringify(recorded[0]?.minimized_payload)).not.toContain(MLA_TOKEN)
     expect(JSON.stringify(recorded[0]?.minimized_payload)).not.toContain('deadbeef')
     expect(recorded[0]?.minimized_payload).not.toHaveProperty('email')
   })
@@ -343,18 +339,28 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
     const db = makePharmacyReconcileDb()
     mockAdminClient.current = db.client
 
-    const env = {
+    const patientEnv = { GUEST_TOKEN_SECRET: BROKER_SECRET }
+    const companyEnv = {
       GUEST_TOKEN_SECRET: BROKER_SECRET,
       MERCADOPAGO_ACCESS_TOKEN: MLA_TOKEN,
-      MERCADOPAGO_WEBHOOK_SECRET: MLA_WEBHOOK_SECRET,
     }
 
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
+      if (url === 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker') {
+        return brokerPost({
+          request: new Request(url, init),
+          locals: { runtime: { env: companyEnv } },
+        } as never)
+      }
+      if (url.endsWith('/users/me')) {
+        return new Response(JSON.stringify({ id: 55003, country_id: 'AR', site_id: 'MLA' }), { status: 200 })
+      }
       if (url.endsWith('/v1/payments/138000103')) {
         return new Response(
           JSON.stringify({
             id: 138000103,
+            collector_id: 55003,
             status: 'approved',
             transaction_amount: 38000,
             currency_id: 'ARS',
@@ -365,30 +371,21 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
           { status: 200 },
         )
       }
-      if (url.endsWith('/api/ops/mercadopago/verified-argentina-payment')) {
-        return verifiedPaymentPost({
-          request: new Request(url, init),
-          locals: { runtime: { env: { GUEST_TOKEN_SECRET: BROKER_SECRET } } },
-        } as never)
-      }
       return new Response('unexpected', { status: 500 })
     }) as unknown as typeof fetch
 
     const requestId = 'req-ar-no-metadata-1'
-    const ts = String(Math.floor(Date.now() / 1000))
-    const xSignature = await signMercadoPagoWebhook('138000103', requestId, ts, MLA_WEBHOOK_SECRET)
 
     const response = await argentinaWebhookPost({
       request: new Request(WEBHOOK_ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-signature': xSignature,
           'x-request-id': requestId,
         },
         body: JSON.stringify({ type: 'payment', data: { id: '138000103' } }),
       }),
-      locals: { runtime: { env } },
+      locals: { runtime: { env: patientEnv } },
     } as never)
 
     expect(response.status).toBe(200)
@@ -399,53 +396,35 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
     expect(recorded[0]?.processing_status).toBe('processed')
   })
 
-  it('returns 503 retriable and records failed trace when forwarding to patient portal is down', async () => {
+  it('returns 503 retriable and records failed trace when MLA broker is down', async () => {
     const db = makePharmacyReconcileDb()
     mockAdminClient.current = db.client
 
-    const env = {
-      GUEST_TOKEN_SECRET: BROKER_SECRET,
-      MERCADOPAGO_ACCESS_TOKEN: MLA_TOKEN,
-      MERCADOPAGO_WEBHOOK_SECRET: MLA_WEBHOOK_SECRET,
-    }
+    const patientEnv = { GUEST_TOKEN_SECRET: BROKER_SECRET }
 
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input)
-      if (url.endsWith('/v1/payments/138000104')) {
+      if (url === 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker') {
         return new Response(
-          JSON.stringify({
-            id: 138000104,
-            status: 'approved',
-            transaction_amount: 38000,
-            currency_id: 'ARS',
-            external_reference: `pharm:${DISPATCH_ID}`,
-            date_approved: '2026-12-11T15:10:00Z',
-            metadata: { payment_type: 'pharmacy_consultation', dispatch_id: DISPATCH_ID },
-          }),
-          { status: 200 },
+          JSON.stringify({ success: false, error: { code: 'SERVICE_UNAVAILABLE', message: 'argentina_mercadopago_payment_lookup_unavailable' } }),
+          { status: 503 },
         )
-      }
-      if (url.endsWith('/api/ops/mercadopago/verified-argentina-payment')) {
-        return new Response('upstream unavailable', { status: 503 })
       }
       return new Response('unexpected', { status: 500 })
     }) as unknown as typeof fetch
 
-    const requestId = 'req-ar-forward-down-1'
-    const ts = String(Math.floor(Date.now() / 1000))
-    const xSignature = await signMercadoPagoWebhook('138000104', requestId, ts, MLA_WEBHOOK_SECRET)
+    const requestId = 'req-ar-broker-down-1'
 
     const response = await argentinaWebhookPost({
       request: new Request(WEBHOOK_ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-signature': xSignature,
           'x-request-id': requestId,
         },
         body: JSON.stringify({ type: 'payment', data: { id: '138000104' } }),
       }),
-      locals: { runtime: { env } },
+      locals: { runtime: { env: patientEnv } },
     } as never)
 
     expect(response.status).toBe(503)
@@ -455,7 +434,7 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
     expect(recorded[0]).toMatchObject({
       provider_payment_id: '138000104',
       processing_status: 'failed',
-      error_detail: 'forward_transient_http_503',
+      error_detail: 'argentina_broker_unavailable_http_503: argentina_mercadopago_payment_lookup_unavailable',
     })
   })
 
@@ -544,20 +523,30 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
     const db = makePharmacyReconcileDb()
     mockAdminClient.current = db.client
 
-    const env = {
+    const patientEnv = { GUEST_TOKEN_SECRET: BROKER_SECRET }
+    const companyEnv = {
       GUEST_TOKEN_SECRET: BROKER_SECRET,
       MERCADOPAGO_ACCESS_TOKEN: MLA_TOKEN,
-      MERCADOPAGO_WEBHOOK_SECRET: MLA_WEBHOOK_SECRET,
     }
 
     let mpLookupCalls = 0
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
+      if (url === 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker') {
+        return brokerPost({
+          request: new Request(url, init),
+          locals: { runtime: { env: companyEnv } },
+        } as never)
+      }
+      if (url.endsWith('/users/me')) {
+        return new Response(JSON.stringify({ id: 55003, country_id: 'AR', site_id: 'MLA' }), { status: 200 })
+      }
       if (url.endsWith('/v1/payments/138000107')) {
         mpLookupCalls += 1
         return new Response(
           JSON.stringify({
             id: 138000107,
+            collector_id: 55003,
             status: 'approved',
             transaction_amount: 38000,
             currency_id: 'ARS',
@@ -568,30 +557,21 @@ describe('Argentina MLA pharmacy webhook & backup reconciliation (Issue #1227)',
           { status: 200 },
         )
       }
-      if (url.endsWith('/api/ops/mercadopago/verified-argentina-payment')) {
-        return verifiedPaymentPost({
-          request: new Request(url, init),
-          locals: { runtime: { env: { GUEST_TOKEN_SECRET: BROKER_SECRET } } },
-        } as never)
-      }
       return new Response('unexpected', { status: 500 })
     }) as unknown as typeof fetch
 
     const requestId = 'req-ar-duplicate-1'
-    const ts = String(Math.floor(Date.now() / 1000))
-    const xSignature = await signMercadoPagoWebhook('138000107', requestId, ts, MLA_WEBHOOK_SECRET)
     const makeWebhookRequest = () => new Request(WEBHOOK_ENDPOINT, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-signature': xSignature,
         'x-request-id': requestId,
       },
       body: JSON.stringify({ type: 'payment', data: { id: '138000107' } }),
     })
 
-    const first = await argentinaWebhookPost({ request: makeWebhookRequest(), locals: { runtime: { env } } } as never)
-    const second = await argentinaWebhookPost({ request: makeWebhookRequest(), locals: { runtime: { env } } } as never)
+    const first = await argentinaWebhookPost({ request: makeWebhookRequest(), locals: { runtime: { env: patientEnv } } } as never)
+    const second = await argentinaWebhookPost({ request: makeWebhookRequest(), locals: { runtime: { env: patientEnv } } } as never)
 
     expect(first.status).toBe(200)
     expect(second.status).toBe(200)

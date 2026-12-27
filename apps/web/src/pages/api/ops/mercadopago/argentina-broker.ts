@@ -8,7 +8,18 @@ import { captureSentryException } from '@/lib/observability/sentry'
 export const prerender = false
 
 const API = 'https://api.mercadopago.com'
+/**
+ * MLA notifications land on the patient portal, which owns the Supabase audit
+ * trail (payment_webhook_events) and the reconciliation runtime. The patient
+ * receiver never reads Argentine credentials: it verifies every notification
+ * against MLA through the `verify_webhook_payment` action of this broker.
+ */
+const ARGENTINA_WEBHOOK_NOTIFICATION_URL =
+  'https://paciente.autamedica.com/api/ops/mercadopago/argentina-webhook'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const PHARMACY_REF = /^pharm:([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i
+const WALLET_TOPUP_REF = /^wallet_topup:([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i
+const APPOINTMENT_REF = /^apt:([0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i
 const PAYMENT_ID = /^\d{1,20}$/
 const PREFERENCE_ID = /^[A-Za-z0-9_-]{6,128}$/
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,96}$/
@@ -34,6 +45,11 @@ const APPOINTMENT_ACTIONS = new Set([
   'create_appointment_bricks_payment',
 ])
 
+// Read-only verification of an MLA payment notified to the patient portal.
+const WEBHOOK_VERIFICATION_ACTIONS = new Set([
+  'verify_webhook_payment',
+])
+
 interface MercadoPagoPayment {
   id: number | string
   status: string
@@ -44,6 +60,8 @@ interface MercadoPagoPayment {
   external_reference?: string | null
   date_approved?: string | null
   metadata?: Record<string, unknown> | null
+  collector_id?: number | string | null
+  fee_details?: Array<{ amount?: number | null; type?: string | null }> | null
 }
 
 function safePayment(payment: MercadoPagoPayment, dispatchId: string) {
@@ -215,6 +233,116 @@ function safeAppointmentPayment(
   }
 }
 
+function safeFeeDetails(payment: MercadoPagoPayment): Array<{ amount: number; type: string | null }> | null {
+  if (!Array.isArray(payment.fee_details)) return null
+  return payment.fee_details
+    .filter((fee) => typeof fee?.amount === 'number' && Number.isFinite(fee.amount) && fee.amount >= 0)
+    .map((fee) => ({ amount: fee.amount as number, type: typeof fee.type === 'string' ? fee.type : null }))
+}
+
+type WebhookPaymentEvidence =
+  | { verified: true; domain: 'pharmacy_dispatch' | 'wallet_topup' | 'appointment'; payment: Record<string, unknown> }
+  | { verified: false; reason: string }
+
+/**
+ * Builds PII-free evidence for an MLA payment notified to the patient portal.
+ * The domain is taken only from the provider-side external_reference
+ * (`apt:`, `wallet_topup:` or `pharm:`); payer, card and token fields never leave MLA.
+ */
+function resolveWebhookPaymentEvidence(
+  payment: MercadoPagoPayment,
+  paymentId: string,
+  accountId: string | null,
+): WebhookPaymentEvidence {
+  if (String(payment.id ?? '') !== paymentId) return { verified: false, reason: 'provider_payment_id_mismatch' }
+  if (payment.currency_id !== 'ARS') return { verified: false, reason: 'non_ars_currency' }
+  if (accountId && payment.collector_id != null && String(payment.collector_id) !== accountId) {
+    return { verified: false, reason: 'collector_account_mismatch' }
+  }
+
+  const ref = typeof payment.external_reference === 'string' ? payment.external_reference.trim() : ''
+  const metaPaymentType = typeof payment.metadata?.payment_type === 'string'
+    ? payment.metadata.payment_type.trim()
+    : ''
+
+  if (ref.toLowerCase().startsWith('pharm:')) {
+    const match = PHARMACY_REF.exec(ref)
+    const amountCents = Number.isFinite(payment.transaction_amount)
+      ? Math.round(payment.transaction_amount * 100)
+      : 0
+    const verified = match && Number.isSafeInteger(amountCents) && amountCents > 0
+      ? safePayment(payment, match[1].toLowerCase())
+      : null
+    if (!verified) return { verified: false, reason: 'pharmacy_evidence_invalid' }
+    const feeDetails = safeFeeDetails(payment)
+    return {
+      verified: true,
+      domain: 'pharmacy_dispatch',
+      payment: { ...verified, ...(feeDetails ? { fee_details: feeDetails } : {}) },
+    }
+  }
+
+  if (ref.toLowerCase().startsWith('wallet_topup:')) {
+    const match = WALLET_TOPUP_REF.exec(ref)
+    const verified = match ? safeWalletTopupPayment(payment, match[1]) : null
+    if (!verified) return { verified: false, reason: 'wallet_topup_evidence_invalid' }
+    return { verified: true, domain: 'wallet_topup', payment: verified }
+  }
+
+  if (ref.toLowerCase().startsWith('apt:')) {
+    const match = APPOINTMENT_REF.exec(ref)
+    const appointmentId = match?.[1]?.toLowerCase() ?? ''
+    const metaAppointmentId = typeof payment.metadata?.appointment_id === 'string'
+      ? payment.metadata.appointment_id.trim().toLowerCase()
+      : ''
+    const amountCents = Number.isFinite(payment.transaction_amount)
+      ? Math.round(payment.transaction_amount * 100)
+      : 0
+    if (
+      !appointmentId ||
+      metaAppointmentId !== appointmentId ||
+      (metaPaymentType && metaPaymentType !== 'appointment') ||
+      !Number.isSafeInteger(amountCents) ||
+      amountCents <= 0
+    ) {
+      return { verified: false, reason: 'appointment_evidence_invalid' }
+    }
+    const metaPatientId = typeof payment.metadata?.patient_id === 'string' && UUID.test(payment.metadata.patient_id)
+      ? payment.metadata.patient_id
+      : null
+    const metaDoctorId = typeof payment.metadata?.doctor_id === 'string' && UUID.test(payment.metadata.doctor_id)
+      ? payment.metadata.doctor_id
+      : null
+    const feeDetails = safeFeeDetails(payment)
+    return {
+      verified: true,
+      domain: 'appointment',
+      payment: {
+        id: String(payment.id),
+        status: payment.status,
+        status_detail: payment.status_detail ?? null,
+        transaction_amount: payment.transaction_amount,
+        transaction_amount_refunded: payment.transaction_amount_refunded ?? 0,
+        ...(feeDetails ? { fee_details: feeDetails } : {}),
+        currency_id: 'ARS',
+        external_reference: 'apt:' + appointmentId,
+        date_approved: payment.date_approved ?? null,
+        metadata: {
+          payment_type: 'appointment',
+          appointment_id: appointmentId,
+          patient_id: metaPatientId,
+          doctor_id: metaDoctorId,
+          amount_cents: amountCents,
+          currency: 'ARS',
+          country_code: 'AR',
+        },
+      },
+    }
+  }
+
+  return { verified: false, reason: 'unrecognized_argentina_payment_domain' }
+}
+
 async function providerFetch(path: string, token: string, init?: RequestInit): Promise<Response> {
   return fetch(API + path, {
     ...init,
@@ -267,7 +395,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const isPharmacyAction = PHARMACY_ACTIONS.has(action)
   const isWalletTopupAction = WALLET_TOPUP_ACTIONS.has(action)
   const isAppointmentAction = APPOINTMENT_ACTIONS.has(action)
-  if (!isPharmacyAction && !isWalletTopupAction && !isAppointmentAction) {
+  const isWebhookVerificationAction = WEBHOOK_VERIFICATION_ACTIONS.has(action)
+  if (!isPharmacyAction && !isWalletTopupAction && !isAppointmentAction && !isWebhookVerificationAction) {
     return badRequest('unsupported_argentina_broker_action')
   }
 
@@ -279,6 +408,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (isWalletTopupAction && !UUID.test(patientId)) return badRequest('invalid_patient_id')
   if (isAppointmentAction && (!UUID.test(appointmentId) || !UUID.test(patientId) || !UUID.test(doctorId))) {
     return badRequest('invalid_appointment_payload')
+  }
+  if (isWebhookVerificationAction && !PAYMENT_ID.test(typeof body.paymentId === 'string' ? body.paymentId : '')) {
+    return badRequest('invalid_provider_payment_id')
   }
 
   const token = (locals.runtime?.env?.MERCADOPAGO_ACCESS_TOKEN as string | undefined)
@@ -299,12 +431,39 @@ export const POST: APIRoute = async ({ request, locals }) => {
       captureSentryException(error, { surface: 'mercadopago_argentina_broker', layer: 'server', owner: 'argentina_broker', runtimeEnv: locals.runtime?.env, tags: { country: 'AR', failure_stage: 'validate_access_token', provider_http_status: accountResponse.status } })
       return serviceUnavailable('argentina_mercadopago_token_rejected')
     }
-    const account = await accountResponse.json() as { country_id?: string; site_id?: string }
+    const account = await accountResponse.json() as { id?: number | string; country_id?: string; site_id?: string }
     if (account.country_id !== 'AR' || account.site_id !== 'MLA') {
       const error = new Error('argentina_mercadopago_token_wrong_account')
       captureSentryException(error, { surface: 'mercadopago_argentina_broker', layer: 'server', owner: 'argentina_broker', runtimeEnv: locals.runtime?.env, tags: { country: 'AR', failure_stage: 'validate_account_country', account_country: account.country_id ?? 'unknown', account_site: account.site_id ?? 'unknown' } })
       return serviceUnavailable('argentina_mercadopago_token_wrong_account')
     }
+    if (action === 'verify_webhook_payment') {
+      failureStage = 'verify_webhook_payment'
+      const paymentId = String(body.paymentId)
+      const response = await providerFetch('/v1/payments/' + encodeURIComponent(paymentId), token)
+      if (response.status === 404) {
+        return jsonOk({ found: false, verified: false, reason: 'provider_payment_not_found' })
+      }
+      if (!response.ok) {
+        const error = new Error('argentina_mercadopago_payment_lookup_unavailable')
+        captureSentryException(error, { surface: 'mercadopago_argentina_broker', layer: 'server', owner: 'argentina_broker', runtimeEnv: locals.runtime?.env, tags: { country: 'AR', failure_stage: failureStage, provider_http_status: response.status } })
+        return serviceUnavailable('argentina_mercadopago_payment_lookup_unavailable')
+      }
+      const accountId = account.id != null && String(account.id).trim() ? String(account.id).trim() : null
+      const evidence = resolveWebhookPaymentEvidence(await response.json() as MercadoPagoPayment, paymentId, accountId)
+      if (!evidence.verified) {
+        return jsonOk({ found: true, verified: false, reason: evidence.reason })
+      }
+      return jsonOk({
+        found: true,
+        verified: true,
+        domain: evidence.domain,
+        currency: 'ARS',
+        account: { country_id: 'AR', site_id: 'MLA' },
+        payment: evidence.payment,
+      })
+    }
+
     if (action === 'create_preference') {
       failureStage = 'create_preference'
       const amountMinor = Number(body.amountMinor)
@@ -321,7 +480,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             currency_id: 'ARS',
           }],
           external_reference: 'pharm:' + dispatchId,
-          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          notification_url: ARGENTINA_WEBHOOK_NOTIFICATION_URL,
           back_urls: {
             success: 'https://paciente.autamedica.com/farmacia/pago/retorno?careCountry=AR',
             pending: 'https://paciente.autamedica.com/farmacia/pago/retorno?careCountry=AR',
@@ -387,7 +546,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           installments,
           ...(issuerId ? { issuer_id: issuerId } : {}),
           external_reference: 'pharm:' + dispatchId,
-          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          notification_url: ARGENTINA_WEBHOOK_NOTIFICATION_URL,
           payer: {
             ...(payerEmail ? { email: payerEmail } : {}),
             ...(identification?.type && identification?.number
@@ -549,7 +708,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           }],
           external_reference: 'apt:' + appointmentId,
           statement_descriptor: 'AUTAMEDICA',
-          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          notification_url: ARGENTINA_WEBHOOK_NOTIFICATION_URL,
           back_urls: {
             success: `${returnOrigin}/patients/appointments?payment=success&appointmentId=${appointmentId}`,
             failure: `${returnOrigin}/patients/appointments?payment=failure&appointmentId=${appointmentId}`,
@@ -622,7 +781,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           installments: parsed.installments,
           ...(parsed.issuerId ? { issuer_id: parsed.issuerId } : {}),
           external_reference: 'apt:' + appointmentId,
-          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          notification_url: ARGENTINA_WEBHOOK_NOTIFICATION_URL,
           payer: {
             ...(resolvedPayerEmail ? { email: resolvedPayerEmail } : {}),
             ...(parsed.identification ? { identification: parsed.identification } : {}),
@@ -693,7 +852,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           },
           external_reference: 'wallet_topup:' + patientId,
           statement_descriptor: 'AUTAMEDICA',
-          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          notification_url: ARGENTINA_WEBHOOK_NOTIFICATION_URL,
           back_urls: {
             success: `${returnOrigin}/patients/appointments?payment=success&type=wallet_topup`,
             failure: `${returnOrigin}/patients/appointments?payment=failure&type=wallet_topup`,
@@ -761,7 +920,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
           installments: parsed.installments,
           ...(parsed.issuerId ? { issuer_id: parsed.issuerId } : {}),
           external_reference: 'wallet_topup:' + patientId,
-          notification_url: 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook',
+          notification_url: ARGENTINA_WEBHOOK_NOTIFICATION_URL,
           payer: {
             email: resolvedPayerEmail,
             ...(parsed.identification ? { identification: parsed.identification } : {}),

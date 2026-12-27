@@ -27,30 +27,66 @@ import { POST as verifiedPaymentPost } from './verified-argentina-payment'
 const PATIENT_ID = '22222222-2222-4222-8222-222222222222'
 const BROKER_SECRET = 'shared-guest-token-secret-2026'
 const MLA_TOKEN = 'APP_USR-mla-company-token'
-const MLA_WEBHOOK_SECRET = 'mla-webhook-secret-2026'
-
-async function signMercadoPagoWebhook(paymentId: string, requestId: string, ts: string, secret: string): Promise<string> {
-  const encoder = new TextEncoder()
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const manifest = `id:${paymentId};request-id:${requestId};ts:${ts};`
-  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(manifest))
-  const hex = Array.from(new Uint8Array(signature), (b) => b.toString(16).padStart(2, '0')).join('')
-  return `ts=${ts},v1=${hex}`
-}
 
 function makeSupabaseWalletMock(options: {
   careCountry: 'AR' | 'BR'
   walletCurrency: 'ARS' | 'BRL' | null
 }) {
-  const rpc = vi.fn().mockResolvedValue({
-    data: [{ success: true, ledger_id: 'ledger-ar-1', new_available_credit_cents: 50000 }],
-    error: null,
+  const webhookEvents = new Map<string, {
+    id: string
+    provider_payment_id: string
+    processing_status: string
+    duplicate_count: number
+    error_detail: string | null
+  }>()
+  const rpc = vi.fn(async (fn: string, args: Record<string, unknown> = {}) => {
+    if (fn === 'record_payment_webhook_event') {
+      const key = String(args.p_provider_event_id)
+      const existing = webhookEvents.get(key)
+      if (existing) {
+        existing.duplicate_count += 1
+        return {
+          data: {
+            event_id: existing.id,
+            is_duplicate: true,
+            duplicate_count: existing.duplicate_count,
+            processing_status: existing.processing_status,
+          },
+          error: null,
+        }
+      }
+      const created = {
+        id: `wh-wallet-${webhookEvents.size + 1}`,
+        provider_payment_id: String(args.p_provider_payment_id ?? ''),
+        processing_status: 'received',
+        duplicate_count: 0,
+        error_detail: null,
+      }
+      webhookEvents.set(key, created)
+      return {
+        data: {
+          event_id: created.id,
+          is_duplicate: false,
+          duplicate_count: 0,
+          processing_status: created.processing_status,
+        },
+        error: null,
+      }
+    }
+    if (fn === 'complete_payment_webhook_event') {
+      const eventId = String(args.p_event_id)
+      for (const entry of webhookEvents.values()) {
+        if (entry.id === eventId) {
+          entry.processing_status = String(args.p_processing_status)
+          entry.error_detail = args.p_error_detail == null ? null : String(args.p_error_detail)
+        }
+      }
+      return { data: { success: true }, error: null }
+    }
+    return {
+      data: [{ success: true, ledger_id: 'ledger-ar-1', new_available_credit_cents: 50000 }],
+      error: null,
+    }
   })
   const from = vi.fn((table: string) => ({
     select: () => ({
@@ -79,7 +115,7 @@ function makeSupabaseWalletMock(options: {
     }),
   }))
 
-  return { client: { from, rpc }, from, rpc }
+  return { client: { from, rpc }, from, rpc, webhookEvents }
 }
 
 describe('Argentina MLA wallet topup broker + webhook + verified reconciliation', () => {
@@ -163,7 +199,7 @@ describe('Argentina MLA wallet topup broker + webhook + verified reconciliation'
     expect(prefBody.items[0].currency_id).toBe('ARS')
     expect(prefBody.items[0].unit_price).toBe(500)
     expect(prefBody.external_reference).toBe(`wallet_topup:${PATIENT_ID}`)
-    expect(prefBody.notification_url).toBe('https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook')
+    expect(prefBody.notification_url).toBe('https://paciente.autamedica.com/api/ops/mercadopago/argentina-webhook')
     expect(prefBody.back_urls.success).toBe('https://www.autamedica.com/patients/appointments?payment=success&type=wallet_topup')
     expect(prefBody.metadata).toMatchObject({
       type: 'wallet_topup',
@@ -291,23 +327,34 @@ describe('Argentina MLA wallet topup broker + webhook + verified reconciliation'
     expect(searchJson.data.payments).toHaveLength(1)
   })
 
-  it('forwards verified ARS wallet_topup from argentina-webhook and credits patient wallet via verified-argentina-payment', async () => {
+  it('verifies ARS wallet_topup from argentina-webhook on paciente via MLA broker and credits patient wallet', async () => {
     const db = makeSupabaseWalletMock({ careCountry: 'AR', walletCurrency: 'ARS' })
     mockAdminClient.current = db.client
 
-    const env = {
+    const patientEnv = { GUEST_TOKEN_SECRET: BROKER_SECRET }
+    const companyEnv = {
       GUEST_TOKEN_SECRET: BROKER_SECRET,
       MERCADOPAGO_ACCESS_TOKEN: MLA_TOKEN,
-      MERCADOPAGO_WEBHOOK_SECRET: MLA_WEBHOOK_SECRET,
     }
 
-    let forwardedRequest: Request | null = null
+    let brokerRequest: Request | null = null
     globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
+      if (url === 'https://empresa.autamedica.com/api/ops/mercadopago/argentina-broker') {
+        brokerRequest = new Request(url, init)
+        return brokerPost({
+          request: brokerRequest,
+          locals: { runtime: { env: companyEnv } },
+        } as never)
+      }
+      if (url === 'https://api.mercadopago.com/users/me') {
+        return new Response(JSON.stringify({ id: 55002, country_id: 'AR', site_id: 'MLA' }), { status: 200 })
+      }
       if (url === 'https://api.mercadopago.com/v1/payments/777123') {
         return new Response(
           JSON.stringify({
             id: 777123,
+            collector_id: 55002,
             status: 'approved',
             transaction_amount: 500,
             currency_id: 'ARS',
@@ -324,41 +371,38 @@ describe('Argentina MLA wallet topup broker + webhook + verified reconciliation'
           { status: 200 },
         )
       }
-      if (url === 'https://paciente.autamedica.com/api/ops/mercadopago/verified-argentina-payment') {
-        forwardedRequest = new Request(url, init)
-        return verifiedPaymentPost({
-          request: forwardedRequest,
-          locals: { runtime: { env: { GUEST_TOKEN_SECRET: BROKER_SECRET } } },
-        } as never)
-      }
       return new Response('unexpected', { status: 500 })
     }) as unknown as typeof fetch
 
     const webhookBody = JSON.stringify({ type: 'payment', data: { id: '777123' } })
     const requestId = 'req-mla-777123'
-    const ts = String(Math.floor(Date.now() / 1000))
-    const xSignature = await signMercadoPagoWebhook('777123', requestId, ts, MLA_WEBHOOK_SECRET)
 
     const webhookRes = await argentinaWebhookPost({
-      request: new Request('https://empresa.autamedica.com/api/ops/mercadopago/argentina-webhook', {
+      request: new Request('https://paciente.autamedica.com/api/ops/mercadopago/argentina-webhook', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-signature': xSignature,
           'x-request-id': requestId,
         },
         body: webhookBody,
       }),
-      locals: { runtime: { env } },
+      locals: { runtime: { env: patientEnv } },
     } as never)
 
     expect(webhookRes.status).toBe(200)
-    expect(forwardedRequest).not.toBeNull()
+    expect(brokerRequest).not.toBeNull()
     expect(db.rpc).toHaveBeenCalledWith('grant_patient_wallet_credit', {
       p_patient_id: PATIENT_ID,
       p_amount_cents: 50000,
       p_reason: 'Carga de Saldo vía Mercado Pago MLA (Pago ID: 777123)',
       p_idempotency_key: 'wallet_topup:777123',
+    })
+    const recorded = Array.from(db.webhookEvents.values())
+    expect(recorded).toHaveLength(1)
+    expect(recorded[0]).toMatchObject({
+      provider_payment_id: '777123',
+      processing_status: 'processed',
+      error_detail: null,
     })
   })
 
