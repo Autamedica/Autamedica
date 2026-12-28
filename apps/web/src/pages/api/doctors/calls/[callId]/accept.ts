@@ -1,22 +1,32 @@
 import type { APIRoute } from 'astro'
 import { logger } from '@autamedica/shared'
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth'
-import { jsonOk, internalError } from '@/lib/api-helpers'
+import { badRequest, conflict, forbidden, internalError, jsonOk, notFound } from '@/lib/api-helpers'
 
-import { callSessionRepo } from '@/lib/calls/repos/call-session.repo'
+import { createAstroAdminClient } from '@/lib/supabase'
+import { acceptCallService } from '@/lib/calls/services/accept-call.service'
 
-export const POST: APIRoute = async ({ params, request }) => {
+export const POST: APIRoute = async ({ params, request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES)
   if (!isAuthed(auth)) return auth
 
-  const { callId } = params
-  if (!callId) return new Response(null, { status: 400 })
+  const callId = params.callId?.trim()
+  if (!callId) return badRequest('call_id_required')
 
   try {
-    await callSessionRepo.acceptCall(auth.supabase, callId)
-    return jsonOk({ status: 'in_progress' })
+    const admin = createAstroAdminClient(locals.runtime?.env)
+    const result = await acceptCallService.accept(admin, auth.supabase, {
+      doctorUserId: auth.user.id,
+      callId,
+    })
+
+    if (result.kind === 'not_found') return notFound(result.message)
+    if (result.kind === 'forbidden') return forbidden(result.message)
+    if (result.kind === 'conflict') return conflict(result.message)
+
+    return jsonOk(result.data)
   } catch (error) {
-    logger.error('[calls/accept] POST error', error)
+    logger.error('[doctors/calls/[callId]/accept] POST error', error)
     return internalError()
   }
 }

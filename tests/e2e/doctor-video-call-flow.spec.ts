@@ -60,13 +60,12 @@ test.describe('Doctor Portal – Login + Video Call', () => {
             return connections;
           }
         });
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window as any).RTCPeerConnection = function(...args) {
+        window.RTCPeerConnection = function(...args) {
           const pc = new Original(...args);
           connections.push(pc);
           return pc;
         };
-        (window as any).RTCPeerConnection.prototype = Original.prototype;
+        window.RTCPeerConnection.prototype = Original.prototype;
       })();
     `);
 
@@ -248,13 +247,12 @@ test.describe('Doctor Portal – Login + Video Call', () => {
             return connections;
           }
         });
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window as any).RTCPeerConnection = function(...args) {
+        window.RTCPeerConnection = function(...args) {
           const pc = new Original(...args);
           connections.push(pc);
           return pc;
         };
-        (window as any).RTCPeerConnection.prototype = Original.prototype;
+        window.RTCPeerConnection.prototype = Original.prototype;
       })();
     `);
 
