@@ -452,3 +452,25 @@ describe('Public read-only vademecum API v1 middleware policy', () => {
     expect(source).toContain('!isPublicReadOnlyVademecumApiRequest &&');
   });
 });
+
+describe('Embeddable vademecum widget CSP, rate limit, and zero-cookie middleware policy (#1369)', () => {
+  it('scopes embeddable frame-ancestors CSP exclusively to /vademecum/widget while keeping X-Frame-Options DENY elsewhere', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(path.resolve(__dirname, 'middleware.ts'), 'utf8');
+
+    expect(source).toContain('const WIDGET_IFRAME_PATH = "/vademecum/widget";');
+    expect(source).toContain('const WIDGET_SCRIPT_PATH = "/vademecum/widget.js";');
+    expect(source).toContain('const WIDGET_RATE_LIMIT_MAX = 60;');
+    expect(source).toContain('const WIDGET_IFRAME_CSP_DIRECTIVES = [');
+    expect(source).toContain(`"default-src 'none'"`);
+    expect(source).toContain(`"connect-src 'self'"`);
+    expect(source).toContain(`"frame-ancestors 'self' https:"`);
+    expect(source).toContain('if (pathname && isWidgetIframePath(pathname))');
+    expect(source).toContain('response.headers.delete("X-Frame-Options");');
+    expect(source).toContain('response.headers.set("X-Frame-Options", "DENY");');
+    expect(source).toContain('if (isWidgetSurfacePath(pathname))');
+    expect(source).toContain(`${'`${clientIp}:vademecum-widget`'}`);
+    expect(source).not.toContain('Access-Control-Allow-Origin');
+  });
+});

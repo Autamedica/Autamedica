@@ -13,6 +13,7 @@ const ROUTES: Array<{ path: string; priority: string; changefreq: string; lastmo
   { path: '/vademecum', priority: '0.90', changefreq: 'daily' },
   { path: '/vademecum/metodologia', priority: '0.80', changefreq: 'weekly' },
   { path: '/vademecum/datos', priority: '0.85', changefreq: 'weekly', lastmod: '2026-12-28T00:00:00.000Z' },
+  { path: '/vademecum/embeber', priority: '0.85', changefreq: 'weekly', lastmod: '2026-12-28T00:00:00.000Z' },
   { path: '/nosotros', priority: '0.9', changefreq: 'monthly' },
   { path: '/patients', priority: '0.9', changefreq: 'weekly' },
   { path: '/doctors', priority: '0.9', changefreq: 'weekly' },

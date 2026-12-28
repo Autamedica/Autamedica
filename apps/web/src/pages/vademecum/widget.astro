@@ -1,0 +1,1316 @@
+---
+import { logger } from '@autamedica/shared';
+import {
+  NO_STORE_CACHE_CONTROL,
+  SITE_ORIGIN,
+  fetchPublicVademecumList,
+  isTriggerInteraction,
+  type PublicInteractionSeverity,
+  type PublicVademecumListItem,
+} from '@/lib/vademecum-public';
+import {
+  WIDGET_API_INTERACTIONS_PATH,
+  WIDGET_EMBED_PAGE_PATH,
+  WIDGET_IFRAME_CACHE_CONTROL,
+  WIDGET_IFRAME_PATH,
+  WIDGET_LOGO_PATH,
+  WIDGET_MAX_HEIGHT,
+  WIDGET_MAX_QUERY_LENGTH,
+  WIDGET_MIN_HEIGHT,
+  WIDGET_QUICK_EXAMPLES,
+  WIDGET_RESIZE_MESSAGE_TYPE,
+  buildWidgetAttributionUrl,
+  buildWidgetIngredientUrl,
+  buildWidgetInteractionUrl,
+  getWidgetCopy,
+  parseWidgetQueryParams,
+  toSafeWidgetUtmContent,
+  type WidgetLocale,
+} from '@/lib/vademecum-widget';
+
+export const prerender = false;
+
+const parsed = parseWidgetQueryParams(Astro.url.searchParams, {
+  refererHeader: Astro.request.headers.get('referer'),
+  acceptLanguageHeader: Astro.request.headers.get('accept-language'),
+});
+
+const copy = getWidgetCopy(parsed.locale);
+
+logger.info('[vademecum-widget] render', {
+  embed_host: parsed.sourceHost,
+  locale: parsed.locale,
+  mode: 'iframe',
+  has_query: Boolean(parsed.search),
+  has_severity: Boolean(parsed.severity),
+});
+
+const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, {
+  search: parsed.search || null,
+  severity: parsed.severity || null,
+  targetType: parsed.targetType || null,
+  limit: parsed.limit,
+  offset: 0,
+});
+
+Astro.response.headers.set(
+  'Cache-Control',
+  result ? WIDGET_IFRAME_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+const items: PublicVademecumListItem[] = result?.items ?? [];
+const totalMatches = result?.total ?? 0;
+const publishedTotal = result?.coverage?.total_published_interactions ?? null;
+
+const indexHref = buildWidgetAttributionUrl('/vademecum', { embedHost: parsed.sourceHost });
+const openDataHref = buildWidgetAttributionUrl('/vademecum/datos', { embedHost: parsed.sourceHost });
+const embedPageHref = buildWidgetAttributionUrl(WIDGET_EMBED_PAGE_PATH, { embedHost: parsed.sourceHost });
+const embedUtmContent = toSafeWidgetUtmContent(parsed.sourceHost);
+
+function buildLangSwitchHref(nextLocale: WidgetLocale): string {
+  const params = new URLSearchParams();
+  params.set('lang', nextLocale);
+  if (parsed.search) params.set('q', parsed.search);
+  if (parsed.severity) params.set('severity', parsed.severity);
+  if (parsed.targetType) params.set('target_type', parsed.targetType);
+  if (parsed.limit !== 8) params.set('limit', String(parsed.limit));
+  if (parsed.sourceHost !== 'direct') params.set('source', parsed.sourceHost);
+  if (parsed.widgetId) params.set('wid', parsed.widgetId);
+  return `${WIDGET_IFRAME_PATH}?${params.toString()}`;
+}
+
+function getSeverityStyleClass(tier: PublicInteractionSeverity): string {
+  if (tier === 'contraindicated') return 'amw-badge amw-badge--contraindicated';
+  if (tier === 'major_action_required') return 'amw-badge amw-badge--major';
+  if (tier === 'moderate_monitor') return 'amw-badge amw-badge--moderate';
+  return 'amw-badge amw-badge--minor';
+}
+
+function getKindInfo(item: PublicVademecumListItem): { label: string; badgeClass: string } {
+  if (isTriggerInteraction(item)) {
+    return { label: copy.kindLabels.trigger, badgeClass: 'amw-kind amw-kind--trigger' };
+  }
+  if (item.target_type === 'family') {
+    return { label: copy.kindLabels.family, badgeClass: 'amw-kind amw-kind--family' };
+  }
+  return { label: copy.kindLabels.drug, badgeClass: 'amw-kind amw-kind--drug' };
+}
+
+function resolveTargetName(item: PublicVademecumListItem): string {
+  if (item.target_type === 'family') {
+    return item.target_family_name_es ?? item.target_family_id ?? (parsed.locale === 'pt' ? 'Família terapêutica' : 'Familia terapéutica');
+  }
+  return item.target_drug_name_es ?? item.target_drug_id ?? 'Fármaco';
+}
+
+const clientConfig = {
+  locale: parsed.locale,
+  apiPath: WIDGET_API_INTERACTIONS_PATH,
+  siteOrigin: SITE_ORIGIN,
+  limit: parsed.limit,
+  targetType: parsed.targetType,
+  utmContent: embedUtmContent,
+  widgetId: parsed.widgetId,
+  resizeMessageType: WIDGET_RESIZE_MESSAGE_TYPE,
+  minHeight: WIDGET_MIN_HEIGHT,
+  maxHeight: WIDGET_MAX_HEIGHT,
+  maxQueryLength: WIDGET_MAX_QUERY_LENGTH,
+  strings: {
+    loadingText: copy.loadingText,
+    emptyTitle: copy.emptyTitle,
+    emptyHint: copy.emptyHint,
+    rateLimitError: copy.rateLimitError,
+    unavailableError: copy.unavailableError,
+    networkError: copy.networkError,
+    consequenceLabel: copy.consequenceLabel,
+    actionLabel: copy.actionLabel,
+    ingredientAttributionLabel: copy.ingredientAttributionLabel,
+    viewFullSheetLabel: copy.viewFullSheetLabel,
+    openReviewLabel: copy.openReviewLabel,
+    severityLabels: copy.severityLabels,
+    kindLabels: copy.kindLabels,
+    resultsPrefix: parsed.locale === 'pt' ? 'Exibindo' : 'Mostrando',
+    resultsOf: parsed.locale === 'pt' ? 'de' : 'de',
+    resultsSuffix: parsed.locale === 'pt' ? 'interações publicadas.' : 'interacciones publicadas.',
+    validatedSingular: parsed.locale === 'pt' ? 'Validada por 1 médico' : 'Validada por 1 médico',
+    validatedPluralPrefix: parsed.locale === 'pt' ? 'Validada por' : 'Validada por',
+    validatedPluralSuffix: parsed.locale === 'pt' ? 'médicos' : 'médicos',
+    disagreementSuffix: parsed.locale === 'pt' ? 'com divergência' : 'con desacuerdo',
+  },
+};
+---
+
+<!doctype html>
+<html lang={copy.htmlLang} dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{copy.pageTitle}</title>
+    <style>
+      :root {
+        --au-bg: #ffffff;
+        --au-surface: #f8fbff;
+        --au-surface-hover: #eef6ff;
+        --au-text-primary: #050505;
+        --au-text-secondary: #334155;
+        --au-text-muted: #475569;
+        --au-brand-primary: #0ea5e9;
+        --au-brand-primary-pressed: #0284c7;
+        --au-brand-on-primary: #050505;
+        --au-sky-subtle: #f0f9ff;
+        --au-sky-tint: #e0f2fe;
+        --au-sky-border: #bae6fd;
+        --au-accent-text: #0369a1;
+        --au-border: #e2e8f0;
+        --au-border-strong: #cbd5e1;
+        --au-danger-surface: #fef2f2;
+        --au-danger-border: #fecaca;
+        --au-danger-text: #b91c1c;
+        --au-icon-danger: #e5002b;
+        --au-success-surface: #f0fdf4;
+        --au-success-border: #bbf7d0;
+        --au-success-text: #15803d;
+        --au-icon-success: #00a846;
+        --au-family-surface: #f5f3ff;
+        --au-family-border: #ddd6fe;
+        --au-family-text: #5b21b6;
+        --au-trigger-surface: #fdf4ff;
+        --au-trigger-border: #f0abfc;
+        --au-trigger-text: #86198f;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--au-bg);
+        color: var(--au-text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      .au-focus-ring:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(14, 165, 233, 0.55);
+      }
+
+      .au-interactive {
+        transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease;
+      }
+
+      .au-interactive:hover {
+        border-color: var(--au-brand-primary);
+      }
+
+      .amw-shell {
+        width: 100%;
+        background: var(--au-bg);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .amw-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--au-border);
+      }
+
+      .amw-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .amw-logo-frame {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        border: 1px solid var(--au-sky-border);
+        background: var(--au-bg);
+        padding: 2px;
+        overflow: hidden;
+      }
+
+      .amw-logo-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        border-radius: 7px;
+        display: block;
+      }
+
+      .amw-brand-title {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--au-text-primary);
+        margin: 0;
+        line-height: 1.2;
+      }
+
+      .amw-brand-sub {
+        font-size: 12px;
+        color: var(--au-text-muted);
+        margin: 2px 0 0;
+        line-height: 1.2;
+      }
+
+      .amw-header-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .amw-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border-radius: 9999px;
+        border: 1px solid var(--au-sky-border);
+        background: var(--au-sky-subtle);
+        color: var(--au-accent-text);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 10px;
+        white-space: nowrap;
+      }
+
+      .amw-lang-switch {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 10px;
+        border: 1px solid var(--au-border-strong);
+        background: var(--au-bg);
+        padding: 2px;
+        gap: 2px;
+      }
+
+      .amw-lang-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 28px;
+        min-width: 32px;
+        padding: 0 8px;
+        border-radius: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--au-text-muted);
+      }
+
+      .amw-lang-link[aria-current='true'] {
+        background: var(--au-sky-tint);
+        color: var(--au-accent-text);
+      }
+
+      .amw-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        border-radius: 14px;
+        border: 1px solid var(--au-sky-border);
+        background: var(--au-sky-subtle);
+        padding: 12px;
+      }
+
+      .amw-form-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      @media (min-width: 560px) {
+        .amw-form-row {
+          grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
+        }
+      }
+
+      .amw-input,
+      .amw-select {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 10px;
+        border: 1px solid var(--au-border-strong);
+        background: var(--au-bg);
+        color: var(--au-text-primary);
+        padding: 8px 12px;
+        font-size: 13px;
+      }
+
+      .amw-input::placeholder {
+        color: var(--au-text-muted);
+      }
+
+      .amw-submit {
+        min-height: 40px;
+        border-radius: 10px;
+        border: 1px solid var(--au-brand-primary);
+        background: var(--au-brand-primary);
+        color: var(--au-brand-on-primary);
+        font-size: 13px;
+        font-weight: 700;
+        padding: 8px 16px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .amw-submit:hover {
+        background: var(--au-brand-primary-pressed);
+        border-color: var(--au-brand-primary-pressed);
+      }
+
+      .amw-examples {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--au-text-muted);
+      }
+
+      .amw-chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 28px;
+        border-radius: 9999px;
+        border: 1px solid var(--au-sky-border);
+        background: var(--au-bg);
+        color: var(--au-accent-text);
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 10px;
+        cursor: pointer;
+      }
+
+      .amw-chip:hover {
+        background: var(--au-sky-tint);
+      }
+
+      .amw-privacy-line {
+        margin: 0;
+        font-size: 11px;
+        color: var(--au-text-muted);
+      }
+
+      .amw-status-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--au-text-secondary);
+      }
+
+      .amw-clear-btn {
+        background: transparent;
+        border: none;
+        padding: 2px 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--au-accent-text);
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      .amw-pt-note {
+        margin: 0;
+        border-radius: 10px;
+        border: 1px solid var(--au-sky-border);
+        background: var(--au-surface);
+        padding: 8px 10px;
+        font-size: 11px;
+        color: var(--au-text-secondary);
+      }
+
+      .amw-results {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .amw-card {
+        border-radius: 14px;
+        border: 1px solid var(--au-border);
+        background: var(--au-bg);
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .amw-card:hover {
+        background: var(--au-surface);
+      }
+
+      .amw-card-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .amw-badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 9999px;
+        border: 1px solid var(--au-border-strong);
+        padding: 2px 9px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .amw-badge--contraindicated {
+        border-color: var(--au-icon-danger);
+        background: var(--au-icon-danger);
+        color: #ffffff;
+      }
+
+      .amw-badge--major {
+        border-color: var(--au-icon-danger);
+        background: var(--au-danger-surface);
+        color: var(--au-danger-text);
+      }
+
+      .amw-badge--moderate {
+        border-color: var(--au-sky-border);
+        background: var(--au-sky-subtle);
+        color: var(--au-accent-text);
+      }
+
+      .amw-badge--minor {
+        border-color: var(--au-border-strong);
+        background: #f1f5f9;
+        color: var(--au-text-secondary);
+      }
+
+      .amw-kind {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 9999px;
+        border: 1px solid var(--au-border);
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+
+      .amw-kind--drug {
+        background: #f8fafc;
+        color: var(--au-text-muted);
+      }
+
+      .amw-kind--family {
+        border-color: var(--au-family-border);
+        background: var(--au-family-surface);
+        color: var(--au-family-text);
+      }
+
+      .amw-kind--trigger {
+        border-color: var(--au-trigger-border);
+        background: var(--au-trigger-surface);
+        color: var(--au-trigger-text);
+      }
+
+      .amw-card-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--au-text-primary);
+      }
+
+      .amw-card-title a:hover {
+        color: var(--au-accent-text);
+        text-decoration: underline;
+      }
+
+      .amw-ingredients {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--au-text-muted);
+      }
+
+      .amw-ingredient-link {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 6px;
+        border: 1px solid var(--au-sky-border);
+        background: var(--au-sky-subtle);
+        color: var(--au-accent-text);
+        padding: 2px 7px;
+        font-weight: 600;
+      }
+
+      .amw-ingredient-link:hover {
+        background: var(--au-sky-tint);
+        text-decoration: underline;
+      }
+
+      .amw-copy {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--au-text-secondary);
+        line-height: 1.45;
+      }
+
+      .amw-copy strong {
+        color: var(--au-text-primary);
+      }
+
+      .amw-card-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--au-border);
+        font-size: 11.5px;
+        color: var(--au-text-muted);
+      }
+
+      .amw-validation {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .amw-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 9999px;
+        background: var(--au-icon-success);
+        flex-shrink: 0;
+      }
+
+      .amw-disagreement {
+        color: var(--au-danger-text);
+        font-weight: 700;
+      }
+
+      .amw-detail-link {
+        font-weight: 700;
+        color: var(--au-accent-text);
+        white-space: nowrap;
+      }
+
+      .amw-detail-link:hover {
+        text-decoration: underline;
+      }
+
+      .amw-state {
+        border-radius: 12px;
+        border: 1px dashed var(--au-border-strong);
+        background: var(--au-surface);
+        padding: 18px 14px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--au-text-secondary);
+      }
+
+      .amw-state--error {
+        border-style: solid;
+        border-color: var(--au-danger-border);
+        background: var(--au-danger-surface);
+        color: var(--au-danger-text);
+      }
+
+      .amw-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-top: 10px;
+        border-top: 1px solid var(--au-border);
+        font-size: 11px;
+        color: var(--au-text-muted);
+      }
+
+      .amw-disclaimer {
+        margin: 0;
+        line-height: 1.45;
+      }
+
+      .amw-disclaimer strong {
+        color: var(--au-text-primary);
+      }
+
+      .amw-attribution-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .amw-attribution-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .amw-attribution-links a {
+        color: var(--au-accent-text);
+        font-weight: 600;
+      }
+
+      .amw-attribution-links a:hover {
+        text-decoration: underline;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .au-interactive {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="amw-shell" id="amw-root">
+      <header class="amw-header">
+        <a
+          href={indexHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="amw-brand au-focus-ring"
+        >
+          <span class="amw-logo-frame">
+            <img src={WIDGET_LOGO_PATH} alt="AutaMedica" width="32" height="32" loading="eager" />
+          </span>
+          <span>
+            <p class="amw-brand-title">AutaMedica</p>
+            <p class="amw-brand-sub">{copy.brandSubtitle}</p>
+          </span>
+        </a>
+
+        <div class="amw-header-meta">
+          <span class="amw-pill" id="amw-published-badge">
+            {publishedTotal !== null ? copy.publishedBadge(publishedTotal) : copy.publishedFallbackBadge}
+          </span>
+          <nav class="amw-lang-switch" aria-label={parsed.locale === 'pt' ? 'Idioma' : 'Idioma'}>
+            <a
+              href={buildLangSwitchHref('es')}
+              aria-current={parsed.locale === 'es' ? 'true' : undefined}
+              class="amw-lang-link au-focus-ring"
+            >
+              ES
+            </a>
+            <a
+              href={buildLangSwitchHref('pt')}
+              aria-current={parsed.locale === 'pt' ? 'true' : undefined}
+              class="amw-lang-link au-focus-ring"
+            >
+              PT
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <form
+        id="amw-form"
+        method="get"
+        action={WIDGET_IFRAME_PATH}
+        class="amw-form"
+        role="search"
+      >
+        <input type="hidden" name="lang" value={parsed.locale} />
+        {parsed.sourceHost !== 'direct' && <input type="hidden" name="source" value={parsed.sourceHost} />}
+        {parsed.widgetId && <input type="hidden" name="wid" value={parsed.widgetId} />}
+        {parsed.limit !== 8 && <input type="hidden" name="limit" value={String(parsed.limit)} />}
+
+        <div class="amw-form-row">
+          <label>
+            <span class="sr-only">{copy.searchLabel}</span>
+            <input
+              id="amw-query"
+              type="search"
+              name="q"
+              value={parsed.search}
+              maxlength={WIDGET_MAX_QUERY_LENGTH}
+              autocomplete="off"
+              spellcheck="false"
+              placeholder={copy.searchPlaceholder}
+              class="amw-input au-focus-ring"
+            />
+          </label>
+
+          <label>
+            <span class="sr-only">{copy.severityLabel}</span>
+            <select id="amw-severity" name="severity" class="amw-select au-focus-ring">
+              <option value="" selected={!parsed.severity}>{copy.allSeverities}</option>
+              <option value="contraindicated" selected={parsed.severity === 'contraindicated'}>
+                {copy.severityLabels.contraindicated.label}
+              </option>
+              <option value="major_action_required" selected={parsed.severity === 'major_action_required'}>
+                {copy.severityLabels.major_action_required.label}
+              </option>
+              <option value="moderate_monitor" selected={parsed.severity === 'moderate_monitor'}>
+                {copy.severityLabels.moderate_monitor.label}
+              </option>
+              <option value="minor" selected={parsed.severity === 'minor'}>
+                {copy.severityLabels.minor.label}
+              </option>
+            </select>
+          </label>
+
+          <button type="submit" class="amw-submit au-interactive au-focus-ring">
+            {copy.searchButton}
+          </button>
+        </div>
+
+        <div class="amw-examples">
+          <span>{copy.quickExamplesLabel}</span>
+          {WIDGET_QUICK_EXAMPLES.map((example) => (
+            <button
+              type="button"
+              class="amw-chip au-interactive au-focus-ring"
+              data-amw-example={example}
+            >
+              {example}
+            </button>
+          ))}
+        </div>
+
+        <p class="amw-privacy-line">{copy.privacyBadge}</p>
+      </form>
+
+      {copy.curatedLanguageNote && (
+        <p class="amw-pt-note">{copy.curatedLanguageNote}</p>
+      )}
+
+      <div class="amw-status-row">
+        <span id="amw-status" role="status" aria-live="polite">
+          {result
+            ? copy.resultsCount(items.length, totalMatches)
+            : copy.unavailableError}
+        </span>
+        <button
+          type="button"
+          id="amw-clear"
+          class="amw-clear-btn au-focus-ring"
+          hidden={!parsed.search && !parsed.severity}
+        >
+          {copy.clearButton}
+        </button>
+      </div>
+
+      <section id="amw-results" class="amw-results" aria-label={copy.brandSubtitle}>
+        {!result ? (
+          <div class="amw-state amw-state--error">{copy.unavailableError}</div>
+        ) : items.length === 0 ? (
+          <div class="amw-state">
+            <p style="margin:0;font-weight:700;color:var(--au-text-primary);">{copy.emptyTitle}</p>
+            <p style="margin:6px 0 0;font-size:12px;">{copy.emptyHint}</p>
+          </div>
+        ) : (
+          items.map((item) => {
+            const targetName = resolveTargetName(item);
+            const sevMeta = copy.severityLabels[item.severity_tier] ?? copy.severityLabels.minor;
+            const kindInfo = getKindInfo(item);
+            const interactionHref = buildWidgetInteractionUrl(item.slug, parsed.sourceHost);
+            const drugAHref = buildWidgetIngredientUrl(item.drug_a_name_es, {
+              targetType: 'drug',
+              embedHost: parsed.sourceHost,
+            });
+            const targetHref = buildWidgetIngredientUrl(targetName, {
+              targetType: item.target_type,
+              embedHost: parsed.sourceHost,
+            });
+
+            return (
+              <article class="amw-card au-interactive">
+                <div class="amw-card-top">
+                  <span class={getSeverityStyleClass(item.severity_tier)}>
+                    {sevMeta.shortLabel}
+                  </span>
+                  <span class={kindInfo.badgeClass}>{kindInfo.label}</span>
+                </div>
+
+                <h2 class="amw-card-title">
+                  <a
+                    href={interactionHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="au-focus-ring"
+                  >
+                    {item.drug_a_name_es} ↔ {targetName}
+                  </a>
+                </h2>
+
+                <div class="amw-ingredients">
+                  <span>{copy.ingredientAttributionLabel}</span>
+                  <a
+                    href={drugAHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="amw-ingredient-link au-focus-ring"
+                  >
+                    {item.drug_a_name_es}
+                  </a>
+                  <span aria-hidden="true">+</span>
+                  <a
+                    href={targetHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="amw-ingredient-link au-focus-ring"
+                  >
+                    {targetName}
+                  </a>
+                </div>
+
+                <p class="amw-copy">
+                  <strong>{copy.consequenceLabel}:</strong> {item.clinical_consequence}
+                </p>
+
+                <p class="amw-copy">
+                  <strong>{copy.actionLabel}:</strong> {item.action_now}
+                </p>
+
+                <div class="amw-card-footer">
+                  <span class="amw-validation">
+                    {item.total_validations > 0 && <span class="amw-dot" aria-hidden="true" />}
+                    <span>
+                      {item.total_validations > 0
+                        ? copy.validationsLabel(item.total_validations)
+                        : copy.openReviewLabel}
+                    </span>
+                    {item.incorrect_count > 0 && (
+                      <span class="amw-disagreement">
+                        · {copy.disagreementLabel(item.incorrect_count)}
+                      </span>
+                    )}
+                  </span>
+
+                  <a
+                    href={interactionHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="amw-detail-link au-focus-ring"
+                  >
+                    {copy.viewFullSheetLabel}
+                  </a>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </section>
+
+      <footer class="amw-footer">
+        <p class="amw-disclaimer">
+          <strong>{copy.disclaimerPrefix}</strong> {copy.disclaimerBody}
+        </p>
+
+        <div class="amw-attribution-bar">
+          <div class="amw-attribution-links">
+            <a href={indexHref} target="_blank" rel="noopener noreferrer" class="au-focus-ring">
+              {copy.poweredByLabel}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href={openDataHref} target="_blank" rel="noopener noreferrer" class="au-focus-ring">
+              {copy.openDataLabel}
+            </a>
+          </div>
+          <div class="amw-attribution-links">
+            <a href={embedPageHref} target="_blank" rel="noopener noreferrer" class="au-focus-ring">
+              {copy.embedCtaLabel} →
+            </a>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <script is:inline define:vars={{ clientConfig }}>
+      (function () {
+        'use strict';
+        var form = document.getElementById('amw-form');
+        var queryInput = document.getElementById('amw-query');
+        var severitySelect = document.getElementById('amw-severity');
+        var statusEl = document.getElementById('amw-status');
+        var clearBtn = document.getElementById('amw-clear');
+        var resultsEl = document.getElementById('amw-results');
+        var rootEl = document.getElementById('amw-root');
+        if (!form || !queryInput || !severitySelect || !statusEl || !resultsEl || !rootEl) return;
+
+        var activeController = null;
+        var debounceTimer = null;
+
+        function resolveParentOrigin() {
+          try {
+            if (!document.referrer) return '*';
+            var refUrl = new URL(document.referrer);
+            if (refUrl.protocol === 'https:' || refUrl.hostname === 'localhost' || refUrl.hostname === '127.0.0.1') {
+              return refUrl.origin;
+            }
+          } catch (_) {
+            // Fall back to benign wildcard height ping when referrer is unavailable.
+          }
+          return '*';
+        }
+
+        var parentTargetOrigin = resolveParentOrigin();
+
+        function notifyResize() {
+          if (window.parent === window) return;
+          var measured = Math.ceil(rootEl.getBoundingClientRect().height + 8);
+          var clamped = Math.max(clientConfig.minHeight, Math.min(clientConfig.maxHeight, measured));
+          try {
+            window.parent.postMessage(
+              {
+                type: clientConfig.resizeMessageType,
+                widgetId: clientConfig.widgetId,
+                height: clamped,
+              },
+              parentTargetOrigin,
+            );
+          } catch (_) {
+            // Ignore cross-origin postMessage errors if parent restricts messaging.
+          }
+        }
+
+        function buildAttributionLink(path, extraParams) {
+          var url = new URL(path, clientConfig.siteOrigin);
+          if (extraParams) {
+            for (var key in extraParams) {
+              if (Object.prototype.hasOwnProperty.call(extraParams, key) && extraParams[key]) {
+                url.searchParams.set(key, extraParams[key]);
+              }
+            }
+          }
+          url.searchParams.set('utm_source', 'vademecum_widget');
+          url.searchParams.set('utm_medium', 'embed');
+          url.searchParams.set('utm_campaign', 'interactions_checker');
+          url.searchParams.set('utm_content', clientConfig.utmContent);
+          return url.toString();
+        }
+
+        function createExternalLink(href, text, className) {
+          var anchor = document.createElement('a');
+          anchor.href = href;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.className = className;
+          anchor.textContent = text;
+          return anchor;
+        }
+
+        function getSeverityClass(tier) {
+          if (tier === 'contraindicated') return 'amw-badge amw-badge--contraindicated';
+          if (tier === 'major_action_required') return 'amw-badge amw-badge--major';
+          if (tier === 'moderate_monitor') return 'amw-badge amw-badge--moderate';
+          return 'amw-badge amw-badge--minor';
+        }
+
+        function isTrigger(item) {
+          var drugA = item && item.drug_a ? item.drug_a : null;
+          var target = item && item.target ? item.target : null;
+          return (
+            (drugA && (drugA.monograph_status === 'interaction_trigger' || drugA.id === 'DRG-ETANOL' || drugA.id === 'DRG-JUGO-TORONJA')) ||
+            (target && (target.monograph_status === 'interaction_trigger' || target.id === 'DRG-ETANOL' || target.id === 'DRG-JUGO-TORONJA'))
+          );
+        }
+
+        function renderStateBox(message, hint, isError) {
+          resultsEl.textContent = '';
+          var box = document.createElement('div');
+          box.className = isError ? 'amw-state amw-state--error' : 'amw-state';
+          var titleP = document.createElement('p');
+          titleP.style.margin = '0';
+          titleP.style.fontWeight = '700';
+          titleP.textContent = message;
+          box.appendChild(titleP);
+          if (hint) {
+            var hintP = document.createElement('p');
+            hintP.style.margin = '6px 0 0';
+            hintP.style.fontSize = '12px';
+            hintP.textContent = hint;
+            box.appendChild(hintP);
+          }
+          resultsEl.appendChild(box);
+          notifyResize();
+        }
+
+        function renderItems(items, total) {
+          var s = clientConfig.strings;
+          statusEl.textContent = s.resultsPrefix + ' ' + items.length + ' ' + s.resultsOf + ' ' + total + ' ' + s.resultsSuffix;
+
+          if (!items.length) {
+            renderStateBox(s.emptyTitle, s.emptyHint, false);
+            return;
+          }
+
+          var frag = document.createDocumentFragment();
+          for (var i = 0; i < items.length; i += 1) {
+            var item = items[i];
+            var drugAName = item.drug_a && item.drug_a.name_es ? item.drug_a.name_es : 'Fármaco';
+            var targetType = item.target && item.target.type === 'family' ? 'family' : 'drug';
+            var targetName = (item.target && item.target.name_es) || (item.target && item.target.id) || 'Fármaco';
+            var tier = item.severity_tier || 'minor';
+            var sevMeta = s.severityLabels[tier] || s.severityLabels.minor;
+            var triggerFlag = isTrigger(item);
+            var kindText = triggerFlag
+              ? s.kindLabels.trigger
+              : targetType === 'family'
+                ? s.kindLabels.family
+                : s.kindLabels.drug;
+            var kindClass = triggerFlag
+              ? 'amw-kind amw-kind--trigger'
+              : targetType === 'family'
+                ? 'amw-kind amw-kind--family'
+                : 'amw-kind amw-kind--drug';
+
+            var interactionHref = buildAttributionLink('/vademecum/interacciones/' + encodeURIComponent(item.slug || ''), null);
+            var drugAHref = buildAttributionLink('/vademecum', { q: drugAName });
+            var targetHref = buildAttributionLink('/vademecum', {
+              q: targetName,
+              tipo: targetType === 'family' ? 'family' : '',
+            });
+
+            var card = document.createElement('article');
+            card.className = 'amw-card au-interactive';
+
+            var top = document.createElement('div');
+            top.className = 'amw-card-top';
+            var sevBadge = document.createElement('span');
+            sevBadge.className = getSeverityClass(tier);
+            sevBadge.textContent = sevMeta.shortLabel;
+            var kindBadge = document.createElement('span');
+            kindBadge.className = kindClass;
+            kindBadge.textContent = kindText;
+            top.appendChild(sevBadge);
+            top.appendChild(kindBadge);
+            card.appendChild(top);
+
+            var heading = document.createElement('h2');
+            heading.className = 'amw-card-title';
+            heading.appendChild(createExternalLink(interactionHref, drugAName + ' ↔ ' + targetName, 'au-focus-ring'));
+            card.appendChild(heading);
+
+            var ingRow = document.createElement('div');
+            ingRow.className = 'amw-ingredients';
+            var ingLabel = document.createElement('span');
+            ingLabel.textContent = s.ingredientAttributionLabel;
+            ingRow.appendChild(ingLabel);
+            ingRow.appendChild(createExternalLink(drugAHref, drugAName, 'amw-ingredient-link au-focus-ring'));
+            var plusSpan = document.createElement('span');
+            plusSpan.setAttribute('aria-hidden', 'true');
+            plusSpan.textContent = '+';
+            ingRow.appendChild(plusSpan);
+            ingRow.appendChild(createExternalLink(targetHref, targetName, 'amw-ingredient-link au-focus-ring'));
+            card.appendChild(ingRow);
+
+            var consP = document.createElement('p');
+            consP.className = 'amw-copy';
+            var consStrong = document.createElement('strong');
+            consStrong.textContent = s.consequenceLabel + ': ';
+            consP.appendChild(consStrong);
+            consP.appendChild(document.createTextNode(item.clinical_consequence || ''));
+            card.appendChild(consP);
+
+            var actP = document.createElement('p');
+            actP.className = 'amw-copy';
+            var actStrong = document.createElement('strong');
+            actStrong.textContent = s.actionLabel + ': ';
+            actP.appendChild(actStrong);
+            actP.appendChild(document.createTextNode(item.action_now || ''));
+            card.appendChild(actP);
+
+            var footer = document.createElement('div');
+            footer.className = 'amw-card-footer';
+            var valWrap = document.createElement('span');
+            valWrap.className = 'amw-validation';
+            var totalVal = item.consensus && typeof item.consensus.total_validations === 'number' ? item.consensus.total_validations : 0;
+            var incorrectCount = item.consensus && typeof item.consensus.incorrect_count === 'number' ? item.consensus.incorrect_count : 0;
+            if (totalVal > 0) {
+              var dot = document.createElement('span');
+              dot.className = 'amw-dot';
+              dot.setAttribute('aria-hidden', 'true');
+              valWrap.appendChild(dot);
+            }
+            var valText = document.createElement('span');
+            if (totalVal === 1) {
+              valText.textContent = s.validatedSingular;
+            } else if (totalVal > 1) {
+              valText.textContent = s.validatedPluralPrefix + ' ' + totalVal + ' ' + s.validatedPluralSuffix;
+            } else {
+              valText.textContent = s.openReviewLabel;
+            }
+            valWrap.appendChild(valText);
+            if (incorrectCount > 0) {
+              var disSpan = document.createElement('span');
+              disSpan.className = 'amw-disagreement';
+              disSpan.textContent = ' · ' + incorrectCount + ' ' + s.disagreementSuffix;
+              valWrap.appendChild(disSpan);
+            }
+            footer.appendChild(valWrap);
+            footer.appendChild(createExternalLink(interactionHref, s.viewFullSheetLabel, 'amw-detail-link au-focus-ring'));
+            card.appendChild(footer);
+
+            frag.appendChild(card);
+          }
+
+          resultsEl.textContent = '';
+          resultsEl.appendChild(frag);
+          notifyResize();
+        }
+
+        function syncClearVisibility() {
+          if (!clearBtn) return;
+          var hasFilters = Boolean(queryInput.value.trim() || severitySelect.value);
+          clearBtn.hidden = !hasFilters;
+        }
+
+        function runSearch() {
+          var q = queryInput.value.trim().slice(0, clientConfig.maxQueryLength);
+          var sev = severitySelect.value.trim();
+          syncClearVisibility();
+
+          if (activeController && typeof activeController.abort === 'function') {
+            activeController.abort();
+          }
+          activeController = typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+          var params = new URLSearchParams();
+          params.set('limit', String(clientConfig.limit));
+          if (q) params.set('q', q);
+          if (sev) params.set('severity', sev);
+          if (clientConfig.targetType) params.set('target_type', clientConfig.targetType);
+
+          statusEl.textContent = clientConfig.strings.loadingText;
+
+          fetch(clientConfig.apiPath + '?' + params.toString(), {
+            method: 'GET',
+            credentials: 'omit',
+            headers: { Accept: 'application/json' },
+            signal: activeController ? activeController.signal : undefined,
+          })
+            .then(function (response) {
+              if (response.status === 429) {
+                statusEl.textContent = clientConfig.strings.rateLimitError;
+                renderStateBox(clientConfig.strings.rateLimitError, '', true);
+                return null;
+              }
+              if (!response.ok) {
+                statusEl.textContent = clientConfig.strings.unavailableError;
+                renderStateBox(clientConfig.strings.unavailableError, '', true);
+                return null;
+              }
+              return response.json();
+            })
+            .then(function (payload) {
+              if (!payload || !Array.isArray(payload.items)) return;
+              var total = payload.pagination && typeof payload.pagination.total === 'number'
+                ? payload.pagination.total
+                : payload.items.length;
+              renderItems(payload.items, total);
+            })
+            .catch(function (err) {
+              if (err && err.name === 'AbortError') return;
+              statusEl.textContent = clientConfig.strings.networkError;
+              renderStateBox(clientConfig.strings.networkError, '', true);
+            });
+        }
+
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          if (debounceTimer) window.clearTimeout(debounceTimer);
+          runSearch();
+        });
+
+        queryInput.addEventListener('input', function () {
+          syncClearVisibility();
+          if (debounceTimer) window.clearTimeout(debounceTimer);
+          var trimmed = queryInput.value.trim();
+          if (trimmed.length === 1) return;
+          debounceTimer = window.setTimeout(runSearch, 280);
+        });
+
+        severitySelect.addEventListener('change', function () {
+          if (debounceTimer) window.clearTimeout(debounceTimer);
+          runSearch();
+        });
+
+        if (clearBtn) {
+          clearBtn.addEventListener('click', function () {
+            queryInput.value = '';
+            severitySelect.value = '';
+            if (debounceTimer) window.clearTimeout(debounceTimer);
+            runSearch();
+            queryInput.focus();
+          });
+        }
+
+        var chips = document.querySelectorAll('[data-amw-example]');
+        for (var c = 0; c < chips.length; c += 1) {
+          chips[c].addEventListener('click', function () {
+            var sample = this.getAttribute('data-amw-example') || '';
+            queryInput.value = sample;
+            if (debounceTimer) window.clearTimeout(debounceTimer);
+            runSearch();
+          });
+        }
+
+        if (typeof ResizeObserver !== 'undefined') {
+          var observer = new ResizeObserver(function () {
+            notifyResize();
+          });
+          observer.observe(rootEl);
+        }
+        window.addEventListener('load', notifyResize, { once: true });
+        notifyResize();
+      })();
+    </script>
+  </body>
+</html>
