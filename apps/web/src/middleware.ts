@@ -68,6 +68,7 @@ const PUBLIC_ROUTES = [
   "/api/verify", // Public QR/document verification endpoints for recipients without an account.
   "/verify",
   "/vademecum",
+  "/api/v1/vademecum",
   "/ar/medicos",
   "/br/medicos",
   "/doctors/pricing",
@@ -469,7 +470,20 @@ export const onRequest = defineMiddleware(async (context, next) => {
     (pathname === "/api/ops/mercadopago/argentina-broker" ||
       pathname === "/api/ops/mercadopago/verified-argentina-payment") &&
     context.request.method === "POST";
-  if (!isSignedArgentinaBrokerRequest && isBlockedBot(userAgent)) {
+  // Public read-only clinical vademecum API (published interactions, downloadable dataset,
+  // OpenAPI spec): intentionally consumable by HTTP clients (curl, Python, R, Postman,
+  // APIs.guru validators). IP abuse tracking and API rate limiting remain active.
+  const isPublicReadOnlyVademecumApiRequest =
+    (pathname === "/api/v1/vademecum" ||
+      pathname.startsWith("/api/v1/vademecum/")) &&
+    (context.request.method === "GET" ||
+      context.request.method === "HEAD" ||
+      context.request.method === "OPTIONS");
+  if (
+    !isSignedArgentinaBrokerRequest &&
+    !isPublicReadOnlyVademecumApiRequest &&
+    isBlockedBot(userAgent)
+  ) {
     const response = new Response("Forbidden", { status: 403 });
     applySecurityHeaders(response);
     return response;

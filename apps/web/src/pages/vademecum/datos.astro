@@ -1,0 +1,607 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  PUBLIC_VADEMECUM_API_BASE_PATH,
+  PUBLIC_VADEMECUM_API_VERSION,
+  PUBLIC_VADEMECUM_CHANGELOG,
+  PUBLIC_VADEMECUM_CORPUS_SNAPSHOT,
+  PUBLIC_VADEMECUM_LICENSE,
+  SITE_ORIGIN,
+  buildCitableDataStructuredData,
+  buildPublicVademecumCitations,
+  fetchPublicVademecumList,
+  formatIsoDateEs,
+  formatSeverityMeta,
+} from '@/lib/vademecum-public';
+
+export const prerender = false;
+
+const canonicalUrl = `${SITE_ORIGIN}/vademecum/datos`;
+const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, { limit: 1, offset: 0 });
+
+Astro.response.headers.set(
+  'Cache-Control',
+  result ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
+
+const coverage = result?.coverage ?? null;
+const snapshot = PUBLIC_VADEMECUM_CORPUS_SNAPSHOT;
+const livePublishedCount = coverage?.total_published_interactions ?? null;
+const liveValidatedCount = coverage?.validated_interactions_count ?? null;
+const liveValidatorsCount = coverage?.active_validators_count ?? null;
+const citations = buildPublicVademecumCitations(coverage);
+const pageSchema = buildCitableDataStructuredData(coverage, canonicalUrl);
+
+const apiBaseUrl = `${SITE_ORIGIN}${PUBLIC_VADEMECUM_API_BASE_PATH}`;
+const openApiUrl = `${apiBaseUrl}/openapi.json`;
+const interactionsUrl = `${apiBaseUrl}/interactions`;
+const datasetJsonUrl = `${apiBaseUrl}/dataset?format=json`;
+
+const severityRows = (['contraindicated', 'major_action_required', 'moderate_monitor', 'minor'] as const)
+  .map((tier) => {
+    const meta = formatSeverityMeta(tier);
+    const counts = coverage?.by_severity?.[tier];
+    return {
+      tier,
+      label: meta.label,
+      badgeClass: meta.badgeClass,
+      total: counts?.total ?? null,
+      validated: counts?.validated ?? null,
+    };
+  });
+
+const curlExample = `curl -sS "${interactionsUrl}?severity=contraindicated&limit=5" | jq '.denominator, .items[0]'`;
+const pythonExample = [
+  'import requests',
+  '',
+  `resp = requests.get("${datasetJsonUrl}", timeout=20)`,
+  'resp.raise_for_status()',
+  'data = resp.json()',
+  'print("Publicadas en vivo:", data["denominator"]["published_interactions_live"])',
+  'print("Primera interacción:", data["items"][0]["slug"], data["items"][0]["severity_tier"])',
+].join('\n');
+---
+
+<Layout
+  localeOverride="es"
+  title="Datos citables y API pública de interacciones medicamentosas | AutaMedica"
+  description="Dataset descargable (JSON/CSV), API pública read-only v1, especificación OpenAPI 3.1, denominador real verificado, licencia CC BY 4.0, citas en ES/PT/EN y changelog del Vademécum Clínico AutaMedica."
+  canonical={canonicalUrl}
+  ogImage="/images/seo/og-main.png"
+  robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
+  <Navbar localeOverride="es" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Migas de pan" class="vdm-reveal mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--au-text-muted)]">
+        <a
+          href="/vademecum"
+          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+        >
+          Vademécum
+        </a>
+        <span aria-hidden="true">/</span>
+        <a
+          href="/vademecum/metodologia"
+          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+        >
+          Metodología
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="font-medium text-[var(--au-text-secondary)]">Datos citables y API pública</span>
+      </nav>
+
+      <article class="vdm-reveal vdm-reveal-delay-1 space-y-10 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-10">
+        <header class="space-y-4">
+          <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--au-accent-text)]">
+            <span>Datos abiertos · API v{PUBLIC_VADEMECUM_API_VERSION}</span>
+            <span aria-hidden="true">·</span>
+            <span>Solo lectura · Sin clave</span>
+            <span aria-hidden="true">·</span>
+            <span>CC BY 4.0</span>
+          </div>
+
+          <h1 class="text-3xl font-bold tracking-tight text-[var(--au-text-primary)] sm:text-4xl">
+            Datos citables y API pública de interacciones medicamentosas
+          </h1>
+
+          <p class="max-w-3xl text-base leading-7 text-[var(--au-text-secondary)]">
+            Ponemos a disposición de equipos periodísticos, universidades, investigadores en farmacología y
+            desarrolladores un conjunto de datos abierto y una API pública de solo lectura sobre las interacciones
+            medicamentosas aprobadas y publicadas del Vademécum Clínico de AutaMedica. La superficie expone
+            exclusivamente registros en estado <code class="vdm-code">approved_published</code>, con denominador
+            auditado, licencia de atribución clara y especificación OpenAPI 3.1 estable.
+          </p>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <a
+              href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/dataset?format=csv`}
+              class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+            >
+              Descargar dataset CSV
+            </a>
+            <a
+              href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/dataset?format=json&download=1`}
+              class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-tint)]"
+            >
+              Descargar dataset JSON
+            </a>
+            <a
+              href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/openapi.json`}
+              class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+            >
+              Abrir OpenAPI 3.1 (JSON)
+            </a>
+          </div>
+        </header>
+
+        <section aria-labelledby="denominador-heading" class="vdm-reveal vdm-reveal-delay-2 space-y-5 border-t border-[#E2E8F0] pt-8">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="denominador-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+              1. Denominador real verificado y fecha de corte
+            </h2>
+            <span class="rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1 text-xs font-semibold text-[var(--au-accent-text)]">
+              Corte verificado: {snapshot.snapshot_date}
+            </span>
+          </div>
+
+          <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+            Separamos de forma transparente el <strong class="text-[var(--au-text-primary)]">universo publicado en vivo</strong>
+            (único conjunto servido por la API pública y los archivos descargables) del
+            <strong class="text-[var(--au-text-primary)]">corpus total cargado en el repositorio</strong> (que incluye
+            capítulos recién extraídos en cola <code class="vdm-code">pending_clinical_approval</code>, excluidos de esta
+            API hasta aprobación editorial). Al <strong class="text-[var(--au-text-primary)]">{snapshot.snapshot_date}</strong>,
+            el corpus registra <strong class="text-[var(--au-text-primary)]">{livePublishedCount ?? snapshot.published_interactions_baseline} interacciones publicadas</strong>
+            sobre <strong class="text-[var(--au-text-primary)]">{snapshot.loaded_interactions_total} cargadas</strong>
+            ({snapshot.pending_interactions_excluded} pendientes excluidas; frente al corte del {snapshot.prior_reference_date},
+            que tenía {snapshot.prior_reference_published_interactions} publicadas sobre {snapshot.prior_reference_loaded_interactions} cargadas
+            antes de incorporar los capítulos CH-14 y CH-18 en estado pendiente).
+          </p>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="au-interactive rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-4">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-accent-text)]">Publicadas en vivo (API)</p>
+              <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                {livePublishedCount !== null ? livePublishedCount : 'No disponible'}
+              </p>
+              <p class="mt-1 text-xs text-[var(--au-text-secondary)]">
+                Solo estado <code class="vdm-code">approved_published</code>
+              </p>
+            </div>
+
+            <div class="au-interactive rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Cargadas en corpus</p>
+              <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                {snapshot.loaded_interactions_total}
+              </p>
+              <p class="mt-1 text-xs text-[var(--au-text-secondary)]">
+                {snapshot.pending_interactions_excluded} en cola pendiente (excluidas)
+              </p>
+            </div>
+
+            <div class="au-interactive rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Validadas entre pares</p>
+              <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                {liveValidatedCount !== null && livePublishedCount !== null
+                  ? `${liveValidatedCount} / ${livePublishedCount}`
+                  : 'No disponible'}
+              </p>
+              <p class="mt-1 text-xs text-[var(--au-text-secondary)]">
+                {liveValidatorsCount !== null
+                  ? `${liveValidatorsCount} médicos verificados activos · ${formatIsoDateEs(coverage?.last_activity_at)}`
+                  : 'Consulta en vivo desde producción'}
+              </p>
+            </div>
+
+            <div class="au-interactive rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Unidades Goodman 14ª ed.</p>
+              <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                {snapshot.completed_book_units} <span class="text-base font-medium text-[var(--au-text-muted)]">/ {snapshot.total_book_units}</span>
+              </p>
+              <p class="mt-1 text-xs text-[var(--au-text-secondary)]">
+                {snapshot.completed_pages} / {snapshot.total_book_pages} págs PDF ({snapshot.completed_guardia_wave1_units}/{snapshot.total_guardia_wave1_units} Oleada 1)
+              </p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0]">
+            <table class="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
+              <thead class="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                <tr>
+                  <th scope="col" class="px-4 py-3">Dimensión del corpus</th>
+                  <th scope="col" class="px-4 py-3 text-right">Publicado (API)</th>
+                  <th scope="col" class="px-4 py-3 text-right">Pendiente (excluido)</th>
+                  <th scope="col" class="px-4 py-3 text-right">Total cargado ({snapshot.snapshot_date})</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#E2E8F0] bg-[var(--au-bg)] text-[var(--au-text-secondary)]">
+                <tr>
+                  <td class="px-4 py-3 font-medium text-[var(--au-text-primary)]">Interacciones medicamentosas</td>
+                  <td class="px-4 py-3 text-right font-semibold tabular-nums text-[var(--au-text-primary)]">{livePublishedCount ?? snapshot.published_interactions_baseline}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{snapshot.pending_interactions_excluded}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{snapshot.loaded_interactions_total}</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium text-[var(--au-text-primary)]">Principios activos (incl. {snapshot.published_trigger_substances} disparadores)</td>
+                  <td class="px-4 py-3 text-right font-semibold tabular-nums text-[var(--au-text-primary)]">{snapshot.published_active_ingredients}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{snapshot.pending_active_ingredients_excluded}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{snapshot.loaded_active_ingredients_total}</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium text-[var(--au-text-primary)]">Familias farmacológicas</td>
+                  <td class="px-4 py-3 text-right font-semibold tabular-nums text-[var(--au-text-primary)]">{snapshot.published_families}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{snapshot.loaded_families_total - snapshot.published_families}</td>
+                  <td class="px-4 py-3 text-right tabular-nums">{snapshot.loaded_families_total}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {coverage && (
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {severityRows.map((row) => (
+                <div class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                  <span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${row.badgeClass}`}>
+                    {row.label}
+                  </span>
+                  <p class="mt-2 text-lg font-bold tabular-nums text-[var(--au-text-primary)]">
+                    {row.total ?? 0} <span class="text-xs font-normal text-[var(--au-text-muted)]">publicadas</span>
+                  </p>
+                  <p class="text-xs text-[var(--au-text-secondary)] tabular-nums">
+                    {row.validated ?? 0} con revisión entre pares
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="api-heading" class="vdm-reveal vdm-reveal-delay-2 space-y-5 border-t border-[#E2E8F0] pt-8">
+          <h2 id="api-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+            2. API pública read-only (v{PUBLIC_VADEMECUM_API_VERSION}) y OpenAPI 3.1
+          </h2>
+
+          <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+            Todos los endpoints son exclusivamente de lectura (<code class="vdm-code">GET</code>,
+            <code class="vdm-code">HEAD</code>, <code class="vdm-code">OPTIONS</code>), admiten CORS abierto
+            (<code class="vdm-code">Access-Control-Allow-Origin: *</code>), no requieren claves y aplican un límite
+            operativo de <strong class="text-[var(--au-text-primary)]">60 solicitudes por minuto por IP</strong>.
+            La especificación OpenAPI 3.1 puede importarse directamente en Postman, Insomnia, Swagger o generadores de
+            clientes tipados. No se expone ningún endpoint interno, credencial, dato de paciente ni médico sin perfil
+            público activo.
+          </p>
+
+          <div class="overflow-x-auto rounded-2xl border border-[#E2E8F0]">
+            <table class="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
+              <thead class="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                <tr>
+                  <th scope="col" class="px-4 py-3">Método y ruta</th>
+                  <th scope="col" class="px-4 py-3">Uso principal</th>
+                  <th scope="col" class="px-4 py-3">Parámetros clave</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#E2E8F0] bg-[var(--au-bg)] text-[var(--au-text-secondary)]">
+                <tr>
+                  <td class="px-4 py-3 font-mono text-xs text-[var(--au-text-primary)]">
+                    <a href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/interactions?limit=10`} class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                      GET {PUBLIC_VADEMECUM_API_BASE_PATH}/interactions
+                    </a>
+                  </td>
+                  <td class="px-4 py-3">Listado paginado de interacciones publicadas + denominador en vivo.</td>
+                  <td class="px-4 py-3 font-mono text-xs">severity, target_type, q, limit (1–100), offset</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-mono text-xs text-[var(--au-text-primary)]">
+                    <a href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/interactions/etanol-y-metoprolol`} class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                      GET {PUBLIC_VADEMECUM_API_BASE_PATH}/interactions/&#123;slug&#125;
+                    </a>
+                  </td>
+                  <td class="px-4 py-3">Detalle clínico completo, referencia bibliográfica y consenso entre pares.</td>
+                  <td class="px-4 py-3 font-mono text-xs">slug canónico o ID publicado</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-mono text-xs text-[var(--au-text-primary)]">
+                    <a href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/dataset?format=json`} class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                      GET {PUBLIC_VADEMECUM_API_BASE_PATH}/dataset
+                    </a>
+                  </td>
+                  <td class="px-4 py-3">Descarga completa de todas las interacciones publicadas en JSON o CSV.</td>
+                  <td class="px-4 py-3 font-mono text-xs">format=json|csv, severity, target_type, download=1</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-mono text-xs text-[var(--au-text-primary)]">
+                    <a href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/openapi.json`} class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                      GET {PUBLIC_VADEMECUM_API_BASE_PATH}/openapi.json
+                    </a>
+                  </td>
+                  <td class="px-4 py-3">Contrato OpenAPI 3.1.0 estable listo para importar en Postman o clientes SDK.</td>
+                  <td class="px-4 py-3 font-mono text-xs">Sin parámetros</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-accent-text)]">Ejemplo cURL</p>
+                <button
+                  type="button"
+                  data-copy-target="vdm-code-curl"
+                  class="au-interactive au-focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                >
+                  Copiar
+                </button>
+              </div>
+              <pre id="vdm-code-curl" class="mt-2 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-3 text-xs leading-5 text-[var(--au-text-primary)]"><code>{curlExample}</code></pre>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-accent-text)]">Ejemplo Python</p>
+                <button
+                  type="button"
+                  data-copy-target="vdm-code-python"
+                  class="au-interactive au-focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                >
+                  Copiar
+                </button>
+              </div>
+              <pre id="vdm-code-python" class="mt-2 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-3 text-xs leading-5 text-[var(--au-text-primary)]"><code>{pythonExample}</code></pre>
+            </div>
+          </div>
+
+          <p class="text-xs leading-6 text-[var(--au-text-muted)]">
+            URL canónica de la especificación OpenAPI 3.1: <code class="vdm-code">{openApiUrl}</code>.
+            Las solicitudes de escritura (<code class="vdm-code">POST</code>, <code class="vdm-code">PUT</code>,
+            <code class="vdm-code">PATCH</code>, <code class="vdm-code">DELETE</code>) son rechazadas con
+            <code class="vdm-code">405 Method Not Allowed</code>.
+          </p>
+        </section>
+
+        <section aria-labelledby="licencia-heading" class="vdm-reveal vdm-reveal-delay-2 space-y-4 border-t border-[#E2E8F0] pt-8">
+          <h2 id="licencia-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+            3. Licencia, atribución y garantías de privacidad
+          </h2>
+
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-5">
+              <h3 class="text-base font-bold text-[var(--au-text-primary)]">{PUBLIC_VADEMECUM_LICENSE.name}</h3>
+              <p class="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                {PUBLIC_VADEMECUM_LICENSE.scope}
+              </p>
+              <p class="mt-3 text-xs font-semibold text-[var(--au-accent-text)]">
+                <a
+                  href={PUBLIC_VADEMECUM_LICENSE.url}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  class="au-link au-focus-ring rounded"
+                >
+                  Consultar texto completo de CC BY 4.0 →
+                </a>
+              </p>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
+              <h3 class="text-base font-bold text-[var(--au-text-primary)]">Límites de exposición y privacidad</h3>
+              <ul class="mt-2 space-y-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                <li>Solo expone interacciones en estado <code class="vdm-code">approved_published</code>.</li>
+                <li>Cero datos de pacientes, recetas, historias clínicas ni claves internas.</li>
+                <li>Los médicos validadores que no activaron su perfil público jamás aparecen identificados; sus votos suman al conteo agregado y sus notas se muestran como “Médico verificado”.</li>
+                <li>{PUBLIC_VADEMECUM_LICENSE.medical_disclaimer}</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="citas-heading" class="vdm-reveal vdm-reveal-delay-3 space-y-5 border-t border-[#E2E8F0] pt-8">
+          <h2 id="citas-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+            4. Cómo citar este dataset (ES / PT / EN y BibTeX)
+          </h2>
+
+          <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+            Podés citar directamente esta página canónica (<code class="vdm-code">{canonicalUrl}</code>) en notas
+            periodísticas, trabajos universitarios, guías docentes o repositorios reproducibles:
+          </p>
+
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[var(--au-accent-text)]">Español (ES)</span>
+                <button
+                  type="button"
+                  data-copy-target="vdm-cite-es"
+                  class="au-interactive au-focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                >
+                  Copiar cita ES
+                </button>
+              </div>
+              <p id="vdm-cite-es" class="mt-2 text-sm leading-6 text-[var(--au-text-primary)]">{citations.es}</p>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[var(--au-accent-text)]">Português (PT)</span>
+                <button
+                  type="button"
+                  data-copy-target="vdm-cite-pt"
+                  class="au-interactive au-focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                >
+                  Copiar citação PT
+                </button>
+              </div>
+              <p id="vdm-cite-pt" class="mt-2 text-sm leading-6 text-[var(--au-text-primary)]">{citations.pt}</p>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[var(--au-accent-text)]">English (EN)</span>
+                <button
+                  type="button"
+                  data-copy-target="vdm-cite-en"
+                  class="au-interactive au-focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                >
+                  Copy EN citation
+                </button>
+              </div>
+              <p id="vdm-cite-en" class="mt-2 text-sm leading-6 text-[var(--au-text-primary)]">{citations.en}</p>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[var(--au-accent-text)]">BibTeX</span>
+                <button
+                  type="button"
+                  data-copy-target="vdm-cite-bibtex"
+                  class="au-interactive au-focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                >
+                  Copiar BibTeX
+                </button>
+              </div>
+              <pre id="vdm-cite-bibtex" class="mt-2 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-3 text-xs leading-5 text-[var(--au-text-primary)]"><code>{citations.bibtex}</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="changelog-heading" class="vdm-reveal vdm-reveal-delay-3 space-y-5 border-t border-[#E2E8F0] pt-8">
+          <h2 id="changelog-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+            5. Changelog del dataset y la API pública
+          </h2>
+
+          <ol class="space-y-4">
+            {PUBLIC_VADEMECUM_CHANGELOG.map((entry) => (
+              <li class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-2.5 py-0.5 text-xs font-bold text-[var(--au-accent-text)]">
+                      v{entry.version}
+                    </span>
+                    <h3 class="text-base font-bold text-[var(--au-text-primary)]">{entry.title}</h3>
+                  </div>
+                  <time datetime={entry.date} class="text-xs font-semibold tabular-nums text-[var(--au-text-muted)]">
+                    {entry.date}
+                  </time>
+                </div>
+                <p class="mt-2.5 text-sm leading-6 text-[var(--au-text-secondary)]">{entry.summary}</p>
+                <p class="mt-2 text-xs font-medium tabular-nums text-[var(--au-text-muted)]">
+                  Denominador al corte: {entry.published_interactions} publicadas / {entry.loaded_interactions} cargadas
+                </p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <footer class="flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-6">
+          <a
+            href="/vademecum"
+            class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+          >
+            Explorar interacciones
+          </a>
+          <a
+            href="/vademecum/metodologia"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+          >
+            Leer metodología completa
+          </a>
+          <a
+            href="/consulta-medica-online"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-tint)]"
+          >
+            Consultar con un médico online
+          </a>
+          <a
+            href="/doctors/vademecum"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+          >
+            Validar como médico verificado
+          </a>
+        </footer>
+      </article>
+    </div>
+  </main>
+
+  <script is:inline>
+    (() => {
+      const buttons = document.querySelectorAll('[data-copy-target]');
+      for (const button of buttons) {
+        button.addEventListener('click', async () => {
+          const targetId = button.getAttribute('data-copy-target');
+          if (!targetId) return;
+          const el = document.getElementById(targetId);
+          const text = el?.textContent?.trim();
+          if (!text || !navigator.clipboard) return;
+          const originalLabel = button.textContent ?? 'Copiar';
+          try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = 'Copiado';
+            window.setTimeout(() => {
+              button.textContent = originalLabel;
+            }, 1800);
+          } catch {
+            // Clipboard API may be unavailable in restricted contexts.
+          }
+        });
+      }
+    })();
+  </script>
+
+  <style>
+    @keyframes vdm-clinical-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .vdm-reveal {
+      animation: vdm-clinical-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+    }
+
+    .vdm-reveal-delay-1 {
+      animation-delay: 50ms;
+    }
+
+    .vdm-reveal-delay-2 {
+      animation-delay: 100ms;
+    }
+
+    .vdm-reveal-delay-3 {
+      animation-delay: 150ms;
+    }
+
+    .vdm-code {
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      padding: 0.125rem 0.375rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--au-text-primary);
+      word-break: break-word;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vdm-reveal,
+      .vdm-reveal-delay-1,
+      .vdm-reveal-delay-2,
+      .vdm-reveal-delay-3 {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+
+  <Footer localeOverride="es" />
+</Layout>

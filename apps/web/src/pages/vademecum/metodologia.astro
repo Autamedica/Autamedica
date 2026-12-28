@@ -6,9 +6,14 @@ import {
   DEFAULT_TOP_FEATURED_VALIDATORS,
   NO_STORE_CACHE_CONTROL,
   PUBLIC_SEO_CACHE_CONTROL,
+  PUBLIC_VADEMECUM_API_BASE_PATH,
+  PUBLIC_VADEMECUM_API_VERSION,
+  PUBLIC_VADEMECUM_CORPUS_SNAPSHOT,
+  PUBLIC_VADEMECUM_LICENSE,
   SITE_ORIGIN,
   buildDoctorProfileHref,
   buildMethodologyStructuredData,
+  buildPublicVademecumCitations,
   computeValidatorInitials,
   fetchPublicVademecumList,
   fetchPublicVademecumValidators,
@@ -53,6 +58,8 @@ const validatorsCopy = {
 };
 
 const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, canonicalUrl);
+const corpusSnapshot = PUBLIC_VADEMECUM_CORPUS_SNAPSHOT;
+const citations = buildPublicVademecumCitations(coverage);
 ---
 
 <Layout
@@ -474,6 +481,56 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
               </div>
             </div>
           </section>
+
+          <section id="datos-citables" class="rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-5 shadow-[var(--au-elevation-card)] sm:p-6">
+            <div class="flex items-start gap-3.5">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] text-[var(--au-icon-rx)]"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3" />
+                  <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+                  <path d="M3 12a9 3 0 0 0 18 0" />
+                </svg>
+              </span>
+              <div class="min-w-0 flex-1 space-y-3">
+                <h2 class="text-xl font-bold text-[var(--au-text-primary)]">7. Datos citables, denominador verificado y API pública v{PUBLIC_VADEMECUM_API_VERSION}</h2>
+                <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
+                  Para prensa, universidades e investigación, publicamos un hub dedicado con el denominador en vivo y el
+                  corte verificado del repositorio al <strong class="text-[var(--au-text-primary)]">{corpusSnapshot.snapshot_date}</strong>:
+                  <strong class="text-[var(--au-text-primary)]">{coverage?.total_published_interactions ?? corpusSnapshot.published_interactions_baseline} interacciones publicadas</strong>
+                  sobre <strong class="text-[var(--au-text-primary)]">{corpusSnapshot.loaded_interactions_total} cargadas</strong>
+                  ({corpusSnapshot.pending_interactions_excluded} en cola pendiente excluidas; corte previo {corpusSnapshot.prior_reference_date}:
+                  {corpusSnapshot.prior_reference_published_interactions} publicadas / {corpusSnapshot.prior_reference_loaded_interactions} cargadas),
+                  licencia <strong class="text-[var(--au-text-primary)]">{PUBLIC_VADEMECUM_LICENSE.spdx}</strong>, especificación OpenAPI 3.1 y descarga completa en JSON/CSV sin claves ni datos privados.
+                </p>
+                <p class="rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-3 text-xs leading-6 text-[var(--au-text-secondary)]">
+                  <strong class="text-[var(--au-text-primary)]">Cita sugerida (ES):</strong> {citations.es}
+                </p>
+                <div class="flex flex-wrap gap-2.5 pt-1">
+                  <a
+                    href="/vademecum/datos"
+                    class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] items-center rounded-xl bg-[var(--au-brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--au-brand-on-primary)] transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+                  >
+                    Abrir datos citables, citas ES/PT/EN y changelog →
+                  </a>
+                  <a
+                    href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/openapi.json`}
+                    class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                  >
+                    OpenAPI 3.1 (JSON)
+                  </a>
+                  <a
+                    href={`${PUBLIC_VADEMECUM_API_BASE_PATH}/dataset?format=csv`}
+                    class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                  >
+                    Descargar CSV
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
 
         <footer class="flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-6">
@@ -482,6 +539,12 @@ const pageSchema = buildMethodologyStructuredData(coverage, publicValidators, ca
             class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
           >
             Explorar interacciones
+          </a>
+          <a
+            href="/vademecum/datos"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-tint)]"
+          >
+            Datos citables y API pública
           </a>
           <a
             href="/doctors/vademecum"
