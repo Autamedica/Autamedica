@@ -3378,15 +3378,15 @@
     "drug_id": "DRG-SUCRALFATO",
     "family_id": null,
     "organ_system": "Gastrointestinal",
-    "reaction_name_es": "Estreñimiento (2%) y formación de bezoares gástricos",
+    "reaction_name_es": "Estreñimiento (2%)",
     "guardia_alert_tier": "common_manageable",
-    "clinical_presentation": "Estreñimiento (en ~2% de los casos) y riesgo poco frecuente de formación de bezoares gástricos por el gel adherente en pacientes susceptibles (pp. 2013, 2025).",
+    "clinical_presentation": "Estreñimiento leve a moderado (~2% de los pacientes tratados con sucralfato; p. 2013, 2025). La formación de bezoar gástrico obstructivo se gestiona por separado como alerta de suspensión inmediata en ADR-CH53-015.",
     "mechanism": "Naturaleza viscosa y adherente del polímero formado por sucralfato a pH ácido más el contenido de aluminio (p. 2013).",
     "predisposing_factors": [
-      "Estancia gástrica prolongada o gastroparesia",
-      "Uso prolongado o dosis múltiples en UCI"
+      "Baja ingesta hídrica",
+      "Inmovilidad o uso concomitante de otros fármacos astringentes"
     ],
-    "action_now": "Asegurar hidratación adecuada y vigilar tránsito intestinal; suspender si aparece saciedad precoz, vómitos o sospecha de bezoar gástrico (p. 2013).",
+    "action_now": "Asegurar hidratación adecuada, fibra dietaria y vigilancia del tránsito intestinal; ante signos de alarma obstructivos (saciedad precoz, vómitos o sospecha de bezoar) aplicar protocolo de suspensión inmediata (ADR-CH53-015).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013, 2025.",
     "validation_status": "validated"
@@ -7640,6 +7640,27 @@
     "action_now": "Administrar por la mañana al despertar, ajustar dosis máxima a 17.8 mg/día en IH moderada/IR/inhibidores CYP2D6 y monitorizar ECG.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "ADR-CH53-015",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013, 2025",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-SUCRALFATO",
+    "family_id": null,
+    "organ_system": "Gastrointestinal",
+    "reaction_name_es": "Formación de bezoares gástricos (evento obstructivo)",
+    "guardia_alert_tier": "red_flag_stop_immediately",
+    "clinical_presentation": "Formación de bezoar gástrico por acumulación del gel viscoso adherente de sucralfato, manifestada por saciedad precoz, distensión epigástrica, náuseas, vómitos persistentes o signos de obstrucción gástrica (pp. 2013, 2025).",
+    "mechanism": "Polimerización viscosa y adherente de sucralfato en medio ácido junto a retardo del vaciamiento gástrico (p. 2013).",
+    "predisposing_factors": [
+      "Gastroparesia o vaciamiento gástrico prolongado",
+      "Uso prolongado o dosis múltiples en UCI / nutrición enteral"
+    ],
+    "action_now": "SUSPENDER sucralfato de inmediato ante saciedad precoz, vómitos persistentes o sospecha clínica de bezoar gástrico y realizar evaluación médica/endoscópica urgente (Goodman 14e Cap. 53 pp. 2013, 2025).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013, 2025.",
     "validation_status": "validated"
   }
 ]

@@ -22,10 +22,10 @@
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 517,
-    "publication_pending_no_adult_dosing": 118,
+    "publication_approved_published": 526,
+    "publication_pending_no_adult_dosing": 109,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 118,
+    "publication_pending_total": 109,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
     "families_count": 158,
@@ -33,6 +33,9 @@
     "patient_context_rules_count": 528,
     "adverse_reactions_count": 357,
     "therapeutic_alternatives_count": 232,
+    "patient_context_rules_count": 531,
+    "adverse_reactions_count": 356,
+    "therapeutic_alternatives_count": 233,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -326,7 +329,7 @@
       ],
       "status": "completed_validated",
       "drugs_extracted": 74,
-      "interactions_count": 80,
+      "interactions_count": 81,
       "context_rules_count": 27,
       "adverse_rx_count": 24,
       "alternatives_count": 15,
@@ -411,7 +414,7 @@
       ],
       "status": "completed_validated",
       "drugs_extracted": 38,
-      "interactions_count": 46,
+      "interactions_count": 47,
       "context_rules_count": 21,
       "adverse_rx_count": 17,
       "alternatives_count": 11,
@@ -802,7 +805,7 @@
       "status": "completed_validated",
       "drugs_extracted": 36,
       "interactions_count": 52,
-      "context_rules_count": 20,
+      "context_rules_count": 24,
       "adverse_rx_count": 10,
       "alternatives_count": 12,
       "validation_notes": "Extracción completa verificada de Cap. 36 (pp. 1316-1354, Jeffrey I. Weitz): 36 principios activos con monografía completa (actualizando warfarina, dabigatrán y clopidogrel desde stubs a monografías validadas), 12 familias de anticoagulantes/fibrinolíticos/antídotos/antiagregantes, 52 interacciones clínicas y PK (sin duplicar pares de Cap. 42 ni Apéndice II), 20 reglas de contexto paciente (TIH, CrCl, embarazo, Cuadro 36-3, prótesis mecánicas/SAF, ABC apixabán), 10 RAM críticas y 12 alternativas terapéuticas justificadas.",
@@ -1166,7 +1169,7 @@
       "drugs_extracted": 22,
       "interactions_count": 61,
       "context_rules_count": 24,
-      "adverse_rx_count": 17,
+      "adverse_rx_count": 18,
       "alternatives_count": 16,
       "validation_notes": "Extracción completa verificada de Cap. 53 (pp. 2003-2027, Keith A. Sharkey; Wallace K. MacNaughton; APP-01 p. 2912 Famotidina): inventario real congelado en 22 principios activos primarios (8 previos publicados sin modificar [DRG-OMEPRAZOL, DRG-ESOMEPRAZOL, DRG-LANSOPRAZOL, DRG-PANTOPRAZOL, DRG-CIMETIDINA, DRG-RANITIDINA, DRG-MISOPROSTOL, DRG-HIDROXIDO-AL-MG] + 14 nuevos: 8 con dosis adulta numérica en Goodman 14e [DRG-DEXLANSOPRAZOL, DRG-RABEPRAZOL, DRG-FAMOTIDINA, DRG-NIZATIDINA, DRG-VONOPRAZAN, DRG-TEGOPRAZAN, DRG-REVAPRAZAN, DRG-SUCRALFATO], 2 con NULL en Goodman rellenados estrictamente desde openFDA monofármaco con setid/fecha [DRG-BICARBONATO-SODIO, DRG-CARBONATO-CALCIO], y 4 bloqueados explícitamente con guardia_adult_dosing=NULL [DRG-MAGALDRATO, DRG-REBAMIPIDA, DRG-ECABET, DRG-CARBENOXOLONA] sin dosis numérica en Goodman ni etiquetas en openFDA/DailyMed), 5 familias (3 previas + 2 nuevas: FAM-BLOQUEADORES-ACIDO-POTASIO, FAM-PROTECTORES-MUCOSA-GASTRICA), 61 interacciones (17 previas + 44 nuevas sin duplicar ninguno de los 57 pares previos que tocan CH-53 ni referenciar registros post-20261228135700, 0 stubs), 24 reglas de contexto (5 previas + 19 nuevas), 17 RAM (3 previas + 14 nuevas) y 16 alternativas terapéuticas (4 previas + 12 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 53: Farmacología del tubo digestivo, pp. PDF 2003–2027."
@@ -1702,5 +1705,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T21:01:41.397312+00:00"
+  "validated_at": "2026-12-28T22:01:32.855043+00:00"
 }
