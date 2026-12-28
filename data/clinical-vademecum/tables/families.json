@@ -133,6 +133,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-AGONISTAS-MELATONINA",
+    "name_es": "Agonistas de los receptores de melatonina (MT1/MT2)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 792-793, 801, 805",
+    "category": "SNC - Agonista melatoninérgico circadiano",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Agonistas selectivos de alta afinidad de los receptores acoplados a proteína G de melatonina MT1 (promoción del inicio del sueño) y MT2 (desplazamiento de fase del reloj circadiano) en el núcleo supraquiasmático hipotalámico, sin afinidad por el sitio benzodiacepínico del receptor GABAA ni por receptores opioides, dopaminérgicos o nicotínicos (pp. 792-793).",
+    "class_guardia_alerts": [
+      "No generan depresión respiratoria GABAA, ataxia residual, potencial de abuso ni síndrome de abstinencia clásico (pp. 792-793).",
+      "Metabolismo hepático predominante por CYP1A2 (y CYP3A4/CYP2C): exposición fuertemente aumentada por inhibidores de CYP1A2 (fluvoxamina) e insuficiencia hepática (p. 793; APP-01 p. 2949).",
+      "Tasimelteón y agomelatina tienen indicaciones específicas (ritmo no-24 h / síndrome de Smith-Magenis; depresión en UE/Australia) y efectos graduales en ritmo circadiano (pp. 793, 801)."
+    ],
+    "cross_reactivity_notes": "Sin reactividad cruzada farmacodinámica con benzodiacepinas ni compuestos Z; no son revertidos por flumazenil (p. 793).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 792-793, 801, 805.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-AGONISTAS-VASOPRESINA",
     "name_es": "Agonistas de receptores de vasopresina (V1 y V2)",
     "parent_family_id": null,
@@ -419,6 +438,25 @@
     "cross_reactivity_notes": "Comparten mecanismo de bloqueo opioide competitivo; difieren en farmacocinética y vía de rescate (parenteral/intranasal urgente vs oral).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 23 (Analgésicos opioides), pp. 850-852.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-OREXINA",
+    "name_es": "Antagonistas duales de los receptores de orexina (OX1R/OX2R)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 800, 805",
+    "category": "SNC - Antagonista dual de receptores de orexina (DORA)",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Antagonistas competitivos duales de los receptores de orexina 1 y 2 (OX1R/OX2R) que bloquean la señalización promotora de la vigilia originada en neuronas del hipotálamo lateral, reduciendo la latencia al sueño y favoreciendo su mantenimiento con intensificación tanto del sueño REM como del no REM y sin producir amnesia anterógrada GABAA (p. 800).",
+    "class_guardia_alerts": [
+      "Somnolencia diurna residual dependiente de dosis: administrar al menos 7 horas antes de la hora programada para despertar (suvorexant, pp. 800, 805).",
+      "Pueden agravar la depresión subyacente o precipitar ideación suicida (p. 800).",
+      "Sustancias controladas de clasificación IV en EE.UU.; evitar combinación con alcohol u otros depresores del SNC (p. 800)."
+    ],
+    "cross_reactivity_notes": "Mecanismo independiente del receptor GABAA; no producen amnesia anterógrada típica de benzodiacepinas/compuestos Z ni responden a flumazenil (p. 800).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 800, 805.",
     "validation_status": "validated"
   },
   {
@@ -1001,6 +1039,25 @@
     "cross_reactivity_notes": "Resistencia cruzada frecuente entre triazoles mediada por mutaciones ERG11 o bombas de expulsión MDR/CDR; difieren ampliamente en absorción dependiente de pH gástrico (itraconazol cápsulas/posaconazol suspensión requieren medio ácido) y excreción renal (fluconazol >75%; p. 2238, 2242-2246).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 61 pp. 2237-2247, 2259",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BARBITURICOS",
+    "name_es": "Barbitúricos (oxibarbitúricos y tiobarbitúricos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 779-780, 783, 793-799, 803, 805-806; Cap. 24 pp. 871, 876-877",
+    "category": "SNC - Depresor general barbitúrico del receptor GABAA",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Se unen a un sitio alostérico del receptor GABAA distinto al de las benzodiacepinas aumentando la DURACIÓN media de apertura del canal de Cl- inducida por GABA; en concentraciones más altas activan directamente el canal incluso en ausencia de GABA, inhiben receptores excitatorios AMPA/kainato y reducen la liberación de glutamato, produciendo depresión dosis-dependiente desde sedación hasta coma y paro respiratorio con bajo índice terapéutico (pp. 783, 795-797).",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS absolutamente en porfiria intermitente aguda o porfiria variegada por inducción mitocondrial de ALA sintasa (pp. 797-798; Cap. 24 p. 877).",
+      "Bajo índice terapéutico: depresión respiratoria letal (eliminación del impulso neurógeno a ~3× dosis hipnótica; intoxicación grave a >10× dosis hipnótica), colapso cardiovascular en inyección IV rápida y carencia de antídoto específico (flumazenil es ineficaz) (pp. 792, 797-799).",
+      "Potentes inductores enzimáticos hepáticos (CYP1A2, CYP2C9, CYP2C19, CYP3A4, UGT) que aceleran el aclaramiento de anticonceptivos orales, esteroides y múltiples fármacos, además de producir hiperalgesia en presencia de dolor y alto riesgo de tolerancia/dependencia física (pp. 796-798)."
+    ],
+    "cross_reactivity_notes": "Tolerancia cruzada con todos los depresores generales del SNC (incluido etanol) (p. 796). Las alergias verdaderas son raras, pero existe liberación directa de histamina y riesgo de dermatitis exfoliativa grave (pp. 798; Cap. 24 p. 877).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 779-780, 783, 793-799, 803, 805-806; Cap. 24 (Anestésicos generales y gases terapéuticos), pp. 871, 876-877.",
     "validation_status": "validated"
   },
   {
@@ -1628,6 +1685,25 @@
     "cross_reactivity_notes": "En trombocitopenia inducida por heparina (TIH), las HBPM presentan frecuente reactividad cruzada con anticuerpos anti-heparina/PF4 y NO deben usarse; preferir bivalirudina, argatrobán o rivaroxabán (fondaparinux tiene reactividad mucho menor pero existen reportes raros postcomercialización).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), Cuadro 36-1, pp. 1322-1328, 1348.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-HIPNOTICOS-Z",
+    "name_es": "Compuestos Z (agonistas no benzodiacepínicos del sitio BZD-GABAA)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 779, 781-782, 784-785, 790-792, 803-804",
+    "category": "SNC - Hipnótico no benzodiacepínico (compuesto Z)",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Hipnóticos estructuralmente distintos de las benzodiacepinas (imidazopiridinas, pirazolopirimidinas y ciclopirrolonas) que actúan como agonistas alostéricos en el sitio de unión de benzodiacepina del receptor GABAA con selectividad relativa por subtipos que contienen la subunidad α1, promoviendo el inicio/mantenimiento del sueño con menor efecto anticonvulsivo y miorrelajante y menor supresión del sueño REM que las benzodiacepinas clásicas (pp. 784, 790-791).",
+    "class_guardia_alerts": [
+      "Riesgo de tolerancia, dependencia física, abuso (sustancias controladas esquema IV) e insomnio de rebote con uso prolongado o dosis elevadas (pp. 790-791).",
+      "Sobredosis combinada con etanol u otros depresores del SNC produce depresión respiratoria grave; los efectos en el sitio BZD son reversibles con flumazenil (pp. 790-792).",
+      "Pueden agravar la hipoxia e hipercapnia en apnea obstructiva del sueño (OSA) y provocar sedación matutina residual, alteración psicomotora y amnesia anterógrada si se administran tarde en la noche (pp. 791, 802-803)."
+    ],
+    "cross_reactivity_notes": "Actúan en el mismo sitio alostérico BZD-GABAA que las benzodiacepinas y son antagonizados competitivamente por flumazenil (pp. 790, 792). Eszopiclona es el enantiómero S(+) activo de la zopiclona racémica (p. 791).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 779, 781-782, 784-785, 790-792, 803-804.",
     "validation_status": "validated"
   },
   {

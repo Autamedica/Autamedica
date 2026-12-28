@@ -1608,6 +1608,892 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH22-001",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 784, 790",
+    "source_section": "Benzodiacepinas — Respiración",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BENZODIACEPINAS",
+    "context_domain": "comorbidity",
+    "condition_key": "copd_respiratory_insufficiency",
+    "condition_label_es": "EPOC grave o insuficiencia respiratoria crónica",
+    "threshold_spec": "EPOC grave o disfunción pulmonar con retención de CO2",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipoventilación, hipoxia alveolar, acidosis respiratoria y narcosis por CO2 al deprimir el impulso hipóxico y la respuesta ventilatoria al CO2.",
+    "mechanism": "Potenciación GABAA en centros respiratorios bulbares que atenúa la respuesta ventilatoria a hipoxia e hipercapnia (pp. 784, 790).",
+    "dose_adjustment_rule": "Evitar dosis hipnóticas/preanestésicas en EPOC grave; si el uso es indispensable, emplear dosis mínima con monitorización de SpO2 y CO2.",
+    "action_now": "Evitar benzodiacepinas en EPOC grave con hipercapnia; tratar la patología pulmonar subyacente y preferir alternativas no depresoras como ramelteón en insomnio (pp. 784, 802).",
+    "monitoring_required": "Frecuencia respiratoria, SpO2 y gases arteriales/capnografía.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Agonista MT1/MT2 sin depresión respiratoria GABAA (p. 793)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "copd",
+      "respiratory_failure",
+      "hypercapnia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44",
+      "J96"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 784, 790.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-002",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 784, 790, 802-803",
+    "source_section": "Benzodiacepinas — Respiración y Tratamiento del insomnio",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BENZODIACEPINAS",
+    "context_domain": "comorbidity",
+    "condition_key": "obstructive_sleep_apnea_osa",
+    "condition_label_es": "Apnea obstructiva del sueño (OSA)",
+    "threshold_spec": "Diagnóstico de apnea obstructiva del sueño (OSA)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Agravamiento de episodios apneicos, hipoxia alveolar severa, hipertensión pulmonar y sobrecarga ventricular cardiaca.",
+    "mechanism": "Reducción del tono muscular de la vía aérea superior sumada a menor respuesta de despertar ante la hipoxia (pp. 784, 802-803).",
+    "dose_adjustment_rule": "No administrar hipnóticos benzodiacepínicos en apnea obstructiva del sueño no tratada (p. 802).",
+    "action_now": "Contraindicar hipnóticos benzodiacepínicos en OSA; tratar la apnea obstructiva de base y evaluar alternativas sin relajación faríngea GABAA.",
+    "monitoring_required": "Oximetría nocturna, somnolencia diurna y control de OSA.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "No actúa en receptores GABAA ni reduce el tono muscular faríngeo (pp. 793, 802)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "obstructive_sleep_apnea",
+      "sleep_apnea"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "G47.3"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 784, 790, 802-803.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-003",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 784",
+    "source_section": "Benzodiacepinas — Respiración",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BENZODIACEPINAS",
+    "context_domain": "comorbidity",
+    "condition_key": "recent_myocardial_infarction_rem_apnea",
+    "condition_label_es": "Recuperación reciente de infarto agudo de miocardio",
+    "threshold_spec": "Fase de recuperación post-infarto agudo de miocardio",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Aparición de episodios de apnea durante el sueño REM con desaturación arterial de O2 que puede agravar la isquemia miocárdica.",
+    "mechanism": "Efecto depresor respiratorio y relajación de vía aérea superior durante sueño REM en fase post-IAM (p. 784).",
+    "dose_adjustment_rule": "Usar con cautela y dosis mínimas solo si es estrictamente necesario; monitorizar saturación de O2 nocturna.",
+    "action_now": "Evaluar necesidad clínica real y vigilar oximetría en pacientes en recuperación de IAM.",
+    "monitoring_required": "SpO2 nocturna, frecuencia cardiaca y dolor torácico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "recent_myocardial_infarction",
+      "acute_coronary_syndrome"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I21",
+      "I22"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 784.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-004",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 785",
+    "source_section": "Benzodiacepinas — ADME",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BENZODIACEPINAS",
+    "context_domain": "lactation",
+    "condition_key": "benzodiazepines_lactation_neonatal_sedation",
+    "condition_label_es": "Lactancia materna con benzodiacepinas",
+    "threshold_spec": "Mujer en periodo de lactancia materna",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sedación, succión débil, hipotonía y acumulación del fármaco o metabolitos activos en el lactante.",
+    "mechanism": "Goodman p. 785: las benzodiacepinas se secretan en la leche humana y su aclaramiento neonatal es inmaduro.",
+    "dose_adjustment_rule": "Evitar benzodiacepinas de acción prolongada durante la lactancia; si se requiere uso puntual indispensable, preferir dosis mínima única de acción corta/conjugada y vigilar al lactante.",
+    "action_now": "Evitar uso crónico en lactancia y priorizar intervenciones no farmacológicas o alternativas seguras.",
+    "monitoring_required": "Estado de vigilia, tono muscular y alimentación del lactante.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "lactation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z39.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 785.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-005",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 784-786",
+    "source_section": "Benzodiacepinas — ADME",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BENZODIACEPINAS",
+    "context_domain": "hepatic",
+    "condition_key": "benzodiazepines_oxidative_hepatic_impairment",
+    "condition_label_es": "Enfermedad hepática crónica con benzodiacepinas oxidativas",
+    "threshold_spec": "Insuficiencia hepática crónica / cirrosis (Child-Pugh B-C)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación marcada de benzodiacepinas oxidativas y sus metabolitos activos con sedación prolongada, depresión respiratoria y precipitación de encefalopatía hepática.",
+    "mechanism": "Goodman p. 785: las reacciones CYP de fase 1 se reducen mucho más en enfermedad hepática crónica que las reacciones de conjugación de fase 2.",
+    "dose_adjustment_rule": "Evitar benzodiacepinas oxidativas (diazepam, flurazepam, clordiazepóxido, clorazepato, quazepam, alprazolam); preferir lorazepam, oxazepam, temazepam o remimazolam (esterasas) a dosis bajas.",
+    "action_now": "Sustituir benzodiacepinas oxidativas por agentes de conjugación directa (lorazepam/oxazepam/temazepam) o remimazolam IV en procedimientos.",
+    "monitoring_required": "Grado de encefalopatía hepática, nivel de conciencia y frecuencia respiratoria.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Conjugación glucurónica directa sin metabolitos activos (pp. 785-786)."
+      },
+      {
+        "drug_id": "DRG-OXAZEPAM",
+        "inn_es": "Oxazepam",
+        "rationale": "Conjugación directa preservada en hepatopatía (pp. 785-786, 788)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 784-786.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-006",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 787-788",
+    "source_section": "Benzodiacepinas — Cuadro 22-2 Clobazam",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CLOBAZAM",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "clobazam_severe_hepatic_impairment",
+    "condition_label_es": "Daño hepático grave con clobazam",
+    "threshold_spec": "Insuficiencia hepática grave (Child-Pugh C)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación severa de clobazam (t1/2 36-42 h) y N-desmetilclobazam (71-82 h) con sedación prolongada y encefalopatía.",
+    "mechanism": "Aclaramiento dependiente de metabolismo hepático (CYP3A4/CYP2C19) gravemente comprometido (Cuadro 22-2 p. 788).",
+    "dose_adjustment_rule": "No recomendado en daño hepático grave (Cuadro 22-2 p. 788).",
+    "action_now": "Evitar clobazam en insuficiencia hepática grave; utilizar anticonvulsivos o benzodiacepinas con eliminación no oxidativa (lorazepam).",
+    "monitoring_required": "Nivel de conciencia, somnolencia y función hepática.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Conjugación directa sin metabolitos de vida media prolongada (p. 786)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "severe_hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 787-788.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-007",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 787-788, 804",
+    "source_section": "Benzodiacepinas — Cuadro 22-2 Clobazam",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CLOBAZAM",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "clobazam_cyp2c19_poor_metabolizer",
+    "condition_label_es": "Metabolizador lento de CYP2C19 con clobazam",
+    "threshold_spec": "Genotipo/fenotipo metabolizador lento CYP2C19",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento marcado de concentraciones del metabolito activo N-desmetilclobazam (t1/2 71-82 h) con sedación intensa y toxicidad del SNC.",
+    "mechanism": "CYP2C19 media el aclaramiento del metabolito activo norclobazam (Cuadro 22-2 p. 788; Cap. 20 p. 739).",
+    "dose_adjustment_rule": "Reducir dosis inicial y titular lentamente en metabolizadores lentos CYP2C19 (Cuadro 22-2 pp. 788, 804).",
+    "action_now": "Ajustar dosis a la baja y prolongar intervalos de titulación en metabolizadores lentos de CYP2C19.",
+    "monitoring_required": "Somnolencia, letargo, ataxia y control de convulsiones.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "cyp2c19_poor_metabolizer"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 787-788, 804; Cap. 20, p. 739.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-008",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 787",
+    "source_section": "Benzodiacepinas — Cuadro 22-2 Alprazolam",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ALPRAZOLAM",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "alprazolam_substance_abuse_or_severe_withdrawal",
+    "condition_label_es": "Antecedente de abuso de sustancias o dependencia a alprazolam",
+    "threshold_spec": "Historia de trastorno por consumo de alcohol/drogas o uso diario >2 semanas",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Alto riesgo de dependencia, abuso polisustancia y síndrome de abstinencia muy intenso con ansiedad de rebote severa y convulsiones al suspender.",
+    "mechanism": "Goodman Cuadro 22-2 p. 787 y Cap. 18 p. 634 advierten que los síntomas de abstinencia de alprazolam pueden ser muy intensos, especialmente en pacientes con antecedentes de abuso.",
+    "dose_adjustment_rule": "Evitar iniciar alprazolam si hay antecedente de abuso de alcohol/drogas; en usuarios crónicos realizar descenso gradual lento (≤0.5 mg cada 3 días o transición a BZD de t1/2 larga).",
+    "action_now": "Elegir ISRS/IRSN o hidroxizina en pacientes con historia de abuso; jamás suspender alprazolam bruscamente.",
+    "monitoring_required": "Signos de abstinencia (temblor, diaforesis, pánico, convulsiones) y adherencia al esquema de reducción.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "inn_es": "Sertralina",
+        "rationale": "Primera línea para trastornos de ansiedad/pánico sin potencial de abuso (Cap. 18 p. 634)."
+      },
+      {
+        "drug_id": "DRG-HIDROXIZINA",
+        "inn_es": "Hidroxizina",
+        "rationale": "Citada en Cap. 18 p. 634 para sedación ansiolítica corta cuando deben evitarse benzodiacepinas por abuso."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "substance_use_disorder",
+      "alcohol_use_disorder",
+      "benzodiazepine_dependence"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "F10",
+      "F13",
+      "F19"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 787; Cap. 18, p. 634.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-009",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785, 788, 803",
+    "source_section": "Tratamiento del insomnio — Pacientes geriátricos",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FLURAZEPAM",
+    "family_id": null,
+    "context_domain": "age_elderly",
+    "condition_key": "flurazepam_elderly_prolonged_accumulation",
+    "condition_label_es": "Adulto mayor ≥65 años con flurazepam",
+    "threshold_spec": "Edad ≥65 años",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Confusión diurna tardía (a las 2-4 semanas), amnesia, ataxia, caídas y fracturas por acumulación progresiva de N-desalquilflurazepam.",
+    "mechanism": "Aumento de grasa corporal y menor excreción renal en ancianos prolongan dramáticamente la t1/2 de benzodiacepinas lipófilas de acción larga (N-desalquilflurazepam 47-100 h) (pp. 785, 803).",
+    "dose_adjustment_rule": "Evitar flurazepam en adultos mayores; si se precisa hipnótico, optar por medidas no farmacológicas, ramelteón o agentes de t1/2 corta a dosis mínima.",
+    "action_now": "Suspender gradualmente o no iniciar flurazepam en ancianos y sustituir por alternativa sin acumulación crónica.",
+    "monitoring_required": "Estado cognitivo diurno, marcha, caídas y signos de abstinencia tardía al retirar.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Sin acumulación, ataxia ni deterioro cognitivo al día siguiente (p. 793)."
+      },
+      {
+        "drug_id": "DRG-ZALEPLON",
+        "inn_es": "Zaleplón",
+        "rationale": "Semivida ~1 h sin acumulación nocturna (pp. 790-791, 803)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785, 788, 803.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-010",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 791, 802-803",
+    "source_section": "Compuestos Z — Zolpidem y Tratamiento del insomnio",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-HIPNOTICOS-Z",
+    "context_domain": "comorbidity",
+    "condition_key": "z_drugs_obstructive_sleep_apnea",
+    "condition_label_es": "Apnea obstructiva del sueño con compuestos Z",
+    "threshold_spec": "Diagnóstico de apnea obstructiva del sueño (OSA)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Aumento de hipoxia arterial e hipercapnia nocturna durante episodios apneicos.",
+    "mechanism": "Goodman pp. 791, 802-803: las dosis hipnóticas de zolpidem y compuestos Z agravan la hipoxia e hipercarbia en pacientes con OSA al reducir tono de vía aérea alta y despertar hipóxico.",
+    "dose_adjustment_rule": "Evitar compuestos Z en apnea obstructiva del sueño no controlada.",
+    "action_now": "No prescribir zolpidem, zaleplón ni eszopiclona en OSA no tratada; tratar la patología respiratoria del sueño.",
+    "monitoring_required": "Saturación nocturna de O2, somnolencia diurna y adherencia a CPAP.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Sin actividad GABAA ni agravamiento apneico (p. 793)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "obstructive_sleep_apnea",
+      "sleep_apnea"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "G47.3"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 791, 802-803.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-011",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 791",
+    "source_section": "Compuestos Z — Zolpidem",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ZOLPIDEM",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "zolpidem_cirrhosis_double_half_life",
+    "condition_label_es": "Cirrosis o insuficiencia hepática con zolpidem",
+    "threshold_spec": "Cirrosis hepática o disfunción hepática moderada-grave",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Duplicación o mayor prolongación de la t1/2 de zolpidem con sedación matutina intensa, confusión y riesgo de encefalopatía hepática.",
+    "mechanism": "Eliminación hepática oxidativa CYP3A4 reducida; Goodman p. 791 y APP-01 p. 2969 señalan que la t1/2 puede aumentar 2 o más veces en cirrosis.",
+    "dose_adjustment_rule": "Reducir dosis a 5 mg al acostarse en hepatopatía leve-moderada; evitar en cirrosis descompensada.",
+    "action_now": "Ajustar dosis a 5 mg y evitar uso repetido en cirrosis avanzada.",
+    "monitoring_required": "Nivel de vigilia diurna, signos de encefalopatía hepática y caídas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ZALEPLON",
+        "inn_es": "Zaleplón",
+        "rationale": "Semivida ~1 h (ajustado a 5 mg en hepatopatía leve-moderada) o manejo no farmacológico."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 791; Apéndice I, p. 2969.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-012",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 791, 803",
+    "source_section": "Compuestos Z — Zolpidem",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ZOLPIDEM",
+    "family_id": null,
+    "context_domain": "age_elderly",
+    "condition_key": "zolpidem_elderly_reduced_clearance",
+    "condition_label_es": "Adulto mayor ≥65 años con zolpidem",
+    "threshold_spec": "Edad ≥65 años",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación de la t1/2 plasmática con sedación matutina residual, alteración psicomotora, amnesia anterógrada y riesgo de caídas.",
+    "mechanism": "Goodman p. 791 y APP-01 p. 2969: aclaramiento reducido y t1/2 aumentada en pacientes geriátricos, lo que requiere ajuste de dosis.",
+    "dose_adjustment_rule": "Limitar dosis inicial y máxima a 5 mg VO al acostarse; no administrar en la madrugada.",
+    "action_now": "Prescribir 5 mg al acostarse por periodos cortos (7-10 días) y vigilar estabilidad postural.",
+    "monitoring_required": "Somnolencia matutina, caídas y memoria.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ZALEPLON",
+        "inn_es": "Zaleplón",
+        "rationale": "Semivida ~1 h con menores efectos residuales matutinos (p. 791)."
+      },
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Sin ataxia ni deterioro cognitivo matutino (p. 793)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 791, 803; Apéndice I, p. 2969.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-013",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 791",
+    "source_section": "Compuestos Z — Zolpidem",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ZOLPIDEM",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "zolpidem_ckd_increased_vd_slower_elimination",
+    "condition_label_es": "Insuficiencia renal crónica con zolpidem",
+    "threshold_spec": "Enfermedad renal crónica avanzada (eGFR <30 mL/min)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Eliminación más lenta de zolpidem y aumento de fracción libre con sedación matutina prolongada.",
+    "mechanism": "Goodman p. 791 y APP-01 p. 2969: aunque <1% se excreta inalterado en orina, la eliminación es más lenta en IRC por aumento del volumen de distribución aparente y menor unión proteica.",
+    "dose_adjustment_rule": "Iniciar con 5 mg al acostarse y vigilar somnolencia residual.",
+    "action_now": "Preferir dosis baja (5 mg) y monitorizar sedación al día siguiente.",
+    "monitoring_required": "Somnolencia diurna y coordinación motora.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 791; Apéndice I, p. 2969.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-014",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 791",
+    "source_section": "Compuestos Z — Eszopiclona",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ESZOPICLONA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "eszopiclone_severe_hepatic_impairment",
+    "condition_label_es": "Insuficiencia hepática grave con eszopiclona",
+    "threshold_spec": "Insuficiencia hepática grave (Child-Pugh C)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo de la t1/2 y exposición sistémica a eszopiclona con sedación residual prolongada y riesgo de encefalopatía.",
+    "mechanism": "Metabolismo hepático extenso CYP3A4/CYP2E1 reducido en hepatopatía grave (p. 791; APP-01 pp. 2910-2911).",
+    "dose_adjustment_rule": "No exceder 2 mg (iniciar con 1 mg) y evitar dosis de 3 mg en insuficiencia hepática grave.",
+    "action_now": "Reducir dosis a 1-2 mg máximo y monitorizar estado neurológico diurno.",
+    "monitoring_required": "Nivel de vigilia diurna, ataxia y encefalopatía hepática.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "severe_hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 791; Apéndice I, pp. 2910-2911.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-015",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 800, 805",
+    "source_section": "Fármacos nuevos y emergentes — Suvorexant y Lemborexant",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-OREXINA",
+    "context_domain": "comorbidity",
+    "condition_key": "orexin_antagonists_depression_suicidal_ideation",
+    "condition_label_es": "Depresión mayor o ideación suicida con antagonistas de orexina",
+    "threshold_spec": "Trastorno depresivo mayor o antecedente de ideación suicida",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Posible empeoramiento de la depresión subyacente y aparición o intensificación de ideación suicida.",
+    "mechanism": "Goodman p. 800 advierte explícitamente sobre la posibilidad de agravar la depresión o la ideación suicida con antagonistas de orexina.",
+    "dose_adjustment_rule": "Prescribir la menor cantidad posible, tratar la depresión de base y evaluar riesgo suicida estrechamente.",
+    "action_now": "Monitorizar síntomas depresivos e ideación suicida; suspender inmediatamente si aparecen o empeoran.",
+    "monitoring_required": "Estado de ánimo, ideación suicida y somnolencia diurna.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "depression",
+      "suicidal_ideation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "F32",
+      "F33",
+      "R45.8"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 800, 805.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-016",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 797-798",
+    "source_section": "Barbitúricos — Hígado y Efectos adversos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BARBITURICOS",
+    "context_domain": "comorbidity",
+    "condition_key": "barbiturates_acute_intermittent_variegate_porphyria",
+    "condition_label_es": "Porfiria intermitente aguda o porfiria variegada con barbitúricos",
+    "threshold_spec": "Diagnóstico o antecedente familiar de porfiria aguda intermitente o porfiria variegada",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Exacerbación aguda y potencialmente letal de crisis porfírica (dolor abdominal intenso, neuropatía motora, parálisis respiratoria, psicosis, hiponatremia).",
+    "mechanism": "Inducción de la enzima mitocondrial ácido δ-aminolevulínico (ALA) sintasa que dispara la síntesis de porfirinas (pp. 797-798; Cap. 24 p. 877).",
+    "dose_adjustment_rule": "CONTRAINDICACIÓN ABSOLUTA para cualquier barbitúrico (oral o IV).",
+    "action_now": "Suspender o no administrar ningún barbitúrico; emplear propofol en anestesia IV o benzodiacepinas/alternativas seguras.",
+    "monitoring_required": "Dolor abdominal, signos neurológicos, sodio sérico y porfirinas urinarias si hubo exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PROPOFOL",
+        "inn_es": "Propofol",
+        "rationale": "Anestésico IV sin inducción de ALA sintasa (Cap. 24 p. 871)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "porphyria",
+      "acute_intermittent_porphyria"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E80.2"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 797-798; Cap. 24, p. 877.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-017",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 797-798",
+    "source_section": "Barbitúricos — Respiración y Efectos adversos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BARBITURICOS",
+    "context_domain": "comorbidity",
+    "condition_key": "barbiturates_pulmonary_insufficiency_contraindicated",
+    "condition_label_es": "Insuficiencia pulmonar o respiratoria con barbitúricos",
+    "threshold_spec": "Insuficiencia pulmonar / EPOC grave / hipoventilación",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Depresión respiratoria grave, apnea y acidosis respiratoria fatal.",
+    "mechanism": "Los barbitúricos deprimen tanto el impulso neurógeno como el hipóxico y quimiorreceptor; Goodman p. 798 contraindica explícitamente dosis hipnóticas en insuficiencia pulmonar.",
+    "dose_adjustment_rule": "CONTRAINDICACIÓN de dosis hipnóticas/sedantes de barbitúricos en insuficiencia pulmonar.",
+    "action_now": "No prescribir barbitúricos en insuficiencia pulmonar; si se requieren en anestesia/UCI, asegurar ventilación mecánica controlada.",
+    "monitoring_required": "Ventilación minuto, SpO2 y gases arteriales.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "respiratory_failure",
+      "copd",
+      "pulmonary_insufficiency"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44",
+      "J96"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 797-798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-018",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 795",
+    "source_section": "Barbitúricos — ADME",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BARBITURICOS",
+    "context_domain": "hepatic",
+    "condition_key": "barbiturates_cirrhosis_prolonged_half_life",
+    "condition_label_es": "Cirrosis o enfermedad hepática crónica con barbitúricos",
+    "threshold_spec": "Cirrosis o insuficiencia hepática crónica",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación marcada de la semivida de barbitúricos biotransformables, incremento de fracción libre (por hipoalbuminemia) y coma prolongado.",
+    "mechanism": "Oxidación hepática C5 y conjugación reducidas en cirrosis más menor unión a proteínas séricas (p. 795; Cap. 24 p. 876).",
+    "dose_adjustment_rule": "Evitar barbitúricos orales/parenterales repetidos en cirrosis; si se usa bolo único IV anestésico, reducir dosis drásticamente.",
+    "action_now": "Sustituir por alternativas no acumulables (lorazepam/oxazepam en sedación o remimazolam/propofol en procedimientos).",
+    "monitoring_required": "Nivel de conciencia, encefalopatía hepática y ventilación.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Conjugación directa con mayor índice terapéutico (pp. 786, 788)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 795; Cap. 24, p. 876.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-019",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 796, 798",
+    "source_section": "Barbitúricos — Efectos en el SNC y Excitación paradójica",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BARBITURICOS",
+    "context_domain": "comorbidity",
+    "condition_key": "barbiturates_acute_pain_hyperalgesia_delirium",
+    "condition_label_es": "Presencia de dolor moderado a intenso con barbitúricos",
+    "threshold_spec": "Dolor agudo o crónico no controlado",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hiperalgesia (aumento de la percepción y reacción a estímulos dolorosos), inquietud, excitación paradójica y delirio.",
+    "mechanism": "Goodman pp. 796, 798: a diferencia de las benzodiacepinas, los barbitúricos en dosis bajas agravan la percepción del dolor y no pueden usarse para producir sedación o sueño en presencia de dolor.",
+    "dose_adjustment_rule": "No utilizar barbitúricos para sedación o sueño cuando existe dolor incluso moderado; controlar primero la analgesia adecuada.",
+    "action_now": "Tratar la causa del dolor con analgésicos apropiados en lugar de administrar barbitúricos.",
+    "monitoring_required": "Escala de dolor, agitación psicomotriz y estado mental.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "acute_pain",
+      "moderate_to_severe_pain"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "R52"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 796, 798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-020",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 797",
+    "source_section": "Barbitúricos — Aparato cardiovascular",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BARBITURICOS",
+    "context_domain": "comorbidity",
+    "condition_key": "barbiturates_shock_hf_hypovolemia_cardiovascular_collapse",
+    "condition_label_es": "Choque hipovolémico, insuficiencia cardiaca congestiva o cardiopatía con barbitúricos IV",
+    "threshold_spec": "Hipovolemia, choque, miocardiopatía o insuficiencia cardiaca congestiva",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipotensión arterial grave y colapso cardiovascular con oliguria/anuria secundaria.",
+    "mechanism": "Venodilatación periférica, amortiguación de reflejos barorreceptores por inhibición ganglionar y mayor fracción de dosis entregada al cerebro en bajo gasto cardiaco (p. 797; Cap. 24 pp. 872, 876-877).",
+    "dose_adjustment_rule": "Reducir drásticamente la dosis de inducción IV y administrar muy lentamente o evitar barbitúricos IV; preferir agentes hemodinámicamente estables.",
+    "action_now": "Corregir volemia antes de inducción, evitar bolos rápidos IV y disponer de vasopresores.",
+    "monitoring_required": "Presión arterial continua, gasto urinario y ECG.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypovolemia",
+      "shock",
+      "heart_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I50",
+      "R57"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 797; Cap. 24, pp. 872, 876-877.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-021",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 795, 798",
+    "source_section": "Barbitúricos — ADME y Excitación paradójica",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BARBITURICOS",
+    "context_domain": "age_elderly",
+    "condition_key": "barbiturates_elderly_paradoxical_excitation_slow_clearance",
+    "condition_label_es": "Adulto mayor ≥65 años o debilitado con barbitúricos",
+    "threshold_spec": "Edad ≥65 años o paciente debilitado",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Excitación paradójica (aspecto embriagado, agitación, confusión), caídas y acumulación prolongada del fármaco.",
+    "mechanism": "Eliminación metabólica hepática más lenta en ancianos que en jóvenes y alta susceptibilidad idiosincrática a excitación paradójica (especialmente fenobarbital y N-metilbarbitúricos) (pp. 795, 798).",
+    "dose_adjustment_rule": "Evitar barbitúricos en adultos mayores para sedación/insomnio; si se emplean en indicación especializada, reducir dosis.",
+    "action_now": "Evitar prescripción en geriátricos y preferir alternativas de mayor margen de seguridad.",
+    "monitoring_required": "Estado mental, agitación paradójica, marcha y ventilación.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Alternativa para insomnio sin sedación residual ni excitación paradójica barbitúrica (p. 793)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 795, 798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH22-022",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 795",
+    "source_section": "Barbitúricos — ADME",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BARBITURICOS",
+    "context_domain": "pregnancy",
+    "condition_key": "barbiturates_pregnancy_placental_transfer_prolonged_t12",
+    "condition_label_es": "Embarazo con barbitúricos",
+    "threshold_spec": "Gestación en cualquier trimestre",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Exposición fetal directa con depresión respiratoria neonatal, sedación y síndrome de abstinencia del recién nacido; semivida materna prolongada.",
+    "mechanism": "Goodman p. 795: los barbitúricos cruzan la placenta con facilidad y sus semividas aumentan durante el embarazo en parte por mayor volumen de distribución.",
+    "dose_adjustment_rule": "Evitar barbitúricos como hipnótico-sedantes durante el embarazo; reservar uso parenteral solo para emergencias refractarias con soporte materno-neonatal.",
+    "action_now": "No prescribir barbitúricos para ansiedad o insomnio en embarazadas.",
+    "monitoring_required": "Monitorización fetal/neonatal de respiración, tono y abstinencia si hubo exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O09",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 795.",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-CH25-001",
     "source_chapter_id": "CH-25",
     "source_pages": "pp. 915, 917-918",
