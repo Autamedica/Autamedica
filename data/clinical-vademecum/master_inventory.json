@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 7,
-    "pending_units": 71,
-    "completed_pages": 264,
+    "completed_units": 8,
+    "pending_units": 70,
+    "completed_pages": 286,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 8.97,
-    "page_coverage_pct": 8.85,
-    "wave_1_completed": 6,
+    "unit_coverage_pct": 10.26,
+    "page_coverage_pct": 9.59,
+    "wave_1_completed": 7,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 401,
+    "validated_monograph_drugs": 430,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 344,
-    "publication_pending_no_adult_dosing": 59,
+    "publication_approved_published": 369,
+    "publication_pending_no_adult_dosing": 63,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 59,
+    "publication_pending_total": 63,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 121,
-    "interactions_count": 595,
-    "patient_context_rules_count": 335,
-    "adverse_reactions_count": 211,
-    "therapeutic_alternatives_count": 132,
+    "families_count": 123,
+    "interactions_count": 635,
+    "patient_context_rules_count": 351,
+    "adverse_reactions_count": 223,
+    "therapeutic_alternatives_count": 140,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -409,13 +409,13 @@
         "salud_mental_guardia",
         "depresión_ansiedad_riesgo_serotoninérgico"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 9,
-      "interactions_count": 6,
-      "context_rules_count": 5,
-      "adverse_rx_count": 5,
-      "alternatives_count": 3,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 9 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 38,
+      "interactions_count": 46,
+      "context_rules_count": 21,
+      "adverse_rx_count": 17,
+      "alternatives_count": 11,
+      "validation_notes": "Extracción completa verificada de Cap. 18 (pp. 620-641, James M. O'Donnell, Robert R. Bies, Aislinn J. Williams; APP-01 pp. 2886, 2906, 2909, 2935, 2955, 2963, 2966-2967): inventario real congelado en 38 principios activos primarios (9 previos sin modificar: 8 publicados + DRG-BUSPIRONA con dosis openFDA en PR #1332; + 29 nuevos: cierra brecha verificada Android DRG-ESCITALOPRAM; 18 con dosis adulta numérica en Goodman 14e, 7 con NULL en Goodman rellenados con openFDA setid/fecha [Vilazodona, Desvenlafaxina, Milnaciprán, Levomilnaciprán, Vortioxetina, Isocarboxazida, Esketamina], y 4 bloqueados explícitamente con guardia_adult_dosing=NULL [Mianserina, Reboxetina, Moclobemida, Brexanolona] sin dosis numérica en Goodman ni etiqueta activa en openFDA/DailyMed), 5 familias (3 previas + 2 nuevas: FAM-IMAO, FAM-ANTAGONISTAS-5HT2), 46 interacciones (6 previas + 40 nuevas sin duplicar ninguno de los 42 pares previos que tocan CH-18 y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), 17 RAM (5 previas + 12 nuevas) y 11 alternativas terapéuticas (3 previas + 8 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad, pp. PDF 620–641."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T06:47:40.773515+00:00"
+  "validated_at": "2026-12-28T06:53:57.823514+00:00"
 }

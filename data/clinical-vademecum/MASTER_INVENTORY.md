@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T06:47:40.773515+00:00`
-- **Unidades completadas y validadas:** `7 / 78` (`8.97%`)
-- **Cobertura real por páginas:** `264 / 2982` págs (`8.85%`)
-- **Oleada 1 (Guardia Crítica):** `6 / 25` capítulos
-- **Principios activos:** `401` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `344` aprobados por curaduría + `59` pendientes (`59` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T06:53:57.823514+00:00`
+- **Unidades completadas y validadas:** `8 / 78` (`10.26%`)
+- **Cobertura real por páginas:** `286 / 2982` págs (`9.59%`)
+- **Oleada 1 (Guardia Crítica):** `7 / 25` capítulos
+- **Principios activos:** `430` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `369` aprobados por curaduría + `63` pendientes (`63` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `121` familias · `595` interacciones · `335` reglas de contexto paciente · `211` RAM · `132` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `123` familias · `635` interacciones · `351` reglas de contexto paciente · `223` RAM · `140` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -16,7 +16,7 @@
 | `APP-01` | `wave_0_appendices` | 2881–2976 (96p) | `pending` | 0 | 0 | 0 | 0 | 0 | APÉNDICE I: Diseño y optimización de regímenes de dosificación,  Datos farmacocinéticos |
 | `APP-02` | `wave_0_appendices` | 2977–2983 (7p) | `completed_validated` | 0 | 48 | 2 | 0 | 0 | APÉNDICE II: Interacciones farmacológicas |
 | `CH-14` | `wave_1_guardia_critical` | 446–512 (67p) | `completed_validated` | 74 | 80 | 27 | 24 | 15 | CAPÍTULO 14: Agonistas y antagonistas adrenérgicos |
-| `CH-18` | `wave_1_guardia_critical` | 620–641 (22p) | `in_progress` | 9 | 6 | 5 | 5 | 3 | CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad |
+| `CH-18` | `wave_1_guardia_critical` | 620–641 (22p) | `completed_validated` | 38 | 46 | 21 | 17 | 11 | CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad |
 | `CH-19` | `wave_1_guardia_critical` | 642–693 (52p) | `in_progress` | 5 | 6 | 5 | 5 | 2 | CAPÍTULO 19: Farmacoterapia de la psicosis y la manía |
 | `CH-20` | `wave_1_guardia_critical` | 694–749 (56p) | `in_progress` | 8 | 12 | 7 | 5 | 4 | CAPÍTULO 20: Farmacoterapia de las epilepsias |
 | `CH-22` | `wave_1_guardia_critical` | 779–807 (29p) | `in_progress` | 5 | 3 | 3 | 1 | 2 | CAPÍTULO 22: Hipnóticos y sedantes |

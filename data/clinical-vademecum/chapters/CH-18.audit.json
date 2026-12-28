@@ -1,0 +1,241 @@
+{
+  "chapter_id": "CH-18",
+  "completed_at": "2026-12-28T06:53:57.749817+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 18 (pp. 620-641, James M. O'Donnell, Robert R. Bies, Aislinn J. Williams; APP-01 pp. 2886, 2906, 2909, 2935, 2955, 2963, 2966-2967): inventario real congelado en 38 principios activos primarios (9 previos sin modificar: 8 publicados + DRG-BUSPIRONA con dosis openFDA en PR #1332; + 29 nuevos: cierra brecha verificada Android DRG-ESCITALOPRAM; 18 con dosis adulta numérica en Goodman 14e, 7 con NULL en Goodman rellenados con openFDA setid/fecha [Vilazodona, Desvenlafaxina, Milnaciprán, Levomilnaciprán, Vortioxetina, Isocarboxazida, Esketamina], y 4 bloqueados explícitamente con guardia_adult_dosing=NULL [Mianserina, Reboxetina, Moclobemida, Brexanolona] sin dosis numérica en Goodman ni etiqueta activa en openFDA/DailyMed), 5 familias (3 previas + 2 nuevas: FAM-IMAO, FAM-ANTAGONISTAS-5HT2), 46 interacciones (6 previas + 40 nuevas sin duplicar ninguno de los 42 pares previos que tocan CH-18 y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), 17 RAM (5 previas + 12 nuevas) y 11 alternativas terapéuticas (3 previas + 8 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 2,
+      "updated": 0,
+      "total_in_table": 116
+    },
+    "active_ingredients.json": {
+      "added": 29,
+      "updated": 0,
+      "total_in_table": 365
+    },
+    "interactions.json": {
+      "added": 40,
+      "updated": 0,
+      "total_in_table": 563
+    },
+    "patient_context_rules.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 327
+    },
+    "adverse_reactions.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 203
+    },
+    "therapeutic_alternatives.json": {
+      "added": 8,
+      "updated": 0,
+      "total_in_table": 126
+    }
+  },
+  "issue_ref": "#1360",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad",
+    "pages_pdf": "620-641",
+    "page_count": 22,
+    "appendix_i_pages_used": [
+      2886,
+      2906,
+      2909,
+      2935,
+      2955,
+      2963,
+      2966,
+      2967
+    ]
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 9,
+      "interactions": 19,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 3,
+      "active_ingredients": 9,
+      "interactions": 6,
+      "patient_context_rules": 5,
+      "adverse_reactions": 5,
+      "therapeutic_alternatives": 3
+    },
+    "new_added_ch18": {
+      "families": 2,
+      "active_ingredients": 29,
+      "interactions": 40,
+      "patient_context_rules": 16,
+      "adverse_reactions": 12,
+      "therapeutic_alternatives": 8
+    },
+    "frozen_total_ch18": {
+      "families": 5,
+      "active_ingredients": 38,
+      "interactions": 46,
+      "patient_context_rules": 21,
+      "adverse_reactions": 17,
+      "therapeutic_alternatives": 11
+    }
+  },
+  "dosing_breakdown_new_29": {
+    "goodman_14e_numeric": [
+      "DRG-CITALOPRAM",
+      "DRG-ESCITALOPRAM",
+      "DRG-CLOMIPRAMINA",
+      "DRG-DOXEPINA",
+      "DRG-IMIPRAMINA",
+      "DRG-TRIMIPRAMINA",
+      "DRG-AMOXAPINA",
+      "DRG-DESIPRAMINA",
+      "DRG-MAPROTILINA",
+      "DRG-NORTRIPTILINA",
+      "DRG-PROTRIPTILINA",
+      "DRG-MIRTAZAPINA",
+      "DRG-TRAZODONA",
+      "DRG-NEFAZODONA",
+      "DRG-ATOMOXETINA",
+      "DRG-FENELZINA",
+      "DRG-TRANILCIPROMINA",
+      "DRG-SELEGILINA"
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-VILAZODONA",
+        "inn_es": "Vilazodona",
+        "label_drug": "vilazodone hydrochloride oral",
+        "set_id": "061efdcc-40ea-4647-8cc8-01cd1ccca68b",
+        "published_date": "2026-11-02",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:061efdcc-40ea-4647-8cc8-01cd1ccca68b"
+      },
+      {
+        "drug_id": "DRG-DESVENLAFAXINA",
+        "inn_es": "Desvenlafaxina",
+        "label_drug": "Pristiq Extended-Release (desvenlafaxine succinate)",
+        "set_id": "0f43610c-f290-46ea-d186-4f998ed99fce",
+        "published_date": "2026-04-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0f43610c-f290-46ea-d186-4f998ed99fce"
+      },
+      {
+        "drug_id": "DRG-MILNACIPRAN",
+        "inn_es": "Milnaciprán",
+        "label_drug": "Savella (milnacipran hydrochloride)",
+        "set_id": "16a4a314-f97e-4e91-95e9-576a3773d284",
+        "published_date": "2025-09-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:16a4a314-f97e-4e91-95e9-576a3773d284"
+      },
+      {
+        "drug_id": "DRG-LEVOMILNACIPRAN",
+        "inn_es": "Levomilnaciprán",
+        "label_drug": "Fetzima (levomilnacipran hydrochloride)",
+        "set_id": "f371258d-91b3-4b6a-ac99-434a1964c3af",
+        "published_date": "2024-04-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f371258d-91b3-4b6a-ac99-434a1964c3af"
+      },
+      {
+        "drug_id": "DRG-VORTIOXETINA",
+        "inn_es": "Vortioxetina",
+        "label_drug": "VORTIOXETINE oral",
+        "set_id": "09077ad6-85b1-4ec6-832a-19f4b8a89521",
+        "published_date": "2026-12-22",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:09077ad6-85b1-4ec6-832a-19f4b8a89521"
+      },
+      {
+        "drug_id": "DRG-ISOCARBOXAZIDA",
+        "inn_es": "Isocarboxazida",
+        "label_drug": "MARPLAN (isocarboxazid)",
+        "set_id": "95fde749-44ad-4668-86c4-0ff17bca0074",
+        "published_date": "2026-04-21",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:95fde749-44ad-4668-86c4-0ff17bca0074"
+      },
+      {
+        "drug_id": "DRG-ESKETAMINA",
+        "inn_es": "Esketamina",
+        "label_drug": "Spravato (esketamine hydrochloride nasal spray)",
+        "set_id": "d81a6a79-a74a-44b7-822c-0dfa3036eaed",
+        "published_date": "2026-09-22",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:d81a6a79-a74a-44b7-822c-0dfa3036eaed"
+      }
+    ],
+    "blocked_explicit_null_no_fda_or_dailymed": [
+      {
+        "drug_id": "DRG-MIANSERINA",
+        "inn_es": "Mianserina",
+        "goodman_pages": "pp. 626, 634, 636",
+        "reason": "Sin dosis numérica adulta en Goodman 14e (no comercializada en EE.UU., p. 626) y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-REBOXETINA",
+        "inn_es": "Reboxetina",
+        "goodman_pages": "pp. 625, 629, 631",
+        "reason": "Citada solo en Cuadros 18-2/18-3/18-4 sin esquema posológico adulto en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-MOCLOBEMIDA",
+        "inn_es": "Moclobemida",
+        "goodman_pages": "pp. 627, 632-633",
+        "reason": "Sin posología numérica adulta en Goodman 14e (no aprobada en EE.UU., p. 627) y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-BREXANOLONA",
+        "inn_es": "Brexanolona",
+        "goodman_pages": "pp. 627-630, 632-633, 636",
+        "reason": "Cuadro 18-3 p. 629 omite /kg ('60 mcg/h a 90 mcg/h'), p. 630 cita solo rango de linealidad PK (30-270 mcg/kg/h) sin pauta completa de titulación, y 0 etiquetas activas en openFDA/DailyMed."
+      }
+    ]
+  },
+  "existing_ch18_untouched": {
+    "published_drugs_8": [
+      "DRG-AMITRIPTILINA",
+      "DRG-BUPROPION",
+      "DRG-DULOXETINA",
+      "DRG-FLUOXETINA",
+      "DRG-FLUVOXAMINA",
+      "DRG-PAROXETINA",
+      "DRG-SERTRALINA",
+      "DRG-VENLAFAXINA"
+    ],
+    "pending_from_pr1332": "DRG-BUSPIRONA (dosis openFDA setid 05c006d2-44b9-431f-bce2-aff09c043ecb en migración 20261226163000; JSON original preservado sin alterar)",
+    "families_3": [
+      "FAM-ANTIDEPRESIVOS-ISRS-IRSN",
+      "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+      "FAM-ISRS"
+    ]
+  },
+  "android_gap_closed": [
+    "DRG-ESCITALOPRAM"
+  ],
+  "excluded_or_cross_chapter_compounds": {
+    "other_primary_chapters": [
+      "Aripiprazol, Brexpiprazol, Lurasidona, Olanzapina, Quetiapina, Risperidona, Litio -> CH-19 (pp. 621, 626, 635)",
+      "Alprazolam, Clordiazepóxido, Clonazepam, Clorazepato, Diazepam, Lorazepam, Oxazepam, Hidrato de cloral -> CH-20/CH-22 (p. 634)",
+      "Propranolol, Nadolol -> CH-14 (p. 634)",
+      "Hidroxizina -> CH-43 (p. 634)",
+      "Ketamina racémica (uso off-label en depresión) -> CH-24 (p. 627)"
+    ],
+    "experimental_withdrawn_or_table_only": [
+      "Oxaprotilina, Viloxazina, Nomifensina (retirada), Zimelidina (retirada), Dotiepina (solo Cuadro 18-2 Ki p. 625)",
+      "Eprobemida (mencionada brevemente junto a moclobemida pp. 627, 632; ausente en cuadros/tabla resumen; 0 registros FDA/DailyMed)"
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "IMAO x Meperidina (CH-23, p. 633) — pendiente PR CH-23",
+    "IMAO/ATC x Linezolid (CH-60, p. 635) y Azul de metileno (p. 635) — pendiente PR CH-60",
+    "IMAO x Seudoefedrina/Fenilefrina/Oximetazolina/Fenilpropanolamina/Anfetamina (CH-14, p. 633) — pendiente PR CH-14",
+    "ISRS inhibidores CYP2D6 x Tamoxifeno (CH-73, p. 629) — pendiente PR CH-73 (mitigado con ALT-CH18-002/003)",
+    "Antidepresivos CYP2D6 x Hidrocodona (CH-23) / Imatinib (CH-71) / Mirabegrón (CH-14) (p. 633)",
+    "ATC x Antiarrítmicos clase 1C (Flecainida/Propafenona, CH-34, p. 633) y Fenotiazinas (CH-19, p. 633)"
+  ],
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false
+  }
+}
