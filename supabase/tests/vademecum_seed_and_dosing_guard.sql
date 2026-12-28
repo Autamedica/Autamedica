@@ -1,17 +1,17 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
---   1. The seed migrations load 78 chapters (8 completed_validated: APP-02, CH-14, CH-18,
---      CH-30, CH-36, CH-42, CH-57, CH-58; 45 in_progress partial chapters) and 432 active
---      ingredients (430 validated_monograph: 394 with nonblank dosing text [286 Goodman 14e
---      + 99 FDA label + 5 DailyMed + 4 ANVISA bula] and 36 NULL; plus 2 non-prescribable
+--   1. The seed migrations load 78 chapters (9 completed_validated: APP-02, CH-14, CH-18,
+--      CH-30, CH-36, CH-42, CH-57, CH-58, CH-59; 44 in_progress partial chapters) and 443 active
+--      ingredients (441 validated_monograph: 403 with nonblank dosing text [292 Goodman 14e
+--      + 102 FDA label + 5 DailyMed + 4 ANVISA bula] and 38 NULL; plus 2 non-prescribable
 --      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
 --      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
---      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 133 remain pending
---      (91 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18] + 42 blocked
---      [16 legacy + 22 CH-14 + 4 CH-18]; 0 CH-14/CH-18 new rows published).
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 144 remain pending
+--      (100 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59] + 44 blocked
+--      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59]; 0 CH-14/CH-18/CH-59 new rows published).
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
---      dosing_source tracks 'Goodman 14e' (286), 'FDA label' (99), 'DailyMed' (5),
---      'ANVISA bula' (4), and NULL (38), INT-T181-A5-065 QTc safety fix is present, and
+--      dosing_source tracks 'Goodman 14e' (292), 'FDA label' (102), 'DailyMed' (5),
+--      'ANVISA bula' (4), and NULL (40), INT-T181-A5-065 QTc safety fix is present, and
 --      PK classifier families + interaction_trigger fire live Guardia alerts without leaking
 --      triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
@@ -73,7 +73,7 @@ BEGIN
   INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 8 OR v_chapters_in_progress <> 45 OR v_chapters_published <> 0 THEN
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 9 OR v_chapters_in_progress <> 44 OR v_chapters_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
       v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
@@ -98,11 +98,11 @@ BEGIN
   INTO v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 432
-     OR v_ing_val <> 430
+  IF v_ing_total <> 443
+     OR v_ing_val <> 441
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 394
-     OR v_ing_no_dosing <> 36
+     OR v_ing_with_dosing <> 403
+     OR v_ing_no_dosing <> 38
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -128,9 +128,32 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 286 OR v_src_fda <> 99 OR v_src_dailymed <> 5 OR v_src_anvisa <> 4 OR v_src_null <> 38 THEN
+  IF v_src_goodman <> 292 OR v_src_fda <> 102 OR v_src_dailymed <> 5 OR v_src_anvisa <> 4 OR v_src_null <> 40 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.vademecum_active_ingredients
+    WHERE id = 'DRG-AMIKACINA'
+      AND primary_chapter_id = 'CH-59'
+      AND dosing_source = 'Goodman 14e'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: DRG-AMIKACINA must be seeded pending_clinical_approval with Goodman 14e dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-NETILMICINA', 'DRG-KANAMICINA')
+      AND guardia_adult_dosing IS NULL
+      AND dosing_source IS NULL
+      AND publication_status = 'pending_clinical_approval'
+  ) <> 2 THEN
+    RAISE EXCEPTION 'FAIL: 2 CH-59 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
   END IF;
 
   IF NOT EXISTS (
@@ -981,6 +1004,110 @@ END $search_checks_post_ch18$;
 
 RESET ROLE;
 
+-- 7d. Approve CH-59 as service_role and verify exact 12 published (9 Goodman + 3 FDA label; excluding 2 NULL blocked).
+DO $approve_ch59$
+DECLARE
+  v_r59 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r59 := public.approve_vademecum_publication('CH-59', 'approved_published', 'CI contract test CH-59', NULL);
+
+  IF (v_r59 -> 'updated_counts' ->> 'families')::int <> 3
+     OR (v_r59 -> 'updated_counts' ->> 'active_ingredients')::int <> 12
+     OR (v_r59 -> 'updated_counts' ->> 'interactions')::int <> 37
+     OR (v_r59 -> 'updated_counts' ->> 'patient_context_rules')::int <> 26
+     OR (v_r59 -> 'updated_counts' ->> 'adverse_reactions')::int <> 17
+     OR (v_r59 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 10
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-59 unexpected approval counts: %', v_r59;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 245 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-59 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-NETILMICINA', 'DRG-KANAMICINA')
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing IS NULL
+  ) <> 2 THEN
+    RAISE EXCEPTION 'FAIL: 2 CH-59 blocked drugs must remain pending with NULL dosing';
+  END IF;
+END $approve_ch59$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch59$
+DECLARE
+  v_amik_n int;
+  v_tobra_n int;
+  v_colis_n int;
+  v_meten_n int;
+  v_ch59_blocked_leak int;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_amik_n
+  FROM public.search_vademecum_ingredients('amikacina', 10, false)
+  WHERE id = 'DRG-AMIKACINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_tobra_n
+  FROM public.search_vademecum_ingredients('tobramicina', 10, false)
+  WHERE id = 'DRG-TOBRAMICINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_colis_n
+  FROM public.search_vademecum_ingredients('colistina', 10, false)
+  WHERE id = 'DRG-COLISTINA' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_meten_n
+  FROM public.search_vademecum_ingredients('metenamina', 10, false)
+  WHERE id = 'DRG-METENAMINA' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_ch59_blocked_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('netilmicina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('kanamicina', 20, false)
+  ) s
+  WHERE s.id IN ('DRG-NETILMICINA', 'DRG-KANAMICINA')
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_amik_n <> 1 OR v_tobra_n <> 1 OR v_colis_n <> 1 OR v_meten_n <> 1 OR v_ch59_blocked_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-59 search check failed amik=%, tobra=%, colis=%, meten=%, blocked_leak=%',
+      v_amik_n, v_tobra_n, v_colis_n, v_meten_n, v_ch59_blocked_leak;
+  END IF;
+END $search_checks_post_ch59$;
+
+RESET ROLE;
+
 -- 8. Verify patient FAQ seed invariants, privileges, and CHECK consistency guard.
 DO $patient_faq_checks$
 DECLARE
@@ -1043,6 +1170,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) seed & PK engine counts (432 entries: 430 validated_monograph + 2 interaction_trigger; 299 approved / 133 pending [91 dose-completed pending approval + 42 blocked; 0 CH-14/CH-18 published]; 394 nonblank dosing / 36 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (286 Goodman + 99 FDA + 5 DailyMed + 4 ANVISA bula + 38 NULL), INT-T181-A5-065 QTc fix, CH-14 Bisoprolol & CH-18 Escitalopram gaps, PK families & triggers verified' AS result;
+SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-59 (#1358) seed & PK engine counts (443 entries: 441 validated_monograph + 2 interaction_trigger; 299 approved / 144 pending [100 dose-completed pending approval + 44 blocked; 0 CH-14/CH-18/CH-59 published]; 403 nonblank dosing / 38 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (292 Goodman + 102 FDA + 5 DailyMed + 4 ANVISA bula + 40 NULL), INT-T181-A5-065 QTc fix, CH-14/CH-18/CH-59 approval & search, PK families & triggers verified' AS result;
 
 ROLLBACK;

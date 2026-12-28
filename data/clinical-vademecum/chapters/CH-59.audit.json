@@ -1,0 +1,211 @@
+{
+  "chapter_id": "CH-59",
+  "completed_at": "2026-12-28T07:53:49.124272+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 59 (pp. 2179-2200, Conan MacDougall; Robert T. Schooley): inventario real congelado en 14 principios activos primarios (3 previos sin modificar publicados: DRG-GENTAMICINA, DRG-NITROFURANTOINA, DRG-FOSFOMICINA; + 11 nuevos: 6 con dosis adulta numérica en Goodman 14e [Tobramicina, Amikacina, Plazomicina, Estreptomicina, Paromomicina, Neomicina], 3 con NULL en Goodman rellenados estrictamente desde openFDA Rx monofármaco con setid/fecha [Colistina, Polimixina B, Metenamina], y 2 bloqueados explícitamente en NULL [Netilmicina, Kanamicina] sin pauta numérica adulta en Goodman ni etiqueta humana Rx en openFDA/DailyMed), 3 familias (2 previas + 1 nueva FAM-POLIMIXINAS), 37 interacciones (3 previas + 34 nuevas sin duplicar ninguno de los 8 pares previos que tocan CH-59 y con 0 stubs de otros capítulos), 26 reglas de contexto (8 previas + 18 nuevas), 17 RAM (4 previas + 13 nuevas) y 10 alternativas terapéuticas (1 previa + 9 nuevas). Bacteriófagos (pp. 2194-2197) excluidos por ser terapia experimental no aprobada. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 1,
+      "updated": 0,
+      "total_in_table": 124
+    },
+    "active_ingredients.json": {
+      "added": 11,
+      "updated": 0,
+      "total_in_table": 443
+    },
+    "interactions.json": {
+      "added": 34,
+      "updated": 0,
+      "total_in_table": 669
+    },
+    "patient_context_rules.json": {
+      "added": 18,
+      "updated": 0,
+      "total_in_table": 369
+    },
+    "adverse_reactions.json": {
+      "added": 13,
+      "updated": 0,
+      "total_in_table": 236
+    },
+    "therapeutic_alternatives.json": {
+      "added": 9,
+      "updated": 0,
+      "total_in_table": 149
+    }
+  },
+  "issue_ref": "#1358",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 59: Antibacterianos diversos: aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos",
+    "authors": "Conan MacDougall; Robert T. Schooley",
+    "pages_pdf": "2179-2200",
+    "page_count": 22,
+    "page_allocation_note": "Incluye 4.5 págs de bacteriófagos experimentales (pp. 2194-2197), 2 págs de cuadro resumen (pp. 2197-2198) y 2 págs de bibliografía (pp. 2199-2200); de ahí que el conteo real congelado sea +11 principios activos y +34 interacciones frente a la estimación paramétrica previa +15/+22 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 15,
+      "interactions": 22,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 2,
+      "active_ingredients": 3,
+      "interactions": 3,
+      "patient_context_rules": 8,
+      "adverse_reactions": 4,
+      "therapeutic_alternatives": 1
+    },
+    "new_added_ch59": {
+      "families": 1,
+      "active_ingredients": 11,
+      "interactions": 34,
+      "patient_context_rules": 18,
+      "adverse_reactions": 13,
+      "therapeutic_alternatives": 9
+    },
+    "frozen_total_ch59": {
+      "families": 3,
+      "active_ingredients": 14,
+      "interactions": 37,
+      "patient_context_rules": 26,
+      "adverse_reactions": 17,
+      "therapeutic_alternatives": 10
+    }
+  },
+  "dosing_breakdown_new_11": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-TOBRAMICINA",
+        "inn_es": "Tobramicina",
+        "source_pages": "pp. 2180-2189, 2197"
+      },
+      {
+        "drug_id": "DRG-AMIKACINA",
+        "inn_es": "Amikacina",
+        "source_pages": "pp. 2180-2189, 2197"
+      },
+      {
+        "drug_id": "DRG-PLAZOMICINA",
+        "inn_es": "Plazomicina",
+        "source_pages": "pp. 2180, 2182, 2184-2187, 2197"
+      },
+      {
+        "drug_id": "DRG-ESTREPTOMICINA",
+        "inn_es": "Estreptomicina",
+        "source_pages": "pp. 2180-2189, 2197-2198"
+      },
+      {
+        "drug_id": "DRG-PAROMOMICINA",
+        "inn_es": "Paromomicina",
+        "source_pages": "pp. 2180, 2183-2184, 2188, 2190, 2198"
+      },
+      {
+        "drug_id": "DRG-NEOMICINA",
+        "inn_es": "Neomicina",
+        "source_pages": "pp. 2180, 2184, 2188-2190, 2198"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-COLISTINA",
+        "inn_es": "Colistina",
+        "label_drug": "Coly-Mycin M Parenteral (colistimethate)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2190-2191, 2198 (remite a valoración por expertos)",
+        "set_id": "6d6e13e2-dc33-4b7b-84d0-66146a57c552",
+        "published_date": "2026-06-08",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:6d6e13e2-dc33-4b7b-84d0-66146a57c552"
+      },
+      {
+        "drug_id": "DRG-POLIMIXINA-B",
+        "inn_es": "Polimixina B",
+        "label_drug": "Polymyxin B Sulfate for Injection",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2190-2191, 2198 (remite a valoración por expertos; irrigación vesical combinada pp. 2188-2189)",
+        "set_id": "18daf0d1-b6f5-46f4-ab2f-01a594f3959c",
+        "published_date": "2022-04-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:18daf0d1-b6f5-46f4-ab2f-01a594f3959c"
+      },
+      {
+        "drug_id": "DRG-METENAMINA",
+        "inn_es": "Metenamina",
+        "label_drug": "Methenamine Hippurate Tablet / Methenamine Mandelate Tablet",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2193-2194, 2198 (solo ejemplo PK 2 g/día y toxicidad 4-8 g/día sin esquema por sal)",
+        "set_ids": [
+          {
+            "salt": "Methenamine Hippurate",
+            "set_id": "131a1322-0182-7a4e-e063-6394a90accbf",
+            "published_date": "2026-12-16",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:131a1322-0182-7a4e-e063-6394a90accbf"
+          },
+          {
+            "salt": "Methenamine Mandelate",
+            "set_id": "1d76d132-6fd8-4139-989b-0bc38257ea3b",
+            "published_date": "2026-03-26",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1d76d132-6fd8-4139-989b-0bc38257ea3b"
+          }
+        ]
+      }
+    ],
+    "blocked_explicit_null_no_fda_or_dailymed": [
+      {
+        "drug_id": "DRG-NETILMICINA",
+        "inn_es": "Netilmicina",
+        "goodman_pages": "pp. 2180, 2184, 2186",
+        "reason": "Goodman 14e solo cita ejemplo PK de dosis única IM (1.5 a 2 mg/kg para Cmax 4-12 mcg/mL, p. 2184) y metas TDM (valle <1-2 mcg/mL, pico 4-8 mcg/mL, p. 2186) sin pauta posológica adulta completa; ausente en Cuadro resumen (pp. 2197-2198); 0 registros en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-KANAMICINA",
+        "inn_es": "Kanamicina",
+        "goodman_pages": "pp. 2180, 2182, 2184, 2189",
+        "reason": "Goodman 14e solo cita ejemplo PK de dosis única IM (7.5 mg/kg para Cmax 20-35 mcg/mL, p. 2184) sin esquema posológico adulto completo ni ficha en Cuadro resumen (pp. 2197-2198); 0 etiquetas humanas Rx en openFDA (HTTP 404) y DailyMed solo contiene 3 registros veterinarios / ingrediente a granel (BULK INGREDIENT - ANIMAL DRUG, OTC ANIMAL DRUG LABEL, BULK INGREDIENT)."
+      }
+    ]
+  },
+  "existing_ch59_untouched": {
+    "published_drugs_3": [
+      "DRG-GENTAMICINA",
+      "DRG-NITROFURANTOINA",
+      "DRG-FOSFOMICINA"
+    ],
+    "families_2": [
+      "FAM-AMINOGLUCOSIDOS",
+      "FAM-ANTISEPTICOS-URINARIOS"
+    ],
+    "interactions_3": [
+      "INT-T181-A5-001",
+      "INT-T181-A5-002",
+      "INT-T181-A5-003"
+    ],
+    "cross_chapter_interactions_preserving_ch59_5": [
+      "INT-CH58-015",
+      "INT-CH58-017",
+      "INT-CH58-022",
+      "INT-CH58-026",
+      "INT-T181-A2-041"
+    ]
+  },
+  "excluded_experimental_or_non_monograph": [
+    "Bacteriófagos (pp. 2194-2197): terapia viral lítica experimental en ensayos clínicos / IND, sin aprobación FDA ni principio activo químico único (~10^31 variantes).",
+    "Sisomicina (p. 2180): citada únicamente como precursor químico semisintético de netilmicina y plazomicina.",
+    "Arbekacina (p. 2183): citada únicamente en fuente bibliográfica del Cuadro 59-1 (Sader et al., 2015).",
+    "Nebramicina (p. 2180): complejo fermentado fuente de tobramicina, no principio clínico independiente.",
+    "Ácido mandélico y ácido hipúrico (p. 2193): acidificantes/sales formuladas bajo DRG-METENAMINA.",
+    "Cloruro de amonio y ácido ascórbico (p. 2194): acidificantes urinarios adyuvantes mencionados en dos palabras sin ficha.",
+    "Sulfametizol (p. 2193): sulfonamida urinaria perteneciente a CH-57, ya cubierta por interacción de clase FAM-SULFONAMIDAS (INT-CH59-032)."
+  ],
+  "deferred_cross_chapter_interactions": [
+    "Aminoglucósidos x Anfotericina B (CH-61, p. 2190) — pendiente PR CH-61",
+    "Aminoglucósidos x Cisplatino (CH-70, p. 2190) — pendiente PR CH-70",
+    "Aminoglucósidos x Ácido etacrínico (CH-29, p. 2189) — pendiente PR CH-29",
+    "Aminoglucósidos x Bloqueadores neuromusculares / Anestésicos generales volátiles (CH-13 / CH-24, p. 2190) — mitigado por CTX-CH59-005 y ADR-CH59-001"
+  ],
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false
+  }
+}
