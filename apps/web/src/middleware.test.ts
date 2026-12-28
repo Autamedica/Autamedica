@@ -432,6 +432,23 @@ describe('Signed Argentina Mercado Pago broker bot-filter exemption in middlewar
 
     expect(source).toContain('pathname === "/api/ops/mercadopago/argentina-broker"');
     expect(source).toContain('pathname === "/api/ops/mercadopago/verified-argentina-payment"');
-    expect(source).toContain('if (!isSignedArgentinaBrokerRequest && isBlockedBot(userAgent))');
+    expect(source).toContain('!isSignedArgentinaBrokerRequest &&');
+    expect(source).toContain('isBlockedBot(userAgent)');
+  });
+});
+
+describe('Public read-only vademecum API v1 middleware policy', () => {
+  it('marks /api/v1/vademecum as public and exempts only GET/HEAD/OPTIONS from User-Agent bot blocking', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(path.resolve(__dirname, 'middleware.ts'), 'utf8');
+
+    expect(source).toContain('"/api/v1/vademecum"');
+    expect(source).toContain('const isPublicReadOnlyVademecumApiRequest =');
+    expect(source).toContain('pathname.startsWith("/api/v1/vademecum/")');
+    expect(source).toContain('context.request.method === "GET"');
+    expect(source).toContain('context.request.method === "HEAD"');
+    expect(source).toContain('context.request.method === "OPTIONS"');
+    expect(source).toContain('!isPublicReadOnlyVademecumApiRequest &&');
   });
 });
