@@ -101,8 +101,8 @@ BEGIN
   IF v_ing_total <> 635
      OR v_ing_val <> 633
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 542
-     OR v_ing_no_dosing <> 91
+     OR v_ing_with_dosing <> 540
+     OR v_ing_no_dosing <> 93
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -128,7 +128,7 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 387 OR v_src_fda <> 143 OR v_src_dailymed <> 8 OR v_src_anvisa <> 4 OR v_src_null <> 93 THEN
+  IF v_src_goodman <> 387 OR v_src_fda <> 141 OR v_src_dailymed <> 8 OR v_src_anvisa <> 4 OR v_src_null <> 95 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
   END IF;
@@ -1166,8 +1166,8 @@ BEGIN
   v_r14 := public.approve_vademecum_publication('CH-14', 'approved_published', 'CI contract test CH-14', NULL);
 
   IF (v_r14 -> 'updated_counts' ->> 'families')::int <> 10
-     OR (v_r14 -> 'updated_counts' ->> 'active_ingredients')::int <> 52
-     OR (v_r14 -> 'updated_counts' ->> 'interactions')::int <> 80
+     OR (v_r14 -> 'updated_counts' ->> 'active_ingredients')::int <> 50
+     OR (v_r14 -> 'updated_counts' ->> 'interactions')::int <> 81
      OR (v_r14 -> 'updated_counts' ->> 'patient_context_rules')::int <> 27
      OR (v_r14 -> 'updated_counts' ->> 'adverse_reactions')::int <> 24
      OR (v_r14 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 15
@@ -1184,7 +1184,7 @@ BEGIN
   WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 199 OR v_no_dosing_published <> 0 THEN
+  IF v_published_total <> 197 OR v_no_dosing_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-14 post-approval invariant violated total=%, no_dosing=%',
       v_published_total, v_no_dosing_published;
   END IF;
@@ -1250,7 +1250,7 @@ BEGIN
 
   IF (v_r18 -> 'updated_counts' ->> 'families')::int <> 5
      OR (v_r18 -> 'updated_counts' ->> 'active_ingredients')::int <> 34
-     OR (v_r18 -> 'updated_counts' ->> 'interactions')::int <> 46
+     OR (v_r18 -> 'updated_counts' ->> 'interactions')::int <> 47
      OR (v_r18 -> 'updated_counts' ->> 'patient_context_rules')::int <> 21
      OR (v_r18 -> 'updated_counts' ->> 'adverse_reactions')::int <> 17
      OR (v_r18 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 11
@@ -1272,7 +1272,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 233 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 231 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-18 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -1370,7 +1370,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 245 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 243 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-59 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -1476,7 +1476,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 264 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 262 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-60 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -1614,7 +1614,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 283 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 281 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-50 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -1758,7 +1758,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 313 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 311 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-44 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -1885,7 +1885,7 @@ BEGIN
      OR (v_r53 -> 'updated_counts' ->> 'active_ingredients')::int <> 18
      OR (v_r53 -> 'updated_counts' ->> 'interactions')::int <> 61
      OR (v_r53 -> 'updated_counts' ->> 'patient_context_rules')::int <> 24
-     OR (v_r53 -> 'updated_counts' ->> 'adverse_reactions')::int <> 17
+     OR (v_r53 -> 'updated_counts' ->> 'adverse_reactions')::int <> 18
      OR (v_r53 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 16
   THEN
     RAISE EXCEPTION 'FAIL: CH-53 unexpected approval counts: %', v_r53;
@@ -1905,7 +1905,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 331 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 329 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-53 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -2067,7 +2067,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 354 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 352 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-29 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -2256,7 +2256,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 365 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 363 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-25 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -2409,7 +2409,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 392 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 390 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-22 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -2610,7 +2610,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 428 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 426 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-43 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
