@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T13:57:45.064324+00:00`
-- **Unidades completadas y validadas:** `12 / 78` (`15.38%`)
-- **Cobertura real por páginas:** `422 / 2982` págs (`14.15%`)
-- **Oleada 1 (Guardia Crítica):** `11 / 25` capítulos
-- **Principios activos:** `512` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `428` aprobados por curaduría + `86` pendientes (`86` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T13:58:24.972966+00:00`
+- **Unidades completadas y validadas:** `13 / 78` (`16.67%`)
+- **Cobertura real por páginas:** `447 / 2982` págs (`14.99%`)
+- **Oleada 1 (Guardia Crítica):** `12 / 25` capítulos
+- **Principios activos:** `526` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `438` aprobados por curaduría + `90` pendientes (`90` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `140` familias · `786` interacciones · `424` reglas de contexto paciente · `281` RAM · `177` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `142` familias · `830` interacciones · `443` reglas de contexto paciente · `295` RAM · `189` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -34,7 +34,7 @@
 | `CH-44` | `wave_1_guardia_critical` | 1630–1679 (50p) | `completed_validated` | 46 | 50 | 26 | 21 | 12 | CAPÍTULO 44: Farmacología pulmonar |
 | `CH-50` | `wave_1_guardia_critical` | 1874–1911 (38p) | `completed_validated` | 21 | 52 | 24 | 17 | 13 | CAPÍTULO 50: Hormona adrenocorticotrópica, esteroides suprarrenales y corteza suprarrenal |
 | `CH-51` | `wave_1_guardia_critical` | 1912–1959 (48p) | `in_progress` | 10 | 21 | 24 | 12 | 6 | CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia |
-| `CH-53` | `wave_1_guardia_critical` | 2003–2027 (25p) | `in_progress` | 8 | 17 | 5 | 3 | 4 | CAPÍTULO 53: Farmacología del tubo digestivo |
+| `CH-53` | `wave_1_guardia_critical` | 2003–2027 (25p) | `completed_validated` | 22 | 61 | 24 | 17 | 16 | CAPÍTULO 53: Farmacología del tubo digestivo |
 | `CH-54` | `wave_1_guardia_critical` | 2028–2084 (57p) | `in_progress` | 5 | 5 | 9 | 6 | 1 | CAPÍTULO 54: Motilidad gastrointestinal y flujo del agua, vómito y enfermedad biliar y pancreática |
 | `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `completed_validated` | 17 | 29 | 21 | 16 | 10 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |
 | `CH-58` | `wave_1_guardia_critical` | 2143–2178 (36p) | `completed_validated` | 45 | 27 | 23 | 17 | 15 | CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos |
