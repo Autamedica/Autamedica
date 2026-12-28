@@ -1,0 +1,445 @@
+{
+  "chapter_id": "CH-44",
+  "completed_at": "2026-12-28T13:57:44.676636+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 44 (pp. 1630-1679, Peter J. Barnes; referencias cruzadas Cap. 11 pp. 375-387, Cap. 36 p. 1332, Cap. 41 pp. 1514 y 1516, Cap. 50 pp. 1893-1895 y 1908): inventario real congelado en 46 principios activos primarios (9 previos publicados sin modificar [DRG-AMINOFILINA, DRG-BECLOMETASONA, DRG-BUDESONIDA, DRG-FLUTICASONA, DRG-FORMOTEROL, DRG-IPRATROPIO, DRG-MONTELUKAST, DRG-SALBUTAMOL, DRG-TEOFILINA] + 37 nuevos: 10 con dosis adulta numérica en Goodman 14e [DRG-TIOTROPIO, DRG-UMECLIDINIO, DRG-ACLIDINIO, DRG-GLUCOPIRROLATO, DRG-CICLESONIDA, DRG-ZAFIRLUKAST, DRG-ZILEUTON, DRG-TEZEPELUMAB, DRG-BENZONATATO, DRG-DOXAPRAM], 11 con NULL en Goodman o errata editorial de imprenta corregida [Roflumilast 500 mcg vs errata '500 mg' p. 1646] rellenados estrictamente desde openFDA con setid/fecha [DRG-ROFLUMILAST, DRG-ENSIFENTRINA, DRG-MOMETASONA, DRG-OMALIZUMAB, DRG-MEPOLIZUMAB, DRG-RESLIZUMAB, DRG-BENRALIZUMAB, DRG-DUPILUMAB, DRG-CROMOGLICATO-SODICO, DRG-DORNASA-ALFA, DRG-GUAIFENESINA], y 16 bloqueados explícitamente con guardia_adult_dosing=NULL y dosing_source=NULL [DRG-FLUNISOLIDA, DRG-SULFATO-MAGNESIO, DRG-NEDOCROMIL, DRG-DOXOFILINA, DRG-ENPROFILINA, DRG-PRANLUKAST, DRG-BAMBUTEROL, DRG-TULOBUTEROL, DRG-RIMITEROL, DRG-CARBOCISTEINA, DRG-METILCISTEINA, DRG-ERDOSTEINA, DRG-BROMHEXINA, DRG-MOGUISTEINA, DRG-GEFAPIXANT, DRG-ALMITRINA]; además 11 agonistas β de CH-14 y demás fármacos de otros capítulos reutilizados sin duplicación), 10 familias (4 previas + 6 nuevas: FAM-ANTICOLINERGICOS-INHALADOS, FAM-INHIBIDORES-PDE4, FAM-BIOLOGICOS-ASMA, FAM-CROMONAS, FAM-MUCOLITICOS-EXPECTORANTES, FAM-ESTIMULANTES-RESPIRATORIOS), 50 interacciones (14 previas + 36 nuevas sin duplicar ningún par previo y con 0 stubs ni familias huérfanas), 26 reglas de contexto (6 previas + 20 nuevas), 21 RAM (5 previas + 16 nuevas) y 12 alternativas terapéuticas (2 previas + 10 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 6,
+      "updated": 0,
+      "total_in_table": 135
+    },
+    "active_ingredients.json": {
+      "added": 37,
+      "updated": 0,
+      "total_in_table": 497
+    },
+    "interactions.json": {
+      "added": 36,
+      "updated": 0,
+      "total_in_table": 742
+    },
+    "patient_context_rules.json": {
+      "added": 20,
+      "updated": 0,
+      "total_in_table": 405
+    },
+    "adverse_reactions.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 266
+    },
+    "therapeutic_alternatives.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 167
+    }
+  },
+  "issue_ref": "#1356",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 44: Farmacología pulmonar",
+    "author": "Peter J. Barnes",
+    "pages_pdf": "1630-1679",
+    "page_count": 50,
+    "bibliography_pages": "1672-1679 (8 págs)",
+    "cross_chapter_pages_consulted": {
+      "CH-11": "375, 377-378, 380-384, 387 (LAMA / glucopirrolato PK)",
+      "CH-36": "1332 (Zafirlukast x Warfarina vía CYP2C9)",
+      "CH-41": "1514, 1516 (Zileutón / Zafirlukast / Pranlukast)",
+      "CH-50": "1893-1895, 1908 (Corticoesteroides inhalados vs sistémicos)",
+      "CH-60": "2212 (Claritromicina x metilxantinas)"
+    },
+    "editorial_errata_caught": [
+      "Roflumilast p. 1646: la traducción al español imprime 'comprimido de 500 mg' (error de imprenta 1000x); verificado y corregido a 500 mcg/día (con inicio opcional 250 mcg/día x 4 sem) desde etiqueta oficial openFDA (setid 30dd6eae-6435-cae1-e063-6294a90a003b, 2026-12-17).",
+      "Roflumilast p. 1671: el cuadro resumen imprime 'CYP4A3' en lugar de 'CYP3A4' (correcto en el texto principal p. 1646)."
+    ]
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 31,
+      "interactions": 42,
+      "note": "Estimación paramétrica previa en #1325 y #1356; no es dato."
+    },
+    "existing_loaded": {
+      "families": 4,
+      "active_ingredients": 9,
+      "interactions": 14,
+      "patient_context_rules": 6,
+      "adverse_reactions": 5,
+      "therapeutic_alternatives": 2
+    },
+    "new_added_ch44": {
+      "families": 6,
+      "active_ingredients": 37,
+      "interactions": 36,
+      "patient_context_rules": 20,
+      "adverse_reactions": 16,
+      "therapeutic_alternatives": 10
+    },
+    "frozen_total_ch44": {
+      "families": 10,
+      "active_ingredients": 46,
+      "interactions": 50,
+      "patient_context_rules": 26,
+      "adverse_reactions": 21,
+      "therapeutic_alternatives": 12
+    }
+  },
+  "dosing_breakdown_new_37": {
+    "goodman_14e_numeric_10": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "inn_es": "Tiotropio",
+        "source_pages": "pp. 1644-1645, 1665, 1669-1670; Cap. 11 pp. 375, 377-378, 380-381, 387"
+      },
+      {
+        "drug_id": "DRG-UMECLIDINIO",
+        "inn_es": "Umeclidinio",
+        "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 375, 377, 380, 387"
+      },
+      {
+        "drug_id": "DRG-ACLIDINIO",
+        "inn_es": "Aclidinio",
+        "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 375, 377-378, 380, 387"
+      },
+      {
+        "drug_id": "DRG-GLUCOPIRROLATO",
+        "inn_es": "Glucopirrolato",
+        "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 382-384, 387"
+      },
+      {
+        "drug_id": "DRG-CICLESONIDA",
+        "inn_es": "Ciclesonida",
+        "source_pages": "pp. 1635, 1654-1657, 1670; Cap. 50 pp. 1894, 1908"
+      },
+      {
+        "drug_id": "DRG-ZAFIRLUKAST",
+        "inn_es": "Zafirlukast",
+        "source_pages": "pp. 1649, 1659-1660, 1671; Cap. 36 p. 1332; Cap. 41 p. 1516"
+      },
+      {
+        "drug_id": "DRG-ZILEUTON",
+        "inn_es": "Zileutón",
+        "source_pages": "pp. 1649, 1659-1660, 1671; Cap. 41 pp. 1514, 1516"
+      },
+      {
+        "drug_id": "DRG-TEZEPELUMAB",
+        "inn_es": "Tezepelumab",
+        "source_pages": "pp. 1664, 1671-1672"
+      },
+      {
+        "drug_id": "DRG-BENZONATATO",
+        "inn_es": "Benzonatato",
+        "source_pages": "p. 1666"
+      },
+      {
+        "drug_id": "DRG-DOXAPRAM",
+        "inn_es": "Doxapram",
+        "source_pages": "p. 1667"
+      }
+    ],
+    "fda_label_for_goodman_null_or_erratum_11": [
+      {
+        "drug_id": "DRG-ROFLUMILAST",
+        "inn_es": "Roflumilast",
+        "label_drug": "Roflumilast tablets (500 mcg; 250 mcg titration)",
+        "goodman_note": "Goodman 14e ed. española p. 1646 imprime errata 1000x ('comprimido de 500 mg') y p. 1671 omite cifra (y escribe 'CYP4A3'); dosis adulta verificada 500 mcg/día vía openFDA.",
+        "set_id": "30dd6eae-6435-cae1-e063-6294a90a003b",
+        "published_date": "2026-12-17",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:30dd6eae-6435-cae1-e063-6294a90a003b"
+      },
+      {
+        "drug_id": "DRG-ENSIFENTRINA",
+        "inn_es": "Ensifentrina",
+        "label_drug": "Ohtuvayre (ensifentrine inhalation suspension 3 mg/2.5 mL)",
+        "goodman_note": "Goodman 14e p. 1646 la cita en fase III para EPOC sin pauta numérica; posteriormente aprobada por FDA.",
+        "set_id": "e6433c98-41a0-4f99-8f7f-d0e9db6e3f40",
+        "published_date": "2026-10-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e6433c98-41a0-4f99-8f7f-d0e9db6e3f40"
+      },
+      {
+        "drug_id": "DRG-MOMETASONA",
+        "inn_es": "Mometasona",
+        "label_drug": "ASMANEX HFA / ASMANEX TWISTHALER (mometasone furoate inhalation)",
+        "goodman_note": "Goodman 14e pp. 1655, 1657 cita equivalencia de clase <=400 mcg/día sin esquema propio por dispositivo.",
+        "set_ids": [
+          {
+            "formulation": "ASMANEX HFA (pMDI)",
+            "set_id": "0c6d63da-41bc-4894-bead-198e66c848ac",
+            "published_date": "2026-07-07",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0c6d63da-41bc-4894-bead-198e66c848ac"
+          },
+          {
+            "formulation": "ASMANEX TWISTHALER (DPI)",
+            "set_id": "10b36fb2-6b0d-4f20-b197-3564d6f594b9",
+            "published_date": "2026-07-07",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:10b36fb2-6b0d-4f20-b197-3564d6f594b9"
+          }
+        ]
+      },
+      {
+        "drug_id": "DRG-OMALIZUMAB",
+        "inn_es": "Omalizumab",
+        "label_drug": "XOLAIR (omalizumab subcutaneous injection)",
+        "goodman_note": "Goodman 14e p. 1661 indica SC cada 2-4 semanas según IgE basal y p. 1671 remite explícitamente al prospecto FDA.",
+        "set_id": "7f6a2191-adfb-48b9-9bfa-0d9920479f0d",
+        "published_date": "2026-11-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7f6a2191-adfb-48b9-9bfa-0d9920479f0d"
+      },
+      {
+        "drug_id": "DRG-MEPOLIZUMAB",
+        "inn_es": "Mepolizumab",
+        "label_drug": "Nucala (mepolizumab subcutaneous injection)",
+        "goodman_note": "Goodman 14e p. 1661 indica SC cada 4 semanas sin cifra y p. 1671 remite al prospecto FDA.",
+        "set_id": "fefb887c-e4ac-431e-8893-e9d1a5a63fea",
+        "published_date": "2025-08-06",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:fefb887c-e4ac-431e-8893-e9d1a5a63fea"
+      },
+      {
+        "drug_id": "DRG-RESLIZUMAB",
+        "inn_es": "Reslizumab",
+        "label_drug": "CINQAIR (reslizumab intravenous infusion)",
+        "goodman_note": "Goodman 14e p. 1661 indica IV cada 4 semanas sin mg/kg y p. 1671 remite al prospecto FDA.",
+        "set_id": "053b9158-2a5b-48b9-bf47-5fa78a35ec33",
+        "published_date": "2020-02-29",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:053b9158-2a5b-48b9-bf47-5fa78a35ec33"
+      },
+      {
+        "drug_id": "DRG-BENRALIZUMAB",
+        "inn_es": "Benralizumab",
+        "label_drug": "FASENRA (benralizumab subcutaneous injection)",
+        "goodman_note": "Goodman 14e p. 1661 indica SC cada 8 semanas sin mg y p. 1671 remite al prospecto FDA.",
+        "set_id": "da6aca1a-19ed-44a4-abb7-696c7d58b784",
+        "published_date": "2026-05-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:da6aca1a-19ed-44a4-abb7-696c7d58b784"
+      },
+      {
+        "drug_id": "DRG-DUPILUMAB",
+        "inn_es": "Dupilumab",
+        "label_drug": "Dupixent (dupilumab subcutaneous injection)",
+        "goodman_note": "Goodman 14e p. 1662 indica SC cada 2 semanas sin mg y p. 1671 remite al prospecto FDA.",
+        "set_id": "595f437d-2729-40bb-9c62-c8ece1f82780",
+        "published_date": "2026-04-22",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:595f437d-2729-40bb-9c62-c8ece1f82780"
+      },
+      {
+        "drug_id": "DRG-CROMOGLICATO-SODICO",
+        "inn_es": "Cromoglicato sódico",
+        "label_drug": "Cromolyn Sodium Inhalation Solution USP (20 mg/2 mL unit-dose vial)",
+        "goodman_note": "Goodman 14e pp. 1634, 1663 no incluye posología numérica adulta.",
+        "set_id": "0209cd6c-5c43-0b93-e063-6294a90ac964",
+        "published_date": "2025-12-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0209cd6c-5c43-0b93-e063-6294a90ac964"
+      },
+      {
+        "drug_id": "DRG-DORNASA-ALFA",
+        "inn_es": "Dornasa alfa",
+        "label_drug": "Pulmozyme (dornase alfa inhalation solution 2.5 mg/2.5 mL)",
+        "goodman_note": "Goodman 14e p. 1665 no incluye dosis numérica.",
+        "set_id": "d8c78a7e-ff99-48f3-8952-643ec2ea0f86",
+        "published_date": "2025-12-17",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:d8c78a7e-ff99-48f3-8952-643ec2ea0f86"
+      },
+      {
+        "drug_id": "DRG-GUAIFENESINA",
+        "inn_es": "Guaifenesina",
+        "label_drug": "Mucinex (guaifenesin 600 mg extended-release tablets)",
+        "goodman_note": "Goodman 14e pp. 1665-1666 la cita como único expectorante aprobado por FDA sin cifra posológica.",
+        "set_id": "0129f47d-abc2-414c-b4e1-1064c5d6a623",
+        "published_date": "2024-07-25",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0129f47d-abc2-414c-b4e1-1064c5d6a623"
+      }
+    ],
+    "dailymed_for_goodman_null_0": [],
+    "blocked_explicit_null_dose_gate_16": [
+      {
+        "drug_id": "DRG-FLUNISOLIDA",
+        "inn_es": "Flunisolida",
+        "goodman_pages": "p. 1657; Cap. 50 pp. 1894, 1908",
+        "reason": "Sin dosis inhalada pulmonar en Goodman 14e; la formulación pulmonar inhalada (AeroSpan) está descontinuada en EE.UU. y openFDA/DailyMed solo conservan spray nasal para rinitis (se bloquea en NULL para evitar confusión de vía en asma)."
+      },
+      {
+        "drug_id": "DRG-SULFATO-MAGNESIO",
+        "inn_es": "Sulfato de magnesio",
+        "goodman_pages": "p. 1651",
+        "reason": "Goodman 14e p. 1651 recomienda MgSO4 IV o nebulizado en asma aguda grave (FEV1 <30%) sin dosis numérica; la etiqueta openFDA IV (setid 5176ed24-015e-43fe-9eb4-85098debf5f1, 2026-11-02) aprueba únicamente hipomagnesemia y eclampsia/preeclampsia, no broncodilatación asmática."
+      },
+      {
+        "drug_id": "DRG-NEDOCROMIL",
+        "inn_es": "Nedocromil sódico",
+        "goodman_pages": "p. 1663",
+        "reason": "Sin dosis adulta en Goodman 14e (ya no recomendado para asma) y 0 etiquetas en openFDA (HTTP 404) ni DailyMed."
+      },
+      {
+        "drug_id": "DRG-DOXOFILINA",
+        "inn_es": "Doxofilina",
+        "goodman_pages": "p. 1647",
+        "reason": "Disponible solo en algunos países fuera de EE.UU.; sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-ENPROFILINA",
+        "inn_es": "Enprofilina",
+        "goodman_pages": "p. 1647",
+        "reason": "Sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-PRANLUKAST",
+        "inn_es": "Pranlukast",
+        "goodman_pages": "p. 1659; Cap. 41 p. 1516",
+        "reason": "No disponible en EE.UU. (p. 1659); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-BAMBUTEROL",
+        "inn_es": "Bambuterol",
+        "goodman_pages": "p. 1638",
+        "reason": "No disponible en EE.UU. (p. 1638); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-TULOBUTEROL",
+        "inn_es": "Tulobuterol",
+        "goodman_pages": "p. 1638",
+        "reason": "No disponible en EE.UU. (p. 1638); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-RIMITEROL",
+        "inn_es": "Rimiterol",
+        "goodman_pages": "p. 1638",
+        "reason": "No disponible en EE.UU. (p. 1638); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-CARBOCISTEINA",
+        "inn_es": "Carbocisteína",
+        "goodman_pages": "p. 1665",
+        "reason": "Disponible solo fuera de EE.UU. (p. 1665); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-METILCISTEINA",
+        "inn_es": "Metilcisteína",
+        "goodman_pages": "p. 1665",
+        "reason": "Disponible solo fuera de EE.UU. (p. 1665); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-ERDOSTEINA",
+        "inn_es": "Erdosteína",
+        "goodman_pages": "p. 1665",
+        "reason": "Disponible solo fuera de EE.UU. (p. 1665); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-BROMHEXINA",
+        "inn_es": "Bromhexina",
+        "goodman_pages": "p. 1665",
+        "reason": "Disponible solo fuera de EE.UU. (p. 1665); sin dosis adulta en Goodman 14e, 0 etiquetas en openFDA (HTTP 404) y DailyMed solo contiene 3 registros de polvo a granel (API powder) sin etiqueta clínica humana."
+      },
+      {
+        "drug_id": "DRG-MOGUISTEINA",
+        "inn_es": "Moguisteína",
+        "goodman_pages": "p. 1666",
+        "reason": "No disponible en EE.UU. (p. 1666); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-GEFAPIXANT",
+        "inn_es": "Gefapixant",
+        "goodman_pages": "p. 1667",
+        "reason": "Sin dosis adulta en Goodman 14e y 0 etiquetas aprobadas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-ALMITRINA",
+        "inn_es": "Almitrina",
+        "goodman_pages": "pp. 1667-1668",
+        "reason": "Disponibilidad restringida en la mayoría de los países (incluido EE.UU.) por neuropatía periférica (p. 1668); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      }
+    ]
+  },
+  "existing_ch44_untouched": {
+    "published_drugs_9": [
+      "DRG-AMINOFILINA",
+      "DRG-BECLOMETASONA",
+      "DRG-BUDESONIDA",
+      "DRG-FLUTICASONA",
+      "DRG-FORMOTEROL",
+      "DRG-IPRATROPIO",
+      "DRG-MONTELUKAST",
+      "DRG-SALBUTAMOL",
+      "DRG-TEOFILINA"
+    ],
+    "families_4": [
+      "FAM-AGONISTAS-BETA2",
+      "FAM-ANTILEUCOTRIENOS",
+      "FAM-CORTICOIDES-INHALADOS",
+      "FAM-METILXANTINAS"
+    ],
+    "interactions_14": [
+      "INT-T181-A3-013",
+      "INT-T181-A3-014",
+      "INT-T181-A3-020",
+      "INT-T181-A3-021",
+      "INT-T181-A3-022",
+      "INT-T181-A3-023",
+      "INT-T181-A3-024",
+      "INT-T181-A3-025",
+      "INT-T181-A3-026",
+      "INT-T181-A3-027",
+      "INT-T181-A3-028",
+      "INT-T181-A3-029",
+      "INT-T181-A3-030",
+      "INT-T181-A3-032"
+    ],
+    "cross_chapter_interactions_preserving_ch44_7": [
+      "INT-APP02-045",
+      "INT-CH14-062",
+      "INT-CH42-030",
+      "INT-CH42-031",
+      "INT-CH57-018",
+      "INT-CH60-011",
+      "INT-T181-A3-031"
+    ]
+  },
+  "existing_other_chapters_reused_without_duplication": {
+    "CH-14_beta_agonists_11": [
+      "DRG-ISOPROTERENOL",
+      "DRG-LEVALBUTEROL",
+      "DRG-METAPROTERENOL",
+      "DRG-TERBUTALINA",
+      "DRG-PIRBUTEROL",
+      "DRG-FENOTEROL",
+      "DRG-ARFORMOTEROL",
+      "DRG-SALMETEROL",
+      "DRG-INDACATEROL",
+      "DRG-VILANTEROL",
+      "DRG-OLODATEROL"
+    ],
+    "other_chapters": [
+      "DRG-ATROPINA (CH-11)",
+      "DRG-PREDNISONA, DRG-HIDROCORTISONA, DRG-METILPREDNISOLONA (CH-50); Prednisolona y Triamcinolona pertenecen a CH-50 (Cuadro 50-2 p. 1893)",
+      "DRG-N-ACETILCISTEINA (CH-76, ya cuenta con CTX-T181-A5-042 de CH-44)",
+      "DRG-CODEINA, DRG-MORFINA, DRG-DEXTROMETORFANO, DRG-NALOXONA (CH-23); Folcodina (p. 853), Metadona y Dihidrocodeína pertenecen a CH-23",
+      "DRG-DIAZEPAM, DRG-FLUMAZENIL (CH-22)",
+      "DRG-PREGABALINA (CH-20); Gabapentina pertenece a CH-20",
+      "DRG-FUROSEMIDA (CH-29); Acetazolamida (citada explícitamente como cap. 29 en p. 1668) y Manitol (pp. 1040-1042) pertenecen a CH-29",
+      "DRG-CETIRIZINA (CH-43); Azelastina pertenece a CH-43",
+      "DRG-CICLOSPORINA (CH-39), DRG-METOTREXATO (CH-70)"
+    ]
+  },
+  "excluded_experimental_or_non_monograph": [
+    "Cromakalim / Levcromakalim (p. 1651): desarrollo detenido por efectos adversos cardiovasculares y falta de eficacia en asma.",
+    "VIP / Ro 25-1533, activadores maxi-K, inhibidores de rho-cinasa/MLCK/miosina, agonistas TAS2R (p. 1651): experimentales/preclínicos.",
+    "CHF6001 (tanimilast, p. 1645), MABA (p. 1645), esteroides disociados / agonistas GR no esteroides (p. 1658): en investigación clínica.",
+    "Fevipiprant (antagonista DP2, p. 1663): desarrollo detenido tras fracaso de criterio primario.",
+    "Golimumab, Infliximab (p. 1662), Canakinumab, Brodalumab (p. 1664), Losmapimod (p. 1664), inhibidor EGFR nebulizado BIBW 2948 BS (p. 1665): ineficaces o tóxicos en asma/EPOC.",
+    "Anticuerpos anti-IL-33/ST2, antagonistas CCR4, inhibidores de triptasa/MMP9/NLRP3, antagonistas TRPV1/TRPA1/TRPV4 (pp. 1664, 1667): en investigación/fallidos.",
+    "Cafeína y Teobromina (pp. 1647, 1666): xantinas dietéticas naturales de referencia estructural/experimental, no monografías farmacéuticas del capítulo.",
+    "Solución salina hipertónica nebulizada (p. 1665), inmunoterapia con alérgenos (pp. 1662-1663), sales de oro / IVIG (p. 1660) y combinaciones fijas (modeladas vía sus principios individuales)."
+  ],
+  "deferred_cross_chapter_interactions": [
+    "Roflumilast x Enoxacina (p. 1646) — Enoxacina no existe en active_ingredients.json (cubierto por clase CYP1A2/3A4 en INT-CH44-001..005)",
+    "Tezepelumab / Biológicos de asma x Vacunas de microorganismos vivos atenuados (pp. 1671-1672) — vacunas pertenecen a CH-40 (pendiente PR CH-40)"
+  ],
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false
+  }
+}

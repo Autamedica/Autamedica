@@ -8517,6 +8517,1052 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH44-001",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1646, 1671",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo del AUC y la exposición sistémica de roflumilast, incrementando diarrea, náusea, cefalea e intolerancia por inhibición de PDE4.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración rutinaria con inhibidores potentes de CYP3A4 o valorar cuidadosamente riesgo-beneficio; considerar suspender roflumilast si aparecen efectos adversos intolerables.",
+    "monitoring_required": "Vigilar diarrea intensa, náusea persistente, cefalea, pérdida de peso y tolerabilidad clínica durante el tratamiento concomitante.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "elderly",
+      "low_body_weight"
+    ],
+    "mechanism": "Roflumilast se metaboliza ampliamente por CYP3A4 y CYP1A2 a su metabolito activo N-óxido; los inhibidores de CYP3A4 elevan el AUC sistémico (p. 1646; nota: p. 1671 imprime errata 'CYP4A3').",
+    "aucr_or_magnitude": "Incremento clínicamente relevante del AUC de roflumilast (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "rationale": "Optimizar terapia broncodilatadora inhalada LAMA/LABA en EPOC sin interacción CYP3A4 (pp. 1644-1646)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1646, 1671.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-002",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ERITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Eritromicina incrementa el AUC de roflumilast y potencia reacciones adversas gastrointestinales y del SNC mediadas por PDE4.",
+    "onset_window": "days_weeks",
+    "action_now": "Sopesar cuidadosamente riesgo-beneficio durante el ciclo con eritromicina o seleccionar un antibiótico sin inhibición de CYP3A4 (p. ej., azitromicina si está indicada).",
+    "monitoring_required": "Controlar diarrea, náusea, cefalea e intolerancia digestiva durante la coadministración.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "elderly"
+    ],
+    "mechanism": "Eritromicina inhibe CYP3A4, reduciendo la depuración metabólica de roflumilast y aumentando su AUC (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Aumento del AUC de roflumilast citado explícitamente (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "rationale": "Macrólido sin inhibición relevante de CYP3A4 cuando se requiere cobertura macrólida en exacerbación de EPOC."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-003",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-KETOCONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Ketoconazol incrementa marcadamente el AUC de roflumilast y eleva el riesgo de efectos adversos limitantes de dosis (diarrea, náusea, cefalea).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración siempre que existan alternativas antifúngicas sin inhibición fuerte de CYP3A4 o suspender temporalmente roflumilast.",
+    "monitoring_required": "Vigilar toxicidad gastrointestinal, cefalea y función hepática si el uso combinado es inevitable.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "elderly"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 por ketoconazol que incrementa el AUC sistémico de roflumilast (citado explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Incremento del AUC de roflumilast citado explícitamente (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-004",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUVOXAMINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Fluvoxamina inhibe simultáneamente CYP1A2 y CYP3A4, provocando un aumento sustancial de la exposición sistémica de roflumilast y mayor toxicidad PDE4.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la combinación con fluvoxamina; preferir un ISRS sin inhibición dual potente de CYP1A2/CYP3A4 (p. ej., sertralina o escitalopram).",
+    "monitoring_required": "Vigilar diarrea grave, náusea, cefalea, insomnio y pérdida de peso si no puede evitarse.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "psychiatric_history"
+    ],
+    "mechanism": "Inhibición dual de CYP1A2 y CYP3A4 por fluvoxamina sobre ambas vías metabólicas principales de roflumilast (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Elevación marcada del AUC por bloqueo dual CYP1A2/CYP3A4 (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "rationale": "ISRS sin inhibición potente de CYP1A2 ni CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-005",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CIMETIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Cimetidina aumenta el AUC de roflumilast y potencia la intolerancia gastrointestinal y la cefalea.",
+    "onset_window": "days_weeks",
+    "action_now": "Sustituir cimetidina por famotidina o un inhibidor de la bomba de protones sin inhibición dual de CYP1A2/CYP3A4.",
+    "monitoring_required": "Vigilar diarrea, náusea y cefalea si se coadministran.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Inhibición enzimática de CYP1A2 y CYP3A4 por cimetidina que incrementa el AUC de roflumilast (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Aumento del AUC de roflumilast citado explícitamente (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "rationale": "Antagonista H2 sin inhibición clínicamente significativa de CYP1A2/CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-006",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIFAMPICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Rifampicina disminuye la Cmáx y el AUC de roflumilast, comprometiendo su eficacia preventiva sobre las exacerbaciones de la EPOC.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la coadministración con rifampicina; no recomendar roflumilast mientras dure la inducción enzimática potente.",
+    "monitoring_required": "Reevaluar control de agudizaciones de EPOC y optimizar triple terapia inhalada ICS/LABA/LAMA.",
+    "patient_risk_modifiers": [
+      "copd_frequent_exacerbations"
+    ],
+    "mechanism": "Inducción potente de CYP3A4 por rifampicina que acelera el aclaramiento y reduce Cmáx y AUC de roflumilast (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Disminución marcada de Cmáx y AUC (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-007",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1646, 1671",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Los inductores fuertes de CYP disminuyen significativamente la exposición de roflumilast y reducen su eficacia clínica en EPOC.",
+    "onset_window": "days_weeks",
+    "action_now": "No coadministrar roflumilast con inductores enzimáticos potentes (carbamazepina, fenitoína, fenobarbital, rifampicina); utilizar alternativas sin inducción CYP.",
+    "monitoring_required": "Controlar frecuencia de exacerbaciones de EPOC si existió exposición a inductores CYP.",
+    "patient_risk_modifiers": [
+      "copd_frequent_exacerbations",
+      "epilepsy"
+    ],
+    "mechanism": "Inducción de CYP3A4 y CYP1A2 que reduce Cmáx, AUC y eficacia terapéutica de roflumilast (pp. 1646, 1671).",
+    "aucr_or_magnitude": "Reducción sustancial de AUC y eficacia terapéutica (pp. 1646, 1671)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1646, 1671.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-008",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina",
+    "drug_a_id": "DRG-TEOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZILEUTON",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zileutón reduce la eliminación de teofilina elevando su concentración plasmática (>15-20 mg/L), con riesgo de vómitos incoercibles, arritmias cardiacas y convulsiones.",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir la dosis de teofilina a la mitad al iniciar zileutón (o sustituir zileutón por montelukast) y medir niveles séricos de teofilina.",
+    "monitoring_required": "Determinación seriada de teofilinemia (meta 5-15 mg/L), ECG y vigilancia clínica de náusea, temblor o taquicardia.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP1A2 hepático de la teofilina por zileutón (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Disminución marcada de la depuración de teofilina; requiere reducir dosis ~50% (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MONTELUKAST",
+        "rationale": "Antileucotrieno sin inhibición relevante de CYP1A2 sobre teofilina (pp. 1649, 1659)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-009",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina",
+    "drug_a_id": "DRG-TEOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZAFIRLUKAST",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zafirlukast disminuye la eliminación hepática de teofilina, aumentando el riesgo de toxicidad xantínica (arritmias, convulsiones, vómitos).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la combinación o reducir dosis de teofilina y monitorizar estrechamente niveles plasmáticos; preferir montelukast si se requiere LTRA.",
+    "monitoring_required": "Control de teofilinemia (meta 5-15 mg/L) tras iniciar o ajustar zafirlukast y vigilancia de signos de toxicidad.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP de la teofilina por zafirlukast (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Disminución de la depuración de teofilina (Cuadro 44-2, p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MONTELUKAST",
+        "rationale": "LTRA sin inhibición CYP de la depuración de teofilina (pp. 1649, 1659)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-010",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZILEUTON",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zileutón reduce la eliminación de aminofilina (sal de teofilina), predisponiendo a toxicidad grave (arritmias ventriculares y convulsiones) durante infusión IV u oral.",
+    "onset_window": "hours_days",
+    "action_now": "Reducir a la mitad la dosis de carga/mantenimiento de aminofilina si el paciente recibe zileutón y medir concentraciones séricas frecuentes (p. 1649).",
+    "monitoring_required": "Teofilinemia seriada, monitorización electrocardiográfica continua en administración IV y control neurológico.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "elderly",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP1A2 de la fracción activa de teofilina liberada por aminofilina (p. 1649).",
+    "aucr_or_magnitude": "Reducción de dosis a la mitad recomendada ante factores que disminuyen la eliminación (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Los agonistas β2 nebulizados son más eficaces y seguros que aminofilina IV en agudizaciones (p. 1649)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-011",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZAFIRLUKAST",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zafirlukast disminuye la eliminación de aminofilina, elevando la concentración plasmática de teofilina hacia el rango tóxico.",
+    "onset_window": "hours_days",
+    "action_now": "Reducir a la mitad la dosis de aminofilina si existe uso concomitante de zafirlukast y controlar niveles séricos de teofilina.",
+    "monitoring_required": "Teofilinemia seriada y monitorización cardiaca en administración intravenosa.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "elderly",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP hepático de la teofilina derivada de aminofilina por zafirlukast (p. 1649).",
+    "aucr_or_magnitude": "Reducción de dosis a la mitad ante inhibición de depuración (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Broncodilatador nebulizado de primera línea en exacerbaciones sin interacción CYP (p. 1649)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-012",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1649, 1659; Cap. 36 p. 1332",
+    "source_section": "Antileucotrienos / Interacciones de warfarina por inhibición CYP2C9",
+    "drug_a_id": "DRG-ZAFIRLUKAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Agravamiento del riesgo de hemorragia grave y elevación del INR por menor metabolismo de warfarina.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la combinación prefiriendo montelukast o ICS; si es imprescindible, monitorizar estrechamente el INR y reducir dosis de warfarina según respuesta.",
+    "monitoring_required": "Control seriado de INR al iniciar, ajustar o suspender zafirlukast y vigilancia clínica de signos de sangrado.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "bleeding_history",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Zafirlukast inhibe la enzima CYP2C9 responsable del metabolismo de S-warfarina (citado explícitamente en Cap. 36 p. 1332).",
+    "aucr_or_magnitude": "Aumento clínicamente significativo de exposición a warfarina y riesgo hemorrágico (Cap. 36 p. 1332)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MONTELUKAST",
+        "rationale": "LTRA sin inhibición de CYP2C9 sobre el metabolismo de warfarina (Cap. 36 p. 1332; Cap. 44 p. 1659)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1649, 1659; Cap. 36 p. 1332; Cap. 36 p. 1332.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-013",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ERITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Eritromicina inhibe el metabolismo de aminofilina, elevando la concentración plasmática de teofilina con riesgo de arritmias y convulsiones.",
+    "onset_window": "hours_days",
+    "action_now": "Reducir dosis de aminofilina a la mitad y monitorizar niveles plasmáticos, o sustituir eritromicina por azitromicina.",
+    "monitoring_required": "Teofilinemia seriada (meta 5-15 mg/L) y monitorización ECG durante administración parenteral.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición de CYP hepático por eritromicina que reduce la depuración de aminofilina/teofilina (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Reducción de depuración que exige disminuir dosis ~50% (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "rationale": "Macrólido sin inhibición relevante del metabolismo de teofilina/aminofilina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-014",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649; Cap. 60 p. 2212",
+    "source_section": "Cuadro 44-2 / Interacciones de macrólidos con metilxantinas",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CLARITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Claritromicina reduce la depuración hepática de aminofilina, aumentando el riesgo de intoxicación por teofilina (arritmias, convulsiones, vómitos).",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración seleccionando azitromicina o reducir a la mitad la dosis de aminofilina con medición frecuente de teofilinemia.",
+    "monitoring_required": "Concentraciones séricas de teofilina y monitorización electrocardiográfica.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición enzimática hepática por claritromicina sobre el metabolismo de teofilina/aminofilina (p. 1649; Cap. 60 p. 2212).",
+    "aucr_or_magnitude": "Disminución clínicamente relevante de la eliminación de teofilina (p. 1649; Cap. 60 p. 2212)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "rationale": "Macrólido sin inhibición significativa de CYP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649; Cap. 60 p. 2212; Cap. 60 p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-015",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ALOPURINOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Alopurinol disminuye la depuración de aminofilina y puede incrementar la teofilinemia hacia niveles tóxicos.",
+    "onset_window": "days_weeks",
+    "action_now": "Ajustar la dosis de aminofilina y verificar concentraciones plasmáticas de teofilina, especialmente con dosis altas de alopurinol.",
+    "monitoring_required": "Teofilinemia al iniciar o modificar dosis y vigilancia de náusea, taquicardia o inquietud.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "renal_impairment"
+    ],
+    "mechanism": "Inhibición del metabolismo oxidativo hepático de teofilina por alopurinol (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Disminución de depuración de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-016",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIFAMPICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Rifampicina acelera la eliminación hepática de aminofilina y reduce sus niveles séricos, causando pérdida de eficacia broncodilatadora.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar respuesta clínica y teofilinemia; ajustar dosis durante el tratamiento con rifampicina y reducirla al suspender el inductor para evitar toxicidad de rebote.",
+    "monitoring_required": "Teofilinemia (meta 5-15 mg/L) al iniciar y al retirar rifampicina.",
+    "patient_risk_modifiers": [
+      "copd",
+      "severe_asthma"
+    ],
+    "mechanism": "Inducción enzimática hepática (principalmente CYP1A2) por rifampicina (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Aumento significativo de la eliminación de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-017",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTICONVULSIVOS-INDUCTORES",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Barbitúricos y anticonvulsivos inductores aceleran la depuración de aminofilina, produciendo concentraciones subterapéuticas.",
+    "onset_window": "days_weeks",
+    "action_now": "Controlar concentraciones plasmáticas de teofilina y ajustar dosis si hay pérdida de respuesta; vigilar toxicidad si se suspende el inductor.",
+    "monitoring_required": "Teofilinemia y control de síntomas broncoespásticos.",
+    "patient_risk_modifiers": [
+      "epilepsy",
+      "severe_asthma"
+    ],
+    "mechanism": "Inducción enzimática hepática (CYP1A2 y otras isoformas) por barbitúricos/anticonvulsivos inductores (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Aumento de eliminación de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-018",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "El consumo de etanol modifica la depuración de aminofilina por inducción enzimática CYP1A2 (uso crónico) o alteración de su metabolismo/toxicidad digestiva.",
+    "onset_window": "days_weeks",
+    "action_now": "Desaconsejar el consumo de alcohol durante tratamiento con aminofilina y vigilar concentraciones plasmáticas si existe alcoholismo crónico o hepatopatía.",
+    "monitoring_required": "Teofilinemia y evaluación de función hepática.",
+    "patient_risk_modifiers": [
+      "chronic_ethanol",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Inducción de CYP1A2 documentada por etanol en Cuadro 44-2 (p. 1649); en hepatopatía alcohólica establecida predomina la reducción de depuración.",
+    "aucr_or_magnitude": "Variación clínicamente relevante de la eliminación de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-019",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1649-1650",
+    "source_section": "Metilxantinas — Uso clínico",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-AGONISTAS-BETA2",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La adición sistemática de aminofilina IV a agonistas β2 nebulizados en asma aguda no mejora la respuesta broncodilatadora y aumenta los efectos adversos (taquicardia, arritmias, hipopotasemia, náusea).",
+    "onset_window": "immediate_minutes_hours",
+    "action_now": "No añadir aminofilina IV de forma sistemática a los agonistas β2 nebulizados; reservarla solo para pacientes que no responden o no toleran agonistas β2.",
+    "monitoring_required": "Monitorización ECG continua, frecuencia cardiaca, potasio sérico y teofilinemia si se requiere asociación en crisis refractaria.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "hypoxia",
+      "hypokalemia",
+      "cardiovascular_disease"
+    ],
+    "mechanism": "Sinergia tóxica cardiovascular y metabólica (hipopotasemia, taquicardia por inhibición PDE3/antagonismo A1 y estimulación β2) sin ganancia broncodilatadora adicional en crisis aguda (pp. 1640, 1649-1650).",
+    "aucr_or_magnitude": "Mayor incidencia de efectos secundarios sin beneficio broncodilatador añadido en crisis aguda (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-IPRATROPIO",
+        "rationale": "Los anticolinérgicos nebulizados ofrecen efecto broncodilatador aditivo más seguro junto a agonistas β2 en asma aguda grave (p. 1642)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1649-1650.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-020",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1654, 1657; Cap. 50 p. 1908",
+    "source_section": "Corticoesteroides — Farmacocinética y opciones terapéuticas",
+    "drug_a_id": "DRG-MOMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación marcada de la exposición sistémica a mometasona con riesgo de supresión del eje HPA, síndrome de Cushing iatrogénico e insuficiencia suprarrenal.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración prolongada con inhibidores potentes de CYP3A4 (ritonavir, ketoconazol, itraconazol, claritromicina) o sustituir por beclometasona a la dosis mínima eficaz.",
+    "monitoring_required": "Vigilar signos de hipercortisolismo, cortisol matutino y control glucémico/tensional si la asociación es necesaria.",
+    "patient_risk_modifiers": [
+      "high_dose_ics",
+      "hiv_on_ritonavir",
+      "pediatric"
+    ],
+    "mechanism": "La seguridad sistémica de mometasona depende de su elevado metabolismo hepático de primer paso mediado por CYP3A4 (pp. 1654, 1657; Cap. 50 p. 1908).",
+    "aucr_or_magnitude": "Aumento significativo de biodisponibilidad sistémica y riesgo de supresión HPA (pp. 1654, 1657)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BECLOMETASONA",
+        "rationale": "Menor dependencia exclusiva de CYP3A4 frente a fluticasona/mometasona bajo inhibidores potentes de CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657; Cap. 50 p. 1908; Cap. 50 p. 1908.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-021",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1635, 1654, 1657, 1670; Cap. 50 p. 1908",
+    "source_section": "Corticoesteroides — Farmacocinética y opciones terapéuticas",
+    "drug_a_id": "DRG-CICLESONIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los inhibidores potentes de CYP3A4 pueden elevar las concentraciones sistémicas del metabolito activo desciclesonida, aumentando el riesgo de efectos esteroideos sistémicos.",
+    "onset_window": "days_weeks",
+    "action_now": "Usar la dosis mínima eficaz de ciclesonida con espaciador y monitorizar signos de exposición sistémica si se coadministra de forma crónica con inhibidores fuertes de CYP3A4.",
+    "monitoring_required": "Vigilancia clínica de signos de Cushing/supresión suprarrenal en uso crónico a dosis altas.",
+    "patient_risk_modifiers": [
+      "high_dose_ics",
+      "hiv_on_ritonavir",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Ciclesonida se activa por esterasas pulmonares a desciclesonida, cuya inactivación hepática depende de CYP3A4 (pp. 1635, 1654, 1657; Cap. 50 p. 1908).",
+    "aucr_or_magnitude": "Elevación de exposición sistémica de desciclesonida ante inhibición fuerte CYP3A4 (menor impacto oral basal que BDP)",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1635, 1654, 1657, 1670; Cap. 50 p. 1908; Cap. 50 p. 1908.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-022",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1654, 1657",
+    "source_section": "Corticoesteroides — Farmacocinética",
+    "drug_a_id": "DRG-FLUTICASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los inductores fuertes de CYP3A4 aceleran el metabolismo hepático de fluticasona y pueden atenuar su control antiinflamatorio en algunos pacientes.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar el control de síntomas asmáticos y necesidad de broncodilatador de rescate al iniciar inductores enzimáticos potentes.",
+    "monitoring_required": "Evaluación clínica de síntomas, flujo espiratorio máximo (PEF) y frecuencia de uso de SABA.",
+    "patient_risk_modifiers": [
+      "severe_asthma"
+    ],
+    "mechanism": "Aceleración del metabolismo hepático CYP3A4 de fluticasona por inductores fuertes (pp. 1654, 1657).",
+    "aucr_or_magnitude": "Disminución de exposición sistémica y posible reducción de eficacia",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-023",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1654, 1657",
+    "source_section": "Corticoesteroides — Farmacocinética",
+    "drug_a_id": "DRG-MOMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los inductores potentes de CYP3A4 aceleran el aclaramiento metabólico hepático de mometasona.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar pérdida de control del asma durante la coadministración con inductores potentes de CYP3A4 y ajustar manejo antiinflamatorio si se deteriora el control.",
+    "monitoring_required": "Seguimiento de síntomas respiratorios y necesidad de terapia de rescate.",
+    "patient_risk_modifiers": [
+      "severe_asthma"
+    ],
+    "mechanism": "Inducción del metabolismo hepático de primer paso (CYP3A4) de mometasona (pp. 1654, 1657).",
+    "aucr_or_magnitude": "Reducción de exposición por inducción CYP3A4",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-024",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 377-380",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Efectos anticolinérgicos periféricos aditivos: xerostomía intensa, retención urinaria, visión borrosa, estreñimiento y precipitación de glaucoma de ángulo estrecho.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración innecesaria con otros antimuscarínicos sistémicos o inhalados; si es imprescindible, vigilar síntomas urinarios y oculares.",
+    "monitoring_required": "Control de diuresis en varones mayores/HPB, síntomas visuales/dolor ocular y sequedad bucal.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo competitivo aditivo de receptores muscarínicos periféricos M3/M1 (pp. 1644-1645, 1669; Cap. 11 pp. 377-380).",
+    "aucr_or_magnitude": "Potenciación farmacodinámica de efectos anticolinérgicos periféricos",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 377-380; Cap. 11 pp. 377-380.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-025",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 377-380",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-UMECLIDINIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Antagonismo muscarínico aditivo con mayor riesgo de retención urinaria, xerostomía, taquicardia y exacerbación de glaucoma de ángulo estrecho.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar la coadministración con otros LAMA/SAMA o antimuscarínicos sistémicos; revisar conciliación terapéutica en adultos mayores.",
+    "monitoring_required": "Vigilar síntomas urinarios obstructivos, visión borrosa y sequedad bucal.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo muscarínico aditivo sobre músculo detrusor, esfínter pupilar y glándulas salivales (pp. 1644-1645, 1669; Cap. 11 pp. 377-380).",
+    "aucr_or_magnitude": "Aumento de carga anticolinérgica periférica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 377-380; Cap. 11 pp. 377-380.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-026",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 377-380",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-ACLIDINIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de efectos adversos anticolinérgicos (xerostomía, retención urinaria, glaucoma) al combinar con otros antagonistas muscarínicos.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar duplicación con otros anticolinérgicos inhalados o sistémicos; educar sobre técnica inhalatoria para evitar contacto ocular.",
+    "monitoring_required": "Vigilancia de retención urinaria en pacientes de edad avanzada y síntomas oculares.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo competitivo aditivo de receptores muscarínicos periféricos (pp. 1644-1645, 1669; Cap. 11 pp. 377-380).",
+    "aucr_or_magnitude": "Efecto anticolinérgico aditivo (menor exposición sistémica basal por hidrólisis plasmática rápida)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 377-380; Cap. 11 pp. 377-380.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-027",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 382-384",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-GLUCOPIRROLATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de bloqueo muscarínico periférico con retención urinaria, xerostomía, constipación y precipitación de glaucoma de ángulo estrecho.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar duplicar terapia anticolinérgica inhalada o asociar innecesariamente con antimuscarínicos sistémicos.",
+    "monitoring_required": "Vigilar micción, motilidad intestinal y síntomas oculares en pacientes mayores.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Antagonismo muscarínico periférico aditivo sobre receptores M3/M1 (pp. 1644-1645; Cap. 11 pp. 382-384).",
+    "aucr_or_magnitude": "Carga anticolinérgica periférica aumentada",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 382-384; Cap. 11 pp. 382-384.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-028",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Opciones terapéuticas",
+    "drug_a_id": "DRG-IPRATROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Duplicación terapéutica SAMA + LAMA sin beneficio broncodilatador crónico claro y con incremento de xerostomía, retención urinaria y riesgo de glaucoma agudo.",
+    "onset_window": "hours_days",
+    "action_now": "Suspender ipratropio regular de mantenimiento cuando se inicia un LAMA (tiotropio, umeclidinio, aclidinio o glucopirrolato); usar SABA como rescate.",
+    "monitoring_required": "Revisar inhaladores activos del paciente para evitar duplicación involuntaria y vigilar síntomas anticolinérgicos.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo competitivo redundante de los mismos receptores muscarínicos M3 bronquiales y oculares/vesicales (pp. 1644-1645, 1669).",
+    "aucr_or_magnitude": "Duplicación de clase SAMA/LAMA con mayor toxicidad anticolinérgica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Utilizar SABA inhalado como rescate sobre terapia de mantenimiento con LAMA en lugar de duplicar anticolinérgicos (pp. 1638, 1644)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-029",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Opciones terapéuticas",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-IPRATROPIO",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Duplicación directa de antagonismo muscarínico (tiotropio sustituye al ipratropio de mantenimiento), aumentando sequedad bucal, retención urinaria y riesgo de glaucoma agudo.",
+    "onset_window": "hours_days",
+    "action_now": "Retirar ipratropio pautado al iniciar tiotropio una vez al día; si se precisa rescate agudo en domicilio, preferir SABA inhalado.",
+    "monitoring_required": "Conciliar dispositivos inhaladores en cada consulta y vigilar retención urinaria o dolor ocular.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Ambos compiten por receptores muscarínicos M3 bronquiales y M2 presinápticos; ipratropio ha sido sustituido en gran parte por tiotropio (pp. 1644, 1669).",
+    "aucr_or_magnitude": "Duplicación farmacodinámica sin beneficio de mantenimiento añadido (pp. 1644, 1669)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Broncodilatador β2 de acción corta con mecanismo complementario para alivio sintomático agudo."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-030",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645; Cap. 11 pp. 380-383",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de efectos anticolinérgicos periféricos (xerostomía, retención urinaria, estreñimiento, taquicardia, visión borrosa) especialmente en adultos mayores.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar estrechamente carga anticolinérgica total; en pacientes con HPB o glaucoma, considerar alternativas antidepresivas sin actividad antimuscarínica (p. ej., ISRS).",
+    "monitoring_required": "Evaluación clínica de retención urinaria, visión borrosa, frecuencia cardiaca y xerostomía.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo muscarínico periférico aditivo entre tiotropio y la actividad anticolinérgica intrínseca de los antidepresivos tricíclicos (pp. 1644-1645; Cap. 11 pp. 380-383).",
+    "aucr_or_magnitude": "Aumento de carga anticolinérgica periférica",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 380-383; Cap. 11 pp. 380-383.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-031",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645; Cap. 11 pp. 382-383",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-GLUCOPIRROLATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de efectos anticolinérgicos periféricos (xerostomía, retención urinaria, estreñimiento y visión borrosa).",
+    "onset_window": "days_weeks",
+    "action_now": "Valorar carga anticolinérgica en adultos mayores y evitar en obstrucción urinaria o glaucoma de ángulo estrecho no controlado.",
+    "monitoring_required": "Vigilancia de síntomas urinarios, oculares y digestivos.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Antagonismo muscarínico periférico aditivo entre glucopirrolato y antidepresivos tricíclicos (pp. 1644-1645; Cap. 11 pp. 382-383).",
+    "aucr_or_magnitude": "Carga anticolinérgica periférica aditiva",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 382-383; Cap. 11 pp. 382-383.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-032",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de efectos anticolinérgicos periféricos (sequedad de boca, retención urinaria, visión borrosa) al combinar tiotropio con antihistamínicos H1 de primera generación.",
+    "onset_window": "hours_days",
+    "action_now": "Preferir antihistamínicos H1 de segunda generación (p. ej., cetirizina o loratadina) sin actividad antimuscarínica relevante.",
+    "monitoring_required": "Vigilar síntomas urinarios y xerostomía en adultos mayores.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Efecto antimuscarínico aditivo periférico (pp. 1644-1645).",
+    "aucr_or_magnitude": "Potenciación anticolinérgica periférica",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "rationale": "Antihistamínico H1 de segunda generación con mínima actividad anticolinérgica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-033",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1637-1640; Cap. 14 pp. 488-490",
+    "source_section": "Agonistas adrenérgicos β2 — Modo de acción y uso clínico",
+    "drug_a_id": "DRG-FORMOTEROL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BETABLOQUEANTES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Antagonismo broncodilatador del formoterol y riesgo de broncoespasmo grave o potencialmente letal, especialmente con betabloqueantes no selectivos (propranolol, nadolol, timolol).",
+    "onset_window": "immediate_minutes_hours",
+    "action_now": "Evitar betabloqueantes no selectivos en pacientes con asma o EPOC tratados con formoterol; si existe indicación cardiovascular estricta (p. ej., IC o cardiopatía isquémica), emplear un β1-selectivo a la dosis mínima con estrecha vigilancia respiratoria.",
+    "monitoring_required": "Control de sibilancias, disnea, FEV1/PEF y respuesta al rescate tras iniciar o titular cualquier betabloqueante.",
+    "patient_risk_modifiers": [
+      "asthma",
+      "copd",
+      "severe_airway_hyperresponsiveness"
+    ],
+    "mechanism": "Antagonismo competitivo sobre los receptores adrenérgicos β2 del músculo liso bronquial que bloquea la vía Gs-cAMP-PKA activada por formoterol (pp. 1637-1639).",
+    "aucr_or_magnitude": "Bloqueo funcional directo de la broncodilatación y riesgo de broncoespasmo agudo",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BISOPROLOL",
+        "rationale": "Betabloqueante β1-selectivo preferido con precaución estricta cuando un betabloqueante es indispensable por comorbilidad cardiaca."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1637-1640; Cap. 14 pp. 488-490; Cap. 14 pp. 488-490.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-034",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1640, Cuadro 44-1",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios",
+    "drug_a_id": "DRG-FORMOTEROL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hipopotasemia aditiva potencialmente grave, con mayor riesgo de arritmias cardiacas especialmente durante exacerbaciones hipóxicas de asma o EPOC.",
+    "onset_window": "hours_days",
+    "action_now": "Monitorizar potasio sérico y corregir hipopotasemia oportunamente, sobre todo cuando se emplean dosis elevadas o frecuentes de formoterol (rescate + mantenimiento).",
+    "monitoring_required": "Ionograma (K+ sérico) y ECG en pacientes con exacerbación aguda, hipoxia o cardiopatía.",
+    "patient_risk_modifiers": [
+      "hypoxia",
+      "acute_severe_asthma",
+      "cardiovascular_disease",
+      "qtc_prolongation"
+    ],
+    "mechanism": "Formoterol estimula la entrada de K+ al músculo estriado mediada por receptores β2 e insulina, sumándose a la caliuresis renal de diuréticos de asa y tiazidas (p. 1640, Cuadro 44-1).",
+    "aucr_or_magnitude": "Descenso aditivo del K+ sérico con predisposición a arritmias en presencia de hipoxia (p. 1640)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1640, Cuadro 44-1.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-035",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1640, Cuadro 44-1",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios",
+    "drug_a_id": "DRG-FORMOTEROL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de hipopotasemia e hiperglucemia cuando se asocian dosis altas de formoterol con corticoesteroides sistémicos en exacerbaciones graves de asma o EPOC.",
+    "onset_window": "hours_days",
+    "action_now": "Mantener el tratamiento antiinflamatorio esteroideo indicado (beneficio terapéutico sinérgico), pero monitorizar activamente potasio sérico y glucemia durante ciclos sistémicos.",
+    "monitoring_required": "Potasio sérico, glucemia capilar/plasmática y ECG en exacerbaciones graves con hipoxia.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "diabetes_mellitus",
+      "hypoxia",
+      "cardiovascular_disease"
+    ],
+    "mechanism": "Desplazamiento intracelular de K+ mediado por receptores β2 sumado al efecto mineralocorticoide/caliurético e hiperglucemiante de corticoesteroides sistémicos (pp. 1640, 1656).",
+    "aucr_or_magnitude": "Hipopotasemia y alteraciones metabólicas aditivas en dosis sistémicas/altas (p. 1640)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1640, Cuadro 44-1.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-036",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1640, Cuadro 44-1",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios",
+    "drug_a_id": "DRG-SALBUTAMOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hipopotasemia aditiva y elevación de glucemia/lactato durante el tratamiento de crisis asmáticas graves con salbutamol nebulizado repetido y corticoesteroides sistémicos.",
+    "onset_window": "immediate_minutes_hours",
+    "action_now": "No omitir corticoides sistémicos en crisis grave, pero controlar K+ sérico y suplementar oxígeno y potasio según necesidad clínica.",
+    "monitoring_required": "Potasio sérico, glucemia, oximetría y monitorización ECG en crisis asmática grave.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "hypoxia",
+      "diabetes_mellitus",
+      "cardiovascular_disease"
+    ],
+    "mechanism": "Entrada de K+ al músculo estriado mediada por salbutamol (β2) potenciada por pérdida renal de K+ inducida por corticoesteroides sistémicos (pp. 1640, 1655-1656).",
+    "aucr_or_magnitude": "Hipopotasemia clínicamente relevante en nebulizaciones repetidas + esteroides sistémicos (p. 1640)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1640, Cuadro 44-1.",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-CH57-001",
     "source_chapter_id": "CH-57",
     "source_pages": "p. 2131",

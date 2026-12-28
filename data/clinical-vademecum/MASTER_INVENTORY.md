@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T08:42:49.914343+00:00`
-- **Unidades completadas y validadas:** `10 / 78` (`12.82%`)
-- **Cobertura real por páginas:** `334 / 2982` págs (`11.2%`)
-- **Oleada 1 (Guardia Crítica):** `9 / 25` capítulos
-- **Principios activos:** `458` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `392` aprobados por curaduría + `68` pendientes (`68` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T13:57:45.064324+00:00`
+- **Unidades completadas y validadas:** `11 / 78` (`14.1%`)
+- **Cobertura real por páginas:** `384 / 2982` págs (`12.88%`)
+- **Oleada 1 (Guardia Crítica):** `10 / 25` capítulos
+- **Principios activos:** `495` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `413` aprobados por curaduría + `84` pendientes (`84` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `129` familias · `706` interacciones · `385` reglas de contexto paciente · `250` RAM · `157` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `135` familias · `742` interacciones · `405` reglas de contexto paciente · `266` RAM · `167` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -31,7 +31,7 @@
 | `CH-36` | `wave_1_guardia_critical` | 1316–1354 (39p) | `completed_validated` | 36 | 52 | 20 | 10 | 12 | CAPÍTULO 36: Coagulación sanguínea y fármacos anticoagulantes, fibrinolíticos y antiagregantes plaquetarios |
 | `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 34 | 77 | 44 | 22 | 13 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
 | `CH-43` | `wave_1_guardia_critical` | 1594–1629 (36p) | `in_progress` | 6 | 2 | 4 | 1 | 2 | CAPÍTULO 43: Histamina, bradicinina y sus antagonistas |
-| `CH-44` | `wave_1_guardia_critical` | 1630–1679 (50p) | `in_progress` | 9 | 14 | 6 | 5 | 2 | CAPÍTULO 44: Farmacología pulmonar |
+| `CH-44` | `wave_1_guardia_critical` | 1630–1679 (50p) | `completed_validated` | 46 | 50 | 26 | 21 | 12 | CAPÍTULO 44: Farmacología pulmonar |
 | `CH-50` | `wave_1_guardia_critical` | 1874–1911 (38p) | `in_progress` | 4 | 8 | 5 | 2 | 3 | CAPÍTULO 50: Hormona adrenocorticotrópica, esteroides suprarrenales y corteza suprarrenal |
 | `CH-51` | `wave_1_guardia_critical` | 1912–1959 (48p) | `in_progress` | 10 | 21 | 24 | 12 | 6 | CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia |
 | `CH-53` | `wave_1_guardia_critical` | 2003–2027 (25p) | `in_progress` | 8 | 17 | 5 | 3 | 4 | CAPÍTULO 53: Farmacología del tubo digestivo |

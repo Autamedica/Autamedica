@@ -491,6 +491,26 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "name_es": "Antagonistas muscarínicos inhalados de acción prolongada (LAMA)",
+    "parent_family_id": "FAM-ANTIMUSCARINICOS",
+    "source_chapter_id": "CH-44",
+    "source_pages": "1642-1645, 1669-1670",
+    "category": "Broncodilatador anticolinérgico muscarínico inhalado (LAMA)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Compuestos de amonio cuaternario que antagonizan competitivamente la acetilcolina endógena en receptores muscarínicos M3 del músculo liso bronquial (vía Gq-PLC-IP3-Ca2+), inhibiendo el tono broncomotor vagal y la secreción de moco traqueobronquial con disociación lenta de M3/M1 y escasa absorción sistémica (pp. 1642-1644; Cap. 11 pp. 375, 377-380).",
+    "class_guardia_alerts": [
+      "Broncodilatadores de elección para mantenimiento en EPOC y tratamiento adicional en asma grave no controlada con ICS/LABA; NO sirven como rescate de broncoespasmo agudo por inicio lento (pp. 1644, 1669).",
+      "Precaución en adultos mayores, hiperplasia prostática benigna (retención urinaria) y glaucoma de ángulo estrecho; evitar contacto ocular con el aerosol (pp. 1644-1645, 1669).",
+      "Xerostomía frecuente (10% a 15% de los pacientes), habitualmente transitoria durante el tratamiento continuado (p. 1645).",
+      "Evitar duplicación terapéutica crónica entre LAMA y SAMA (ipratropio) o múltiples antimuscarínicos por riesgo aditivo de efectos anticolinérgicos (pp. 1644-1645)."
+    ],
+    "cross_reactivity_notes": "Efectos anticolinérgicos periféricos compartidos con otros antagonistas muscarínicos cuaternarios (ipratropio) y terciarios (atropina); mínima penetración a SNC por carga cuaternaria (pp. 1642, 1644-1645; Cap. 11 pp. 375, 380).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1642-1645, 1669-1670; Cap. 11 pp. 375-387.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTICONVULSIVOS-INDUCTORES",
     "name_es": "Anticonvulsivos inductores enzimáticos",
     "parent_family_id": "FAM-INDUCTORES-FUERTES-CYP",
@@ -967,6 +987,26 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-BIOLOGICOS-ASMA",
+    "name_es": "Anticuerpos monoclonales biológicos para asma grave (anti-IgE, anti-IL-5/IL-5Rα, anti-IL-4Rα, anti-TSLP)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1660-1664, 1671-1672",
+    "category": "Inmunomodulador biológico monoclonal respiratorio",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales humanizados o humanos que bloquean mediadores clave de la inflamación asmática grave tipo 2 y epitelial: IgE circulante (omalizumab), IL-5 (mepolizumab, reslizumab), receptor IL-5Rα (benralizumab), receptor común IL-4Rα de IL-4/IL-13 (dupilumab) o alarmina epitelial TSLP (tezepelumab), reduciendo exacerbaciones y necesidad de corticoesteroides orales (pp. 1660-1664, 1671-1672).",
+    "class_guardia_alerts": [
+      "Tratamientos de mantenimiento complementarios para asma grave: NO utilizar para broncoespasmo agudo ni estado asmático; reducir corticoides sistémicos solo de forma gradual (pp. 1660-1662, 1671-1672).",
+      "Riesgo de reacciones anafilácticas (especialmente omalizumab <0.1%, reslizumab IV y anti-IL-5 ocasional): administrar en entorno preparado para tratar anafilaxia (pp. 1661-1662).",
+      "Evaluar y tratar infecciones helmínticas preexistentes antes de iniciar biológicos anti-T2/anti-TSLP y evitar vacunas de microorganismos vivos atenuados según ficha (pp. 1662, 1671-1672).",
+      "Los tratamientos anti-IL-5 y biológicos de asma no se recomiendan de forma sistemática en EPOC (pp. 1660-1661)."
+    ],
+    "cross_reactivity_notes": "Biológicos proteicos dirigidos a dianas inmunológicas distintas (IgE, IL-5, IL-5Rα, IL-4Rα, TSLP) sin metabolismo por CYP; posible hipersensibilidad idiosincrásica a anticuerpos monoclonales o excipientes (pp. 1660-1664).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1660-1664, 1671-1672.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-BLOQUEADORES-ALFA-NO-SELECTIVOS",
     "name_es": "Antagonistas no selectivos de los receptores adrenérgicos α",
     "parent_family_id": null,
@@ -1175,6 +1215,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-CROMONAS",
+    "name_es": "Cromonas estabilizadoras de mastocitos (cromoglicato y nedocromil)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1634, 1663",
+    "category": "Profiláctico antiasmático estabilizador de mastocitos",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Derivados de la quelina administrados por vía tópica/inhalada que regulan la actividad de los mastocitos y protegen frente a la exposición a alérgenos sin ejercer efecto broncodilatador directo (pp. 1634, 1663).",
+    "class_guardia_alerts": [
+      "Sin efecto broncodilatador directo: ineficaces para aliviar crisis asmáticas agudas (p. 1663).",
+      "Ya no se recomiendan de rutina para el tratamiento del asma debido a la superior eficacia de los corticoesteroides inhalados (p. 1663)."
+    ],
+    "cross_reactivity_notes": "Perfil farmacológico y de seguridad similar entre cromoglicato sódico y nedocromil sódico; administración inhalada obligatoria para efecto en vías respiratorias (pp. 1634, 1663).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1634, 1663.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-DIURETICOS-ASA-TIAZIDA",
     "name_es": "Diuréticos de asa y tiazídicos",
     "parent_family_id": null,
@@ -1286,6 +1344,25 @@
     "cross_reactivity_notes": "Las estatinas metabolizadas extensamente por CYP3A4 (simvastatina, lovastatina y en menor grado atorvastatina) presentan mayor vulnerabilidad a interacciones CYP3A4 que rosuvastatina o pravastatina.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1370–1373, 1385.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ESTIMULANTES-RESPIRATORIOS",
+    "name_es": "Estimulantes respiratorios (analépticos ventilatorios)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1667-1668",
+    "category": "Estimulante respiratorio de quimiorreceptores / bulbar",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Estimulan quimiorreceptores carotídeos periféricos (doxapram a dosis bajas, almitrina ante hipoxia) y centros respiratorios bulbares (doxapram a dosis altas) para incrementar la ventilación minuto (pp. 1667-1668).",
+    "class_guardia_alerts": [
+      "Rara vez indicados en EPOC porque el impulso ventilatorio ya es máximo y pueden ser contraproducentes al aumentar el gasto energético respiratorio; sustituidos en gran medida por ventilación no invasiva (p. 1667).",
+      "Doxapram IV aumenta la presión arterial pulmonar y sistémica a dosis altas y provoca ansiedad/alucinaciones; limitar infusión en EPOC a máximo 2 horas (p. 1667).",
+      "Almitrina asociada a neuropatía periférica en uso prolongado, con disponibilidad restringida (pp. 1667-1668)."
+    ],
+    "cross_reactivity_notes": "Mecanismos analépticos distintos a los antagonistas específicos de sobredosis (naloxona para opioides, flumazenil para benzodiacepinas), que deben preferirse cuando la depresión ventilatoria tiene causa antagonizable (pp. 1667-1668).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1667-1668.",
     "validation_status": "validated"
   },
   {
@@ -1623,6 +1700,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-PDE4",
+    "name_es": "Inhibidores de la fosfodiesterasa 4 (PDE4 y PDE3/4) respiratorios",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1645-1646, 1671",
+    "category": "Antiinflamatorio / broncodilatador inhibidor de fosfodiesterasa",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben la fosfodiesterasa PDE4 (isoforma predominante en neutrófilos, macrófagos, eosinófilos, linfocitos T y epitelio respiratorio; y además PDE3 en el caso de ensifentrina inhalada), elevando el cAMP intracelular para atenuar la inflamación neutrofílica y relajar el músculo liso bronquial (pp. 1645-1646).",
+    "class_guardia_alerts": [
+      "NO utilizar nunca como rescate del broncoespasmo agudo: son terapias de mantenimiento en EPOC (pp. 1646, 1671).",
+      "Efectos adversos gastrointestinales limitantes de dosis (diarrea, náusea, cefalea) mediados por inhibición de PDE4D en vía sistémica (pp. 1645-1646).",
+      "Roflumilast contraindicado en insuficiencia hepática moderada o grave (Child-Pugh B o C) y sujeto a interacciones fuertes con inhibidores e inductores de CYP3A4/CYP1A2 (pp. 1646, 1671)."
+    ],
+    "cross_reactivity_notes": "Intolerancia GI y cefalea compartidas con metilxantinas por inhibición de PDE4; ensifentrina inhalada reduce exposición sistémica frente a roflumilast oral (pp. 1645-1646, 1650).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1645-1646, 1671.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-PDE5",
     "name_es": "Inhibidores de la fosfodiesterasa tipo 5 (PDE5)",
     "parent_family_id": null,
@@ -1864,6 +1960,24 @@
     "cross_reactivity_notes": "Ausencia notable de reactividad alérgica cruzada con penicilinas y otros β-lactámicos, con la posible excepción de ceftazidima, ceftolozano y cefiderocol por cadenas colaterales similares o idénticas.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2166-2167, 2174-2175.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "name_es": "Mucolíticos y expectorantes respiratorios",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1665-1666",
+    "category": "Mucolítico / expectorante mucorregulador",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Reducen la viscosidad del esputo rompiendo enlaces disulfuro de glucoproteínas (derivados de cisteína), hidrolizando DNA extracelular en secreciones purulentas de fibrosis quística (dornasa alfa) o modulando el aclaramiento mucoso y sensibilidad tusígena (guaifenesina) (pp. 1665-1666).",
+    "class_guardia_alerts": [
+      "Evidencia clínica escasa o decepcionante de mucolíticos orales y expectorantes en bronquitis crónica, asma, bronquiectasias y EPOC (p. 1665).",
+      "Dornasa alfa indicada específicamente en fibrosis quística tras ciclo de prueba con mejoría clínica/funcional; sin eficacia en asma ni EPOC (p. 1665)."
+    ],
+    "cross_reactivity_notes": "Grupo heterogéneo sin reactividad cruzada inmunitaria de clase; en dificultad de expectoración, Goodman prioriza hidratación adecuada e inhalación de vapor sobre expectorantes sin eficacia probada (p. 1665).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1665-1666.",
     "validation_status": "validated"
   },
   {
