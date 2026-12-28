@@ -33,6 +33,8 @@ function PatientCallContent({ roomId, locale }: { roomId: string; locale?: Local
   const callCopy = getClientI18n(effectiveLocale).dict.patientPortal.call
   const { session, profile, loading } = useAuth()
   const [isReady, setIsReady] = useState(false)
+  const [isCallAccepted, setIsCallAccepted] = useState(false)
+  const remoteEndHandledRef = useRef(false)
   const {
     session: callSession,
     loading: callSessionLoading,
@@ -90,29 +92,73 @@ function PatientCallContent({ roomId, locale }: { roomId: string; locale?: Local
     setIsReady(true)
   }, [effectiveRole, session, loading, roomId])
 
-  // Auto-accept the call when patient enters the room directly via URL
-  // This covers the case where the patient navigates to the call URL without
-  // going through IncomingCallHandler's accept flow
-  useEffect(() => {
-    if (!callSession?.callId) return
-    const callId = callSession.callId
-    respondCallBrowserService
-      .respond({ callId, action: 'accept' })
-      .catch((err: unknown) => {
-        if (err instanceof ApiError && err.status === 409) {
-          // Call already terminated (canceled/ended by doctor) – send patient back
-          logger.warn('[PatientCallPage] Call no longer accepting patients, redirecting', { code: err.message })
-          window.location.href = '/dashboard?callEnded=1'
-          return
-        }
-        logger.warn('[PatientCallPage] Auto-accept failed (may already be accepted)', err)
-      })
-  }, [callSession?.callId])
-
   const handleCallEnd = useCallback(() => {
+    if (remoteEndHandledRef.current) return
+    remoteEndHandledRef.current = true
     logger.info('[PatientCallPage] Call ended, redirecting to dashboard')
     window.location.href = '/dashboard'
   }, [])
+
+  // Auto-accept the call when patient enters the room directly via URL.
+  // UnifiedVideoCall autoStart persists "connecting" immediately, and that
+  // transition is only valid from "accepted". Gate the room on this request
+  // settling: run 52230488012 raced it, got 409 call_not_joinable from
+  // ringing, and the 409 handler sent the patient back to the dashboard.
+  useEffect(() => {
+    if (!callSession?.callId) return
+    const callId = callSession.callId
+    let cancelled = false
+    setIsCallAccepted(false)
+
+    const accept = async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await respondCallBrowserService.respond({ callId, action: 'accept' })
+          if (!cancelled) setIsCallAccepted(true)
+          return
+        } catch (err: unknown) {
+          if (err instanceof ApiError && err.status === 409) {
+            logger.warn('[PatientCallPage] Call no longer accepting patients, redirecting', { code: err.message })
+            window.location.href = '/dashboard?callEnded=1'
+            return
+          }
+          logger.warn('[PatientCallPage] Auto-accept failed, retrying', err)
+          await new Promise((resolve) => setTimeout(resolve, 1000))
+        }
+      }
+      // Preserve the previous best-effort behavior after retries instead of
+      // leaving the patient on the preparing screen forever.
+      if (!cancelled) setIsCallAccepted(true)
+    }
+
+    void accept()
+    return () => { cancelled = true }
+  }, [callSession?.callId])
+
+  // The doctor hangup persists "ended" and disconnects from the SFU, but
+  // user-left alone only clears the remote tile: the patient stayed in the
+  // room (run 52230488012, initial attempt). Watch the persisted call state
+  // and leave when it turns terminal. Polling backs up Realtime in case the
+  // calls table is not in the realtime publication for this environment.
+  useEffect(() => {
+    if (!callSession?.callId || !isCallAccepted) return
+    const callId = callSession.callId
+    const service = getCallService()
+    const terminal = new Set(['ended', 'canceled', 'declined'])
+    const check = (status?: string | null) => {
+      if (status && terminal.has(status)) handleCallEnd()
+    }
+    const unsubscribe = service.subscribeToCall(callId, (call) => check(call.status))
+    const poll = window.setInterval(() => {
+      service.getCall(callId)
+        .then((call) => check(call?.status))
+        .catch((err: unknown) => logger.warn('[PatientCallPage] Remote-end poll failed', err))
+    }, 3000)
+    return () => {
+      unsubscribe()
+      window.clearInterval(poll)
+    }
+  }, [callSession?.callId, getCallService, handleCallEnd, isCallAccepted])
 
   const handlePersistCallStatus = useCallback(
     async (status: CallStatus, reason?: string) => {
@@ -223,7 +269,7 @@ function PatientCallContent({ roomId, locale }: { roomId: string; locale?: Local
     )
   }
 
-  if (loading || !isReady || callSessionLoading || !callSession) {
+  if (loading || !isReady || callSessionLoading || !callSession || !isCallAccepted) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-am-surface-900 px-4">
         <motion.div

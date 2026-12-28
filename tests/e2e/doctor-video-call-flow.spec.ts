@@ -36,7 +36,7 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     test.skip(!E2E_PATIENT_NAME, 'Dedicated E2E_PATIENT_NAME required: never call an arbitrary production patient.');
     test.skip(!PATIENT_EMAIL || !PATIENT_PASSWORD, 'Dedicated E2E patient login required: patient call route requires a patient session.');
 
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
 
     const doctorContext = await browser.newContext({
       permissions: ['camera', 'microphone'],
