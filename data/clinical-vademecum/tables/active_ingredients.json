@@ -1763,6 +1763,45 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-BETAMETASONA",
+    "inn_es": "Betametasona",
+    "inn_en": "Betamethasone",
+    "dcb_pt": "Betametasona",
+    "synonyms": [
+      "Betamethasone",
+      "Acetato de betametasona",
+      "Fosfato sódico de betametasona",
+      "Valerato de betametasona",
+      "Dipropionato de betametasona"
+    ],
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "pk_classifier_families": [],
+    "category": "Glucocorticoide sintético fluorado de alta potencia y acción prolongada",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1893, 1902, 1907",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Maduración pulmonar fetal ante amenaza definitiva de parto prematuro entre las semanas 26 y 34 de gestación (reduce síndrome de dificultad respiratoria, hemorragia intraventricular y mortalidad neonatal; p. 1902).",
+      "Procesos inflamatorios y alérgicos sistémicos que requieren glucocorticoide potente sin retención de sodio (potencia antiinflamatoria 25x, retención Na+ 0; p. 1893).",
+      "Dermatosis inflamatorias (dermatitis atópica, psoriasis, pénfigo, vitíligo) en formulaciones tópicas fluoradas de alta penetración cutánea (pp. 1893, 1907)."
+    ],
+    "mechanism_of_action": "Glucocorticoide sintético fluorado (isómero de la dexametasona) de muy alta afinidad por el receptor GR que regula transcripción génica antiinflamatoria e inmunosupresora y promueve la síntesis de surfactante pulmonar fetal; potencia antiinflamatoria 25x respecto a hidrocortisona y actividad mineralocorticoide nula (retención de Na+ = 0; pp. 1893, 1897, 1902).",
+    "pk_oral_bioavailability": "Disponible en preparados orales e inyectables (fosfato sódico hidrosoluble de acción rápida, acetato en suspensión IM de acción prolongada) y tópicos (valerato/dipropionato con penetración cutánea superior a hidrocortisona y riesgo de absorción sistémica bajo oclusión; pp. 1892-1893, 1902, 1907).",
+    "pk_half_life": "Duración biológica de acción prolongada: t1/2 biológica de 36 a 72 h (Cuadro 50-2, p. 1893).",
+    "pk_protein_binding": "Unión a proteínas plasmáticas menor a CBG que cortisol (albúmina predominante; clase glucocorticoides sintéticos, p. 1892).",
+    "metabolism_pathway": "No requiere activación hepática 11β-HSD1; biotransformación hepática predominante (vía CYP3A4 y conjugación hidrosoluble; pp. 1892, 1899-1900).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos hidrosolubles conjugados; excreción biliar/fecal mínima (p. 1892).",
+    "guardia_adult_dosing": "Dosis equivalente sistémica VO/IV: 0.75 mg = 20 mg de hidrocortisona = 5 mg de prednisona (Cuadro 50-2, p. 1893). Maduración pulmonar fetal en parto prematuro (26 a 34 semanas de gestación): 12 mg IM cada 24 h durante 2 dosis (puede considerarse un segundo ciclo único si persiste riesgo ≥7 días después; p. 1902). Por su t1/2 biológica prolongada (36-72 h), evitar como terapia crónica de días alternos por supresión persistente del eje HPA (pp. 1893, 1898).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere ajuste específico por función renal; carece de actividad mineralocorticoide (retención Na+ = 0, p. 1893), aunque puede causar hipertensión e hiperglucemia en uso sistémico prolongado (pp. 1890, 1896).",
+    "hepatic_adjustment_summary": "Activa directamente sin requerir bioactivación hepática; en hepatopatía grave puede prolongarse su depuración metabólica, requiriendo vigilancia de toxicidad sistémica (pp. 1892, 1896).",
+    "pregnancy_lactation_summary": "Atraviesa la placenta sin inactivación significativa por 11β-HSD2: indicada específicamente entre las 26 y 34 semanas de gestación ante parto prematuro (12 mg IM c/24 h × 2 dosis); más allá de 34 semanas su beneficio es cuestionable por riesgo neuropsiquiátrico a largo plazo; vigilar insuficiencia suprarrenal neonatal tras dosis altas/repetidas (pp. 1897, 1902).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1893, 1902, 1907.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BETAXOLOL",
     "inn_es": "Betaxolol",
     "inn_en": "Betaxolol",
@@ -2175,6 +2214,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 625-627, 632; APP-01 p. 2890.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-CABERGOLINA",
+    "inn_es": "Cabergolina",
+    "inn_en": "Cabergoline",
+    "dcb_pt": "Cabergolina",
+    "synonyms": [
+      "Cabergoline",
+      "Dostinex"
+    ],
+    "family_id": "FAM-INHIBIDORES-SECRECION-ACTH",
+    "pk_classifier_families": [],
+    "category": "Agonista dopaminérgico D2 ergótico de acción prolongada",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1904-1905, 1909",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Hiperprolactinemia y reducción de tamaño de prolactinomas (fármaco preferido por mayor eficacia y menores náuseas frente a bromocriptina; Cap. 46 pp. 1737, 1756).",
+      "Enfermedad de Cushing (inhibición de secreción de ACTH en tumores corticotrofos positivos para receptor D2; uso no autorizado por FDA; pp. 1904-1905, 1909).",
+      "Acromegalia (sola o con análogos de somatostatina) y enfermedad de Parkinson (Cap. 46 pp. 1737, 1756)."
+    ],
+    "mechanism_of_action": "Derivado del cornezuelo de centeno agonista potente, selectivo y de acción prolongada del receptor dopaminérgico D2 (con reactividad cruzada agonista sobre receptor 5-HT2B asociada a valvulopatía cardiaca a dosis elevadas) que inhibe la secreción hipofisaria de prolactina y de ACTH en adenomas corticotrofos D2-positivos (pp. 1904-1905, 1909; Cap. 46 pp. 1737-1738, 1756).",
+    "pk_oral_bioavailability": "Administración oral con significativo metabolismo hepático de primer paso (Cap. 46 p. 1737).",
+    "pk_half_life": "t1/2 de eliminación prolongada de alrededor de 65 h, lo que permite dosificación 1 a 2 veces por semana (Cap. 46 pp. 1737, 1756).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e Cap. 46/50.",
+    "metabolism_pathway": "Significativo metabolismo hepático de primer paso (Cap. 46 p. 1737).",
+    "elimination_route": "Eliminación predominantemente metabólica/hepatobiliar (t1/2 ~65 h; Cap. 46 p. 1737).",
+    "guardia_adult_dosing": "Hiperprolactinemia (indicación aprobada, Cap. 46 p. 1737): iniciar con 0.25 mg VO dos veces por semana o 0.5 mg VO una vez por semana; aumentar gradualmente (solo una vez cada 4 semanas) hasta 1.5 a 2 mg dos o tres veces por semana según tolerancia (dosis ≤2 mg/semana normalizan prolactina en 80%). Enfermedad de Cushing (uso no autorizado por FDA, Cap. 50 pp. 1904-1905): dosis media en serie clínica retrospectiva de 2.1 mg/semana (normalización de cortisol libre urinario en 30%).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere ajuste inicial por TFG; vigilar hipotensión postural y mareo (Cap. 46 p. 1738).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso de primer paso (Cap. 46 p. 1737): usar con precaución y dosis bajas en insuficiencia hepática.",
+    "pregnancy_lactation_summary": "Alivia la infertilidad por hiperprolactinemia permitiendo el embarazo (Cap. 46 p. 1737); suspender al confirmar embarazo salvo indicación por macroadenoma y evitar durante la lactancia (inhibe secreción de prolactina).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1905, 1909; Cap. 46, pp. 1737-1738, 1756.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CANDESARTAN",
@@ -4078,6 +4153,157 @@
     "pregnancy_lactation_summary": "Reservar en embarazo exclusivamente para infecciones MDR potencialmente mortales sin opciones menos tóxicas (p. 2191).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 59 (Conan MacDougall; Robert T. Schooley), pp. 2179, 2183, 2190-2191, 2198; FDA label (Coly-Mycin M, setid 6d6e13e2-dc33-4b7b-84d0-66146a57c552, pub. 2026-06-08).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CORTICORRELINA",
+    "inn_es": "Corticorrelina",
+    "inn_en": "Corticorelin",
+    "dcb_pt": "Corticorrelina",
+    "synonyms": [
+      "Corticorelin",
+      "Corticorelin ovine triflutate",
+      "CRH ovina",
+      "Acthrel"
+    ],
+    "family_id": "FAM-PEPTIDOS-EJE-HPA",
+    "pk_classifier_families": [],
+    "category": "Péptido sintético análogo de hormona liberadora de corticotropina (CRH ovina)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1881-1882, 1901, 1909",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Prueba diagnóstica de estimulación con CRH (sola o durante muestreo del seno petroso inferior) para diferenciar enfermedad de Cushing hipofisaria de síndrome de ACTH ectópica (pp. 1882, 1901, 1909).",
+      "Prueba de estimulación con CRH tras supresión con dexametasona para distinguir síndrome de Cushing verdadero de seudosíndrome de Cushing (p. 1882).",
+      "Edema cerebral peritumoral posoperatorio (uso no indicado; p. 1909)."
+    ],
+    "mechanism_of_action": "Análogo sintético de la hormona liberadora de corticotropina (CRH ovina) que se une a receptores de membrana CRH en células corticotrofas de la adenohipófisis activando la vía Gs-adenilil ciclasa-AMPc para estimular la síntesis y secreción de ACTH hipofisaria (sin estimular fuentes ectópicas de ACTH; pp. 1881-1882, 1909).",
+    "pk_oral_bioavailability": "Administración intravenosa diagnóstica exclusivamente tras reconstitución del liofilizado (pp. 1882, 1909).",
+    "pk_half_life": "Respuesta máxima de ACTH plasmática en 15-60 min y de cortisol en 30-120 min (elevación sostenida hasta 2 h).",
+    "pk_protein_binding": "Unión a proteína fijadora de CRH / degradación proteolítica plasmática.",
+    "metabolism_pathway": "Hidrólisis enzimática peptídica sistémica.",
+    "elimination_route": "Degradación proteolítica a fragmentos peptídicos inactivos.",
+    "guardia_adult_dosing": "Goodman 14e pp. 1882, 1909 describe el uso diagnóstico de la CRH ovina sin fijar cifra posológica adulta; dosis adulta oficial [DailyMed: ACTHREL (corticorelin ovine triflutate) lyophilized powder for IV injection, setid 3c39dcea-d8f7-8594-01e6-24e8d6fa4d2f, pub. 2021-12-06]: dosis intravenosa única de 1 mcg/kg para evaluación de la función corticotropa hipofisaria (no se recomiendan dosis >1 mcg/kg).",
+    "dosing_source": "DailyMed",
+    "renal_adjustment_summary": "No requiere ajuste específico en dosis diagnóstica única IV (degradación peptídica).",
+    "hepatic_adjustment_summary": "No requiere ajuste específico en dosis diagnóstica única IV.",
+    "pregnancy_lactation_summary": "Uso diagnóstico restringido en embarazo a escenarios indispensables donde el beneficio diagnóstico supere el riesgo potencial sobre el eje HPA materno-fetal (p. 1882).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1881-1882, 1901, 1909; DailyMed (ACTHREL, setid 3c39dcea-d8f7-8594-01e6-24e8d6fa4d2f, pub. 2021-12-06).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CORTICOTROPINA",
+    "inn_es": "Corticotropina",
+    "inn_en": "Corticotropin",
+    "dcb_pt": "Corticotropina",
+    "synonyms": [
+      "ACTH",
+      "Hormona adrenocorticotrópica",
+      "Repository corticotropin",
+      "Acthar Gel"
+    ],
+    "family_id": "FAM-PEPTIDOS-EJE-HPA",
+    "pk_classifier_families": [],
+    "category": "Hormona peptídica adenohipofisaria (ACTH de 39 aminoácidos)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1874, 1876-1882",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Espasmos infantiles (síndrome de West): tratamiento principal en lactantes/niños pequeños mediante gel inyectable IM (p. 1882).",
+      "Exacerbaciones agudas de esclerosis múltiple y enfermedades inflamatorias/autoinmunitarias seleccionadas en adultos cuando los corticoesteroides no son opción (menos predecible que corticoesteroides sintéticos; pp. 1881-1882)."
+    ],
+    "mechanism_of_action": "Péptido hipofisario de 39 aminoácidos derivado de la proopiomelanocortina (POMC) que se une al receptor MC2R (vía Gs-AMPc-PKA) en la corteza suprarrenal para estimular la biosíntesis de novo de cortisol, aldosterona y andrógenos suprarrenales (DHEA); en espasmos infantiles puede ejercer además supresión directa de CRH en el SNC (pp. 1876-1882).",
+    "pk_oral_bioavailability": "Absorción parenteral fácil (gel inyectable IM o SC de depósito); inactiva por vía oral (p. 1882).",
+    "pk_half_life": "t1/2 plasmática ~15 min tras administración IV por rápida hidrólisis enzimática; prolongada en gel inyectable de depósito IM/SC (p. 1882).",
+    "pk_protein_binding": "No clínicamente limitante en péptido circulante (hidrólisis enzimática rápida; p. 1882).",
+    "metabolism_pathway": "Rápida hidrólisis enzimática proteolítica en circulación (p. 1882).",
+    "elimination_route": "Degradación proteolítica sistémica (p. 1882).",
+    "guardia_adult_dosing": "Goodman 14e p. 1882 describe formulación en gel inyectable IM/SC medida en unidades sin fijar esquema numérico adulto; esquema oficial en adultos [FDA label: Acthar Gel (repository corticotropin), setid 7b48ddec-e815-45f4-9ca0-5c0daaf56f30, eff. 2026-12-09]: exacerbaciones agudas de esclerosis múltiple 80 a 120 unidades IM o SC diarias durante 2 a 3 semanas (considerar reducción gradual); otros trastornos en adultos 40 a 80 unidades IM o SC cada 24 a 72 horas individualizando según respuesta clínica y reduciendo gradualmente.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Precaución en enfermedad renal, hipertensión e insuficiencia cardiaca: la ACTH estimula agudamente mineralocorticoides causando retención de sal y agua e hipopotasemia (pp. 1882, 1896).",
+    "hepatic_adjustment_summary": "Vigilar efectos metabólicos y retención hidrosalina en cirrosis/hepatopatía (pp. 1882, 1896).",
+    "pregnancy_lactation_summary": "Evitar uso innecesario en embarazo por sobreestimulación de cortisol, mineralocorticoides y andrógenos suprarrenales (riesgo de virilización y supresión suprarrenal neonatal; pp. 1882, 1897).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1874, 1876-1882; FDA label (Acthar Gel, setid 7b48ddec-e815-45f4-9ca0-5c0daaf56f30, eff. 2026-12-09).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CORTISONA",
+    "inn_es": "Cortisona",
+    "inn_en": "Cortisone",
+    "dcb_pt": "Cortisona",
+    "synonyms": [
+      "Cortisone",
+      "Acetato de cortisona",
+      "Cortisone acetate"
+    ],
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "pk_classifier_families": [],
+    "category": "Glucocorticoide sistémico de acción corta (profármaco 11-ceto)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1883, 1886, 1892-1893, 1899, 1907",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de sustitución glucocorticoide en insuficiencia suprarrenal crónica primaria y secundaria (preferida junto con hidrocortisona; pp. 1899, 1907).",
+      "Alternativa de acción corta en estados carenciales suprarrenales cuando la función hepática 11β-HSD1 está conservada (pp. 1883, 1892, 1899)."
+    ],
+    "mechanism_of_action": "Profármaco glucocorticoide 11-ceto biológicamente inactivo (sin unión apreciable a GR ni MR) que requiere reducción enzimática hepática (y en tejidos locales como adipocitos, hueso, ojo y piel) mediante 11β-hidroxiesteroide deshidrogenasa tipo 1 (11β-HSD1) a cortisol activo; potencia antiinflamatoria 0.8 y potencia de retención de Na+ 0.8 respecto a hidrocortisona (pp. 1883, 1886, 1892-1893).",
+    "pk_oral_bioavailability": "Eficaz por vía oral como acetato de cortisona; depende de bioactivación hepática a cortisol (pp. 1891-1892, 1899).",
+    "pk_half_life": "Duración biológica de acción corta: t1/2 biológica de 8 a 12 h (Cuadro 50-2, p. 1893).",
+    "pk_protein_binding": "El cortisol activo generado circula unido >90% a proteínas plasmáticas (CBG de alta afinidad y albúmina; pp. 1883, 1892).",
+    "metabolism_pathway": "Activación obligatoria por 11β-HSD1 hepática a cortisol; posterior reducción del anillo A (doble enlace 4,5 y grupo 3-cetona a tetrahidrocortisol) y conjugación con glucurónido/sulfato en hígado y riñón (pp. 1883, 1892).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos hidrosolubles conjugados (glucurónidos y ésteres de sulfato); excreción biliar/fecal cuantitativamente irrelevante (p. 1892).",
+    "guardia_adult_dosing": "Dosis equivalente: 25 mg VO = 20 mg de hidrocortisona (Cuadro 50-2, p. 1893). Insuficiencia suprarrenal crónica (sustitución oral como acetato de cortisona): 25 a 37.5 mg/día VO en dosis divididas (dos tercios por la mañana y un tercio por la tarde para imitar el ritmo circadiano; pp. 1899, 1907). Duplicar dosis durante enfermedad intercurrente leve (p. 1899).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere ajuste específico por filtración glomerular, pero en insuficiencia renal/cardiopatía vigilar retención de sodio/agua (potencia mineralocorticoide 0.8x) y potasio (pp. 1889, 1893, 1896).",
+    "hepatic_adjustment_summary": "EVITAR en insuficiencia hepática grave o deficiencia rara de cortisona reductasa (11β-HSD1): la cortisona es inactiva hasta convertirse en cortisol; sustituir por hidrocortisona o prednisolona (p. 1892).",
+    "pregnancy_lactation_summary": "Atraviesa placenta tras conversión a cortisol; vigilar al neonato por insuficiencia suprarrenal si la madre recibió dosis altas; en embarazo usar la mínima dosis eficaz (pp. 1892, 1897).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1883, 1886, 1892-1893, 1899, 1907.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-COSINTROPINA",
+    "inn_es": "Cosintropina",
+    "inn_en": "Cosyntropin",
+    "dcb_pt": "Tetracosactida",
+    "synonyms": [
+      "Cosyntropin",
+      "Tetracosactida",
+      "Tetracosactide",
+      "ACTH 1-24",
+      "Cortrosyn",
+      "Synacthen"
+    ],
+    "family_id": "FAM-PEPTIDOS-EJE-HPA",
+    "pk_classifier_families": [],
+    "category": "Péptido sintético análogo de ACTH (residuos 1-24) para diagnóstico suprarrenal",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1882, 1899, 1909",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Prueba de estimulación rápida para comprobar la integridad del eje HPA y reserva suprarrenocortical en sospecha de insuficiencia suprarrenal (pp. 1882, 1899, 1909).",
+      "Bolo o infusión continua durante el muestreo venoso suprarrenal para lateralizar la hipersecreción unilateral vs bilateral de aldosterona en aldosteronismo primario (pp. 1882, 1909).",
+      "Fuera de EE.UU., formulación de depósito de liberación lenta (tetracosactida) empleada en espasmos infantiles (p. 1882)."
+    ],
+    "mechanism_of_action": "Péptido sintético correspondiente a los primeros 24 aminoácidos N-terminales de la ACTH humana (que retienen toda la actividad biológica adrenocorticotropa con menor antigenicidad que la ACTH natural de 39 aminoácidos); activa receptores MC2R (vía Gs-AMPc-PKA) en la corteza suprarrenal estimulando al máximo la esteroidogénesis aguda (pp. 1877-1878, 1882, 1909).",
+    "pk_oral_bioavailability": "Administración parenteral exclusiva (IV directa, infusión IV o IM); inactivo por vía oral por proteólisis gastrointestinal (pp. 1882, 1909).",
+    "pk_half_life": "t1/2 plasmática muy corta (~15 min tras administración IV de ACTH por rápida hidrólisis enzimática; p. 1882).",
+    "pk_protein_binding": "No aplicable / unión plasmática no clínicamente limitante en péptido corto de hidrólisis rápida (p. 1882).",
+    "metabolism_pathway": "Rápida hidrólisis enzimática proteolítica en circulación y tejidos (p. 1882).",
+    "elimination_route": "Degradación peptídica sistémica a aminoácidos y fragmentos inactivos (p. 1882).",
+    "guardia_adult_dosing": "Prueba diagnóstica de estimulación de la reserva suprarrenal (integridad del eje HPA): dosis suprafisiológica única de 0.25 mg IV o IM; un cortisol sérico >18 a 20 mcg/100 mL (en inmunoanálisis estándar; menor en plataformas de mayor especificidad) indica respuesta normal (p. 1882). En muestreo venoso suprarrenal para aldosteronismo primario se emplea en bolo previo o en infusión continua (pp. 1882, 1909). Nota: en crisis suprarrenal no confirmada cubrir con dexametasona 4 mg IV en lugar de hidrocortisona para no falsear la medición de cortisol (p. 1899).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere ajuste por disfunción renal (degradación peptídica proteolítica rápida; p. 1882).",
+    "hepatic_adjustment_summary": "No requiere ajuste por disfunción hepática (p. 1882).",
+    "pregnancy_lactation_summary": "Emplear en embarazo únicamente cuando la confirmación diagnóstica de insuficiencia suprarrenal sea clínicamente necesaria; menor antigenicidad que ACTH natural pero vigilar raras reacciones de hipersensibilidad (p. 1882).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1882, 1899, 1909.",
     "validation_status": "validated"
   },
   {
@@ -6840,6 +7066,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-FLUDROCORTISONA",
+    "inn_es": "Fludrocortisona",
+    "inn_en": "Fludrocortisone",
+    "dcb_pt": "Fludrocortisona",
+    "synonyms": [
+      "Fludrocortisone",
+      "Acetato de fludrocortisona",
+      "9α-fluorocortisol",
+      "Florinef"
+    ],
+    "family_id": "FAM-MINERALOCORTICOIDES",
+    "pk_classifier_families": [],
+    "category": "Mineralocorticoide oral sintético (9α-fluorocortisol)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1893, 1895, 1899-1900, 1907",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento de sustitución mineralocorticoide en insuficiencia suprarrenal primaria (enfermedad de Addison) junto con hidrocortisona (pp. 1899, 1907).",
+      "Hiperplasia suprarrenal congénita (CAH) clásica con pérdida de sal (~75% de pacientes con deficiencia de CYP21A2) para prevenir hipovolemia y choque letal (p. 1900)."
+    ],
+    "mechanism_of_action": "Corticoesteroide fluorado sintético (9α-fluorocortisol) con potencia mineralocorticoide 125 veces mayor y potencia antiinflamatoria 10 veces mayor que hidrocortisona; activa el receptor nuclear de mineralocorticoides (MR) en túbulos distales y conductos colectores renales promoviendo reabsorción de Na+ (vía SGK1/ENaC/Na+-K+-ATPasa) y excreción urinaria de K+ e H+ (pp. 1888-1889, 1893, 1907).",
+    "pk_oral_bioavailability": "Administración oral como acetato de fludrocortisona con buena absorción gastrointestinal (Cuadro 50-3 p. 1895; pp. 1899, 1907).",
+    "pk_half_life": "t1/2 biológica ≥24 h (duración intermedia 12-36 h en Cuadro 50-2, p. 1893), por lo que no requiere dividir la dosis diaria (p. 1907).",
+    "pk_protein_binding": "Unión a proteínas plasmáticas (albúmina/CBG; p. 1892).",
+    "metabolism_pathway": "Hidrólisis rápida del éster acetato a fludrocortisona activa y metabolismo hepático con conjugación (p. 1892).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos conjugados hidrosolubles (p. 1892).",
+    "guardia_adult_dosing": "Sustitución de mineralocorticoides en adultos (insuficiencia suprarrenal primaria y CAH perdedora de sal): acetato de fludrocortisona 0.05 a 0.2 mg/día VO en toma única diaria (iniciar con la dosis más baja y titular según presión arterial, hipotensión postural, electrolitos séricos, ansiedad por la sal y actividad de renina plasmática; pp. 1899, 1907). No sustituir por equivalencia glucocorticoide (se usa exclusivamente por su acción mineralocorticoide; Cuadro 50-2 nota d, p. 1893).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Vigilar estrechamente volumen extracelular, presión arterial, edema y potasio sérico en enfermedad renal o insuficiencia cardiaca; la sobredosificación produce hipertensión, hipopotasemia y alcalosis metabólica (pp. 1889, 1896, 1899).",
+    "hepatic_adjustment_summary": "Usar con precaución en cirrosis/ascitis por retención hidrosalina y riesgo de edema e hipopotasemia (pp. 1889, 1896).",
+    "pregnancy_lactation_summary": "Mantener sustitución en embarazadas con insuficiencia suprarrenal primaria o CAH clásica con vigilancia de presión arterial y potasio; las concentraciones fisiológicas de progesterona en el embarazo antagonizan el MR pudiendo modificar requerimientos (pp. 1892, 1899-1900).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1893, 1895, 1899-1900, 1907.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-FLUMAZENIL",
     "inn_es": "Flumazenil",
     "inn_en": "Flumazenil",
@@ -8826,6 +9089,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-LEVOKETOCONAZOL",
+    "inn_es": "Levoketoconazol",
+    "inn_en": "Levoketoconazole",
+    "dcb_pt": "Levoketoconazol",
+    "synonyms": [
+      "Levoketoconazole",
+      "2S,4R-ketoconazol",
+      "Recorlev"
+    ],
+    "family_id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "pk_classifier_families": [
+      "FAM-INHIBIDORES-CYP3A4"
+    ],
+    "category": "Inhibidor enzimático de la esteroidogénesis (enantiómero 2S,4R del ketoconazol)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1905, 1910",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento del síndrome de Cushing endógeno en adultos en quienes la cirugía no es opción o no ha sido curativa (control exitoso en 36% en estudio fase 3 SONICS; p. 1905)."
+    ],
+    "mechanism_of_action": "Enantiómero 2S,4R purificado del ketoconazol responsable de la mayor parte de la actividad inhibidora sobre enzimas P450 esteroidógenas (CYP11A1, CYP17A1, CYP11B1), reduciendo la biosíntesis suprarrenal de cortisol; conserva inhibición potente de CYP3A4 y P-gp (p. 1905).",
+    "pk_oral_bioavailability": "Administración oral en comprimidos (con o sin alimentos; p. 1905).",
+    "pk_half_life": "Dosificación oral cada 12 h (p. 1905).",
+    "pk_protein_binding": "Alta unión a proteínas plasmáticas (enantiómero de ketoconazol).",
+    "metabolism_pathway": "Metabolismo hepático extenso e inhibidor potente de CYP3A4 y glucoproteína P (riesgo de interacciones graves y lesión hepática; p. 1905).",
+    "elimination_route": "Eliminación predominantemente metabólica/hepatobiliar.",
+    "guardia_adult_dosing": "Goodman 14e p. 1905 cita únicamente la dosis media del estudio clínico fase 3 SONICS (300 mg dos veces al día) sin esquema de inicio/titulación; posología adulta oficial [FDA label: Recorlev (levoketoconazole), setid d4c5fead-bc4a-fb02-e053-2a95a90ae4fc, eff. 2026-03-10]: iniciar con 150 mg VO cada 12 h (con o sin alimentos), titular en incrementos de 150 mg/día no más frecuente que cada 2 a 3 semanas según cortisol libre urinario de 24 h y tolerabilidad; dosis máxima recomendada 1 200 mg/día (600 mg cada 12 h). Obtener hepatograma, ECG basal y corregir hipopotasemia/hipomagnesemia antes de iniciar.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Vigilar electrolitos (K+, Mg2+) antes y durante el tratamiento para prevenir prolongación QT; sin ajuste directo por TFG leve.",
+    "hepatic_adjustment_summary": "CONTRAINDICADO / evitar en disfunción hepática significativa: comparte el potencial del ketoconazol de causar disfunción y lesión hepática grave; monitorizar transaminasas y bilirrubina basales y seriadas (p. 1905).",
+    "pregnancy_lactation_summary": "Evitar en embarazo y lactancia por inhibición de esteroidogénesis suprarrenal y gonadal (p. 1905).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1905, 1910; FDA label (Recorlev, setid d4c5fead-bc4a-fb02-e053-2a95a90ae4fc, eff. 2026-03-10).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-LEVOMILNACIPRAN",
     "inn_es": "Levomilnaciprán",
     "inn_en": "Levomilnacipran",
@@ -10030,6 +10330,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-METIRAPONA",
+    "inn_es": "Metirapona",
+    "inn_en": "Metyrapone",
+    "dcb_pt": "Metirapona",
+    "synonyms": [
+      "Metyrapone",
+      "Metopirone"
+    ],
+    "family_id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "pk_classifier_families": [],
+    "category": "Inhibidor selectivo de CYP11B1 (11β-hidroxilasa) diagnóstico y anticortisol",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1905, 1908-1909",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Valoración diagnóstica de la integridad de todo el eje HPA en sospecha de insuficiencia suprarrenal secundaria (indicación aprobada por FDA; pp. 1905, 1908).",
+      "Tratamiento médico del hipercorticalismo endógeno (síndrome de Cushing) y tratamiento complementario tras radiación hipofisaria (uso no autorizado por FDA; pp. 1905, 1909)."
+    ],
+    "mechanism_of_action": "Inhibidor relativamente selectivo de CYP11B1 (11β-hidroxilasa) que bloquea la conversión de 11-desoxicortisol en cortisol, reduciendo el cortisol plasmático y desencadenando aumento compensatorio de ACTH y acumulación de precursores esteroideos (11-desoxicortisol, 11-desoxicorticosterona y andrógenos suprarrenales; pp. 1905, 1908-1909).",
+    "pk_oral_bioavailability": "Administración oral con un bocadillo para reducir náuseas (prueba diagnóstica a medianoche o dosis divididas; p. 1905).",
+    "pk_half_life": "Acción rápida que permite evaluación diagnóstica nocturna de 8 horas (p. 1905).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e Cap. 50.",
+    "metabolism_pathway": "Metabolismo hepático susceptible a inducción enzimática por fármacos inductores CYP (p. ej., difenilhidantoinato, barbitúricos, rifampicina).",
+    "elimination_route": "Eliminación urinaria de metabolitos glucuronidados.",
+    "guardia_adult_dosing": "Prueba diagnóstica de integridad del eje HPA (aprobada FDA): dosis única de 30 mg/kg VO (dosis máxima 3 g) con un bocadillo a medianoche, midiendo cortisol (<8 mcg/100 mL valida inhibición de CYP11B1) y 11-desoxicortisol (<7 mcg/100 mL sugiere alteración del eje HPA) a las 8:00 AM (p. 1905). Hipercorticalismo endógeno (uso off-label): hasta 4 g/día VO en monoterapia para inhibición máxima, o 500 a 750 mg VO 3 a 4 veces/día en combinación con otros inhibidores de la esteroidogénesis (pp. 1905, 1909).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Vigilar estrechamente presión arterial y potasio sérico en insuficiencia renal por acumulación de precursores mineralocorticoides (11-desoxicorticosterona; p. 1905).",
+    "hepatic_adjustment_summary": "Precaución en hepatopatía grave (puede alterarse metabolismo y respuesta a prueba diagnóstica).",
+    "pregnancy_lactation_summary": "Evitar salvo indicación endocrina imprescindible; riesgo de precipitar insuficiencia suprarrenal materna/fetal y virilización por exceso de andrógenos suprarrenales (pp. 1904-1905).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1905, 1908-1909.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-METOCLOPRAMIDA",
     "inn_es": "Metoclopramida",
     "inn_en": "Metoclopramide",
@@ -10347,6 +10682,44 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MIFEPRISTONA",
+    "inn_es": "Mifepristona",
+    "inn_en": "Mifepristone",
+    "dcb_pt": "Mifepristona",
+    "synonyms": [
+      "Mifepristone",
+      "RU-486",
+      "RU486",
+      "Korlym"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-RECEPTOR-GLUCOCORTICOIDES",
+    "pk_classifier_families": [],
+    "category": "Antagonista de alta afinidad de receptores de glucocorticoides (GR) y progesterona (PR)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1906, 1910",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Control de la hiperglucemia secundaria al síndrome de Cushing endógeno en adultos con diabetes mellitus tipo 2 (indicación aprobada por FDA; p. 1906).",
+      "Tratamiento del síndrome de Cushing endógeno inoperable o resistente a otros fármacos (uso off-label en dosis de 300 a 1 200 mg/día; pp. 1906, 1910).",
+      "Interrupción temprana del embarazo en dosis más bajas por su potente actividad antiprogestágena (referencia Cap. 48 pp. 1817-1818; p. 1910)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo de alta afinidad del receptor de glucocorticoides (IC50 ~2.2 nM) y antagonista aún más potente del receptor de progesterona (IC50 ~0.025 nM); al bloquear los efectos periféricos e hipofisarios del cortisol suprime la retroalimentación negativa elevando paradójicamente ACTH, cortisol, 11-desoxicortisol y andrógenos suprarrenales (pp. 1906, 1910; Cap. 48 pp. 1817-1818).",
+    "pk_oral_bioavailability": "Administración oral con absorción sistémica en una dosis diaria (pp. 1906, 1910).",
+    "pk_half_life": "Permite dosificación oral una vez al día (p. 1906).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e Cap. 50.",
+    "metabolism_pathway": "Biotransformación hepática predominante (vía CYP3A4).",
+    "elimination_route": "Eliminación predominantemente metabólica/fecal.",
+    "guardia_adult_dosing": "Hiperglucemia en síndrome de Cushing endógeno con diabetes tipo 2 (aprobado FDA): dosis habitual 300 mg VO una vez al día; rango terapéutico en hipercorticalismo inoperable resistente de 300 a 1 200 mg/día VO (ajustar según mejoría clínica y reducción de hiperglucemia, NO según cortisol sérico porque se eleva paradójicamente; pp. 1906, 1910).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Vigilar estrechamente presión arterial y potasio sérico en insuficiencia renal o cardiopatía por activación excesiva de MR debida al aumento de cortisol y 11-desoxicortisol (p. 1906).",
+    "hepatic_adjustment_summary": "Precaución en insuficiencia hepática por metabolismo hepático predominante.",
+    "pregnancy_lactation_summary": "ESTRICTAMENTE CONTRAINDICADA en el embarazo para indicaciones endocrinas/Cushing: potente antiprogestágeno (IC50 ~0.025 nM) abortivo utilizado para interrupción temprana del embarazo (pp. 1906, 1910; Cap. 48 pp. 1817-1818).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1906, 1910; Cap. 48, pp. 1817-1818.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MILNACIPRAN",
     "inn_es": "Milnaciprán",
     "inn_en": "Milnacipran",
@@ -10454,6 +10827,40 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-MIRICORILANT",
+    "inn_es": "Miricorilant",
+    "inn_en": "Miricorilant",
+    "dcb_pt": "Miricorilante",
+    "synonyms": [
+      "Miricorilant",
+      "CORT118335"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-RECEPTOR-GLUCOCORTICOIDES",
+    "pk_classifier_families": [],
+    "category": "Antagonista/modulador dual de GR y MR en desarrollo clínico",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "p. 1906",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "En desarrollo clínico para esteatohepatitis no alcohólica y aumento de peso inducido por antipsicóticos (p. 1906; no aprobado)."
+    ],
+    "mechanism_of_action": "Antagonista/modulador selectivo de alta afinidad del receptor de glucocorticoides (GR) que posee además actividad antagonista significativa del receptor de mineralocorticoides (MR; p. 1906).",
+    "pk_oral_bioavailability": "En investigación clínica; no especificada en Goodman 14e Cap. 50.",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 50.",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 50.",
+    "metabolism_pathway": "No especificada en Goodman 14e Cap. 50.",
+    "elimination_route": "No especificada en Goodman 14e Cap. 50.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni de ajuste renal en Goodman 14e Cap. 50; 0 etiquetas en openFDA/DailyMed (bloqueado en dose gate).",
+    "hepatic_adjustment_summary": "Sin datos de ajuste hepático en Goodman 14e Cap. 50; 0 etiquetas en openFDA/DailyMed (bloqueado en dose gate).",
+    "pregnancy_lactation_summary": "Sin datos de seguridad en embarazo o lactancia en Goodman 14e Cap. 50; 0 etiquetas en openFDA/DailyMed (bloqueado en dose gate).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1906.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MIRTAZAPINA",
     "inn_es": "Mirtazapina",
     "inn_en": "Mirtazapine",
@@ -10522,6 +10929,42 @@
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53 pp. 2012-2013, 2020, 2024; Cap. 48 pp. 1818, 1829, 1836; Cap. 54 p. 2038",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-MITOTANO",
+    "inn_es": "Mitotano",
+    "inn_en": "Mitotane",
+    "dcb_pt": "Mitotano",
+    "synonyms": [
+      "Mitotane",
+      "o,p'-DDD",
+      "Lysodren"
+    ],
+    "family_id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "pk_classifier_families": [],
+    "category": "Fármaco adrenolítico citotóxico suprarrenal (derivado o,p'-DDD)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1906, 1909",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento paliativo y adyuvante del carcinoma suprarrenocortical inoperable (beneficio sintomático en 30% a 50%; p. 1906; Cap. 70 p. 2570).",
+      "Control del hipercortisolismo secundario a tumor suprarrenocortical o hiperplasia suprarrenal (Cap. 70 p. 2569)."
+    ],
+    "mechanism_of_action": "Compuesto emparentado con DDT/DDD activado por enzimas CYP mitocondriales de la corteza suprarrenal a un cloruro de acilo altamente reactivo que se une covalentemente a proteínas celulares generando citólisis selectiva de células corticosuprarrenales normales y neoplásicas; además inhibe CYP11A1 reduciendo la esteroidogénesis (pp. 1906, 1909; Cap. 70 p. 2569).",
+    "pk_oral_bioavailability": "Alrededor de 40% de una dosis oral se absorbe en el tubo digestivo (Cap. 70 p. 2570).",
+    "pk_half_life": "Extremadamente prolongada por acumulación masiva en tejido adiposo: concentraciones plasmáticas medibles 6 a 9 semanas después de suspender el tratamiento (Cap. 70 p. 2570).",
+    "pk_protein_binding": "Alta afinidad lipofílica con almacenamiento predominante en tejido adiposo (Cap. 70 p. 2570).",
+    "metabolism_pathway": "Activación metabólica por CYP mitocondriales suprarrenales y biotransformación hepática a metabolito hidrosoluble; acelera el metabolismo de glucocorticoides de sustitución exigiendo dosis más altas de lo habitual (p. 1906; Cap. 70 p. 2570).",
+    "elimination_route": "~60% de una dosis oral se excreta sin cambios en heces y ~25% como metabolito hidrosoluble en orina (Cap. 70 p. 2570).",
+    "guardia_adult_dosing": "Carcinoma suprarrenocortical inoperable en adultos: dosis iniciales de 2 a 6 g/día VO divididas en 3 o 4 tomas; dosis máxima tolerada hasta 16 g/día (continuar al menos 3 meses para evaluar eficacia; inicio de acción tarda semanas a meses; p. 1906; Cap. 70 p. 2570). La insuficiencia suprarrenal primaria es una consecuencia esperada y exige sustitución glucocorticoide en dosis más altas de lo habitual (p. 1906).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal (25% se excreta como metabolito hidrosoluble urinario); monitorizar toxicidad neurológica y función suprarrenal (Cap. 70 p. 2570).",
+    "hepatic_adjustment_summary": "Usar con extrema precaución en hepatopatía por metabolismo hepático y riesgo de acumulación tóxica prolongada durante semanas tras suspender (Cap. 70 p. 2570).",
+    "pregnancy_lactation_summary": "Evitar en embarazo y lactancia: agente citotóxico lipofílico con persistencia plasmática de 6 a 9 semanas tras suspensión y destrucción corticosuprarrenal (p. 1906; Cap. 70 p. 2570).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1906, 1909; Cap. 70, pp. 2569-2570.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-MOCLOBEMIDA",
@@ -11857,6 +12300,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-OSILODROSTAT",
+    "inn_es": "Osilodrostat",
+    "inn_en": "Osilodrostat",
+    "dcb_pt": "Osilodrostato",
+    "synonyms": [
+      "Osilodrostat",
+      "Isturisa"
+    ],
+    "family_id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "pk_classifier_families": [],
+    "category": "Inhibidor oral selectivo no esteroideo de CYP11B1 y CYP11B2",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1905, 1911",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la enfermedad de Cushing en adultos que no son elegibles para cirugía hipofisaria o presentan enfermedad persistente/recurrente (aprobado por FDA; p. 1905)."
+    ],
+    "mechanism_of_action": "Inhibidor oral no esteroideo selectivo de CYP11B1 (11β-hidroxilasa) y CYP11B2 (aldosterona sintasa) que suprime de manera potente la síntesis terminal de cortisol (control mantenido en 86% vs 34% placebo en fase de retiro del estudio LINC-3; pp. 1905, 1911).",
+    "pk_oral_bioavailability": "Disponible por vía oral en comprimidos recubiertos (p. 1905).",
+    "pk_half_life": "Permite administración oral cada 12 h (p. 1905).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e Cap. 50.",
+    "metabolism_pathway": "Biotransformación hepática múltiple; titulación individualizada guiada por cortisol urinario y tolerabilidad (p. 1905).",
+    "elimination_route": "Eliminación predominantemente metabólica.",
+    "guardia_adult_dosing": "Enfermedad de Cushing en adultos (aprobado FDA): dosis inicial 2 mg VO cada 12 h; titular en incrementos de 1 a 2 mg cada 12 h cada 2 semanas hasta lograr control satisfactorio del cortisol (dosis media eficaz en estudio clínico LINC-3: 5 mg cada 12 h; pp. 1905, 1911).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Vigilar potasio sérico, presión arterial y signos de insuficiencia suprarrenal (efectos frecuentes por hipocortisolismo y precursores suprarrenales; pp. 1904-1905).",
+    "hepatic_adjustment_summary": "Precaución y ajuste de titulación más conservador en disfunción hepática moderada a grave.",
+    "pregnancy_lactation_summary": "Evitar en embarazo y lactancia por riesgo de insuficiencia suprarrenal y desequilibrio de precursores hormonales (pp. 1904-1905).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1905, 1911.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-OXACILINA",
     "inn_es": "Oxacilina",
     "inn_en": "Oxacillin",
@@ -12139,6 +12616,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 622-634; APP-01 p. 2942.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PASIREOTIDA",
+    "inn_es": "Pasireotida",
+    "inn_en": "Pasireotide",
+    "dcb_pt": "Pasireotida",
+    "synonyms": [
+      "Pasireotide",
+      "Signifor",
+      "Signifor LAR"
+    ],
+    "family_id": "FAM-INHIBIDORES-SECRECION-ACTH",
+    "pk_classifier_families": [],
+    "category": "Análogo de somatostatina multirreceptor (inhibidor de secreción de ACTH)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1904, 1909",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Enfermedad de Cushing (adenomas hipofisarios productores de ACTH) en adultos no elegibles para cirugía o con enfermedad recurrente tras cirugía (aprobado por FDA; pp. 1904, 1909).",
+      "Acromegalia por inhibición de secreción de hormona del crecimiento (referencia Cap. 46; p. 1904)."
+    ],
+    "mechanism_of_action": "Análogo sintético de somatostatina agonista en cuatro de los cinco subtipos de receptores de somatostatina con afinidad especialmente alta por SSTR5 (abundante en células corticotrofas hipofisarias), inhibiendo la secreción de ACTH y reduciendo las concentraciones circulantes y urinarias de cortisol (pp. 1904, 1909).",
+    "pk_oral_bioavailability": "Administración parenteral exclusivamente (inyección SC de liberación inmediata o preparado IM de acción prolongada cada 4 semanas; p. 1904).",
+    "pk_half_life": "Formulación de acción prolongada permite administración cada 4 semanas; formulación SC requiere dosis cada 12 h (p. 1904).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e Cap. 50.",
+    "metabolism_pathway": "Estabilidad metabólica prolongada frente a somatostatina nativa; metabolismo hepático limitado.",
+    "elimination_route": "Eliminación predominantemente hepatobiliar (vigilar colelitiasis frecuente; p. 1904).",
+    "guardia_adult_dosing": "Enfermedad de Cushing en adultos no elegibles para cirugía o recurrente: formulación SC de liberación inmediata 0.6 o 0.9 mg SC dos veces al día (normalización del cortisol urinario en 15% y 26%, respectivamente), o preparado de acción prolongada 10 a 40 mg IM cada 4 semanas (p. 1904).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste específico por insuficiencia renal reportado en Cap. 50; vigilar glucemia y electrolitos ante diarrea o hiperglucemia grave (p. 1904).",
+    "hepatic_adjustment_summary": "Precaución en enfermedad hepática o biliar por alta incidencia de colelitiasis/barro biliar y eliminación hepatobiliar (p. 1904).",
+    "pregnancy_lactation_summary": "Datos limitados en embarazo y lactancia; evaluar riesgo/beneficio y controlar estrechamente glucemia y estado del eje HPA (p. 1904).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904, 1909.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-PEGLOTICASA",
@@ -12731,6 +13244,43 @@
     "pregnancy_lactation_summary": "Fenómeno de primera dosis (hipotensión postural marcada y síncope a los 30-90 min); no prolonga supervivencia en IC (no preferido en IC; p. 487). Embarazo/lactancia no detallados en Cap. 14.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 483, 485, 487-488, 500.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-PREDNISOLONA",
+    "inn_es": "Prednisolona",
+    "inn_en": "Prednisolone",
+    "dcb_pt": "Prednisolona",
+    "synonyms": [
+      "Prednisolone",
+      "Acetato de prednisolona",
+      "Fosfato sódico de prednisolona"
+    ],
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "pk_classifier_families": [],
+    "category": "Glucocorticoide sistémico y oftálmico de acción intermedia (forma activa)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1892-1893, 1895, 1898, 1901, 1903, 1907-1908",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Enfermedades inflamatorias, autoinmunitarias y reumáticas graves (LES, vasculitis, artritis reumatoide, hepatitis autoinmune; pp. 1901, 1903, 1907).",
+      "Glucocorticoide de elección en lugar de prednisona en insuficiencia hepática grave o administración local/intraarticular porque NO requiere bioactivación hepática 11β-HSD1 (pp. 1892, 1901, 1903).",
+      "Quimioterapia combinada de neoplasias linfoides (LLA, LLC, linfoma no Hodgkin, mieloma múltiple, timoma) y uso oftálmico antiinflamatorio (pp. 1895, 1903, 1908)."
+    ],
+    "mechanism_of_action": "Glucocorticoide sintético 11β-hidroxi biológicamente activo (metabolito activo de la prednisona) que se une directamente al receptor citosólico GR, regulando la transcripción génica (inducción de lipocortinas/anexina-A1, transrepresión de NF-κB, AP-1, COX-2 y citocinas proinflamatorias); potencia antiinflamatoria 4x y retención de Na+ 0.8x respecto a hidrocortisona (pp. 1887, 1891-1893).",
+    "pk_oral_bioavailability": "82 ± 13% por vía oral (APP-01 p. 2944); disponible en formulaciones orales (base, acetato, fosfato sódico) y oftálmicas (Cuadro 50-3, p. 1895).",
+    "pk_half_life": "t1/2 plasmática 2.2 ± 0.5 h (APP-01 p. 2944); duración biológica de acción intermedia de 12 a 36 h (Cuadro 50-2, p. 1893).",
+    "pk_protein_binding": "Dependiente de la concentración: 90% a 95% (<200 ng/mL) y ~70% (>1 mcg/mL) por saturación de CBG; disminuye en edad avanzada y hepatopatía (APP-01 p. 2944).",
+    "metabolism_pathway": "Interconvertible con prednisona vía 11β-HSD1/2; biotransformación hepática (incluye vía CYP3A4 y reducción del anillo A + conjugación); depuración del fármaco libre disminuye en hepatopatía y edad avanzada (p. 1892; APP-01 p. 2944).",
+    "elimination_route": "26 ± 9% excretada en orina como prednisolona (y 3 ± 2% adicional como prednisona); resto como metabolitos hidrosolubles urinarios (p. 1892; APP-01 p. 2944).",
+    "guardia_adult_dosing": "Dosis equivalente: 5 mg VO/IV = 5 mg de prednisona = 20 mg de hidrocortisona (Cuadro 50-2, p. 1893). Regímenes equivalentes explícitos en CH-50 (preferida sobre prednisona en hepatopatía grave, p. 1903): hepatitis autoinmune 40 a 60 mg/día inicialmente con reducción a 7.5 a 10 mg/día de mantenimiento (p. 1903); enfermedades reumáticas inflamatorias graves 1 mg/kg/día inicial (p. 1901); artritis reumatoide 5 a 10 mg/día (exacerbación aguda 20 a 40 mg/día, p. 1901). En uso crónico administrar en dosis única matutina o días alternos para reducir supresión HPA (p. 1898).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere reducción rutinaria por TFG, pero vigilar retención hidrosalina, hipertensión e hipopotasemia (potencia mineralocorticoide 0.8x; pp. 1893, 1896).",
+    "hepatic_adjustment_summary": "Fármaco de elección frente a prednisona en insuficiencia hepática grave porque es directamente activa sin requerir reducción 11β-HSD1 (pp. 1892, 1903); no obstante, su fracción libre y semivida pueden aumentar en hepatopatía grave (APP-01 p. 2944), por lo que debe titularse a la mínima dosis eficaz.",
+    "pregnancy_lactation_summary": "La 11β-HSD2 placentaria metaboliza parcialmente prednisolona a prednisona inactiva; vigilar al recién nacido por insuficiencia suprarrenal si la madre recibió dosis elevadas (pp. 1883, 1897).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1892-1893, 1895, 1898, 1901, 1903, 1907-1908; Apéndice I, p. 2944.",
     "validation_status": "validated"
   },
   {
@@ -13438,6 +13988,40 @@
     "pregnancy_lactation_summary": "Sin datos perinatales en Goodman Cap. 18; bloqueado en dosis adulta por ausencia de posología numérica en Goodman 14e y 0 etiquetas openFDA/DailyMed.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 625, 629, 631.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-RELACORILANT",
+    "inn_es": "Relacorilant",
+    "inn_en": "Relacorilant",
+    "dcb_pt": "Relacorilante",
+    "synonyms": [
+      "Relacorilant",
+      "CORT125134"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-RECEPTOR-GLUCOCORTICOIDES",
+    "pk_classifier_families": [],
+    "category": "Antagonista selectivo oral del receptor de glucocorticoides (en desarrollo endocrino)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "p. 1906",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "En estudio clínico para síndrome de Cushing endógeno y carcinoma corticosuprarrenal (p. 1906; sin aprobación ni pauta endocrina establecida en CH-50)."
+    ],
+    "mechanism_of_action": "Antagonista oral selectivo de alta afinidad del receptor de glucocorticoides (GR) que, a diferencia de la mifepristona, carece de afinidad apreciable por el receptor de progesterona (PR), por lo que no produce efectos antiprogestágenos (p. 1906).",
+    "pk_oral_bioavailability": "Disponible por vía oral (en investigación endocrina; p. 1906).",
+    "pk_half_life": "No especificada en Goodman 14e Cap. 50.",
+    "pk_protein_binding": "No especificada en Goodman 14e Cap. 50.",
+    "metabolism_pathway": "No especificada en Goodman 14e Cap. 50.",
+    "elimination_route": "No especificada en Goodman 14e Cap. 50.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni ajuste renal establecidos en Goodman 14e Cap. 50; bloqueado en dose gate (indicación endocrina de Cushing/carcinoma suprarrenal en fase de estudio clínico, p. 1906).",
+    "hepatic_adjustment_summary": "Sin datos de ajuste hepático en Goodman 14e Cap. 50; bloqueado en dose gate.",
+    "pregnancy_lactation_summary": "Sin datos clínicos de seguridad en embarazo/lactancia en Goodman 14e Cap. 50 (carece de afinidad por PR a diferencia de mifepristona, p. 1906); bloqueado en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1906.",
     "validation_status": "validated"
   },
   {
@@ -15569,6 +16153,44 @@
     "pregnancy_lactation_summary": "Evaluar riesgo-beneficio en embarazo/lactancia; sedación, hipotensión ortostática por bloqueo α1 y riesgo raro de priapismo (pp. 631-632, 636).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 621, 623, 625-626, 629, 631-634, 636; APP-01 p. 2963.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TRIAMCINOLONA",
+    "inn_es": "Triamcinolona",
+    "inn_en": "Triamcinolone",
+    "dcb_pt": "Triancinolona",
+    "synonyms": [
+      "Triamcinolone",
+      "Acetónido de triamcinolona",
+      "Hexacetónido de triamcinolona",
+      "Triamcinolone acetonide"
+    ],
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "pk_classifier_families": [],
+    "category": "Glucocorticoide sintético fluorado de acción intermedia (intraarticular, tópico, oftálmico, nasal e inhalado)",
+    "primary_chapter_id": "CH-50",
+    "source_pages": "pp. 1893, 1895, 1901, 1907-1908",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Inyección intraarticular y local en exacerbaciones mono u oligoarticulares de artritis reumatoide, osteoartritis y síndromes de dolor regional como tendinitis o bursitis (acetónido/hexacetónido de muy larga duración local; pp. 1895, 1901).",
+      "Enfermedades dermatológicas inflamatorias (tópico/dental), enfermedad macular/uveítis (oftálmico), rinitis alérgica (intranasal) y asma/EPOC (inhalado; pp. 1895, 1907-1908).",
+      "Uso sistémico antiinflamatorio sin retención de sodio (potencia antiinflamatoria 5x, retención Na+ 0; p. 1893)."
+    ],
+    "mechanism_of_action": "Glucocorticoide sintético fluorado de potencia antiinflamatoria 5x respecto a hidrocortisona y actividad mineralocorticoide nula (retención de Na+ = 0) que actúa sobre el receptor GR reprimiendo mediadores proinflamatorios (COX-2, citocinas, fosfolipasa A2); sus ésteres acetónido y hexacetónido proveen liberación local prolongada en espacios sinoviales y oculares (pp. 1892-1893, 1895, 1901).",
+    "pk_oral_bioavailability": "Disponible en suspensiones inyectables (acetónido y hexacetónido), preparados tópicos, nasales, dentales, oftálmicos e inhalados; existe absorción sistémica significativa desde espacios sinoviales, piel extensa/oclusiva, saco conjuntival y vías respiratorias (pp. 1892, 1895, 1907-1908).",
+    "pk_half_life": "Duración biológica sistémica intermedia: t1/2 biológica de 12 a 36 h (Cuadro 50-2, p. 1893); acción local intraarticular muy prolongada con acetónido/hexacetónido (p. 1901).",
+    "pk_protein_binding": "Unión predominantemente a albúmina plasmática (menor afinidad por CBG que cortisol; p. 1892).",
+    "metabolism_pathway": "Glucocorticoide directamente activo (no requiere bioactivación hepática 11β-HSD1); metabolismo hepático principalmente vía CYP3A4 y conjugación hidrosoluble (pp. 1892, 1901).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos hidrosolubles conjugados; excreción biliar/fecal mínima (p. 1892).",
+    "guardia_adult_dosing": "Dosis equivalente sistémica VO/IV: 4 mg = 20 mg de hidrocortisona = 5 mg de prednisona (Cuadro 50-2, p. 1893; nota: las potencias difieren tras administración IM o intraarticular). Inyección intraarticular (acetónido de triamcinolona en artritis/sinovitis localizada): 5 a 20 mg según el tamaño articular, espaciando inyecciones al menos 3 meses para evitar destrucción articular tipo Charcot (p. 1901).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere ajuste específico por TFG; carece de actividad mineralocorticoide (retención Na+ = 0, p. 1893).",
+    "hepatic_adjustment_summary": "Directamente activa sin requerir conversión hepática 11β-HSD1 (apta para inyección local y hepatopatía; p. 1901); vigilar acumulación sistémica si se coadministra con inhibidores potentes de CYP3A4 (riesgo de síndrome de Cushing yatrógeno incluso tras dosis locales/intraarticulares).",
+    "pregnancy_lactation_summary": "Evitar exposiciones sistémicas innecesarias durante el embarazo; en uso prolongado o altas dosis vigilar supresión suprarrenal neonatal y retraso del crecimiento en niños (pp. 1897, 1908).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1893, 1895, 1901, 1907-1908.",
     "validation_status": "validated"
   },
   {
