@@ -18,7 +18,7 @@ export const prerender = false;
 
 export const GET: APIRoute = async ({ url, locals }) => {
   const parsed = parsePublicInteractionListQuery(url.searchParams);
-  if (!parsed.ok) {
+  if (parsed.ok === false) {
     return buildPublicApiErrorResponse(400, parsed.code, parsed.message);
   }
 

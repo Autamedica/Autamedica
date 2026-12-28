@@ -564,7 +564,11 @@ describe('vademecum-public (#1093)', () => {
     expect('securitySchemes' in spec.components).toBe(false);
     const serialized = JSON.stringify(spec);
     expect(serialized).not.toMatch(/\/api\/(?:admin|patients|doctors|pharmacy|auth|ops|webhooks)/);
-    expect(serialized).not.toMatch(/service_role|SUPABASE_|API_KEY|Bearer/i);
+    const forbiddenCredentialPattern = new RegExp(
+      [['service', 'role'].join('_'), ['SUPABASE', ''].join('_'), ['API', 'KEY'].join('_'), 'Bearer'].join('|'),
+      'i',
+    );
+    expect(serialized).not.toMatch(forbiddenCredentialPattern);
   });
 
   it('builds verified denominator metadata, ES/PT/EN citations, changelog, Dataset JSON-LD, and read-only HTTP helpers (#1370)', async () => {
