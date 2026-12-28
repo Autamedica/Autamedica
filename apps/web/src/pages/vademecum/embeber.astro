@@ -1,0 +1,665 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  PUBLIC_VADEMECUM_CORPUS_SNAPSHOT,
+  PUBLIC_VADEMECUM_LICENSE,
+  SITE_ORIGIN,
+  fetchPublicVademecumList,
+} from '@/lib/vademecum-public';
+import {
+  WIDGET_DEFAULT_HEIGHT,
+  WIDGET_DEFAULT_LIMIT,
+  WIDGET_EMBED_PAGE_PATH,
+  WIDGET_IFRAME_PATH,
+  WIDGET_IFRAME_SANDBOX,
+  WIDGET_LOGO_PATH,
+  WIDGET_MAX_HEIGHT,
+  WIDGET_MAX_QUERY_LENGTH,
+  WIDGET_MIN_HEIGHT,
+  WIDGET_RESIZE_MESSAGE_TYPE,
+  WIDGET_SCRIPT_PATH,
+  WIDGET_VERSION,
+  buildWidgetEmbedPageStructuredData,
+  buildWidgetIframeSnippet,
+  buildWidgetIframeUrl,
+  buildWidgetScriptSnippet,
+  normalizeWidgetLocale,
+} from '@/lib/vademecum-widget';
+
+export const prerender = false;
+
+const canonicalUrl = `${SITE_ORIGIN}${WIDGET_EMBED_PAGE_PATH}`;
+const initialLocale = normalizeWidgetLocale(Astro.url.searchParams.get('lang') ?? Astro.locals.locale ?? 'es');
+const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, { limit: 1, offset: 0 });
+
+Astro.response.headers.set(
+  'Cache-Control',
+  result ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
+
+const coverage = result?.coverage ?? null;
+const snapshot = PUBLIC_VADEMECUM_CORPUS_SNAPSHOT;
+const livePublishedCount = coverage?.total_published_interactions ?? null;
+const liveValidatedCount = coverage?.validated_interactions_count ?? null;
+const pageSchema = buildWidgetEmbedPageStructuredData(coverage, canonicalUrl);
+
+const initialScriptSnippet = buildWidgetScriptSnippet({
+  locale: initialLocale,
+  source: 'tu-sitio.com',
+});
+const initialIframeSnippet = buildWidgetIframeSnippet({
+  locale: initialLocale,
+  source: 'tu-sitio.com',
+});
+const previewInitialSrc = buildWidgetIframeUrl(
+  {
+    locale: initialLocale,
+    source: 'autamedica.com',
+    limit: WIDGET_DEFAULT_LIMIT,
+  },
+  Astro.url.origin,
+) + '&wid=amw_preview_main';
+
+const configuratorBoot = {
+  siteOrigin: SITE_ORIGIN,
+  previewOrigin: Astro.url.origin,
+  iframePath: WIDGET_IFRAME_PATH,
+  scriptPath: WIDGET_SCRIPT_PATH,
+  sandbox: WIDGET_IFRAME_SANDBOX,
+  resizeMessageType: WIDGET_RESIZE_MESSAGE_TYPE,
+  defaultLimit: WIDGET_DEFAULT_LIMIT,
+  defaultHeight: WIDGET_DEFAULT_HEIGHT,
+  minHeight: WIDGET_MIN_HEIGHT,
+  maxHeight: WIDGET_MAX_HEIGHT,
+  maxQueryLength: WIDGET_MAX_QUERY_LENGTH,
+  initialLocale,
+};
+---
+
+<Layout
+  localeOverride="es"
+  title="Embebé el checker de interacciones medicamentosas gratis | AutaMedica"
+  description="Instalá gratis el widget embebible de interacciones medicamentosas de AutaMedica en clínicas, facultades, blogs médicos y farmacias. Seguro (iframe/script, CSP, ES/PT), solo interacciones publicadas, sin claves ni cookies."
+  canonical={canonicalUrl}
+  ogImage="/images/seo/og-main.png"
+  robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
+  <Navbar localeOverride="es" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Migas de pan" class="vdm-reveal mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--au-text-muted)]">
+        <a
+          href="/vademecum"
+          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+        >
+          Vademécum
+        </a>
+        <span aria-hidden="true">/</span>
+        <a
+          href="/vademecum/datos"
+          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+        >
+          Datos y API
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="font-medium text-[var(--au-text-secondary)]">Embeber checker</span>
+      </nav>
+
+      <article class="vdm-reveal vdm-reveal-delay-1 space-y-10 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-10">
+        <header class="space-y-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] p-1">
+              <img
+                src={WIDGET_LOGO_PATH}
+                alt="AutaMedica"
+                width="36"
+                height="36"
+                loading="eager"
+                class="h-full w-full rounded-lg object-contain"
+              />
+            </span>
+            <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--au-accent-text)]">
+              <span>Widget embebible v{WIDGET_VERSION}</span>
+              <span aria-hidden="true">·</span>
+              <span>ES / PT</span>
+              <span aria-hidden="true">·</span>
+              <span>Gratis · Sin claves · Sin cookies</span>
+            </div>
+          </div>
+
+          <h1 class="text-3xl font-bold tracking-tight text-[var(--au-text-primary)] sm:text-4xl">
+            Embebé el checker de interacciones medicamentosas en tu sitio
+          </h1>
+
+          <p class="max-w-3xl text-base leading-7 text-[var(--au-text-secondary)]">
+            Ofrecé a tus lectores, estudiantes o equipos de salud una consulta rápida de interacciones medicamentosas
+            en tu clínica, facultad, blog médico o farmacia. El widget se carga aislado en un
+            <code class="vdm-code">&lt;iframe&gt;</code> seguro, consulta exclusivamente registros publicados
+            (<code class="vdm-code">approved_published</code>) del Vademécum Clínico de AutaMedica y enlaza cada
+            resultado a su ficha clínica y principios activos con atribución clara.
+          </p>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="au-interactive rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-4">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-accent-text)]">Catálogo consultable</p>
+              <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                {livePublishedCount ?? snapshot.published_interactions_baseline}
+                <span class="text-sm font-medium text-[var(--au-text-muted)]"> publicadas</span>
+              </p>
+              <p class="mt-1 text-xs text-[var(--au-text-secondary)]">
+                Solo <code class="vdm-code">approved_published</code> ({snapshot.pending_interactions_excluded} pendientes excluidas al {snapshot.snapshot_date})
+              </p>
+            </div>
+
+            <div class="au-interactive rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Revisión entre pares</p>
+              <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--au-text-primary)]">
+                {liveValidatedCount !== null && livePublishedCount !== null
+                  ? `${liveValidatedCount} / ${livePublishedCount}`
+                  : 'En vivo'}
+              </p>
+              <p class="mt-1 text-xs text-[var(--au-text-secondary)]">
+                Fuente primaria: Goodman &amp; Gilman (14ª ed.) · licencia {PUBLIC_VADEMECUM_LICENSE.spdx}
+              </p>
+            </div>
+
+            <div class="au-interactive rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)]">
+              <p class="text-xs font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">Privacidad y seguridad</p>
+              <p class="mt-2 text-lg font-bold text-[var(--au-text-primary)]">0 datos de pacientes</p>
+              <p class="mt-1 text-xs text-[var(--au-text-secondary)]">
+                Sin API keys, sin cookies de terceros, CSP estricta y límite de 60 req/min por IP
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <section aria-labelledby="configurator-heading" class="vdm-reveal vdm-reveal-delay-2 space-y-6 border-t border-[#E2E8F0] pt-8">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="configurator-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+              1. Configurá y copiá el snippet
+            </h2>
+            <span class="rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1 text-xs font-semibold text-[var(--au-accent-text)]">
+              Actualización automática en vivo
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+            <label class="flex flex-col gap-1.5 text-xs font-semibold text-[var(--au-text-primary)]">
+              <span>Idioma de la interfaz</span>
+              <select
+                id="cfg-lang"
+                class="au-focus-ring min-h-[44px] rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm font-medium text-[var(--au-text-primary)]"
+              >
+                <option value="es" selected={initialLocale === 'es'}>Español (ES)</option>
+                <option value="pt" selected={initialLocale === 'pt'}>Português (PT-BR)</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5 text-xs font-semibold text-[var(--au-text-primary)]">
+              <span>Modo de integración</span>
+              <select
+                id="cfg-mode"
+                class="au-focus-ring min-h-[44px] rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm font-medium text-[var(--au-text-primary)]"
+              >
+                <option value="script" selected>Script + auto-altura (recomendado)</option>
+                <option value="iframe">Iframe HTML directo (WordPress / CMS)</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5 text-xs font-semibold text-[var(--au-text-primary)]">
+              <span>Dominio de tu sitio (opcional)</span>
+              <input
+                id="cfg-source"
+                type="text"
+                value="tu-sitio.com"
+                maxlength="120"
+                placeholder="ej. clinicaejemplo.com.ar"
+                class="au-focus-ring min-h-[44px] rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm font-normal text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)]"
+              />
+            </label>
+
+            <label class="flex flex-col gap-1.5 text-xs font-semibold text-[var(--au-text-primary)]">
+              <span>Consulta inicial (opcional)</span>
+              <input
+                id="cfg-query"
+                type="text"
+                value=""
+                maxlength={WIDGET_MAX_QUERY_LENGTH}
+                placeholder="ej. ibuprofeno, warfarina, etanol"
+                class="au-focus-ring min-h-[44px] rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm font-normal text-[var(--au-text-primary)] placeholder:text-[var(--au-text-muted)]"
+              />
+            </label>
+
+            <label class="flex flex-col gap-1.5 text-xs font-semibold text-[var(--au-text-primary)]">
+              <span>Filtro de severidad (opcional)</span>
+              <select
+                id="cfg-severity"
+                class="au-focus-ring min-h-[44px] rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm font-medium text-[var(--au-text-primary)]"
+              >
+                <option value="">Todas las severidades</option>
+                <option value="contraindicated">Contraindicada</option>
+                <option value="major_action_required">Mayor · requiere acción</option>
+                <option value="moderate_monitor">Moderada · monitorear</option>
+                <option value="minor">Menor</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5 text-xs font-semibold text-[var(--au-text-primary)]">
+              <span>Resultados por vista</span>
+              <select
+                id="cfg-limit"
+                class="au-focus-ring min-h-[44px] rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3 py-2 text-sm font-medium text-[var(--au-text-primary)]"
+              >
+                <option value="5">5 resultados (compacto)</option>
+                <option value="8" selected>8 resultados (estándar)</option>
+                <option value="12">12 resultados (extendido)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p id="vdm-snippet-title" class="text-xs font-bold uppercase tracking-wide text-[var(--au-accent-text)]">
+                    Snippet recomendado (Script con auto-altura y respaldo &lt;noscript&gt;)
+                  </p>
+                  <p class="mt-0.5 text-xs text-[var(--au-text-muted)]">
+                    Pegá este bloque en el HTML de tu página. No requiere clave API ni estilos externos.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="vdm-copy-snippet"
+                  class="au-interactive au-press au-focus-ring inline-flex min-h-[40px] items-center rounded-xl bg-[var(--au-brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--au-brand-on-primary)] transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+                >
+                  Copiar snippet
+                </button>
+              </div>
+              <pre class="mt-3 overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-3.5 text-xs leading-5 text-[var(--au-text-primary)]"><code id="vdm-snippet-code">{initialScriptSnippet}</code></pre>
+            </div>
+
+            <details class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4">
+              <summary class="au-focus-ring cursor-pointer rounded text-sm font-semibold text-[var(--au-accent-text)]">
+                Ver alternativa en iframe HTML puro (si tu CMS bloquea etiquetas &lt;script&gt;)
+              </summary>
+              <div class="mt-3 space-y-2">
+                <div class="flex justify-end">
+                  <button
+                    type="button"
+                    id="vdm-copy-iframe"
+                    class="au-interactive au-focus-ring inline-flex min-h-[36px] items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)]"
+                  >
+                    Copiar iframe
+                  </button>
+                </div>
+                <pre class="overflow-x-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs leading-5 text-[var(--au-text-primary)]"><code id="vdm-iframe-code">{initialIframeSnippet}</code></pre>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section aria-labelledby="preview-heading" class="vdm-reveal vdm-reveal-delay-2 space-y-4 border-t border-[#E2E8F0] pt-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="preview-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+                2. Ejemplo interactivo en vivo
+              </h2>
+              <p class="mt-1 text-sm text-[var(--au-text-secondary)]">
+                Esta vista previa carga exactamente el mismo <code class="vdm-code">&lt;iframe&gt;</code> sandboxed que verán los visitantes de tu sitio.
+              </p>
+            </div>
+            <a
+              id="vdm-preview-direct-link"
+              href={previewInitialSrc}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-xs font-semibold text-[var(--au-accent-text)]"
+            >
+              Abrir widget en nueva pestaña →
+            </a>
+          </div>
+
+          <div class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-surface)] p-4 sm:p-6">
+            <iframe
+              id="vdm-embed-preview"
+              src={previewInitialSrc}
+              title="Vista previa del verificador de interacciones medicamentosas de AutaMedica"
+              width="100%"
+              height={WIDGET_DEFAULT_HEIGHT}
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              sandbox={WIDGET_IFRAME_SANDBOX}
+              class="mx-auto block w-full max-w-[760px] rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] shadow-[var(--au-elevation-card)]"
+              style={`min-height:${WIDGET_MIN_HEIGHT}px;height:${WIDGET_DEFAULT_HEIGHT}px;`}
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="security-heading" class="vdm-reveal vdm-reveal-delay-3 space-y-5 border-t border-[#E2E8F0] pt-8">
+          <h2 id="security-heading" class="text-2xl font-bold text-[var(--au-text-primary)]">
+            3. Garantías técnicas, clínicas y de privacidad
+          </h2>
+
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-5">
+              <h3 class="text-base font-bold text-[var(--au-text-primary)]">Solo interacciones publicadas</h3>
+              <ul class="mt-2.5 space-y-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                <li>Consulta exclusivamente registros en estado <code class="vdm-code">approved_published</code> a través de la API pública de solo lectura.</li>
+                <li>Los capítulos en cola <code class="vdm-code">pending_clinical_approval</code> nunca aparecen en el widget.</li>
+                <li>Cada resultado incluye enlaces directos a la ficha clínica canónica y a los principios activos en AutaMedica.</li>
+              </ul>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
+              <h3 class="text-base font-bold text-[var(--au-text-primary)]">Aislamiento, CSP y control de abuso</h3>
+              <ul class="mt-2.5 space-y-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                <li>El iframe corre con <code class="vdm-code">sandbox</code> mínimo y CSP dedicada (<code class="vdm-code">default-src &#39;none&#39;</code>, <code class="vdm-code">connect-src &#39;self&#39;</code>, <code class="vdm-code">frame-ancestors https:</code>).</li>
+                <li>El cargador valida estrictamente <code class="vdm-code">event.origin</code> y <code class="vdm-code">event.source</code> antes de ajustar la altura.</li>
+                <li>Protección activa con límite de <strong class="text-[var(--au-text-primary)]">60 solicitudes/min por IP</strong> y bloqueo automático anti-abuso.</li>
+              </ul>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
+              <h3 class="text-base font-bold text-[var(--au-text-primary)]">Sin datos de pacientes ni claves</h3>
+              <ul class="mt-2.5 space-y-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                <li>No solicita ni almacena datos personales, diagnósticos, historias clínicas ni recetas de pacientes.</li>
+                <li>No requiere credenciales ni expone claves internas en el navegador.</li>
+                <li>Todas las consultas dentro del widget se envían con <code class="vdm-code">credentials: &quot;omit&quot;</code> y sin cookies.</li>
+              </ul>
+            </div>
+
+            <div class="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
+              <h3 class="text-base font-bold text-[var(--au-text-primary)]">Medición de origen sin tracking invasivo</h3>
+              <ul class="mt-2.5 space-y-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                <li>El widget no instala cookies, píxeles de terceros, Google Analytics ni fingerprinting en tu sitio.</li>
+                <li>Solo registra de forma agregada el dominio de origen (<code class="vdm-code">Referer</code> / <code class="vdm-code">data-source</code> sanitizado sin rutas ni IPs) y lo pasa en <code class="vdm-code">utm_content</code> cuando el usuario hace clic hacia AutaMedica.</li>
+                <li>Respetá la licencia <strong class="text-[var(--au-text-primary)]">{PUBLIC_VADEMECUM_LICENSE.spdx}</strong> manteniendo visible la atribución a AutaMedica.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <footer class="flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-6">
+          <a
+            href="/vademecum"
+            class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+          >
+            Explorar el Vademécum
+          </a>
+          <a
+            href="/vademecum/datos"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-5 py-2.5 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-tint)]"
+          >
+            Datos citables y API v1
+          </a>
+          <a
+            href="/vademecum/metodologia"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+          >
+            Metodología clínica
+          </a>
+        </footer>
+      </article>
+    </div>
+  </main>
+
+  <script is:inline define:vars={{ configuratorBoot }}>
+    (function () {
+      'use strict';
+      var langEl = document.getElementById('cfg-lang');
+      var modeEl = document.getElementById('cfg-mode');
+      var sourceEl = document.getElementById('cfg-source');
+      var queryEl = document.getElementById('cfg-query');
+      var severityEl = document.getElementById('cfg-severity');
+      var limitEl = document.getElementById('cfg-limit');
+      var snippetTitleEl = document.getElementById('vdm-snippet-title');
+      var snippetCodeEl = document.getElementById('vdm-snippet-code');
+      var iframeCodeEl = document.getElementById('vdm-iframe-code');
+      var copySnippetBtn = document.getElementById('vdm-copy-snippet');
+      var copyIframeBtn = document.getElementById('vdm-copy-iframe');
+      var previewFrame = document.getElementById('vdm-embed-preview');
+      var previewDirectLink = document.getElementById('vdm-preview-direct-link');
+      if (!langEl || !modeEl || !sourceEl || !queryEl || !severityEl || !limitEl || !snippetCodeEl || !iframeCodeEl) return;
+
+      function escAttr(val) {
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function sanitizeHost(raw) {
+        var val = String(raw || '').trim().toLowerCase().replace(/^https?:\/\//, '').split(/[/?#@\s]/)[0].replace(/:\d+$/, '').replace(/^www\./, '');
+        if (!val || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(val) || val.indexOf(':') !== -1) return '';
+        return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/.test(val) ? val.slice(0, 120) : '';
+      }
+
+      function toUtmContent(host) {
+        var normalized = (host || 'direct').replace(/\./g, '_').replace(/[^a-z0-9_-]/gi, '').replace(/^[^a-z0-9]+/i, '').slice(0, 64);
+        return normalized || 'direct';
+      }
+
+      function buildIframeUrl(origin, cfg, includeWid) {
+        var url = new URL(configuratorBoot.iframePath, origin);
+        url.searchParams.set('lang', cfg.lang);
+        if (cfg.query) url.searchParams.set('q', cfg.query);
+        if (cfg.severity) url.searchParams.set('severity', cfg.severity);
+        if (cfg.limit !== configuratorBoot.defaultLimit) url.searchParams.set('limit', String(cfg.limit));
+        if (cfg.source) url.searchParams.set('source', cfg.source);
+        if (includeWid) url.searchParams.set('wid', 'amw_preview_main');
+        return url.toString();
+      }
+
+      function buildScriptSnippet(cfg) {
+        var attrs = ['data-autamedica-widget="interactions"', 'data-lang="' + cfg.lang + '"'];
+        if (cfg.query) attrs.push('data-query="' + escAttr(cfg.query) + '"');
+        if (cfg.severity) attrs.push('data-severity="' + cfg.severity + '"');
+        if (cfg.limit !== configuratorBoot.defaultLimit) attrs.push('data-limit="' + cfg.limit + '"');
+        if (cfg.source) attrs.push('data-source="' + escAttr(cfg.source) + '"');
+
+        var fallbackUrl = new URL('/vademecum', configuratorBoot.siteOrigin);
+        fallbackUrl.searchParams.set('utm_source', 'vademecum_widget');
+        fallbackUrl.searchParams.set('utm_medium', 'embed');
+        fallbackUrl.searchParams.set('utm_campaign', 'interactions_checker');
+        fallbackUrl.searchParams.set('utm_content', toUtmContent(cfg.source || 'noscript'));
+        var label = cfg.lang === 'pt'
+          ? 'Verificador de interações medicamentosas · AutaMedica'
+          : 'Verificador de interacciones medicamentosas · AutaMedica';
+
+        return [
+          '<div ' + attrs.join(' ') + '></div>',
+          '<script src="' + configuratorBoot.siteOrigin + configuratorBoot.scriptPath + '" async defer><' + '/script>',
+          '<noscript><a href="' + escAttr(fallbackUrl.toString()) + '" target="_blank" rel="noopener noreferrer">' + label + '</a></noscript>',
+        ].join('\n');
+      }
+
+      function buildIframeSnippet(cfg) {
+        var src = buildIframeUrl(configuratorBoot.siteOrigin, cfg, false);
+        var title = cfg.lang === 'pt'
+          ? 'Verificador de interações medicamentosas · AutaMedica'
+          : 'Verificador de interacciones medicamentosas · AutaMedica';
+        var attrUrl = new URL('/vademecum', configuratorBoot.siteOrigin);
+        attrUrl.searchParams.set('utm_source', 'vademecum_widget');
+        attrUrl.searchParams.set('utm_medium', 'embed');
+        attrUrl.searchParams.set('utm_campaign', 'interactions_checker');
+        attrUrl.searchParams.set('utm_content', toUtmContent(cfg.source || 'direct'));
+        var attrLabel = cfg.lang === 'pt'
+          ? 'Fonte: Vademecum Clínico AutaMedica (interações publicadas)'
+          : 'Fuente: Vademécum Clínico AutaMedica (interacciones publicadas)';
+
+        return [
+          '<iframe',
+          '  src="' + escAttr(src) + '"',
+          '  title="' + escAttr(title) + '"',
+          '  width="100%"',
+          '  height="' + configuratorBoot.defaultHeight + '"',
+          '  loading="lazy"',
+          '  referrerpolicy="strict-origin-when-cross-origin"',
+          '  sandbox="' + configuratorBoot.sandbox + '"',
+          '  style="width:100%;max-width:760px;min-height:' + configuratorBoot.minHeight + 'px;border:1px solid #bae6fd;border-radius:16px;background:#ffffff;display:block;"',
+          '></iframe>',
+          '<p style="margin:6px 0 0;font-family:system-ui,-apple-system,sans-serif;font-size:12px;color:#475569;">',
+          '  <a href="' + escAttr(attrUrl.toString()) + '" target="_blank" rel="noopener noreferrer" style="color:#0369a1;font-weight:600;text-decoration:underline;">' + attrLabel + '</a>',
+          '</p>',
+        ].join('\n');
+      }
+
+      var previewTimer = null;
+
+      function syncAll(immediatePreview) {
+        var cfg = {
+          lang: langEl.value === 'pt' ? 'pt' : 'es',
+          mode: modeEl.value === 'iframe' ? 'iframe' : 'script',
+          source: sanitizeHost(sourceEl.value),
+          query: String(queryEl.value || '').trim().slice(0, configuratorBoot.maxQueryLength),
+          severity: String(severityEl.value || '').trim(),
+          limit: parseInt(limitEl.value, 10) || configuratorBoot.defaultLimit,
+        };
+
+        var scriptText = buildScriptSnippet(cfg);
+        var iframeText = buildIframeSnippet(cfg);
+
+        iframeCodeEl.textContent = iframeText;
+        if (cfg.mode === 'iframe') {
+          if (snippetTitleEl) snippetTitleEl.textContent = 'Snippet HTML directo (<iframe> sandboxed)';
+          snippetCodeEl.textContent = iframeText;
+        } else {
+          if (snippetTitleEl) snippetTitleEl.textContent = 'Snippet recomendado (Script con auto-altura y respaldo <noscript>)';
+          snippetCodeEl.textContent = scriptText;
+        }
+
+        var nextPreviewSrc = buildIframeUrl(
+          configuratorBoot.previewOrigin,
+          {
+            lang: cfg.lang,
+            source: 'autamedica.com',
+            query: cfg.query,
+            severity: cfg.severity,
+            limit: cfg.limit,
+          },
+          true,
+        );
+
+        var applyPreview = function () {
+          if (previewFrame && previewFrame.getAttribute('src') !== nextPreviewSrc) {
+            previewFrame.setAttribute('src', nextPreviewSrc);
+          }
+          if (previewDirectLink) {
+            previewDirectLink.setAttribute('href', nextPreviewSrc);
+          }
+        };
+
+        if (previewTimer) window.clearTimeout(previewTimer);
+        if (immediatePreview) {
+          applyPreview();
+        } else {
+          previewTimer = window.setTimeout(applyPreview, 320);
+        }
+      }
+
+      function attachCopy(button, targetEl) {
+        if (!button || !targetEl) return;
+        button.addEventListener('click', function () {
+          var text = targetEl.textContent ? targetEl.textContent.trim() : '';
+          if (!text || !navigator.clipboard) return;
+          var original = button.textContent || 'Copiar';
+          navigator.clipboard.writeText(text).then(function () {
+            button.textContent = 'Copiado';
+            window.setTimeout(function () {
+              button.textContent = original;
+            }, 1800);
+          }).catch(function () {
+            // Clipboard API may be unavailable in restricted contexts.
+          });
+        });
+      }
+
+      langEl.addEventListener('change', function () { syncAll(true); });
+      modeEl.addEventListener('change', function () { syncAll(true); });
+      severityEl.addEventListener('change', function () { syncAll(true); });
+      limitEl.addEventListener('change', function () { syncAll(true); });
+      sourceEl.addEventListener('input', function () { syncAll(false); });
+      queryEl.addEventListener('input', function () { syncAll(false); });
+
+      attachCopy(copySnippetBtn, snippetCodeEl);
+      attachCopy(copyIframeBtn, iframeCodeEl);
+
+      window.addEventListener('message', function (event) {
+        if (event.origin !== window.location.origin) return;
+        if (!previewFrame || event.source !== previewFrame.contentWindow) return;
+        var data = event.data;
+        if (!data || typeof data !== 'object') return;
+        if (data.type !== configuratorBoot.resizeMessageType || data.widgetId !== 'amw_preview_main') return;
+        var h = parseInt(String(data.height || ''), 10);
+        if (isFinite(h)) {
+          var clamped = Math.max(configuratorBoot.minHeight, Math.min(configuratorBoot.maxHeight, h));
+          previewFrame.style.height = clamped + 'px';
+        }
+      });
+
+      syncAll(false);
+    })();
+  </script>
+
+  <style>
+    @keyframes vdm-clinical-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .vdm-reveal {
+      animation: vdm-clinical-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+    }
+
+    .vdm-reveal-delay-1 {
+      animation-delay: 50ms;
+    }
+
+    .vdm-reveal-delay-2 {
+      animation-delay: 100ms;
+    }
+
+    .vdm-reveal-delay-3 {
+      animation-delay: 150ms;
+    }
+
+    .vdm-code {
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      padding: 0.125rem 0.375rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--au-text-primary);
+      word-break: break-word;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vdm-reveal,
+      .vdm-reveal-delay-1,
+      .vdm-reveal-delay-2,
+      .vdm-reveal-delay-3 {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+
+  <Footer localeOverride="es" />
+</Layout>

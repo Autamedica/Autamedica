@@ -115,6 +115,21 @@ const GENERAL_RATE_LIMIT_WINDOW_MS = 60_000;
 const API_RATE_LIMIT_MAX = 60; // API requests per window (per IP)
 const API_RATE_LIMIT_WINDOW_MS = 60_000;
 
+const WIDGET_RATE_LIMIT_MAX = 60; // Embeddable vademecum widget requests per window (per IP)
+const WIDGET_RATE_LIMIT_WINDOW_MS = 60_000;
+
+const WIDGET_IFRAME_PATH = "/vademecum/widget";
+const WIDGET_SCRIPT_PATH = "/vademecum/widget.js";
+
+function isWidgetIframePath(pathname: string): boolean {
+  return normalizePath(pathname) === WIDGET_IFRAME_PATH;
+}
+
+function isWidgetSurfacePath(pathname: string): boolean {
+  const normalized = normalizePath(pathname);
+  return normalized === WIDGET_IFRAME_PATH || normalized === WIDGET_SCRIPT_PATH;
+}
+
 // ── BOT DETECTION ────────────────────────────────────────────────────────────
 const BLOCKED_BOT_PATTERNS = [
   /semrushbot/i,
@@ -234,8 +249,50 @@ const CSP_DIRECTIVES = [
   "form-action 'self' https://accounts.google.com https://*.supabase.co",
 ].join("; ");
 
-function applySecurityHeaders(response: Response): void {
+const WIDGET_IFRAME_CSP_DIRECTIVES = [
+  "default-src 'none'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'self' https:",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
+function applySecurityHeaders(response: Response, pathname?: string): void {
   response.headers.set("X-Content-Type-Options", "nosniff");
+
+  if (pathname && isWidgetIframePath(pathname)) {
+    response.headers.delete("X-Frame-Options");
+    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    response.headers.set(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=(), payment=()",
+    );
+
+    let widgetCsp = WIDGET_IFRAME_CSP_DIRECTIVES;
+    if (import.meta.env.DEV) {
+      widgetCsp = widgetCsp.replace(
+        "frame-ancestors 'self' https:",
+        "frame-ancestors 'self' https: http://localhost:* http://127.0.0.1:*",
+      );
+    } else {
+      widgetCsp = `${widgetCsp}; upgrade-insecure-requests`;
+    }
+    response.headers.set("Content-Security-Policy", widgetCsp);
+
+    if (import.meta.env.PROD) {
+      response.headers.set(
+        "Strict-Transport-Security",
+        "max-age=31536000; includeSubDomains",
+      );
+    }
+    return;
+  }
+
   response.headers.set("X-Frame-Options", "DENY");
   if (response.headers.get("Referrer-Policy") !== "no-referrer") {
     response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -446,7 +503,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const secureNext = async (): Promise<Response> => {
     const blocked = await guardAccess(context.request, context.locals, context.routePattern);
     const response = blocked ?? await next();
-    applySecurityHeaders(response);
+    applySecurityHeaders(response, pathname);
     return response;
   };
 
@@ -543,7 +600,29 @@ export const onRequest = defineMiddleware(async (context, next) => {
           headers: { "Content-Type": "application/json", "Retry-After": "60" },
         },
       );
-      applySecurityHeaders(response);
+      applySecurityHeaders(response, pathname);
+      return response;
+    }
+  }
+
+  // Embeddable public vademecum widget: capped independently (60 req/min per IP)
+  if (isWidgetSurfacePath(pathname)) {
+    const rateLimitKey = `${clientIp}:vademecum-widget`;
+    if (
+      !checkRateLimit(
+        rateLimitKey,
+        WIDGET_RATE_LIMIT_MAX,
+        WIDGET_RATE_LIMIT_WINDOW_MS,
+      )
+    ) {
+      const response = new Response(
+        JSON.stringify({ error: "Too many requests" }),
+        {
+          status: 429,
+          headers: { "Content-Type": "application/json", "Retry-After": "60" },
+        },
+      );
+      applySecurityHeaders(response, pathname);
       return response;
     }
   }
@@ -749,6 +828,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const detectedLocale = detectLocale(rawCookies, context.request.headers.get("CF-IPCountry"), acceptLanguage);
   function applyLocale(locale: App.Locals["locale"]) {
     context.locals.locale = locale;
+
+    // Never persist cookies from the embeddable third-party widget iframe.
+    if (isWidgetSurfacePath(pathname)) {
+      return;
+    }
 
     // Persistir en cookie solo si no coincide (evita escribir en cada request)
     const savedLocale = context.cookies.get(LOCALE_COOKIE)?.value;
