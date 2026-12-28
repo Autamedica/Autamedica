@@ -77,8 +77,9 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
         for did in ("DRG-RIFAMPICINA", "DRG-CARBAMAZEPINA", "DRG-FENITOINA", "DRG-FENOBARBITAL"):
             self.assertIn("FAM-INDUCTORES-FUERTES-CYP", by_id[did]["pk_classifier_families"])
 
-        # Global closure invariant: zero published target_family_id without published members
-        pub_ids = {
+        # Check family closure across numeric-dose monographs and interaction triggers.
+        # This includes pending rows. The SQL publication guard still requires 299 approved ingredients.
+        covered_ids = {
             r["id"]
             for r in ings
             if r["validation_status"] == "validated"
@@ -87,27 +88,29 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
                 or r["monograph_status"] == "interaction_trigger"
             )
         }
-        self.assertEqual(len(pub_ids), 517)
-        pub_fams: set[str] = set()
-        for did in pub_ids:
+        # Part A (#1384) adds 10 doses from 20261226163000 (P2-01) and reteplasa (P1-31)
+        # and removes metanfetamina and dexmetilfenidato (P1-04/05). 517 + 10 + 1 - 2 = 526.
+        self.assertEqual(len(covered_ids), 526)
+        covered_fams: set[str] = set()
+        for did in covered_ids:
             row = by_id[did]
             stack = ([row["family_id"]] if row.get("family_id") else []) + list(row.get("pk_classifier_families") or [])
             while stack:
                 cur = stack.pop()
-                if cur in pub_fams:
+                if cur in covered_fams:
                     continue
-                pub_fams.add(cur)
+                covered_fams.add(cur)
                 if parent_by_fam.get(cur):
                     stack.append(parent_by_fam[cur])
         for required_fam in ("FAM-INHIBIDORES-CYP3A4", "FAM-INDUCTORES-FUERTES-CYP", "FAM-INHIBIDORES-PGP", "FAM-CATIONES-ANTIACIDOS"):
-            self.assertIn(required_fam, pub_fams)
+            self.assertIn(required_fam, covered_fams)
         orphan = {
             it["target_family_id"]
             for it in ints
             if it.get("validation_status") == "validated"
-            and it.get("drug_a_id") in pub_ids
+            and it.get("drug_a_id") in covered_ids
             and it.get("target_family_id")
-            and it["target_family_id"] not in pub_fams
+            and it["target_family_id"] not in covered_fams
         }
         self.assertEqual(orphan, set(), f"Orphan target families: {orphan}")
 
@@ -115,12 +118,9 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
         import re
 
         seed_text = (_ROOT / "supabase" / "seed_clinical_vademecum.sql").read_text(encoding="utf-8")
-        mig_text = (
-            _ROOT
-            / "supabase"
-            / "migrations"
-            / "20261212150000_vademecum_pk_engine_and_blockers.sql"
-        ).read_text(encoding="utf-8")
+        migrations = _ROOT / "supabase" / "migrations"
+        pr1 = migrations / "20261212150000_vademecum_pk_engine_and_blockers.sql"
+        part_a = migrations / "20261228138401_vademecum_auditoria_clinica_parte_a.sql"
 
         seed_hashes: dict[str, str] = {}
         seed_has_pk_col: dict[str, bool] = {}
@@ -142,16 +142,26 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
         self.assertEqual(len(seed_hashes), 635)
         self.assertTrue(all(seed_has_pk_col.values()), "All seed ingredient rows must export pk_classifier_families")
 
-        mig_updates = re.findall(
-            r"UPDATE public\.vademecum_active_ingredients .*?content_hash = '([0-9a-f]{16})'.*?WHERE id = '([^']+)'",
-            mig_text,
+        ingredient_update = re.compile(
+            r"^UPDATE public\.vademecum_active_ingredients SET .*?content_hash = '([0-9a-f]{16})'.*?WHERE id = '([^']+)'",
+            re.MULTILINE,
         )
-        self.assertGreaterEqual(len(mig_updates), 28)
-        for mhash, did in mig_updates:
+        pr1_updates = ingredient_update.findall(pr1.read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(pr1_updates), 28)
+
+        # P0-15 supersedes only PR1's enoxaparin dose. Derive its current hash from the JSON table.
+        part_a_hashes = {did: h for h, did in ingredient_update.findall(part_a.read_text(encoding="utf-8"))}
+        self.assertEqual({did for _, did in pr1_updates if did in part_a_hashes}, {"DRG-ENOXAPARINA"})
+        ingredients = json.loads((_VALIDATOR.TABLES_DIR / "active_ingredients.json").read_text(encoding="utf-8"))
+        enoxaparin = next(row for row in ingredients if row["id"] == "DRG-ENOXAPARINA")
+        self.assertEqual(part_a_hashes[enoxaparin["id"]], _VALIDATOR.compute_ingredient_hash(enoxaparin))
+
+        for pr1_hash, did in pr1_updates:
+            expected_hash = part_a_hashes.get(did, pr1_hash)
             self.assertEqual(
                 seed_hashes[did],
-                mhash,
-                f"Seed vs PR1 migration content_hash mismatch for {did}: seed={seed_hashes[did]} mig={mhash}",
+                expected_hash,
+                f"Seed vs migration content_hash mismatch for {did}: seed={seed_hashes[did]} mig={expected_hash}",
             )
 
 
