@@ -87,7 +87,7 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
                 or r["monograph_status"] == "interaction_trigger"
             )
         }
-        self.assertEqual(len(pub_ids), 407)
+        self.assertEqual(len(pub_ids), 428)
         pub_fams: set[str] = set()
         for did in pub_ids:
             row = by_id[did]
@@ -139,7 +139,7 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
                 and "pk_classifier_families = EXCLUDED.pk_classifier_families" in line
             )
 
-        self.assertEqual(len(seed_hashes), 477)
+        self.assertEqual(len(seed_hashes), 514)
         self.assertTrue(all(seed_has_pk_col.values()), "All seed ingredient rows must export pk_classifier_families")
 
         mig_updates = re.findall(
