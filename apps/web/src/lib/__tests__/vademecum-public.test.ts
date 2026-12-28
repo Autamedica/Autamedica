@@ -345,6 +345,10 @@ describe('vademecum-public (#1093)', () => {
       'pages/vademecum/metodologia.astro',
       'pages/vademecum/datos.astro',
       'pages/vademecum/interacciones/[slug].astro',
+      'pages/br/vademecum/index.astro',
+      'pages/br/vademecum/metodologia.astro',
+      'pages/br/vademecum/dados.astro',
+      'pages/br/vademecum/interacoes/[slug].astro',
     ];
     const forbiddenPatterns = [
       /\bamber-\d{2,3}\b/,

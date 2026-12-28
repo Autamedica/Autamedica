@@ -17,10 +17,12 @@ import {
   formatIsoDateEs,
   formatSeverityMeta,
 } from '@/lib/vademecum-public';
+import { buildVademecumHubHreflangAlternates } from '@/lib/vademecum-pt-br';
 
 export const prerender = false;
 
 const canonicalUrl = `${SITE_ORIGIN}/vademecum/datos`;
+const hreflangAlternates = buildVademecumHubHreflangAlternates('data');
 const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, { limit: 1, offset: 0 });
 
 Astro.response.headers.set(
@@ -71,6 +73,7 @@ const pythonExample = [
   title="Datos citables y API pública de interacciones medicamentosas | AutaMedica"
   description="Dataset descargable (JSON/CSV), API pública read-only v1, especificación OpenAPI 3.1, denominador real verificado, licencia CC BY 4.0, citas en ES/PT/EN y changelog del Vademécum Clínico AutaMedica."
   canonical={canonicalUrl}
+  hreflangAlternates={hreflangAlternates}
   ogImage="/images/seo/og-main.png"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
 >
@@ -79,23 +82,32 @@ const pythonExample = [
 
   <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
     <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-      <nav aria-label="Migas de pan" class="vdm-reveal mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--au-text-muted)]">
+      <div class="vdm-reveal mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--au-text-muted)]">
+        <nav aria-label="Migas de pan" class="flex flex-wrap items-center gap-1.5">
+          <a
+            href="/vademecum"
+            class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+          >
+            Vademécum
+          </a>
+          <span aria-hidden="true">/</span>
+          <a
+            href="/vademecum/metodologia"
+            class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+          >
+            Metodología
+          </a>
+          <span aria-hidden="true">/</span>
+          <span class="font-medium text-[var(--au-text-secondary)]">Datos citables y API pública</span>
+        </nav>
         <a
-          href="/vademecum"
+          href="/br/vademecum/dados"
+          hreflang="pt-BR"
           class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
         >
-          Vademécum
+          Versão em Português (Brasil) →
         </a>
-        <span aria-hidden="true">/</span>
-        <a
-          href="/vademecum/metodologia"
-          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
-        >
-          Metodología
-        </a>
-        <span aria-hidden="true">/</span>
-        <span class="font-medium text-[var(--au-text-secondary)]">Datos citables y API pública</span>
-      </nav>
+      </div>
 
       <article class="vdm-reveal vdm-reveal-delay-1 space-y-10 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-10">
         <header class="space-y-4">

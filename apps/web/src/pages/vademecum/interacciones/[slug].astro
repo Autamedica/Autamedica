@@ -11,7 +11,6 @@ import {
   buildInteractionQuestionTitle,
   buildInteractionShortAnswer,
   buildInteractionStructuredData,
-  buildVademecumHreflangAlternates,
   computeValidatorInitials,
   fetchPublicVademecumDetail,
   formatIsoDateEs,
@@ -25,6 +24,11 @@ import {
   isTriggerInteraction,
   sanitizePublicAvatarUrl,
 } from '@/lib/vademecum-public';
+import {
+  buildPtInteractionHref,
+  buildVademecumInteractionHreflangAlternates,
+  getCuratedPtInteractionByEsSlug,
+} from '@/lib/vademecum-pt-br';
 
 export const prerender = false;
 
@@ -71,8 +75,9 @@ const pageDescription = interaction
   ? `${shortAnswer} ${interaction.clinical_consequence}`.slice(0, 160)
   : 'Esta interacción no está publicada o no se encuentra disponible.';
 const jsonLd = detail && canonicalUrl ? buildInteractionStructuredData(detail, canonicalUrl) : null;
-const hreflangAlternates = detail && canonicalUrl
-  ? buildVademecumHreflangAlternates(canonicalUrl, detail.has_curated_pt_translation)
+const curatedPt = detail ? getCuratedPtInteractionByEsSlug(detail.canonical_slug, detail.interaction.id) : null;
+const hreflangAlternates = curatedPt
+  ? buildVademecumInteractionHreflangAlternates(curatedPt.esSlug)
   : [];
 
 function getVerdictBadgeClass(verdict: string): string {
@@ -105,15 +110,26 @@ function getVerdictBadgeClass(verdict: string): string {
     <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
       {detail && interaction && consensus && sev ? (
         <>
-          <nav aria-label="Migas de pan" class="vdm-reveal mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--au-text-muted)]">
-            <a href="/vademecum" class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]">
-              Vademécum
-            </a>
-            <span aria-hidden="true">/</span>
-            <span>Interacciones</span>
-            <span aria-hidden="true">/</span>
-            <span class="break-words font-medium text-[var(--au-text-secondary)]">{interaction.drug_a_name_es} + {targetLabel}</span>
-          </nav>
+          <div class="vdm-reveal mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--au-text-muted)]">
+            <nav aria-label="Migas de pan" class="flex flex-wrap items-center gap-1.5">
+              <a href="/vademecum" class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]">
+                Vademécum
+              </a>
+              <span aria-hidden="true">/</span>
+              <span>Interacciones</span>
+              <span aria-hidden="true">/</span>
+              <span class="break-words font-medium text-[var(--au-text-secondary)]">{interaction.drug_a_name_es} + {targetLabel}</span>
+            </nav>
+            {curatedPt && (
+              <a
+                href={buildPtInteractionHref(curatedPt.ptSlug)}
+                hreflang="pt-BR"
+                class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+              >
+                Ler em Português (Brasil) →
+              </a>
+            )}
+          </div>
 
           <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <article class="min-w-0 space-y-6 lg:col-span-8">

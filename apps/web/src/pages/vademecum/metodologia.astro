@@ -24,11 +24,16 @@ import {
   isFounderCuratorPresentation,
   sanitizePublicAvatarUrl,
 } from '@/lib/vademecum-public';
+import {
+  CURATED_PT_VADEMECUM_INTERACTIONS,
+  buildVademecumHubHreflangAlternates,
+} from '@/lib/vademecum-pt-br';
 import { formatSpecialtyLabel } from '@/lib/doctors/public-profile-view';
 
 export const prerender = false;
 
 const canonicalUrl = `${SITE_ORIGIN}/vademecum/metodologia`;
+const hreflangAlternates = buildVademecumHubHreflangAlternates('methodology');
 const locale = Astro.locals.locale ?? 'es';
 const isPortuguese = locale === 'pt';
 const [result, publicValidators] = await Promise.all([
@@ -67,6 +72,7 @@ const citations = buildPublicVademecumCitations(coverage);
   title="Metodología del Vademécum Clínico | AutaMedica"
   description="Conocé la fuente bibliográfica, el modelo abierto de validación entre médicos verificados, la política de desacuerdo visible y la separación entre conteo global y opt-in público."
   canonical={canonicalUrl}
+  hreflangAlternates={hreflangAlternates}
   ogImage="/images/seo/og-main.png"
   robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
 >
@@ -75,16 +81,25 @@ const citations = buildPublicVademecumCitations(coverage);
 
   <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
     <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-      <nav aria-label="Migas de pan" class="vdm-reveal mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--au-text-muted)]">
+      <div class="vdm-reveal mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--au-text-muted)]">
+        <nav aria-label="Migas de pan" class="flex flex-wrap items-center gap-1.5">
+          <a
+            href="/vademecum"
+            class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+          >
+            Vademécum
+          </a>
+          <span aria-hidden="true">/</span>
+          <span class="font-medium text-[var(--au-text-secondary)]">Metodología</span>
+        </nav>
         <a
-          href="/vademecum"
+          href="/br/vademecum/metodologia"
+          hreflang="pt-BR"
           class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
         >
-          Vademécum
+          Versão em Português (Brasil) →
         </a>
-        <span aria-hidden="true">/</span>
-        <span class="font-medium text-[var(--au-text-secondary)]">Metodología</span>
-      </nav>
+      </div>
 
       <article class="vdm-reveal vdm-reveal-delay-1 space-y-10 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-10">
         <header>
@@ -474,9 +489,10 @@ const citations = buildPublicVademecumCitations(coverage);
               <div class="min-w-0 flex-1 space-y-3">
                 <h2 class="text-xl font-bold text-[var(--au-text-primary)]">6. Idioma y alcance</h2>
                 <p class="text-sm leading-7 text-[var(--au-text-secondary)]">
-                  Actualmente el contenido curado de interacciones y familias está publicado en español. No generamos
-                  traducciones automáticas ni declaramos <code class="vdm-code">hreflang=&quot;pt-BR&quot;</code> hacia páginas en español;
-                  solo se habilitarán variantes en portugués cuando exista texto clínico curado y aprobado en ese idioma.
+                  El catálogo publicado está disponible en español. La{' '}
+                  <a href="/br/vademecum" hreflang="pt-BR" class="au-link au-focus-ring font-semibold text-[var(--au-accent-text)]">edición en portugués de Brasil</a>{' '}
+                  reúne {CURATED_PT_VADEMECUM_INTERACTIONS.length} fichas con traducción curada y nomenclatura DCB/Anvisa.
+                  Cada ficha traducida enlaza a su original en español, al que corresponden las revisiones médicas.
                 </p>
               </div>
             </div>
