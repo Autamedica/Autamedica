@@ -2,6 +2,7 @@
 import Layout from '@/layouts/Layout.astro';
 import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
+import { fetchInteractionHubs } from '@/lib/vademecum-hubs';
 import {
   NO_STORE_CACHE_CONTROL,
   PUBLIC_SEO_CACHE_CONTROL,
@@ -47,6 +48,9 @@ const consensus = detail?.consensus ?? null;
 const featuredValidators = detail?.featured_validators ?? [];
 const disagreementNotes = detail?.disagreement_notes ?? [];
 const relatedInteractions = detail?.related_interactions ?? [];
+const hubs = interaction ? await fetchInteractionHubs(Astro.locals.runtime?.env, interaction) : [];
+if (!hubs) Astro.response.headers.set('Cache-Control', NO_STORE_CACHE_CONTROL);
+const ingredientLinks = hubs ?? [];
 
 const canonicalUrl = detail ? `${SITE_ORIGIN}${buildInteractionHref(detail.canonical_slug)}` : undefined;
 const questionTitle = interaction ? buildInteractionQuestionTitle(interaction) : 'Interacción no encontrada';
@@ -155,6 +159,16 @@ function getVerdictBadgeClass(verdict: string): string {
                 <p class="mt-2 break-words text-sm text-[var(--au-text-muted)]">
                   {interaction.drug_a_name_es} ↔ {targetLabel} · Interacción {interaction.interaction_type === 'pharmacokinetic' ? 'farmacocinética' : interaction.interaction_type === 'pharmacodynamic' ? 'farmacodinámica' : 'mixta'}
                 </p>
+
+                {ingredientLinks.length > 0 && (
+                  <nav aria-label="Todas las interacciones por sustancia" class="mt-3 flex flex-wrap gap-2">
+                    {ingredientLinks.map(hub => (
+                      <a href={hub.href} class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-2 text-sm font-semibold text-[var(--au-accent-text)]">
+                        Interacciones de {hub.name}
+                      </a>
+                    ))}
+                  </nav>
+                )}
 
                 <div class={`mt-5 rounded-2xl border p-4 sm:p-5 ${sev.borderClass}`}>
                   <p class="text-xs font-bold uppercase tracking-wide text-[var(--au-text-secondary)]">Respuesta corta</p>
