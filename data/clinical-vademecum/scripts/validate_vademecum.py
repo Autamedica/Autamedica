@@ -120,6 +120,8 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AGONISTAS-VASOPRESINA": "renal",
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
     "FAM-AMINOGLUCOSIDOS": "infectious_disease",
+    "FAM-ANESTESICOS-LOCALES-ESTER": "neurology_psychiatry",
+    "FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER": "neurology_psychiatry",
     "FAM-ANTAGONISTAS-CALCIO-NO-DHP": "cardiovascular",
     "FAM-ANTAGONISTAS-RECEPTOR-GLUCOCORTICOIDES": "endocrine_metabolic",
     "FAM-ANTAGONISTAS-VASOPRESINA": "renal",
