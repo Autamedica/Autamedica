@@ -245,7 +245,7 @@ describe('vademecum-widget (#1369)', () => {
     expect(widgetSource).not.toContain('Layout.astro');
     expect(widgetSource).not.toContain('GoogleTag');
     expect(widgetSource).not.toContain('GrowthAttribution');
-    expect(widgetSource).not.toContain('Sentry');
+    expect(widgetSource).toContain('<SentryBootstrap layout="standalone" role="anonymous" />');
     expect(widgetSource).not.toContain('document.cookie');
     expect(widgetSource).not.toContain('localStorage');
     expect(widgetSource).not.toContain('innerHTML');

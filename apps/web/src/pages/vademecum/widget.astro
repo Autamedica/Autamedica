@@ -1,5 +1,6 @@
 ---
 import { logger } from '@autamedica/shared';
+import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
 import {
   NO_STORE_CACHE_CONTROL,
   SITE_ORIGIN,
@@ -149,6 +150,7 @@ const clientConfig = {
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>{copy.pageTitle}</title>
+    <SentryBootstrap layout="standalone" role="anonymous" />
     <style>
       :root {
         --au-bg: #ffffff;
