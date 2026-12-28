@@ -1,0 +1,343 @@
+{
+  "chapter_id": "CH-43",
+  "completed_at": "2026-12-28T17:15:40.159105+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 43 (pp. 1594-1629, Bruce L. Zuraw; Sandra C. Christiansen; APP-01 pp. 2894, 2913, 2929, 2970; Cap. 22 p. 800; Cap. 54 pp. 2066, 2069-2070, 2079; Cap. 74 p. 2744): inventario real congelado en 39 principios activos primarios (6 previos sin modificar publicados: DRG-CETIRIZINA, DRG-CLORFENAMINA, DRG-DIFENHIDRAMINA, DRG-HIDROXIZINA, DRG-LORATADINA, DRG-PROMETAZINA; + 33 nuevos: 26 con dosis adulta numérica en Goodman 14e [Carbinoxamina, Clemastina, Dimenhidrinato, Doxilamina, Pirilamina, Bromfeniramina, Ciclizina, Meclizina, Ciproheptadina, Acrivastina, Levocetirizina, Desloratadina, Fexofenadina, Olopatadina, Alcaftadina, Bepotastina, Ketotifeno, Azelastina, Emedastina, Epinastina, Ecalantida, Lanadelumab, Berotralstat, Inhibidor de la C1 esterasa humano derivado de plasma, Conestat alfa, Icatibant], 4 con NULL en Goodman rellenados estrictamente desde openFDA con setid/fecha [Dexclorfeniramina, Dexbromfeniramina, Pitolisant, Garadacimab], y 3 retirados bloqueados explícitamente en NULL [Aprotinina, Terfenadina, Astemizol] sin dosis adulta en Goodman ni etiqueta sistémica monofármaco activa en openFDA/DailyMed), 7 familias (2 previas + 5 nuevas: FAM-ANTAGONISTAS-H3, FAM-INHIBIDORES-CALICREINA, FAM-INHIBIDORES-C1-ESTERASA, FAM-ANTAGONISTAS-BRADICININA-B2, FAM-INHIBIDORES-FXIIA), 48 interacciones (2 previas + 46 nuevas sin duplicar ninguno de los pares previos que tocan CH-43 y con 0 stubs de otros capítulos), 22 reglas de contexto (4 previas + 18 nuevas), 15 RAM (1 previa + 14 nuevas) y 12 alternativas terapéuticas (2 previas + 10 nuevas). Doxepina (CH-18), antagonistas H2 (CH-53), epinefrina/seudoefedrina (CH-14), IECA/ARA2/ARNI (CH-30) y fluticasona (CH-44) se preservan en sus capítulos primarios sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 5,
+      "updated": 0,
+      "total_in_table": 158
+    },
+    "active_ingredients.json": {
+      "added": 33,
+      "updated": 0,
+      "total_in_table": 635
+    },
+    "interactions.json": {
+      "added": 46,
+      "updated": 0,
+      "total_in_table": 1034
+    },
+    "patient_context_rules.json": {
+      "added": 18,
+      "updated": 0,
+      "total_in_table": 527
+    },
+    "adverse_reactions.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 355
+    },
+    "therapeutic_alternatives.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 233
+    }
+  },
+  "issue_ref": "#1380",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 43: Histamina, bradicinina y sus antagonistas",
+    "authors": "Bruce L. Zuraw; Sandra C. Christiansen",
+    "pages_pdf": "1594-1629",
+    "page_count": 36,
+    "appendix_i_pages_used": [
+      2894,
+      2913,
+      2929,
+      2970
+    ],
+    "cross_chapter_pages_consulted": [
+      800,
+      2066,
+      2069,
+      2070,
+      2079,
+      2744
+    ],
+    "page_allocation_note": "De las 36 páginas PDF, 11 págs cubren bioquímica/fisiología de histamina y receptores H1-H4 (pp. 1594-1604), 9 págs la farmacología clínica y cuadros de antagonistas H1/H3/H4 (pp. 1605-1613), 7 págs el sistema calicreína-cinina fisiopatológico (pp. 1613-1619), 3 págs los fármacos del sistema calicreína-cinina (pp. 1620-1622), 4 págs el cuadro resumen de medicamentos (pp. 1623-1626) y 3 págs bibliografía (pp. 1626-1629). El inventario real congelado asciende a 39 principios activos (6 previos + 33 nuevos) y 48 interacciones (2 previas + 46 nuevas) frente a la estimación paramétrica previa +23/+39 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 23,
+      "interactions": 39,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 2,
+      "active_ingredients": 6,
+      "interactions": 2,
+      "patient_context_rules": 4,
+      "adverse_reactions": 1,
+      "therapeutic_alternatives": 2
+    },
+    "new_added_ch43": {
+      "families": 5,
+      "active_ingredients": 33,
+      "interactions": 46,
+      "patient_context_rules": 18,
+      "adverse_reactions": 14,
+      "therapeutic_alternatives": 10
+    },
+    "frozen_total_ch43": {
+      "families": 7,
+      "active_ingredients": 39,
+      "interactions": 48,
+      "patient_context_rules": 22,
+      "adverse_reactions": 15,
+      "therapeutic_alternatives": 12
+    }
+  },
+  "dosing_breakdown_new_33": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-CARBINOXAMINA",
+        "inn_es": "Carbinoxamina",
+        "source_pages": "pp. 1605-1606, 1608-1610, 1623"
+      },
+      {
+        "drug_id": "DRG-CLEMASTINA",
+        "inn_es": "Clemastina",
+        "source_pages": "pp. 1605-1606, 1608-1610, 1623"
+      },
+      {
+        "drug_id": "DRG-DIMENHIDRINATO",
+        "inn_es": "Dimenhidrinato",
+        "source_pages": "pp. 1605-1606, 1608-1610, 1623"
+      },
+      {
+        "drug_id": "DRG-DOXILAMINA",
+        "inn_es": "Doxilamina",
+        "source_pages": "pp. 1605, 1609-1610; Cap. 22 p. 800; Cap. 54 pp. 2069-2070, 2079"
+      },
+      {
+        "drug_id": "DRG-PIRILAMINA",
+        "inn_es": "Pirilamina",
+        "source_pages": "pp. 1603, 1606, 1608-1610, 1623"
+      },
+      {
+        "drug_id": "DRG-BROMFENIRAMINA",
+        "inn_es": "Bromfeniramina",
+        "source_pages": "pp. 1606, 1608-1611, 1623"
+      },
+      {
+        "drug_id": "DRG-CICLIZINA",
+        "inn_es": "Ciclizina",
+        "source_pages": "pp. 1606, 1609, 1611, 1623-1624; Cap. 54 pp. 2066, 2079"
+      },
+      {
+        "drug_id": "DRG-MECLIZINA",
+        "inn_es": "Meclizina",
+        "source_pages": "pp. 1607, 1609, 1611, 1624; Cap. 54 pp. 2066, 2079"
+      },
+      {
+        "drug_id": "DRG-CIPROHEPTADINA",
+        "inn_es": "Ciproheptadina",
+        "source_pages": "pp. 1607-1609, 1611, 1624"
+      },
+      {
+        "drug_id": "DRG-ACRIVASTINA",
+        "inn_es": "Acrivastina",
+        "source_pages": "pp. 1607-1608, 1611, 1624"
+      },
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "source_pages": "pp. 1607-1608, 1611, 1624; APP-01 p. 2894"
+      },
+      {
+        "drug_id": "DRG-DESLORATADINA",
+        "inn_es": "Desloratadina",
+        "source_pages": "pp. 1605, 1607-1608, 1611, 1625; APP-01 pp. 2929, 2970"
+      },
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "source_pages": "pp. 1605, 1607-1609, 1611, 1625; APP-01 p. 2913"
+      },
+      {
+        "drug_id": "DRG-OLOPATADINA",
+        "inn_es": "Olopatadina",
+        "source_pages": "pp. 1605, 1607, 1610, 1624; Cap. 74 p. 2744"
+      },
+      {
+        "drug_id": "DRG-ALCAFTADINA",
+        "inn_es": "Alcaftadina",
+        "source_pages": "pp. 1605, 1607, 1611, 1625; Cap. 74 p. 2744"
+      },
+      {
+        "drug_id": "DRG-BEPOTASTINA",
+        "inn_es": "Bepotastina",
+        "source_pages": "pp. 1607, 1625; Cap. 74 p. 2744"
+      },
+      {
+        "drug_id": "DRG-KETOTIFENO",
+        "inn_es": "Ketotifeno",
+        "source_pages": "pp. 1605, 1607, 1625; Cap. 74 p. 2744"
+      },
+      {
+        "drug_id": "DRG-AZELASTINA",
+        "inn_es": "Azelastina",
+        "source_pages": "pp. 1607, 1609, 1611-1612, 1625; Cap. 74 p. 2744"
+      },
+      {
+        "drug_id": "DRG-EMEDASTINA",
+        "inn_es": "Emedastina",
+        "source_pages": "pp. 1607, 1611-1612, 1625; Cap. 74 p. 2744"
+      },
+      {
+        "drug_id": "DRG-EPINASTINA",
+        "inn_es": "Epinastina",
+        "source_pages": "pp. 1607-1608, 1611-1612, 1625-1626; Cap. 74 p. 2744"
+      },
+      {
+        "drug_id": "DRG-ECALANTIDA",
+        "inn_es": "Ecalantida",
+        "source_pages": "pp. 1594, 1620-1621, 1626"
+      },
+      {
+        "drug_id": "DRG-LANADELUMAB",
+        "inn_es": "Lanadelumab",
+        "source_pages": "pp. 1620-1621, 1626"
+      },
+      {
+        "drug_id": "DRG-BEROTRALSTAT",
+        "inn_es": "Berotralstat",
+        "source_pages": "pp. 1620-1621, 1626"
+      },
+      {
+        "drug_id": "DRG-INHIBIDOR-C1-HUMANO",
+        "inn_es": "Inhibidor de la C1 esterasa (humano derivado de plasma)",
+        "source_pages": "pp. 1615, 1618, 1620-1621, 1626"
+      },
+      {
+        "drug_id": "DRG-CONESTAT-ALFA",
+        "inn_es": "Conestat alfa",
+        "source_pages": "pp. 1620-1621"
+      },
+      {
+        "drug_id": "DRG-ICATIBANT",
+        "inn_es": "Icatibant",
+        "source_pages": "pp. 1594, 1614, 1620, 1622, 1626"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-DEXCLORFENIRAMINA",
+        "inn_es": "Dexclorfeniramina",
+        "label_drug": "Corphena (dexchlorpheniramine maleate oral solution)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 1623 (listada en Cuadro Resumen junto a clorfeniramina sin fila/cifra en Cuadro 43-2)",
+        "set_id": "4694616b-4ef4-28a4-e063-6394a90ac5f6",
+        "published_date": "2026-10-15",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:4694616b-4ef4-28a4-e063-6394a90ac5f6"
+      },
+      {
+        "drug_id": "DRG-DEXBROMFENIRAMINA",
+        "inn_es": "Dexbromfeniramina",
+        "label_drug": "ALA-HIST IR (dexbrompheniramine maleate 2 mg tablet)",
+        "product_type": "HUMAN OTC DRUG (monotherapy)",
+        "goodman_pages_without_numeric_adult_regimen": "p. 1623 (listada en Cuadro Resumen como componente de antigripales sin cifra en Cuadro 43-2)",
+        "set_id": "0d203b5c-8b10-428b-8703-17be6b4ce6eb",
+        "published_date": "2026-11-20",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0d203b5c-8b10-428b-8703-17be6b4ce6eb"
+      },
+      {
+        "drug_id": "DRG-PITOLISANT",
+        "inn_es": "Pitolisant",
+        "label_drug": "Wakix (pitolisant hydrochloride tablets)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1597, 1612 (confirmado como antagonista/agonista inverso H3 aprobado por FDA en narcolepsia sin pauta numérica adulta)",
+        "set_id": "8daa5562-824e-476c-9652-26ceef3d4b0e",
+        "published_date": "2026-02-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:8daa5562-824e-476c-9652-26ceef3d4b0e"
+      },
+      {
+        "drug_id": "DRG-GARADACIMAB",
+        "inn_es": "Garadacimab",
+        "label_drug": "ANDEMBRY (garadacimab-gxii subcutaneous injection)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 1622 (descrito en fase II/III cada 4 semanas para profilaxis de AEH por déficit de C1-INH sin pauta numérica aprobada)",
+        "set_id": "07b0b671-db81-49f0-a402-0c0219db7fa2",
+        "published_date": "2025-06-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:07b0b671-db81-49f0-a402-0c0219db7fa2"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-APROTININA",
+        "inn_es": "Aprotinina",
+        "goodman_pages": "p. 1621",
+        "reason": "Goodman 14e p. 1621 indica que dejó de utilizarse en cirugía de derivación coronaria por estadísticas de supervivencia desfavorables sin proveer pauta posológica adulta; openFDA retorna HTTP 404 y DailyMed solo registra un sellante tópico de fibrina combinado (Tisseel) sin monofármaco sistémico. Se mantiene bloqueada en NULL."
+      },
+      {
+        "drug_id": "DRG-TERFENADINA",
+        "inn_es": "Terfenadina",
+        "goodman_pages": "pp. 1608, 1611, 1625",
+        "reason": "Retirada del comercio por inhibición del conducto cardiaco IKr (hERG) y riesgo de torsades de pointes mortal con hepatopatía o inhibidores CYP3A4 (sustituida por fexofenadina); sin dosis adulta en Goodman 14e, HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ASTEMIZOL",
+        "inn_es": "Astemizol",
+        "goodman_pages": "pp. 1608, 1611",
+        "reason": "Retirado del comercio por semivida extremadamente larga, inhibición de IKr (hERG) y riesgo de torsades de pointes mortal; sin dosis adulta en Goodman 14e, HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueado explícitamente en NULL."
+      }
+    ]
+  },
+  "existing_ch43_untouched": {
+    "published_drugs_6": [
+      "DRG-CETIRIZINA",
+      "DRG-CLORFENAMINA",
+      "DRG-DIFENHIDRAMINA",
+      "DRG-HIDROXIZINA",
+      "DRG-LORATADINA",
+      "DRG-PROMETAZINA"
+    ],
+    "families_2": [
+      "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+      "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN"
+    ],
+    "interactions_2": [
+      "INT-T181-A3-033",
+      "INT-T181-A3-034"
+    ],
+    "cross_chapter_interactions_preserving_ch43_1": [
+      "INT-CH18-025"
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "DRG-DOXEPINA -> CH-18 (antidepresivo tricíclico con potente acción H1/H2, Cuadro 43-2 p. 1606, pp. 1610, 1623)",
+      "DRG-ADRENALINA, DRG-PSEUDOEFEDRINA -> CH-14 (anafilaxia p. 1608; combinación con acrivastina p. 1624)",
+      "DRG-CIMETIDINA, DRG-FAMOTIDINA, DRG-RANITIDINA -> CH-53 (antagonistas H2 explícitamente remitidos al Cap. 53, pp. 1603, 1612)",
+      "DRG-FLUTICASONA -> CH-44 (combinación intranasal con azelastina, p. 1625)",
+      "FAM-IECA, FAM-ARA2, DRG-SACUBITRIL-VALSARTAN -> CH-30 (sistema calicreína-cinina y angioedema por IECA, pp. 1614, 1618, 1622)",
+      "DRG-CICLOSPORINA -> CH-39; DRG-ERITROMICINA -> CH-60; DRG-KETOCONAZOL -> CH-61; DRG-MORFINA -> CH-23"
+    ],
+    "other_primary_chapters_pending": [
+      "Escopolamina -> CH-11 (antimuscarínico de elección en cinetosis, pp. 1609, 1611)",
+      "Tubocurarina, Succinilcolina -> CH-13 (liberadores directos de histamina vía MRGPRX2, p. 1599)",
+      "Piridoxina (vitamina B6) -> CH-45 (coformulada con doxilamina en náusea del embarazo, p. 1609)"
+    ],
+    "excluded_experimental_or_non_monograph": [
+      "Autacoides/ligandos endógenos: Histamina, Bradicinina, Calidina, [des-Arg9]-bradicinina, [des-Arg10]-calidina (pp. 1595-1596, 1614).",
+      "Agonistas/antagonistas experimentales H1-H4 no aprobados por FDA: 2-CH3-histamina, Amtamina, Dimaprit, 4-metilhistamina, Impromidina, (R)-α-metilhistamina, Imetit, Tioperamida, Clobenpropit, Ciproxifán, Proxifán, Impentamina, Yodofenpropit, JNJ7777120, JNJ39758979, ZPL-3893787 (pp. 1596-1597, 1602, 1612-1613).",
+      "Antagonistas experimentales de cininas: des-Arg10-[Leu9]-calidina, NPC-349, [des-Arg10]-HOE-140 (Cuadro 43-3 p. 1614; HOE-140 es icatibant, incluido como sinónimo en DRG-ICATIBANT).",
+      "Menciones históricas/precursores ausentes de cuadros de dosificación: 2-isopropil-5-metilfenoxi-metil-amina (1937, p. 1603), Tripelenamina (p. 1603), Triprolidina (precursor químico de acrivastina, p. 1611)."
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Escopolamina x Antagonistas H1 de 1.ª generación (carga antimuscarínica aditiva en cinetosis, p. 1609) — pendiente PR CH-11",
+    "Anticonceptivos hormonales x Pitolisant (posible reducción de eficacia anticonceptiva por inducción CYP3A4 leve; FDA label Wakix) — pendiente PR CH-48"
+  ],
+  "migration_file": "supabase/migrations/20261228138000_vademecum_ch43.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}

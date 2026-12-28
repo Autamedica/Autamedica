@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T20:26:52.366467+00:00`
-- **Unidades completadas y validadas:** `16 / 78` (`20.51%`)
-- **Cobertura real por páginas:** `559 / 2982` págs (`18.75%`)
-- **Oleada 1 (Guardia Crítica):** `15 / 25` capítulos
-- **Principios activos:** `600` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Cobertura de dosis** — `487` registros con dosis adulta cuantificada o clasificados como disparadores de interacción (`2`) y `115` pendientes (`115` sin dosis cuantificada, incluidos `3` solo de apéndice, y `0` en revisión). La aprobación clínica se controla por separado.
+- **Última validación:** `2026-12-28T21:01:41.397312+00:00`
+- **Unidades completadas y validadas:** `17 / 78` (`21.79%`)
+- **Cobertura real por páginas:** `595 / 2982` págs (`19.95%`)
+- **Oleada 1 (Guardia Crítica):** `16 / 25` capítulos
+- **Principios activos:** `633` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Cobertura de dosis** — `517` registros con dosis adulta cuantificada o clasificados como disparadores de interacción (`2`) y `118` pendientes (`118` sin dosis cuantificada, incluidos `3` solo de apéndice, y `0` en revisión). La aprobación clínica se controla por separado.
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `153` familias · `988` interacciones · `509` reglas de contexto paciente · `341` RAM · `223` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `158` familias · `1034` interacciones · `527` reglas de contexto paciente · `355` RAM · `233` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -30,7 +30,7 @@
 | `CH-34` | `wave_1_guardia_critical` | 1240–1288 (49p) | `in_progress` | 3 | 12 | 5 | 5 | 1 | CAPÍTULO 34: Fármacos antiarrítmicos |
 | `CH-36` | `wave_1_guardia_critical` | 1316–1354 (39p) | `completed_validated` | 36 | 52 | 20 | 10 | 12 | CAPÍTULO 36: Coagulación sanguínea y fármacos anticoagulantes, fibrinolíticos y antiagregantes plaquetarios |
 | `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 34 | 77 | 44 | 22 | 13 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
-| `CH-43` | `wave_1_guardia_critical` | 1594–1629 (36p) | `in_progress` | 6 | 2 | 4 | 1 | 2 | CAPÍTULO 43: Histamina, bradicinina y sus antagonistas |
+| `CH-43` | `wave_1_guardia_critical` | 1594–1629 (36p) | `completed_validated` | 39 | 48 | 22 | 15 | 12 | CAPÍTULO 43: Histamina, bradicinina y sus antagonistas |
 | `CH-44` | `wave_1_guardia_critical` | 1630–1679 (50p) | `completed_validated` | 46 | 50 | 26 | 21 | 12 | CAPÍTULO 44: Farmacología pulmonar |
 | `CH-50` | `wave_1_guardia_critical` | 1874–1911 (38p) | `completed_validated` | 21 | 52 | 24 | 17 | 13 | CAPÍTULO 50: Hormona adrenocorticotrópica, esteroides suprarrenales y corteza suprarrenal |
 | `CH-51` | `wave_1_guardia_critical` | 1912–1959 (48p) | `in_progress` | 10 | 21 | 24 | 12 | 6 | CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia |

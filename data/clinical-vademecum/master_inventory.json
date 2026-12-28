@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 16,
-    "pending_units": 62,
-    "completed_pages": 559,
+    "completed_units": 17,
+    "pending_units": 61,
+    "completed_pages": 595,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 20.51,
-    "page_coverage_pct": 18.75,
-    "wave_1_completed": 15,
+    "unit_coverage_pct": 21.79,
+    "page_coverage_pct": 19.95,
+    "wave_1_completed": 16,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 600,
+    "validated_monograph_drugs": 633,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 487,
-    "publication_pending_no_adult_dosing": 115,
+    "publication_approved_published": 517,
+    "publication_pending_no_adult_dosing": 118,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 115,
+    "publication_pending_total": 118,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 153,
-    "interactions_count": 988,
-    "patient_context_rules_count": 509,
-    "adverse_reactions_count": 341,
-    "therapeutic_alternatives_count": 223,
+    "families_count": 158,
+    "interactions_count": 1034,
+    "patient_context_rules_count": 527,
+    "adverse_reactions_count": 355,
+    "therapeutic_alternatives_count": 233,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -948,13 +948,13 @@
         "alergia_urgencias",
         "antihistamínicos_anafilaxia_bradicinina"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 6,
-      "interactions_count": 2,
-      "context_rules_count": 4,
-      "adverse_rx_count": 1,
-      "alternatives_count": 2,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 6 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 39,
+      "interactions_count": 48,
+      "context_rules_count": 22,
+      "adverse_rx_count": 15,
+      "alternatives_count": 12,
+      "validation_notes": "Extracción completa verificada de Cap. 43 (pp. 1594-1629, Bruce L. Zuraw; Sandra C. Christiansen; APP-01 pp. 2894, 2913, 2929, 2970; Cap. 22 p. 800; Cap. 54 pp. 2066, 2069-2070, 2079; Cap. 74 p. 2744): inventario real congelado en 39 principios activos primarios (6 previos sin modificar publicados: DRG-CETIRIZINA, DRG-CLORFENAMINA, DRG-DIFENHIDRAMINA, DRG-HIDROXIZINA, DRG-LORATADINA, DRG-PROMETAZINA; + 33 nuevos: 26 con dosis adulta numérica en Goodman 14e [Carbinoxamina, Clemastina, Dimenhidrinato, Doxilamina, Pirilamina, Bromfeniramina, Ciclizina, Meclizina, Ciproheptadina, Acrivastina, Levocetirizina, Desloratadina, Fexofenadina, Olopatadina, Alcaftadina, Bepotastina, Ketotifeno, Azelastina, Emedastina, Epinastina, Ecalantida, Lanadelumab, Berotralstat, Inhibidor de la C1 esterasa humano derivado de plasma, Conestat alfa, Icatibant], 4 con NULL en Goodman rellenados estrictamente desde openFDA con setid/fecha [Dexclorfeniramina, Dexbromfeniramina, Pitolisant, Garadacimab], y 3 retirados bloqueados explícitamente en NULL [Aprotinina, Terfenadina, Astemizol] sin dosis adulta en Goodman ni etiqueta sistémica monofármaco activa en openFDA/DailyMed), 7 familias (2 previas + 5 nuevas: FAM-ANTAGONISTAS-H3, FAM-INHIBIDORES-CALICREINA, FAM-INHIBIDORES-C1-ESTERASA, FAM-ANTAGONISTAS-BRADICININA-B2, FAM-INHIBIDORES-FXIIA), 48 interacciones (2 previas + 46 nuevas sin duplicar ninguno de los pares previos que tocan CH-43 y con 0 stubs de otros capítulos), 22 reglas de contexto (4 previas + 18 nuevas), 15 RAM (1 previa + 14 nuevas) y 12 alternativas terapéuticas (2 previas + 10 nuevas). Doxepina (CH-18), antagonistas H2 (CH-53), epinefrina/seudoefedrina (CH-14), IECA/ARA2/ARNI (CH-30) y fluticasona (CH-44) se preservan en sus capítulos primarios sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 43: Histamina, bradicinina y sus antagonistas, pp. PDF 1594–1629."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T20:26:52.366467+00:00"
+  "validated_at": "2026-12-28T21:01:41.397312+00:00"
 }

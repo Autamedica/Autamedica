@@ -497,6 +497,41 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ACRIVASTINA",
+    "inn_es": "Acrivastina",
+    "inn_en": "Acrivastine",
+    "dcb_pt": "Acrivastina",
+    "synonyms": [
+      "Acrivastina",
+      "Acrivastine",
+      "Semprex-D"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de segunda generación (alquilamina; comercializada con seudoefedrina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607-1608, 1611, 1624",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica, congestión nasal y síntomas alérgicos (comercializada solo en combinación con seudoefedrina; p. 1624)"
+    ],
+    "mechanism_of_action": "Antagonista/agonista inverso H1 de segunda generación derivado de triprolidina; mínimos efectos anticolinérgicos, aunque puede producir una incidencia algo mayor de sedación leve que otros antagonistas H1 de segunda generación (pp. 1607-1608, 1611, 1624).",
+    "pk_oral_bioavailability": "Buena absorción oral (O; Cuadro 43-2, p. 1607).",
+    "pk_half_life": "Duración de acción clínica 6 a 8 h (Cuadro 43-2, p. 1607).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático limitado (<40% metabolizado por CYP, lo que reduce el potencial de interacciones; pp. 1608, 1624).",
+    "elimination_route": "Excreción predominantemente renal en orina (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 8 mg VO (duración de acción 6 a 8 h; solo comercializada en combinación con seudoefedrina; Cuadro 43-2 p. 1607, p. 1624).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Ajustar o evitar en insuficiencia renal moderada a grave debido a excreción predominantemente urinaria (p. 1608).",
+    "hepatic_adjustment_summary": "Menor dependencia hepática (<40% CYP); precaución si coexiste insuficiencia renal (pp. 1608, 1624).",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia (pp. 1609, 1624).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607-1608, 1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ADRENALINA",
     "inn_es": "Adrenalina (epinefrina)",
     "inn_en": "Epinephrine",
@@ -601,6 +636,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ALCAFTADINA",
+    "inn_es": "Alcaftadina",
+    "inn_en": "Alcaftadine",
+    "dcb_pt": "Alcaftadina",
+    "synonyms": [
+      "Alcaftadina",
+      "Lastacaft",
+      "Alcaftadine"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 y H4 tópico oftálmico de segunda generación (piperidina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1607, 1611, 1625; Cap. 74 p. 2744",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Prevención y alivio del prurito ocular asociado a conjuntivitis alérgica (solo oftálmica; pp. 1611, 1625; Cap. 74 p. 2744)"
+    ],
+    "mechanism_of_action": "Antagonista H1 piperidínico tópico oftálmico de segunda generación con propiedades estabilizadoras de mastocitos, antiinflamatorias y actividad antagonista adicional sobre receptores H4, lo que contribuye a superior alivio del prurito ocular (pp. 1605, 1611, 1625).",
+    "pk_oral_bioavailability": "Uso exclusivamente tópico oftálmico con absorción sistémica mínima (pp. 1607, 1625).",
+    "pk_half_life": "Duración de acción 16 a 24 h (aprobada para dosificación 1 vez/día; Cuadro 43-2 p. 1607, p. 1625).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo sistémico mínimo por exposición tópica ocular muy baja.",
+    "elimination_route": "Eliminación de metabolitos de la mínima fracción absorbida sin repercusión sistémica.",
+    "guardia_adult_dosing": "Uso oftálmico (adulto): 1 gota en cada ojo una vez al día (duración de acción 16 a 24 h; Cuadro 43-2 p. 1607, p. 1625).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "hepatic_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia (exposición sistémica mínima en uso oftálmico; p. 1609).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1607, 1611, 1625; Cap. 74 p. 2744; Cap. 74 p. 2744.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ALFUZOSINA",
@@ -1424,6 +1494,41 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-APROTININA",
+    "inn_es": "Aprotinina",
+    "inn_en": "Aprotinin",
+    "dcb_pt": "Aprotinina",
+    "synonyms": [
+      "Aprotinina",
+      "Trasylol",
+      "Aprotinin"
+    ],
+    "family_id": "FAM-INHIBIDORES-CALICREINA",
+    "pk_classifier_families": [],
+    "category": "Inhibidor natural de serina proteasas (calicreína y plasmina) — RETIRADO sistémico",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "p. 1621",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Uso histórico para reducción de hemorragia en cirugía de derivación arterial coronaria (dejó de utilizarse por estadísticas de supervivencia desfavorables; p. 1621)"
+    ],
+    "mechanism_of_action": "Inhibidor polipeptídico natural de serina proteinasas que bloquea mediadores inflamatorios, fibrinólisis y generación de trombina, incluidas la calicreína plasmática y la plasmina (p. 1621).",
+    "pk_oral_bioavailability": "No aplicable (administración IV histórica; retirada del mercado sistémico, p. 1621).",
+    "pk_half_life": "No especificada en Goodman 14e.",
+    "pk_protein_binding": "No especificada en Goodman 14e.",
+    "metabolism_pathway": "Catabolismo proteolítico renal/lisosómico.",
+    "elimination_route": "Excreción renal tras degradación proteolítica.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Retirada sistémicamente por mortalidad/supervivencia desfavorable; bloqueada en dose gate sin dosis adulta.",
+    "hepatic_adjustment_summary": "No aplicable (fármaco retirado de uso sistémico; p. 1621).",
+    "pregnancy_lactation_summary": "No aplicable (fármaco sistémico discontinuado por perfil de seguridad desfavorable; p. 1621).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1621.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ARFORMOTEROL",
     "inn_es": "Arformoterol",
     "inn_en": "Arformoterol",
@@ -1561,6 +1666,41 @@
     "pregnancy_lactation_summary": "Embarazo (categoría C; datos en conejos a 4x MRHD mostraron muerte fetal y variaciones esqueléticas): usar solo si el beneficio justifica el riesgo; en lactancia puede extraerse y desecharse la leche ~4 h tras la inyección; seguridad no establecida en <4 años (FDA label).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 917, 929; FDA label (Articaine HCl and Epinephrine, setid 636cbf11-819c-48f8-915d-ac5fb38bd352, eff. 2026-03-26).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ASTEMIZOL",
+    "inn_es": "Astemizol",
+    "inn_en": "Astemizole",
+    "dcb_pt": "Astemizol",
+    "synonyms": [
+      "Astemizol",
+      "Hismanal",
+      "Astemizole"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de segunda generación (piperidina) — RETIRADO por cardiotoxicidad",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1608, 1611",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Histórico: antagonista H1 de segunda generación para rinitis/urticaria (RETIRADO del comercio por torsades de pointes; pp. 1608, 1611)"
+    ],
+    "mechanism_of_action": "Antagonista H1 de segunda generación de semivida extremadamente larga (con metabolito activo hidroxilado) que inhibe el conducto cardiaco de K+ IKr (hERG), causando prolongación del intervalo QTc y torsades de pointes letales cuando se inhibe CYP3A o existe enfermedad hepática (pp. 1608, 1611).",
+    "pk_oral_bioavailability": "Absorción oral con metabolismo dependiente de CYP3A (p. 1608).",
+    "pk_half_life": "Semivida naturalmente muy larga para astemizol y su metabolito activo hidroxilado (p. 1608).",
+    "pk_protein_binding": "No especificada en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático por la familia CYP3A hacia metabolito activo hidroxilado de vida media prolongada (p. 1608).",
+    "elimination_route": "Eliminación metabólica lenta dependiente de CYP3A (p. 1608).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "RETIRADO DEL COMERCIO por riesgo de torsades de pointes; bloqueado en dose gate (pp. 1608, 1611).",
+    "hepatic_adjustment_summary": "CONTRAINDICADO en enfermedad hepática por acumulación arritmogénica; retirado del comercio (p. 1608).",
+    "pregnancy_lactation_summary": "Retirado del mercado; no prescribir (bloqueado en dose gate; pp. 1608, 1611).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608, 1611.",
     "validation_status": "validated"
   },
   {
@@ -1773,6 +1913,45 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-AZELASTINA",
+    "inn_es": "Azelastina",
+    "inn_en": "Azelastine",
+    "dcb_pt": "Azelastina",
+    "synonyms": [
+      "Azelastina",
+      "Clorhidrato de azelastina",
+      "Astelin",
+      "Astepro",
+      "Optivar",
+      "Azelastine hydrochloride"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 tópico de segunda generación (nasal y oftálmica)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607, 1609, 1611-1612, 1625; Cap. 74 p. 2744",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica (sola o combinada con fluticasona) y rinitis vasomotora (atomizador nasal; pp. 1612, 1625)",
+      "Conjuntivitis alérgica y prurito ocular (colirio; pp. 1612, 1625; Cap. 74 p. 2744)"
+    ],
+    "mechanism_of_action": "Antagonista H1 tópico de segunda generación de estructura divergente (ftalazinona) con propiedades estabilizadoras de mastocitos y antiinflamatorias; el atomizador nasal conlleva cierto aumento del riesgo de somnolencia leve (pp. 1607, 1611-1612, 1625).",
+    "pk_oral_bioavailability": "Uso tópico nasal y oftálmico; la vía nasal presenta absorción sistémica parcial suficiente para causar somnolencia leve en algunos pacientes (pp. 1607, 1625).",
+    "pk_half_life": "Duración de acción 12 a 24 h (Cuadro 43-2, p. 1607).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático por CYP450 de la fracción absorbida sistémicamente (p. 1608).",
+    "elimination_route": "Excreción fecal/urinaria de metabolitos de la fracción absorbida.",
+    "guardia_adult_dosing": "Uso tópico (adulto): 2 atomizaciones en cada narina (aerosol nasal) o 1 gota en cada ojo (colirio; duración de acción 12 a 24 h; Cuadro 43-2 p. 1607, p. 1625).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste específico en uso tópico habitual.",
+    "hepatic_adjustment_summary": "Vigilar somnolencia con aerosol nasal en hepatopatía grave (pp. 1608, 1625).",
+    "pregnancy_lactation_summary": "Tuvo efectos teratogénicos en estudios con animales (p. 1609): evitar o preferir alternativas más estudiadas (loratadina, cetirizina) durante el embarazo.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607, 1609, 1611-1612, 1625; Cap. 74 p. 2744; Cap. 74 p. 2744.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-AZILSARTAN",
@@ -2290,6 +2469,78 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-BEPOTASTINA",
+    "inn_es": "Bepotastina",
+    "inn_en": "Bepotastine",
+    "dcb_pt": "Bepotastina",
+    "synonyms": [
+      "Bepotastina",
+      "Besilato de bepotastina",
+      "Bepreve",
+      "Bepotastine besilate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 tópico oftálmico de segunda generación (piperidina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607, 1625; Cap. 74 p. 2744",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Conjuntivitis alérgica y prurito ocular (solo oftálmica; p. 1625; Cap. 74 p. 2744)"
+    ],
+    "mechanism_of_action": "Antagonista H1 tópico oftálmico de segunda generación (grupo piperidina) con propiedades estabilizadoras de mastocitos y antiinflamatorias; efecto adverso más frecuente es sabor suave (~25%) (pp. 1607, 1625; Cap. 74 p. 2744).",
+    "pk_oral_bioavailability": "Uso exclusivamente tópico oftálmico con mínima absorción sistémica (p. 1607).",
+    "pk_half_life": "Duración de acción 8 h (Cuadro 43-2, p. 1607).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo mínimo por exposición sistémica muy baja en uso ocular.",
+    "elimination_route": "Excreción urinaria predominante de la fracción mínima absorbida.",
+    "guardia_adult_dosing": "Uso oftálmico (adulto): 1 gota en cada ojo (duración de acción 8 h; Cuadro 43-2 p. 1607, p. 1625).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "hepatic_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia (p. 1609).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607, 1625; Cap. 74 p. 2744; Cap. 74 p. 2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-BEROTRALSTAT",
+    "inn_es": "Berotralstat",
+    "inn_en": "Berotralstat",
+    "dcb_pt": "Berotralstate",
+    "synonyms": [
+      "Berotralstat",
+      "Berotralstate",
+      "Orladeyo",
+      "Berotralstat dihydrochloride"
+    ],
+    "family_id": "FAM-INHIBIDORES-CALICREINA",
+    "pk_classifier_families": [],
+    "category": "Inhibidor oral de molécula pequeña de la calicreína plasmática (profilaxis AEH)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1620-1621, 1626",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Profilaxis a largo plazo de ataques de angioedema hereditario en pacientes >=12 años (pp. 1620-1621, 1626)"
+    ],
+    "mechanism_of_action": "Inhibidor oral de molécula pequeña de la calicreína plasmática que bloquea la segmentación del cininógeno de alto peso molecular y previene la generación excesiva de bradicinina (pp. 1621, 1626).",
+    "pk_oral_bioavailability": "Disponible por vía oral; administrar con alimentos para optimizar tolerabilidad y exposición (p. 1621).",
+    "pk_half_life": "Dosificación oral una vez al día (p. 1621).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Sustrato de glucoproteína P (P-gp) y BCRP; exposición elevada por inhibidores de P-gp/BCRP (p. ej., ciclosporina; pp. 1621, 1626).",
+    "elimination_route": "Eliminación hepática/biliar y renal de fármaco y metabolitos.",
+    "guardia_adult_dosing": "Profilaxis de angioedema hereditario (adultos y >=12 años): 150 mg VO una vez al día con alimentos. En administración crónica concomitante con inhibidores de P-gp o BCRP (p. ej., ciclosporina): reducir a 110 mg VO una vez al día con alimentos (no superar 150 mg/día por prolongación del intervalo QT; Cuadro 43-4 p. 1620, p. 1621).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave; evitar exceder 150 mg/día por riesgo de prolongación QT (p. 1621).",
+    "hepatic_adjustment_summary": "Reducir dosis (110 mg/día) si aumenta la exposición sistémica por riesgo de prolongación del intervalo QT >150 mg/día (p. 1621).",
+    "pregnancy_lactation_summary": "Evaluar riesgo-beneficio en embarazo/lactancia; efectos adversos frecuentes transitorios: dolor abdominal, vómito, diarrea, lumbalgia y ERGE (p. 1621).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1620-1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BETAMETASONA",
     "inn_es": "Betametasona",
     "inn_en": "Betamethasone",
@@ -2568,6 +2819,42 @@
     "pregnancy_lactation_summary": "Puede producir sedación e hipotensión leve por paso hematoencefálico (menor que clonidina; p. 466). Embarazo/lactancia no detallados en Cap. 14.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 464, 466, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-BROMFENIRAMINA",
+    "inn_es": "Bromfeniramina",
+    "inn_en": "Brompheniramine",
+    "dcb_pt": "Bronfeniramina",
+    "synonyms": [
+      "Bromfeniramina",
+      "Maleato de bromfeniramina",
+      "Brompheniramine maleate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (alquilamina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1606, 1608-1611, 1623",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica, conjuntivitis alérgica, urticaria, prurito, dermatografismo y estornudos (p. 1623)",
+      "Coadyuvante en anafilaxia y angioedema mediado por histamina (p. 1623)"
+    ],
+    "mechanism_of_action": "Alquilamina de primera generación de alta potencia antagonista H1; produce menos somnolencia que etanolaminas o fenotiazinas, aunque mantiene sedación en proporción significativa de pacientes y presenta mayor tendencia a estimulación paradójica del SNC que otros grupos (pp. 1611, 1623).",
+    "pk_oral_bioavailability": "Buena absorción oral; disponible en formas orales, líquidas, inyectables y liberación sostenida (O, L, I, SR; Cuadro 43-2, p. 1606).",
+    "pk_half_life": "Duración de acción clínica 4 a 6 h (Cuadro 43-2, p. 1606).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso mediante enzimas CYP450 (p. 1608).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 2 mg VO o parenteral (duración de acción 4 a 6 h; Cuadro 43-2, p. 1606).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave; considerar H1 de 2.ª generación (p. 1608).",
+    "pregnancy_lactation_summary": "Precaución en embarazo; evitar en lactancia por sedación/irritabilidad neonatal y en mezclas OTC para resfriado en niños <4 años (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1606, 1608-1611, 1623.",
     "validation_status": "validated"
   },
   {
@@ -3162,6 +3449,42 @@
     "pregnancy_lactation_summary": "Evitar por hipopotasemia e hipertensión inducidas por activación mineralocorticoide; sin datos en embarazo/lactancia ni aprobación FDA.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CARBINOXAMINA",
+    "inn_es": "Carbinoxamina",
+    "inn_en": "Carbinoxamine",
+    "dcb_pt": "Carbinoxamina",
+    "synonyms": [
+      "Carbinoxamina",
+      "Maleato de carbinoxamina",
+      "Carbinoxamine maleate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (etanolamina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605-1606, 1608-1610, 1623",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Síntomas de respuesta alérgica aguda (rinitis, conjuntivitis, urticaria leve; p. 1623)",
+      "Coadyuvante de la epinefrina en anafilaxia (p. 1623)"
+    ],
+    "mechanism_of_action": "Agonista inverso competitivo de receptores H1 de la clase de las etanolaminas con importante actividad antimuscarínica y marcada penetración en el SNC, lo que induce sedación pronunciada en ~50% de los pacientes con baja incidencia de efectos GI (pp. 1603, 1605, 1610, 1623).",
+    "pk_oral_bioavailability": "Buena absorción oral; concentraciones plasmáticas máximas en 1 a 3 h (p. 1605).",
+    "pk_half_life": "Duración de acción clínica 3 a 6 h (Cuadro 43-2, p. 1606).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso mediante enzimas del citocromo P450 (CYP) (p. 1608).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 4 a 8 mg VO (sólido o líquido oral); liberación sostenida (SR): 6 a 16 mg VO (duración de acción 3 a 6 h; Cuadro 43-2, p. 1606).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave por posible acumulación de metabolitos (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación más lenta en hepatopatía grave por metabolismo CYP hepático predominante; reducir dosis o preferir H1 de 2.ª generación (p. 1608).",
+    "pregnancy_lactation_summary": "Atraviesa la placenta y se excreta en leche materna; los H1 de 1.ª generación en madres lactantes pueden causar irritabilidad, somnolencia o depresión respiratoria en el lactante; evitar en niños pequeños (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605-1606, 1608-1610, 1623.",
     "validation_status": "validated"
   },
   {
@@ -4290,6 +4613,43 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-CICLIZINA",
+    "inn_es": "Ciclizina",
+    "inn_en": "Cyclizine",
+    "dcb_pt": "Ciclizina",
+    "synonyms": [
+      "Ciclizina",
+      "Clorhidrato de ciclizina",
+      "Lactato de ciclizina",
+      "Cyclizine hydrochloride"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (piperazina) / Anticinetósico",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1606, 1609, 1611, 1623-1624; Cap. 54 pp. 2066, 2079",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Profilaxia y tratamiento de la cinetosis (mareo por movimiento; administrar ~1 h antes del viaje, pp. 1609, 1611, 1623-1624)",
+      "Náusea, vómito y vértigo (incluyendo emesis posoperatoria; Cap. 54 pp. 2066, 2079; descontinuada en EE. UU. pp. 1623-1624)"
+    ],
+    "mechanism_of_action": "Antagonista H1 piperazínico de primera generación con prominentes propiedades anticolinérgicas sobre aferentes vestibulares y tallo encefálico; menor tendencia a sedación que etanolaminas/fenotiazinas, aunque menos eficaz que escopolamina, prometazina o difenhidramina para cinetosis grave (pp. 1609, 1611, 1623-1624; Cap. 54 p. 2066).",
+    "pk_oral_bioavailability": "Absorción oral adecuada (clorhidrato O) y forma parenteral (lactato I, no disponible en EE. UU.; Cuadro 43-2 p. 1606).",
+    "pk_half_life": "Duración de acción clínica 4 a 6 h (Cuadro 43-2, p. 1606).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático por enzimas CYP450 (p. 1608).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 50 mg VO (clorhidrato) o parenteral (lactato, no disponible en EE. UU.; duración de acción 4 a 6 h; Cuadro 43-2, p. 1606).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave (p. 1608).",
+    "pregnancy_lactation_summary": "Precaución en embarazo y evitar en lactancia, niños pequeños y adultos >65 años por riesgo anticolinérgico y sedación (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1606, 1609, 1611, 1623-1624; Cap. 54 pp. 2066, 2079; Cap. 54 pp. 2066, 2079.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-CICLOBENZAPRINA",
     "inn_es": "Ciclobenzaprina",
     "inn_en": "Cyclobenzaprine",
@@ -4465,6 +4825,44 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-CIPROHEPTADINA",
+    "inn_es": "Ciproheptadina",
+    "inn_en": "Cyproheptadine",
+    "dcb_pt": "Ciproeptadina",
+    "synonyms": [
+      "Ciproheptadina",
+      "Clorhidrato de ciproheptadina",
+      "Cyproheptadine hydrochloride",
+      "Periactin"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (piperidina) y antagonista 5-HT2A",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607-1609, 1611, 1624",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica, rinitis vasomotora, conjuntivitis alérgica, urticaria, prurito y dermatografismo (p. 1624)",
+      "Coadyuvante en anafilaxia y angioedema mediado por histamina (p. 1624)",
+      "Antagonismo serotoninérgico 5-HT2A (actividad dual única; pp. 1607, 1611, 1624)"
+    ],
+    "mechanism_of_action": "Antagonista/agonista inverso H1 piperidínico de primera generación con actividad dual única como potente antagonista de receptores de serotonina 5-HT2A e importante bloqueo anticolinérgico muscarínico; estimula el apetito y provoca somnolencia (pp. 1607-1609, 1611, 1624).",
+    "pk_oral_bioavailability": "Buena absorción oral (sólidos y líquidos orales O, L; Cuadro 43-2, p. 1607).",
+    "pk_half_life": "Duración de acción clínica 4 a 6 h (Cuadro 43-2, p. 1607).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso vía CYP450 y conjugación (p. 1608).",
+    "elimination_route": "Excreción urinaria y fecal como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 1 a 6.5 mg VO (duración de acción 4 a 6 h; Cuadro 43-2, p. 1607).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave (p. 1608).",
+    "pregnancy_lactation_summary": "Precaución en embarazo; evitar en lactancia y adultos >65 años por sedación y marcada actividad anticolinérgica (pp. 1609-1611, 1624).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607-1609, 1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-CIRAPARANTAG",
     "inn_es": "Ciraparantag",
     "inn_en": "Ciraparantag",
@@ -4566,6 +4964,41 @@
     "pk_classifier_families": [
       "FAM-INHIBIDORES-CYP3A4"
     ]
+  },
+  {
+    "id": "DRG-CLEMASTINA",
+    "inn_es": "Clemastina",
+    "inn_en": "Clemastine",
+    "dcb_pt": "Clemastina",
+    "synonyms": [
+      "Clemastina",
+      "Fumarato de clemastina",
+      "Clemastine fumarate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (etanolamina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605-1606, 1608-1610, 1623",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Síntomas de respuesta alérgica (rinitis alérgica, urticaria leve; p. 1623)"
+    ],
+    "mechanism_of_action": "Agonista inverso de receptores H1 perteneciente a las etanolaminas con acción prolongada (~12 h), actividad antimuscarínica significativa y tendencia pronunciada a causar sedación central, con baja frecuencia de efectos secundarios gastrointestinales (pp. 1605-1606, 1610, 1623).",
+    "pk_oral_bioavailability": "Buena absorción oral; concentraciones máximas en 1 a 3 h (p. 1605).",
+    "pk_half_life": "Duración de acción clínica 12 h (Cuadro 43-2, p. 1606).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso vía enzimas CYP450 (p. 1608).",
+    "elimination_route": "Excreción urinaria principalmente como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 1.34 a 2.68 mg VO (fumarato de clemastina; duración de acción 12 h; Cuadro 43-2, p. 1606).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal avanzada por retención de metabolitos (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave; reducir dosis o sustituir por H1 de 2.ª generación (p. 1608).",
+    "pregnancy_lactation_summary": "Precaución en embarazo; en lactancia puede inducir irritabilidad, somnolencia o depresión respiratoria en el lactante; evitar en adultos >65 años y niños pequeños (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605-1606, 1608-1610, 1623.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CLINDAMICINA",
@@ -5358,6 +5791,42 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-CONESTAT-ALFA",
+    "inn_es": "Conestat alfa",
+    "inn_en": "Conestat alfa",
+    "dcb_pt": "Conestate alfa",
+    "synonyms": [
+      "Conestat alfa",
+      "Inhibidor de C1 esterasa recombinante",
+      "Ruconest",
+      "rhC1-INH"
+    ],
+    "family_id": "FAM-INHIBIDORES-C1-ESTERASA",
+    "pk_classifier_families": [],
+    "category": "Inhibidor de la C1 esterasa humano recombinante (AEH a demanda)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1620-1621",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento agudo a demanda de episodios de angioedema hereditario en adultos y adolescentes (Ruconest IV; pp. 1620-1621)"
+    ],
+    "mechanism_of_action": "Inhibidor de la esterasa C1 humano recombinante que inactiva la calicreína plasmática y el factor XII activado (FXIIa), inhibiendo la cascada de generación de bradicinina durante ataques agudos de angioedema hereditario (pp. 1620-1621).",
+    "pk_oral_bioavailability": "Administración intravenosa lenta (Cuadro 43-4 p. 1620, p. 1621).",
+    "pk_half_life": "Acción aguda a demanda por vía IV (p. 1621).",
+    "pk_protein_binding": "Glucoproteína recombinante análoga a C1-INH humano.",
+    "metabolism_pathway": "Catabolismo proteico fisiológico (sin metabolismo CYP450).",
+    "elimination_route": "Catabolismo proteico endógeno.",
+    "guardia_adult_dosing": "Ataque agudo de angioedema hereditario a demanda (adultos y adolescentes): 50 UI/kg IV mediante inyección intravenosa lenta (Ruconest; Cuadro 43-4 p. 1620, p. 1621).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal requerido (p. 1621).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático requerido (p. 1621).",
+    "pregnancy_lactation_summary": "Generalmente seguro y bien tolerado; raras reacciones alérgicas y potencial trombógeno solo a dosis muy altas (p. 1621).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1620-1621.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-CONIVAPTAN",
     "inn_es": "Conivaptán",
     "inn_en": "Conivaptan",
@@ -5975,6 +6444,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DESLORATADINA",
+    "inn_es": "Desloratadina",
+    "inn_en": "Desloratadine",
+    "dcb_pt": "Desloratadina",
+    "synonyms": [
+      "Desloratadina",
+      "Clarinex",
+      "Aerius",
+      "Desloratadine"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de segunda generación (piperidina; metabolito activo de loratadina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1607-1608, 1611, 1625; APP-01 pp. 2929, 2970",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica estacional y perenne (p. 1625)",
+      "Urticaria crónica idiopática y prurito alérgico (p. 1625)"
+    ],
+    "mechanism_of_action": "Metabolito O-desmetilado activo de loratadina; agonista inverso periférico selectivo de receptores H1 sin efectos anticolinérgicos significativos ni penetración cerebral apreciable (sustrato de P-gp), con propiedades estabilizadoras de mastocitos y antiinflamatorias y duración de 24 h (pp. 1605, 1611, 1625; APP-01 p. 2970).",
+    "pk_oral_bioavailability": "Desconocida biodisponibilidad absoluta en humanos; Tmax 3.2 ± 1.8 h tras 5 mg VO (APP-01 p. 2929).",
+    "pk_half_life": "21 a 24 h (duración clínica de 24 h; APP-01 p. 2929; Cuadro 43-2 p. 1607, p. 1625).",
+    "pk_protein_binding": "82% a 87% unida a proteínas plasmáticas (metabolito 3-hidroxidesloratadina 85% a 89%; APP-01 p. 2929).",
+    "metabolism_pathway": "Metabolismo hepático hacia el metabolito activo 3-hidroxidesloratadina; 7% a 20% de los pacientes son metabolizadores lentos según origen étnico (APP-01 p. 2929).",
+    "elimination_route": "Eliminación predominante por metabolismo y posterior excreción urinaria/fecal de conjugados (APP-01 p. 2929).",
+    "guardia_adult_dosing": "Dosis única (adulto): 5 mg VO una vez al día (duración de acción 24 h; Cuadro 43-2 p. 1607, p. 1625).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "CL/F disminuido en enfermedad renal (APP-01 p. 2929): espaciar administración (p. ej., 5 mg en días alternos) en insuficiencia renal significativa.",
+    "hepatic_adjustment_summary": "CL/F disminuido en hepatopatía (APP-01 p. 2929): espaciar administración o vigilar somnolencia en enfermedad hepática crónica.",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia (evaluar riesgo-beneficio; loratadina/cetirizina tienen mayor respaldo en embarazo, p. 1609).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1607-1608, 1611, 1625; APP-01 pp. 2929, 2970; APP-01 pp. 2929, 2970.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DESMOPRESINA",
     "inn_es": "Desmopresina",
     "inn_en": "Desmopressin",
@@ -6088,6 +6594,79 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld, Jorge A. Iñiguez-Lluhí), pp. 1874–1911. [Páginas PDF: 1893–1894, 1897, 1899–1903, 1907]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DEXBROMFENIRAMINA",
+    "inn_es": "Dexbromfeniramina",
+    "inn_en": "Dexbrompheniramine",
+    "dcb_pt": "Dexbronfeniramina",
+    "synonyms": [
+      "Dexbromfeniramina",
+      "Maleato de dexbromfeniramina",
+      "Ala-Hist IR",
+      "Dexbrompheniramine maleate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (alquilamina; componente de antigripales)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1608-1611, 1623",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Síntomas de rinitis alérgica y respuesta alérgica (frecuente como componente de medicamentos para el resfriado; p. 1623)"
+    ],
+    "mechanism_of_action": "Enantiómero dextrógiro de bromfeniramina; alquilamina antagonista H1 de primera generación con actividad anticolinérgica y sedación moderada (con posible estimulación central paradójica; pp. 1611, 1623).",
+    "pk_oral_bioavailability": "Buena absorción oral (p. 1605).",
+    "pk_half_life": "Dosificación cada 4 a 6 h (FDA label Ala-Hist IR).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso vía enzimas CYP450 (p. 1608).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Goodman 14e p. 1623 cita dexbromfeniramina sin cifra posológica; dosis adulta oficial: 2 mg (1 tableta) VO cada 4 a 6 h, sin exceder 12 mg (6 tabletas) en 24 h en adultos y >=12 años [FDA label: ALA-HIST IR (dexbrompheniramine maleate 2 mg tablet), setid 0d203b5c-8b10-428b-8703-17be6b4ce6eb, pub. 2026-11-20].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave (p. 1608).",
+    "pregnancy_lactation_summary": "No usar productos OTC para el resfriado con antihistamínicos en niños <4 años; evitar en lactancia y adultos >65 años (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608-1611, 1623; FDA label ALA-HIST IR (setid 0d203b5c-8b10-428b-8703-17be6b4ce6eb, pub. 2026-11-20).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-DEXCLORFENIRAMINA",
+    "inn_es": "Dexclorfeniramina",
+    "inn_en": "Dexchlorpheniramine",
+    "dcb_pt": "Dexclorfeniramina",
+    "synonyms": [
+      "Dexclorfeniramina",
+      "Maleato de dexclorfeniramina",
+      "Polaramine",
+      "Corphena",
+      "Ryclora"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (alquilamina; d-enantiómero de clorfeniramina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1608-1611, 1623",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica, conjuntivitis alérgica, urticaria, prurito y reacciones alérgicas agudas (Cuadro Resumen p. 1623)"
+    ],
+    "mechanism_of_action": "Enantiómero dextrógiro activo de clorfeniramina; alquilamina antagonista/agonista inverso H1 de alta potencia con actividad antimuscarínica, menor sedación relativa que etanolaminas pero mayor propensión a estimulación paradójica del SNC (pp. 1611, 1623).",
+    "pk_oral_bioavailability": "Buena absorción oral (p. 1605).",
+    "pk_half_life": "Dosificación cada 4 a 6 h (FDA label Corphena).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso vía enzimas CYP450 (p. 1608).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Goodman 14e p. 1623 lista dexclorfeniramina en el Cuadro Resumen sin cifra posológica; dosis adulta oficial: 2 mg VO cada 4 a 6 h en adultos y >=12 años [FDA label: Corphena (dexchlorpheniramine maleate oral solution), setid 4694616b-4ef4-28a4-e063-6394a90ac5f6, pub. 2026-10-15].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave; reducir dosis o preferir H1 de 2.ª generación (p. 1608).",
+    "pregnancy_lactation_summary": "Precaución en embarazo; evitar en lactancia por sedación/irritabilidad neonatal y evitar en adultos >65 años por riesgo anticolinérgico (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608-1611, 1623; FDA label Corphena (setid 4694616b-4ef4-28a4-e063-6394a90ac5f6, pub. 2026-10-15).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DEXLANSOPRAZOL",
@@ -6550,6 +7129,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DIMENHIDRINATO",
+    "inn_es": "Dimenhidrinato",
+    "inn_en": "Dimenhydrinate",
+    "dcb_pt": "Dimenidrinato",
+    "synonyms": [
+      "Dimenhidrinato",
+      "Dimenidrinato",
+      "Dramamine",
+      "Teoclato de difenhidramina"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (etanolamina) / Anticinetósico",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605-1606, 1608-1610, 1623",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Profilaxia y tratamiento de la cinetosis (mareo por movimiento; administrar ~1 h antes del viaje, p. 1609)",
+      "Trastornos vestibulares como enfermedad de Ménière y vértigo verdadero (p. 1609)"
+    ],
+    "mechanism_of_action": "Combinación en proporciones equimoleculares de difenhidramina y 8-cloroteofilina (Cuadro 43-2 nota d, p. 1608); ejerce antagonismo H1 central y bloqueo muscarínico en aferentes vestibulares y tronco encefálico con marcada sedación (pp. 1605, 1609-1610, 1623).",
+    "pk_oral_bioavailability": "Buena absorción oral; disponible también por vía parenteral (O, I; Cuadro 43-2, p. 1606).",
+    "pk_half_life": "Duración de acción clínica 4 a 6 h (Cuadro 43-2, p. 1606).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso por enzimas CYP450 (similar a difenhidramina, p. 1608).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 50 a 100 mg VO o parenteral (duración de acción 4 a 6 h; administrar ~1 h antes del movimiento previsto; Cuadro 43-2 p. 1606, p. 1609).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave; vigilar sedación excesiva y efectos anticolinérgicos (p. 1608).",
+    "pregnancy_lactation_summary": "Evitar en lactancia por riesgo de sedación/irritabilidad neonatal; evitar en adultos >65 años por riesgo anticolinérgico y demencia acumulada (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605-1606, 1608-1610, 1623.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DIPIRIDAMOL",
     "inn_es": "Dipiridamol",
     "inn_en": "Dipyridamole",
@@ -6970,6 +7586,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DOXILAMINA",
+    "inn_es": "Doxilamina",
+    "inn_en": "Doxylamine",
+    "dcb_pt": "Doxilamina",
+    "synonyms": [
+      "Doxilamina",
+      "Succinato de doxilamina",
+      "Diclegis",
+      "Doxylamine succinate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (etanolamina) / Antiemético del embarazo e hipnótico OTC",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1609-1610; Cap. 22 p. 800; Cap. 54 pp. 2069-2070, 2079",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Náusea y vómito del embarazo en formulación de dosis fija y liberación prolongada con piridoxina (vitamina B6) (p. 1609; Cap. 54 pp. 2069-2070, 2079)",
+      "Auxiliar de venta sin receta para inducción del sueño (aprobado FDA, Cap. 22 p. 800)"
+    ],
+    "mechanism_of_action": "Antagonista/agonista inverso H1 de primera generación de la familia de las etanolaminas con potente penetración en el SNC y actividad antimuscarínica que produce sedación y efectos antieméticos centrales sinérgicos con piridoxina (p. 1609; Cap. 22 p. 800; Cap. 54 p. 2069).",
+    "pk_oral_bioavailability": "Absorción oral adecuada; formulada en tabletas de liberación prolongada con piridoxina (p. 1609; Cap. 54 p. 2070).",
+    "pk_half_life": "t1/2 de eliminación ~9 a 10 h (Cap. 22 p. 800) a 10 a 12 h (Cap. 54 p. 2069); puede producir somnolencia residual matutina.",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático por N-desalquilación (Cap. 54 p. 2069; vía CYP p. 1608).",
+    "elimination_route": "Excreción urinaria (Cap. 54 p. 2069).",
+    "guardia_adult_dosing": "Náusea y vómito del embarazo (combinación de liberación prolongada con piridoxina): iniciar con 20 mg VO de doxilamina (2 tabletas de 10 mg/10 mg) al acostarse; puede aumentarse hasta 40 mg/día (4 tabletas: 1 mañana, 1 tarde, 2 al acostarse) (Cap. 43 p. 1609; Cap. 54 p. 2070).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal avanzada por excreción urinaria (Cap. 54 p. 2069).",
+    "hepatic_adjustment_summary": "Aclaramiento reducido en enfermedad hepática grave por metabolismo hepático por N-desalquilación (p. 1608; Cap. 54 p. 2069).",
+    "pregnancy_lactation_summary": "Estudios amplios demostraron que doxilamina + piridoxina NO incrementa el riesgo de defectos congénitos mayores y fue reaprobada por la FDA en 2013 para náusea/vómito del embarazo (p. 1609). Precaución en lactancia por sedación del lactante.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1609-1610; Cap. 22 p. 800; Cap. 54 pp. 2069-2070, 2079; Cap. 22 p. 800; Cap. 54 pp. 2069-2070, 2079.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DOXOFILINA",
     "inn_es": "Doxofilina",
     "inn_en": "Doxofylline",
@@ -7178,6 +7831,41 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ECALANTIDA",
+    "inn_es": "Ecalantida",
+    "inn_en": "Ecallantide",
+    "dcb_pt": "Ecalantida",
+    "synonyms": [
+      "Ecalantida",
+      "Kalbitor",
+      "Ecallantide"
+    ],
+    "family_id": "FAM-INHIBIDORES-CALICREINA",
+    "pk_classifier_families": [],
+    "category": "Inhibidor recombinante específico de la calicreína plasmática (AEH)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1594, 1620-1621, 1626",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento agudo a demanda de episodios de angioedema hereditario en pacientes >=12 años (pp. 1594, 1620-1621, 1626)"
+    ],
+    "mechanism_of_action": "Inhibidor peptídico recombinante sintético específico de la calicreína plasmática que bloquea el desdoblamiento del cininógeno de alto peso molecular y detiene la generación de bradicinina en crisis agudas de angioedema hereditario (pp. 1594, 1620-1621).",
+    "pk_oral_bioavailability": "Administración exclusivamente subcutánea por profesional sanitario con soporte para anafilaxia (pp. 1620, 1626).",
+    "pk_half_life": "Acción aguda a demanda; puede repetirse 1 dosis adicional de 30 mg dentro de 24 h si persiste el ataque (p. 1620).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Catabolismo proteolítico peptídico (no dependiente de CYP450).",
+    "elimination_route": "Eliminación renal/proteolítica de péptido recombinante.",
+    "guardia_adult_dosing": "Ataque agudo de angioedema hereditario (adultos y >=12 años): 30 mg SC divididos en 3 inyecciones de 10 mg (1 mL cada una), administrados únicamente por profesional sanitario con soporte médico para anafilaxia; puede administrarse 1 dosis adicional de 30 mg en 24 h si el ataque persiste (Cuadro 43-4 p. 1620, pp. 1620-1621).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No se reporta ajuste renal específico en Goodman 14e (p. 1620).",
+    "hepatic_adjustment_summary": "No se reporta ajuste hepático específico en Goodman 14e (p. 1620).",
+    "pregnancy_lactation_summary": "No se ha comprobado la seguridad en mujeres embarazadas o lactantes (p. 1621). Riesgo de anafilaxia (~4% en la primera hora) y anticuerpos anti-fármaco (~20%, pp. 1621, 1626).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1594, 1620-1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-EDOXABAN",
     "inn_es": "Edoxabán",
     "inn_en": "Edoxaban",
@@ -7282,6 +7970,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 15 (5-hidroxitriptamina y dopamina), pp. 527-530, 547; APP-01 p. 2908.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-EMEDASTINA",
+    "inn_es": "Emedastina",
+    "inn_en": "Emedastine",
+    "dcb_pt": "Emedastina",
+    "synonyms": [
+      "Emedastina",
+      "Difumarato de emedastina",
+      "Emadine",
+      "Emedastine difumarate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 tópico oftálmico de segunda generación muy selectivo",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607, 1611-1612, 1625; Cap. 74 p. 2744",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Conjuntivitis alérgica y prurito ocular (solo oftálmica; pp. 1612, 1625; Cap. 74 p. 2744)"
+    ],
+    "mechanism_of_action": "Antagonista H1 tópico oftálmico de segunda generación muy selectivo que carece de propiedades estabilizadoras de mastocitos y antiinflamatorias adicionales (pp. 1611-1612, 1625).",
+    "pk_oral_bioavailability": "Uso exclusivamente tópico oftálmico con absorción sistémica mínima (pp. 1607, 1612).",
+    "pk_half_life": "Duración de acción 8 a 12 h (Cuadro 43-2, p. 1607).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático de la mínima fracción absorbida por vía ocular.",
+    "elimination_route": "Excreción urinaria predominante como metabolitos.",
+    "guardia_adult_dosing": "Uso oftálmico (adulto): 1 gota en cada ojo (duración de acción 8 a 12 h; Cuadro 43-2 p. 1607, p. 1625).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "hepatic_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia; efecto secundario más común: cefalea (11%) (pp. 1609, 1625).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607, 1611-1612, 1625; Cap. 74 p. 2744; Cap. 74 p. 2744.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-EMPAGLIFLOZINA",
@@ -7495,6 +8219,42 @@
     "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; evaluar riesgo-beneficio (p. 1646).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646; FDA label: Ohtuvayre (setid e6433c98-41a0-4f99-8f7f-d0e9db6e3f40, 2026-10-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-EPINASTINA",
+    "inn_es": "Epinastina",
+    "inn_en": "Epinastine",
+    "dcb_pt": "Epinastina",
+    "synonyms": [
+      "Epinastina",
+      "Clorhidrato de epinastina",
+      "Elestat",
+      "Epinastine hydrochloride"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 y H2 tópico oftálmico de segunda generación",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607-1608, 1611-1612, 1625-1626; Cap. 74 p. 2744",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Conjuntivitis alérgica y prurito ocular (solo oftálmica; pp. 1612, 1625-1626; Cap. 74 p. 2744)"
+    ],
+    "mechanism_of_action": "Antagonista tópico oftálmico de segunda generación con actividad dual antagonista H1 y H2 (que puede contribuir a reducir el edema palpebral), más propiedades estabilizadoras de mastocitos y antiinflamatorias (pp. 1612, 1625-1626; Cap. 74 p. 2744).",
+    "pk_oral_bioavailability": "Uso exclusivamente tópico oftálmico con baja absorción sistémica (pp. 1607, 1612).",
+    "pk_half_life": "Duración de acción 8 a 12 h (Cuadro 43-2, p. 1607).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático mínimo (<10% metabolizado por CYP, p. 1608).",
+    "elimination_route": "La fracción absorbida se excreta inalterada tanto en orina (55%) como en heces (30%) (p. 1608).",
+    "guardia_adult_dosing": "Uso oftálmico (adulto): 1 gota en cada ojo (duración de acción 8 a 12 h; Cuadro 43-2 p. 1607, pp. 1625-1626).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "hepatic_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico (<10% metabolismo hepático, p. 1608).",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia (p. 1609).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607-1608, 1611-1612, 1625-1626; Cap. 74 p. 2744; Cap. 74 p. 2744.",
     "validation_status": "validated"
   },
   {
@@ -8765,6 +9525,43 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-FEXOFENADINA",
+    "inn_es": "Fexofenadina",
+    "inn_en": "Fexofenadine",
+    "dcb_pt": "Fexofenadina",
+    "synonyms": [
+      "Fexofenadina",
+      "Clorhidrato de fexofenadina",
+      "Allegra",
+      "Fexofenadine hydrochloride"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de segunda generación (piperidina; metabolito activo no cardiotóxico de terfenadina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1607-1609, 1611, 1625; APP-01 p. 2913",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica estacional y perenne (p. 1625)",
+      "Urticaria crónica idiopática (p. 1625)"
+    ],
+    "mechanism_of_action": "Metabolito carboxílico activo de terfenadina que conserva las propiedades antialérgicas H1 (y estabilizadoras de mastocitos/antiinflamatorias), carece de bloqueo cardiaco IKr/cardiotoxicidad, carece de acciones anticolinérgicas y no cruza la barrera hematoencefálica por ser sustrato de P-gp (pp. 1605, 1608, 1611, 1625).",
+    "pk_oral_bioavailability": "Biodisponibilidad absoluta desconocida; Tmax 1.3 ± 0.6 h; sustrato de transportadores intestinales de captación (OATP) y eflujo (P-gp) (APP-01 p. 2913).",
+    "pk_half_life": "14 ± 6 h (dosis oral; duración de acción 12 a 24 h; APP-01 p. 2913; Cuadro 43-2 p. 1607).",
+    "pk_protein_binding": "60% a 70% unida a proteínas plasmáticas (APP-01 p. 2913).",
+    "metabolism_pathway": "Metabolismo hepático mínimo (<10% p. 1608; solo ~8% metabolizado por CYP p. 1625), reduciendo el potencial de interacciones CYP450.",
+    "elimination_route": "Excreción predominante en heces sin cambios (85% inalterada en heces) y 12% inalterada en orina (p. 1608; APP-01 p. 2913).",
+    "guardia_adult_dosing": "Dosis única (adulto): 60 a 180 mg VO (60 mg c/12 h o 180 mg c/24 h; duración 12 a 24 h; Cuadro 43-2 p. 1607; APP-01 p. 2913).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Semivida aumentada incluso en deterioro renal leve (↑ t1/2 en RD, APP-01 p. 2913): iniciar con dosis más baja (60 mg VO una vez al día) en insuficiencia renal.",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático mayor por metabolismo CYP insignificante (~8%; p. 1625, APP-01 p. 2913).",
+    "pregnancy_lactation_summary": "Mostró efectos teratogénicos en estudios animales (p. 1609): en embarazo preferir loratadina o cetirizina cuando se requiera antihistamínico.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1607-1609, 1611, 1625; APP-01 p. 2913; APP-01 p. 2913.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-FIDAXOMICINA",
     "inn_es": "Fidaxomicina",
     "inn_en": "Fidaxomicin",
@@ -9402,6 +10199,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 / Cap. 33 / Ap. I (Edwin K. Jackson; Thomas Eschenhagen), pp. 1041–1046, 1075, 1218–1219, 1226, 2916.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-GARADACIMAB",
+    "inn_es": "Garadacimab",
+    "inn_en": "Garadacimab",
+    "dcb_pt": "Garadacimabe",
+    "synonyms": [
+      "Garadacimab",
+      "Garadacimabe",
+      "Andembry",
+      "Garadacimab-gxii"
+    ],
+    "family_id": "FAM-INHIBIDORES-FXIIA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal IgG4 humano inhibidor del factor XII activado (FXIIa)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "p. 1622",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Profilaxis de ataques de angioedema hereditario por deficiencia de inhibidor de C1 en adultos y >=12 años (p. 1622; FDA label ANDEMBRY)"
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal IgG4 completamente humano dirigido contra el dominio catalítico del factor XII activado (FXIIa), inhibiendo la activación de precalicreína a calicreína y previniendo la generación de bradicinina en el angioedema hereditario (p. 1622).",
+    "pk_oral_bioavailability": "Administración subcutánea mensual (autoadministrable tras entrenamiento; p. 1622, FDA label ANDEMBRY).",
+    "pk_half_life": "Semivida prolongada de IgG4 que permite dosificación subcutánea una vez al mes (p. 1622, FDA label ANDEMBRY).",
+    "pk_protein_binding": "Anticuerpo monoclonal IgG4 plasmático.",
+    "metabolism_pathway": "Catabolismo proteico reticuloendotelial propio de anticuerpos IgG4 (sin metabolismo CYP450).",
+    "elimination_route": "Degradación catabólica a péptidos/aminoácidos.",
+    "guardia_adult_dosing": "Goodman 14e p. 1622 lo describe en estudios fase II/III cada 4 semanas sin cifra posológica; esquema adulto oficial (profilaxis de AEH, adultos y >=12 años): dosis inicial de carga de 400 mg SC (dos inyecciones de 200 mg) seguida de dosis de mantenimiento de 200 mg SC una vez al mes [FDA label: ANDEMBRY (garadacimab-gxii), setid 07b0b671-db81-49f0-a402-0c0219db7fa2, pub. 2025-06-30].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal esperado por metabolismo catabólico de anticuerpo IgG4.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático esperado por metabolismo catabólico de anticuerpo IgG4.",
+    "pregnancy_lactation_summary": "Sin datos humanos suficientes en embarazo; como IgG4 atraviesa la placenta en el tercer trimestre (evaluar riesgo-beneficio; FDA label ANDEMBRY). Prolonga artificialmente el aPTT en laboratorio.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1622; FDA label ANDEMBRY (setid 07b0b671-db81-49f0-a402-0c0219db7fa2, pub. 2025-06-30).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-GATIFLOXACINA",
@@ -10084,6 +10917,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ICATIBANT",
+    "inn_es": "Icatibant",
+    "inn_en": "Icatibant",
+    "dcb_pt": "Icatibanto",
+    "synonyms": [
+      "Icatibant",
+      "Icatibanto",
+      "HOE-140",
+      "Firazyr",
+      "Acetato de icatibant"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-BRADICININA-B2",
+    "pk_classifier_families": [],
+    "category": "Antagonista competitivo selectivo del receptor B2 de bradicinina (AEH)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1594, 1614, 1620, 1622, 1626",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento agudo a demanda de episodios de angioedema hereditario en adultos >=18 años (incluye autoadministración tras entrenamiento; pp. 1594, 1620, 1622, 1626)"
+    ],
+    "mechanism_of_action": "Decapéptido sintético (HOE-140) antagonista competitivo selectivo del receptor B2 de bradicinina que bloquea el aumento de permeabilidad microvascular y edema mediados por bradicinina; carece de eficacia clínica en angioedema por IECA (pp. 1594, 1614, 1622).",
+    "pk_oral_bioavailability": "Administración subcutánea en abdomen (30 mg en 3 mL; p. 1622).",
+    "pk_half_life": "Permite dosis adicionales a intervalos >=6 h si respuesta inadecuada o recurrencia (p. 1622).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Degradación por enzimas proteolíticas a metabolitos inactivos (sin dependencia relevante de CYP450).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos peptídicos inactivos.",
+    "guardia_adult_dosing": "Ataque agudo de angioedema hereditario (adultos >=18 años): 30 mg (en 3 mL) por inyección subcutánea en el abdomen; pueden administrarse dosis adicionales a intervalos de al menos 6 h si la respuesta es inadecuada o reaparecen síntomas, sin exceder 3 dosis (90 mg) en 24 h (Cuadro 43-4 p. 1620, p. 1622).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal específico reportado en Goodman 14e (p. 1622).",
+    "hepatic_adjustment_summary": "Vigilar transaminasas si hay hepatopatía (un pequeño porcentaje presenta elevación de transaminasas; p. 1622).",
+    "pregnancy_lactation_summary": "No se ha comprobado la seguridad en mujeres embarazadas o lactantes (p. 1622); aprobado solo en >=18 años (pp. 1622, 1626).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1594, 1614, 1620, 1622, 1626.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-IDARUCIZUMAB",
     "inn_es": "Idarucizumab",
     "inn_en": "Idarucizumab",
@@ -10361,6 +11231,44 @@
     "pregnancy_lactation_summary": "Efectos adversos: sedación, xerostomía e incapacidad para eyacular; no disponible en EE.UU. (p. 489). Bloqueada sin dosis numérica ni etiqueta FDA/DailyMed.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 489.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-INHIBIDOR-C1-HUMANO",
+    "inn_es": "Inhibidor de la C1 esterasa (humano derivado de plasma)",
+    "inn_en": "C1 esterase inhibitor (human, plasma-derived)",
+    "dcb_pt": "Inibidor de C1 esterase humano",
+    "synonyms": [
+      "Inhibidor de C1 esterasa humano",
+      "C1-INH derivado de plasma",
+      "Berinert",
+      "Cinryze",
+      "Haegarda"
+    ],
+    "family_id": "FAM-INHIBIDORES-C1-ESTERASA",
+    "pk_classifier_families": [],
+    "category": "Concentrado de inhibidor de C1 esterasa derivado de plasma humano (AEH)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1615, 1618, 1620-1621, 1626",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento agudo a demanda de crisis de angioedema hereditario en adultos y niños (Berinert IV; pp. 1620-1621, 1626)",
+      "Profilaxis a largo plazo del angioedema hereditario IV (Cinryze) o SC (Haegarda) en adultos y niños (pp. 1620-1621, 1626)"
+    ],
+    "mechanism_of_action": "Concentrado purificado de inhibidor fisiológico de la esterasa C1 derivado de plasma humano que inactiva la calicreína plasmática y el factor XII activado (FXIIa), reduciendo la generación excesiva de bradicinina (pp. 1615, 1621, 1626).",
+    "pk_oral_bioavailability": "Administración IV lenta (Berinert, Cinryze) o subcutánea concentrada (Haegarda) (pp. 1620-1621).",
+    "pk_half_life": "Permite dosificación profiláctica cada 3 a 4 días (dos veces por semana; pp. 1620-1621).",
+    "pk_protein_binding": "Proteína plasmática endógena humana (inhibidor de serina proteasa).",
+    "metabolism_pathway": "Catabolismo proteico fisiológico endógeno (sin metabolismo CYP450).",
+    "elimination_route": "Catabolismo hepático/reticuloendotelial fisiológico.",
+    "guardia_adult_dosing": "Adultos (Cuadro 43-4 p. 1620, p. 1621): a demanda en crisis aguda (Berinert) 20 UI/kg IV por inyección lenta; profilaxis IV (Cinryze) 1000 UI IV cada 3 a 4 días (dos veces/semana); profilaxis SC (Haegarda) 60 UI/kg SC cada 3 a 4 días (dos veces/semana).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal requerido (proteína plasmática endógena; p. 1621).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático requerido (proteína plasmática endógena; p. 1621).",
+    "pregnancy_lactation_summary": "Bien tolerado y aprobado para adultos y población pediátrica; opción preferida de reemplazo fisiológico en embarazo/lactancia frente a fármacos sin datos de seguridad (pp. 1621-1622, 1626). Evitar dosis excesivas por potencial trombógeno.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1615, 1618, 1620-1621, 1626.",
     "validation_status": "validated"
   },
   {
@@ -10931,6 +11839,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-KETOTIFENO",
+    "inn_es": "Ketotifeno",
+    "inn_en": "Ketotifen",
+    "dcb_pt": "Cetotifeno",
+    "synonyms": [
+      "Ketotifeno",
+      "Fumarato de ketotifeno",
+      "Cetotifeno",
+      "Zaditor",
+      "Ketotifen fumarate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 tópico oftálmico de segunda generación y estabilizador de mastocitos (piperidina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1607, 1625; Cap. 74 p. 2744",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Conjuntivitis alérgica y prurito ocular (solo oftálmico en Goodman 14e; p. 1625; Cap. 74 p. 2744)"
+    ],
+    "mechanism_of_action": "Antagonista/agonista inverso H1 de segunda generación (piperidina) con propiedades estabilizadoras de mastocitos y antiinflamatorias, empleado en colirio para alivio de la conjuntivitis alérgica (pp. 1605, 1607, 1625; Cap. 74 p. 2744).",
+    "pk_oral_bioavailability": "Uso tópico oftálmico (Cuadro 43-2 p. 1607, p. 1625) con absorción sistémica mínima.",
+    "pk_half_life": "Duración de acción 8 a 12 h (Cuadro 43-2, p. 1607).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Exposición sistémica despreciable en administración oftálmica.",
+    "elimination_route": "Sin relevancia sistémica en administración ocular tópica.",
+    "guardia_adult_dosing": "Uso oftálmico (adulto): 1 gota en cada ojo (duración de acción 8 a 12 h; Cuadro 43-2 p. 1607, p. 1625).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "hepatic_adjustment_summary": "Sin ajuste requerido en uso tópico oftálmico.",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia; reacciones adversas más comunes (10%-25%): hiperemia ocular, cefalea leve o rinitis (pp. 1609, 1625).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1607, 1625; Cap. 74 p. 2744; Cap. 74 p. 2744.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-LABETALOL",
     "inn_es": "Labetalol",
     "inn_en": "Labetalol",
@@ -10998,6 +11943,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 20 (Farmacoterapia de las epilepsias), pp. 723-724, 736-740; CH-19 p. 680; APP-01 p. 2925. Citación conjunta: Cap. 19 p. 680 y Apéndice I p. 2925.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-LANADELUMAB",
+    "inn_es": "Lanadelumab",
+    "inn_en": "Lanadelumab",
+    "dcb_pt": "Lanadelumabe",
+    "synonyms": [
+      "Lanadelumab",
+      "Lanadelumabe",
+      "Takhzyro",
+      "Lanadelumab-flyo"
+    ],
+    "family_id": "FAM-INHIBIDORES-CALICREINA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal IgG1/kappa anti-calicreína plasmática (profilaxis AEH)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1620-1621, 1626",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Profilaxis a largo plazo de ataques de angioedema hereditario en pacientes >=12 años (pp. 1620-1621, 1626)"
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal IgG1/kappa completamente humano producido en células CHO que inhibe rápidamente la calicreína plasmática activa, impidiendo el desdoblamiento del cininógeno de alto peso molecular y la generación de bradicinina (pp. 1621, 1626).",
+    "pk_oral_bioavailability": "Administración subcutánea (Cuadro 43-4 p. 1620, p. 1621).",
+    "pk_half_life": "Semivida prolongada de anticuerpo monoclonal que permite dosificación cada 2 a 4 semanas (pp. 1620-1621).",
+    "pk_protein_binding": "Anticuerpo IgG1 plasmático (no relevante unión a proteínas clásica).",
+    "metabolism_pathway": "Catabolismo proteolítico reticuloendotelial propio de inmunoglobulinas IgG (sin metabolismo CYP450).",
+    "elimination_route": "Degradación catabólica a péptidos/aminoácidos (sin excreción renal inalterada).",
+    "guardia_adult_dosing": "Profilaxis de angioedema hereditario (adultos y >=12 años): dosis inicial 300 mg SC cada 2 semanas (dos veces al mes); puede reducirse a 300 mg SC cada 4 semanas (mensual) si el paciente evoluciona bien tras 6 meses (Cuadro 43-4 p. 1620, p. 1621).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal requerido (catabolismo de IgG; p. 1621).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático requerido (catabolismo de IgG; p. 1621).",
+    "pregnancy_lactation_summary": "Bien tolerado con raras reacciones de hipersensibilidad descritas (p. 1621); evaluar riesgo-beneficio en embarazo/lactancia por paso transplacentario de IgG.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1620-1621, 1626.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-LANSOPRAZOL",
@@ -11239,6 +12220,43 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 20 (Farmacoterapia de las epilepsias), pp. 724-725, 738; APP-01 p. 2926.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-LEVOCETIRIZINA",
+    "inn_es": "Levocetirizina",
+    "inn_en": "Levocetirizine",
+    "dcb_pt": "Levocetirizina",
+    "synonyms": [
+      "Levocetirizina",
+      "Diclorhidrato de levocetirizina",
+      "Xyzal",
+      "Levocetirizine dihydrochloride"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de segunda generación (piperazina; R-enantiómero activo de cetirizina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607-1608, 1611, 1624; APP-01 p. 2894",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Rinitis alérgica estacional y perenne (p. 1624)",
+      "Urticaria crónica idiopática y urticaria aguda (pp. 1608-1609, 1624)"
+    ],
+    "mechanism_of_action": "Enantiómero R activo de cetirizina; agonista inverso selectivo de receptores H1 periféricos con potencia ligeramente mayor que el racemato, permitiendo la mitad de la dosis con menor riesgo de sedación, efectos anticolinérgicos mínimos y propiedades estabilizadoras de mastocitos y antiinflamatorias (pp. 1605, 1611, 1624).",
+    "pk_oral_bioavailability": ">68% por vía oral (basado en recuperación urinaria de fármaco inalterado; APP-01 p. 2894).",
+    "pk_half_life": "7.8 ± 1.6 h en adultos sanos (duración de acción 12 a 24 h; APP-01 p. 2894; Cuadro 43-2 p. 1607).",
+    "pk_protein_binding": "92.0 ± 0.3% unida a proteínas plasmáticas (APP-01 p. 2894).",
+    "metabolism_pathway": "Metabolismo hepático mínimo (<10% p. 1608; ~1% por CYP p. 1624), lo que minimiza interacciones metabólicas.",
+    "elimination_route": "Excreción urinaria predominante sin cambios (68.1 ± 10.2% inalterada en orina por filtración y secreción tubular; p. 1608, APP-01 p. 2894).",
+    "guardia_adult_dosing": "Dosis única (adulto): 2.5 a 5 mg VO una vez al día (duración de acción 12 a 24 h; Cuadro 43-2 p. 1607, p. 1624).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "AJUSTE OBLIGATORIO: CL/F disminuido y t1/2 prolongada en insuficiencia renal (APP-01 p. 2894); reducir dosis/espaciar intervalo según función renal y evitar en nefropatía terminal.",
+    "hepatic_adjustment_summary": "Metabolismo hepático mínimo (~1%); sin ajuste aislado en hepatopatía salvo disfunción renal concomitante (p. 1624; APP-01 p. 2894).",
+    "pregnancy_lactation_summary": "Precaución en embarazo (revisión sistemática sin asociación con defectos congénitos mayores; cetirizina/loratadina cuentan con mayor experiencia, p. 1609). Excretada en pequeñas cantidades en leche materna.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607-1608, 1611, 1624; APP-01 p. 2894; APP-01 p. 2894.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-LEVODOPA",
@@ -12096,6 +13114,44 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-MECLIZINA",
+    "inn_es": "Meclizina",
+    "inn_en": "Meclizine",
+    "dcb_pt": "Meclizina",
+    "synonyms": [
+      "Meclizina",
+      "Meclozina",
+      "Clorhidrato de meclizina",
+      "Meclizine hydrochloride",
+      "Bonine"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (piperazina) / Antivertiginoso y anticinetósico",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1607, 1609, 1611, 1624; Cap. 54 pp. 2066, 2079",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Prevención y tratamiento de cinetosis leve y náusea/vómito (administrar ~1 h antes del viaje, pp. 1609, 1624)",
+      "Trastornos vestibulares: enfermedad de Ménière y vértigo verdadero (pp. 1609, 1624)"
+    ],
+    "mechanism_of_action": "Antagonista H1 piperazínico de primera generación de acción prolongada (>=8 a 24 h) con prominentes propiedades anticolinérgicas vestibulares y menor propensión a somnolencia que otros antagonistas H1 de primera generación (pp. 1607, 1609, 1611, 1624).",
+    "pk_oral_bioavailability": "Buena absorción oral (sólidos orales O; Cuadro 43-2, p. 1607).",
+    "pk_half_life": "Duración de acción prolongada de 12 a 24 h (Cuadro 43-2 p. 1607; >=8 h p. 1624).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático por enzimas CYP450 (p. 1608).",
+    "elimination_route": "Excreción urinaria y fecal como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 25 a 50 mg VO (duración de acción 12 a 24 h; no usar en niños; Cuadro 43-2 p. 1607, p. 1624).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave; vigilar somnolencia y sequedad anticolinérgica (p. 1608).",
+    "pregnancy_lactation_summary": "NO USAR EN NIÑOS (Cuadro Resumen p. 1624). Precaución en embarazo y lactancia; evitar en adultos >65 años por carga anticolinérgica (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607, 1609, 1611, 1624; Cap. 54 pp. 2066, 2079; Cap. 54 pp. 2066, 2079.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-MECLOFENAMATO",
@@ -14916,6 +15972,44 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-OLOPATADINA",
+    "inn_es": "Olopatadina",
+    "inn_en": "Olopatadine",
+    "dcb_pt": "Olopatadina",
+    "synonyms": [
+      "Olopatadina",
+      "Clorhidrato de olopatadina",
+      "Patanol",
+      "Pataday",
+      "Patanase"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 tópico de segunda generación (dibenzoxepina tricíclica; nasal y oftálmica)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1607, 1610, 1624; Cap. 74 p. 2744",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Conjuntivitis alérgica y prurito ocular (colirio; pp. 1610, 1624; Cap. 74 p. 2744)",
+      "Rinitis alérgica, rinorrea y estornudos (atomizador nasal; pp. 1610, 1624)"
+    ],
+    "mechanism_of_action": "Antagonista/agonista inverso H1 tópico de segunda generación de estructura dibenzoxepina tricíclica con propiedades adicionales estabilizadoras de mastocitos y antiinflamatorias; disponible únicamente por vía oftálmica y nasal (pp. 1605, 1610, 1624).",
+    "pk_oral_bioavailability": "Administración exclusivamente tópica (oftálmica y nasal); absorción sistémica limitada, aunque el aerosol nasal puede provocar cierta somnolencia (pp. 1607, 1624).",
+    "pk_half_life": "Duración de acción clínica 6 a 12 h (Cuadro 43-2 p. 1607); aprobada también para dosificación oftálmica una vez al día (p. 1624).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Exposición sistémica baja por vía tópica; fracción absorbida con metabolismo limitado (pp. 1607-1608).",
+    "elimination_route": "Eliminación renal predominante de la pequeña fracción absorbida sistémicamente.",
+    "guardia_adult_dosing": "Uso tópico (adulto): 2 atomizaciones en cada narina (aerosol nasal) o 1 gota en cada ojo (colirio; aprobado 1 vez/día según concentración; duración 6 a 12 h; Cuadro 43-2 p. 1607, p. 1624).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste sistémico requerido en uso tópico oftálmico/nasal habitual.",
+    "hepatic_adjustment_summary": "Sin ajuste sistémico requerido en uso tópico oftálmico/nasal habitual.",
+    "pregnancy_lactation_summary": "Precaución en embarazo y lactancia por exposición sistémica potencial; vigilar epistaxis o ulceración nasal con aerosol nasal (pp. 1609, 1624).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1607, 1610, 1624; Cap. 74 p. 2744; Cap. 74 p. 2744.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-OLSALAZINA",
     "inn_es": "Olsalazina",
     "inn_en": "Olsalazine",
@@ -16008,6 +17102,43 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-PIRILAMINA",
+    "inn_es": "Pirilamina",
+    "inn_en": "Pyrilamine",
+    "dcb_pt": "Pirilamina",
+    "synonyms": [
+      "Pirilamina",
+      "Mepiramina",
+      "Maleato de pirilamina",
+      "Mepyramine",
+      "Pyrilamine maleate"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de primera generación (etilendiamina)",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1603, 1606, 1608-1610, 1623",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Síntomas de respuesta alérgica (solo disponible en preparados combinados de venta sin receta; Cuadro 43-2 p. 1606, p. 1623)"
+    ],
+    "mechanism_of_action": "Antagonista/agonista inverso H1 prototipo del grupo de etilendiaminas (descrito por Bovet en 1944); alta especificidad por receptores H1 con efectos centrales relativamente más débiles que las etanolaminas pero somnolencia frecuente, actividad anticolinérgica y efectos secundarios gastrointestinales comunes (pp. 1603, 1610, 1623).",
+    "pk_oral_bioavailability": "Buena absorción oral; concentraciones máximas en 1 a 3 h (p. 1605).",
+    "pk_half_life": "Duración de acción clínica 4 a 6 h (Cuadro 43-2, p. 1606).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático extenso por enzimas CYP450 (p. 1608).",
+    "elimination_route": "Excreción urinaria como metabolitos (p. 1608).",
+    "guardia_adult_dosing": "Dosis única (adulto): 7.5 a 30 mg VO (disponible solo en productos combinados OTC; duración de acción 4 a 6 h; Cuadro 43-2 p. 1606, p. 1623).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal grave (p. 1608).",
+    "hepatic_adjustment_summary": "Eliminación enlentecida en hepatopatía grave (p. 1608).",
+    "pregnancy_lactation_summary": "Precaución en embarazo; evitar en lactancia, niños <4 años (mezclas OTC) y adultos >65 años (pp. 1609-1610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1603, 1606, 1608-1610, 1623.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PIROXICAM",
     "inn_es": "Piroxicam",
     "inn_en": "Piroxicam",
@@ -16039,6 +17170,43 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PITOLISANT",
+    "inn_es": "Pitolisant",
+    "inn_en": "Pitolisant",
+    "dcb_pt": "Pitolisanto",
+    "synonyms": [
+      "Pitolisant",
+      "Pitolisanto",
+      "Wakix",
+      "Clorhidrato de pitolisant"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H3",
+    "pk_classifier_families": [],
+    "category": "Antagonista y agonista inverso selectivo del receptor H3 de histamina",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1597, 1601, 1612",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Somnolencia diurna excesiva o cataplexia en adultos con narcolepsia (aprobado FDA, p. 1612)",
+      "Somnolencia diurna asociada a apnea obstructiva del sueño (evidencia clínica citada, p. 1612)"
+    ],
+    "mechanism_of_action": "Antagonista/agonista inverso no imidazólico de alta afinidad y selectividad por autorreceptores y heterorreceptores presinápticos H3 en el SNC (Ki = 1 nM; Ki >10 mcM en H1/H2/H4), retirando la inhibición tónica y promoviendo la liberación de histamina y la vigilia (pp. 1597, 1601, 1612).",
+    "pk_oral_bioavailability": "Absorción oral rápida; Tmax mediano 3.5 h (FDA label Wakix).",
+    "pk_half_life": "Estado estacionario alcanzado al día 7 con administración matutina diaria (FDA label Wakix).",
+    "pk_protein_binding": "No especificada numéricamente en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático predominante vía CYP2D6 y menor vía CYP3A4 (FDA label Wakix).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos inactivos (FDA label Wakix).",
+    "guardia_adult_dosing": "Goodman 14e p. 1612 confirma aprobación FDA en narcolepsia sin cifra posológica; esquema adulto oficial (VO una vez al día por la mañana al despertar): semana 1 iniciar 8.9 mg/día; semana 2 aumentar a 17.8 mg/día; semana 3 puede aumentarse hasta dosis máxima recomendada de 35.6 mg/día (máx. 17.8 mg/día en IH moderada Child-Pugh B, eGFR <60 mL/min o uso con inhibidores fuertes de CYP2D6) [FDA label: Wakix (pitolisant hydrochloride), setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "En eGFR <60 mL/min/1.73 m2 limitar dosis máxima a 17.8 mg/día; no recomendado en enfermedad renal terminal (eGFR <15 mL/min) (FDA label Wakix).",
+    "hepatic_adjustment_summary": "CONTRAINDICADO en insuficiencia hepática grave (Child-Pugh C); en IH moderada (Child-Pugh B) iniciar 8.9 mg/día y limitar máximo a 17.8 mg/día tras 14 días (FDA label Wakix).",
+    "pregnancy_lactation_summary": "Datos limitados en embarazo (registro de exposición Wakix); puede reducir eficacia de anticonceptivos hormonales (usar método no hormonal durante tratamiento y 21 días después; FDA label Wakix).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1597, 1601, 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-PLAZOMICINA",
@@ -19369,6 +20537,41 @@
     "pregnancy_lactation_summary": "ADVERTENCIA FDA EXPLÍCITA: NO debe utilizarse como tocolítico para detener el parto prematuro por riesgo materno cardiovascular/metabólico (p. 470).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450-451, 469-470, 498.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TERFENADINA",
+    "inn_es": "Terfenadina",
+    "inn_en": "Terfenadine",
+    "dcb_pt": "Terfenadina",
+    "synonyms": [
+      "Terfenadina",
+      "Seldane",
+      "Terfenadine"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "pk_classifier_families": [],
+    "category": "Antagonista H1 de segunda generación (profármaco piperidínico) — RETIRADO por cardiotoxicidad",
+    "primary_chapter_id": "CH-43",
+    "source_pages": "pp. 1608, 1611, 1625",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Histórico: primer antagonista H1 de segunda generación para alergias (RETIRADO del comercio por torsades de pointes; sustituido por fexofenadina; pp. 1608, 1611, 1625)"
+    ],
+    "mechanism_of_action": "Profármaco piperidínico metabolizado por CYP3A4 hepático hacia fexofenadina; el compuesto original sin metabolizar bloquea el conducto cardiaco de K+ IKr (hERG), prolongando el QTc e induciendo taquicardia ventricular polimorfa (torsades de pointes) potencialmente mortal (pp. 1608, 1611).",
+    "pk_oral_bioavailability": "Absorción oral con extenso metabolismo presistémico por CYP3A4 a fexofenadina (p. 1608).",
+    "pk_half_life": "No especificada en Goodman 14e (fármaco retirado del comercio).",
+    "pk_protein_binding": "No especificada en Goodman 14e.",
+    "metabolism_pathway": "Metabolismo hepático obligatorio por CYP3A4 a fexofenadina; su inhibición por fármacos CYP3A4 o hepatopatía dispara concentraciones cardiotóxicas del profármaco (p. 1608).",
+    "elimination_route": "Eliminación metabólica dependiente de CYP3A4 (p. 1608).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "RETIRADO DEL COMERCIO por cardiotoxicidad (torsades de pointes); bloqueado en dose gate (usar fexofenadina; pp. 1608, 1611, 1625).",
+    "hepatic_adjustment_summary": "CONTRAINDICADO en hepatopatía por acumulación del profármaco bloqueador de IKr; retirado del mercado (p. 1608).",
+    "pregnancy_lactation_summary": "Retirado del mercado; no prescribir (bloqueado en dose gate; pp. 1608, 1611).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608, 1611, 1625.",
     "validation_status": "validated"
   },
   {
