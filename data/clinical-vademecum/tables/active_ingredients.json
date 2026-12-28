@@ -387,6 +387,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ACLIDINIO",
+    "inn_es": "Aclidinio",
+    "inn_en": "Aclidinium bromide",
+    "dcb_pt": "Brometo de aclidínio",
+    "synonyms": [
+      "Bromuro de aclidinio",
+      "Aclidinium",
+      "Tudorza",
+      "LAMA"
+    ],
+    "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "pk_classifier_families": [],
+    "category": "Broncodilatador anticolinérgico muscarínico de acción prolongada (LAMA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 375, 377-378, 380, 387",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento broncodilatador de mantenimiento dos veces al día en EPOC (pp. 1644, 1669).",
+      "Combinación fija dual LABA/LAMA con formoterol dos veces al día en EPOC (p. 1644)."
+    ],
+    "mechanism_of_action": "Antagonista muscarínico de amonio cuaternario de acción prolongada administrado cada 12 h en DPI, con menor afinidad por M2 y disociación más rápida de M2 que de M3; se hidroliza rápidamente en plasma a metabolitos inactivos, minimizando la exposición sistémica (p. 1644; Cap. 11 pp. 378, 380).",
+    "pk_oral_bioavailability": "Amina cuaternaria con muy baja biodisponibilidad sistémica tras inhalación y rápida hidrólisis plasmática a metabolitos inactivos (Cap. 11 pp. 375, 378, 380).",
+    "pk_half_life": "Duración broncodilatadora local de ~12 h (dos veces al día) con vida media plasmática muy corta por hidrólisis rápida en plasma (p. 1644; Cap. 11 pp. 378, 380).",
+    "pk_protein_binding": "No cuantificada en Cap. 44/Cap. 11; exposición sistémica muy reducida por hidrólisis plasmática rápida (Cap. 11 p. 378).",
+    "metabolism_pathway": "Hidrólisis plasmática rápida a metabolitos inactivos independientes de CYP (Cap. 11 p. 378).",
+    "elimination_route": "Excreción de metabolitos inactivos tras hidrólisis rápida y eliminación fecal de la fracción deglutida (Cap. 11 pp. 378, 380).",
+    "guardia_adult_dosing": "Inhalado (DPI) para mantenimiento de EPOC: 400 mcg (1 inhalación) dos veces al día (p. 1669).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Exposición sistémica mínima por hidrólisis plasmática rápida; mantener precaución en retención urinaria y glaucoma de ángulo estrecho (pp. 1644-1645; Cap. 11 p. 378).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático específico en Cap. 44 por hidrólisis plasmática rápida (Cap. 11 p. 378).",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; valorar beneficio-riesgo dada su exposición sistémica mínima (p. 1644; Cap. 11 p. 378).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 375, 377-378, 380, 387; Cap. 11 pp. 375, 377-378, 380, 387.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ADRENALINA",
     "inn_es": "Adrenalina (epinefrina)",
     "inn_en": "Epinephrine",
@@ -559,6 +596,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ALMITRINA",
+    "inn_es": "Almitrina",
+    "inn_en": "Almitrine",
+    "dcb_pt": "Almitrina",
+    "synonyms": [
+      "Bismesilato de almitrina",
+      "Almitrine bismesylate",
+      "Vectarion"
+    ],
+    "family_id": "FAM-ESTIMULANTES-RESPIRATORIOS",
+    "pk_classifier_families": [],
+    "category": "Estimulante respiratorio selectivo de quimiorreceptores periféricos",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1667-1668",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Estimulación selectiva de quimiorreceptores periféricos únicamente en presencia de hipoxia; disponibilidad restringida en la mayoría de los países (incluido EE.UU.) por neuropatía periférica en uso prolongado (pp. 1667-1668)."
+    ],
+    "mechanism_of_action": "Derivado piperazínico que estimula selectivamente los quimiorreceptores periféricos sin acciones centrales, incrementando la ventilación solo ante hipoxia (pp. 1667-1668).",
+    "pk_oral_bioavailability": "Oral (disponibilidad restringida en la mayoría de los países, incluido EE.UU.; p. 1668).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (pp. 1667-1668).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; restringida por neuropatía periférica (p. 1668).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1667-1668.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ALOPURINOL",
@@ -1764,6 +1836,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-BAMBUTEROL",
+    "inn_es": "Bambuterol",
+    "inn_en": "Bambuterol",
+    "dcb_pt": "Bambuterol",
+    "synonyms": [
+      "Bambec",
+      "Profármaco oral de terbutalina"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "pk_classifier_families": [],
+    "category": "Agonista adrenérgico β2 oral de liberación lenta",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1638",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncodilatador β2 oral de liberación lenta indicado ocasionalmente en asma nocturna fuera de EE.UU. (no disponible en EE.UU.; mayor riesgo de efectos secundarios sistémicos que vía inhalada; p. 1638)."
+    ],
+    "mechanism_of_action": "Agonista adrenérgico β2 selectivo oral de liberación prolongada que activa la vía Gs-cAMP-PKA para relajar el músculo liso bronquial (p. 1638).",
+    "pk_oral_bioavailability": "Administración oral (no disponible en EE.UU.; mayor tasa de efectos adversos sistémicos frente a inhalación; p. 1638).",
+    "pk_half_life": "Liberación lenta apta para cobertura nocturna (p. 1638).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueado en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1638).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; preferir agonistas β2 inhalados con dosis verificada (salbutamol, formoterol).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1638.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BECLOMETASONA",
     "inn_es": "Beclometasona",
     "inn_en": "Beclomethasone",
@@ -1835,6 +1941,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-BENRALIZUMAB",
+    "inn_es": "Benralizumab",
+    "inn_en": "Benralizumab",
+    "dcb_pt": "Benralizumabe",
+    "synonyms": [
+      "Fasenra",
+      "Anti-IL-5Rα"
+    ],
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal humanizado anti-receptor alfa de IL-5 (IL-5Rα)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1661-1662, 1671",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Asma eosinofílica grave (eosinófilos en sangre >300 células/μL): reduce agudizaciones en ~50% y permite reducir o suspender corticoides orales de mantenimiento (pp. 1661, 1671).",
+      "No eficaz para reducir exacerbaciones en EPOC (p. 1661)."
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal humanizado dirigido contra la subunidad α del receptor de IL-5 (IL-5Rα) en eosinófilos, bloqueando la señalización de IL-5 e induciendo apoptosis y rápida depleción de los eosinófilos en vías respiratorias y sangre (pp. 1661-1662, 1671).",
+    "pk_oral_bioavailability": "Administración subcutánea (mantenimiento cada 8 semanas tras dosis iniciales; p. 1661).",
+    "pk_half_life": "Vida media prolongada de IgG compatible con mantenimiento SC cada 8 semanas (p. 1661).",
+    "pk_protein_binding": "Anticuerpo monoclonal IgG1; sin unión competitiva a proteínas plasmáticas.",
+    "metabolism_pathway": "Degradación catabólica por enzimas proteolíticas (independiente de CYP).",
+    "elimination_route": "Catabolismo proteico a péptidos y aminoácidos.",
+    "guardia_adult_dosing": "Asma eosinofílica grave (adultos y >=12 años): 30 mg por vía subcutánea cada 4 semanas las primeras 3 dosis, seguido de 30 mg por vía subcutánea una vez cada 8 semanas (FDA label: FASENRA, setid da6aca1a-19ed-44a4-abb7-696c7d58b784, 2026-05-13).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No requiere ajuste renal específico (catabolismo de IgG).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático específico (sin metabolismo CYP).",
+    "pregnancy_lactation_summary": "Sin datos concluyentes en embarazo/lactancia en Cap. 44; los anticuerpos IgG atraviesan la placenta, valorar balance beneficio-riesgo y vigilar anafilaxia ocasional o helmintiasis (p. 1662).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1661-1662, 1671; FDA label: FASENRA (setid da6aca1a-19ed-44a4-abb7-696c7d58b784, 2026-05-13).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BENZBROMARONA",
     "inn_es": "Benzbromarona",
     "inn_en": "Benzbromarone",
@@ -1867,6 +2008,40 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-BENZONATATO",
+    "inn_es": "Benzonatato",
+    "inn_en": "Benzonatate",
+    "dcb_pt": "Benzonatato",
+    "synonyms": [
+      "Tessalon",
+      "Antitusivo periférico"
+    ],
+    "family_id": null,
+    "pk_classifier_families": [],
+    "category": "Antitusígeno anestésico local de acción periférica (derivado del ácido paraaminobenzoico)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1666",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Alivio sintomático de la tos mediante supresión periférica del reflejo tusígeno (p. 1666)."
+    ],
+    "mechanism_of_action": "Anestésico local estructuralmente relacionado con la tetracaína/PABA que actúa periféricamente anestesiando los receptores de estiramiento situados en vías respiratorias, pulmones y pleura, amortiguando así el reflejo de la tos (p. 1666).",
+    "pk_oral_bioavailability": "Oral; acción periférica tras absorción sistémica (p. 1666).",
+    "pk_half_life": "Compatible con dosificación tres veces al día (p. 1666).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Hidrólisis metabólica que genera ácido paraaminobenzoico (PABA), implicado en reacciones alérgicas graves (p. 1666).",
+    "elimination_route": "Excreción de metabolitos (incluyendo PABA); detalle PK no especificado en Cap. 44 (p. 1666).",
+    "guardia_adult_dosing": "Oral (antitusígeno en adultos): 100 mg tres veces al día, hasta un máximo de 600 mg/día si es necesario (p. 1666).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No se detalla ajuste renal específico en Cap. 44 (p. 1666).",
+    "hepatic_adjustment_summary": "No se detalla ajuste hepático específico en Cap. 44 (p. 1666).",
+    "pregnancy_lactation_summary": "Sin datos específicos de seguridad en embarazo o lactancia en Cap. 44; evitar uso innecesario y recordar que la tos es un reflejo defensivo en infección bacteriana (pp. 1665-1666).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1666.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-BETAMETASONA",
@@ -1973,6 +2148,41 @@
     "validation_status": "validated",
     "dosing_source": null,
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-BICARBONATO-SODIO",
+    "inn_es": "Bicarbonato de sodio",
+    "inn_en": "Sodium bicarbonate",
+    "dcb_pt": "Bicarbonato de sódio",
+    "synonyms": [
+      "Bicarbonato de sodio",
+      "Sodium bicarbonate",
+      "NaHCO3"
+    ],
+    "family_id": "FAM-CATIONES-ANTIACIDOS",
+    "pk_classifier_families": [],
+    "category": "Antiácido oral soluble absorbible de acción rápida",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2014, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Alivio sintomático rápido y temporal de pirosis, indigestión ácida y reflujo ácido leve agudo (pp. 2013-2014, 2025; FDA label)"
+    ],
+    "mechanism_of_action": "Base débil altamente hidrosoluble que neutraliza de manera rápida el HCl intraluminal gástrico generando liberación de CO2 y absorción rápida de cargas alcalinas y sodio sistémicos (pp. 2013-2014).",
+    "pk_oral_bioavailability": "Muy soluble en agua y de rápida absorción gástrica y sistémica comparado con antiácidos de Al3+/Ca2+/Mg2+ (pp. 2013-2014).",
+    "pk_half_life": "Eliminación gástrica ~30 min en ayunas (prolongada ~2 a 3 h con alimentos; p. 2014).",
+    "pk_protein_binding": "No aplicable (electrolito/bicarbonato sistémico).",
+    "metabolism_pathway": "Reacción ácido-base gástrica (HCl -> NaCl + H2O + CO2) y equilibrio ácido-base sistémico (pp. 2013-2014).",
+    "elimination_route": "Excreción renal de carga de sodio y bicarbonato, elevando el pH urinario ~1 unidad de pH (p. 2014).",
+    "guardia_adult_dosing": "Antiácido oral en adultos (comprimidos de 650 mg; tragar enteros o disolver en agua): adultos <60 años: 1 a 4 comprimidos (650 a 2600 mg) VO cada 4 h (máx. 24 comprimidos / 15.6 g en 24 h); adultos >=60 años: 1 a 2 comprimidos (650 a 1300 mg) VO cada 4 h (máx. 12 comprimidos / 7.8 g en 24 h). No usar dosis máxima >2 semanas; precaución en dieta hiposódica, insuficiencia cardiaca o renal [FDA label: Sodium Bicarbonate 10 gr. (650 mg), setid 0a0cc46d-372e-4175-932a-065e82d8d353, pub. 2026-04-13].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "PRECAUCIÓN / EVITAR USO REPETIDO en insuficiencia renal: la rápida absorción de cargas de sodio y álcali produce retención hidrosalina, alcalosis metabólica y riesgo en nefrópatas e insuficiencia cardiaca (pp. 2013-2014, 2025).",
+    "hepatic_adjustment_summary": "Vigilar retención hidrosalina en cirrosis con ascitis por sobrecarga de sodio (p. 2013).",
+    "pregnancy_lactation_summary": "Evitar antiácidos con alta carga de Na+ en embarazo si existe hipertensión o edema; preferir antiácidos de Ca2+/Mg2+/Al3+ o sucralfato (pp. 2013, 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013-2014, 2025; FDA label setid 0a0cc46d-372e-4175-932a-065e82d8d353 (2026-04-13).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-BISOPROLOL",
@@ -2112,6 +2322,41 @@
     "pregnancy_lactation_summary": "Puede producir sedación e hipotensión leve por paso hematoencefálico (menor que clonidina; p. 466). Embarazo/lactancia no detallados en Cap. 14.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 464, 466, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-BROMHEXINA",
+    "inn_es": "Bromhexina",
+    "inn_en": "Bromhexine",
+    "dcb_pt": "Bromexina",
+    "synonyms": [
+      "Bromhexine",
+      "Bisolvon",
+      "Mucolítico"
+    ],
+    "family_id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "pk_classifier_families": [],
+    "category": "Mucolítico oral respiratorio",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1665",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Mucolítico oral disponible fuera de EE.UU.; estudios clínicos en bronquitis crónica, asma y bronquiectasias considerados decepcionantes en Cap. 44 (p. 1665)."
+    ],
+    "mechanism_of_action": "Fármaco mucolítico oral que reduce la viscosidad del esputo in vitro (citado junto a derivados mucolíticos disponibles fuera de EE.UU.; p. 1665).",
+    "pk_oral_bioavailability": "Administración oral bien tolerada (disponible fuera de EE.UU.; p. 1665).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e, 0 etiquetas en openFDA y solo registros de principio activo a granel (API powder) en DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1665).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44 (p. 1665).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1665.",
     "validation_status": "validated"
   },
   {
@@ -2535,6 +2780,111 @@
     "pk_classifier_families": [
       "FAM-INDUCTORES-FUERTES-CYP"
     ]
+  },
+  {
+    "id": "DRG-CARBENOXOLONA",
+    "inn_es": "Carbenoxolona",
+    "inn_en": "Carbenoxolone",
+    "dcb_pt": "Carbenoxolona",
+    "synonyms": [
+      "Carbenoxolona",
+      "Carbenoxolone"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Derivado del ácido glicirrícico (sin pauta posológica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento histórico de la enfermedad ulcerosa en Europa (descrito con poco éxito y toxicidad mineralocorticoide en Cap. 53 p. 2014)"
+    ],
+    "mechanism_of_action": "Derivado del ácido glicirrícico de la raíz de regaliz; además de efecto mucoprotector, inhibe la isoenzima 11beta-hidroxiesteroide deshidrogenasa tipo I/II que protege al receptor mineralocorticoide de la activación por cortisol en la nefrona distal (p. 2014).",
+    "pk_oral_bioavailability": "Absorción sistémica suficiente para producir actividad mineralocorticoide renal (p. 2014; sin PK numérica en Cap. 53).",
+    "pk_half_life": "No cuantificada en Cap. 53.",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Inhibición sistémica de 11beta-hidroxiesteroide deshidrogenasa (p. 2014).",
+    "elimination_route": "No especificada en Cap. 53.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Evitar por pseudohiperaldosteronismo (hipopotasemia e hipertensión); sin dosis adulta numérica en Goodman 14e, openFDA (HTTP 404) ni DailyMed (0 registros).",
+    "hepatic_adjustment_summary": "Sin datos posológicos ni de ajuste hepático en Goodman 14e, openFDA ni DailyMed.",
+    "pregnancy_lactation_summary": "Evitar por hipopotasemia e hipertensión inducidas por activación mineralocorticoide; sin datos en embarazo/lactancia ni aprobación FDA.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CARBOCISTEINA",
+    "inn_es": "Carbocisteína",
+    "inn_en": "Carbocisteine",
+    "dcb_pt": "Carbocisteína",
+    "synonyms": [
+      "Carbocysteine",
+      "S-carboximetilcisteína",
+      "Mucolítico"
+    ],
+    "family_id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "pk_classifier_families": [],
+    "category": "Mucolítico oral derivado de cisteína",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1665",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Mucolítico oral disponible fuera de EE.UU.; estudios clínicos en bronquitis crónica, asma y bronquiectasias han sido decepcionantes (p. 1665)."
+    ],
+    "mechanism_of_action": "Derivado de la cisteína que reduce enlaces disulfuro en glucoproteínas del moco in vitro y ejerce actividad antioxidante leve (p. 1665).",
+    "pk_oral_bioavailability": "Administración oral bien tolerada (disponible fuera de EE.UU.; p. 1665).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1665).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; evidencia clínica de eficacia insuficiente (p. 1665).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1665.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CARBONATO-CALCIO",
+    "inn_es": "Carbonato de calcio",
+    "inn_en": "Calcium carbonate",
+    "dcb_pt": "Carbonato de cálcio",
+    "synonyms": [
+      "Carbonato de calcio",
+      "Calcium carbonate",
+      "CaCO3",
+      "Tums"
+    ],
+    "family_id": "FAM-CATIONES-ANTIACIDOS",
+    "pk_classifier_families": [],
+    "category": "Antiácido oral de acción rápida con liberación de CO2 y absorción parcial de Ca2+",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2014, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Alivio sintomático rápido y temporal de acidez gástrica, pirosis y reflujo ácido leve episódico (pp. 2013-2014, 2025; FDA label)"
+    ],
+    "mechanism_of_action": "Neutraliza rápida y eficazmente el H+ gástrico liberando CO2 en la luz gástrica; ~15% del Ca2+ oral se absorbe y puede estimular secreción ácida de rebote (pp. 2013-2014).",
+    "pk_oral_bioavailability": "Casi 15% del Ca2+ administrado por vía oral se absorbe, pudiendo provocar hipercalcemia transitoria (p. 2014).",
+    "pk_half_life": "Eliminación gástrica ~30 min en ayunas (prolongada ~2 a 3 h con alimentos; p. 2014).",
+    "pk_protein_binding": "No aplicable como fármaco orgánico (Ca2+ sérico circula libre, unido a albúmina y en complejos).",
+    "metabolism_pathway": "Reacción intraluminal con HCl formando CaCl2 + H2O + CO2 (pp. 2013-2014).",
+    "elimination_route": "Excreción fecal mayoritaria del calcio no absorbido y excreción renal de la fracción absorbida; eleva el pH urinario ~1 unidad (p. 2014).",
+    "guardia_adult_dosing": "Antiácido oral en adultos y >=12 años (comprimidos masticables de 750 mg): masticar 2 a 4 comprimidos (1500 a 3000 mg) VO al aparecer síntomas (máx. 10 comprimidos / 7500 mg en 24 h; en embarazo máx. 6 comprimidos / 4500 mg en 24 h; no usar dosis máxima >2 semanas; separar >=2 h de otros fármacos) [FDA label: TUMS extra strength, smoothies (Calcium Carbonate 750 mg), setid 11078d7c-373b-4c7b-b33b-f1deba613fc1, pub. 2024-03-14].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "PRECAUCIÓN en uremia/insuficiencia renal: tan solo 3 a 4 g/día pueden causar hipercalcemia problemática; dosis altas crónicas con leche provocan síndrome de leche y alcalinos (alcalosis, hipercalcemia e insuficiencia renal; p. 2014).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico en Cap. 53; vigilar estreñimiento y calcemia si se emplea crónicamente.",
+    "pregnancy_lactation_summary": "Utilizable como antiácido ocasional de primera línea en ERGE del embarazo respetando tope diario (máx. 6 comp. de 750 mg/24 h en etiqueta FDA) y separando >=2 h de hierro o tiroxina (pp. 2014, 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013-2014, 2025; FDA label setid 11078d7c-373b-4c7b-b33b-f1deba613fc1 (2024-03-14).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CARTEOLOL",
@@ -3519,6 +3869,42 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-CICLESONIDA",
+    "inn_es": "Ciclesonida",
+    "inn_en": "Ciclesonide",
+    "dcb_pt": "Ciclesonida",
+    "synonyms": [
+      "Alvesco",
+      "Desciclesonida",
+      "ICS"
+    ],
+    "family_id": "FAM-CORTICOIDES-INHALADOS",
+    "pk_classifier_families": [],
+    "category": "Corticoesteroide inhalado (ICS) profármaco de activación pulmonar",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1635, 1654-1657, 1670; Cap. 50 pp. 1894, 1908",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento antiinflamatorio de mantenimiento de primera línea en asma persistente (MDI; pp. 1654-1655, 1657, 1670).",
+      "Rinitis alérgica en formulación intranasal (p. 1654; Cap. 50 p. 1894)."
+    ],
+    "mechanism_of_action": "Profármaco glucocorticoide inactivo que es hidrolizado localmente por esterasas del aparato respiratorio a su metabolito activo desciclesonida, uniéndose al receptor de glucocorticoides (GR) para reclutar HDAC2, inhibir NF-κB/AP-1 y suprimir la inflamación eosinofílica con el menor perfil de efectos sistémicos entre los ICS (pp. 1635, 1652, 1654, 1657, 1670; Cap. 50 p. 1908).",
+    "pk_oral_bioavailability": "Baja biodisponibilidad oral por extenso metabolismo hepático de primer paso y activación pulmonar selectiva como profármaco (pp. 1635, 1654, 1657; Cap. 50 p. 1908).",
+    "pk_half_life": "Duración pulmonar prolongada apta para 1 o 2 administraciones diarias; efecto antiinflamatorio en esputo en pocas horas (pp. 1654-1655, 1670).",
+    "pk_protein_binding": "No cuantificada en Cap. 44; alto índice terapéutico con mínima supresión del eje HPA (p. 1657; Cap. 50 p. 1908).",
+    "metabolism_pathway": "Activación por esterasas pulmonares a desciclesonida y rápido metabolismo hepático de primer paso (CYP3A4) de la fracción deglutida/absorbida (pp. 1635, 1654, 1657; Cap. 50 p. 1908).",
+    "elimination_route": "Metabolismo hepático rápido a metabolitos inactivos tras absorción sistémica (p. 1657; Cap. 50 p. 1908).",
+    "guardia_adult_dosing": "Inhalado (MDI) en mantenimiento de asma: 80 mcg dos veces al día (p. 1670); puede ser eficaz una vez al día en asma leve cuando se requieren dosis equivalentes <=400 mcg/día (pp. 1655, 1670).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere ajuste renal específico en Cap. 44 (eliminación metabólica hepática; p. 1657).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso; vigilar signos de exposición sistémica en hepatopatía grave o coadministración con inhibidores potentes de CYP3A4 (pp. 1654, 1657).",
+    "pregnancy_lactation_summary": "Menor supresión del eje HPA y efectos sistémicos entre los ICS (p. 1670); utilizar la dosis mínima eficaz para controlar el asma durante embarazo y lactancia (pp. 1655-1657).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1635, 1654-1657, 1670; Cap. 50 pp. 1894, 1908; Cap. 50 pp. 1894, 1908.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CICLOBENZAPRINA",
@@ -4635,6 +5021,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-CROMOGLICATO-SODICO",
+    "inn_es": "Cromoglicato sódico",
+    "inn_en": "Cromolyn sodium",
+    "dcb_pt": "Cromoglicato dissódico",
+    "synonyms": [
+      "Cromoglicato disódico",
+      "Cromolyn",
+      "Cromolina",
+      "Intal"
+    ],
+    "family_id": "FAM-CROMONAS",
+    "pk_classifier_families": [],
+    "category": "Cromona estabilizadora de mastocitos profiláctica",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1634, 1663",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Profilaxis histórica frente a exposición a alérgenos en asma bronquial sin efecto broncodilatador directo (ya no recomendado de rutina frente a los ICS; pp. 1634, 1663)."
+    ],
+    "mechanism_of_action": "Derivado sintético de la quelina que regula/estabiliza la actividad de los mastocitos y previene la respuesta a alérgenos cuando se administra exclusivamente por vía tópica/inhalada, careciendo de actividad broncodilatadora directa (pp. 1634, 1663).",
+    "pk_oral_bioavailability": "Debe administrarse por inhalación para acción en vías respiratorias (absorción sistémica escasa; p. 1634).",
+    "pk_half_life": "Corta; requiere administración regular 4 veces al día para mantenimiento profiláctico.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No se metaboliza de forma significativa tras mínima absorción.",
+    "elimination_route": "Excreción inalterada (renal y biliar) de la pequeña fracción absorbida.",
+    "guardia_adult_dosing": "Prevención de asma bronquial (adultos y >=2 años): 20 mg (1 vial unidosis de 2 mL) administrados por nebulización 4 veces al día a intervalos regulares; iniciar una vez controlado el episodio agudo (FDA label: Cromolyn Sodium Inhalation Solution USP, setid 0209cd6c-5c43-0b93-e063-6294a90ac964, 2025-12-10).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Considerar reducción o vigilancia en deterioro renal grave por excreción inalterada de la fracción absorbida.",
+    "hepatic_adjustment_summary": "Considerar vigilancia en hepatopatía grave por excreción biliar de la fracción absorbida.",
+    "pregnancy_lactation_summary": "Buen perfil histórico de seguridad (p. 1663); no obstante, los corticoesteroides inhalados son primera línea preferida en asma durante embarazo y lactancia (pp. 1655, 1663).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1634, 1663; FDA label: Cromolyn Sodium Inhalation Solution (setid 0209cd6c-5c43-0b93-e063-6294a90ac964, 2025-12-10).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DABIGATRAN",
     "inn_es": "Dabigatrán etexilato",
     "inn_en": "Dabigatran etexilate",
@@ -5063,6 +5485,43 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld, Jorge A. Iñiguez-Lluhí), pp. 1874–1911. [Páginas PDF: 1893–1894, 1897, 1899–1903, 1907]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DEXLANSOPRAZOL",
+    "inn_es": "Dexlansoprazol",
+    "inn_en": "Dexlansoprazole",
+    "dcb_pt": "Dexlansoprazol",
+    "synonyms": [
+      "Dexlansoprazol",
+      "Dexlansoprazole",
+      "Dexilant",
+      "R-lansoprazol"
+    ],
+    "family_id": "FAM-IBP",
+    "pk_classifier_families": [],
+    "category": "Inhibidor de la bomba de protones (enantiómero R de lansoprazol)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2006-2009, 2017, 2020, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) no erosiva sintomática (Cuadro 53-2 p. 2017; p. 2024)",
+      "Curación y tratamiento de mantenimiento de la esofagitis erosiva (Cuadro 53-2 p. 2017; p. 2024)"
+    ],
+    "mechanism_of_action": "Enantiómero R de lansoprazol formulado en cápsulas de liberación prolongada; profármaco que se concentra en los canalículos ácidos de la célula parietal, se convierte en sulfenamida tetracíclica e inactiva de manera covalente e irreversible la H+,K+-ATPasa gástrica (pp. 2007-2008).",
+    "pk_oral_bioavailability": "Absorción rápida en el intestino delgado mediante cápsula de liberación prolongada; los alimentos pueden reducir la tasa sin importancia clínica (pp. 2007-2008).",
+    "pk_half_life": "0.5 a 3 h plasmática de clase (supresión ácida dura 24 a 48 h por unión covalente irreversible a la bomba; p. 2007).",
+    "pk_protein_binding": "Unión elevada a proteínas plasmáticas (p. 2008; no cuantificada por fármaco en Cap. 53).",
+    "metabolism_pathway": "Metabolismo hepático extenso por CYP2C19 y CYP3A4 (pp. 2008, 2024).",
+    "elimination_route": "Metabolismo hepático CYP2C19/CYP3A4 con aclaramiento renal no acumulado cuando se administra cada 24 h (p. 2008).",
+    "guardia_adult_dosing": "ERGE no erosiva en adultos (Cuadro 53-2 p. 2017): 30 mg VO diarios durante 4 semanas. ERGE erosiva en adultos (Cuadro 53-2 p. 2017): 60 mg VO diarios hasta 6 meses, seguido de 30 mg VO diarios hasta 6 meses como mantenimiento. Nota (Cuadro 53-3 nota b p. 2020): no autorizado para el tratamiento de úlceras gastroduodenales activas.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La insuficiencia renal crónica no produce acumulación farmacológica con dosificación de IBP cada 24 h (p. 2008).",
+    "hepatic_adjustment_summary": "Metabolismo hepático amplio por CYP2C19 y CYP3A4; evaluar reducción de dosis en enfermedad hepática grave según perfil de clase (p. 2008).",
+    "pregnancy_lactation_summary": "Reservar en embarazo para ERGE refractaria a antiácidos, alginatos, sucralfato o antagonistas H2; consultar prospecto actualizado (p. 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2006-2009, 2017, 2020, 2024.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DEXMETILFENIDATO",
@@ -5596,6 +6055,42 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-DORNASA-ALFA",
+    "inn_es": "Dornasa alfa",
+    "inn_en": "Dornase alfa",
+    "dcb_pt": "Alfadornaase",
+    "synonyms": [
+      "rhDNase",
+      "DNAsa recombinante",
+      "Pulmozyme"
+    ],
+    "family_id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "pk_classifier_families": [],
+    "category": "Mucolítico enzimático recombinante (desoxirribonucleasa I humana)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1665",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Reducción de la viscosidad del esputo en pacientes con fibrosis quística que muestran mejoría sintomática y de función pulmonar tras un ciclo terapéutico de prueba (p. 1665).",
+      "Sin eficacia demostrada en EPOC ni en asma (p. 1665)."
+    ],
+    "mechanism_of_action": "Desoxirribonucleasa I humana recombinante (DNAsa) nebulizada que hidroliza el DNA extracelular liberado por neutrófilos degenerados en las secreciones purulentas de la fibrosis quística, disminuyendo la viscoelasticidad del esputo (p. 1665).",
+    "pk_oral_bioavailability": "Administración exclusivamente inhalada/nebulizada con acción local en secreciones bronquiales y absorción sistémica mínima (p. 1665).",
+    "pk_half_life": "Acción local diaria en vías respiratorias.",
+    "pk_protein_binding": "Enzima proteica de acción local inhalada; sin exposición sistémica relevante.",
+    "metabolism_pathway": "Degradación local por proteasas en vías respiratorias.",
+    "elimination_route": "Aclaramiento mucociliar local y degradación proteolítica.",
+    "guardia_adult_dosing": "Fibrosis quística (inhalación oral mediante nebulizador de chorro o malla vibrante recomendado): 2.5 mg (1 ampolla unidosis) una vez al día; algunos pacientes pueden beneficiarse de 2.5 mg dos veces al día (FDA label: Pulmozyme, setid d8c78a7e-ff99-48f3-8952-643ec2ea0f86, 2025-12-17).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No requiere ajuste renal (acción local inhalada con exposición sistémica despreciable).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático (acción local inhalada).",
+    "pregnancy_lactation_summary": "Absorción sistémica despreciable tras nebulización; evaluar beneficio-riesgo en embarazo y lactancia en pacientes con fibrosis quística.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1665; FDA label: Pulmozyme (setid d8c78a7e-ff99-48f3-8952-643ec2ea0f86, 2025-12-17).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DOTINURAD",
     "inn_es": "Dotinurad",
     "inn_en": "Dotinurad",
@@ -5627,6 +6122,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DOXAPRAM",
+    "inn_es": "Doxapram",
+    "inn_en": "Doxapram",
+    "dcb_pt": "Doxapram",
+    "synonyms": [
+      "Dopram",
+      "Estimulante respiratorio"
+    ],
+    "family_id": "FAM-ESTIMULANTES-RESPIRATORIOS",
+    "pk_classifier_families": [],
+    "category": "Estimulante respiratorio intravenoso (analéptico carotídeo y bulbar)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1667",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Depresión respiratoria posanestésica, sobredosis de sedantes (cuando no existe antagonista específico) e hipoventilación idiopática (p. 1667).",
+      "Insuficiencia ventilatoria en EPOC solo de forma excepcional y limitada a 2 horas (sustituido en gran medida por ventilación no invasiva; p. 1667)."
+    ],
+    "mechanism_of_action": "A dosis bajas (0.5 mg/kg IV) estimula quimiorreceptores carotídeos periféricos; a dosis más altas estimula directamente los centros respiratorios del bulbo raquídeo, con efecto transitorio que exige infusión intravenosa continua para respuesta sostenida (p. 1667).",
+    "pk_oral_bioavailability": "Administración estrictamente intravenosa (bolo inicial seguido de goteo IV continuo; p. 1667).",
+    "pk_half_life": "Efecto clínico transitorio tras bolo IV que requiere goteo continuo para sostener la estimulación ventilatoria (p. 1667).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Eliminación mixta hepática y renal (p. 1667).",
+    "elimination_route": "Participan tanto el riñón como el hígado en la eliminación del doxapram (p. 1667).",
+    "guardia_adult_dosing": "IV: dosis baja inicial de 0.5 mg/kg IV; para efecto sostenido, goteo intravenoso continuo de 0.3 a 3 mg/kg por minuto. En pacientes con EPOC, limitar el goteo continuo a un máximo de 2 horas (p. 1667).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en deterioro de la función renal porque el riñón participa en su eliminación (p. 1667).",
+    "hepatic_adjustment_summary": "Precaución en deterioro de la función hepática porque el hígado participa en su eliminación (p. 1667).",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; reservar para indicaciones críticas hospitalarias ante riesgo de hipertensión sistémica/pulmonar y neurotoxicidad (p. 1667).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1667.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DOXAZOSINA",
@@ -5728,6 +6258,40 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DOXOFILINA",
+    "inn_es": "Doxofilina",
+    "inn_en": "Doxofylline",
+    "dcb_pt": "Doxofilina",
+    "synonyms": [
+      "Doxofylline",
+      "Metilxantina"
+    ],
+    "family_id": "FAM-METILXANTINAS",
+    "pk_classifier_families": [],
+    "category": "Metilxantina broncodilatadora inhibidora de PDE",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1647",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncodilatador metilxantínico disponible en algunos países fuera de EE.UU. para asma y EPOC con menor antagonismo de adenosina y perfil de efectos secundarios más favorable que teofilina (p. 1647)."
+    ],
+    "mechanism_of_action": "Derivado metilxantínico que inhibe las fosfodiesterasas (PDE) de forma similar a la teofilina, pero con menor actividad antagonista sobre los receptores de adenosina (p. 1647).",
+    "pk_oral_bioavailability": "Oral (disponible fuera de EE.UU.; p. 1647).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Metabolismo hepático no detallado cuantitativamente en Cap. 44 (p. 1647).",
+    "elimination_route": "No cuantificada en Cap. 44 (p. 1647).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos de ajuste renal en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e y 0 etiquetas en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos de ajuste hepático en Cap. 44; precaución de clase en hepatopatía (pp. 1647, 1649).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; bloqueada por falta de dosis verificada.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1647.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DRONEDARONA",
@@ -5832,6 +6396,76 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 622-635; APP-01 p. 2906.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DUPILUMAB",
+    "inn_es": "Dupilumab",
+    "inn_en": "Dupilumab",
+    "dcb_pt": "Dupilumabe",
+    "synonyms": [
+      "Dupixent",
+      "Anti-IL-4Rα",
+      "Anti-IL-4/IL-13"
+    ],
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal humano anti-receptor IL-4Rα (bloqueador de IL-4 e IL-13)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1662, 1671",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Asma eosinofílica moderada a grave o dependiente de corticoesteroides orales: reduce agudizaciones, mejora función pulmonar y reduce requerimiento de esteroides orales (pp. 1662, 1671).",
+      "Ventaja clínica destacada cuando coexisten dermatitis atópica o rinosinusitis crónica con asma grave (pp. 1662, 1671)."
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal humano que bloquea la subunidad α del receptor común de IL-4 e IL-13 (IL-4Rα), inhibiendo la señalización dual de ambas citocinas tipo 2, reduciendo la síntesis de IgE y la FeNO (vía reducción de iNOS) sin disminuir el recuento de eosinófilos en sangre (p. 1662).",
+    "pk_oral_bioavailability": "Administración subcutánea cada 2 semanas (p. 1662).",
+    "pk_half_life": "Vida media prolongada de IgG4 compatible con administración SC cada 2 semanas (p. 1662).",
+    "pk_protein_binding": "Anticuerpo monoclonal IgG4; sin unión competitiva relevante a proteínas plasmáticas.",
+    "metabolism_pathway": "Degradación catabólica proteolítica (independiente de CYP).",
+    "elimination_route": "Catabolismo proteico a péptidos pequeños y aminoácidos.",
+    "guardia_adult_dosing": "Asma moderada a grave (adultos y >=12 años): dosis inicial de carga de 400 mg SC (dos inyecciones de 200 mg) seguida de 200 mg SC cada 2 semanas, O carga de 600 mg SC (dos inyecciones de 300 mg) seguida de 300 mg SC cada 2 semanas; en asma dependiente de corticoides orales o con dermatitis atópica/CRSwNP comórbida, usar carga de 600 mg SC seguida de 300 mg SC cada 2 semanas (FDA label: Dupixent, setid 595f437d-2729-40bb-9c62-c8ece1f82780, 2026-04-22).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No requiere ajuste renal específico (catabolismo de IgG).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático específico (sin metabolismo CYP).",
+    "pregnancy_lactation_summary": "Sin datos concluyentes en embarazo/lactancia en Cap. 44; los anticuerpos IgG atraviesan la placenta, evaluar riesgo-beneficio en asma grave (p. 1662).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1662, 1671; FDA label: Dupixent (setid 595f437d-2729-40bb-9c62-c8ece1f82780, 2026-04-22).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ECABET",
+    "inn_es": "Ecabet",
+    "inn_en": "Ecabet",
+    "dcb_pt": "Ecabet",
+    "synonyms": [
+      "Ecabet",
+      "Ecabet sódico"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Citoprotector mucoso gástrico (sin pauta posológica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de la enfermedad ulcerosa, utilizado sobre todo en Japón (p. 2014)"
+    ],
+    "mechanism_of_action": "Agente citoprotector tópico que parece incrementar la formación local de prostaglandinas E2 (PGE2) y prostaciclina (PGI2) en la mucosa gástrica (p. 2014).",
+    "pk_oral_bioavailability": "No cuantificada en Cap. 53.",
+    "pk_half_life": "No cuantificada en Cap. 53.",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "No especificada en Cap. 53.",
+    "elimination_route": "No especificada en Cap. 53.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni de ajuste renal en Goodman 14e, openFDA (HTTP 404) ni DailyMed (0 registros).",
+    "hepatic_adjustment_summary": "Sin datos posológicos ni de ajuste hepático en Goodman 14e, openFDA ni DailyMed.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Goodman 14e, openFDA ni DailyMed; permanece bloqueado en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-EDOXABAN",
@@ -6085,6 +6719,75 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ENPROFILINA",
+    "inn_es": "Enprofilina",
+    "inn_en": "Enprofylline",
+    "dcb_pt": "Enprofilina",
+    "synonyms": [
+      "Enprofylline",
+      "3-propilxantina"
+    ],
+    "family_id": "FAM-METILXANTINAS",
+    "pk_classifier_families": [],
+    "category": "Metilxantina broncodilatadora sin antagonismo significativo de adenosina",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1647",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Derivado metilxantínico broncodilatador más potente que teofilina y con menor toxicidad por adenosina (sin comercialización en EE.UU.; p. 1647)."
+    ],
+    "mechanism_of_action": "Derivado sustituido de la xantina que produce broncodilatación más potente que la teofilina con menos efectos tóxicos porque no antagoniza los receptores de adenosina (p. 1647).",
+    "pk_oral_bioavailability": "No cuantificada en Cap. 44.",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1647).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; bloqueada en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1647.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ENSIFENTRINA",
+    "inn_es": "Ensifentrina",
+    "inn_en": "Ensifentrine",
+    "dcb_pt": "Ensifentrina",
+    "synonyms": [
+      "RPL554",
+      "Ohtuvayre",
+      "Inhibidor dual PDE3/4"
+    ],
+    "family_id": "FAM-INHIBIDORES-PDE4",
+    "pk_classifier_families": [],
+    "category": "Inhibidor inhalado dual de fosfodiesterasas PDE3 y PDE4",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de mantenimiento nebulizado de la EPOC en adultos (broncodilatación adicional al LAMA y reducción de síntomas; p. 1646). NO usar como rescate en broncoespasmo agudo."
+    ],
+    "mechanism_of_action": "Inhibidor inhalado dual de PDE3 y PDE4 con selectividad de 3.5 órdenes de magnitud para PDE3 sobre PDE4, induciendo broncodilatación en EPOC y asma principalmente vía inhibición de PDE3 con actividad antiinflamatoria PDE4 modesta (p. 1646).",
+    "pk_oral_bioavailability": "Administración inhalada mediante nebulizador de chorro estándar con boquilla; formulaciones en polvo seco/pMDI en desarrollo (p. 1646).",
+    "pk_half_life": "Compatible con administración nebulizada cada 12 horas.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Acción local inhalada con exposición sistémica limitada frente a inhibidores PDE4 orales (p. 1646).",
+    "elimination_route": "No detallada en Cap. 44 (descrito en estudios fase III al cierre editorial de Goodman 14e p. 1646).",
+    "guardia_adult_dosing": "Inhalación oral (nebulizador de chorro estándar con boquilla, mantenimiento de EPOC en adultos): 3 mg (1 ampolla unidosis) dos veces al día, mañana y noche; NO usar para rescate de broncoespasmo agudo (FDA label: Ohtuvayre, setid e6433c98-41a0-4f99-8f7f-d0e9db6e3f40, 2026-10-13).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No se reporta ajuste renal específico en Cap. 44 (p. 1646).",
+    "hepatic_adjustment_summary": "Precaución en hepatopatía moderada a grave (datos limitados en Cap. 44; evaluar balance beneficio-riesgo).",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; evaluar riesgo-beneficio (p. 1646).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646; FDA label: Ohtuvayre (setid e6433c98-41a0-4f99-8f7f-d0e9db6e3f40, 2026-10-13).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-EPLERENONA",
     "inn_es": "Eplerenona",
     "inn_en": "Eplerenone",
@@ -6220,6 +6923,40 @@
     "pregnancy_lactation_summary": "Evitar en embarazo y población pediátrica (dosis pediátrica no establecida; efectos de clase tetraciclina en hueso y dentición; pp. 2205, 2207).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203-2205, 2207, 2222.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ERDOSTEINA",
+    "inn_es": "Erdosteína",
+    "inn_en": "Erdosteine",
+    "dcb_pt": "Erdosteína",
+    "synonyms": [
+      "Erdosteine",
+      "Mucolítico"
+    ],
+    "family_id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "pk_classifier_families": [],
+    "category": "Mucolítico oral derivado tiólico",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1665",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Mucolítico oral disponible fuera de EE.UU.; resultados clínicos en bronquitis crónica, asma y bronquiectasias han sido decepcionantes en Cap. 44 (p. 1665)."
+    ],
+    "mechanism_of_action": "Mucolítico derivado de la cisteína/tiol que reduce puentes disulfuro en glucoproteínas del moco y actúa como antioxidante en vías respiratorias (p. 1665).",
+    "pk_oral_bioavailability": "Administración oral (disponible fuera de EE.UU.; p. 1665).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1665).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44 (p. 1665).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1665.",
     "validation_status": "validated"
   },
   {
@@ -6818,6 +7555,43 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 / Ap. I (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1374, 1385, 2911–2912.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-FAMOTIDINA",
+    "inn_es": "Famotidina",
+    "inn_en": "Famotidine",
+    "dcb_pt": "Famotidina",
+    "synonyms": [
+      "Famotidina",
+      "Famotidine",
+      "Pepcid"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "pk_classifier_families": [],
+    "category": "Antagonista competitivo selectivo del receptor H2 de histamina (VO/IV/IM)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2009-2011, 2017, 2024; APP-01 p. 2912",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) no erosiva y pirosis (prescripción y OTC; Cuadro 53-2 p. 2017; pp. 2009-2010)",
+      "Curación de úlcera gástrica y duodenal no complicada (pp. 2010, 2024)",
+      "Prevención de úlceras por estrés en pacientes graves mediante vía intravenosa (Cuadro 53-1 p. 2010; p. 2023)"
+    ],
+    "mechanism_of_action": "Inhibe de manera competitiva y reversible la unión de histamina al receptor H2 acoplado a Gs en la membrana basolateral de la célula parietal, suprimiendo casi 70% de la secreción ácida basal, nocturna y de 24 h sin afinidad clínicamente relevante por CYP450 ni efecto antiandrogénico (pp. 2009-2010).",
+    "pk_oral_bioavailability": "37% (intervalo 20-66%) tras administración oral (APP-01 p. 2912; Tmax 1 a 3 h en Cap. 53 p. 2010, 2.3 [1-4] h en APP-01 p. 2912).",
+    "pk_half_life": "2.5 a 4 h (APP-01 p. 2912; efecto terapéutico IV se mantiene 10 a 12 h, Cap. 53 p. 2010; t1/2 aumenta en insuficiencia renal).",
+    "pk_protein_binding": "20% unido a proteínas plasmáticas (APP-01 p. 2912; Vd 1.1 a 1.4 L/kg).",
+    "metabolism_pathway": "Metabolismo hepático mínimo (<10% a 35% para la clase H2; famotidina muestra la menor interacción CYP junto con nizatidina; p. 2010).",
+    "elimination_route": "65% a 80% excretada en orina sin cambios por filtración glomerular y secreción tubular activa (CL 4.3-6.9 mL/min/kg; ni hemodiálisis ni diálisis peritoneal la eliminan significativamente; p. 2010; APP-01 p. 2912).",
+    "guardia_adult_dosing": "ERGE en adultos (Cuadro 53-2 p. 2017): 10 a 20 mg VO cada 12 h durante un máximo de 12 semanas (no indicado en enfermedad erosiva). Parenteral en pacientes graves (Cuadro 53-1 p. 2010): bolo IV intermitente 20 mg cada 12 h o goteo continuo IV de 1.7 mg/h.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "IMPORTANTE reducir dosis en pacientes con disminución de la depuración de creatinina: excreción renal 65-80% y la hemodiálisis/diálisis peritoneal no eliminan cantidades significativas; riesgo de confusión o delirio en SNC si se acumula (p. 2010; APP-01 p. 2912).",
+    "hepatic_adjustment_summary": "La enfermedad hepática aislada no suele ser indicación para ajustar la dosis (p. 2010).",
+    "pregnancy_lactation_summary": "Cruza la placenta y se excreta en la leche materna; usar con precaución en embarazo tras medidas iniciales (antiácidos/sucralfato; pp. 2010, 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2009-2011, 2017, 2024; APP-01 p. 2912.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-FEBUXOSTAT",
@@ -7494,6 +8268,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-FLUNISOLIDA",
+    "inn_es": "Flunisolida",
+    "inn_en": "Flunisolide",
+    "dcb_pt": "Flunisolida",
+    "synonyms": [
+      "AeroSpan",
+      "AeroBid",
+      "ICS"
+    ],
+    "family_id": "FAM-CORTICOIDES-INHALADOS",
+    "pk_classifier_families": [],
+    "category": "Corticoesteroide inhalado e intranasal (ICS)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1657; Cap. 50 pp. 1894, 1908",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento antiinflamatorio inhalado histórico del asma persistente (formulación pulmonar inhalada descontinuada en EE.UU.; persiste uso intranasal en rinitis; p. 1657; Cap. 50 pp. 1894, 1908)."
+    ],
+    "mechanism_of_action": "Glucocorticoide sintético que activa el receptor GR para suprimir la transcripción de citocinas inflamatorias en mucosa respiratoria con eficacia antiasmática comparable a otros ICS (p. 1657).",
+    "pk_oral_bioavailability": "Absorción pulmonar y nasal con metabolismo hepático de primer paso (p. 1657; Cap. 50 p. 1908).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Rápido metabolismo hepático tras absorción en sangre (Cap. 50 p. 1908).",
+    "elimination_route": "Eliminación metabólica hepática (Cap. 50 p. 1908).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "No se reporta ajuste renal en Cap. 44; bloqueada en dose gate por ausencia de pauta inhalada pulmonar numérica en Goodman 14e y descontinuación de la formulación pulmonar en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso; vigilar efectos sistémicos en hepatopatía grave (Cap. 50 p. 1908).",
+    "pregnancy_lactation_summary": "Bloqueada para prescripción pulmonar (sin dosis pulmonar verificada); preferir ICS con monografía y dosis verificada (budesonida, beclometasona, fluticasona, ciclesonida o mometasona; pp. 1655-1657).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1657; Cap. 50 pp. 1894, 1908; Cap. 50 pp. 1894, 1908.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-FLUOXETINA",
     "inn_es": "Fluoxetina",
     "inn_en": "Fluoxetine",
@@ -7885,6 +8694,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-GEFAPIXANT",
+    "inn_es": "Gefapixant",
+    "inn_en": "Gefapixant",
+    "dcb_pt": "Gefapixante",
+    "synonyms": [
+      "Lyfnua",
+      "Antagonista P2X3"
+    ],
+    "family_id": null,
+    "pk_classifier_families": [],
+    "category": "Antitusígeno antagonista de receptores purinérgicos P2X3",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1667",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tos crónica idiopática refractaria (eficaz para reducir frecuencia de tos; disgeusia frecuente; p. 1667)."
+    ],
+    "mechanism_of_action": "Antagonista periférico de los receptores purinérgicos P2X3 en nervios aferentes de las vías respiratorias, bloqueando la activación tusígena mediada por ATP (p. 1667).",
+    "pk_oral_bioavailability": "Oral (sin aprobación FDA vigente al corte; p. 1667).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueado en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1667).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44 (p. 1667).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1667.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-GEMFIBROZILO",
     "inn_es": "Gemfibrozilo",
     "inn_en": "Gemfibrozil",
@@ -8021,6 +8864,81 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Powers, D’Alessio), pp. 1912–1959; Apéndice I (Datos farmacocinéticos), pp. 2881–2976. [Páginas PDF: 1934–1936, 1949, 1955; 2918]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-GLUCOPIRROLATO",
+    "inn_es": "Glucopirrolato",
+    "inn_en": "Glycopyrrolate",
+    "dcb_pt": "Brometo de glicopirrônio",
+    "synonyms": [
+      "Bromuro de glucopirrolato",
+      "Glicopirronio",
+      "Glycopyrronium",
+      "Seebri",
+      "LAMA"
+    ],
+    "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "pk_classifier_families": [],
+    "category": "Broncodilatador anticolinérgico muscarínico de acción prolongada (LAMA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 382-384, 387",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento broncodilatador de mantenimiento en EPOC en inhalador de polvo seco (pp. 1644, 1669).",
+      "Combinación fija LABA/LAMA (indacaterol/glucopirrolato o formoterol/glucopirrolato) y terapia triple ICS/LABA/LAMA (budesonida o beclometasona + formoterol + glucopirrolato) en EPOC (pp. 1644-1645, 1669).",
+      "Usos extrapulmonares documentados en Cap. 11: bloqueo de efectos muscarínicos de neostigmina, sialorrea e hiperhidrosis axilar (Cap. 11 pp. 382-384, 387)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo de amonio cuaternario de los receptores muscarínicos M3 en músculo liso bronquial (efectos clínicos en EPOC muy similares a tiotropio) con muy baja penetración al SNC por su estructura cuaternaria (pp. 1644-1645; Cap. 11 pp. 382-383, 387).",
+    "pk_oral_bioavailability": "Amina cuaternaria con baja absorción sistémica por vía inhalada u oral y mínima penetración a SNC (pp. 1644-1645; Cap. 11 pp. 383, 387).",
+    "pk_half_life": "Duración broncodilatadora de 12 a 24 h según formulación (esquema DPI 15.6 mcg dos veces al día en Cuadro resumen p. 1669; una vez al día en otras formulaciones p. 1644).",
+    "pk_protein_binding": "No cuantificada en Cap. 44/Cap. 11.",
+    "metabolism_pathway": "Mínimo metabolismo sistémico por vía inhalada (p. 1644).",
+    "elimination_route": "Eliminación predominante fecal de fracción deglutida y renal de la fracción absorbida; escasa exposición sistémica en uso inhalado normal (pp. 1644-1645).",
+    "guardia_adult_dosing": "Inhalado (DPI) para mantenimiento de EPOC: 1 cápsula (15.6 mcg) inhalada dos veces al día (p. 1669). En combinación fija glucopirrolato/indacaterol: 1 inhalación (15.6 mcg de glucopirrolato / 27.5 mcg de indacaterol) dos veces al día (p. 1669).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en adultos mayores y retención urinaria; vigilar efectos anticolinérgicos periféricos si existe deterioro renal relevante (pp. 1644-1645; Cap. 11 p. 382).",
+    "hepatic_adjustment_summary": "No se describe ajuste hepático específico en Cap. 44 (p. 1644).",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; evaluar riesgo-beneficio considerando su baja absorción sistémica inhalada (p. 1644).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 382-384, 387; Cap. 11 pp. 382-384, 387.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-GUAIFENESINA",
+    "inn_es": "Guaifenesina",
+    "inn_en": "Guaifenesin",
+    "dcb_pt": "Guaifenesina",
+    "synonyms": [
+      "Guaifenesin",
+      "Mucinex",
+      "Guayacolato de glicerilo"
+    ],
+    "family_id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "pk_classifier_families": [],
+    "category": "Expectorante oral (único expectorante aprobado por la FDA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1665-1666",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Expectorante oral de venta libre para ayudar a fluidificar secreciones respiratorias (único fármaco aprobado como expectorante en EE.UU., aunque con evidencia objetiva limitada; p. 1665).",
+      "Reducción modesta superior a placebo en tos viral aguda al inhibir la sensibilidad del reflejo tusígeno en infecciones de vías respiratorias altas (p. 1666)."
+    ],
+    "mechanism_of_action": "Expectorante oral propuesto para facilitar el aclaramiento mucoso e inhibir la sensibilidad del reflejo de la tos en infecciones agudas de vías respiratorias altas, aunque la evidencia objetiva de eficacia expectorante es limitada (pp. 1665-1666).",
+    "pk_oral_bioavailability": "Absorción oral rápida.",
+    "pk_half_life": "Corta en liberación inmediata; formulación bicapa de liberación prolongada cada 12 horas.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Metabolismo hepático rápido por oxidación y desmetilación.",
+    "elimination_route": "Excreción renal predominante de metabolitos inactivos.",
+    "guardia_adult_dosing": "Oral (comprimidos de liberación prolongada de 600 mg, adultos y >=12 años): 600 a 1200 mg (1 a 2 comprimidos) cada 12 horas con un vaso lleno de agua; no triturar ni masticar; dosis máxima 2400 mg (4 comprimidos) en 24 horas (FDA label: Mucinex, setid 0129f47d-abc2-414c-b4e1-1064c5d6a623, 2024-07-25).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste específico documentado en Cap. 44; mantener hidratación adecuada (p. 1665).",
+    "hepatic_adjustment_summary": "Sin ajuste específico documentado en Cap. 44.",
+    "pregnancy_lactation_summary": "Sin datos concluyentes en embarazo/lactancia en Cap. 44; priorizar medidas no farmacológicas (hidratación e inhalación de vapor; p. 1665).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1665-1666; FDA label: Mucinex (setid 0129f47d-abc2-414c-b4e1-1064c5d6a623, 2024-07-25).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-GUANABENZ",
@@ -10156,6 +11074,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MAGALDRATO",
+    "inn_es": "Magaldrato",
+    "inn_en": "Magaldrate",
+    "dcb_pt": "Magaldrato",
+    "synonyms": [
+      "Magaldrato",
+      "Magaldrate",
+      "Complejo aluminato hidromagnésico"
+    ],
+    "family_id": "FAM-CATIONES-ANTIACIDOS",
+    "pk_classifier_families": [],
+    "category": "Antiácido complejo de aluminato hidromagnésico (sin dosis numérica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Alivio sintomático de acidez y reflujo leve agudo mediante conversión rápida intragástrica a Mg(OH)2 y Al(OH)3 (p. 2014)"
+    ],
+    "mechanism_of_action": "Complejo de aluminato hidromagnésico que se convierte con rapidez en el ácido gástrico en Mg(OH)2 y Al(OH)3 pobremente absorbibles, proporcionando neutralización ácida equilibrada y sostenida (p. 2014).",
+    "pk_oral_bioavailability": "Pobremente absorbible tras conversión a hidróxidos de magnesio y aluminio en el estómago (p. 2014).",
+    "pk_half_life": "Eliminación gástrica ~30 min en ayunas (prolongada ~2 a 3 h con alimentos; p. 2014).",
+    "pk_protein_binding": "No aplicable (acción intraluminal local).",
+    "metabolism_pathway": "Conversión rápida en ácido gástrico a Mg(OH)2 y Al(OH)3 (p. 2014).",
+    "elimination_route": "Excreción predominantemente fecal; la pequeña fracción absorbida de Al3+ y Mg2+ se depura por vía renal (p. 2014).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Evitar en insuficiencia renal por riesgo de acumulación de Al3+ (osteoporosis, encefalopatía, miopatía) y Mg2+; sin dosis adulta numérica en Goodman 14e ni etiquetas activas en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático descrito en Cap. 53 (acción luminal; vigilar estreñimiento por Al3+).",
+    "pregnancy_lactation_summary": "Sin datos posológicos específicos propios en Goodman 14e ni openFDA/DailyMed; permanece bloqueado en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MAPROTILINA",
     "inn_es": "Maprotilina",
     "inn_en": "Maprotiline",
@@ -10357,6 +11310,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-MEPOLIZUMAB",
+    "inn_es": "Mepolizumab",
+    "inn_en": "Mepolizumab",
+    "dcb_pt": "Mepolizumabe",
+    "synonyms": [
+      "Nucala",
+      "Anti-IL-5"
+    ],
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal humanizado anti-interleucina 5 (anti-IL-5)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1661-1662, 1671",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Asma eosinofílica grave (eosinófilos en sangre >300 células/μL): reduce agudizaciones en ~50% y disminuye la dosis de mantenimiento de corticoides orales en >=50% (pp. 1661, 1671).",
+      "No eficaz para reducir exacerbaciones en EPOC (p. 1661)."
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal humanizado dirigido contra la interleucina-5 (IL-5) circulante, impidiendo su unión al receptor IL-5Rα en eosinófilos y suprimiendo la maduración, cebado, supervivencia e inflamación eosinofílica de las vías respiratorias (pp. 1661-1662).",
+    "pk_oral_bioavailability": "Administración subcutánea cada 4 semanas (p. 1661).",
+    "pk_half_life": "Vida media prolongada de IgG compatible con administración SC cada 4 semanas (p. 1661).",
+    "pk_protein_binding": "Anticuerpo monoclonal IgG; sin unión relevante a proteínas plasmáticas de moléculas pequeñas.",
+    "metabolism_pathway": "Catabolismo proteico por enzimas proteolíticas distribuidas ampliamente (no metabolizado por CYP).",
+    "elimination_route": "Degradación catabólica en péptidos pequeños y aminoácidos.",
+    "guardia_adult_dosing": "Asma eosinofílica grave en adultos y >=12 años: 100 mg por vía subcutánea una vez cada 4 semanas (FDA label: Nucala, setid fefb887c-e4ac-431e-8893-e9d1a5a63fea, 2025-08-06).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No requiere ajuste renal específico (catabolismo de IgG).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático específico (sin metabolismo CYP).",
+    "pregnancy_lactation_summary": "Sin datos concluyentes en embarazo/lactancia en Cap. 44; los anticuerpos IgG atraviesan la placenta, valorar riesgo-beneficio. Vigilar helmintiasis preexistentes en zonas endémicas (p. 1662).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1661-1662, 1671; FDA label: Nucala (setid fefb887c-e4ac-431e-8893-e9d1a5a63fea, 2025-08-06).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-MEPROBAMATO",
@@ -10714,6 +11702,40 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Powers, D’Alessio), pp. 1912–1959; Apéndice I (Datos farmacocinéticos), pp. 2881–2976. [Páginas PDF: 1933, 1936–1939, 1949, 1955; 2931]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-METILCISTEINA",
+    "inn_es": "Metilcisteína",
+    "inn_en": "Methylcysteine",
+    "dcb_pt": "Metilcisteína",
+    "synonyms": [
+      "Mecisteína",
+      "Mucolítico"
+    ],
+    "family_id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "pk_classifier_families": [],
+    "category": "Mucolítico oral derivado de cisteína",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1665",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Mucolítico oral disponible fuera de EE.UU.; evidencia clínica decepcionante en bronquitis crónica, asma y bronquiectasias (p. 1665)."
+    ],
+    "mechanism_of_action": "Derivado de la cisteína que reduce puentes disulfuro de glucoproteínas mucosas in vitro y posee efecto antioxidante débil (p. 1665).",
+    "pk_oral_bioavailability": "Administración oral (disponible fuera de EE.UU.; p. 1665).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1665).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44 (p. 1665).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1665.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-METILDOPA",
@@ -11635,6 +12657,77 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MOGUISTEINA",
+    "inn_es": "Moguisteína",
+    "inn_en": "Moguisteine",
+    "dcb_pt": "Moguisteína",
+    "synonyms": [
+      "Moguisteine",
+      "Antitusivo periférico"
+    ],
+    "family_id": null,
+    "pk_classifier_families": [],
+    "category": "Antitusígeno periférico abridor de conductos de potasio sensibles a ATP",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1666",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Antitusígeno de acción periférica (no disponible en EE.UU.) con pequeño beneficio frente a retos tusígenos (p. 1666)."
+    ],
+    "mechanism_of_action": "Antitusígeno no opioide de acción periférica que parece abrir conductos de K+ sensibles a ATP en vías aferentes respiratorias, evitando sedación central (p. 1666).",
+    "pk_oral_bioavailability": "Oral (no disponible en EE.UU.; p. 1666).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueada en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1666).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44 (p. 1666).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1666.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-MOMETASONA",
+    "inn_es": "Mometasona",
+    "inn_en": "Mometasone furoate",
+    "dcb_pt": "Furoato de mometasona",
+    "synonyms": [
+      "Furoato de mometasona",
+      "Asmanex",
+      "Nasonex",
+      "ICS"
+    ],
+    "family_id": "FAM-CORTICOIDES-INHALADOS",
+    "pk_classifier_families": [],
+    "category": "Corticoesteroide inhalado e intranasal (ICS)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1654-1655, 1657; Cap. 50 pp. 1895, 1908",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento antiinflamatorio de mantenimiento de primera línea en asma persistente en adultos y niños (DPI/HFA; pp. 1654-1655, 1657).",
+      "Rinitis alérgica, rinosinusitis y poliposis nasal en formulación intranasal (Cap. 50 p. 1908)."
+    ],
+    "mechanism_of_action": "Glucocorticoide sintético inhalado que activa el receptor GR citosólico, recluta HDAC2 e inhibe NF-κB y la transcripción de citocinas TH2, induciendo apoptosis eosinofílica y reduciendo edema e hiperreactividad bronquial con alto metabolismo hepático de primer paso (pp. 1652-1654, 1657).",
+    "pk_oral_bioavailability": "Baja biodisponibilidad oral por extenso metabolismo hepático de primer paso (mayor que beclometasona), reduciendo efectos sistémicos (pp. 1654, 1657; Cap. 50 p. 1908).",
+    "pk_half_life": "Eficaz en administración una vez al día en asma leve o dos veces al día según gravedad/dispositivo (p. 1655).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Elevado metabolismo hepático de primer paso mediado principalmente por CYP3A4 (pp. 1654, 1657).",
+    "elimination_route": "Eliminación principalmente metabólica hepática a metabolitos inactivos (p. 1657; Cap. 50 p. 1908).",
+    "guardia_adult_dosing": "Asma en adultos y >=12 años — DPI (Twisthaler): inicio 220 mcg inhalados una vez al día por la noche, máximo 440 mcg/día (en pacientes con corticoides orales previos: 440 mcg cada 12 h, máximo 880 mcg/día); HFA (pMDI): 2 inhalaciones cada 12 h de 100 mcg (400 mcg/día) o 200 mcg (800 mcg/día) según terapia previa; enjuagar la boca tras cada inhalación (FDA label: ASMANEX HFA setid 0c6d63da-41bc-4894-bead-198e66c848ac y ASMANEX TWISTHALER setid 10b36fb2-6b0d-4f20-b197-3564d6f594b9, 2026-07-07).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No requiere ajuste renal específico (metabolismo hepático extenso; p. 1657).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso por CYP3A4: vigilar signos de hipercortisolismo/supresión HPA en hepatopatía grave o junto a inhibidores fuertes de CYP3A4 (pp. 1654, 1657).",
+    "pregnancy_lactation_summary": "Usar la dosis mínima eficaz para mantener control del asma en embarazo y lactancia; menor absorción sistémica que beclometasona a dosis equivalentes (pp. 1655-1657).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654-1655, 1657; Cap. 50 pp. 1895, 1908; Cap. 50 pp. 1895, 1908; FDA label: ASMANEX HFA/TWISTHALER (setid 0c6d63da-41bc-4894-bead-198e66c848ac / 10b36fb2-6b0d-4f20-b197-3564d6f594b9, 2026-07-07).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MONTELUKAST",
     "inn_es": "Montelukast",
     "inn_en": "Montelukast",
@@ -12058,6 +13151,41 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-NEDOCROMIL",
+    "inn_es": "Nedocromil sódico",
+    "inn_en": "Nedocromil sodium",
+    "dcb_pt": "Nedocromil sódico",
+    "synonyms": [
+      "Nedocromil",
+      "Tilade",
+      "Cromona"
+    ],
+    "family_id": "FAM-CROMONAS",
+    "pk_classifier_families": [],
+    "category": "Cromona estabilizadora de mastocitos profiláctica",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1663",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Profilaxis histórica del asma con perfil farmacológico similar al cromoglicato sódico; ya no recomendado para el tratamiento del asma (p. 1663)."
+    ],
+    "mechanism_of_action": "Compuesto estructuralmente similar al cromoglicato sódico que regula la activación de los mastocitos frente a estímulos alergénicos sin ejercer acción broncodilatadora directa (p. 1663).",
+    "pk_oral_bioavailability": "Administración tópica/inhalada con absorción sistémica limitada (p. 1663).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Metabolismo mínimo.",
+    "elimination_route": "Excreción inalterada; sin datos PK cuantitativos en Cap. 44 (p. 1663).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos específicos en Cap. 44; bloqueado en dose gate por ausencia de dosis adulta en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos específicos en Cap. 44 (p. 1663).",
+    "pregnancy_lactation_summary": "Ya no se recomienda para el asma (p. 1663); preferir corticoesteroides inhalados.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1663.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-NEFAZODONA",
     "inn_es": "Nefazodona",
     "inn_en": "Nefazodone",
@@ -12406,6 +13534,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-NIZATIDINA",
+    "inn_es": "Nizatidina",
+    "inn_en": "Nizatidine",
+    "dcb_pt": "Nizatidina",
+    "synonyms": [
+      "Nizatidina",
+      "Nizatidine",
+      "Axid"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "pk_classifier_families": [],
+    "category": "Antagonista competitivo del receptor H2 de histamina (oral)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2009-2011, 2017-2018, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) no erosiva en adultos y adolescentes >12 años (Cuadro 53-2 p. 2017; p. 2024)",
+      "Curación de úlcera gástrica y duodenal no complicada (pp. 2010, 2024)"
+    ],
+    "mechanism_of_action": "Antagonista reversible selectivo de los receptores H2 de histamina en la célula parietal gástrica que suprime la secreción ácida basal y nocturna en ~70%, con mínima afinidad por citocromos hepáticos comparado con cimetidina y ranitidina (pp. 2009-2010).",
+    "pk_oral_bioavailability": "Absorción rápida por vía oral (concentraciones séricas máximas en 1 a 3 h; disponible solo para administración oral en Cap. 53 pp. 2009-2010).",
+    "pk_half_life": "1 a 3 h tras administración oral en adultos (rango de clase; p. 2010).",
+    "pk_protein_binding": "Solo una pequeña fracción se une a proteínas plasmáticas (p. 2010).",
+    "metabolism_pathway": "Metabolismo hepático minoritario (<10% a 35%); muy bajo potencial de inhibición CYP hepática (p. 2010).",
+    "elimination_route": "Excreción renal por filtración glomerular y secreción tubular activa (ni hemodiálisis ni diálisis peritoneal eliminan cantidades significativas; p. 2010).",
+    "guardia_adult_dosing": "ERGE en adultos y >12 años (Cuadro 53-2 p. 2017): 150 mg VO cada 12 h (no indicado en enfermedad erosiva). Nota regulatoria (p. 2009): algunos preparados de nizatidina fueron retirados del comercio por problemas de contaminación.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Reducir dosis en pacientes con disminución de la depuración de creatinina por excreción renal predominante (p. 2010).",
+    "hepatic_adjustment_summary": "La hepatopatía por sí misma no suele requerir ajuste de dosis (p. 2010).",
+    "pregnancy_lactation_summary": "EVITAR EN EMBARAZO por efectos secundarios observados en estudios en animales (preferir famotidina o cimetidina si se requiere un H2; p. 2018); se excreta en leche materna (p. 2010).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2009-2011, 2017-2018, 2024.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-NORADRENALINA",
     "inn_es": "Noradrenalina (norepinefrina)",
     "inn_en": "Norepinephrine",
@@ -12722,6 +13886,42 @@
     "pregnancy_lactation_summary": "Evitar en embarazo y población pediátrica (dosis pediátrica no establecida; riesgos de clase en dentición y hueso; pp. 2205, 2207).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203-2206, 2222.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-OMALIZUMAB",
+    "inn_es": "Omalizumab",
+    "inn_en": "Omalizumab",
+    "dcb_pt": "Omalizumabe",
+    "synonyms": [
+      "Xolair",
+      "Anti-IgE"
+    ],
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal humanizado anti-IgE",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1660-1661, 1671",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Asma alérgica grave mal controlada pese a dosis altas de ICS/LABA o corticoesteroides orales (reduce agudizaciones y necesidad de esteroides; pp. 1661, 1671).",
+      "Asma no atópica con IgE circulante normal (reducción de IgE local en mucosa bronquial) y prevención preestacional de agudizaciones (p. 1661).",
+      "Protección contra anafilaxia durante inmunoterapia específica y rinitis alérgica grave concomitante (p. 1661)."
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal humanizado que se une a la IgE circulante e impide su fijación a receptores de alta afinidad (FcεRI) en mastocitos/células dendríticas y de baja afinidad (FcεRII/CD23), reduciendo la IgE libre y potenciando respuestas antivirales de interferón tipo 1 frente a rinovirus (pp. 1660-1661).",
+    "pk_oral_bioavailability": "Administración subcutánea cada 2 o 4 semanas; dosis individualizada por IgE sérica total basal y peso (p. 1661).",
+    "pk_half_life": "Vida media prolongada de IgG compatible con administración SC cada 2 a 4 semanas (p. 1661).",
+    "pk_protein_binding": "Anticuerpo monoclonal IgG1; forma complejos inmunes solubles con IgE libre.",
+    "metabolism_pathway": "Catabolismo proteico proteolítico / sistema reticuloendotelial (no metabolizado por CYP).",
+    "elimination_route": "Aclaramiento catabólico de complejos IgG/IgE sin dependencia de función renal ni CYP.",
+    "guardia_adult_dosing": "Asma alérgica persistente moderada a grave: 75 a 375 mg por vía subcutánea cada 2 o 4 semanas, determinando dosis exacta (mg) y frecuencia según IgE sérica total basal (UI/mL) y peso corporal (kg) conforme a las tablas oficiales; realizar prueba terapéutica habitualmente >4 meses (Goodman p. 1661; FDA label: XOLAIR, setid 7f6a2191-adfb-48b9-9bfa-0d9920479f0d, 2026-11-13).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No requiere ajuste renal específico (catabolismo de inmunoglobulinas).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático específico (sin metabolismo CYP).",
+    "pregnancy_lactation_summary": "Sin contraindicación absoluta en Cap. 44; los anticuerpos IgG atraviesan la placenta y pasan en pequeña proporción a leche materna, evaluar riesgo-beneficio en asma grave mal controlada (p. 1661).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1660-1661, 1671; FDA label: XOLAIR (setid 7f6a2191-adfb-48b9-9bfa-0d9920479f0d, 2026-11-13).",
     "validation_status": "validated"
   },
   {
@@ -13817,6 +15017,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-PRANLUKAST",
+    "inn_es": "Pranlukast",
+    "inn_en": "Pranlukast",
+    "dcb_pt": "Pranlucaste",
+    "synonyms": [
+      "Onon",
+      "LTRA",
+      "Antileucotrieno"
+    ],
+    "family_id": "FAM-ANTILEUCOTRIENOS",
+    "pk_classifier_families": [],
+    "category": "Antagonista de los receptores CysLT1 de leucotrienos (LTRA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1659; Cap. 41 p. 1516",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Mantenimiento del asma leve a moderada fuera de EE.UU. (explícitamente no disponible en Estados Unidos; menos eficaz que los ICS; p. 1659; Cap. 41 p. 1516)."
+    ],
+    "mechanism_of_action": "Antagonista selectivo oral de los receptores de cisteinil-leucotrienos CysLT1 que bloquea la broncoconstricción e inflamación mediadas por leucotrienos (p. 1659; Cap. 41 p. 1516).",
+    "pk_oral_bioavailability": "Oral (no disponible en EE.UU.; p. 1659).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueado en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1659).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; preferir ICS o montelukast con posología verificada.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1659; Cap. 41 p. 1516; Cap. 41 p. 1516.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PRASUGREL",
     "inn_es": "Prasugrel",
     "inn_en": "Prasugrel",
@@ -14489,6 +15724,45 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-RABEPRAZOL",
+    "inn_es": "Rabeprazol",
+    "inn_en": "Rabeprazole",
+    "dcb_pt": "Rabeprazol",
+    "synonyms": [
+      "Rabeprazol",
+      "Rabeprazole",
+      "Pariet",
+      "Aciphex"
+    ],
+    "family_id": "FAM-IBP",
+    "pk_classifier_families": [],
+    "category": "Inhibidor de la bomba de protones (IBP)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2006-2009, 2017, 2020, 2022-2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) erosiva en adultos y población pediátrica (Cuadro 53-2 p. 2017; p. 2024)",
+      "Úlcera duodenal activa (hasta 4 semanas) y úlcera gástrica (uso no autorizado por FDA; Cuadro 53-3 p. 2020)",
+      "Erradicación de Helicobacter pylori en terapia combinada (Cuadro 53-4 p. 2022; p. 2024)",
+      "Síndrome de Zollinger-Ellison (p. 2023; p. 2024)"
+    ],
+    "mechanism_of_action": "Profármaco benzimidazol sustituido disponible en gránulos con cubierta entérica y tabletas de liberación prolongada que se protona a sulfenamida en el canalículo ácido parietal e inhibe covalentemente e irreversiblemente la H+,K+-ATPasa gástrica (pp. 2006-2007).",
+    "pk_oral_bioavailability": "Absorción rápida en intestino delgado tras disolución entérica a pH alcalino; administrar 30 min antes de la primera comida del día (pp. 2007-2008).",
+    "pk_half_life": "0.5 a 3 h plasmática de clase (supresión ácida sostenida 24 a 48 h; p. 2007).",
+    "pk_protein_binding": "Unión elevada a proteínas plasmáticas (p. 2008; no cuantificada por fármaco en Cap. 53).",
+    "metabolism_pathway": "Metabolizado ampliamente por citocromos hepáticos (CYP2C19 y CYP3A4) y vías de reducción; puede interactuar con warfarina, atazanavir/nelfinavir y ciclosporina (pp. 2008, 2024).",
+    "elimination_route": "Depuración metabólica hepática sin acumulación en insuficiencia renal crónica con pauta cada 24 h (p. 2008).",
+    "guardia_adult_dosing": "ERGE erosiva en adultos (Cuadro 53-2 p. 2017): 20 mg VO diarios. Úlcera duodenal en adultos (Cuadro 53-3 p. 2020): 20 mg VO cada 24 h hasta 4 semanas (úlcera gástrica: 20 mg VO cada 24 h, uso no autorizado por FDA). Erradicación de H. pylori (Cuadro 53-4 p. 2022): 20 mg VO cada 12 h durante 7 días con antibacterianos. Síndrome de Zollinger-Ellison (p. 2023): iniciar 60 mg VO diarios.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La insuficiencia renal crónica no conduce a acumulación de IBP cuando se administra cada 24 h (p. 2008).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso; vigilar tolerabilidad en hepatopatía grave (p. 2008).",
+    "pregnancy_lactation_summary": "Reservar en embarazo para síntomas refractarios a antiácidos, sucralfato o antagonistas H2 (p. 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2006-2009, 2017, 2020, 2022-2024.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-RAMELTEON",
     "inn_es": "Ramelteon",
     "inn_en": "Ramelteon",
@@ -14629,6 +15903,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-REBAMIPIDA",
+    "inn_es": "Rebamipida",
+    "inn_en": "Rebamipide",
+    "dcb_pt": "Rebamipida",
+    "synonyms": [
+      "Rebamipida",
+      "Rebamipide"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Citoprotector mucoso gástrico (sin pauta posológica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de la enfermedad ulcerosa gástrica/duodenal en India, partes de Asia y Rusia (p. 2014)"
+    ],
+    "mechanism_of_action": "Citoprotector mucoso que incrementa la generación endógena de prostaglandinas en la mucosa gástrica y depura moléculas reactivas de oxígeno (p. 2014).",
+    "pk_oral_bioavailability": "No cuantificada en Cap. 53.",
+    "pk_half_life": "No cuantificada en Cap. 53.",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "No especificada en Cap. 53.",
+    "elimination_route": "No especificada en Cap. 53.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni de ajuste renal en Goodman 14e, openFDA (HTTP 404) ni DailyMed (0 registros).",
+    "hepatic_adjustment_summary": "Sin datos posológicos ni de ajuste hepático en Goodman 14e, openFDA ni DailyMed.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Goodman 14e, openFDA ni DailyMed; permanece bloqueada en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-REBOXETINA",
     "inn_es": "Reboxetina",
     "inn_en": "Reboxetine",
@@ -14765,6 +16073,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-RESLIZUMAB",
+    "inn_es": "Reslizumab",
+    "inn_en": "Reslizumab",
+    "dcb_pt": "Reslizumabe",
+    "synonyms": [
+      "Cinqair",
+      "Anti-IL-5 IV"
+    ],
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal humanizado anti-interleucina 5 (anti-IL-5 intravenoso)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1661-1662, 1671",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Asma eosinofílica grave (eosinófilos en sangre >300 células/μL) en adultos: reduce agudizaciones en ~50% y necesidad de corticoides orales (pp. 1661, 1671).",
+      "No eficaz para reducir agudizaciones en EPOC (p. 1661)."
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal humanizado administrado por vía intravenosa que neutraliza la IL-5 circulante, bloqueando la activación y supervivencia de los eosinófilos en la inflamación asmática grave tipo 2 (pp. 1661-1662).",
+    "pk_oral_bioavailability": "Biodisponibilidad 100% por infusión intravenosa cada 4 semanas (p. 1661).",
+    "pk_half_life": "Vida media prolongada de IgG compatible con administración IV cada 4 semanas (p. 1661).",
+    "pk_protein_binding": "Anticuerpo monoclonal IgG4; sin interacción competitiva por proteínas plasmáticas.",
+    "metabolism_pathway": "Degradación proteolítica catabólica (independiente de CYP).",
+    "elimination_route": "Catabolismo proteico a péptidos y aminoácidos.",
+    "guardia_adult_dosing": "Asma eosinofílica grave (adultos >=18 años): 3 mg/kg por infusión intravenosa durante 20 a 50 minutos una vez cada 4 semanas (NO administrar en bolo IV; administrar por personal preparado para manejar anafilaxia; FDA label: CINQAIR, setid 053b9158-2a5b-48b9-bf47-5fa78a35ec33, 2020-02-29).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No requiere ajuste renal específico (catabolismo de IgG).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático específico (sin metabolismo CYP).",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo/lactancia en Cap. 44; los anticuerpos IgG atraviesan la placenta, valorar riesgo-beneficio y vigilar anafilaxia e infecciones helmínticas (p. 1662).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1661-1662, 1671; FDA label: CINQAIR (setid 053b9158-2a5b-48b9-bf47-5fa78a35ec33, 2020-02-29).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-RETAPAMULINA",
     "inn_es": "Retapamulina",
     "inn_en": "Retapamulin",
@@ -14834,6 +16177,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-REVAPRAZAN",
+    "inn_es": "Revaprazan",
+    "inn_en": "Revaprazan",
+    "dcb_pt": "Revaprazana",
+    "synonyms": [
+      "Revaprazan",
+      "Revaprazol"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "pk_classifier_families": [],
+    "category": "Bloqueador de ácido competitivo de potasio (P-CAB, derivado pirimidínico)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de la úlcera gástrica, gastritis y úlcera duodenal (pp. 2012, 2017, 2024)"
+    ],
+    "mechanism_of_action": "Derivado pirimidínico que compite reversiblemente con el potasio en la H+/K+-ATPasa de la célula parietal tras protonación canalicular, inhibiendo la bomba activa e inactiva desde la primera dosis (pp. 2011-2012).",
+    "pk_oral_bioavailability": "Absorción oral rápida en ayuno y tras alimentos; Tmax 0.5 a 2 h, efecto máximo en 1 día (p. 2012).",
+    "pk_half_life": "2 a 9 h (rango de clase P-CAB tras administración oral en adultos; p. 2012).",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Eliminación independiente de la actividad de CYP2C19 (p. 2012).",
+    "elimination_route": "No especificada por fármaco individual en Cap. 53 (p. 2012).",
+    "guardia_adult_dosing": "Úlcera gástrica, gastritis y úlcera duodenal en adultos (p. 2012; Cuadro 53-2 p. 2017): 200 mg VO diarios (aprobado en India y Corea del Sur; sin dependencia de comidas).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin datos específicos de ajuste renal en Cap. 53.",
+    "hepatic_adjustment_summary": "Sin datos específicos de ajuste hepático en Cap. 53.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Cap. 53 (solo disponible en Asia según Cap. 53 pp. 2011, 2024).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2024.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-RIBOCICLIB",
     "inn_es": "Ribociclib",
     "inn_en": "Ribociclib",
@@ -14901,6 +16278,39 @@
     "pk_classifier_families": [
       "FAM-INDUCTORES-FUERTES-CYP"
     ]
+  },
+  {
+    "id": "DRG-RIMITEROL",
+    "inn_es": "Rimiterol",
+    "inn_en": "Rimiterol",
+    "dcb_pt": "Rimiterol",
+    "synonyms": [
+      "SABA"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "pk_classifier_families": [],
+    "category": "Agonista adrenérgico β2 selectivo de acción corta (SABA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1638",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncodilatador β2 selectivo de acción corta no disponible en EE.UU. (p. 1638)."
+    ],
+    "mechanism_of_action": "Agonista adrenérgico β2 selectivo que relaja el músculo liso bronquial mediante activación de la vía Gs-adenilil ciclasa-cAMP-PKA (pp. 1637-1638).",
+    "pk_oral_bioavailability": "Vía inhalada (no disponible en EE.UU.; p. 1638).",
+    "pk_half_life": "Duración de acción corta (~3 a 4 h; p. 1638).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "No cuantificada en Cap. 44.",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueado en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1638).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; preferir salbutamol inhalado.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1638.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-RISPERIDONA",
@@ -15075,6 +16485,43 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ROFLUMILAST",
+    "inn_es": "Roflumilast",
+    "inn_en": "Roflumilast",
+    "dcb_pt": "Roflumilaste",
+    "synonyms": [
+      "Daliresp",
+      "Daxas",
+      "N-óxido de roflumilast",
+      "Inhibidor PDE4"
+    ],
+    "family_id": "FAM-INHIBIDORES-PDE4",
+    "pk_classifier_families": [],
+    "category": "Inhibidor oral no selectivo de la fosfodiesterasa 4 (PDE4)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1645-1646, 1671",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento antiinflamatorio oral complementario en EPOC grave (FEV1 <50% predicho) con bronquitis crónica y agudizaciones frecuentes pese a triple terapia inhalada ICS + LABA + LAMA (~20% reducción de agudizaciones; pp. 1646, 1671).",
+      "Asma leve a moderada-grave con inflamación predominantemente neutrofílica (pp. 1646, 1671). NO usar para broncoespasmo agudo."
+    ],
+    "mechanism_of_action": "Inhibidor oral no selectivo de la PDE4 convertido extensamente en su metabolito más activo y de acción prolongada, el N-óxido de roflumilast, que eleva el cAMP en neutrófilos, macrófagos y células estructurales pulmonares para atenuar la inflamación crónica (pp. 1645-1646).",
+    "pk_oral_bioavailability": "Buena absorción oral con biodisponibilidad cercana a 80% (p. 1646).",
+    "pk_half_life": "Acción prolongada mediada por su metabolito activo N-óxido de roflumilast, permitiendo dosificación una vez al día (pp. 1645-1646).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Metabolismo hepático extenso al metabolito activo N-óxido por CYP3A4 y CYP1A2 (nota: p. 1671 imprime errata 'CYP4A3', corresponde a CYP3A4 según p. 1646).",
+    "elimination_route": "Roflumilast y su metabolito activo N-óxido se excretan en gran medida como conjugados en la orina (p. 1646).",
+    "guardia_adult_dosing": "Oral (mantenimiento de EPOC grave): 500 mcg una vez al día con o sin alimentos (puede iniciarse con 250 mcg una vez al día durante 4 semanas para disminuir intolerancia/discontinuación antes de pasar a la dosis terapéutica de mantenimiento de 500 mcg/día; nota de seguridad: Goodman 14e edición española p. 1646 contiene errata de imprenta '500 mg', verificada como 500 mcg en etiqueta FDA Roflumilast, setid 30dd6eae-6435-cae1-e063-6294a90a003b, 2026-12-17).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "No se reporta ajuste renal obligatorio en Cap. 44 pese a excreción urinaria de conjugados (p. 1646).",
+    "hepatic_adjustment_summary": "CONTRAINDICADO en insuficiencia hepática moderada o grave (Child-Pugh B o C) por acumulación sistémica (pp. 1646, 1671).",
+    "pregnancy_lactation_summary": "Datos insuficientes de seguridad durante el embarazo: utilizar con precaución y solo si los beneficios superan el riesgo fetal (p. 1646).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1645-1646, 1671; FDA label: Roflumilast (setid 30dd6eae-6435-cae1-e063-6294a90a003b, 2026-12-17).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ROSUVASTATINA",
@@ -15609,6 +17056,44 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-SUCRALFATO",
+    "inn_es": "Sucralfato",
+    "inn_en": "Sucralfate",
+    "dcb_pt": "Sucralfato",
+    "synonyms": [
+      "Sucralfato",
+      "Sucralfate",
+      "Carafate",
+      "Antepsin"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Protector tópico de la mucosa gástrica (octasulfato de sacarosa con Al(OH)3)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2013, 2018, 2023, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento inicial de primera línea de la enfermedad por reflujo gastroesofágico durante el embarazo (pp. 2013, 2018, 2025)",
+      "Profilaxis de úlceras por estrés en pacientes críticos sin elevar el pH gástrico ni aumentar neumonía nosocomial (pp. 2013, 2023)",
+      "Mucositis secundaria a radioterapia/quimioterapia, enteropatía pélvica por radiación y proctitis crónica (enema) (p. 2013)"
+    ],
+    "mechanism_of_action": "Octasulfato de sacarosa con Al(OH)3 que a pH ácido (<4) forma enlaces cruzados generando un polímero viscoso adherente que recubre células epiteliales y cráteres ulcerosos hasta 6 h, inhibe la hidrólisis por pepsina, une sales biliares y estimula prostaglandinas y EGF locales (p. 2013).",
+    "pk_oral_bioavailability": "Absorción gastrointestinal muy escasa (acción tópica intraluminal; requiere estómago vacío 1 h antes de comidas y ambiente ácido sin antiácidos en ±30 min; p. 2013).",
+    "pk_half_life": "No aplicable sistémicamente (adhesión local al cráter ulceroso hasta por 6 h tras dosis única; p. 2013).",
+    "pk_protein_binding": "No aplicable (acción local intraluminal).",
+    "metabolism_pathway": "Sin metabolismo sistémico significativo; polimerización dependiente de ácido gástrico (pH <4; p. 2013).",
+    "elimination_route": "Excreción fecal casi completa; la mínima fracción absorbida de aluminio se elimina por vía renal (p. 2013).",
+    "guardia_adult_dosing": "ERGE durante el embarazo (p. 2013): 1 g VO tres veces al día (1 h antes de comidas). Profilaxis de úlceras por estrés (p. 2013): 1 g VO cuatro a seis veces al día hasta un máximo de 14 días. Prevención de enteropatía por radiación pélvica (p. 2013): 500 mg VO cada 12 h. Evitar antiácidos dentro de los 30 min de la dosis y tomar sucralfato >=2 h después de otros fármacos.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "EVITAR en pacientes con insuficiencia renal por riesgo de sobrecarga y toxicidad sistémica de aluminio; no combinar con antiácidos que contengan aluminio en nefrópatas (p. 2013).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático descrito en Cap. 53 (absorción mínima y acción luminal; p. 2013).",
+    "pregnancy_lactation_summary": "Considerado tratamiento farmacológico inicial de primera línea para la ERGE durante el embarazo y lactancia por su escasa absorción sistémica (pp. 2013, 2018, 2025).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013, 2018, 2023, 2025.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-SULFACETAMIDA",
     "inn_es": "Sulfacetamida",
     "inn_en": "Sulfacetamide",
@@ -15780,6 +17265,41 @@
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 55, pp. 2088-2090, 2102",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-SULFATO-MAGNESIO",
+    "inn_es": "Sulfato de magnesio",
+    "inn_en": "Magnesium sulfate",
+    "dcb_pt": "Sulfato de magnésio",
+    "synonyms": [
+      "MgSO4",
+      "Magnesio sulfato IV/nebulizado"
+    ],
+    "family_id": null,
+    "pk_classifier_families": [],
+    "category": "Broncodilatador coadyuvante en asma aguda grave",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1651",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Broncodilatador coadyuvante IV o nebulizado en adultos y niños con exacerbaciones graves de asma (FEV1 <30% del valor esperado) añadido a agonistas β2 nebulizados: mejora función pulmonar y reduce hospitalizaciones (p. 1651).",
+      "Efectos mínimos en EPOC; evidencia insuficiente para recomendación firme en EPOC (p. 1651)."
+    ],
+    "mechanism_of_action": "Reduce las concentraciones citosólicas de Ca2+ en las células del músculo liso de las vías respiratorias, promoviendo broncodilatación adicional al agonista β2 en crisis asmáticas graves (aunque la mejoría clínica no se correlaciona directamente con los niveles séricos de Mg2+; p. 1651).",
+    "pk_oral_bioavailability": "Administración intravenosa o nebulizada en asma aguda grave (p. 1651).",
+    "pk_half_life": "No cuantificada en Cap. 44.",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Ion inorgánico no metabolizado.",
+    "elimination_route": "Excreción fundamentalmente renal (vigilar acumulación en insuficiencia renal).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Excreción renal exclusiva: precaución extrema en insuficiencia renal por riesgo de hipermagnesemia. Bloqueado en dose gate de CH-44: Cap. 44 p. 1651 no especifica dosis numérica para asma y la etiqueta FDA IV solo aprueba hipomagnesemia y eclampsia.",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático (ion inorgánico de excreción renal).",
+    "pregnancy_lactation_summary": "Cap. 44 p. 1651 no detalla posología obstétrica ni asmática; uso parenteral prolongado >5-7 días en embarazo conlleva riesgo fetal (bloqueado en dose gate de CH-44 por falta de dosis asmática aprobada).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1651.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-SULFATO-PROTAMINA",
@@ -16096,6 +17616,41 @@
     "pregnancy_lactation_summary": "Sin datos suficientes de seguridad en embarazo/lactancia ni uso prolongado en Cap. 60; usar solo si beneficio supera riesgo (pp. 2215-2216).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2214-2216, 2223.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TEGOPRAZAN",
+    "inn_es": "Tegoprazan",
+    "inn_en": "Tegoprazan",
+    "dcb_pt": "Tegoprazana",
+    "synonyms": [
+      "Tegoprazan",
+      "Tegoprazol"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "pk_classifier_families": [],
+    "category": "Bloqueador de ácido competitivo de potasio (P-CAB, derivado bencimidazol)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Esofagitis erosiva (p. 2012)",
+      "Enfermedad por reflujo gastroesofágico no erosivo y úlceras gastroduodenales (pp. 2012, 2017, 2024)"
+    ],
+    "mechanism_of_action": "Derivado de bencimidazol competitivo por el sitio de K+ en la H+/K+-ATPasa gástrica tanto en su forma activa como inactiva, con inicio de acción rápido desde la primera dosis y mayor supresión nocturna que los IBP (pp. 2011-2012).",
+    "pk_oral_bioavailability": "Absorción oral rápida en ayuno y después de alimentos; Tmax 0.5 a 2 h, efecto máximo en 1 día (p. 2012).",
+    "pk_half_life": "2 a 9 h (rango de clase P-CAB tras administración oral en adultos; p. 2012).",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Eliminación independiente de la actividad de CYP2C19 (p. 2012).",
+    "elimination_route": "No especificada por fármaco individual en Cap. 53 (rango de clase independiente de CYP2C19; p. 2012).",
+    "guardia_adult_dosing": "Esofagitis erosiva y enfermedad por reflujo no erosivo en adultos (p. 2012; Cuadro 53-2 p. 2017): 50 mg VO al día (aprobado en Corea del Sur; sin dependencia de comidas).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin datos específicos de ajuste renal en Cap. 53.",
+    "hepatic_adjustment_summary": "Sin datos específicos de ajuste hepático en Cap. 53.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Cap. 53 (aprobado únicamente en Asia según Cap. 53 pp. 2011, 2024).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2024.",
     "validation_status": "validated"
   },
   {
@@ -16510,6 +18065,41 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-TEZEPELUMAB",
+    "inn_es": "Tezepelumab",
+    "inn_en": "Tezepelumab-ekko",
+    "dcb_pt": "Tezepelumabe",
+    "synonyms": [
+      "Tezepelumab-ekko",
+      "Tezspire",
+      "Anti-TSLP"
+    ],
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "pk_classifier_families": [],
+    "category": "Anticuerpo monoclonal humano anti-linfopoyetina del estroma tímico (anti-TSLP)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1664, 1671-1672",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento complementario de mantenimiento para asma grave en adultos y adolescentes >=12 años, eficaz tanto en asma eosinofílica T2 (~70% reducción de agudizaciones) como en asma no tipo 2 (pp. 1664, 1671-1672)."
+    ],
+    "mechanism_of_action": "Anticuerpo monoclonal humano que bloquea la alarmina epitelial TSLP (linfopoyetina del estroma tímico), inhibiendo en paralelo la cascada de IL-5 (disminuye eosinófilos en sangre), IL-4/IL-13 (reduce FeNO) y vías inflamatorias no-T2 en las vías respiratorias (p. 1664).",
+    "pk_oral_bioavailability": "Administración subcutánea cada 4 semanas (pp. 1671-1672).",
+    "pk_half_life": "Compatible con administración subcutánea cada 4 semanas (pp. 1671-1672).",
+    "pk_protein_binding": "Anticuerpo monoclonal IgG; sin unión competitiva relevante a proteínas plasmáticas de fármacos pequeños.",
+    "metabolism_pathway": "Catabolismo proteico proteolítico similar a inmunoglobulinas endógenas (no metabolizado por CYP).",
+    "elimination_route": "Degradación catabólica en péptidos/aminoácidos; no depende de excreción renal ni metabolismo CYP.",
+    "guardia_adult_dosing": "Asma grave (tratamiento complementario de mantenimiento en adultos y >=12 años): 210 mg por vía subcutánea cada 4 semanas (pp. 1671-1672).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No requiere ajuste renal específico (catabolismo de IgG independiente de filtración glomerular).",
+    "hepatic_adjustment_summary": "No requiere ajuste hepático específico (sin metabolismo CYP).",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; los anticuerpos IgG atraviesan la placenta, valorar riesgo-beneficio. Tratar infecciones helmínticas antes de iniciar y evitar vacunas vivas atenuadas (pp. 1671-1672).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1664, 1671-1672.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-TICAGRELOR",
     "inn_es": "Ticagrelor",
     "inn_en": "Ticagrelor",
@@ -16750,6 +18340,44 @@
     "pregnancy_lactation_summary": "Cruza la placenta rápidamente (p. 795); uso restringido a anestesia especializada con capacidad inmediata de reanimación neonatal.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 794-798, 806; Cap. 24 pp. 871, 876-877; Cap. 24 (Anestésicos generales y gases terapéuticos), Cuadro 24-1 p. 871, pp. 876-877.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TIOTROPIO",
+    "inn_es": "Tiotropio",
+    "inn_en": "Tiotropium bromide",
+    "dcb_pt": "Brometo de tiotrópio",
+    "synonyms": [
+      "Bromuro de tiotropio",
+      "Tiotropium",
+      "Spiriva",
+      "LAMA"
+    ],
+    "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "pk_classifier_families": [],
+    "category": "Broncodilatador anticolinérgico muscarínico de acción prolongada (LAMA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1665, 1669-1670; Cap. 11 pp. 375, 377-378, 380-381, 387",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento broncodilatador de mantenimiento de primera elección en EPOC (reduce atrapamiento aéreo, exacerbaciones y mortalidad por todas las causas; pp. 1644, 1669).",
+      "Tratamiento broncodilatador adicional en asma grave no controlada de forma adecuada con ICS + LABA (p. 1644).",
+      "Combinación fija LABA/LAMA con olodaterol una vez al día en EPOC (pp. 1644, 1669-1670)."
+    ],
+    "mechanism_of_action": "Antagonista muscarínico de amonio cuaternario de acción prolongada (>24 h) que bloquea los receptores M1, M2 y M3 pero se disocia lentamente de M3 y M1 frente a M2 (selectividad cinética M3/M1), inhibiendo la broncoconstricción vagal sin incrementar la liberación presináptica de ACh ni alterar la depuración mucociliar (pp. 1644-1645, 1665; Cap. 11 pp. 377-380).",
+    "pk_oral_bioavailability": "Amina cuaternaria con absorción sistémica limitada tras inhalación; ~90% de la dosis inhalada se deglute con absorción GI mínima y excreción fecal predominante (p. 1644; Cap. 11 pp. 375, 380).",
+    "pk_half_life": "Duración broncodilatadora >24 h (administración una vez al día) por disociación lenta del receptor M3; inicio más lento que ipratropio (p. 1644; Cap. 11 p. 380).",
+    "pk_protein_binding": "No cuantificada en Cap. 44/Cap. 11; exposición sistémica muy baja por vía inhalada (p. 1644; Cap. 11 p. 380).",
+    "metabolism_pathway": "Metabolismo sistémico mínimo; la fracción deglutida se excreta inalterada en heces (Cap. 11 p. 380).",
+    "elimination_route": "Excreción fecal predominante de la fracción deglutida y eliminación renal de la pequeña fracción absorbida desde el pulmón (p. 1644; Cap. 11 p. 380).",
+    "guardia_adult_dosing": "Inhalación oral (inhalador de niebla suave): 2.5 mcg (2 inhalaciones de 1.25 mcg/sesión) una vez al día (p. 1669). En combinación fija tiotropio/olodaterol para mantenimiento de EPOC: 2 inhalaciones (2.5 mcg de tiotropio / 2.5 mcg de olodaterol por inhalación) una vez al día (pp. 1669-1670). También disponible en inhalador de polvo seco (DPI) una vez al día (p. 1644).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No se especifica reducción numérica de dosis en Cap. 44; vigilar efectos anticolinérgicos sistémicos en deterioro renal moderado a grave dada la baja absorción sistémica (pp. 1644-1645).",
+    "hepatic_adjustment_summary": "No requiere ajuste específico por hepatopatía descrito en Cap. 44 (p. 1644).",
+    "pregnancy_lactation_summary": "No se detallan restricciones teratogénicas específicas en Cap. 44; absorción sistémica mínima por vía inhalada, valorar relación riesgo-beneficio en embarazo y lactancia (p. 1644).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1665, 1669-1670; Cap. 11 pp. 375, 377-378, 380-381, 387; Cap. 11 pp. 375, 377-378, 380-381, 387.",
     "validation_status": "validated"
   },
   {
@@ -17215,6 +18843,76 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-TULOBUTEROL",
+    "inn_es": "Tulobuterol",
+    "inn_en": "Tulobuterol",
+    "dcb_pt": "Tulobuterol",
+    "synonyms": [
+      "SABA"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "pk_classifier_families": [],
+    "category": "Agonista adrenérgico β2 selectivo de acción corta (SABA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "p. 1638",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncodilatador β2 selectivo de acción corta (3 a 4 h) no disponible en EE.UU. (p. 1638)."
+    ],
+    "mechanism_of_action": "Agonista adrenérgico β2 selectivo resistente a COMT y MAO que activa Gs-adenilil ciclasa-cAMP-PKA para relajar el músculo liso bronquial (pp. 1637-1638).",
+    "pk_oral_bioavailability": "Vía inhalada u oral (no disponible en EE.UU.; p. 1638).",
+    "pk_half_life": "Duración de acción ~3 a 4 h similar a otros SABA (p. 1638).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Resistente a degradación por COMT y MAO (p. 1638).",
+    "elimination_route": "No cuantificada en Cap. 44.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos en Cap. 44; bloqueado en dose gate por ausencia de dosis numérica en Goodman 14e y 0 registros en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin datos en Cap. 44 (p. 1638).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; preferir salbutamol inhalado.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1638.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-UMECLIDINIO",
+    "inn_es": "Umeclidinio",
+    "inn_en": "Umeclidinium bromide",
+    "dcb_pt": "Brometo de umeclidínio",
+    "synonyms": [
+      "Bromuro de umeclidinio",
+      "Umeclidinium",
+      "Incruse",
+      "LAMA"
+    ],
+    "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "pk_classifier_families": [],
+    "category": "Broncodilatador anticolinérgico muscarínico de acción prolongada (LAMA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 375, 377, 380, 387",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento broncodilatador de mantenimiento una vez al día en EPOC moderada a grave (pp. 1644, 1669).",
+      "Combinación fija dual con vilanterol (LABA/LAMA) o triple con furoato de fluticasona/vilanterol (ICS/LABA/LAMA) una vez al día en EPOC (pp. 1644-1645, 1669)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo de amonio cuaternario de acción prolongada (>24 h) de los receptores muscarínicos M3 del músculo liso bronquial, con efectos broncodilatadores clínicos muy similares al tiotropio y escasa absorción sistémica o paso al SNC (p. 1644; Cap. 11 pp. 375, 377, 380).",
+    "pk_oral_bioavailability": "Amina cuaternaria de absorción sistémica muy limitada por vía inhalada u oral; no atraviesa barrera hematoencefálica (p. 1644; Cap. 11 pp. 375, 380).",
+    "pk_half_life": "Duración broncodilatadora >=24 h apta para dosificación una vez al día en DPI (p. 1644; Cap. 11 p. 380).",
+    "pk_protein_binding": "No cuantificada en Cap. 44/Cap. 11; exposición plasmática mínima (Cap. 11 p. 380).",
+    "metabolism_pathway": "Exposición sistémica muy baja por vía inhalada; fracción deglutida se elimina sin absorción significativa (p. 1644; Cap. 11 p. 380).",
+    "elimination_route": "Predominantemente fecal para la fracción deglutida; mínima exposición sistémica renal/hepática (p. 1644; Cap. 11 p. 380).",
+    "guardia_adult_dosing": "Inhalado (DPI) para mantenimiento de EPOC: 62.5 mcg (1 inhalación) una vez al día (p. 1669). En combinación fija umeclidinio/vilanterol: 1 inhalación (62.5 mcg de umeclidinio / 25 mcg de vilanterol) una vez al día (p. 1669).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No se requiere ajuste específico en Cap. 44; precaución clínica en retención urinaria y glaucoma de ángulo estrecho (pp. 1644-1645, 1669).",
+    "hepatic_adjustment_summary": "No se especifica ajuste por hepatopatía en Cap. 44 (p. 1644).",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia en Cap. 44; absorción sistémica escasa por vía inhalada, evaluar beneficio-riesgo (p. 1644).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 375, 377, 380, 387; Cap. 11 pp. 375, 377, 380, 387.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-URAPIDIL",
     "inn_es": "Urapidil",
     "inn_en": "Urapidil",
@@ -17596,6 +19294,46 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-VONOPRAZAN",
+    "inn_es": "Vonoprazan",
+    "inn_en": "Vonoprazan",
+    "dcb_pt": "Vonoprazana",
+    "synonyms": [
+      "Vonoprazan",
+      "Vonoprazol",
+      "Fumarato de vonoprazan",
+      "Takecab",
+      "Voquezna"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "pk_classifier_families": [],
+    "category": "Bloqueador de ácido competitivo de potasio (P-CAB, derivado pirrólico)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de úlceras gastroduodenales y esofagitis erosiva (curación y prevención; pp. 2012, 2017, 2025)",
+      "Gastroprotección en pacientes que reciben ácido acetilsalicílico o AINEs (p. 2012)",
+      "Erradicación de infección por Helicobacter pylori (pp. 2012, 2025)",
+      "Enfermedad por reflujo gastroesofágico (p. 2025)"
+    ],
+    "mechanism_of_action": "Derivado pirrólico base débil que se une de forma competitiva y reversible al sitio de K+ en la H+/K+-ATPasa (activa e inactiva) con disociación lenta, logrando supresión ácida completa desde la primera dosis sin requerir activación ácida (pp. 2011-2012).",
+    "pk_oral_bioavailability": "Absorción oral rápida tanto en ayuno como con alimentos; Tmax 0.5 a 2 h, efecto máximo en 1 día (p. 2012).",
+    "pk_half_life": "2 a 9 h (intervalo de clase P-CAB tras administración oral en adultos; disociación lenta de H+/K+-ATPasa prolonga su efecto; p. 2012).",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Metabolizado principalmente en el hígado a través de CYP3A4/5; eliminación independiente de CYP2C19 (p. 2012).",
+    "elimination_route": "Eliminación hepática predominante vía CYP3A4/5 independiente del polimorfismo CYP2C19 (p. 2012).",
+    "guardia_adult_dosing": "Úlceras gastroduodenales, esofagitis erosiva, gastroprotección con AAS/AINEs y erradicación de H. pylori en adultos (p. 2012; Cuadro 53-2 p. 2017): 10 a 20 mg VO diarios (eficacia similar en ayuno o con comidas).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal cuantificado en Cap. 53 (metabolismo hepático predominante CYP3A4/5; p. 2012).",
+    "hepatic_adjustment_summary": "Metabolismo hepático principal por CYP3A4/5 (p. 2012); vigilar exposición en disfunción hepática.",
+    "pregnancy_lactation_summary": "Sin respaldo específico en embarazo y lactancia en Cap. 53 (disponible en Japón y en estudios clínicos en EE. UU./Europa según Goodman 14e p. 2011-2012).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2025.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-VORAPAXAR",
     "inn_es": "Vorapaxar",
     "inn_en": "Vorapaxar",
@@ -17773,6 +19511,42 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ZAFIRLUKAST",
+    "inn_es": "Zafirlukast",
+    "inn_en": "Zafirlukast",
+    "dcb_pt": "Zafirlucaste",
+    "synonyms": [
+      "Accolate",
+      "LTRA",
+      "Antileucotrieno"
+    ],
+    "family_id": "FAM-ANTILEUCOTRIENOS",
+    "pk_classifier_families": [],
+    "category": "Antagonista selectivo de los receptores CysLT1 de leucotrienos (LTRA)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1649, 1659-1660, 1671; Cap. 36 p. 1332; Cap. 41 p. 1516",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento oral de mantenimiento del asma persistente leve a moderada (menos eficaz que los ICS; pp. 1659, 1671).",
+      "Asma sensible al ácido acetilsalicílico (aunque inferior a los ICS; p. 1659). Sin utilidad en EPOC (p. 1659)."
+    ],
+    "mechanism_of_action": "Antagonista competitivo selectivo del receptor cisteinil-leucotrieno CysLT1 en vías respiratorias, inhibiendo broncoconstricción, hiperreactividad, exudación plasmática, secreción de moco e inflamación eosinofílica inducidas por LTC4/LTD4/LTE4 (pp. 1658-1659; Cap. 41 p. 1516).",
+    "pk_oral_bioavailability": "Administración oral bien tolerada (p. 1659); biodisponibilidad numérica no detallada en Cap. 44.",
+    "pk_half_life": "Compatible con administración oral dos veces al día (p. 1671).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Metabolismo hepático e inhibición de enzimas CYP (incluyendo CYP2C9 y metabolismo de teofilina; p. 1649 Cuadro 44-2; Cap. 36 p. 1332).",
+    "elimination_route": "Eliminación principalmente metabólica hepática (p. 1649).",
+    "guardia_adult_dosing": "Oral (mantenimiento del asma): 20 mg dos veces al día (p. 1671).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No se reporta ajuste renal específico en Cap. 44 (p. 1659).",
+    "hepatic_adjustment_summary": "Precaución en hepatopatía por metabolismo hepático e inhibición CYP (p. 1649).",
+    "pregnancy_lactation_summary": "Sin datos teratogénicos específicos detallados en Cap. 44; menos eficaz que los ICS, que constituyen la primera línea en asma durante el embarazo (pp. 1655, 1659).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1649, 1659-1660, 1671; Cap. 36 p. 1332; Cap. 41 p. 1516; Cap. 36 p. 1332; Cap. 41 p. 1516.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ZALEPLON",
     "inn_es": "Zaleplón",
     "inn_en": "Zaleplon",
@@ -17805,6 +19579,42 @@
     "pregnancy_lactation_summary": "Evitar en embarazo y lactancia por falta de seguridad establecida y potencial depresión neonatal del SNC.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 779, 784, 790-791, 803-804.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ZILEUTON",
+    "inn_es": "Zileutón",
+    "inn_en": "Zileuton",
+    "dcb_pt": "Zileutona",
+    "synonyms": [
+      "Zileuton",
+      "Zyflo",
+      "Inhibidor 5-LO"
+    ],
+    "family_id": "FAM-ANTILEUCOTRIENOS",
+    "pk_classifier_families": [],
+    "category": "Inhibidor selectivo de la 5-lipoxigenasa (5-LO / modificador de leucotrienos)",
+    "primary_chapter_id": "CH-44",
+    "source_pages": "pp. 1649, 1659-1660, 1671; Cap. 41 pp. 1514, 1516",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento oral de mantenimiento del asma persistente y asma sensible al ácido acetilsalicílico (p. 1659, 1671).",
+      "Sin beneficio claro demostrado en EPOC pese a reducir síntesis de LTB4 (pp. 1659-1660)."
+    ],
+    "mechanism_of_action": "Inhibidor selectivo de la enzima 5'-lipoxigenasa (5-LO) sin inhibir vías de ciclooxigenasa, bloqueando la síntesis tanto de cisteinil-leucotrienos (LTC4/LTD4/LTE4) como de LTB4 (quimiotáctico de neutrófilos) y 5-Oxo-ETE (quimiotáctico de eosinófilos) (p. 1659; Cap. 41 pp. 1514, 1516).",
+    "pk_oral_bioavailability": "Oral; requiere dosificación frecuente (4 veces al día en liberación inmediata o 2 veces al día en liberación prolongada; pp. 1659, 1671).",
+    "pk_half_life": "Corta en liberación inmediata (exige 4 dosis/día; p. 1659); formulación de liberación prolongada cada 12 h (p. 1671).",
+    "pk_protein_binding": "No cuantificada en Cap. 44.",
+    "metabolism_pathway": "Metabolismo hepático e inhibición de enzimas CYP (disminuye depuración de teofilina en Cuadro 44-2 p. 1649).",
+    "elimination_route": "Eliminación principalmente hepática (pp. 1649, 1659, 1671).",
+    "guardia_adult_dosing": "Oral (mantenimiento del asma): 600 mg cuatro veces al día (liberación inmediata) o 1200 mg dos veces al día (liberación prolongada) (p. 1671).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No se describe ajuste renal específico en Cap. 44 (p. 1659).",
+    "hepatic_adjustment_summary": "CONTRAINDICADO / NO USAR si existe disfunción hepática o elevación de alanino aminotransferasa (ALT) por hepatotoxicidad documentada (pp. 1659, 1671).",
+    "pregnancy_lactation_summary": "No recomendado como primera línea en embarazo/lactancia por riesgo de hepatotoxicidad y disponibilidad de corticoesteroides inhalados más seguros y eficaces (pp. 1655, 1659).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1649, 1659-1660, 1671; Cap. 41 pp. 1514, 1516; Cap. 41 pp. 1514, 1516.",
     "validation_status": "validated"
   },
   {

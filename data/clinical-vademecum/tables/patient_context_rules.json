@@ -4480,6 +4480,790 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH44-001",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1646, 1671",
+    "source_section": "Roflumilast — Efectos no deseados",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ROFLUMILAST",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "roflumilast_hepatic_child_pugh_bc_contraindicated",
+    "condition_label_es": "Insuficiencia hepática moderada o grave (Child-Pugh B o C)",
+    "threshold_spec": "Child-Pugh B o C (insuficiencia hepática moderada a grave)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación sistémica de roflumilast y su metabolito activo N-óxido con toxicidad grave por inhibición de PDE4.",
+    "mechanism": "Metabolismo hepático extenso por CYP3A4 y CYP1A2 gravemente comprometido en cirrosis Child-Pugh B/C (pp. 1646, 1671).",
+    "dose_adjustment_rule": "Contraindicado: no administrar roflumilast en insuficiencia hepática moderada o grave (Child-Pugh B o C).",
+    "action_now": "Suspender o no iniciar roflumilast y optimizar broncodilatación inhalada (LABA/LAMA) en EPOC.",
+    "monitoring_required": "Evaluar perfil hepático y clasificación Child-Pugh antes de iniciar roflumilast.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "rationale": "Broncodilatador LAMA inhalado con exposición sistémica mínima sin contraindicación hepática (pp. 1644, 1646)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis",
+      "child_pugh_b",
+      "child_pugh_c"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1646, 1671.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-002",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1646, 1671",
+    "source_section": "Roflumilast — Uso terapéutico",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ROFLUMILAST",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "roflumilast_acute_bronchospasm_contraindicated",
+    "condition_label_es": "Broncoespasmo agudo o crisis respiratoria",
+    "threshold_spec": "Episodio de broncoespasmo agudo",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Ineficacia total para revertir el broncoespasmo agudo con retraso peligroso del tratamiento de rescate.",
+    "mechanism": "Roflumilast es un antiinflamatorio inhibidor oral de PDE4 de acción crónica sin efecto broncodilatador inmediato (pp. 1646, 1671).",
+    "dose_adjustment_rule": "No utilizar en broncoespasmo agudo; indicar SABA inhalado/nebulizado (salbutamol) o formoterol/ICS.",
+    "action_now": "Administrar broncodilatador de acción rápida (salbutamol inhalado/nebulizado) como rescate inmediato.",
+    "monitoring_required": "Saturación de oxígeno, frecuencia respiratoria y respuesta clínica a broncodilatación de rescate.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "SABA inhalado de elección para alivio inmediato del broncoespasmo agudo (pp. 1638, 1668)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "acute_bronchospasm",
+      "acute_severe_asthma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J45.901",
+      "J44.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1646, 1671.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-003",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Efectos no deseados",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ROFLUMILAST",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "roflumilast_pregnancy_insufficient_safety_data",
+    "condition_label_es": "Embarazo (datos insuficientes de seguridad)",
+    "threshold_spec": "Gestación activa (cualquier trimestre)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Seguridad fetal no establecida en humanos por insuficiencia de datos clínicos.",
+    "mechanism": "Fármaco oral con exposición sistémica prolongada vía metabolito activo N-óxido sin datos adecuados en embarazo (p. 1646).",
+    "dose_adjustment_rule": "Evitar salvo que el beneficio materno esperado supere claramente el riesgo potencial para el feto.",
+    "action_now": "Valorar suspensión durante el embarazo y priorizar terapia inhalada estándar de seguridad conocida.",
+    "monitoring_required": "Control respiratorio materno y seguimiento obstétrico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-004",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Ensifentrina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ENSIFENTRINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "ensifentrine_acute_bronchospasm_not_rescue",
+    "condition_label_es": "Broncoespasmo agudo (no es medicación de rescate)",
+    "threshold_spec": "Episodio de broncoespasmo agudo",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Falta de indicación y eficacia validada como rescate agudo, con riesgo de hipoxemia progresiva si sustituye a SABA.",
+    "mechanism": "Ensifentrina es un inhibidor nebulizado de PDE3/4 destinado exclusivamente al mantenimiento de la EPOC (p. 1646).",
+    "dose_adjustment_rule": "No utilizar para alivio de síntomas agudos de broncoespasmo; emplear SABA inhalado/nebulizado.",
+    "action_now": "Indicar salbutamol inhalado/nebulizado de rescate inmediato y evaluar necesidad de corticoides sistémicos u oxígeno.",
+    "monitoring_required": "Oximetría y respuesta broncodilatadora inmediata.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Broncodilatador de rescate de primera línea en broncoespasmo agudo (p. 1638)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "acute_bronchospasm",
+      "acute_severe_asthma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44.1",
+      "J45.901"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-005",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1659, 1671",
+    "source_section": "Antileucotrienos — Estudios clínicos y Cuadro resumen",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ZILEUTON",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "zileuton_elevated_alt_or_hepatic_dysfunction",
+    "condition_label_es": "Disfunción hepática o elevación de alanino aminotransferasa (ALT)",
+    "threshold_spec": "Aumento basal o durante el tratamiento de ALT / hepatopatía activa",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de hepatotoxicidad clínica significativa e injuria hepática inducida por fármacos.",
+    "mechanism": "Toxicidad hepática idiosincrásica/metabólica documentada con zileutón (pp. 1659, 1671).",
+    "dose_adjustment_rule": "No iniciar ni continuar zileutón si existe aumento de ALT o enfermedad hepática activa.",
+    "action_now": "Suspender zileutón inmediatamente ante elevación de transaminasas y sustituir por corticoesteroide inhalado o montelukast.",
+    "monitoring_required": "Determinar ALT basal y controles seriados de transaminasas durante el tratamiento.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MONTELUKAST",
+        "rationale": "Antileucotrieno sin el perfil de hepatotoxicidad frecuente de zileutón (pp. 1659, 1671)."
+      },
+      {
+        "drug_id": "DRG-BUDESONIDA",
+        "rationale": "Corticoesteroide inhalado de primera línea más eficaz y sin hepatotoxicidad (pp. 1655, 1659)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "elevated_transaminases"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74",
+      "R74.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1659, 1671.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-006",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos y Cuadro resumen",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "context_domain": "comorbidity",
+    "condition_key": "lama_narrow_angle_glaucoma_or_urinary_retention",
+    "condition_label_es": "Retención urinaria, hiperplasia prostática benigna o glaucoma de ángulo estrecho",
+    "threshold_spec": "Antecedente de glaucoma de ángulo estrecho o retención urinaria / obstrucción vesical",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Empeoramiento de retención urinaria aguda o precipitación de crisis de glaucoma de ángulo estrecho por exposición ocular o efecto antimuscarínico.",
+    "mechanism": "Antagonismo de receptores muscarínicos M3 en músculo detrusor vesical y esfínter del iris (pp. 1644-1645, 1669).",
+    "dose_adjustment_rule": "Usar con precaución estricta; instruir para evitar el contacto del aerosol con los ojos y suspender ante dolor ocular, visión borrosa o retención urinaria.",
+    "action_now": "Evaluar síntomas obstructivos urinarios y oftalmológicos antes de prescribir LAMA y educar sobre técnica inhalatoria segura.",
+    "monitoring_required": "Síntomas miccionales, globo vesical, dolor ocular o halos visuales.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "narrow_angle_glaucoma",
+      "urinary_retention",
+      "benign_prostatic_hyperplasia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "H40.2",
+      "N40",
+      "R33"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-007",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1645",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "context_domain": "age_elderly",
+    "condition_key": "lama_elderly_urinary_retention_monitoring",
+    "condition_label_es": "Adulto mayor (>=65 años): riesgo de retención urinaria con LAMA",
+    "threshold_spec": "Edad >= 65 años",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor incidencia de retención urinaria y sequedad bucal en pacientes de edad avanzada tratados con LAMA.",
+    "mechanism": "Sensibilidad aumentada al bloqueo muscarínico vesical y alta prevalencia de patología prostática subyacente en ancianos (p. 1645).",
+    "dose_adjustment_rule": "No requiere reducción fija de dosis, pero exige vigilancia dirigida de síntomas urinarios y revisión de carga anticolinérgica total.",
+    "action_now": "Interrogar por dificultad miccional y evitar duplicación con otros fármacos anticolinérgicos.",
+    "monitoring_required": "Control clínico de diuresis, sequedad bucal y adherencia al dispositivo inhalador.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1645.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-008",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1655, 1657",
+    "source_section": "Corticoesteroides inhalados en la COPD y Efectos adversos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOIDES-INHALADOS",
+    "context_domain": "comorbidity",
+    "condition_key": "ics_copd_pneumonia_osteoporosis_diabetes_risk",
+    "condition_label_es": "EPOC sin eosinofilia ni exacerbaciones frecuentes: riesgo de neumonía, osteoporosis y diabetes",
+    "threshold_spec": "EPOC sin >=2 exacerbaciones graves/año ni eosinófilos en sangre >300 células/μL",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento del riesgo de neumonía (mayor con propionato de fluticasona que con budesonida), osteoporosis, fracturas y diabetes sin beneficio sobre progresión ni mortalidad de la EPOC.",
+    "mechanism": "Resistencia relativa a corticoesteroides en EPOC (deterioro de HDAC2 por estrés oxidativo) e inmunosupresión/absorción sistémica a dosis altas (pp. 1655, 1657).",
+    "dose_adjustment_rule": "Restringir ICS en EPOC a pacientes con >=2 exacerbaciones graves/año y eosinófilos >300 células/μL (en triple terapia ICS/LABA/LAMA); considerar desescalar de forma segura si no cumple criterios.",
+    "action_now": "Reevaluar indicación de ICS en EPOC; si requiere ICS con alto riesgo de neumonía, preferir budesonida frente a propionato de fluticasona.",
+    "monitoring_required": "Recuento de eosinófilos en sangre, incidencia de infecciones respiratorias bajas, densidad ósea y glucemia.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "rationale": "Los LAMA/LABA son la base broncodilatadora de la EPOC sin incrementar el riesgo de neumonía (pp. 1644, 1655)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "copd",
+      "recurrent_pneumonia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1655, 1657.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-009",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1655-1658",
+    "source_section": "Corticoesteroides — Vías de administración, dosificación y efectos adversos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOIDES-INHALADOS",
+    "context_domain": "comorbidity",
+    "condition_key": "ics_high_dose_gt_800mcg_spacer_and_hpa_risk",
+    "condition_label_es": "Dosis altas de ICS (>800 mcg/día BDP eq.): cámara espaciadora obligatoria y riesgo de supresión HPA (>1500-2000 mcg/día)",
+    "threshold_spec": ">800 mcg/día BDP eq. (espaciador); >1500-2000 mcg/día (riesgo supresión HPA)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor depósito orofaríngeo (disfonía hasta 40%, candidiasis ~5%) y absorción sistémica con supresión del eje HPA a dosis >1500-2000 mcg/día.",
+    "mechanism": "Deglución de la fracción depositada en orofaringe y absorción alveolar directa a circulación sistémica (pp. 1634, 1654-1658).",
+    "dose_adjustment_rule": "Indicar cámara espaciadora de gran volumen con pMDI si la dosis supera 800 mcg/día BDP eq. y enjuague bucal con DPI; titular siempre a la dosis mínima eficaz y añadir LABA antes de escalar dosis altas.",
+    "action_now": "Prescribir espaciador, instruir enjuague bucal post-inhalación y considerar ICS con menor absorción sistémica (budesonida, fluticasona, mometasona o ciclesonida).",
+    "monitoring_required": "Inspección orofaríngea, disfonía y signos de supresión suprarrenal o insuficiencia suprarrenal en estrés.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CICLESONIDA",
+        "rationale": "Profármaco de activación pulmonar con menor supresión del eje HPA entre los ICS (pp. 1657, 1670)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "high_dose_ics"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J45"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1655-1658.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-010",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1657, Cuadro 44-4",
+    "source_section": "Corticoesteroides — Efectos adversos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOIDES-INHALADOS",
+    "context_domain": "age_elderly",
+    "condition_key": "ics_elderly_skin_thinning_cataract_osteoporosis",
+    "condition_label_es": "Adulto mayor (>=65 años): fragilidad capilar, cataratas, glaucoma y osteoporosis con ICS en dosis altas",
+    "threshold_spec": "Edad >= 65 años con ICS en dosis altas o ciclos esteroideos frecuentes",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Adelgazamiento dérmico, equimosis/fragilidad capilar frecuentes, mayor riesgo de cataratas, glaucoma y osteoporosis.",
+    "mechanism": "Absorción sistémica acumulativa de glucocorticoides inhalados sobre piel, cristalino y metabolismo óseo (p. 1657).",
+    "dose_adjustment_rule": "Mantener la dosis mínima de ICS que controle el asma y utilizar cámara espaciadora.",
+    "action_now": "Revisar técnica inhalatoria, utilizar espaciador y evaluar salud ósea y oftalmológica periódica.",
+    "monitoring_required": "Examen cutáneo, evaluación oftalmológica (cataratas/glaucoma) y densitometría según riesgo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1657, Cuadro 44-4.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-011",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649, Cuadro 44-2",
+    "source_section": "Metilxantinas — Farmacocinética y metabolismo",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-METILXANTINAS",
+    "context_domain": "age_elderly",
+    "condition_key": "methylxanthine_elderly_reduced_clearance",
+    "condition_label_es": "Edad avanzada (>=65 años): disminución de la depuración de teofilina/aminofilina",
+    "threshold_spec": "Edad >= 65 años",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación plasmática por encima de 15 mg/L con riesgo de arritmias cardiacas, convulsiones y vómitos incoercibles.",
+    "mechanism": "Reducción fisiológica del aclaramiento hepático mediado por CYP1A2 en edad avanzada (Cuadro 44-2, p. 1649).",
+    "dose_adjustment_rule": "Individualizar a la baja la dosis de teofilina y reducir a la mitad la dosis de aminofilina IV cuando existan factores que disminuyan la eliminación; apuntar a rango conservador 5-10 mg/L.",
+    "action_now": "Iniciar con dosis bajas de liberación sostenida y medir teofilinemia a las 4 h de la dosis en estado estacionario.",
+    "monitoring_required": "Teofilinemia (meta 5-10 mg/L; alerta >15 mg/L), ECG y síntomas GI/neurológicos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "rationale": "Broncodilatador LAMA inhalado de primera línea sin estrecho margen terapéutico ni toxicidad sistémica (pp. 1644, 1650)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649, Cuadro 44-2.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-012",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649, Cuadro 44-2",
+    "source_section": "Metilxantinas — Farmacocinética y metabolismo",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-METILXANTINAS",
+    "context_domain": "comorbidity",
+    "condition_key": "methylxanthine_pneumonia_viral_infection_clearance",
+    "condition_label_es": "Neumonía o infección viral aguda: disminución de la eliminación de teofilina",
+    "threshold_spec": "Neumonía aguda, infección viral febril o vacunación reciente",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación imprevista de las concentraciones plasmáticas de teofilina con precipitación de toxicidad aguda.",
+    "mechanism": "Supresión de la actividad hepática de CYP1A2 inducida por inflamación/interferones durante neumonía o infecciones virales (Cuadro 44-2, p. 1649).",
+    "dose_adjustment_rule": "Reducir dosis de teofilina/aminofilina si se sospecha disminución de depuración y medir niveles plasmáticos ante síntomas de toxicidad.",
+    "action_now": "Solicitar teofilinemia ante cualquier paciente en tratamiento crónico con teofilina que consulta por neumonía o cuadro viral febril.",
+    "monitoring_required": "Concentración plasmática de teofilina y vigilancia de náusea, vómito, taquicardia o agitación.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pneumonia",
+      "acute_viral_infection"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J18",
+      "J11"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649, Cuadro 44-2.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-013",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1640, Cuadro 44-1",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "context_domain": "comorbidity",
+    "condition_key": "saba_severe_copd_hypoxemia_vq_mismatch",
+    "condition_label_es": "EPOC grave o crisis asmática con hipoxemia: desajuste V/Q e hipopotasemia arritmogénica",
+    "threshold_spec": "Hipoxemia aguda / EPOC grave / crisis asmática con nebulización repetida",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Descenso adicional de PaO2 por reversión de la vasoconstricción pulmonar hipóxica y predisposición a arritmias cardiacas por hipopotasemia en presencia de hipoxia.",
+    "mechanism": "Vasodilatación pulmonar β2 que desvía flujo sanguíneo a zonas mal ventiladas (pérdida de relación V/Q) más entrada intracelular de K+ (p. 1640).",
+    "dose_adjustment_rule": "Administrar oxígeno suplementario durante la nebulización de agonistas β2 en agudizaciones graves y monitorizar K+ sérico.",
+    "action_now": "Nebulizar con oxígeno suplementario (titulado en EPOC) y monitorizar oximetría y potasio sérico.",
+    "monitoring_required": "SpO2/gasometría arterial, K+ sérico y frecuencia cardiaca.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypoxia",
+      "acute_severe_asthma",
+      "severe_copd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44.1",
+      "J45.901",
+      "J96.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1640, Cuadro 44-1.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-014",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1640, 1642",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios / Anticolinérgicos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "context_domain": "age_elderly",
+    "condition_key": "beta2_elderly_muscle_tremor_and_tachycardia",
+    "condition_label_es": "Adulto mayor (>=65 años): temblor muscular problemático y taquicardia con agonistas β2",
+    "threshold_spec": "Edad >= 65 años (especialmente en EPOC)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Temblor muscular incapacitante y palpitaciones/taquicardia más frecuentes en ancianos y pacientes con EPOC.",
+    "mechanism": "Estimulación directa de receptores β2 en músculo estriado y auriculares más vasodilatación refleja (p. 1640).",
+    "dose_adjustment_rule": "Emplear vía inhalada a la mínima dosis eficaz; evitar agonistas β2 orales y considerar broncodilatador antimuscarínico inhalado (LAMA).",
+    "action_now": "Evaluar cambio o combinación con LAMA inhalado (tiotropio, umeclidinio, aclidinio o glucopirrolato) si el temblor limita la adherencia.",
+    "monitoring_required": "Frecuencia cardiaca, tolerancia al temblor y técnica inhalatoria.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "rationale": "Goodman recomienda considerar antimuscarínicos cuando los β2 causan temblor molesto en pacientes mayores (p. 1642)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1640, 1642.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-015",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1662, 1671-1672",
+    "source_section": "Tratamientos biológicos — Anti-IL-5 y Cuadro resumen (Tezepelumab)",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "context_domain": "comorbidity",
+    "condition_key": "biologics_asthma_helminth_infection_screening",
+    "condition_label_es": "Infección parasitaria por helmintos preexistente o zonas endémicas",
+    "threshold_spec": "Helmintiasis activa o sospechada antes/durante terapia biológica anti-T2/anti-TSLP",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Posible deterioro de la respuesta inmunitaria tipo 2/eosinofílica implicada en la defensa frente a helmintos.",
+    "mechanism": "Bloqueo de IgE, IL-5/IL-5Rα, IL-4Rα o TSLP que atenúa la inmunidad tipo 2 y eosinofilia efectora (pp. 1662, 1671-1672).",
+    "dose_adjustment_rule": "Tratar cualquier infección por helmintos antes de iniciar el biológico; si se infecta durante el tratamiento y no responde a antihelmínticos, suspender el biológico hasta resolución.",
+    "action_now": "Descartar y tratar helmintiasis previa antes de iniciar tezepelumab, dupilumab, benralizumab, mepolizumab, reslizumab u omalizumab.",
+    "monitoring_required": "Seguimiento clínico/parasitológico en pacientes con exposición epidemiológica endémica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "helminth_infection",
+      "parasitic_infection"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "B83"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1662, 1671-1672.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-016",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1660-1661",
+    "source_section": "Tratamientos biológicos — Anti-IL-5",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BIOLOGICOS-ASMA",
+    "context_domain": "comorbidity",
+    "condition_key": "biologics_asthma_not_recommended_in_copd",
+    "condition_label_es": "EPOC: anticuerpos biológicos antiasmáticos no recomendados de rutina",
+    "threshold_spec": "Diagnóstico primario de EPOC (incluso con eosinofilia sanguínea para anti-IL-5)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Falta de eficacia consistente demostrada para reducir exacerbaciones en EPOC (especialmente con tratamientos anti-IL-5 en ensayos clínicos).",
+    "mechanism": "Patogenia inflamatoria predominantemente neutrofílica/Tc1 distinta del asma alérgica/eosinofílica T2 (pp. 1633-1634, 1660-1661).",
+    "dose_adjustment_rule": "No prescribir biológicos antiasmáticos de rutina en EPOC pura; priorizar LABA/LAMA, triple terapia ICS/LABA/LAMA (si eosinófilos >300/μL) o roflumilast.",
+    "action_now": "Confirmar fenotipo de asma grave frente a EPOC antes de iniciar terapia biológica de alto costo.",
+    "monitoring_required": "Evaluación diagnóstica espirométrica, recuento de eosinófilos y frecuencia de exacerbaciones.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "rationale": "Base broncodilatadora con beneficio demostrado sobre exacerbaciones y mortalidad en EPOC (p. 1644)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "copd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1660-1661.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-017",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1666",
+    "source_section": "Antitusígeno — Anestésicos locales (Benzonatato)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BENZONATATO",
+    "family_id": null,
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "benzonatate_paba_local_anesthetic_allergy",
+    "condition_label_es": "Alergia al ácido paraaminobenzoico (PABA) o anestésicos locales tipo éster",
+    "threshold_spec": "Antecedente de hipersensibilidad a PABA o anestésicos locales éster (procaína, tetracaína, benzocaína)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Reacciones alérgicas graves (laringoespasmo, broncoespasmo, colapso/anafilaxia).",
+    "mechanism": "El benzonatato se metaboliza generando ácido paraaminobenzoico (PABA), desencadenando reacciones de hipersensibilidad cruzada (p. 1666).",
+    "dose_adjustment_rule": "Contraindicado: no prescribir benzonatato en pacientes alérgicos al PABA o anestésicos locales tipo éster.",
+    "action_now": "Evitar benzonatato; investigar y tratar la causa subyacente de la tos (asma, ERGE, goteo retronasal, IECA; pp. 1665-1666).",
+    "monitoring_required": "Antecedentes detallados de alergias a anestésicos locales y vigilancia de signos de anafilaxia.",
+    "cross_reactivity_evidence": "Reacciones alérgicas graves notificadas en pacientes alérgicos al ácido paraaminobenzoico (PABA), metabolito directo del benzonatato (Goodman 14e, Cap. 44, p. 1666).",
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "paba_allergy",
+      "ester_local_anesthetic_allergy"
+    ],
+    "match_allergy_classes": [
+      "paba",
+      "benzonatate",
+      "benzonatato",
+      "ester_local_anesthetic",
+      "procaine",
+      "tetracaine",
+      "benzocaine"
+    ],
+    "cie10_codes": [
+      "T78.4",
+      "Z88.4"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1666.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-018",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1667",
+    "source_section": "Estimulantes respiratorios — Doxapram",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DOXAPRAM",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "doxapram_copd_limit_infusion_2h_and_pulmonary_htn",
+    "condition_label_es": "EPOC o hipertensión arterial sistémica/pulmonar: limitar goteo de doxapram a 2 h y preferir ventilación no invasiva",
+    "threshold_spec": "Insuficiencia ventilatoria en EPOC (máximo 2 h de infusión continua) o HTA/HTP",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento contraproducente del gasto energético respiratorio en EPOC, hipertensión pulmonar y sistémica, ansiedad y alucinaciones.",
+    "mechanism": "El estímulo respiratorio en EPOC ya es máximo y dosis altas de doxapram activan centros bulbares elevando la presión pulmonar y sistémica (p. 1667).",
+    "dose_adjustment_rule": "En EPOC limitar estrictamente el goteo continuo a 2 horas; sustituir preferentemente por ventilación mecánica no invasiva (VNI).",
+    "action_now": "Priorizar ventilación no invasiva y suspender doxapram si aumenta la presión arterial o empeora la fatiga respiratoria.",
+    "monitoring_required": "Presión arterial sistémica, gasometría arterial, trabajo respiratorio y estado neurológico continuos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "copd",
+      "hypertension",
+      "pulmonary_hypertension"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44.1",
+      "I10",
+      "I27.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1667.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-019",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1667",
+    "source_section": "Estimulantes respiratorios — Doxapram",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DOXAPRAM",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "doxapram_renal_or_hepatic_impairment_caution",
+    "condition_label_es": "Deterioro de la función renal o hepática con doxapram",
+    "threshold_spec": "Insuficiencia renal o hepática (threshold_not_specified_in_source)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Riesgo de acumulación y neurotoxicidad/hipertensión por eliminación comprometida.",
+    "mechanism": "Tanto el riñón como el hígado participan en la eliminación del doxapram (p. 1667).",
+    "dose_adjustment_rule": "Usar con precaución a la mínima velocidad de infusión eficaz y con estrecha monitorización hemodinámica y neurológica.",
+    "action_now": "Reducir velocidad de infusión o emplear soporte ventilatorio no invasivo en pacientes con falla renal o hepática.",
+    "monitoring_required": "Presión arterial, ECG, sensorio y función renal/hepática.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "hepatic_impairment"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18",
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1667.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH44-020",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1665",
+    "source_section": "Mucolíticos — Dornasa alfa",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DORNASA-ALFA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "dornase_alfa_only_cystic_fibrosis_not_asthma_copd",
+    "condition_label_es": "Asma o EPOC (sin fibrosis quística): dornasa alfa sin eficacia demostrada",
+    "threshold_spec": "Pacientes sin fibrosis quística (asma o EPOC)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Ausencia de beneficio clínico demostrado con costo innecesario y potencial irritación aérea.",
+    "mechanism": "La eficacia de la DNAsa recombinante depende de la hidrólisis del DNA purulento característico de la fibrosis quística (p. 1665).",
+    "dose_adjustment_rule": "No prescribir en asma ni en EPOC; restringir a fibrosis quística que demuestre mejoría sintomática y funcional tras un ciclo de prueba.",
+    "action_now": "Reorientar manejo mucorregulador en asma hacia corticoesteroides inhalados y en EPOC hacia broncodilatadores óptimos e hidratación.",
+    "monitoring_required": "Evaluación clínica y espirométrica tras ciclo de prueba en fibrosis quística.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "asthma",
+      "copd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44",
+      "J45"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1665.",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-CH50-001",
     "source_chapter_id": "CH-50",
     "source_pages": "pp. 1892, 1899",
@@ -5267,6 +6051,793 @@
       "I50"
     ],
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1881-1882.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-001",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2010, 2018",
+    "source_section": "ERGE y embarazo - Contraindicación relativa de nizatidina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NIZATIDINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "nizatidine_pregnancy_avoid_animal_toxicity",
+    "condition_label_es": "Embarazo tratado con nizatidina",
+    "threshold_spec": "Gestación activa (p. 2018)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Goodman 14e p. 2018 establece explícitamente evitar nizatidina durante el embarazo debido a efectos secundarios observados en estudios en animales; los antagonistas H2 cruzan la placenta.",
+    "mechanism": "Transferencia placentaria y hallazgos adversos reproductivos en modelos animales (pp. 2010, 2018).",
+    "dose_adjustment_rule": "EVITAR nizatidina en embarazo; iniciar con medidas conservadoras (antiácidos, sucralfato) y, si se requiere antagonista H2, preferir cimetidina/famotidina o IBP si es refractario (p. 2018).",
+    "action_now": "Sustituir por sucralfato de primera línea o antagonista H2 alternativo.",
+    "monitoring_required": "Control sintomático materno y seguimiento obstétrico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SUCRALFATO",
+        "inn_es": "Sucralfato",
+        "rationale": "Primera línea farmacológica en ERGE del embarazo por escasa absorción (pp. 2013, 2018)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34",
+      "O09"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2010, 2018.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-002",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2010, 2018",
+    "source_section": "Antagonistas H2 en embarazo",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "context_domain": "pregnancy",
+    "condition_key": "h2_antagonists_pregnancy_placental_transfer_caution",
+    "condition_label_es": "Embarazo con indicación de antagonista H2",
+    "threshold_spec": "Gestación tras falla de primera línea (pp. 2010, 2018)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Los antagonistas de receptores H2 cruzan la placenta; aunque no se asocian con teratogénesis mayor, se justifica precaución y progresión escalonada desde antiácidos/sucralfato (pp. 2010, 2018).",
+    "mechanism": "Paso transplacentario de antagonistas H2 (p. 2010).",
+    "dose_adjustment_rule": "Comenzar ERGE gestacional con antiácidos/sucralfato y reservar H2 (evitando nizatidina) para síntomas persistentes (p. 2018).",
+    "action_now": "Confirmar fracaso de medidas conservadoras antes de iniciar H2.",
+    "monitoring_required": "Respuesta sintomática y evolución gestacional.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SUCRALFATO",
+        "inn_es": "Sucralfato",
+        "rationale": "Opción inicial de primera línea en embarazo con absorción sistémica mínima (pp. 2013, 2018)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34",
+      "O09"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2010, 2018.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-003",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2010, 2018",
+    "source_section": "Antagonistas H2 en lactancia",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "context_domain": "lactation",
+    "condition_key": "h2_antagonists_lactation_milk_excretion",
+    "condition_label_es": "Lactancia materna con uso de antagonistas H2",
+    "threshold_spec": "Lactancia activa (pp. 2010, 2018)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Todos los antagonistas de receptores H2 se excretan en la leche materna; requieren valoración escalonada durante la lactancia (pp. 2010, 2018).",
+    "mechanism": "Transferencia a la leche materna (p. 2010).",
+    "dose_adjustment_rule": "Preferir antiácidos o sucralfato como primera línea durante la lactancia y usar dosis mínima eficaz si requiere un H2 (preferir famotidina frente a cimetidina; pp. 2010, 2018).",
+    "action_now": "Evaluar necesidad real de supresión sistémica en lactancia.",
+    "monitoring_required": "Tolerabilidad en el lactante.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SUCRALFATO",
+        "inn_es": "Sucralfato",
+        "rationale": "Acción local sin excreción sistémica relevante en leche materna (pp. 2013, 2018)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "lactation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z39.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2010, 2018.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-004",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 en edad avanzada / vía IV",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "context_domain": "age_elderly",
+    "condition_key": "h2_antagonists_elderly_iv_cns_delirium",
+    "condition_label_es": "Pacientes de edad avanzada (especialmente con vía IV o menor función renal) tratados con antagonistas H2",
+    "threshold_spec": "Edad >=65 años (p. 2010)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Riesgo aumentado de efectos adversos sobre el SNC (confusión, delirio, alucinaciones, disartria y cefalea), especialmente con administración IV o en personas de edad avanzada (p. 2010).",
+    "mechanism": "Penetración al SNC potenciada por disminución fisiológica de la depuración renal relacionada con la edad (p. 2010; APP-01 p. 2912).",
+    "dose_adjustment_rule": "Evaluar función renal y utilizar la menor dosis necesaria (preferir IBP si es candidato clínico o ajustar intervalo de famotidina en ancianos; p. 2010).",
+    "action_now": "Vigilar estado de conciencia y sustituir por IBP si aparece confusión o delirio.",
+    "monitoring_required": "Estado neurológico y depuración de creatinina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "No requiere ajuste renal ni causa confusión anticolinérgica/SNC descrita en H2."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-005",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2018",
+    "source_section": "IBP en embarazo - Reserva para casos refractarios",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-IBP",
+    "context_domain": "pregnancy",
+    "condition_key": "ppi_pregnancy_reserve_for_refractory_gerd",
+    "condition_label_es": "Embarazo con ERGE (reserva de IBP para casos resistentes)",
+    "threshold_spec": "Gestación activa (p. 2018)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Los IBP se reservan durante el embarazo para mujeres con síntomas resistentes al tratamiento escalonado (antiácidos, alginatos, sucralfato y antagonistas H2) o enfermedad por reflujo complicada; lansoprazol y pantoprazol parecen ser las opciones más seguras (p. 2018).",
+    "mechanism": "Exposición sistémica fetal en etapa organogenética (omeprazol fue antigua categoría C; lansoprazol/pantoprazol categoría B en datos históricos; p. 2018).",
+    "dose_adjustment_rule": "No usar como primera línea en pirosis gestacional leve; si falla tratamiento conservador + H2, preferir lansoprazol o pantoprazol tras revisar prospecto actualizado (p. 2018).",
+    "action_now": "Escalar tratamiento solo ante refractariedad o esofagitis erosiva complicada.",
+    "monitoring_required": "Control sintomático materno.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SUCRALFATO",
+        "inn_es": "Sucralfato",
+        "rationale": "Primera línea inicial segura en ERGE durante el embarazo (pp. 2013, 2018)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34",
+      "O09"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2018.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-006",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2018-2019",
+    "source_section": "IBP en recién nacidos y lactantes (<1 año)",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-IBP",
+    "context_domain": "age_pediatric",
+    "condition_key": "ppi_neonates_infants_low_efficacy_infection_risk",
+    "condition_label_es": "Recién nacidos y lactantes pequeños (<1 año) con síntomas de reflujo",
+    "threshold_spec": "Edad <1 año (pp. 2018-2019)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La eficacia terapéutica de los IBP en recién nacidos y lactantes es baja y existe mayor riesgo de infecciones de las vías respiratorias y gastroenteritis; se debe descartar alergia a la leche de vaca o esofagitis eosinofílica (pp. 2018-2019).",
+    "mechanism": "Pérdida de la barrera ácida antimicrobiana en lactantes con reflujo fisiológico no ácido (pp. 2003, 2018-2019).",
+    "dose_adjustment_rule": "Evitar sobreutilización de IBP en lactantes; priorizar medidas no farmacológicas y descartar alergia a proteína de leche de vaca antes de suprimir ácido (pp. 2018-2019).",
+    "action_now": "Reevaluar indicación clínica real y limitar duración si se confirma indicación endoscópica.",
+    "monitoring_required": "Infecciones respiratorias, gastroenteritis y curva ponderal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 1.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "infant",
+      "neonate",
+      "pediatric"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2018-2019.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-007",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2009",
+    "source_section": "IBP en cirrosis con ascitis - Riesgo de PBE y C. difficile",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-IBP",
+    "context_domain": "comorbidity",
+    "condition_key": "ppi_cirrhosis_ascites_sbp_and_cdiff_risk",
+    "condition_label_es": "Cirrosis con ascitis o alto riesgo de infección nosocomial/entérica tratados con IBP",
+    "threshold_spec": "Ascitis / cirrosis hepática / hospitalización prolongada (p. 2009)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "El uso crónico o innecesario de IBP se asocia con mayor susceptibilidad a peritonitis bacteriana espontánea (PBE) en pacientes con ascitis, infección extrahospitalaria por C. difficile y neumonía nosocomial (p. 2009).",
+    "mechanism": "Supresión de la barrera ácida antimicrobiana gástrica que favorece sobrecrecimiento y translocación bacteriana (pp. 2003, 2009).",
+    "dose_adjustment_rule": "Limitar el uso de IBP exclusivamente a indicaciones clínicas claras y a la dosis efectiva más baja; deprescribir en pacientes con ascitis sin indicación activa (p. 2009).",
+    "action_now": "Reevaluar indicación continua en cada ingreso o control ambulatorio.",
+    "monitoring_required": "Signos de PBE (dolor abdominal, fiebre, encefalopatía) y diarrea por C. difficile.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ascites",
+      "cirrhosis",
+      "c_diff_risk"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K74",
+      "R18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2009.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-008",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2008-2009, 2024",
+    "source_section": "IBP uso crónico - Fracturas óseas, déficit B12 e hipomagnesemia",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-IBP",
+    "context_domain": "comorbidity",
+    "condition_key": "ppi_chronic_osteoporosis_fracture_and_b12_mg_risk",
+    "condition_label_es": "Uso crónico a largo plazo de IBP (>3 años o altas dosis) en osteoporosis o déficit nutricional",
+    "threshold_spec": "Uso crónico de IBP / osteoporosis / restricción dietética (pp. 2008-2009, 2024)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Asociación con mayor incidencia de fracturas de cadera, muñeca o columna relacionadas con osteoporosis, disminución de absorción de vitamina B12 (en uso diario >3 años o dosis altas) e hipomagnesemia (pp. 2008-2009, 2024).",
+    "mechanism": "Aclorhidria prolongada que reduce la solubilización/absorción de cianocobalamina unida a proteínas, magnesio y posiblemente calcio (pp. 2008-2009).",
+    "dose_adjustment_rule": "Limitar el tratamiento con IBP a la dosis mínima efectiva y duración estrictamente indicada; medir vitamina B12 sérica en tratamientos prolongados a dosis altas o dietas restrictivas y vigilar Mg2+ si toma diuréticos (pp. 2008-2009).",
+    "action_now": "Revisar necesidad de mantenimiento indefinido vs terapia a demanda o suspensión escalonada.",
+    "monitoring_required": "Vitamina B12 sérica, magnesio sérico y salud ósea en uso crónico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "osteoporosis",
+      "long_term_ppi",
+      "vitamin_b12_deficiency"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "M80",
+      "M81",
+      "E53.8"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2008-2009, 2024.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-009",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "IBP de primera generación - Reducción de dosis en genotipo CYP2C19 hipofuncionante",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-IBP",
+    "context_domain": "comorbidity",
+    "condition_key": "ppi_cyp2c19_poor_metabolizer_dose_reduction",
+    "condition_label_es": "Metabolizador lento/intermedio CYP2C19 en uso crónico de IBP de 1.ª generación",
+    "threshold_spec": "Genotipo CYP2C19 de función reducida tras lograr eficacia (p. 2008)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Mayor exposición sistémica a omeprazol, lansoprazol y pantoprazol (frecuente en 25-30% de asiáticos y ~60% de Oceanía frente a ~15% caucásicos/africanos), aumentando exposición crónica y posibles efectos adversos (p. 2008).",
+    "mechanism": "Menor aclaramiento hepático de IBP de primera generación por variantes alélicas hipofuncionantes de CYP2C19 (guía CPIC citada en p. 2008).",
+    "dose_adjustment_rule": "Para uso crónico de omeprazol, lansoprazol y pantoprazol una vez alcanzada eficacia clínica, reducir la dosis en pacientes con genotipo CYP2C19 que predice disminución de función (p. 2008).",
+    "action_now": "Ajustar a dosis de mantenimiento reducida cuando esté documentado el genotipo o considerar vonoprazan si disponible.",
+    "monitoring_required": "Control sintomático tras descenso de dosis.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "cyp2c19_poor_metabolizer"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-010",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013, 2025",
+    "source_section": "Misoprostol - Exacerbación de enfermedad intestinal inflamatoria",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MISOPROSTOL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "misoprostol_ibd_exacerbation_avoid",
+    "condition_label_es": "Enfermedad intestinal inflamatoria (EII) tratada con misoprostol",
+    "threshold_spec": "Colitis ulcerosa o enfermedad de Crohn activa/conocida (pp. 2013, 2025)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "El misoprostol provoca diarrea dosis-dependiente hasta en 30% de los pacientes y puede causar exacerbaciones clínicas de la enfermedad intestinal inflamatoria (pp. 2013, 2025).",
+    "mechanism": "Estimulación secretagoga intestinal e incremento de motilidad/inflamación mucosa en EII (p. 2013).",
+    "dose_adjustment_rule": "Evitar misoprostol como gastroprotector en pacientes con enfermedad intestinal inflamatoria; utilizar un IBP si requiere supresión ácida (pp. 2013, 2025).",
+    "action_now": "Sustituir por IBP (omeprazol, lansoprazol o pantoprazol) evitando AINEs si es posible.",
+    "monitoring_required": "Actividad inflamatoria intestinal y frecuencia de deposiciones.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OMEPRAZOL",
+        "inn_es": "Omeprazol",
+        "rationale": "Mayor eficacia gastroprotectora sin exacerbación de EII ni diarrea en 30% (pp. 2012-2013, 2022)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "cie10_prefix",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "inflammatory_bowel_disease",
+      "ibd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K50",
+      "K51"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013, 2025.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-011",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013, 2025",
+    "source_section": "Misoprostol - Contraindicación en mujeres en edad fértil sin anticoncepción",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MISOPROSTOL",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "misoprostol_childbearing_potential_avoid_without_contraception",
+    "condition_label_es": "Mujer en edad fértil con indicación gastroprotectora de misoprostol",
+    "threshold_spec": "Edad fértil (sin alto riesgo de complicación ulcerosa ni anticoncepción; pp. 2013, 2025)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Goodman 14e pp. 2013 y 2025 establece que el misoprostol está contraindicado para reducir el riesgo de úlceras por AINEs en mujeres en edad fértil (salvo riesgo extremo con anticoncepción segura), por aumento de contractilidad uterina y aborto.",
+    "mechanism": "Activación potente de receptores prostanoides uterinos induciendo contracciones miometriales, aborto o daño fetal (p. 2013).",
+    "dose_adjustment_rule": "NO prescribir misoprostol para gastroprotección en mujeres en edad fértil; emplear un IBP (p. 2013).",
+    "action_now": "Sustituir inmediatamente por un IBP para profilaxis de úlceras por AINEs.",
+    "monitoring_required": "Confirmación de embarazo negativo y anticoncepción si existiera indicación excepcional.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LANSOPRAZOL",
+        "inn_es": "Lansoprazol",
+        "rationale": "Aprobado por FDA para prevención de úlceras por AINEs sin efecto uterotónico (pp. 2008, 2020)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "childbearing_potential",
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z30",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013, 2025.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-012",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2013",
+    "source_section": "Sucralfato - Evitar en insuficiencia renal por sobrecarga de aluminio",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-SUCRALFATO",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "sucralfate_renal_failure_aluminum_overload",
+    "condition_label_es": "Insuficiencia renal (TFG <30 mL/min) tratada con sucralfato",
+    "threshold_spec": "TFG <30 mL/min / insuficiencia renal (p. 2013)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "El sucralfato contiene Al(OH)3 y debe evitarse en pacientes con insuficiencia renal porque corren riesgo de sobrecarga y toxicidad por aluminio (encefalopatía, osteoporosis, miopatía proximal); nunca combinar con antiácidos de aluminio (pp. 2013-2014).",
+    "mechanism": "Absorción de una fracción de Al3+ incapaz de excretarse adecuadamente por el riñón insuficiente (pp. 2013-2014).",
+    "dose_adjustment_rule": "Evitar sucralfato en insuficiencia renal moderada-grave; utilizar un IBP (que no se acumula en IRC con toma cada 24 h) cuando se requiera gastroprotección (pp. 2008, 2013).",
+    "action_now": "Sustituir por IBP en pauta diaria y suspender antiácidos con aluminio.",
+    "monitoring_required": "Función renal, calcemia/fosfatemia y síntomas neurológicos si hubo exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "No requiere ajuste renal ni aporta carga de aluminio (pp. 2008, 2941)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "renal_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-013",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013, 2025",
+    "source_section": "Bicarbonato de sodio - Riesgo en insuficiencia cardiaca y sobrecarga de sodio",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BICARBONATO-SODIO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "sodium_bicarbonate_hf_sodium_alkali_load",
+    "condition_label_es": "Insuficiencia cardiaca, hipertensión o dieta hiposódica con bicarbonato de sodio",
+    "threshold_spec": "Insuficiencia cardiaca / restricción de sodio (pp. 2013, 2025; FDA label)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "El bicarbonato de sodio se absorbe rápidamente y las cargas de sodio y álcali pueden precipitar retención hidrosalina, edema agudo de pulmón, descompensación cardiaca y alcalosis metabólica (pp. 2013, 2025).",
+    "mechanism": "Alta solubilidad acuosa y rápida absorción gástrica de Na+ y HCO3- sistémicos (pp. 2013-2014).",
+    "dose_adjustment_rule": "EVITAR bicarbonato de sodio en pacientes con insuficiencia cardiaca o dieta restringida en sodio; preferir antiácidos de Al3+/Mg2+ (si función renal normal) o IBP/antagonista H2 (pp. 2013-2014).",
+    "action_now": "Sustituir por alternativa libre de sobrecarga sódica.",
+    "monitoring_required": "Peso corporal, disnea, edemas y presión arterial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-HIDROXIDO-AL-MG",
+        "inn_es": "Hidróxido de aluminio y magnesio",
+        "rationale": "Baja absorción sistémica sin carga significativa de sodio en función renal conservada (pp. 2013-2014)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "cie10_prefix",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "heart_failure",
+      "sodium_restricted_diet"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I50",
+      "I10"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013, 2025.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-014",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2014, 2025",
+    "source_section": "Bicarbonato de sodio - Riesgo en insuficiencia renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BICARBONATO-SODIO",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "sodium_bicarbonate_renal_failure_alkalosis_na_load",
+    "condition_label_es": "Insuficiencia renal (TFG <30 mL/min) tratada con bicarbonato de sodio como antiácido",
+    "threshold_spec": "TFG <30 mL/min / insuficiencia renal (pp. 2013-2014, 2025)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Las cargas rápidas de sodio y productos alcalinos representan un grave riesgo en pacientes con insuficiencia renal (sobrecarga de volumen, hipertensión, alcalosis metabólica y síndrome leche-alcalinos si se asocia a calcio; pp. 2013-2014).",
+    "mechanism": "Incapacidad renal para depurar cargas agudas de bicarbonato y sodio absorbidas desde el estómago (pp. 2013-2014).",
+    "dose_adjustment_rule": "Evitar bicarbonato de sodio OTC como antiácido en insuficiencia renal; emplear famotidina ajustada o IBP según indicación (pp. 2008, 2013).",
+    "action_now": "Suspender antiácido sódico y evaluar alternativa segura.",
+    "monitoring_required": "Ionograma, bicarbonato sérico, presión arterial y sobrecarga hídrica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OMEPRAZOL",
+        "inn_es": "Omeprazol",
+        "rationale": "Sin acumulación en IRC ni carga de sodio o álcali (p. 2008)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "renal_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013-2014, 2025.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-015",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Carbonato de calcio - Hipercalcemia en uremia y síndrome leche-alcalinos",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CARBONATO-CALCIO",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "calcium_carbonate_uremia_hypercalcemia_milk_alkali",
+    "condition_label_es": "Insuficiencia renal / uremia (TFG <30 mL/min) o ingesta crónica alta con leche",
+    "threshold_spec": "TFG <30 mL/min o >=3-4 g/día en uremia (p. 2014)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Casi 15% del Ca2+ oral se absorbe: tan solo 3 a 4 g/día de CaCO3 pueden causar hipercalcemia problemática en pacientes con uremia; dosis crónicas altas con leche desencadenan síndrome de leche y alcalinos (alcalosis, hipercalcemia e insuficiencia renal; p. 2014).",
+    "mechanism": "Absorción intestinal ~15% de Ca2+ con depuración renal comprometida y carga alcalina asociada (p. 2014).",
+    "dose_adjustment_rule": "Limitar estrictamente o evitar carbonato de calcio como antiácido en pacientes urémicos y prohibir su ingestión crónica en grandes dosis (5-40 comp. 500 mg/día) con leche (p. 2014).",
+    "action_now": "Evaluar calcemia, función renal y utilizar IBP si requiere supresión ácida.",
+    "monitoring_required": "Calcio sérico, bicarbonato y creatinina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Sin aporte de calcio ni necesidad de ajuste renal (p. 2008)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "uremia",
+      "hypercalcemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5",
+      "E83.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-016",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Magaldrato - Toxicidad por aluminio y magnesio en insuficiencia renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MAGALDRATO",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "magaldrate_renal_failure_al_mg_accumulation",
+    "condition_label_es": "Insuficiencia renal (TFG <30 mL/min) tratada con magaldrato",
+    "threshold_spec": "TFG <30 mL/min / insuficiencia renal (pp. 2013-2014)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Magaldrato se convierte en el estómago en Mg(OH)2 y Al(OH)3; en insuficiencia renal la absorción de Al3+ puede contribuir a osteoporosis, encefalopatía y miopatía proximal, además de hipermagnesemia (p. 2014).",
+    "mechanism": "Conversión intragástrica a hidróxidos de Al3+ y Mg2+ cuya fracción absorbida depende de excreción renal (p. 2014).",
+    "dose_adjustment_rule": "Evitar magaldrato en pacientes con insuficiencia renal crónica.",
+    "action_now": "Sustituir por IBP si requiere control ácido.",
+    "monitoring_required": "Función renal, magnesemia y síntomas neurológicos/óseos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OMEPRAZOL",
+        "inn_es": "Omeprazol",
+        "rationale": "No requiere ajuste renal ni aporta cationes acumulables (p. 2008)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "renal_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-017",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Carbenoxolona - Hipertensión e hipopotasemia por pseudohiperaldosteronismo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CARBENOXOLONA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "carbenoxolone_hypertension_hypokalemia_hf_avoid",
+    "condition_label_es": "Hipertensión arterial, hipopotasemia o insuficiencia cardiaca con carbenoxolona",
+    "threshold_spec": "HTA / hipopotasemia / insuficiencia cardiaca (p. 2014)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Carbenoxolona inhibe la 11beta-hidroxiesteroide deshidrogenasa tipo I/II que protege al receptor mineralocorticoide de la activación por cortisol en la nefrona distal, provocando hipopotasemia e hipertensión arterial (p. 2014).",
+    "mechanism": "Activación excesiva de receptores de mineralocorticoides en la nefrona distal por cortisol no inactivado (p. 2014).",
+    "dose_adjustment_rule": "Evitar carbenoxolona (sustituida por fármacos antisecretores modernos como los IBP; p. 2014).",
+    "action_now": "Suspender y sustituir por IBP.",
+    "monitoring_required": "Presión arterial, potasemia y signos de sobrecarga hídrica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OMEPRAZOL",
+        "inn_es": "Omeprazol",
+        "rationale": "Cicatrización de úlceras muy superior sin efecto mineralocorticoide."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "cie10_prefix",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypertension",
+      "hypokalemia",
+      "heart_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I10",
+      "I50",
+      "E87.6"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-018",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2020",
+    "source_section": "Dexlansoprazol - No autorizado para úlceras activas",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEXLANSOPRAZOL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "dexlansoprazole_not_approved_active_peptic_ulcer",
+    "condition_label_es": "Úlcera gástrica o duodenal activa tratada con dexlansoprazol",
+    "threshold_spec": "Úlcera péptica activa (Cuadro 53-3 nota b p. 2020)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "El Cuadro 53-3 (nota b, p. 2020) advierte explícitamente que dexlansoprazol no ha sido autorizado para el tratamiento de las úlceras gastroduodenales activas.",
+    "mechanism": "Ausencia de indicación regulatoria aprobada para úlcera activa en Goodman 14e (p. 2020).",
+    "dose_adjustment_rule": "Utilizar omeprazol, lansoprazol, pantoprazol, rabeprazol o esomeprazol conforme al Cuadro 53-3 (p. 2020).",
+    "action_now": "Seleccionar un IBP con indicación aprobada para cicatrización de úlcera activa.",
+    "monitoring_required": "Respuesta sintomática y cicatrización endoscópica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OMEPRAZOL",
+        "inn_es": "Omeprazol",
+        "rationale": "Aprobado en úlcera gástrica y duodenal activas a 20 mg VO c/24 h (Cuadro 53-3 p. 2020)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "cie10_prefix",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "active_peptic_ulcer"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K25",
+      "K26",
+      "K27"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2020.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH53-019",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2009, 2017-2018, 2020",
+    "source_section": "Antagonistas H2 - Ineficaces en úlcera hemorrágica y esofagitis erosiva",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "context_domain": "comorbidity",
+    "condition_key": "h2_antagonists_not_recommended_bleeding_or_erosive",
+    "condition_label_es": "Úlcera péptica hemorrágica aguda o esofagitis erosiva grave",
+    "threshold_spec": "Hemorragia digestiva alta ulcerosa / ERGE erosiva (pp. 2009, 2017, 2020)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hay poca evidencia que justifique el uso de antagonistas H2 en úlceras hemorrágicas (ya no se recomiendan, pp. 2009, 2020) ni están indicados en enfermedad erosiva (Cuadro 53-2 nota a p. 2017); además desarrollan tolerancia en 3 días (p. 2011).",
+    "mechanism": "Supresión ácida insuficiente (~70% vs 80-95% de IBP) y taquifilaxia rápida en 3 días (pp. 2006, 2009, 2011, 2015).",
+    "dose_adjustment_rule": "En úlcera hemorrágica aguda administrar esomeprazol IV (80 mg bolo + 8 mg/h x 72 h) o pantoprazol IV; en esofagitis erosiva usar IBP (pp. 2015, 2017, 2020).",
+    "action_now": "Reemplazar antagonista H2 por IBP IV o VO según gravedad.",
+    "monitoring_required": "Estabilidad hemodinámica, hematocrito y cicatrización mucosa.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ESOMEPRAZOL",
+        "inn_es": "Esomeprazol",
+        "rationale": "Tratamiento preferido en úlcera hemorrágica aguda y esofagitis erosiva (pp. 2015, 2017, 2020)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "cie10_prefix",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "gi_bleeding",
+      "erosive_esophagitis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K92.0",
+      "K92.1",
+      "K92.2",
+      "K21.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2009, 2017-2018, 2020.",
     "validation_status": "validated"
   },
   {
