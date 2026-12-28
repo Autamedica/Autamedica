@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 9,
-    "pending_units": 69,
-    "completed_pages": 308,
+    "completed_units": 10,
+    "pending_units": 68,
+    "completed_pages": 334,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 11.54,
-    "page_coverage_pct": 10.33,
-    "wave_1_completed": 8,
+    "unit_coverage_pct": 12.82,
+    "page_coverage_pct": 11.2,
+    "wave_1_completed": 9,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 441,
+    "validated_monograph_drugs": 458,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 378,
-    "publication_pending_no_adult_dosing": 65,
+    "publication_approved_published": 392,
+    "publication_pending_no_adult_dosing": 68,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 65,
+    "publication_pending_total": 68,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 124,
-    "interactions_count": 669,
-    "patient_context_rules_count": 369,
-    "adverse_reactions_count": 236,
-    "therapeutic_alternatives_count": 149,
+    "families_count": 129,
+    "interactions_count": 706,
+    "patient_context_rules_count": 385,
+    "adverse_reactions_count": 250,
+    "therapeutic_alternatives_count": 157,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1314,13 +1314,13 @@
         "infectología_guardia",
         "macrólidos_tetraciclinas_clindamicina_linezolid"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 6,
-      "interactions_count": 9,
-      "context_rules_count": 5,
-      "adverse_rx_count": 4,
-      "alternatives_count": 3,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 6 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 23,
+      "interactions_count": 46,
+      "context_rules_count": 21,
+      "adverse_rx_count": 18,
+      "alternatives_count": 11,
+      "validation_notes": "Extracción completa verificada de Cap. 60 (pp. 2201-2226, Conan MacDougall; APP-01 pp. 2927, 2935, 2962; Cap. 29 pp. 1067, 1069-1071, 1073; Cap. 18 p. 635): inventario real congelado en 23 principios activos primarios (6 previos sin modificar: 5 publicados [DRG-AZITROMICINA, DRG-CLARITROMICINA, DRG-CLINDAMICINA, DRG-DOXICICLINA, DRG-ERITROMICINA] + DRG-TELITROMICINA bloqueado en NULL; + 17 nuevos: 11 con dosis adulta numérica en Goodman 14e [DRG-TETRACICLINA, DRG-MINOCICLINA, DRG-TIGECICLINA, DRG-ERAVACICLINA, DRG-OMADACICLINA, DRG-FIDAXOMICINA, DRG-LINEZOLID, DRG-TEDIZOLID, DRG-LEFAMULINA, DRG-QUINUPRISTINA-DALFOPRISTINA, DRG-CLORANFENICOL], 2 con NULL en Goodman rellenados con openFDA setid/fecha [DRG-DEMECLOCICLINA, DRG-LINCOMICINA], 1 con NULL en Goodman rellenado con DailyMed setid/fecha [DRG-MUPIROCINA], y 3 nuevos bloqueados explícitamente con guardia_adult_dosing=NULL [DRG-RETAPAMULINA, DRG-CETROMICINA, DRG-SOLITROMICINA]), 8 familias (3 previas + 5 nuevas: FAM-OXAZOLIDINONAS, FAM-PLEUROMUTILINAS, FAM-ESTREPTOGRAMINAS, FAM-FENICOLES, FAM-ACIDOS-SEUDOMONICOS), 46 interacciones (9 previas + 37 nuevas sin duplicar ninguno de los pares previos que tocan CH-60, integrando Linezolid x FAM-IMAO / FAM-ANTIDEPRESIVOS-TRICICLICOS / FAM-SIMPATICOMIMETICOS-SNC-MIXTOS tras el merge de CH-14 y CH-18, y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), 18 RAM (4 previas + 14 nuevas) y 11 alternativas terapéuticas (3 previas + 8 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 60: Inhibidores de la síntesis de proteínas, pp. PDF 2201–2226."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T07:53:49.196555+00:00"
+  "validated_at": "2026-12-28T08:42:49.914343+00:00"
 }

@@ -1,5 +1,23 @@
 [
   {
+    "id": "FAM-ACIDOS-SEUDOMONICOS",
+    "name_es": "Ácidos seudomónicos (mupirocina)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2221",
+    "category": "Antibacteriano tópico inhibidor de isoleucil-tRNA sintasa",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Unión reversible e inhibición competitiva de la isoleucil-tRNA sintasa bacteriana, agotando el aminoacil-tRNA necesario para la síntesis proteica en cocos grampositivos (p. 2221).",
+    "class_guardia_alerts": [
+      "Uso exclusivamente tópico dermatológico o ungüento intranasal específico; evitar contacto ocular (irritación prolongada; p. 2221).",
+      "Evitar aplicación del ungüento con polietilenglicol sobre grandes superficies en insuficiencia renal moderada a grave por riesgo de absorción y acumulación de polietilenglicol (p. 2221)."
+    ],
+    "cross_reactivity_notes": "Mecanismo único sin resistencia cruzada documentada con otras clases de antibióticos (p. 2221).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2221.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-AGONISTAS-ALFA1",
     "name_es": "Agonistas selectivos de los receptores adrenérgicos α1",
     "parent_family_id": null,
@@ -1271,6 +1289,44 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ESTREPTOGRAMINAS",
+    "name_es": "Estreptograminas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203, 2217-2218, 2224",
+    "category": "Antibacteriano IV sinérgico anti-grampositivos multirresistentes (50S)",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Combinación fija 30:70 de quinupristina (estreptogramina B) y dalfopristina (estreptogramina A) con unión cooperativa sinérgica a la subunidad ribosómica 50S que bloquea la elongación polipeptídica y la formación de la cadena peptídica (p. 2217).",
+    "class_guardia_alerts": [
+      "Inhibe CYP3A4 con riesgo de toxicidad grave con sustratos de margen estrecho o que prolongan QTc (p. 2218).",
+      "Alta incidencia de dolor y flebitis en sitio de infusión (preferir catéter venoso central) y artralgias/mialgias (p. 2218).",
+      "Ineficaz frente a Enterococcus faecalis (intrínsecamente resistente, Cuadro 60-1 p. 2203); reservada para E. faecium resistente a vancomicina cuando no hay alternativas mejores (p. 2218)."
+    ],
+    "cross_reactivity_notes": "Resistencia cruzada con macrólidos y lincosamidas cuando existen metilasas ribosómicas tipo erm (convierte la combinación en bacteriostática y compromete su eficacia en endocarditis; p. 2218).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203, 2217-2218, 2224.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-FENICOLES",
+    "name_es": "Fenicoles",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2218-2221, 2224",
+    "category": "Antibacteriano de amplio espectro inhibidor de peptidiltransferasa 50S (reservado)",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Se une reversiblemente a la subunidad ribosómica 50S en el sitio peptidiltransferasa impidiendo la transpeptidación y la síntesis proteica bacteriana, e inhibe además ribosomas mitocondriales 70S en células de mamíferos (pp. 2218-2220).",
+    "class_guardia_alerts": [
+      "USO ESTRICTAMENTE RESERVADO a infecciones potencialmente mortales sin alternativa segura por riesgo de discrasias sanguíneas letales (aplasia medular idiosincrásica ~1:30 000 y supresión dosis-dependiente >=25 mcg/mL; pp. 2218, 2220).",
+      "Síndrome del lactante gris potencialmente mortal (40% mortalidad) en recién nacidos y prematuros por inmadurez de glucuroniltransferasa y aclaramiento renal (pp. 2220-2221).",
+      "Inhibe isoenzimas CYP hepáticas prolongando semividas de fármacos concomitantes (p. 2221)."
+    ],
+    "cross_reactivity_notes": "Sitio de unión ribosómica 50S cercano al de macrólidos y clindamicina, con posible interferencia farmacodinámica si se administran simultáneamente (pp. 2212, 2219).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2218-2221, 2224.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-FIBRATOS",
     "name_es": "Derivados del ácido fíbrico (fibratos, agonistas PPARα)",
     "parent_family_id": null,
@@ -1957,6 +2013,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-OXAZOLIDINONAS",
+    "name_es": "Oxazolidinonas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203, 2214-2216, 2223",
+    "category": "Antibacteriano sintético anti-grampositivos multirresistentes (50S)",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Inhibidores sintéticos de la síntesis de proteínas que se unen al sitio P de la subunidad ribosómica 50S e impiden la formación del complejo de iniciación ribosoma-fMet-tRNA mayor (mecanismo único sin resistencia cruzada habitual con otros antibacterianos; p. 2214).",
+    "class_guardia_alerts": [
+      "Mielosupresión (trombocitopenia más frecuente desde los 7-10 días, anemia, leucopenia y pancitopenia): vigilar recuento plaquetario, en especial si duración >2 semanas (pp. 2215-2216).",
+      "Toxicidad mitocondrial con uso prolongado (>=6 semanas, aunque acidosis láctica puede surgir precozmente): neuropatía periférica, neuritis óptica y acidosis láctica (p. 2216).",
+      "Linezolid es inhibidor débil inespecífico de la MAO: evitar asociación con ISRS/IRSN/serotoninérgicos, simpaticomiméticos o ingesta >100 mg/día de tiramina por síndrome serotoninérgico y crisis hipertensiva (p. 2216)."
+    ],
+    "cross_reactivity_notes": "Sin resistencia cruzada habitual con β-lactámicos, glucopéptidos o macrólidos; la resistencia por mutaciones en rRNA 23S o metiltransferasa transferible es poco frecuente y tedizolid puede conservar actividad frente a algunos aislados resistentes a linezolid (p. 2215).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203, 2214-2216, 2223.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-PARAAMINOFENOL",
     "name_es": "Derivados del paraaminofenol (Paracetamol)",
     "parent_family_id": null,
@@ -1992,6 +2067,24 @@
     "cross_reactivity_notes": "Sensibilidad cruzada entre penicilinas por determinante mayor (peniciloílo) y determinantes menores. En embarazadas con sífilis alérgicas a penicilina no existen alternativas comprobadas y se requiere desensibilización aguda en UCI.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Cuadro 58-1, pp. 2147-2158, 2172-2173.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PLEUROMUTILINAS",
+    "name_es": "Pleuromutilinas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2216-2217, 2223-2224",
+    "category": "Antibacteriano inhibidor del centro peptidiltransferasa 50S",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Se unen a la subunidad ribosómica 50S cerca de los sitios A y P e inhiben la formación del enlace peptídico mediante un mecanismo único (bactericida habitual en lefamulina frente a grampositivos; p. 2216).",
+    "class_guardia_alerts": [
+      "Retapamulina es exclusivamente tópica (crema/ungüento al 1% para impétigo); evitar contacto ocular y mucosas (p. 2217).",
+      "Lefamulina prolonga el intervalo QT (vigilar pacientes con riesgo arrítmico) y es sustrato de CYP3A4: evitar con inhibidores o inductores potentes de CYP3A4 (p. 2217)."
+    ],
+    "cross_reactivity_notes": "Pese a cierta superposición de sitio en 50S con oxazolidinonas, lincosamidas, fenicoles y estreptograminas, la resistencia cruzada es poco frecuente (p. 2216).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2216-2217, 2223-2224.",
     "validation_status": "validated"
   },
   {

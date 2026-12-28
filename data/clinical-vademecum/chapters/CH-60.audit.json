@@ -1,0 +1,205 @@
+{
+  "chapter_id": "CH-60",
+  "completed_at": "2026-12-28T07:59:50.157109+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 60 (pp. 2201-2226, Conan MacDougall; APP-01 pp. 2927, 2935, 2962; Cap. 29 pp. 1067, 1069-1071, 1073; Cap. 18 p. 635): inventario real congelado en 23 principios activos primarios (6 previos sin modificar: 5 publicados [DRG-AZITROMICINA, DRG-CLARITROMICINA, DRG-CLINDAMICINA, DRG-DOXICICLINA, DRG-ERITROMICINA] + DRG-TELITROMICINA bloqueado en NULL; + 17 nuevos: 11 con dosis adulta numérica en Goodman 14e [DRG-TETRACICLINA, DRG-MINOCICLINA, DRG-TIGECICLINA, DRG-ERAVACICLINA, DRG-OMADACICLINA, DRG-FIDAXOMICINA, DRG-LINEZOLID, DRG-TEDIZOLID, DRG-LEFAMULINA, DRG-QUINUPRISTINA-DALFOPRISTINA, DRG-CLORANFENICOL], 2 con NULL en Goodman rellenados con openFDA setid/fecha [DRG-DEMECLOCICLINA, DRG-LINCOMICINA], 1 con NULL en Goodman rellenado con DailyMed setid/fecha [DRG-MUPIROCINA], y 3 nuevos bloqueados explícitamente con guardia_adult_dosing=NULL [DRG-RETAPAMULINA, DRG-CETROMICINA, DRG-SOLITROMICINA]), 8 familias (3 previas + 5 nuevas: FAM-OXAZOLIDINONAS, FAM-PLEUROMUTILINAS, FAM-ESTREPTOGRAMINAS, FAM-FENICOLES, FAM-ACIDOS-SEUDOMONICOS), 46 interacciones (9 previas + 37 nuevas sin duplicar ninguno de los pares previos que tocan CH-60, integrando Linezolid x FAM-IMAO / FAM-ANTIDEPRESIVOS-TRICICLICOS / FAM-SIMPATICOMIMETICOS-SNC-MIXTOS tras el merge de CH-14 y CH-18, y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), 18 RAM (4 previas + 14 nuevas) y 11 alternativas terapéuticas (3 previas + 8 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 5,
+      "updated": 0,
+      "total_in_table": 128
+    },
+    "active_ingredients.json": {
+      "added": 17,
+      "updated": 0,
+      "total_in_table": 449
+    },
+    "interactions.json": {
+      "added": 37,
+      "updated": 0,
+      "total_in_table": 672
+    },
+    "patient_context_rules.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 367
+    },
+    "adverse_reactions.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 237
+    },
+    "therapeutic_alternatives.json": {
+      "added": 8,
+      "updated": 0,
+      "total_in_table": 148
+    }
+  },
+  "issue_ref": "#1359",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 60: Inhibidores de la síntesis de proteínas",
+    "author": "Conan MacDougall",
+    "pages_pdf": "2201-2226",
+    "page_count": 26,
+    "appendix_i_pages_used": [
+      2927,
+      2935,
+      2962
+    ],
+    "cross_chapter_pages_consulted": [
+      1067,
+      1069,
+      1070,
+      1071,
+      1073
+    ]
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 15,
+      "interactions": 20,
+      "note": "Estimación previa en #1325 y #1359; no es dato."
+    },
+    "existing_loaded": {
+      "families": 3,
+      "active_ingredients": 6,
+      "interactions": 9,
+      "patient_context_rules": 5,
+      "adverse_reactions": 4,
+      "therapeutic_alternatives": 3
+    },
+    "new_added_ch60": {
+      "families": 5,
+      "active_ingredients": 17,
+      "interactions": 37,
+      "patient_context_rules": 16,
+      "adverse_reactions": 14,
+      "therapeutic_alternatives": 8
+    },
+    "frozen_total_ch60": {
+      "families": 8,
+      "active_ingredients": 23,
+      "interactions": 46,
+      "patient_context_rules": 21,
+      "adverse_reactions": 18,
+      "therapeutic_alternatives": 11
+    }
+  },
+  "dosing_breakdown_new_17": {
+    "goodman_14e_numeric": [
+      "DRG-TETRACICLINA",
+      "DRG-MINOCICLINA",
+      "DRG-TIGECICLINA",
+      "DRG-ERAVACICLINA",
+      "DRG-OMADACICLINA",
+      "DRG-FIDAXOMICINA",
+      "DRG-LINEZOLID",
+      "DRG-TEDIZOLID",
+      "DRG-LEFAMULINA",
+      "DRG-QUINUPRISTINA-DALFOPRISTINA",
+      "DRG-CLORANFENICOL"
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-DEMECLOCICLINA",
+        "inn_es": "Demeclociclina",
+        "label_drug": "Demeclocycline Hydrochloride tablets (Amneal Pharmaceuticals of New York LLC)",
+        "set_id": "539add06-e0a0-401a-b4f6-20776084aa9c",
+        "published_date": "2026-04-02",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:539add06-e0a0-401a-b4f6-20776084aa9c"
+      },
+      {
+        "drug_id": "DRG-LINCOMICINA",
+        "inn_es": "Lincomicina",
+        "label_drug": "Lincomycin Injection (XGen Pharmaceuticals DJB, Inc.)",
+        "set_id": "61f4851d-d919-400d-912a-05eb9dca11d4",
+        "published_date": "2026-12-08",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:61f4851d-d919-400d-912a-05eb9dca11d4"
+      }
+    ],
+    "dailymed_for_goodman_null": [
+      {
+        "drug_id": "DRG-MUPIROCINA",
+        "inn_es": "Mupirocina",
+        "label_drug": "BACTROBAN NASAL (mupirocin calcium ointment 2%)",
+        "set_id": "b5777cde-7cd5-4fc8-a5a1-0ef4ddf6b5b1",
+        "published_date": "2012-10-25",
+        "source_url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/b5777cde-7cd5-4fc8-a5a1-0ef4ddf6b5b1.xml"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-RETAPAMULINA",
+        "inn_es": "Retapamulina",
+        "goodman_pages": "pp. 2216-2217, 2224",
+        "reason": "Goodman 14e p. 2217 cita solo 'capa delgada de crema al 1% dos veces al día' sin cantidad numérica de masa/volumen administrada; 0 etiquetas activas en openFDA; DailyMed histórico (Altabax, setid 9fae06b5-bbd5-400a-a7a6-3a4e238361f8, 2010-10-09) especifica únicamente superficie <=100 cm2 sin unidad de masa/volumen por dosis."
+      },
+      {
+        "drug_id": "DRG-CETROMICINA",
+        "inn_es": "Cetromicina",
+        "goodman_pages": "pp. 2207-2208",
+        "reason": "Desarrollo detenido o retrasado tras revisiones desfavorables de la FDA (p. 2208); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-SOLITROMICINA",
+        "inn_es": "Solitromicina",
+        "goodman_pages": "pp. 2207-2208",
+        "reason": "Desarrollo detenido o retrasado tras revisiones desfavorables de la FDA (p. 2208); sin dosis adulta en Goodman 14e y 0 etiquetas en openFDA/DailyMed."
+      }
+    ]
+  },
+  "existing_ch60_untouched": {
+    "published_drugs_5": [
+      "DRG-AZITROMICINA",
+      "DRG-CLARITROMICINA",
+      "DRG-CLINDAMICINA",
+      "DRG-DOXICICLINA",
+      "DRG-ERITROMICINA"
+    ],
+    "blocked_pending_1": "DRG-TELITROMICINA (retirada en EE.UU.; dosis NULL mantenida intacta en pending_clinical_approval)",
+    "families_3": [
+      "FAM-LINCOSAMIDAS",
+      "FAM-MACROLIDOS",
+      "FAM-TETRACICLINAS"
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "veterinary_only": [
+      "Tiamfenicol (p. 2218, medicina veterinaria)",
+      "Florfenicol (p. 2218, medicina veterinaria)"
+    ],
+    "natural_precursors_non_clinical": [
+      "Pristinamicina IA y IIA (p. 2217, precursores naturales solubles como quinupristina/dalfopristina)"
+    ],
+    "comparators_or_other_primary_chapters": [
+      "Rifampicina, Rifabutina, Etambutol, Estreptomicina -> CH-65 (pp. 2206-2207, 2211-2212, 2221)",
+      "Itraconazol -> CH-61 (pp. 2207, 2212)",
+      "Vancomicina -> CH-58 (pp. 2211, 2214-2215)",
+      "Penicilina G, Amoxicilina, Ceftriaxona -> CH-58 (pp. 2206, 2211)",
+      "Metronidazol -> CH-57 (p. 2206)",
+      "Omeprazol, Lansoprazol, Subsalicilato de bismuto -> CH-53 (pp. 2204, 2206, 2211)",
+      "Primaquina, Pirimetamina, Quinina -> CH-66/CH-67 (pp. 2213-2214)",
+      "Fenitoína, Carbamazepina, Valproato -> CH-20 (pp. 2207, 2212, 2221)",
+      "Fenobarbital, Triazolam -> CH-22 (pp. 2212, 2221)",
+      "Warfarina -> CH-36 (pp. 2212, 2221)",
+      "Digoxina, Amiodarona -> CH-33/CH-34 (pp. 2211-2212)",
+      "Ciclosporina -> CH-39 (pp. 2212, 2218)",
+      "Teofilina -> CH-44 (p. 2212)",
+      "Corticoesteroides -> CH-50 (p. 2212)"
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Clindamicina x bloqueadores neuromusculares (CH-13, p. 2214) — pendiente PR CH-13",
+    "Claritromicina / Eritromicina x Triazolam (CH-22, p. 2212) — pendiente PR CH-22",
+    "Claritromicina / Eritromicina x alcaloides de la vinca (CH-70, p. 2212) — pendiente PR CH-70",
+    "Linezolid x dieta >100 mg/día de tiramina (trigger dietético no modelado aún en active_ingredients, p. 2216) y azul de metileno (Cap. 18 p. 635)"
+  ],
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false
+  }
+}

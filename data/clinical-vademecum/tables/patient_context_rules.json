@@ -6015,6 +6015,638 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH60-001",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204, 2206-2207, 2222",
+    "source_section": "Tetraciclinas - Contraindicación en embarazo",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-TETRACICLINAS",
+    "context_domain": "pregnancy",
+    "condition_key": "tetracyclines_pregnancy_contraindicated",
+    "condition_label_es": "Embarazo (quelación ósea/dental fetal y hepatotoxicidad materna)",
+    "threshold_spec": "Gestación (pp. 2206-2207, 2222)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Las tetraciclinas cruzan la placenta causando coloración parda permanente de dientes fetales, disminución del crecimiento óseo fetal y mayor susceptibilidad materna a hepatotoxicidad grave (pp. 2204, 2206-2207).",
+    "mechanism": "Depósito como quelato de calcio en dentina/esmalte y hueso fetal en mineralización e interferencia metabólica hepática materna (pp. 2204, 2206-2207).",
+    "dose_adjustment_rule": "EVITAR en mujeres embarazadas (pp. 2207, 2222) salvo rickettsiosis potencialmente mortal sin otra alternativa segura.",
+    "action_now": "Sustituir por macrólido (azitromicina) o β-lactámico apropiado según indicación.",
+    "monitoring_required": "Evaluación obstétrica y selección antibiótica segura.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Eficaz en Chlamydia y NAC atípica sin depósito óseo/dental fetal (pp. 2209-2211)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34",
+      "O09"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204, 2206-2207, 2222.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-002",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2206-2207, 2222",
+    "source_section": "Tetraciclinas - Evitar en niños menores de 8 años",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-TETRACICLINAS",
+    "context_domain": "age_pediatric",
+    "condition_key": "tetracyclines_pediatric_under_8_years",
+    "condition_label_es": "Niños menores de 8 años (coloración dental y crecimiento óseo)",
+    "threshold_spec": "Edad <8 años (pp. 2206-2207, 2222)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Coloración parda permanente de los dientes permanentes en calcificación (riesgo máximo entre 2 meses y 5 años) y posible disminución del crecimiento óseo; lactantes pequeños pueden desarrollar seudotumor cerebral (p. 2207).",
+    "mechanism": "Acumulación en hueso, dentina y esmalte de dientes no erupcionados (pp. 2204, 2207).",
+    "dose_adjustment_rule": "Evitar en niños <8 años (p. 2207) EXCEPTO en fiebre exantemática de las Montañas Rocosas, erliquiosis o anaplasmosis graves donde doxiciclina salva la vida (p. 2206).",
+    "action_now": "Usar azitromicina o β-lactámico pediátrico cuando el germen no exija tetraciclina.",
+    "monitoring_required": "Limitar duración al mínimo si la indicación vital obliga su uso.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Alternativa pediátrica sin toxicidad dental/esquelética (p. 2210)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 8.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pediatric"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2206-2207, 2222.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-003",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2204",
+    "source_section": "Tetraciclinas - Excreción elevada en leche humana",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-TETRACICLINAS",
+    "context_domain": "lactation",
+    "condition_key": "tetracyclines_lactation_milk_transfer",
+    "condition_label_es": "Lactancia materna",
+    "threshold_spec": "Lactancia activa (p. 2204)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Se alcanzan concentraciones relativamente altas de tetraciclinas en la leche humana con riesgo teórico de exposición del lactante.",
+    "mechanism": "Paso elevado a la leche materna por lipofilia/distribución tisular amplia (p. 2204).",
+    "dose_adjustment_rule": "Evitar tratamientos prolongados durante la lactancia o preferir alternativas compatibles (p. ej. azitromicina o β-lactámicos) si la situación clínica lo permite.",
+    "action_now": "Valorar curso breve vs suspensión temporal o alternativa segura según indicación.",
+    "monitoring_required": "Tolerabilidad GI y erupción/candidiasis del lactante.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Alternativa habitual en lactancia cuando cubre el germen."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "lactation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z39.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2204.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-004",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204, 2206-2207",
+    "source_section": "Tetraciclina - Insuficiencia renal (acumulación y azotemia)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TETRACICLINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "tetracycline_renal_impairment_azotemia",
+    "condition_label_es": "Insuficiencia renal (ClCr <50 mL/min) tratada con tetraciclina",
+    "threshold_spec": "ClCr <50 mL/min / nefropatía (pp. 2204, 2206-2207)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Agravamiento de hiperazoemia por efectos catabólicos y acumulación plasmática (58% excreción renal sin cambios) con mayor riesgo de toxicidad hepática y renal (pp. 2204, 2206-2207; APP-01 p. 2962).",
+    "mechanism": "Eliminación predominantemente renal (58 ± 8%) reducida en disfunción renal (pp. 2204, 2962).",
+    "dose_adjustment_rule": "Evitar tetraciclina en insuficiencia renal; preferir doxiciclina (o minociclina), que no requiere ajuste renal (pp. 2204-2205).",
+    "action_now": "Sustituir por doxiciclina o reducir dosis y controlar función renal/hepática.",
+    "monitoring_required": "Creatinina, urea/BUN y transaminasas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "Eliminación dual biliar/renal que no requiere ajuste en insuficiencia renal (pp. 2204-2205)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204, 2206-2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-005",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204, 2207",
+    "source_section": "Demeclociclina - Insuficiencia renal (acumulación y DI nefrógena)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEMECLOCICLINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "demeclocycline_renal_impairment_azotemia",
+    "condition_label_es": "Insuficiencia renal (ClCr <50 mL/min) tratada con demeclociclina",
+    "threshold_spec": "ClCr <50 mL/min / nefropatía (pp. 2204, 2207; FDA label)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Eliminación principalmente renal; riesgo de acumulación, empeoramiento de azotemia y diabetes insípida nefrógena con hipernatremia/deshidratación (pp. 2204, 2207).",
+    "mechanism": "Aclaramiento renal reducido e inhibición de vasopresina en túbulos colectores (pp. 2204, 2207).",
+    "dose_adjustment_rule": "Evitar en insuficiencia renal para uso antibiótico (preferir doxiciclina) o reducir dosis y prolongar intervalo bajo vigilancia estrecha (FDA label).",
+    "action_now": "Evaluar función renal y sodio sérico antes y durante el tratamiento.",
+    "monitoring_required": "Diuresis, natremia, creatinina y BUN.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "Tetraciclina preferida sin acumulación renal ni diabetes insípida nefrógena (pp. 2204-2205, 2207)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204, 2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-006",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204-2205",
+    "source_section": "Tigeciclina - Ajuste obligatorio en daño hepático significativo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TIGECICLINA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "tigecycline_significant_hepatic_impairment",
+    "condition_label_es": "Daño hepático significativo tratado con tigeciclina",
+    "threshold_spec": "Disfunción hepática significativa / Child-Pugh C (pp. 2204-2205)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción de la depuración biliar/hepática de tigeciclina con acumulación sistémica y mayor toxicidad gastrointestinal (p. 2205).",
+    "mechanism": "Eliminación mayoritariamente hepática/biliar sin cambios (pp. 2204, 2222).",
+    "dose_adjustment_rule": "Administrar impregnación de 100 mg IV y REDUCIR mantenimiento a 25 mg IV cada 12 h (en lugar de 50 mg c/12 h; p. 2205).",
+    "action_now": "Confirmar grado de hepatopatía antes de prescribir mantenimiento estándar.",
+    "monitoring_required": "Tolerabilidad digestiva, hepatograma y respuesta infecciosa.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204-2205.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-007",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204-2205, 2222",
+    "source_section": "Tigeciclina - Niveles séricos bajos en bacteriemia y riesgo de mortalidad",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TIGECICLINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "tigecycline_bacteremia_mortality_risk",
+    "condition_label_es": "Bacteriemia endovascular o infección grave con alternativas disponibles",
+    "threshold_spec": "Bacteriemia endovascular o alternativa bactericida disponible (pp. 2204-2205, 2222)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Concentraciones séricas bajas insuficientes en bacteriemias de foco endovascular y aumento estadísticamente significativo de mortalidad frente a comparadores en análisis combinados FDA (pp. 2204-2205, 2222).",
+    "mechanism": "Distribución tisular rápida y extensa que mantiene concentraciones séricas bajas (pp. 2204, 2222).",
+    "dose_adjustment_rule": "Reservar tigeciclina como tratamiento alternativo cuando no existan opciones superiores; NO emplear en monoterapia para bacteriemia endovascular (pp. 2204, 2222).",
+    "action_now": "Valorar antibacterianos con adecuada concentración sérica (p. ej. linezolid en grampositivos o eravaciclina/combinaciones según foco).",
+    "monitoring_required": "Hemocultivos de control, estabilidad hemodinámica y evolución clínica diaria.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "bacteremia",
+      "endocarditis",
+      "septic_shock"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "A41",
+      "I33"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204-2205, 2222.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-008",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204-2205",
+    "source_section": "Eravaciclina - Ajuste en daño hepático grave",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ERAVACICLINA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "eravacycline_severe_hepatic_impairment",
+    "condition_label_es": "Daño hepático grave tratado con eravaciclina",
+    "threshold_spec": "Disfunción hepática grave / Child-Pugh C (pp. 2204-2205)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución del aclaramiento hepático y CYP3A4 con exposición sistémica prolongada.",
+    "mechanism": "Metabolismo hepático CYP3A4 y excreción biliar predominante (pp. 2204, 2207).",
+    "dose_adjustment_rule": "Mantener 1 mg/kg IV y REDUCIR frecuencia a cada 24 h (en lugar de cada 12 h) en daño hepático grave (p. 2205).",
+    "action_now": "Ajustar intervalo posológico y revisar inhibidores/inductores CYP3A4 concomitantes.",
+    "monitoring_required": "Hepatograma, náuseas y respuesta clínica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204-2205.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-009",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2205, 2207",
+    "source_section": "Tigeciclina - Uso pediátrico no establecido (<18 años)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TIGECICLINA",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "tigecycline_pediatric_not_established",
+    "condition_label_es": "Pacientes pediátricos <18 años tratados con tigeciclina",
+    "threshold_spec": "Edad <18 años (dosis no establecida, p. 2205)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Las dosis de tigeciclina (así como eravaciclina y omadaciclina) no se han establecido en pacientes pediátricos y conlleva riesgos de clase sobre dientes/huesos en <8 años (pp. 2205, 2207).",
+    "mechanism": "Ausencia de posología pediátrica establecida en Cap. 60 y efecto quelante óseo/dental de tetraciclinas (pp. 2205, 2207).",
+    "dose_adjustment_rule": "Evitar en población pediátrica salvo indicación de rescate evaluada por infectología pediátrica; seleccionar alternativa con dosis pediátrica establecida (p. 2205).",
+    "action_now": "Confirmar edad antes de dispensar y consultar alternativas pediátricas.",
+    "monitoring_required": "Signos clínicos, dentición/hueso y tolerabilidad.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 18.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pediatric"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2205, 2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-010",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2215",
+    "source_section": "Linezolid - Administración post-hemodiálisis",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-LINEZOLID",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "linezolid_hemodialysis_post_session",
+    "condition_label_es": "Hemodiálisis (eliminación dialítica de linezolid y metabolitos)",
+    "threshold_spec": "Hemodiálisis o ERC estadio 5 en diálisis (p. 2215)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Linezolid y sus dos productos principales de oxidación se eliminan durante la hemodiálisis, con riesgo de infradosificación si se administra antes de la sesión; además algunos estudios sugieren acumulación de metabolitos en disfunción renal (p. 2215).",
+    "mechanism": "Depuración extracorpórea de linezolid y metabolitos oxidativos durante hemodiálisis (p. 2215).",
+    "dose_adjustment_rule": "No requiere ajuste de dosis basal según fabricante, pero DEBE administrarse DESPUÉS de la sesión de hemodiálisis (p. 2215).",
+    "action_now": "Programar la dosis correspondiente inmediatamente al finalizar la hemodiálisis y vigilar recuento plaquetario si cursa >10-14 días.",
+    "monitoring_required": "Hemograma/plaquetas seriados y coordinación horaria con turno de diálisis.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "dialysis",
+      "hemodialysis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z99.2",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2215.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-011",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2215-2216",
+    "source_section": "Linezolid - Riesgo de mielosupresión/trombocitopenia y uso >2 semanas",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-LINEZOLID",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "linezolid_thrombocytopenia_prolonged_course",
+    "condition_label_es": "Trombocitopenia previa, riesgo de hemorragia o tratamiento >14 días con linezolid",
+    "threshold_spec": "Plaquetas bajas / riesgo hemorrágico / duración >2 semanas (pp. 2215-2216)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo elevado de trombocitopenia (inicio típico a los 7-10 días), anemia, leucopenia o pancitopenia, y en usos >=6 semanas toxicidad mitocondrial grave (neuropatía periférica, neuritis óptica 18%, acidosis láctica; pp. 2215-2216).",
+    "mechanism": "Inhibición de síntesis de proteínas mitocondriales y supresión hematopoyética reversible (pp. 2215-2216).",
+    "dose_adjustment_rule": "Vigilar semanalmente el recuento plaquetario y hemograma; evitar tratamientos prolongados si existen fármacos alternativos o considerar tedizolid/vancomicina según cuadro (pp. 2215-2216).",
+    "action_now": "Solicitar hemograma basal y semanal; suspender si cae recuento plaquetario o aparecen parestesias/alteración visual.",
+    "monitoring_required": "Hemograma con plaquetas, lactato sérico y agudeza visual en tratamientos >2 semanas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "inn_es": "Vancomicina",
+        "rationale": "Alternativa anti-MRSA sin mielosupresión mitocondrial ni riesgo de neuritis óptica en cursos prolongados."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "thrombocytopenia",
+      "bleeding_risk",
+      "prolonged_therapy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D69.6"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2215-2216.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-012",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2217",
+    "source_section": "Lefamulina - Vigilancia en pacientes con riesgo de prolongación QT",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-LEFAMULINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "lefamulin_qt_prolongation_arrhythmia_risk",
+    "condition_label_es": "Prolongación de QTc, arritmias ventriculares o cardiopatía predisponente con lefamulina",
+    "threshold_spec": "Arritmias / síndrome QT largo / bradicardia / hipopotasemia (p. 2217)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Se ha observado prolongación del intervalo QT con lefamulina, aumentando el riesgo de arritmias ventriculares en pacientes con factores de riesgo (p. 2217).",
+    "mechanism": "Alteración de la repolarización ventricular (QTc) potenciada por alteraciones electrolíticas o cardiopatía (p. 2217).",
+    "dose_adjustment_rule": "Evitar si existen alternativas seguras sin prolongación QT (p. ej. doxiciclina en NAC ambulatoria); si se utiliza, corregir K+/Mg2+ y monitorizar ECG.",
+    "action_now": "Realizar ECG basal y de control y revisar comedicación que prolongue QT o inhiba CYP3A4.",
+    "monitoring_required": "ECG (QTc), potasio y magnesio séricos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "Cobertura de neumonía adquirida en comunidad sin prolongación del intervalo QT."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "cie10_prefix",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "long_qt",
+      "arrhythmia",
+      "hypokalemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I49",
+      "I47",
+      "I45.8"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2217.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-013",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2218",
+    "source_section": "Quinupristina/dalfopristina - Acumulación marcada en insuficiencia hepática",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-QUINUPRISTINA-DALFOPRISTINA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "quinupristin_dalfopristin_hepatic_impairment",
+    "condition_label_es": "Insuficiencia hepática tratada con quinupristina/dalfopristina",
+    "threshold_spec": "Disfunción hepática / Child-Pugh A-C (p. 2218)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "La insuficiencia hepática eleva las concentraciones plasmáticas del fármaco activo y metabolitos en 180% (quinupristina) y 50% (dalfopristina), aumentando el riesgo de artralgias/mialgias graves y toxicidad (p. 2218).",
+    "mechanism": "Eliminación hepática predominante por conjugación y excreción biliar (80%; p. 2218).",
+    "dose_adjustment_rule": "Reducir frecuencia de administración (o preferir linezolid para VRE si no hay contraindicación; pp. 2215, 2218).",
+    "action_now": "Evaluar función hepática antes de iniciar y reducir frecuencia ante mialgias/artralgias o hepatopatía.",
+    "monitoring_required": "Transaminasas, bilirrubina y dolor articular/muscular.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINEZOLID",
+        "inn_es": "Linezolid",
+        "rationale": "Degradación no enzimática independiente de conjugación hepática para E. faecium VRE (pp. 2215, 2218)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2218.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-014",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2219-2221",
+    "source_section": "Cloranfenicol - Contraindicación / síndrome del lactante gris en neonatos",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CLORANFENICOL",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "chloramphenicol_neonate_gray_baby_syndrome",
+    "condition_label_es": "Recién nacidos y prematuros (<1 mes) tratados con cloranfenicol",
+    "threshold_spec": "Edad <0.1 años (recién nacidos y prematuros; pp. 2219-2221)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Síndrome del lactante gris potencialmente mortal (40% mortalidad en 2 días): distensión abdominal, rechazo al alimento, vómitos, respiración rápida/irregular, heces verdes, cianosis, color gris cenizo, flacidez e hipotermia (pp. 2220-2221).",
+    "mechanism": "Deficiencia madurativa de glucuroniltransferasa hepática y depuración renal insuficiente del profármaco y fármaco libre (>75-100 mcg/mL; pp. 2220-2221).",
+    "dose_adjustment_rule": "EVITAR en recién nacidos y prematuros; si es absolutamente vital sin alternativa, dosificar estrictamente con monitoreo de concentraciones plasmáticas (<25 mcg/mL; pp. 2220-2221).",
+    "action_now": "Sustituir por cefalosporina de tercera generación u otro antimicrobiano seguro según antibiograma.",
+    "monitoring_required": "Niveles séricos de cloranfenicol, temperatura, perfusión y estado respiratorio si se usa de rescate.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 0.1,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "neonate",
+      "preterm"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "P07"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2219-2221.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-015",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2220-2221",
+    "source_section": "Cloranfenicol - Ajuste obligatorio en disfunción hepática",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CLORANFENICOL",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "chloramphenicol_hepatic_impairment_adjustment",
+    "condition_label_es": "Disfunción hepática tratada con cloranfenicol",
+    "threshold_spec": "Insuficiencia hepática / Child-Pugh A-C (p. 2220)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Eliminación metabólica disminuida con acumulación plasmática >=25 mcg/mL, aumentando el riesgo de supresión eritroide/medular y síndrome gris del adulto (pp. 2220-2221).",
+    "mechanism": "Reducción de la glucuronidación hepática, principal vía de aclaramiento de cloranfenicol (p. 2220).",
+    "dose_adjustment_rule": "Ajustar la dosis a la baja en pacientes con disfunción hepática y monitorizar concentraciones plasmáticas manteniéndolas <25 mcg/mL (pp. 2220-2221).",
+    "action_now": "Preferir otro antimicrobiano siempre que exista alternativa eficaz.",
+    "monitoring_required": "Concentración sérica de cloranfenicol y hemograma completo con reticulocitos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2220-2221.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH60-016",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2221",
+    "source_section": "Mupirocina - Precaución con ungüento en grandes superficies e insuficiencia renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MUPIROCINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "mupirocin_ointment_peg_renal_impairment",
+    "condition_label_es": "Insuficiencia renal moderada a grave con aplicación de ungüento en grandes superficies",
+    "threshold_spec": "ClCr <60 mL/min + piel lesionada extensa (p. 2221)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "El polietilenglicol presente en el ungüento puede absorberse a través de la piel dañada y acumularse en insuficiencia renal moderada a grave (p. 2221).",
+    "mechanism": "Absorción percutánea de polietilenglicol a través de dermis lesionada con depuración renal comprometida (p. 2221).",
+    "dose_adjustment_rule": "EVITAR la aplicación de ungüento de mupirocina en grandes superficies cutáneas en pacientes con insuficiencia renal moderada a grave (p. 2221).",
+    "action_now": "Limitar aplicación a lesiones localizadas pequeñas o considerar crema/tratamiento alternativo según extensión.",
+    "monitoring_required": "Función renal, brecha aniónica y extensión de piel tratada.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "large_skin_burn_or_wound"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2221.",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-FASEA-DIP-001",
     "source_chapter_id": "CH-42",
     "source_pages": "ANVISA Bula Profissional Novalgina (Gravidez e lactação) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",

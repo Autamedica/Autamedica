@@ -10964,6 +10964,1106 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH60-001",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204, 2207",
+    "source_section": "Tetraciclinas - Quelación por cationes",
+    "drug_a_id": "DRG-TETRACICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Quelación intraluminal de tetraciclina que reduce drásticamente su absorción oral y provoca fracaso terapéutico antibacteriano.",
+    "onset_window": "immediate",
+    "action_now": "Separar la administración oral de tetraciclina al menos 2-3 h de antiácidos, sales de Ca2+/Mg2+/Al3+/Fe2+/Fe3+/Zn2+, bismuto y lácteos.",
+    "monitoring_required": "Conciliación de horarios de toma y respuesta clínica infecciosa.",
+    "patient_risk_modifiers": [
+      "Suplementos de hierro/calcio/zinc",
+      "Uso frecuente de antiácidos o subsalicilato de bismuto",
+      "Ingesta con lácteos"
+    ],
+    "mechanism": "Formación de quelatos insolubles entre tetraciclina y cationes divalentes o trivalentes en la luz gastrointestinal (pp. 2204, 2207).",
+    "aucr_or_magnitude": "Reducción sustancial de absorción oral (pp. 2204, 2207)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204, 2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-002",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204, 2207",
+    "source_section": "Tetraciclinas - Quelación por cationes",
+    "drug_a_id": "DRG-DEMECLOCICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución marcada de la biodisponibilidad oral de demeclociclina por quelación gastrointestinal.",
+    "onset_window": "immediate",
+    "action_now": "Espaciar demeclociclina al menos 2-3 h de antiácidos de aluminio/magnesio/calcio, sales de hierro/zinc y lácteos (1 h antes o 2 h después de comidas).",
+    "monitoring_required": "Respuesta clínica (infecciosa o natremia si se emplea en SIADH).",
+    "patient_risk_modifiers": [
+      "Uso simultáneo de antiácidos o suplementos minerales"
+    ],
+    "mechanism": "Quelación intraluminal con cationes Ca2+, Mg2+, Al3+, Fe2+/3+ y Zn2+ que impide la absorción intestinal (pp. 2204, 2207).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204, 2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-003",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204, 2207",
+    "source_section": "Tetraciclinas - Quelación por cationes",
+    "drug_a_id": "DRG-MINOCICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los cationes divalentes y trivalentes de antiácidos y suplementos reducen la absorción oral de minociclina (aunque alimentos/lácteos no interfieren significativamente).",
+    "onset_window": "immediate",
+    "action_now": "Separar minociclina oral al menos 2 h de antiácidos con Al3+/Mg2+/Ca2+, sales de hierro o zinc y subsalicilato de bismuto (pp. 2204, 2207).",
+    "monitoring_required": "Adherencia a separación horaria y evolución clínica.",
+    "patient_risk_modifiers": [
+      "Suplementos diarios de hierro o calcio",
+      "Antiácidos OTC"
+    ],
+    "mechanism": "Quelación de minociclina por cationes polivalentes libres en la luz digestiva (pp. 2204, 2207).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204, 2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-004",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2204, 2206-2207",
+    "source_section": "Omadaciclina - Quelación y bloqueo de absorción por cationes",
+    "drug_a_id": "DRG-OMADACICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción severa de la absorción oral de omadaciclina (biodisponibilidad basal ya baja ~33%), con alto riesgo de concentraciones subterapéuticas.",
+    "onset_window": "immediate",
+    "action_now": "Administrar omadaciclina oral en ayunas (>=4 h después y >=2 h antes de comer) y separar ampliamente de lácteos, antiácidos y suplementos con cationes (pp. 2204, 2206).",
+    "monitoring_required": "Evolución clínica de NAC/IPTB y cumplimiento estricto de ayuno.",
+    "patient_risk_modifiers": [
+      "Administración con alimentos o antiácidos/cationes"
+    ],
+    "mechanism": "Quelación digestiva con cationes divalentes/trivalentes y efecto negativo marcado de los alimentos sobre la absorción oral (pp. 2204, 2206).",
+    "aucr_or_magnitude": "Reducción marcada desde F basal ~33% (p. 2204)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204, 2206-2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-005",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2207",
+    "source_section": "Eravaciclina - Interacciones CYP3A4",
+    "drug_a_id": "DRG-ERAVACICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción de concentraciones séricas de eravaciclina por inducción de CYP3A4 con riesgo de fracaso terapéutico en infección intraabdominal.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración con inductores potentes de CYP3A4 (p. ej. rifampicina) o considerar ajuste/alternativa antibacteriana según protocolo (p. 2207).",
+    "monitoring_required": "Evolución clínica, marcadores inflamatorios y respuesta microbiológica.",
+    "patient_risk_modifiers": [
+      "Tratamiento concomitante con rifampicina, carbamazepina, fenitoína o fenobarbital"
+    ],
+    "mechanism": "Eravaciclina es sustrato de CYP3A4 y su aclaramiento aumenta bajo inducción enzimática (p. 2207).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIGECICLINA",
+        "inn_es": "Tigeciclina",
+        "rationale": "Glicilciclina IV con actividad intraabdominal similar sin metabolismo relevante dependiente de CYP3A4 (pp. 2204, 2207)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-006",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2207",
+    "source_section": "Eravaciclina - Interacciones CYP3A4",
+    "drug_a_id": "DRG-ERAVACICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de las concentraciones sistémicas de eravaciclina con mayor riesgo de intolerancia gastrointestinal (náuseas, vómitos) y toxicidad.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar estrechamente tolerancia clínica y función hepática cuando se asocie con inhibidores potentes de CYP3A4 (p. 2207).",
+    "monitoring_required": "Náuseas/vómitos, transaminasas séricas y tolerancia clínica.",
+    "patient_risk_modifiers": [
+      "Insuficiencia hepática basal",
+      "Inhibidores potentes de CYP3A4 (itraconazol, ritonavir, claritromicina)"
+    ],
+    "mechanism": "Inhibición del metabolismo de eravaciclina mediado por CYP3A4 (p. 2207).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2207.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-007",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas CYP3A4",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CARBAMAZEPINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación marcada de carbamazepina sérica con toxicidad neurológica (ataxia, diplopía, nistagmo, somnolencia, hiponatremia) y posible descenso de claritromicina.",
+    "onset_window": "days_weeks",
+    "action_now": "Preferir azitromicina; si se usa claritromicina, monitorizar niveles séricos de carbamazepina y reducir dosis empíricamente ante síntomas neurotóxicos (p. 2212).",
+    "monitoring_required": "Carbamazepinemia, sodio sérico, ataxia y diplopía.",
+    "patient_risk_modifiers": [
+      "Dosis elevadas de carbamazepina",
+      "Adultos mayores"
+    ],
+    "mechanism": "Claritromicina inhibe potentemente CYP3A4 bloqueando el metabolismo de carbamazepina; a la vez carbamazepina induce CYP3A4 (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Macrólido que no inhibe CYP3A4 ni eleva niveles de carbamazepina (pp. 2211-2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-008",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas CYP3A4",
+    "drug_a_id": "DRG-ERITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CARBAMAZEPINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación rápida de carbamazepina con neurotoxicidad aguda (vértigo, ataxia, somnolencia, vómitos, bloqueo AV).",
+    "onset_window": "days_weeks",
+    "action_now": "Sustituir eritromicina por azitromicina o ajustar carbamazepina bajo control estrecho de concentraciones plasmáticas (p. 2212).",
+    "monitoring_required": "Niveles plasmáticos de carbamazepina y exploración neurológica.",
+    "patient_risk_modifiers": [
+      "Politerapia anticonvulsivante",
+      "Ancianos"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 por eritromicina reduciendo el aclaramiento hepático de carbamazepina (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Carece de inhibición CYP3A4 relevante (p. 2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-009",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas CYP3A4",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CICLOSPORINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento pronunciado de concentraciones de ciclosporina con riesgo de nefrotoxicidad aguda, hipertensión, neurotoxicidad e hiperpotasemia.",
+    "onset_window": "days_weeks",
+    "action_now": "Preferir azitromicina (sin inhibición CYP3A4); si claritromicina es indispensable, reducir dosis de ciclosporina y medir valles diariamente (p. 2212).",
+    "monitoring_required": "Niveles valle de ciclosporina, creatinina sérica, potasio y PA.",
+    "patient_risk_modifiers": [
+      "Trasplante reciente",
+      "Nefropatía basal o uso conjunto de otros nefrotóxicos"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 y P-gp por claritromicina que bloquea el metabolismo intestinal/hepático de ciclosporina (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Mucho menor probabilidad de interacción CYP3A4 con inmunosupresores (p. 2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-010",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DIGOXINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento de biodisponibilidad y concentraciones séricas de digoxina con riesgo de intoxicación digitálica (bradicardia, bloqueo AV, arritmias ventriculares, náuseas).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar si hay alternativa (valorar azitromicina con cautela); vigilar digoxinemia y ECG con reducción empírica de digoxina según niveles (p. 2212).",
+    "monitoring_required": "Digoxinemia, ECG, potasio sérico y síntomas digestivos/visuales.",
+    "patient_risk_modifiers": [
+      "Insuficiencia renal",
+      "Hipopotasemia",
+      "Colonización intestinal por Eubacterium lentum"
+    ],
+    "mechanism": "Claritromicina inhibe P-gp renal/intestinal y altera la flora reductora entérica de digoxina (pp. 2211-2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-011",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-TEOFILINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación de teofilinemia por encima de la ventana terapéutica (5-15 mg/L) con taquicardia, arritmias, vómitos y convulsiones.",
+    "onset_window": "days_weeks",
+    "action_now": "Preferir azitromicina o reducir dosis de teofilina monitorizando teofilinemia (p. 2212).",
+    "monitoring_required": "Teofilinemia sérica, frecuencia cardiaca y síntomas neurológicos/GI.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "EPOC grave o hepatopatía"
+    ],
+    "mechanism": "Inhibición metabólica enzimática por claritromicina reduciendo el aclaramiento de teofilina (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Evita la inhibición enzimática hepática de teofilina (p. 2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-012",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACIDO-VALPROICO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de concentraciones séricas de ácido valproico con mayor riesgo de somnolencia, temblor, hiperamoniemia y trombocitopenia.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar valproatemia y signos clínicos de toxicidad o elegir azitromicina si el cuadro clínico lo permite (p. 2212).",
+    "monitoring_required": "Niveles séricos de valproato, estado de alerta y transaminasas.",
+    "patient_risk_modifiers": [
+      "Dosis altas de valproato",
+      "Hepatopatía"
+    ],
+    "mechanism": "Interferencia metabólica hepática mediada por inhibición enzimática de claritromicina (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Menor riesgo de interacciones metabólicas (p. 2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-013",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas",
+    "drug_a_id": "DRG-ERITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación del efecto anticoagulante de warfarina con elevación significativa del INR y riesgo de hemorragia grave.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar asociar eritromicina y warfarina si existe alternativa (preferir azitromicina con vigilancia); si se combinan, controlar INR cada 2-3 días y ajustar warfarina (p. 2212).",
+    "monitoring_required": "INR frecuente durante y al finalizar el antibiótico, y signos de sangrado.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "INR basal inestable",
+      "Cuadro febril agudo"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP hepático de warfarina por eritromicina sumada a reducción de flora productora de vitamina K (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "No inhibe CYP450, aunque requiere cautela con INR si hay riesgo hemorrágico (p. 2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-014",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Interacciones farmacológicas CYP3A4",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de la exposición sistémica a corticoesteroides (en particular metilprednisolona/prednisona/dexametasona) con riesgo de efectos cushingoides, hiperglucemia e inmunosupresión excesiva.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar glucemia, PA y efectos adversos esteroideos; valorar reducción temporal de dosis o usar azitromicina si requiere macrólido (p. 2212).",
+    "monitoring_required": "Glucemia capilar, presión arterial y signos de toxicidad corticoidea.",
+    "patient_risk_modifiers": [
+      "Uso prolongado de corticoesteroides sistémicos",
+      "Diabetes mellitus"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 por claritromicina reduciendo el aclaramiento de corticoesteroides metabolizados por esta vía (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "No inhibe CYP3A4 (p. 2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-015",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Inducción CYP por rifampicina",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIFAMPICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción marcada de las concentraciones séricas de claritromicina (y aumento relativo de 14-OH-claritromicina) con riesgo de fracaso terapéutico, especialmente en micobacteriosis.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar respuesta clínica o considerar otro macrólido/esquema en micobacteriosis (p. ej. azitromicina o ajuste según protocolo antimicobacteriano; pp. 2211-2212).",
+    "monitoring_required": "Eficacia clínica y microbiológica; hepatograma.",
+    "patient_risk_modifiers": [
+      "Esquemas combinados para complejo MAC o micobacterias no tuberculosas"
+    ],
+    "mechanism": "Rifampicina induce potentemente CYP3A4 hepático acelerando la biotransformación de claritromicina (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-016",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "source_section": "Macrólidos - Inhibición CYP3A4 por azoles",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ITRACONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento bidireccional de concentraciones séricas máximas de claritromicina e itraconazol, elevando el riesgo de prolongación de QTc, hepatotoxicidad y toxicidad GI/auditiva.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar combinación si hay alternativa (preferir azitromicina para macrólido cuando sea adecuado, vigilando QTc; pp. 2211-2212).",
+    "monitoring_required": "ECG (QTc), hepatograma y síntomas de tinnitus/intolerancia GI.",
+    "patient_risk_modifiers": [
+      "Cardiopatía estructural o QTc largo basal",
+      "Insuficiencia renal (CLcr <30 mL/min)"
+    ],
+    "mechanism": "Inhibición mutua intensa de CYP3A4 (y P-gp) entre itraconazol y claritromicina (p. 2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "Alternativa antibacteriana sin prolongación de QTc ni inhibición CYP3A4 cuando el espectro lo permite."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-017",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2211-2212",
+    "source_section": "Macrólidos - Prolongación aditiva de QTc",
+    "drug_a_id": "DRG-CLARITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Prolongación aditiva del intervalo QTc con alto riesgo de torsades de pointes, taquicardia ventricular polimorfa y muerte súbita cardiaca.",
+    "onset_window": "hours",
+    "action_now": "CONTRAINDICADA / evitar claritromicina en pacientes tratados con amiodarona; seleccionar antibacteriano sin efecto QT ni inhibición CYP3A4 (doxiciclina si es sensible; pp. 2211-2212).",
+    "monitoring_required": "ECG (QTc), potasio y magnesio séricos, telemetría si hubo exposición.",
+    "patient_risk_modifiers": [
+      "Hipopotasemia o hipomagnesemia",
+      "Bradicardia",
+      "Sexo femenino",
+      "Cardiopatía estructural"
+    ],
+    "mechanism": "Bloqueo aditivo de canales cardiacos de potasio IKr/hERG e inhibición CYP3A4 adicional sobre metabolismo de amiodarona (pp. 2211-2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "Cobertura atípica respiratoria sin prolongación de QTc ni inhibición CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2211-2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-018",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2211-2212",
+    "source_section": "Macrólidos - Prolongación aditiva de QTc",
+    "drug_a_id": "DRG-AZITROMICINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo aumentado de prolongación del intervalo QTc, torsades de pointes y muerte cardiaca súbita por bloqueo aditivo de canales IKr (pp. 2211-2212).",
+    "onset_window": "hours",
+    "action_now": "Evitar azitromicina si existe antibiótico sin prolongación QT (p. ej. doxiciclina en NAC atípica); si es imprescindible, corregir K+/Mg2+ y monitorizar QTc basal y seriado.",
+    "monitoring_required": "ECG con medición de QTc, electrolitos (K+, Mg2+) y ritmo cardiaco.",
+    "patient_risk_modifiers": [
+      "Cardiopatía estructural o QTc basal >=470-500 ms",
+      "Bradicardia",
+      "Hipopotasemia",
+      "Diuréticos de asa/tiazidas"
+    ],
+    "mechanism": "Efecto electrofisiológico aditivo prolongando la repolarización ventricular (IKr/hERG; pp. 2211-2212).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "No prolonga el intervalo QTc."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2211-2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-019",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2214",
+    "source_section": "Clindamicina - Agravamiento de colitis por C. difficile con inhibidores de peristalsis",
+    "drug_a_id": "DRG-CLINDAMICINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Los fármacos que inhiben la peristalsis (opioides) pueden prolongar y agravar la colitis asociada a Clostridioides difficile inducida por clindamicina (riesgo de megacolon tóxico).",
+    "onset_window": "days_weeks",
+    "action_now": "Suspender o evitar fármacos inhibidores de motilidad ante cualquier diarrea durante o tras clindamicina y evaluar inmediatamente infección por C. difficile (p. 2214).",
+    "monitoring_required": "Frecuencia y características de deposiciones, fiebre, dolor abdominal y leucocitos.",
+    "patient_risk_modifiers": [
+      "Diarrea persistente o acuosa bajo clindamicina",
+      "Uso simultáneo de opioides o antidiarreicos"
+    ],
+    "mechanism": "Retención intraluminal de toxinas A y B de C. difficile al frenar el peristaltismo colónico (p. 2214).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2214.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-020",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2216",
+    "source_section": "Linezolid - Síndrome serotoninérgico con ISRS",
+    "drug_a_id": "DRG-LINEZOLID",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ISRS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Síndrome serotoninérgico potencialmente mortal (hipertermia, rigidez muscular, mioclonías, clonus, agitación, delirium e inestabilidad autonómica).",
+    "onset_window": "hours",
+    "action_now": "EVITAR combinación (preferir vancomicina o tedizolid si corresponde). En infecciones graves que requieran linezolid corto (10-14 días) sin alternativa, suspender ISRS o usar únicamente bajo vigilancia clínica estrecha (p. 2216).",
+    "monitoring_required": "Temperatura, tono muscular, clonus/hiperreflexia, FC, PA y estado mental.",
+    "patient_risk_modifiers": [
+      "ISRS de semivida prolongada (fluoxetina/norfluoxetina)",
+      "Dosis plenas concomitantes"
+    ],
+    "mechanism": "Linezolid es un inhibidor débil inespecífico de la monoaminooxidasa (MAO) y potencia la serotonina sináptica aumentada por ISRS (p. 2216).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "inn_es": "Vancomicina",
+        "rationale": "Cobertura MRSA/grampositivos sin inhibición MAO ni riesgo serotoninérgico."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-021",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2216",
+    "source_section": "Linezolid - Síndrome serotoninérgico con ISRS/IRSN",
+    "drug_a_id": "DRG-LINEZOLID",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-ISRS-IRSN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo grave de síndrome serotoninérgico e hipertensión/crisis adrenérgica por inhibición combinada de MAO y recaptación de 5-HT/NE.",
+    "onset_window": "hours",
+    "action_now": "EVITAR coadministración; seleccionar antibiótico anti-MRSA no inhibidor de MAO (p. ej. vancomicina) o suspender temporalmente el antidepresivo si la infección aguda obliga a linezolid bajo vigilancia estrecha (p. 2216).",
+    "monitoring_required": "Signos vitales, clonus, temperatura corporal y agitación/confusión.",
+    "patient_risk_modifiers": [
+      "Venlafaxina, duloxetina o desvenlafaxina a dosis medias-altas"
+    ],
+    "mechanism": "Inhibición de MAO por linezolid sumada al bloqueo SERT/NET por IRSN (p. 2216).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "inn_es": "Vancomicina",
+        "rationale": "No inhibe MAO ni SERT/NET."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-022",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2216",
+    "source_section": "Linezolid - Crisis hipertensiva con compuestos adrenérgicos",
+    "drug_a_id": "DRG-LINEZOLID",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATECOLAMINAS-VASOPRESORES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación de la respuesta presora con riesgo de crisis hipertensiva aguda, palpitaciones, cefalea y taquiarritmias.",
+    "onset_window": "immediate",
+    "action_now": "Evitar coadministración cuando sea posible; si se requieren vasopresores en UCI/guardia junto con linezolid, iniciar dosis iniciales reducidas y titular bajo monitorización hemodinámica continua (p. 2216).",
+    "monitoring_required": "Presión arterial continua, frecuencia cardiaca y ECG.",
+    "patient_risk_modifiers": [
+      "Infusión continua de dopamina, norepinefrina o epinefrina",
+      "Hipertensión basal"
+    ],
+    "mechanism": "Inhibición débil inespecífica de MAO por linezolid que disminuye el catabolismo de aminas adrenérgicas (p. 2216).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "inn_es": "Vancomicina",
+        "rationale": "Sin efecto inhibidor de MAO ni potenciación adrenérgica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-023",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2216",
+    "source_section": "Linezolid - Síndrome serotoninérgico con tramadol",
+    "drug_a_id": "DRG-LINEZOLID",
+    "target_type": "drug",
+    "target_drug_id": "DRG-TRAMADOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Síndrome serotoninérgico agudo (hiperreflexia, mioclonías, diaforesis, hipertermia, confusión) y disminución del umbral convulsivo.",
+    "onset_window": "hours",
+    "action_now": "CONTRAINDICADA / evitar combinación; reemplazar tramadol por analgésico sin efecto serotoninérgico (p. ej. paracetamol o morfina titrada; p. 2216).",
+    "monitoring_required": "Temperatura, clonus, reflejos y estado neurológico.",
+    "patient_risk_modifiers": [
+      "Dosis elevadas de tramadol",
+      "Polifarmacia serotoninérgica"
+    ],
+    "mechanism": "Linezolid inhibe la MAO mientras tramadol bloquea la recaptación de serotonina y norepinefrina (p. 2216).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Analgésico sin actividad sobre MAO ni recaptación de serotonina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-024",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2217",
+    "source_section": "Lefamulina - Sustrato CYP3A4 con inhibidores potentes",
+    "drug_a_id": "DRG-LEFAMULINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo de concentraciones plasmáticas de lefamulina elevando el riesgo de prolongación de QTc, arritmias y toxicidad gastrointestinal.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración o usar con extrema cautela vigilando QTc y toxicidad digestiva (p. 2217).",
+    "monitoring_required": "ECG (QTc), náuseas/diarrea y electrolitos séricos.",
+    "patient_risk_modifiers": [
+      "Formulación oral o IV junto a ritonavir, itraconazol, ketoconazol o claritromicina",
+      "Factores de riesgo arrítmico"
+    ],
+    "mechanism": "Lefamulina es sustrato de CYP3A4; inhibidores potentes reducen su metabolismo hepático (p. 2217).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "Alternativa en NAC ambulatoria sin metabolismo CYP3A4 ni prolongación QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2217.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-025",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2217",
+    "source_section": "Lefamulina - Sustrato CYP3A4 con inductores potentes",
+    "drug_a_id": "DRG-LEFAMULINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Descenso marcado de exposición sistémica a lefamulina con riesgo elevado de fracaso terapéutico en neumonía extrahospitalaria.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar uso concomitante de lefamulina con inductores potentes de CYP3A4 (rifampicina, carbamazepina, fenitoína, fenobarbital; p. 2217).",
+    "monitoring_required": "Evolución clínica y radiológica de neumonía.",
+    "patient_risk_modifiers": [
+      "Tratamiento crónico con anticonvulsivantes inductores o rifampicina"
+    ],
+    "mechanism": "Inducción de CYP3A4 que acelera la depuración hepática de lefamulina (p. 2217).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "No depende de CYP3A4 para su eliminación (pp. 2210, 2212)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2217.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-026",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2217",
+    "source_section": "Lefamulina - Prolongación aditiva del intervalo QTc",
+    "drug_a_id": "DRG-LEFAMULINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIARRITMICOS-CLASE-III",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QTc con riesgo aumentado de arritmias ventriculares polimorfas en pacientes predispuestos.",
+    "onset_window": "hours",
+    "action_now": "Evitar asociación en pacientes con factores de riesgo para arritmia o realizar monitorización electrocardiográfica continua y corrección electrolítica (p. 2217).",
+    "monitoring_required": "ECG seriado (QTc), potasio y magnesio séricos.",
+    "patient_risk_modifiers": [
+      "Cardiopatía estructural",
+      "Hipopotasemia/hipomagnesemia",
+      "Bradicardia"
+    ],
+    "mechanism": "Efecto aditivo de prolongación de la repolarización ventricular (intervalo QTc) entre lefamulina y antiarrítmicos clase III (p. 2217).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOXICICLINA",
+        "inn_es": "Doxiciclina",
+        "rationale": "Sin prolongación de intervalo QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2217.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-027",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2218",
+    "source_section": "Quinupristina/dalfopristina - Inhibición CYP3A4 con ciclosporina",
+    "drug_a_id": "DRG-QUINUPRISTINA-DALFOPRISTINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CICLOSPORINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento significativo de concentraciones sanguíneas de ciclosporina con riesgo de nefrotoxicidad aguda, hipertensión y neurotoxicidad.",
+    "onset_window": "hours",
+    "action_now": "Preferir linezolid para VRE cuando corresponda; si se administra quinupristina/dalfopristina, reducir dosis de ciclosporina y monitorizar niveles valle frecuentes (p. 2218).",
+    "monitoring_required": "Niveles sanguíneos de ciclosporina, creatinina, potasio y PA.",
+    "patient_risk_modifiers": [
+      "Trasplante de órgano sólido",
+      "Insuficiencia hepática concomitante"
+    ],
+    "mechanism": "Quinupristina/dalfopristina inhibe CYP3A4 bloqueando el metabolismo hepático de ciclosporina (p. 2218).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINEZOLID",
+        "inn_es": "Linezolid",
+        "rationale": "Activo frente a E. faecium VRE sin inhibir CYP3A4 (pp. 2215-2216)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2218.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-028",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2218",
+    "source_section": "Quinupristina/dalfopristina - Sustratos CYP3A4 que prolongan QTc",
+    "drug_a_id": "DRG-QUINUPRISTINA-DALFOPRISTINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIARRITMICOS-CLASE-III",
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo de toxicidad grave y arritmias ventriculares por incremento de exposición a antiarrítmicos clase III (amiodarona/dronedarona) vía inhibición de CYP3A4 y margen terapéutico estrecho.",
+    "onset_window": "hours",
+    "action_now": "Evitar o vigilar estrechamente con monitorización ECG continua y niveles/dosis ajustadas; preferir linezolid en VRE si es factible (pp. 2216, 2218).",
+    "monitoring_required": "Telemetría/ECG (QTc), presión arterial y signos de toxicidad del antiarrítmico.",
+    "patient_risk_modifiers": [
+      "Dronedarona o amiodarona concomitante",
+      "Insuficiencia hepática",
+      "Alteraciones electrolíticas"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 por quinupristina/dalfopristina sobre fármacos de ventana estrecha que prolongan QTc (p. 2218).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINEZOLID",
+        "inn_es": "Linezolid",
+        "rationale": "No inhibe CYP3A4 ni prolonga QTc (p. 2216)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2218.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-029",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2221",
+    "source_section": "Cloranfenicol - Inhibición CYP hepáticos con warfarina",
+    "drug_a_id": "DRG-CLORANFENICOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación marcada de la semivida de warfarina con elevación grave del INR y riesgo de hemorragia severa o mortal (p. 2221).",
+    "onset_window": "days_weeks",
+    "action_now": "Controlar INR diario o cada 48 h y reducir empíricamente la dosis de warfarina durante el tratamiento con cloranfenicol (p. 2221).",
+    "monitoring_required": "INR frecuente y vigilancia estricta de signos hemorrágicos.",
+    "patient_risk_modifiers": [
+      "Hepatopatía",
+      "Dosis elevadas de cloranfenicol",
+      "Ancianos"
+    ],
+    "mechanism": "Cloranfenicol inhibe isoenzimas CYP hepáticas bloqueando el aclaramiento oxidativo de warfarina (p. 2221).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2221.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-030",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2221",
+    "source_section": "Cloranfenicol - Inhibición CYP con fenitoína",
+    "drug_a_id": "DRG-CLORANFENICOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FENITOINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento marcado de las concentraciones séricas de fenitoína (farmacocinética saturable) con toxicidad grave (ataxia, nistagmo, letargo, coma) y alteración variable del antibiótico.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar fenitoinemia estrechamente y reducir dosis de fenitoína; en rickettsiosis o meningitis valorar alternativa segura si existe (p. 2221).",
+    "monitoring_required": "Concentración sérica de fenitoína y exploración neurológica diaria.",
+    "patient_risk_modifiers": [
+      "Concentración basal de fenitoína cercana al límite superior (15-20 mg/L)"
+    ],
+    "mechanism": "Inhibición de enzimas CYP hepáticas responsables de la hidroxilación saturable de fenitoína por cloranfenicol (p. 2221).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2221.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-031",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2221",
+    "source_section": "Cloranfenicol - Inducción CYP por fenobarbital",
+    "drug_a_id": "DRG-CLORANFENICOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FENOBARBITAL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acortamiento de la semivida de cloranfenicol con concentraciones plasmáticas subterapéuticas y riesgo de fracaso en meningitis o rickettsiosis, además de posible inhibición recíproca sobre fenobarbital.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar si hay alternativa; monitorizar concentraciones plasmáticas de cloranfenicol y fenobarbital ajustando dosis (pp. 2220-2221).",
+    "monitoring_required": "Niveles séricos de cloranfenicol (evitar <5-10 mg/L y >=25 mg/L), fenobarbitalemia y respuesta clínica.",
+    "patient_risk_modifiers": [
+      "Neonatos/lactantes o pacientes críticos con epilepsia"
+    ],
+    "mechanism": "Fenobarbital induce CYP hepáticos acelerando la depuración de cloranfenicol, mientras cloranfenicol inhibe CYP hepáticos (p. 2221).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2221.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-032",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2221",
+    "source_section": "Cloranfenicol - Inducción CYP por rifampicina",
+    "drug_a_id": "DRG-CLORANFENICOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIFAMPICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Descenso pronunciado de las concentraciones séricas y semivida de cloranfenicol hasta niveles subterapéuticos, comprometiendo el tratamiento de infecciones graves.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar combinación o monitorizar niveles séricos de cloranfenicol y eficacia clínica estrechamente (p. 2221).",
+    "monitoring_required": "Concentración plasmática de cloranfenicol y evolución clínica infecciosa.",
+    "patient_risk_modifiers": [
+      "Coinfección tratada con rifampicina"
+    ],
+    "mechanism": "Rifampicina induce potentemente enzimas microsomales hepáticas CYP reduciendo la semivida de cloranfenicol (p. 2221).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2221.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-033",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2212, 2219",
+    "source_section": "Cloranfenicol + Clindamicina - Interferencia en sitio 50S",
+    "drug_a_id": "DRG-CLORANFENICOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CLINDAMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Interferencia competitiva potencial por sitios de unión adyacentes en la subunidad ribosómica 50S, con posible antagonismo antibacteriano.",
+    "onset_window": "immediate",
+    "action_now": "Evitar administración simultánea innecesaria de ambos inhibidores ribosómicos 50S; seleccionar un único régimen dirigido (pp. 2212, 2219).",
+    "monitoring_required": "Respuesta clínica microbiológica si se solaparon.",
+    "patient_risk_modifiers": [
+      "Terapia empírica combinada duplicada sobre ribosoma 50S"
+    ],
+    "mechanism": "Cloranfenicol y clindamicina se unen a sitios muy próximos en la subunidad 50S e interfieren entre sí en la unión ribosómica (pp. 2212, 2219, Fig. 60-3).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2212, 2219.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-034",
+    "source_chapter_id": "CH-60",
+    "source_pages": "pp. 2212, 2219",
+    "source_section": "Cloranfenicol + Eritromicina - Interferencia en sitio 50S",
+    "drug_a_id": "DRG-CLORANFENICOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ERITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Interferencia competitiva en la subunidad ribosómica 50S que puede antagonizar la actividad antibacteriana mutua si se administran juntos.",
+    "onset_window": "immediate",
+    "action_now": "Evitar coadministración de cloranfenicol con macrólidos por competencia en el sitio ribosómico 50S (pp. 2212, 2219).",
+    "monitoring_required": "Evolución clínica si coexistieron en el mismo esquema.",
+    "patient_risk_modifiers": [
+      "Esquemas empíricos combinados redundantes"
+    ],
+    "mechanism": "Superposición/proximidad de sitios de unión en la subunidad ribosómica 50S (pp. 2212, 2219, Fig. 60-3).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2212, 2219.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-035",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2216; Cap. 18 p. 635",
+    "source_section": "Linezolid - Inhibición aditiva de MAO con IMAO clásicos",
+    "drug_a_id": "DRG-LINEZOLID",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IMAO",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Síndrome serotoninérgico grave (hipertermia, rigidez muscular, mioclonías, inestabilidad autonómica, delirium) y crisis hipertensiva grave (riesgo aumentado con ingesta de tiramina >100 mg/día).",
+    "onset_window": "hours",
+    "action_now": "CONTRAINDICADA; evitar administración conjunta o dentro de las 2 semanas posteriores a suspender un IMAO irreversible; elegir antibacteriano sin inhibición MAO (vancomicina; p. 2216; Cap. 18 p. 635).",
+    "monitoring_required": "Temperatura corporal, presión arterial, frecuencia cardiaca, clonus, rigidez y estado mental.",
+    "patient_risk_modifiers": [
+      "Uso concomitante o reciente (<14 días) de IMAO clásicos",
+      "Ingesta rica en tiramina (>100 mg/día)"
+    ],
+    "mechanism": "Inhibición débil inespecífica de MAO por linezolid sumada al bloqueo prolongado/irreversible de MAO-A/B por IMAO clásicos, con acumulación sináptica masiva de 5-HT y catecolaminas (p. 2216; Cap. 18 p. 635).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "inn_es": "Vancomicina",
+        "rationale": "Cobertura anti-MRSA/grampositivos sin inhibición de monoaminooxidasa."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216; Cap. 18 p. 635.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-036",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2216; Cap. 18 p. 635",
+    "source_section": "Linezolid - Síndrome serotoninérgico y crisis adrenérgica con ATC",
+    "drug_a_id": "DRG-LINEZOLID",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Síndrome serotoninérgico grave, hipertermia, convulsiones y toxicidad cardiovascular/adrenérgica (Cap. 18 p. 635 advierte no usar antidepresivos tricíclicos en los 14 días siguientes a linezolid).",
+    "onset_window": "hours",
+    "action_now": "CONTRAINDICADA; evitar coadministración y respetar ventana de lavado de 14 días; usar alternativa anti-MRSA sin inhibición MAO (vancomicina; p. 2216; Cap. 18 p. 635).",
+    "monitoring_required": "Temperatura corporal, ECG, presión arterial, reflejos/clonus y estado mental.",
+    "patient_risk_modifiers": [
+      "Antidepresivos tricíclicos con alta potencia SERT (clomipramina, amitriptilina, imipramina)",
+      "Cardiopatía o riesgo convulsivo"
+    ],
+    "mechanism": "Inhibición de MAO por linezolid combinada con bloqueo de recaptación de serotonina y noradrenalina (SERT/NET) por antidepresivos tricíclicos (p. 2216; Cap. 18 p. 635).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "inn_es": "Vancomicina",
+        "rationale": "Alternativa anti-MRSA sin inhibición de MAO ni riesgo serotoninérgico/adrenérgico."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216; Cap. 18 p. 635.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH60-037",
+    "source_chapter_id": "CH-60",
+    "source_pages": "p. 2216",
+    "source_section": "Linezolid - Crisis hipertensiva con simpaticomiméticos indirectos/mixtos",
+    "drug_a_id": "DRG-LINEZOLID",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Liberación aumentada de noradrenalina con catabolismo reducido por inhibición de MAO, provocando crisis hipertensiva aguda, cefalea intensa, palpitaciones y taquiarritmias.",
+    "onset_window": "immediate",
+    "action_now": "Evitar asociación con anfetaminas, efedrina, seudoefedrina o metilfenidato durante linezolid; suspender descongestivos simpaticomiméticos o elegir antibiótico alternativo (vancomicina/tedizolid según indicación; p. 2216).",
+    "monitoring_required": "Presión arterial, frecuencia cardiaca y síntomas neurológicos/cardiovasculares.",
+    "patient_risk_modifiers": [
+      "Descongestivos con seudoefedrina o efedrina",
+      "Estimulantes anfetamínicos o metilfenidato",
+      "Hipertensión basal"
+    ],
+    "mechanism": "Inhibición de la monoaminooxidasa por linezolid que impide el metabolismo presináptico y sistémico de catecolaminas liberadas por simpaticomiméticos de acción indirecta o mixta (p. 2216).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VANCOMICINA",
+        "inn_es": "Vancomicina",
+        "rationale": "Sin inhibición MAO ni potenciación presora de aminas simpaticomiméticas."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216.",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-FASEA-DIP-001",
     "source_chapter_id": "CH-42",
     "source_pages": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
