@@ -1608,6 +1608,752 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH25-001",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 915, 917-918",
+    "source_section": "Metabolismo de aminoamidas en hepatopatía grave",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "context_domain": "hepatic",
+    "condition_key": "severe_hepatic_disease_amide_caution",
+    "condition_label_es": "Enfermedad hepática grave con uso amplio o repetido de anestésicos locales tipo amida",
+    "threshold_spec": "Insuficiencia hepática grave (Child-Pugh B/C) o cirrosis avanzada",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución marcada de la degradación hepática por CYP e hidrólisis de aminoamidas (bupivacaína, ropivacaína, mepivacaína, prilocaína, lidocaína) con prolongación de semivida y acumulación tóxica hasta convulsiones o colapso cardiovascular.",
+    "mechanism": "Los anestésicos locales con enlace amida sufren degradación hepática extensa (CYP3A4/CYP1A2/amidasas; pp. 915, 917). En enfermedad hepática grave su depuración cae drásticamente (p. 915).",
+    "dose_adjustment_rule": "Reducir la dosis máxima total (30%–50%) y espaciar o reducir infusiones continuas y bloqueos repetidos; vigilar toxicidad acumulativa (p. 915).",
+    "action_now": "Evitar dosis máximas completas o infusiones prolongadas sin monitorización estrecha en cirrosis descompensada.",
+    "monitoring_required": "Signos tempranos de LAST (acúfenos, sabor metálico, parestesias peribucales, somnolencia) y ECG.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 915, 917-918.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-002",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 915, 924",
+    "source_section": "Reducción del gasto cardiaco con aminoamidas",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "context_domain": "comorbidity",
+    "condition_key": "low_cardiac_output_amide_prolonged_t12",
+    "condition_label_es": "Insuficiencia cardiaca o choque (reducción del gasto cardiaco con aminoamidas)",
+    "threshold_spec": "Gasto cardiaco reducido / insuficiencia cardiaca descompensada",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación de la semivida plasmática de aminoamidas con acumulación rápida tras dosis repetidas o infusión continua y mayor vulnerabilidad a depresión miocárdica y bradicardia.",
+    "mechanism": "Goodman 14e p. 915 explica que la reducción del gasto cardiaco disminuye la llegada de compuestos amida al hígado, reduciendo su metabolismo y prolongando la semivida plasmática.",
+    "dose_adjustment_rule": "Reducir dosis total máxima y velocidad de infusión continua de aminoamidas; valorar cuidadosamente la altura del bloqueo simpático si se emplea vía neuroaxial (pp. 915, 924).",
+    "action_now": "Individualizar a la mínima dosis eficaz y vigilar signos neurotóxicos/hemodinámicos en insuficiencia cardiaca.",
+    "monitoring_required": "Presión arterial continua, ECG y signos neurológicos de toxicidad sistémica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "heart_failure",
+      "shock",
+      "low_cardiac_output"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I50",
+      "R57"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 915, 924.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-003",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 915",
+    "source_section": "Recién nacidos: baja unión a proteínas plasmáticas",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "context_domain": "age_pediatric",
+    "condition_key": "neonate_low_protein_binding_toxicity",
+    "condition_label_es": "Recién nacidos (menor concentración de glucoproteína ácida α1)",
+    "threshold_spec": "Edad neonatal (<1 mes; <0.083 años)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Fracción libre plasmática de anestésico local significativamente más elevada con mayor susceptibilidad a convulsiones y depresión miocárdica/respiratoria neonatal.",
+    "mechanism": "Goodman 14e p. 915 señala que el recién nacido presenta deficiencia relativa de proteínas plasmáticas capaces de unir anestésicos locales (glucoproteína ácida α1), elevando el fármaco libre tóxico.",
+    "dose_adjustment_rule": "Reducir estrictamente dosis por peso en neonatos, evitar mepivacaína obstétrica y monitorizar toxicidad en hijos de madres que recibieron bloqueo epidural/paracervical.",
+    "action_now": "No extrapolar dosis de adultos ni superar límites neonatales en bloqueos perineales/caudales o tópicos.",
+    "monitoring_required": "Frecuencia cardiaca, respiración, tono y signos de depresión neonatal tras exposición materna o directa.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 0.083,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "neonate"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "P04.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 915.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-004",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 917, 926-927, 929-930",
+    "source_section": "Bupivacaína 0.75% contraindicada en epidural obstétrica",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BUPIVACAINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "obstetric_epidural_0_75_pct_contraindicated",
+    "condition_label_es": "Anestesia/analgesia epidural obstétrica con bupivacaína al 0.75%",
+    "threshold_spec": "Concentración ≥0.75% (7.5 mg/mL) en paciente obstétrica",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo documentado de paro cardiaco materno de reanimación difícil o imposible y muerte tras inyección intravascular inadvertida o sobredosis en embarazadas.",
+    "mechanism": "Mayor vulnerabilidad cardiotóxica durante el embarazo y disociación lenta de canales de Na+ cardiacos de bupivacaína (pp. 917, 926; FDA label Boxed Warning).",
+    "dose_adjustment_rule": "CONTRAINDICADA la concentración 0.75% en obstetricia; emplear soluciones diluidas de 0.0625%, 0.125% o 0.25% (a menudo con 2 µg/mL de fentanilo) o hasta 0.5% fraccionada con dosis de prueba (pp. 926-927).",
+    "action_now": "Verificar concentración de la ampolla antes de cargar jeringa epidural obstétrica (nunca 0.75%).",
+    "monitoring_required": "Dosis de prueba con aspiración previa, PA, ECG materno y monitoreo fetal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ROPIVACAINA",
+        "inn_es": "Ropivacaína",
+        "rationale": "Enantiómero S con menor cardiotoxicidad intrínseca en analgesia epidural (pp. 918, 930)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy",
+      "obstetric_anesthesia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O80",
+      "O82",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 917, 926-927, 929-930; FDA label (Bupivacaine HCl Boxed Warning, setid 01ca16de-ab2e-4e19-e063-6394a90a0510).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-005",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 918",
+    "source_section": "Mepivacaína: evitar en anestesia obstétrica (retención iónica neonatal)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MEPIVACAINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "obstetric_neonatal_ion_trapping_contraindicated",
+    "condition_label_es": "Uso obstétrico / trabajo de parto de mepivacaína",
+    "threshold_spec": "Embarazo en trabajo de parto / anestesia obstétrica",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Toxicidad neonatal grave (depresión neurológica y cardiorrespiratoria del recién nacido) tras transferencia placentaria durante el trabajo de parto.",
+    "mechanism": "Goodman 14e p. 918 precisa que la mayor toxicidad neonatal se debe a retención iónica del fármaco por el pH más ácido de la sangre fetal/neonatal en relación con la pKa de la mepivacaína (no a metabolismo lento).",
+    "dose_adjustment_rule": "NO utilizar mepivacaína en anestesia obstétrica (p. 918); sustituir por bupivacaína diluida (0.0625%–0.25%), lidocaína o ropivacaína.",
+    "action_now": "Seleccionar otro aminoamida seguro para analgesia o anestesia obstétrica.",
+    "monitoring_required": "pH y estado cardiorrespiratorio neonatal si hubo exposición inadvertida intraparto.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BUPIVACAINA",
+        "inn_es": "Bupivacaína",
+        "rationale": "Estándar obstétrico en soluciones diluidas 0.0625%–0.25% (pp. 917, 926)."
+      },
+      {
+        "drug_id": "DRG-ROPIVACAINA",
+        "inn_es": "Ropivacaína",
+        "rationale": "Anestésico de larga duración con menor cardiotoxicidad (pp. 918, 930)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy",
+      "obstetric_anesthesia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O80",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 918.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-006",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 916",
+    "source_section": "Cocaína: contraindicación en el embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-COCAINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "cocaine_pregnancy_placental_abruption_contraindicated",
+    "condition_label_es": "Embarazo (vasoconstricción placentaria y desprendimiento)",
+    "threshold_spec": "Cualquier trimestre del embarazo",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Inducción de trabajo de parto prematuro, desprendimiento prematuro de placenta, sufrimiento fetal hipóxico y vasoconstricción cerebrovascular/coronaria materna.",
+    "mechanism": "Inhibición de recaptación de catecolaminas (NET) en lecho vascular uterino/placentario y sistémico (p. 916; Cap. 28 p. 1013).",
+    "dose_adjustment_rule": "CONTRAINDICADA durante todo el embarazo; emplear lidocaína tópica + fenilefrina de baja concentración si el procedimiento ORL es imprescindible (p. 920).",
+    "action_now": "No prescribir ni aplicar cocaína tópica en pacientes embarazadas.",
+    "monitoring_required": "Frecuencia cardiaca fetal, presión arterial y tono uterino ante cualquier exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LIDOCAINA",
+        "inn_es": "Lidocaína",
+        "rationale": "Alternativa anestésica tópica sin inhibición de NET (pp. 916, 920)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34",
+      "O45"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 916; Cap. 28 p. 1013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-007",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 915-916, 920",
+    "source_section": "Cocaína: cardiopatía isquémica, HTA o arritmias",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-COCAINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "cocaine_cad_htn_arrhythmia_contraindicated",
+    "condition_label_es": "Hipertensión no controlada, cardiopatía isquémica, aneurisma o arritmias",
+    "threshold_spec": "Antecedente de cardiopatía isquémica, HTA severa o arritmia ventricular",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Isquemia miocárdica aguda, infarto, disección aórtica, crisis hipertensiva y arritmias ventriculares graves (pp. 915-916; Cap. 28 p. 1013).",
+    "mechanism": "Bloqueo de NET con descarga simpática intensa, vasoespasmo coronario y aumento de demanda miocárdica de oxígeno (pp. 915-916; Cap. 28 p. 1013).",
+    "dose_adjustment_rule": "CONTRAINDICADA en enfermedad coronaria, HTA no controlada o arritmias; sustituir por lidocaína simple tópica.",
+    "action_now": "Evitar cocaína tópica en cirugía de vías aéreas en pacientes cardiovasculares de riesgo.",
+    "monitoring_required": "ECG, presión arterial y síntomas anginosos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LIDOCAINA",
+        "inn_es": "Lidocaína",
+        "rationale": "Carece de sensibilización adrenérgica y efecto vasoconstrictor/proarritmogénico simpático de cocaína (pp. 916, 920)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "cardiovascular_disease",
+      "hypertension",
+      "arrhythmia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I10",
+      "I20",
+      "I21",
+      "I25",
+      "I49"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 915-916, 920; Cap. 28 p. 1013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-008",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 915, 918",
+    "source_section": "Prilocaína: deficiencia de G6PD, metahemoglobinemia congénita o hipoxia",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PRILOCAINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "prilocaine_g6pd_congenital_methemoglobinemia",
+    "condition_label_es": "Deficiencia de G6PD, metahemoglobinemia congénita/idiopática o compromiso cardiopulmonar",
+    "threshold_spec": "Déficit G6PD, metahemoglobinemia previa, lactante <6 meses o anemia/hipoxia",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Crisis de metahemoglobinemia aguda grave por incapacidad eritrocitaria para reducir el Fe3+ oxidado (cianosis, hipoxia tisular severa y riesgo de fracaso del azul de metileno en G6PD).",
+    "mechanism": "La hidrólisis de prilocaína forma O-toluidina que oxida la hemoglobina (habitualmente tras ≥8 mg/kg, a dosis menores en susceptibles; pp. 915, 918; FDA label Citanest Plain).",
+    "dose_adjustment_rule": "CONTRAINDICADA en metahemoglobinemia congénita/idiopática y evitar en déficit de G6PD o <6 meses; preferir lidocaína o articaína sin exceso de dosis (p. 918).",
+    "action_now": "Seleccionar lidocaína en lugar de prilocaína ante sospecha o diagnóstico de déficit de G6PD.",
+    "monitoring_required": "Oximetría/cooximetría y coloración de mucosas si existió exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LIDOCAINA",
+        "inn_es": "Lidocaína",
+        "rationale": "Aminoamida sin metabolismo a O-toluidina (p. 918)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "g6pd_deficiency",
+      "methemoglobinemia_history",
+      "cardiopulmonary_compromise"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D55.0",
+      "D74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 915, 918; FDA label (Citanest Plain, setid db23a56f-1e41-4843-9220-1b2e3059db41).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-009",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 919",
+    "source_section": "Benzocaína: contraindicación en menores de 2 años (metahemoglobinemia)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BENZOCAINA",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "benzocaine_under_2y_methemoglobinemia_contraindicated",
+    "condition_label_es": "Niños menores de 2 años (riesgo de metahemoglobinemia potencialmente mortal)",
+    "threshold_spec": "Edad <2 años",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Metahemoglobinemia aguda fulminante con cianosis, hipoxemia severa, convulsiones, coma y muerte tras uso tópico oral/mucoso en lactantes y niños pequeños.",
+    "mechanism": "Absorción mucosa rápida e inmadurez de reductasa de metahemoglobina (citocromo b5 reductasa) y hemoglobina fetal en menores de 2 años (p. 919; FDA label warnings).",
+    "dose_adjustment_rule": "CONTRAINDICADA en menores de 2 años (no usar en dentición ni irritación bucal infantil); emplear medidas no farmacológicas.",
+    "action_now": "Prohibir prescripción o recomendación de geles/sprays de benzocaína en lactantes y menores de 2 años.",
+    "monitoring_required": "Urgencias inmediatas (cooximetría, O2 y soporte) ante cualquier cianosis tras exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 2.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pediatric",
+      "infant"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D74.8"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 919; FDA label (HurriCaine / Benzocaine Pediatric Warning).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-010",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 919",
+    "source_section": "Benzocaína: déficit de G6PD o antecedente de metahemoglobinemia",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BENZOCAINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "benzocaine_g6pd_methemoglobinemia_risk",
+    "condition_label_es": "Deficiencia de G6PD, metahemoglobinemia previa o enfermedad cardiopulmonar grave",
+    "threshold_spec": "Déficit de G6PD, anemia hemolítica o enfermedad pulmonar/cardiaca grave",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Metahemoglobinemia grave resistente a respuesta estándar si hay déficit de G6PD, agravando hipoxia tisular.",
+    "mechanism": "Estrés oxidativo directo inducido por benzocaína sobre la hemoglobina (p. 919; FDA label Methemoglobinemia warning).",
+    "dose_adjustment_rule": "Evitar benzocaína y optar por diclonina o lidocaína tópica a dosis mínima controlada.",
+    "action_now": "Sustituir benzocaína por anestésico tópico sin perfil metahemoglobinizante.",
+    "monitoring_required": "Coloración mucocutánea, disnea y cooximetría.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DICLONINA",
+        "inn_es": "Diclonina",
+        "rationale": "Anestésico tópico mucoso alternativo sin estructura aminoéster PABA ni perfil oxidante (p. 919)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "g6pd_deficiency",
+      "methemoglobinemia_history"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D55.0",
+      "D74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 919; FDA label (HurriCaine Methemoglobinemia Warning, setid 255fba91-6357-4414-ad23-a18694ef886b).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-011",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 914, 918-919",
+    "source_section": "Ésteres PABA: alergia cruzada intra-clase (procaína, tetracaína, cloroprocaína, benzocaína)",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "ester_local_anesthetic_paba_cross_reactivity",
+    "condition_label_es": "Antecedente de hipersensibilidad a anestésicos locales tipo éster o al ácido p-aminobenzoico (PABA)",
+    "threshold_spec": "Alergia documentada a procaína, tetracaína, cloroprocaína, benzocaína o PABA",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Reacción alérgica tipo I (broncoespasmo asmático, anafilaxia) o dermatitis alérgica de contacto por reactividad cruzada con el metabolito común PABA.",
+    "mechanism": "Goodman 14e pp. 914, 918 explica que la hipersensibilidad ocurre con mayor frecuencia con ésteres y suele extenderse a compuestos químicamente relacionados vía el metabolito común PABA.",
+    "dose_adjustment_rule": "CONTRAINDICADO usar cualquier aminoéster derivado del PABA; cambiar a aminoamida puro sin conservantes (lidocaína, bupivacaína, ropivacaína, mepivacaína en ampolla monodosis) o proparacaína si es oftálmico (pp. 918-919).",
+    "action_now": "Confirmar clase química del fármaco culpable y prescribir aminoamida libre de metilparabeno/sulfito.",
+    "monitoring_required": "Observación durante 30 min tras administración y disponibilidad de adrenalina IM para anafilaxia.",
+    "cross_reactivity_evidence": "Cap. 25 (pp. 914, 918-919) establece reactividad cruzada frecuente entre ésteres del PABA (procaína, tetracaína, cloroprocaína, benzocaína), ausencia de cruce con aminoamidas sin parabenos y baja similitud antigénica en proparacaína oftálmica o pramoxina tópica.",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LIDOCAINA",
+        "inn_es": "Lidocaína",
+        "rationale": "Aminoamida libre de conservantes sin reactividad cruzada con ésteres PABA (p. 918)."
+      },
+      {
+        "drug_id": "DRG-PROPARACAINA",
+        "inn_es": "Proparacaína",
+        "rationale": "Poca similitud antigénica con otros aminoésteres benzoatos en uso oftálmico (p. 919)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "local_anesthetic_ester_allergy",
+      "paba_allergy"
+    ],
+    "match_allergy_classes": [
+      "ester_local_anesthetic",
+      "procaina",
+      "tetracaina",
+      "cloroprocaina",
+      "benzocaina",
+      "paba"
+    ],
+    "cie10_codes": [
+      "T78.4",
+      "Z88.4"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 914, 918-919.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-012",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 914-915",
+    "source_section": "Sulfitos / Metilparabeno en soluciones de aminoamidas con epinefrina",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "sulfite_or_paraben_excipient_hypersensitivity",
+    "condition_label_es": "Hipersensibilidad a sulfitos (asma sulfito-sensible) o parabenos en viales multidosis / con epinefrina",
+    "threshold_spec": "Alergia a sulfitos, asma grave dependiente de esteroides o alergia a metilparabeno",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Broncoespasmo severo, urticaria o reacción anafilactoide erróneamente atribuida al anestésico amida, debida al metabisulfito sódico antioxidante (en soluciones con vasoconstrictor) o metilparabeno (viales multidosis).",
+    "mechanism": "Goodman 14e pp. 914-915 señala que las soluciones con vasoconstrictor contienen sulfito como antioxidante y los viales pueden contener metilparabeno capaces de desencadenar respuestas alérgicas o asmáticas.",
+    "dose_adjustment_rule": "Seleccionar estrictamente ampollas MONODOSIS SIN EPINEFRINA Y LIBRES DE PRESERVANTES (sin metabisulfito ni metilparabeno; pp. 914-915; FDA label Articaine/Bupivacaine contraindications).",
+    "action_now": "Verificar etiqueta del vial antes de administrar en pacientes asmáticos o con alergia a sulfitos/parabenos.",
+    "monitoring_required": "Auscultación respiratoria, saturación O2 y observación 30 min tras infiltración.",
+    "cross_reactivity_evidence": "Cap. 25 pp. 914-915 distingue alergia real al conservante (metilparabeno/sulfito) de alergia verdadera al núcleo aminoamida (sumamente rara), permitiendo usar el mismo aminoamida en ampolla monodosis pura.",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PRILOCAINA",
+        "inn_es": "Prilocaína",
+        "rationale": "Presentación simple sin epinefrina (Citanest Plain) carente de metabisulfito antioxidante y con escasa vasodilatación intrínseca (p. 918)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "sulfite_allergy",
+      "paraben_allergy",
+      "severe_asthma"
+    ],
+    "match_allergy_classes": [
+      "sulfite",
+      "metabisulfito",
+      "paraben",
+      "metilparabeno"
+    ],
+    "cie10_codes": [
+      "J45",
+      "T78.4"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 914-915.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-013",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 917",
+    "source_section": "Bupivacaína: acidosis, hipercapnia e hipoxemia (agravamiento de cardiotoxicidad)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BUPIVACAINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "bupivacaine_acidosis_hypercapnia_hypoxemia",
+    "condition_label_es": "Acidosis metabólica/respiratoria, hipercapnia o hipoxemia coexistente",
+    "threshold_spec": "Acidemia, hipercapnia o hipoxemia aguda durante bloqueo o LAST",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento dramático de la cardiotoxicidad por bupivacaína (bloqueo acumulativo de canales de Na+ cardiacos y arritmias ventriculares malignas refractarias).",
+    "mechanism": "Goodman 14e p. 917 enfatiza que la gravedad de la toxicidad cardiaca inducida por bupivacaína aumenta por acidosis, hipercapnia e hipoxemia coexistentes (atrapamiento iónico y menor disociación miocárdica).",
+    "dose_adjustment_rule": "Controlar de inmediato la vía aérea (O2 al 100% e hiperventilación moderada para corregir hipercapnia/acidosis) si surge LAST y corregir hipoxia/acidemia antes de bloqueos mayores (p. 917).",
+    "action_now": "Asegurar vía aérea/oxigenación inmediata ante cualquier toxicidad por bupivacaína y corregir acidosis metabólica.",
+    "monitoring_required": "Gasometría arterial, oximetría continua y ECG.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "acidosis",
+      "hypercapnia",
+      "hypoxemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E87.2",
+      "J96.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 917.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-014",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 917-918",
+    "source_section": "Cloroprocaína con EDTA/preservantes: contraindicada por vía intratecal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CLOROPROCAINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "chloroprocaine_intrathecal_edta_neurotoxicity",
+    "condition_label_es": "Uso intratecal (raquídeo) o inyección subaracnoidea inadvertida de cloroprocaína con EDTA/bisulfito",
+    "threshold_spec": "Administración subaracnoidea de formulaciones con EDTA o metabisulfito / dosis epidurales masivas",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Bloqueo sensitivo y motor prolongado e irreversible por neurotoxicidad (formulaciones con bajo pH y metabisulfito) y dolor dorsal paraespinal intenso por tetania cálcica inducida por EDTA (pp. 917-918).",
+    "mechanism": "El metabisulfito en pH ácido causa daño neural directo en el espacio subaracnoideo y el EDTA cálcico fija Ca2+ provocando tetania muscular paraespinal tras grandes volúmenes epidurales o infiltración (pp. 917-918).",
+    "dose_adjustment_rule": "NO administrar preparaciones de cloroprocaína con conservantes/EDTA por vía intratecal (p. 918); usar dosis de prueba epidural (3 mL al 3% o 5 mL al 2%) antes de dosis completa (FDA label).",
+    "action_now": "Aspirar frecuentemente y usar dosis de prueba para descartar catéter intratecal antes de inyectar bolo epidural.",
+    "monitoring_required": "Signos de bloqueo espinal inmediato tras dosis de prueba y déficit motor/sensitivo prolongado.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LIDOCAINA",
+        "inn_es": "Lidocaína",
+        "rationale": "Alternativa estándar sin EDTA ni metabisulfito para epidural o raquídea (pp. 925-926)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "intrathecal_anesthesia",
+      "spinal_anesthesia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "G97"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 917-918.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-015",
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 925-926, 929-930",
+    "source_section": "Anestesia raquídea/epidural: coagulopatía o enfermedad medular progresiva",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "context_domain": "comorbidity",
+    "condition_key": "neuraxial_coagulopathy_or_progressive_spinal_disease",
+    "condition_label_es": "Coagulopatía activa o enfermedad neurológica progresiva de la médula espinal en bloqueo neuroaxial",
+    "threshold_spec": "Coagulopatía, trombocitopenia severa o mielopatía progresiva activa (esclerosis múltiple activa/ELA/septicemia local)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Hematoma epidural/espinal compresivo irreversible en coagulopatía (pp. 925, 929-930) o agravamiento/confusión diagnóstica en enfermedad progresiva de médula espinal (p. 926).",
+    "mechanism": "Goodman 14e pp. 925-926, 929-930 indica considerar el estado de coagulación antes de anestesia epidural/raquídea y prudencia evitando raquídea en enfermedades progresivas de médula espinal (no contraindicada en lesión crónica fija).",
+    "dose_adjustment_rule": "Verificar recuento plaquetario y pruebas de coagulación antes de todo bloqueo neuroaxial; optar por bloqueo periférico superficial o anestesia general si existe coagulopatía o mielopatía progresiva.",
+    "action_now": "Evaluar coagulación y antecedente neurológico basal antes de punción lumbar o epidural.",
+    "monitoring_required": "Exploración neurológica documentada previa y recuperación motora completa posbloqueo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "coagulopathy",
+      "thrombocytopenia",
+      "progressive_spinal_cord_disease"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D68",
+      "D69.6",
+      "G95"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 925-926, 929-930.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-016",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 925",
+    "source_section": "Anestesia raquídea alta en EPOC / bronquitis crónica (parálisis intercostal)",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "context_domain": "comorbidity",
+    "condition_key": "high_spinal_block_copd_respiratory_compromise",
+    "condition_label_es": "Bronquitis crónica o enfisema pulmonar con anestesia raquídea alta",
+    "threshold_spec": "EPOC / bronquitis crónica en bloqueo raquídeo torácico/alto",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Parálisis de los músculos intercostales que reduce drásticamente la capacidad para toser y eliminar secreciones, precipitando disnea aguda e insuficiencia respiratoria en pacientes con EPOC o bronquitis (p. 925).",
+    "mechanism": "Goodman 14e p. 925 señala que la afectación respiratoria en anestesia raquídea está mediada por bloqueo motor de los músculos intercostales (el paro respiratorio suele deberse a isquemia medular por hipotensión).",
+    "dose_adjustment_rule": "Limitar el nivel sensitivo evitando diseminación cefálica alta (ajustar dosis, baricidad y posición), mantener presión arterial evitando hipotensión y considerar técnica regional periférica o combinada.",
+    "action_now": "Monitorizar saturación de O2, esfuerzo respiratorio, altura sensitiva y presión arterial.",
+    "monitoring_required": "Oximetría continua, frecuencia respiratoria, nivel de dermatoma y presión arterial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "copd",
+      "chronic_bronchitis",
+      "emphysema"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44",
+      "J42",
+      "J43"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 925.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-017",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 927",
+    "source_section": "Adultos mayores (≥65 años): reducción de volumen epidural por nivel segmentario",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "context_domain": "age_elderly",
+    "condition_key": "epidural_elderly_reduced_segmental_volume",
+    "condition_label_es": "Adulto mayor (≥65 años): menor requerimiento de volumen epidural y mayor sensibilidad sistémica",
+    "threshold_spec": "Edad ≥65 años",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor extensión cefálica del bloqueo epidural para un mismo volumen inyectado (bloqueo simpático excesivo con hipotensión) y menor aclaramiento sistémico.",
+    "mechanism": "Goodman 14e p. 927 establece que el volumen necesario por segmento espinal en anestesia epidural (1 a 1.5 mL de lidocaína 2% en 20–40 años) disminuye conforme aumenta la edad.",
+    "dose_adjustment_rule": "Reducir el volumen inicial por segmento en anestesia epidural y titular en incrementos fraccionados con dosis bajas en ≥65 años (p. 927; FDA label Chloroprocaine Geriatric Use).",
+    "action_now": "Iniciar en el extremo inferior del rango posológico neuroaxial y regional en adultos mayores.",
+    "monitoring_required": "Altura sensitiva por dermatomas, presión arterial y frecuencia cardiaca.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 927.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH25-018",
+    "source_chapter_id": "CH-25",
+    "source_pages": "p. 919",
+    "source_section": "Proparacaína oftálmica: prohibida la autoadministración ambulatoria",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PROPARACAINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "ophthalmic_self_administration_corneal_injury",
+    "condition_label_es": "Prescripción ambulatoria o uso repetido no supervisado en superficie ocular",
+    "threshold_spec": "Solicitud de uso ambulatorio de anestésico tópico oftálmico o abrasión corneal",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Retraso en la cicatrización epitelial, formación de hoyuelos, desprendimiento del epitelio corneal, opacificación corneal permanente con pérdida visual y predisposición a traumatismos oculares inadvertidos.",
+    "mechanism": "Goodman 14e p. 919 establece explícitamente que la administración prolongada al ojo produce daño epitelial severo y NO debe prescribirse para autoadministración (confirmado por FDA label Alcaine).",
+    "dose_adjustment_rule": "Administrar únicamente en consultorio/guardia bajo supervisión médica directa (1 a 2 gotas puntuales); NUNCA entregar el frasco ni prescribir para uso domiciliario.",
+    "action_now": "Prohibir la prescripción ambulatoria de colirios anestésicos; tratar dolor corneal tras alta con analgesia sistémica y oclusión/lubricación según oftalmología.",
+    "monitoring_required": "Integridad del epitelio corneal con fluoresceína y protección ocular hasta recuperar sensibilidad corneal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "corneal_abrasion",
+      "outpatient_self_administration"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "H16",
+      "S05.0"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 919; Cap. 74 pp. 2749, 2752; FDA label (Alcaine, setid 0c0fa0bf-977d-4539-b8dc-54c187c5b094).",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-CH30-001",
     "source_chapter_id": "CH-30",
     "source_pages": "pp. 1110, 1117",
