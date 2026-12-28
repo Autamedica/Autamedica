@@ -1,0 +1,278 @@
+{
+  "chapter_id": "CH-50",
+  "completed_at": "2026-12-28T13:55:55.477444+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 50 (pp. 1874-1911, Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí; APP-01 p. 2944; Cap. 46 pp. 1737-1738, 1756; Cap. 48 pp. 1817-1818; Cap. 70 pp. 2569-2570): inventario real congelado en 21 principios activos primarios (4 previos sin modificar publicados: DRG-DEXAMETASONA, DRG-HIDROCORTISONA, DRG-METILPREDNISOLONA, DRG-PREDNISONA; + 17 nuevos: 12 con dosis adulta numérica en Goodman 14e [Cortisona, Prednisolona, Betametasona — cierra brecha verificada Android —, Triamcinolona, Fludrocortisona, Cosintropina, Pasireotida, Cabergolina, Metirapona, Osilodrostat, Mitotano, Mifepristona], 2 con NULL en Goodman rellenados estrictamente desde openFDA Rx con setid/fecha [Corticotropina, Levoketoconazol], 1 con NULL en Goodman rellenado desde DailyMed SPL con setid/fecha [Corticorrelina], y 2 bloqueados explícitamente en NULL [Relacorilant, Miricorilant] en desarrollo endocrino sin pauta para síndrome de Cushing), 6 familias (1 previa + 5 nuevas: FAM-MINERALOCORTICOIDES, FAM-PEPTIDOS-EJE-HPA, FAM-INHIBIDORES-ESTEROIDOGENESIS, FAM-INHIBIDORES-SECRECION-ACTH, FAM-ANTAGONISTAS-RECEPTOR-GLUCOCORTICOIDES), 52 interacciones (8 previas + 44 nuevas sin duplicar ninguno de los pares previos que tocan CH-50 y con 0 stubs de otros capítulos), 24 reglas de contexto (5 previas + 19 nuevas), 17 RAM (2 previas + 15 nuevas) y 13 alternativas terapéuticas (3 previas + 10 nuevas). Corticoides inhalados (CH-44), dermatológicos tópicos (CH-75), oftálmicos (CH-74), ketoconazol (CH-61), etomidato (CH-24), abiraterona (CH-73) y antagonistas MR (CH-29) se preservan en sus capítulos primarios sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 5,
+      "updated": 0,
+      "total_in_table": 134
+    },
+    "active_ingredients.json": {
+      "added": 17,
+      "updated": 0,
+      "total_in_table": 477
+    },
+    "interactions.json": {
+      "added": 44,
+      "updated": 0,
+      "total_in_table": 750
+    },
+    "patient_context_rules.json": {
+      "added": 19,
+      "updated": 0,
+      "total_in_table": 404
+    },
+    "adverse_reactions.json": {
+      "added": 15,
+      "updated": 0,
+      "total_in_table": 265
+    },
+    "therapeutic_alternatives.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 167
+    }
+  },
+  "issue_ref": "#1354",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 50: Hormona adrenocorticotrópica, esteroides suprarrenales y corteza suprarrenal",
+    "authors": "Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí",
+    "pages_pdf": "1874-1911",
+    "page_count": 38,
+    "appendix_i_pages_used": [
+      2944
+    ],
+    "cross_chapter_pages_consulted": [
+      1737,
+      1738,
+      1756,
+      1817,
+      1818,
+      2569,
+      2570
+    ],
+    "page_allocation_note": "De las 38 páginas PDF, 17 págs corresponden a fisiología del eje HPA, procesamiento de POMC y mecanismos moleculares GR/MR (pp. 1874-1891), 3 págs a cuadros de preparados tópicos/inhalados/oftálmicos cuyos capítulos primarios son CH-44, CH-74 y CH-75 (pp. 1893-1895, 1907-1908) y 2 págs a bibliografía (pp. 1910-1911); además ketoconazol (CH-61), etomidato (CH-24), abiraterona (CH-73) y antagonistas MR (CH-29) pertenecen a otros capítulos primarios. Por ello el conteo real congelado es 21 principios activos (4 previos + 17 nuevos) y 52 interacciones (8 previas + 44 nuevas) frente a la estimación paramétrica previa +27/+35 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 27,
+      "interactions": 35,
+      "note": "Estimación previa en #1325 y #1354; no es dato."
+    },
+    "existing_loaded": {
+      "families": 1,
+      "active_ingredients": 4,
+      "interactions": 8,
+      "patient_context_rules": 5,
+      "adverse_reactions": 2,
+      "therapeutic_alternatives": 3
+    },
+    "new_added_ch50": {
+      "families": 5,
+      "active_ingredients": 17,
+      "interactions": 44,
+      "patient_context_rules": 19,
+      "adverse_reactions": 15,
+      "therapeutic_alternatives": 10
+    },
+    "frozen_total_ch50": {
+      "families": 6,
+      "active_ingredients": 21,
+      "interactions": 52,
+      "patient_context_rules": 24,
+      "adverse_reactions": 17,
+      "therapeutic_alternatives": 13
+    }
+  },
+  "android_gap_closed": [
+    "DRG-BETAMETASONA"
+  ],
+  "dosing_breakdown_new_17": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-CORTISONA",
+        "inn_es": "Cortisona",
+        "source_pages": "pp. 1883, 1886, 1892-1893, 1899, 1907"
+      },
+      {
+        "drug_id": "DRG-PREDNISOLONA",
+        "inn_es": "Prednisolona",
+        "source_pages": "pp. 1892-1893, 1895, 1898, 1901, 1903, 1907-1908"
+      },
+      {
+        "drug_id": "DRG-BETAMETASONA",
+        "inn_es": "Betametasona",
+        "source_pages": "pp. 1893, 1902, 1907"
+      },
+      {
+        "drug_id": "DRG-TRIAMCINOLONA",
+        "inn_es": "Triamcinolona",
+        "source_pages": "pp. 1893, 1895, 1901, 1907-1908"
+      },
+      {
+        "drug_id": "DRG-FLUDROCORTISONA",
+        "inn_es": "Fludrocortisona",
+        "source_pages": "pp. 1889, 1893, 1895, 1899-1900, 1907"
+      },
+      {
+        "drug_id": "DRG-COSINTROPINA",
+        "inn_es": "Cosintropina",
+        "source_pages": "pp. 1882, 1899, 1909"
+      },
+      {
+        "drug_id": "DRG-PASIREOTIDA",
+        "inn_es": "Pasireotida",
+        "source_pages": "pp. 1904, 1909"
+      },
+      {
+        "drug_id": "DRG-CABERGOLINA",
+        "inn_es": "Cabergolina",
+        "source_pages": "pp. 1904-1905, 1909"
+      },
+      {
+        "drug_id": "DRG-METIRAPONA",
+        "inn_es": "Metirapona",
+        "source_pages": "pp. 1905, 1908-1909"
+      },
+      {
+        "drug_id": "DRG-OSILODROSTAT",
+        "inn_es": "Osilodrostat",
+        "source_pages": "pp. 1905, 1911"
+      },
+      {
+        "drug_id": "DRG-MITOTANO",
+        "inn_es": "Mitotano",
+        "source_pages": "pp. 1906, 1909"
+      },
+      {
+        "drug_id": "DRG-MIFEPRISTONA",
+        "inn_es": "Mifepristona",
+        "source_pages": "pp. 1906, 1910"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-CORTICOTROPINA",
+        "inn_es": "Corticotropina",
+        "label_drug": "Acthar Gel (repository corticotropin injection)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1874, 1876-1882 (describe gel inyectable IM/SC medido en unidades sin pauta numérica adulta)",
+        "set_id": "7b48ddec-e815-45f4-9ca0-5c0daaf56f30",
+        "published_date": "2026-12-09",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7b48ddec-e815-45f4-9ca0-5c0daaf56f30"
+      },
+      {
+        "drug_id": "DRG-LEVOKETOCONAZOL",
+        "inn_es": "Levoketoconazol",
+        "label_drug": "Recorlev (levoketoconazole tablets)",
+        "goodman_pages_without_numeric_adult_regimen": "p. 1905 (descrito en desarrollo citando solo dosis media 300 mg BID del estudio SONICS sin esquema de inicio/titulación/máximo)",
+        "set_id": "d4c5fead-bc4a-fb02-e053-2a95a90ae4fc",
+        "published_date": "2026-03-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:d4c5fead-bc4a-fb02-e053-2a95a90ae4fc"
+      }
+    ],
+    "dailymed_for_goodman_null": [
+      {
+        "drug_id": "DRG-CORTICORRELINA",
+        "inn_es": "Corticorrelina",
+        "label_drug": "ACTHREL (corticorelin ovine triflutate lyophilized powder for IV injection)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1882, 1909 (describe prueba diagnóstica con CRH ovina sin cifra posológica numérica)",
+        "set_id": "3c39dcea-d8f7-8594-01e6-24e8d6fa4d2f",
+        "published_date": "2021-12-06",
+        "source_url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/3c39dcea-d8f7-8594-01e6-24e8d6fa4d2f.xml"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-RELACORILANT",
+        "inn_es": "Relacorilant",
+        "goodman_pages": "p. 1906",
+        "reason": "Goodman 14e p. 1906 lo clasifica explícitamente en desarrollo clínico para síndrome de Cushing endógeno y carcinoma corticosuprarrenal sin pauta posológica adulta. Aunque openFDA registra una etiqueta oncológica reciente (Lifyorli, setid 6fcebfb5-19d6-4f63-b852-999d68a13729, 2026-11-30) para cáncer de ovario resistente a platino con nab-paclitaxel, carece de aprobación y pauta endocrina/suprarrenal para Cushing; se mantiene bloqueado en NULL para preservar el dose gate clínico."
+      },
+      {
+        "drug_id": "DRG-MIRICORILANT",
+        "inn_es": "Miricorilant",
+        "goodman_pages": "p. 1906",
+        "reason": "Goodman 14e p. 1906 lo clasifica explícitamente en desarrollo clínico para esteatohepatitis no alcohólica y aumento de peso inducido por antipsicóticos sin dosis adulta; 0 etiquetas en openFDA (HTTP 404) y 0 registros en DailyMed."
+      }
+    ]
+  },
+  "existing_ch50_untouched": {
+    "published_drugs_4": [
+      "DRG-DEXAMETASONA",
+      "DRG-HIDROCORTISONA",
+      "DRG-METILPREDNISOLONA",
+      "DRG-PREDNISONA"
+    ],
+    "families_1": [
+      "FAM-CORTICOESTEROIDES"
+    ],
+    "interactions_8": [
+      "INT-T181-A1-033",
+      "INT-T181-A1-034",
+      "INT-T181-A1-035",
+      "INT-T181-A1-036",
+      "INT-T181-A1-037",
+      "INT-T181-A1-038",
+      "INT-T181-A1-039",
+      "INT-T181-A1-040"
+    ],
+    "cross_chapter_interactions_preserving_ch50_18": [
+      "INT-CH42-015",
+      "INT-CH42-045",
+      "INT-CH42-049",
+      "INT-CH42-053",
+      "INT-CH42-057",
+      "INT-CH42-061",
+      "INT-CH42-065",
+      "INT-CH42-069",
+      "INT-CH42-073",
+      "INT-CH57-023",
+      "INT-CH57-024",
+      "INT-CH57-025",
+      "INT-CH58-020",
+      "INT-CH58-027",
+      "INT-CH60-014",
+      "INT-T181-A1-010",
+      "INT-T181-A1-031",
+      "INT-T181-A5-054"
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "DRG-BECLOMETASONA, DRG-BUDESONIDA, DRG-FLUTICASONA -> CH-44 (inhalados/nasales/Crohn, pp. 1893-1894, 1903, 1907-1908)",
+      "DRG-KETOCONAZOL -> CH-61 (uso off-label en Cushing, pp. 1905, 1909)",
+      "DRG-ESPIRONOLACTONA, DRG-EPLERENONA -> CH-29 (antagonistas MR explícitamente remitidos al Cap. 29, pp. 1904, 1906)"
+    ],
+    "other_primary_chapters_pending": [
+      "Ciclesonida, Flunisolida, Mometasona -> CH-44 (corticoesteroides inhalados/nasales, pp. 1894-1895, 1902, 1908)",
+      "Alclometasona, Amcinonida, Clobetasol, Clocortolona, Desonida, Desoximetasona, Diflorasona, Fluocinonida, Flurandrenolida, Halcinonida -> CH-75 (dermatológicos tópicos solo listados en Cuadro 50-3 pp. 1893-1894; p. 1903 remite al Cap. 75 pp. 2767-2768)",
+      "Fluorometolona, Fluocinolona -> CH-74 / CH-75 (oftálmicos/tópicos; p. 1902 remite al Cap. 74 pp. 2742-2744)",
+      "Etomidato -> CH-24 (anestésico IV usado off-label en crisis de Cushing, pp. 1905-1906, 1909)",
+      "Acetato de abiraterona -> CH-73 (inhibidor CYP17A1 de cáncer de próstata en evaluación para Cushing/CAH, p. 1906)"
+    ],
+    "non_monograph_endogenous_or_otc_supplements": [
+      "DHEA / DHEAS (p. 1884): suplemento nutricional OTC sin beneficio concluyente en insuficiencia suprarrenal.",
+      "Aldosterona, Corticosterona, Desoxicorticosterona (pp. 1883, 1886, 1895): hormonas/intermediarios endógenos fisiológicos sin preparado terapéutico clínico.",
+      "Ácido glicirrícico / regaliz (p. 1886): componente alimentario inhibidor de 11β-HSD2 citado por exceso aparente de mineralocorticoides.",
+      "Tetracosactida (p. 1882): denominación DCI/INN de Cosintropina (incluida como sinónimo en DRG-COSINTROPINA sin duplicar principio)."
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Estrógenos / anticonceptivos orales x Dexametasona / Cortisol (aumento de CBG e interferencia con prueba de supresión con dexametasona, pp. 1892, 1900) — pendiente PR CH-48",
+    "Bisfosfonatos x Glucocorticoides (prevención de osteoporosis inducida por corticoides, p. 1897) — pendiente PR CH-52",
+    "Vacunas x Glucocorticoides (menor eficacia vacunal y riesgo infeccioso con vacunas vivas, p. 1896) — pendiente PR CH-40",
+    "Ácido glicirrícico (regaliz) x Hidrocortisona (inhibición 11β-HSD2 con hipertensión/hipopotasemia, p. 1886) — trigger dietético no modelado aún"
+  ],
+  "migration_file": "supabase/migrations/20261228135400_vademecum_ch50.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}
