@@ -1,17 +1,19 @@
 """
-Verified clinical interactions (34), patient context rules (16), adverse reactions (14),
+Verified clinical interactions (37), patient context rules (16), adverse reactions (14),
 and therapeutic alternatives (8) extracted from Goodman & Gilman 14e, Chapter 60:
 Inhibidores de la síntesis de proteínas (pp. 2201-2226, Conan MacDougall).
 
 Zero-duplication guard:
 - Preserves all 9 existing CH-60 interactions, 5 context rules, 4 ADRs, and 3 alternatives.
-- Preserves all 12 cross-chapter interactions referencing CH-60 drugs/families from
+- Preserves all cross-chapter interactions referencing CH-60 drugs/families from
   APP-02, CH-15, CH-18, CH-34, CH-35, CH-37, CH-39, CH-44, CH-51, CH-58, CH-71.
 - Uses ONLY existing active_ingredient/family IDs (0 stubs of other chapters).
+- Integrates Linezolid interactions with FAM-IMAO, FAM-ANTIDEPRESIVOS-TRICICLICOS (CH-18)
+  and FAM-SIMPATICOMIMETICOS-SNC-MIXTOS (CH-14) already merged on main.
 - Cross-chapter pairs whose partner active ingredient/family is not yet in
   active_ingredients.json (Clindamicina x bloqueadores neuromusculares CH-13,
   Macrólidos x Triazolam CH-22, Macrólidos x alcaloides de la vinca CH-70,
-  Linezolid x IMAO clásicos de interacción recíproca ya diferida en CH-18 hasta merge)
+  dieta >100 mg/día de tiramina y azul de metileno)
   are explicitly deferred and logged in CH-60.audit.json.
 """
 
@@ -615,6 +617,42 @@ INTERACTIONS: list[dict] = [
         "Superposición/proximidad de sitios de unión en la subunidad ribosómica 50S (pp. 2212, 2219, Fig. 60-3).",
         None, "pharmacological",
         [],
+    ),
+    _int(
+        "INT-CH60-035", "p. 2216; Cap. 18 p. 635", "Linezolid - Inhibición aditiva de MAO con IMAO clásicos",
+        "DRG-LINEZOLID", "family", "FAM-IMAO", "pharmacodynamic", "contraindicated",
+        "Síndrome serotoninérgico grave (hipertermia, rigidez muscular, mioclonías, inestabilidad autonómica, delirium) y crisis hipertensiva grave (riesgo aumentado con ingesta de tiramina >100 mg/día).",
+        "hours",
+        "CONTRAINDICADA; evitar administración conjunta o dentro de las 2 semanas posteriores a suspender un IMAO irreversible; elegir antibacteriano sin inhibición MAO (vancomicina; p. 2216; Cap. 18 p. 635).",
+        "Temperatura corporal, presión arterial, frecuencia cardiaca, clonus, rigidez y estado mental.",
+        ["Uso concomitante o reciente (<14 días) de IMAO clásicos", "Ingesta rica en tiramina (>100 mg/día)"],
+        "Inhibición débil inespecífica de MAO por linezolid sumada al bloqueo prolongado/irreversible de MAO-A/B por IMAO clásicos, con acumulación sináptica masiva de 5-HT y catecolaminas (p. 2216; Cap. 18 p. 635).",
+        None, "clinical",
+        [{"drug_id": "DRG-VANCOMICINA", "inn_es": "Vancomicina", "rationale": "Cobertura anti-MRSA/grampositivos sin inhibición de monoaminooxidasa."}],
+    ),
+    _int(
+        "INT-CH60-036", "p. 2216; Cap. 18 p. 635", "Linezolid - Síndrome serotoninérgico y crisis adrenérgica con ATC",
+        "DRG-LINEZOLID", "family", "FAM-ANTIDEPRESIVOS-TRICICLICOS", "pharmacodynamic", "contraindicated",
+        "Síndrome serotoninérgico grave, hipertermia, convulsiones y toxicidad cardiovascular/adrenérgica (Cap. 18 p. 635 advierte no usar antidepresivos tricíclicos en los 14 días siguientes a linezolid).",
+        "hours",
+        "CONTRAINDICADA; evitar coadministración y respetar ventana de lavado de 14 días; usar alternativa anti-MRSA sin inhibición MAO (vancomicina; p. 2216; Cap. 18 p. 635).",
+        "Temperatura corporal, ECG, presión arterial, reflejos/clonus y estado mental.",
+        ["Antidepresivos tricíclicos con alta potencia SERT (clomipramina, amitriptilina, imipramina)", "Cardiopatía o riesgo convulsivo"],
+        "Inhibición de MAO por linezolid combinada con bloqueo de recaptación de serotonina y noradrenalina (SERT/NET) por antidepresivos tricíclicos (p. 2216; Cap. 18 p. 635).",
+        None, "clinical",
+        [{"drug_id": "DRG-VANCOMICINA", "inn_es": "Vancomicina", "rationale": "Alternativa anti-MRSA sin inhibición de MAO ni riesgo serotoninérgico/adrenérgico."}],
+    ),
+    _int(
+        "INT-CH60-037", "p. 2216", "Linezolid - Crisis hipertensiva con simpaticomiméticos indirectos/mixtos",
+        "DRG-LINEZOLID", "family", "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS", "pharmacodynamic", "major_action_required",
+        "Liberación aumentada de noradrenalina con catabolismo reducido por inhibición de MAO, provocando crisis hipertensiva aguda, cefalea intensa, palpitaciones y taquiarritmias.",
+        "immediate",
+        "Evitar asociación con anfetaminas, efedrina, seudoefedrina o metilfenidato durante linezolid; suspender descongestivos simpaticomiméticos o elegir antibiótico alternativo (vancomicina/tedizolid según indicación; p. 2216).",
+        "Presión arterial, frecuencia cardiaca y síntomas neurológicos/cardiovasculares.",
+        ["Descongestivos con seudoefedrina o efedrina", "Estimulantes anfetamínicos o metilfenidato", "Hipertensión basal"],
+        "Inhibición de la monoaminooxidasa por linezolid que impide el metabolismo presináptico y sistémico de catecolaminas liberadas por simpaticomiméticos de acción indirecta o mixta (p. 2216).",
+        None, "clinical",
+        [{"drug_id": "DRG-VANCOMICINA", "inn_es": "Vancomicina", "rationale": "Sin inhibición MAO ni potenciación presora de aminas simpaticomiméticas."}],
     ),
 ]
 

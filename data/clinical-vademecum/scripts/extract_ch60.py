@@ -56,7 +56,7 @@ merge_chapter.INVENTORY_JSON = INVENTORY_JSON
 
 VALIDATION_NOTES = (
     "Extracción completa verificada de Cap. 60 (pp. 2201-2226, Conan MacDougall; APP-01 pp. 2927, 2935, 2962; "
-    "Cap. 29 pp. 1067, 1069-1071, 1073): inventario real congelado en 23 principios activos primarios "
+    "Cap. 29 pp. 1067, 1069-1071, 1073; Cap. 18 p. 635): inventario real congelado en 23 principios activos primarios "
     "(6 previos sin modificar: 5 publicados [DRG-AZITROMICINA, DRG-CLARITROMICINA, DRG-CLINDAMICINA, "
     "DRG-DOXICICLINA, DRG-ERITROMICINA] + DRG-TELITROMICINA bloqueado en NULL; + 17 nuevos: "
     "11 con dosis adulta numérica en Goodman 14e [DRG-TETRACICLINA, DRG-MINOCICLINA, DRG-TIGECICLINA, "
@@ -66,8 +66,9 @@ VALIDATION_NOTES = (
     "setid/fecha [DRG-MUPIROCINA], y 3 nuevos bloqueados explícitamente con guardia_adult_dosing=NULL "
     "[DRG-RETAPAMULINA, DRG-CETROMICINA, DRG-SOLITROMICINA]), 8 familias (3 previas + 5 nuevas: "
     "FAM-OXAZOLIDINONAS, FAM-PLEUROMUTILINAS, FAM-ESTREPTOGRAMINAS, FAM-FENICOLES, FAM-ACIDOS-SEUDOMONICOS), "
-    "43 interacciones (9 previas + 34 nuevas sin duplicar ninguno de los pares previos que tocan CH-60 "
-    "y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), "
+    "46 interacciones (9 previas + 37 nuevas sin duplicar ninguno de los pares previos que tocan CH-60, "
+    "integrando Linezolid x FAM-IMAO / FAM-ANTIDEPRESIVOS-TRICICLICOS / FAM-SIMPATICOMIMETICOS-SNC-MIXTOS "
+    "tras el merge de CH-14 y CH-18, y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), "
     "18 RAM (4 previas + 14 nuevas) y 11 alternativas terapéuticas (3 previas + 8 nuevas). "
     "Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx)."
 )
@@ -591,7 +592,7 @@ def _write_ch60_migration(ch60_unit: dict) -> None:
     for d in INGREDIENTS:
         lines.append(_sql_ingredient_stmt(d))
 
-    lines.extend(["", "-- 4) Insert 34 new CH-60 interactions (pending_clinical_approval, zero pair duplicates)."])
+    lines.extend(["", "-- 4) Insert 37 new CH-60 interactions (pending_clinical_approval, zero pair duplicates)."])
     for it in INTERACTIONS:
         lines.append(_sql_interaction_stmt(it))
 
@@ -637,7 +638,7 @@ def _write_ch60_migration(ch60_unit: dict) -> None:
         "    FROM public.vademecum_chapters WHERE id = 'CH-60';",
         "",
         "    IF v_ch_status <> 'completed_validated' OR v_ch_pub <> 'pending_clinical_approval'",
-        "       OR v_ch_drugs <> 23 OR v_ch_ints <> 43 OR v_ch_ctx <> 21 OR v_ch_adr <> 18 OR v_ch_alt <> 11 THEN",
+        "       OR v_ch_drugs <> 23 OR v_ch_ints <> 46 OR v_ch_ctx <> 21 OR v_ch_adr <> 18 OR v_ch_alt <> 11 THEN",
         "        RAISE EXCEPTION 'CH-60 chapter metadata invariant failed: status=%, pub=%, counts=%/%/%/%/%',",
         "            v_ch_status, v_ch_pub, v_ch_drugs, v_ch_ints, v_ch_ctx, v_ch_adr, v_ch_alt;",
         "    END IF;",
@@ -699,7 +700,7 @@ def _write_ch60_migration(ch60_unit: dict) -> None:
         "    SELECT count(*) INTO v_new_alt_pend FROM public.vademecum_therapeutic_alternatives",
         f"    WHERE id IN ({new_alt_sql_list}) AND publication_status = 'pending_clinical_approval';",
         "",
-        "    IF v_new_fams_pend <> 5 OR v_new_ints_pend <> 34 OR v_new_ctx_pend <> 16 OR v_new_adr_pend <> 14 OR v_new_alt_pend <> 8 THEN",
+        "    IF v_new_fams_pend <> 5 OR v_new_ints_pend <> 37 OR v_new_ctx_pend <> 16 OR v_new_adr_pend <> 14 OR v_new_alt_pend <> 8 THEN",
         "        RAISE EXCEPTION 'CH-60 child pending counts failed: fams=%, ints=%, ctx=%, adr=%, alt=%',",
         "            v_new_fams_pend, v_new_ints_pend, v_new_ctx_pend, v_new_adr_pend, v_new_alt_pend;",
         "    END IF;",
@@ -746,12 +747,12 @@ def main() -> int:
     # Strict invariants: expected global counts, 0 updates to existing records,
     # exact dosing gate split (14 dosed + 3 blocked NULL), 0 orphan target families.
     if (
-        len(families) != 119
-        or len(ingredients) != 353
-        or len(interactions) != 557
-        or len(context_rules) != 327
-        or len(adrs) != 205
-        or len(alternatives) != 126
+        len(families) != 128
+        or len(ingredients) != 449
+        or len(interactions) != 672
+        or len(context_rules) != 367
+        or len(adrs) != 237
+        or len(alternatives) != 148
     ):
         print(
             f"UNEXPECTED TABLE COUNTS: fam={len(families)} ing={len(ingredients)} "
@@ -785,8 +786,8 @@ def main() -> int:
             or r["monograph_status"] == "interaction_trigger"
         )
     }
-    if len(pub_ids) != 313:
-        print(f"EXPECTED 313 pub_ids, got {len(pub_ids)}", file=sys.stderr)
+    if len(pub_ids) != 383:
+        print(f"EXPECTED 383 pub_ids, got {len(pub_ids)}", file=sys.stderr)
         return 1
     pub_fams: set[str] = set()
     for did in pub_ids:
@@ -920,7 +921,7 @@ def main() -> int:
             "Clindamicina x bloqueadores neuromusculares (CH-13, p. 2214) — pendiente PR CH-13",
             "Claritromicina / Eritromicina x Triazolam (CH-22, p. 2212) — pendiente PR CH-22",
             "Claritromicina / Eritromicina x alcaloides de la vinca (CH-70, p. 2212) — pendiente PR CH-70",
-            "Linezolid x IMAO clásicos irreversibles (fenelzina, tranilcipromina, isocarboxazida) y dieta >100 mg/día tiramina (CH-18, p. 2216) — pendiente merge PR #1364 CH-18",
+            "Linezolid x dieta >100 mg/día de tiramina (trigger dietético no modelado aún en active_ingredients, p. 2216) y azul de metileno (Cap. 18 p. 635)",
         ],
         "governance": {
             "publication_status": "pending_clinical_approval",

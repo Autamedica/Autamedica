@@ -311,7 +311,7 @@ INGREDIENTS: list[dict] = [
             "Evitar en embarazo y en niños <8 años por tinción dental permanente e inhibición del crecimiento óseo; "
             "pasa a placenta y leche humana (pp. 2204, 2207)."
         ),
-        "Cap. 29 pp. 1067, 1069-1071, 1073; FDA label setid 539add06-e0a0-401a-b4f6-20776084aa9c (2026-04-02)",
+        "FDA label setid 539add06-e0a0-401a-b4f6-20776084aa9c (2026-04-02)",
     ),
     _drug(
         "DRG-MINOCICLINA",
@@ -758,6 +758,8 @@ INGREDIENTS: list[dict] = [
             "180% (quinupristina) y 50% (dalfopristina), aumentando artralgias/mialgias; reducir frecuencia (p. 2218)."
         ),
         "Uso hospitalario reservado; evaluar cuidadosamente riesgo/beneficio e interacciones CYP3A4 en embarazo y lactancia (p. 2218).",
+        "",
+        ["FAM-INHIBIDORES-CYP3A4"],
     ),
 
     # -------------------------------------------------------------------------

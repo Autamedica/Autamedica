@@ -113,6 +113,10 @@ def has_actual_adult_dose(value: object) -> bool:
 
 FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-ACIDOS-SEUDOMONICOS": "infectious_disease",
+    "FAM-AGONISTAS-ALFA1": "cardiovascular",
+    "FAM-AGONISTAS-ALFA2": "cardiovascular",
+    "FAM-AGONISTAS-BETA-CARDIACOS": "cardiovascular",
+    "FAM-AGONISTAS-BETA3": "general",
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
     "FAM-AMINOGLUCOSIDOS": "infectious_disease",
     "FAM-ANTAGONISTAS-CALCIO-NO-DHP": "cardiovascular",
@@ -132,6 +136,8 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-AZOLES": "infectious_disease",
     "FAM-BETABLOQUEANTES": "cardiovascular",
     "FAM-BETALACTAMICOS": "infectious_disease",
+    "FAM-BLOQUEADORES-ALFA-NO-SELECTIVOS": "cardiovascular",
+    "FAM-BLOQUEADORES-ALFA2": "cardiovascular",
     "FAM-CARBAPENEMICOS": "infectious_disease",
     "FAM-CATIONES-ANTIACIDOS": "general",
     "FAM-CEFALOSPORINAS": "infectious_disease",
@@ -170,6 +176,7 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-PENICILINAS": "infectious_disease",
     "FAM-PLEUROMUTILINAS": "infectious_disease",
     "FAM-SALICILATOS": "analgesia_inflammation",
+    "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS": "neurology_psychiatry",
     "FAM-SULFONAMIDAS": "infectious_disease",
     "FAM-SULFONILUREAS": "endocrine_metabolic",
     "FAM-URICASAS": "analgesia_inflammation",

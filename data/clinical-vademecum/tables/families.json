@@ -18,6 +18,64 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-AGONISTAS-ALFA1",
+    "name_es": "Agonistas selectivos de los receptores adrenérgicos α1",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 463-464, 478-480, 499",
+    "category": "Vasoconstrictores y descongestivos adrenérgicos α1",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Activación selectiva de receptores adrenérgicos α1 en músculo liso vascular arteriolar y venoso (acción directa como fenilefrina/midodrina/metoxamina o mixta directa+indirecta como metaraminol/mefentermina), incrementando la resistencia vascular periférica y la presión arterial (pp. 463-464, 499).",
+    "class_guardia_alerts": [
+      "Hipertensión grave y bradicardia refleja mediada por barorreceptores (pp. 464, 499).",
+      "Hipertensión en decúbito dorsal con midodrina en insuficiencia autonómica: evitar dosis dentro de las 4 h previas a acostarse (p. 464).",
+      "Descongestivos α1 contraindicados con inhibidores de la MAO; precaución en hipertensión no controlada, cardiopatía isquémica e hiperplasia prostática (p. 480).",
+      "Congestión de rebote (hiperemia) y taquifilaxis con uso tópico nasal prolongado (p. 480)."
+    ],
+    "cross_reactivity_notes": "Estructura heterogénea (feniletilaminas e imidazolinas tópicas); los efectos presores α1 son antagonizados por bloqueadores α1 como prazosina (p. 485).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 463-464, 478-480, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-AGONISTAS-ALFA2",
+    "name_es": "Agonistas selectivos de los receptores adrenérgicos α2",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 464-467, 479, 499",
+    "category": "Simpaticolíticos centrales α2 y agentes antiglaucomatosos tópicos",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Activación de receptores adrenérgicos α2 en el tronco encefálico (región caudal/pontomedular) y terminaciones simpáticas presinápticas, suprimiendo la estimulación simpática eferente central, reduciendo la resistencia vascular periférica, la presión arterial y la producción de humor acuoso (pp. 464-466, 499).",
+    "class_guardia_alerts": [
+      "Síndrome de retirada hipertensivo de rebote tras suspensión súbita (especialmente clonidina; más leve/tardío con guanfacina) (pp. 465-466).",
+      "Sedación, xerostomía, bradicardia marcada y disfunción sexual dependientes de la dosis (pp. 465-466).",
+      "La administración IV rápida de clonidina puede provocar vasoconstricción transitoria inicial por receptores α2 postsinápticos vasculares (p. 464)."
+    ],
+    "cross_reactivity_notes": "Incluye derivados imidazolínicos (clonidina, apraclonidina, brimonidina, moxonidina), guanidinas (guanfacina, guanabenz) y el profármaco α-metildopa; los efectos centrales α2 son antagonizados por yohimbina (pp. 465-466, 488).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 464-467, 479, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-AGONISTAS-BETA-CARDIACOS",
+    "name_es": "Agonistas adrenérgicos β no selectivos y β1 selectivos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 467-469, 478-480, 498",
+    "category": "Inotrópicos y cronotrópicos parenterales adrenérgicos β",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Estimulación directa de receptores adrenérgicos β1 miocárdicos (incrementando contractilidad, velocidad de relajación, conducción AV y gasto cardiaco) con o sin activación β2 vasodilatadora (isoproterenol no selectivo β1/β2; dobutamina predominantemente β1 selectiva) (pp. 467-469).",
+    "class_guardia_alerts": [
+      "Solo para soporte hemodinámico agudo a corto plazo: su uso prolongado en insuficiencia cardiaca crónica es nocivo y genera desensibilización/tolerancia por cinasas de GPCR (pp. 469, 480).",
+      "Riesgo de taquiarritmias, ectopia ventricular, respuesta ventricular rápida en fibrilación auricular e incremento de demanda miocárdica de O2 con isquemia/extensión de IAM (pp. 467-469).",
+      "El bloqueo β previo anula el aumento de gasto cardiaco de dobutamina y desenmascara vasoconstricción α periférica (p. 468)."
+    ],
+    "cross_reactivity_notes": "Catecolaminas sintéticas inactivas por vía oral por COMT; administración parenteral controlada en entorno monitorizado (pp. 467-468).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 467-469, 478-480, 498.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-AGONISTAS-BETA2",
     "name_es": "Agonistas adrenergicos beta2 broncodilatadores (SABA y LABA)",
     "parent_family_id": null,
@@ -34,6 +92,24 @@
     "cross_reactivity_notes": "No existe reactividad alergica cruzada de clase definida; taquicardia, temblor e hipopotasemia son efectos de clase mediados por receptores beta2.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44, pp. 1635-1641, 1668-1669",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-AGONISTAS-BETA3",
+    "name_es": "Agonistas selectivos de los receptores adrenérgicos β3",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 473-474, 499",
+    "category": "Relajantes del músculo detrusor vesical (hiperactividad vesical)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Activación selectiva de receptores adrenérgicos β3 acoplados a Gs-AMPc (y vía Gi-NO/GMPc) en el músculo detrusor de la vejiga, promoviendo su relajación y aumentando la capacidad vesical para aliviar la incontinencia urinaria por hiperactividad vesical (pp. 473-474, 499).",
+    "class_guardia_alerts": [
+      "Aumento de la presión arterial, cefalea e incremento de infecciones de vías urinarias con mirabegrón (p. 473).",
+      "Mirabegrón es inhibidor moderado de CYP2D6: vigilar coadministración con sustratos CYP2D6 (metoprolol, desipramina) y digoxina (pp. 473, 499)."
+    ],
+    "cross_reactivity_notes": "Baja afinidad por bloqueadores β clásicos (propranolol/atenolol) en receptores β3; sin reactividad cruzada alérgica de clase documentada en Cap. 14 (p. 473).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 473-474, 499.",
     "validation_status": "validated"
   },
   {
@@ -159,6 +235,26 @@
     "cross_reactivity_notes": "La alergia verdadera mediada por IgE a anestésicos tipo AMIDA (lidocaína, bupivacaína) es sumamente rara, y NO existe reactividad cruzada con los tipo ÉSTER derivados del ácido p-aminobenzoico (PABA) (p. 918).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (Anestésicos locales), pp. 905-930.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-5HT2",
+    "name_es": "Antagonistas de los receptores de serotonina 5-HT2 (antidepresivos atípicos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-18",
+    "source_pages": "pp. 623, 626, 629-633, 636",
+    "category": "Antidepresivos atípicos antagonistas 5-HT2 / α2",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Bloquean receptores serotoninérgicos 5-HT2 (5-HT2A/5-HT2C) y ejercen acciones adicionales variables sobre SERT y adrenorreceptores α1 (trazodona, nefazodona) o sobre autorreceptores α2, receptores 5-HT3 y receptores H1 de histamina (mirtazapina, mianserina) con marcado efecto sedante (pp. 626, 631, 636).",
+    "class_guardia_alerts": [
+      "Somnolencia marcada y sedación por potente antagonismo H1 (mirtazapina, mianserina) o α1/H1 (trazodona): administrar preferentemente al acostarse (pp. 626, 631-632, 636).",
+      "Eventos adversos graves específicos por fármaco: insuficiencia hepática grave con nefazodona, agranulocitosis rara con mirtazapina y priapismo con trazodona (pp. 632, 636).",
+      "No combinar con IMAO ni iniciar dentro de los 14 días posteriores a un IMAO por riesgo de síndrome serotoninérgico (pp. 633, 636).",
+      "Riesgo de eventos cerebrovasculares adversos en ancianos con demencia e incremento inicial de pensamientos suicidas (pp. 624, 636)."
+    ],
+    "cross_reactivity_notes": "Trazodona y nefazodona son análogos estructurales piperazínicos pero difieren en hepatotoxicidad grave (alerta de insuficiencia hepática y retiro en varios países para nefazodona) e inhibición potente de CYP3A3/4 (nefazodona) frente a metabolismo dependiente de CYP3A4/CYP2D6 (trazodona, mirtazapina) (pp. 626, 629, 632-633).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 623, 626, 629-633, 636.",
     "validation_status": "validated"
   },
   {
@@ -871,6 +967,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-BLOQUEADORES-ALFA-NO-SELECTIVOS",
+    "name_es": "Antagonistas no selectivos de los receptores adrenérgicos α",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 482-484, 500",
+    "category": "Bloqueadores α clásicos (feocromocitoma y rescate de extravasación)",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Antagonismo no selectivo de receptores α1 postsinápticos vasculares (reduciendo resistencia periférica y presión arterial) y α2 presinápticos (incrementando liberación refleja de norepinefrina); irreversible covalente con fenoxibenzamina y competitivo con fentolamina (pp. 482-484).",
+    "class_guardia_alerts": [
+      "Hipotensión postural intensa y taquicardia refleja grave que puede precipitar arritmias o isquemia/infarto miocárdico (pp. 483-484).",
+      "En feocromocitoma, establecer siempre bloqueo α adecuado ANTES de administrar cualquier bloqueador β para evitar crisis vasoconstrictora α sin oposición (pp. 484, 494).",
+      "Fentolamina IV rápida puede provocar hipotensión grave; precaución en úlcera péptica por estimulación gástrica (p. 484)."
+    ],
+    "cross_reactivity_notes": "Clases estructurales distintas (haloalquilamina fenoxibenzamina vs. imidazolina fentolamina); han sido sustituidos en hipertensión esencial por bloqueadores α1 selectivos (p. 483).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 482-484, 500.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-BLOQUEADORES-ALFA1",
     "name_es": "Antagonistas selectivos de los receptores adrenérgicos α1",
     "parent_family_id": null,
@@ -887,6 +1002,24 @@
     "cross_reactivity_notes": "Tamsulosina es una bencenosulfonamida uroseletiva α1A/α1D sin anillo quinazolínico (a diferencia de terazosina/doxazosina/alfuzosina) y se metaboliza por CYP3A4 y CYP2D6.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 / Cap. 32 (Thomas C. Westfall et al.; Thomas Eschenhagen), pp. 484–487, 1178, 1193.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BLOQUEADORES-ALFA2",
+    "name_es": "Antagonistas selectivos de los receptores adrenérgicos α2",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 483, 488",
+    "category": "Antagonistas α2 centrales y presinápticos",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Bloqueo competitivo selectivo de receptores adrenérgicos α2 presinápticos y centrales en el SNC, aumentando la descarga simpática eferente y la liberación de norepinefrina con elevación de la presión arterial, frecuencia cardiaca y actividad motora (pp. 483, 488).",
+    "class_guardia_alerts": [
+      "Antagoniza directamente la acción antihipertensiva central de clonidina y otros agonistas α2 (pp. 465, 488).",
+      "Hipertensión, taquicardia, temblores y estimulación del SNC; yohimbina no está aprobada como fármaco humano terapéutico en EE.UU. (p. 488)."
+    ],
+    "cross_reactivity_notes": "Alcaloide indolalquilamina (yohimbina); los inhibidores de PDE5 han sustituido su uso histórico en disfunción eréctil (p. 488).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 483, 488.",
     "validation_status": "validated"
   },
   {
@@ -1346,6 +1479,26 @@
     "cross_reactivity_notes": "El angioedema por IECA es un EFECTO DE CLASE mediado por acumulación de bradicinina y contraindica TODOS los demás IECA. Sacubitril-valsartán está CONTRAINDICADO con antecedente de angioedema por IECA o ARA2. En pacientes que solo presentan tos por IECA, el cambio a ARA2 reduce marcadamente la tos (sin bradicinina); ante angioedema previo por IECA, Cap. 30 indica incidencia menor con ARA2 pero no descarta reactividad de forma absoluta (vigilancia clínica).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1104-1111, 1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-IMAO",
+    "name_es": "Inhibidores de la monoaminooxidasa (IMAO)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-18",
+    "source_pages": "pp. 621, 623, 626-627, 630, 632-633, 635",
+    "category": "Antidepresivos inhibidores de MAO-A y MAO-B",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Inhiben el catabolismo oxidativo intraneuronal y gastrointestinal/hepático de serotonina (5-HT), norepinefrina (NE) y dopamina (DA) mediante bloqueo irreversible no selectivo de MAO-A y MAO-B (fenelzina, tranilcipromina, isocarboxazida), inhibición selectiva de MAO-B a dosis bajas (selegilina) o inhibición reversible competitiva de MAO-A (moclobemida) (pp. 621, 623, 626-627, 635).",
+    "class_guardia_alerts": [
+      "Síndrome serotoninérgico letal con ISRS, IRSN, ATC, trazodona/mirtazapina/vortioxetina, tramadol, meperidina, dextrometorfano, linezolid o azul de metileno: respetar lavado >=14 días (>=5 semanas tras fluoxetina) (pp. 633, 635).",
+      "Crisis hipertensiva potencialmente mortal por tiramina dietética (quesos añejados, embutidos, vino tinto, cerveza de barril, soya, encurtidos/fermentados) y aminas simpaticomiméticas (pp. 626-627, 632-633).",
+      "Hepatotoxicidad grave asociada a administración crónica de IMAO clásicos (p. 632).",
+      "Riesgo de ideación o conducta suicida emergente en jóvenes y posible viraje a manía en trastorno bipolar (pp. 624, 635)."
+    ],
+    "cross_reactivity_notes": "Los IMAO no selectivos irreversibles requieren hasta 2 semanas tras suspender para regenerar nueva enzima MAO; los inhibidores selectivos de MAO-B en parche transdérmico y los inhibidores reversibles de MAO-A (moclobemida) reducen, sin anular por completo en dosis altas, el riesgo dietético por tiramina (pp. 627, 630, 632).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 621, 623, 626-627, 630, 632-633, 635.",
     "validation_status": "validated"
   },
   {
@@ -2005,6 +2158,25 @@
     "cross_reactivity_notes": "Hipersensibilidad seudoalérgica presenta reactividad cruzada con otros NSAID COX-1; incluso dosis <80 mg de AAS pueden desencadenarla. Los pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1555-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "name_es": "Simpaticomiméticos de acción indirecta, mixta y estimulantes del SNC",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 474-478, 481-482, 499-500",
+    "category": "Psicoestimulantes (TDAH/narcolepsia) y descongestivos/presores mixtos",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Liberación presináptica de catecolaminas (norepinefrina y dopamina vía DAT/VMAT2) y/o agonismo directo α/β periférico y central, incrementando vigilia, atención, presión arterial y tono simpático (pp. 474-478, 481-482).",
+    "class_guardia_alerts": [
+      "Sustancias controladas con tolerancia, dependencia psicológica, abuso y riesgo de psicosis paranoide, convulsiones, hipertensión grave, arritmias y ACV hemorrágico (pp. 475-476, 499).",
+      "Contraindicados con inhibidores de la MAO (separar al menos 2 semanas) por riesgo de crisis hipertensiva grave (pp. 453, 473, 480).",
+      "Evitar uso sin supervisión en hipertensión no controlada, cardiopatía isquémica, hiperplasia prostática (retención urinaria con efedrina) o glaucoma (metilfenidato contraindicado) (pp. 477-480)."
+    ],
+    "cross_reactivity_notes": "Fenilisopropilaminas, piperidinas y derivados efedrínicos; fenilpropanolamina y pemolina fueron retiradas/descontinuadas en EE.UU. por ACV hemorrágico e insuficiencia hepática grave respectivamente (pp. 477-478).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 474-478, 481-482, 499-500.",
     "validation_status": "validated"
   },
   {

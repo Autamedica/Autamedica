@@ -1,37 +1,37 @@
 {
   "chapter_id": "CH-60",
-  "completed_at": "2026-12-28T07:15:38.830550+00:00",
-  "validation_notes": "Extracción completa verificada de Cap. 60 (pp. 2201-2226, Conan MacDougall; APP-01 pp. 2927, 2935, 2962; Cap. 29 pp. 1067, 1069-1071, 1073): inventario real congelado en 23 principios activos primarios (6 previos sin modificar: 5 publicados [DRG-AZITROMICINA, DRG-CLARITROMICINA, DRG-CLINDAMICINA, DRG-DOXICICLINA, DRG-ERITROMICINA] + DRG-TELITROMICINA bloqueado en NULL; + 17 nuevos: 11 con dosis adulta numérica en Goodman 14e [DRG-TETRACICLINA, DRG-MINOCICLINA, DRG-TIGECICLINA, DRG-ERAVACICLINA, DRG-OMADACICLINA, DRG-FIDAXOMICINA, DRG-LINEZOLID, DRG-TEDIZOLID, DRG-LEFAMULINA, DRG-QUINUPRISTINA-DALFOPRISTINA, DRG-CLORANFENICOL], 2 con NULL en Goodman rellenados con openFDA setid/fecha [DRG-DEMECLOCICLINA, DRG-LINCOMICINA], 1 con NULL en Goodman rellenado con DailyMed setid/fecha [DRG-MUPIROCINA], y 3 nuevos bloqueados explícitamente con guardia_adult_dosing=NULL [DRG-RETAPAMULINA, DRG-CETROMICINA, DRG-SOLITROMICINA]), 8 familias (3 previas + 5 nuevas: FAM-OXAZOLIDINONAS, FAM-PLEUROMUTILINAS, FAM-ESTREPTOGRAMINAS, FAM-FENICOLES, FAM-ACIDOS-SEUDOMONICOS), 43 interacciones (9 previas + 34 nuevas sin duplicar ninguno de los pares previos que tocan CH-60 y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), 18 RAM (4 previas + 14 nuevas) y 11 alternativas terapéuticas (3 previas + 8 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "completed_at": "2026-12-28T07:59:50.157109+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 60 (pp. 2201-2226, Conan MacDougall; APP-01 pp. 2927, 2935, 2962; Cap. 29 pp. 1067, 1069-1071, 1073; Cap. 18 p. 635): inventario real congelado en 23 principios activos primarios (6 previos sin modificar: 5 publicados [DRG-AZITROMICINA, DRG-CLARITROMICINA, DRG-CLINDAMICINA, DRG-DOXICICLINA, DRG-ERITROMICINA] + DRG-TELITROMICINA bloqueado en NULL; + 17 nuevos: 11 con dosis adulta numérica en Goodman 14e [DRG-TETRACICLINA, DRG-MINOCICLINA, DRG-TIGECICLINA, DRG-ERAVACICLINA, DRG-OMADACICLINA, DRG-FIDAXOMICINA, DRG-LINEZOLID, DRG-TEDIZOLID, DRG-LEFAMULINA, DRG-QUINUPRISTINA-DALFOPRISTINA, DRG-CLORANFENICOL], 2 con NULL en Goodman rellenados con openFDA setid/fecha [DRG-DEMECLOCICLINA, DRG-LINCOMICINA], 1 con NULL en Goodman rellenado con DailyMed setid/fecha [DRG-MUPIROCINA], y 3 nuevos bloqueados explícitamente con guardia_adult_dosing=NULL [DRG-RETAPAMULINA, DRG-CETROMICINA, DRG-SOLITROMICINA]), 8 familias (3 previas + 5 nuevas: FAM-OXAZOLIDINONAS, FAM-PLEUROMUTILINAS, FAM-ESTREPTOGRAMINAS, FAM-FENICOLES, FAM-ACIDOS-SEUDOMONICOS), 46 interacciones (9 previas + 37 nuevas sin duplicar ninguno de los pares previos que tocan CH-60, integrando Linezolid x FAM-IMAO / FAM-ANTIDEPRESIVOS-TRICICLICOS / FAM-SIMPATICOMIMETICOS-SNC-MIXTOS tras el merge de CH-14 y CH-18, y con 0 stubs de otros capítulos), 21 reglas de contexto (5 previas + 16 nuevas), 18 RAM (4 previas + 14 nuevas) y 11 alternativas terapéuticas (3 previas + 8 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
   "merge_stats": {
     "families.json": {
       "added": 5,
       "updated": 0,
-      "total_in_table": 119
+      "total_in_table": 128
     },
     "active_ingredients.json": {
       "added": 17,
       "updated": 0,
-      "total_in_table": 353
+      "total_in_table": 449
     },
     "interactions.json": {
-      "added": 34,
+      "added": 37,
       "updated": 0,
-      "total_in_table": 557
+      "total_in_table": 672
     },
     "patient_context_rules.json": {
       "added": 16,
       "updated": 0,
-      "total_in_table": 327
+      "total_in_table": 367
     },
     "adverse_reactions.json": {
       "added": 14,
       "updated": 0,
-      "total_in_table": 205
+      "total_in_table": 237
     },
     "therapeutic_alternatives.json": {
       "added": 8,
       "updated": 0,
-      "total_in_table": 126
+      "total_in_table": 148
     }
   },
   "issue_ref": "#1359",
@@ -71,7 +71,7 @@
     "new_added_ch60": {
       "families": 5,
       "active_ingredients": 17,
-      "interactions": 34,
+      "interactions": 37,
       "patient_context_rules": 16,
       "adverse_reactions": 14,
       "therapeutic_alternatives": 8
@@ -79,7 +79,7 @@
     "frozen_total_ch60": {
       "families": 8,
       "active_ingredients": 23,
-      "interactions": 43,
+      "interactions": 46,
       "patient_context_rules": 21,
       "adverse_reactions": 18,
       "therapeutic_alternatives": 11
@@ -192,7 +192,7 @@
     "Clindamicina x bloqueadores neuromusculares (CH-13, p. 2214) — pendiente PR CH-13",
     "Claritromicina / Eritromicina x Triazolam (CH-22, p. 2212) — pendiente PR CH-22",
     "Claritromicina / Eritromicina x alcaloides de la vinca (CH-70, p. 2212) — pendiente PR CH-70",
-    "Linezolid x IMAO clásicos irreversibles (fenelzina, tranilcipromina, isocarboxazida) y dieta >100 mg/día tiramina (CH-18, p. 2216) — pendiente merge PR #1364 CH-18"
+    "Linezolid x dieta >100 mg/día de tiramina (trigger dietético no modelado aún en active_ingredients, p. 2216) y azul de metileno (Cap. 18 p. 635)"
   ],
   "governance": {
     "publication_status": "pending_clinical_approval",

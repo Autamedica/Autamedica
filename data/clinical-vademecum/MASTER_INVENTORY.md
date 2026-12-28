@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T07:15:38.947372+00:00`
-- **Unidades completadas y validadas:** `7 / 78` (`8.97%`)
-- **Cobertura real por páginas:** `223 / 2982` págs (`7.48%`)
-- **Oleada 1 (Guardia Crítica):** `6 / 25` capítulos
-- **Principios activos:** `351` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `313` aprobados por curaduría + `40` pendientes (`40` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T07:59:50.231627+00:00`
+- **Unidades completadas y validadas:** `9 / 78` (`11.54%`)
+- **Cobertura real por páginas:** `312 / 2982` págs (`10.46%`)
+- **Oleada 1 (Guardia Crítica):** `8 / 25` capítulos
+- **Principios activos:** `447` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `383` aprobados por curaduría + `66` pendientes (`66` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `119` familias · `557` interacciones · `327` reglas de contexto paciente · `205` RAM · `126` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `128` familias · `672` interacciones · `367` reglas de contexto paciente · `237` RAM · `148` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -15,8 +15,8 @@
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
 | `APP-01` | `wave_0_appendices` | 2881–2976 (96p) | `pending` | 0 | 0 | 0 | 0 | 0 | APÉNDICE I: Diseño y optimización de regímenes de dosificación,  Datos farmacocinéticos |
 | `APP-02` | `wave_0_appendices` | 2977–2983 (7p) | `completed_validated` | 0 | 48 | 2 | 0 | 0 | APÉNDICE II: Interacciones farmacológicas |
-| `CH-14` | `wave_1_guardia_critical` | 446–512 (67p) | `in_progress` | 7 | 8 | 3 | 4 | 1 | CAPÍTULO 14: Agonistas y antagonistas adrenérgicos |
-| `CH-18` | `wave_1_guardia_critical` | 620–641 (22p) | `in_progress` | 9 | 6 | 5 | 5 | 3 | CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad |
+| `CH-14` | `wave_1_guardia_critical` | 446–512 (67p) | `completed_validated` | 74 | 80 | 27 | 24 | 15 | CAPÍTULO 14: Agonistas y antagonistas adrenérgicos |
+| `CH-18` | `wave_1_guardia_critical` | 620–641 (22p) | `completed_validated` | 38 | 46 | 21 | 17 | 11 | CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad |
 | `CH-19` | `wave_1_guardia_critical` | 642–693 (52p) | `in_progress` | 5 | 6 | 5 | 5 | 2 | CAPÍTULO 19: Farmacoterapia de la psicosis y la manía |
 | `CH-20` | `wave_1_guardia_critical` | 694–749 (56p) | `in_progress` | 8 | 12 | 7 | 5 | 4 | CAPÍTULO 20: Farmacoterapia de las epilepsias |
 | `CH-22` | `wave_1_guardia_critical` | 779–807 (29p) | `in_progress` | 5 | 3 | 3 | 1 | 2 | CAPÍTULO 22: Hipnóticos y sedantes |
@@ -39,7 +39,7 @@
 | `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `completed_validated` | 17 | 29 | 21 | 16 | 10 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |
 | `CH-58` | `wave_1_guardia_critical` | 2143–2178 (36p) | `completed_validated` | 45 | 27 | 23 | 17 | 15 | CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos |
 | `CH-59` | `wave_1_guardia_critical` | 2179–2200 (22p) | `in_progress` | 3 | 3 | 8 | 4 | 1 | CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos |
-| `CH-60` | `wave_1_guardia_critical` | 2201–2226 (26p) | `completed_validated` | 23 | 43 | 21 | 18 | 11 | CAPÍTULO 60: Inhibidores de la síntesis de proteínas |
+| `CH-60` | `wave_1_guardia_critical` | 2201–2226 (26p) | `completed_validated` | 23 | 46 | 21 | 18 | 11 | CAPÍTULO 60: Inhibidores de la síntesis de proteínas |
 | `CH-11` | `wave_2_specialty_clinical` | 364–391 (28p) | `in_progress` | 2 | 1 | 3 | 0 | 0 | CAPÍTULO 11: Agonistas y antagonistas de los receptores muscarínicos |
 | `CH-12` | `wave_2_specialty_clinical` | 392–415 (24p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 12: Inhibidores y reactivadores anticolinesterásicos |
 | `CH-13` | `wave_2_specialty_clinical` | 416–445 (30p) | `in_progress` | 3 | 2 | 1 | 1 | 1 | CAPÍTULO 13: Unión neuromuscular y ganglios del sistema nervioso autónomo; nicotina, relajantes musculares y espasmolíticos |
