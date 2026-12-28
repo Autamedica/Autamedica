@@ -1,0 +1,374 @@
+{
+  "chapter_id": "CH-22",
+  "completed_at": "2026-12-28T18:59:41.676273+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 22 (pp. 779-807, S. John Mihic; Jody Mayfield; Cap. 18 p. 634; Cap. 20 pp. 710-711, 735, 739; Cap. 24 pp. 871-872, 876-877; APP-01 pp. 2884, 2898, 2910-2911, 2914, 2949, 2969): inventario real congelado en 35 principios activos primarios (5 previos sin modificar publicados: DRG-DIAZEPAM, DRG-LORAZEPAM, DRG-MIDAZOLAM, DRG-FLUMAZENIL, DRG-RAMELTEON; + 30 nuevos: 17 con dosis adulta numérica en Goodman 14e [Clordiazepóxido, Clobazam, Clorazepato, Estazolam, Flurazepam, Oxazepam, Quazepam, Remimazolam, Temazepam, Triazolam, Zaleplón, Zolpidem, Eszopiclona, Suvorexant, Lemborexant, Metohexital, Tiopental], 4 con NULL en Goodman rellenados estrictamente desde openFDA Human Rx con setid/fecha [Alprazolam — cierra brecha verificada Android —, Tasimelteón, Pentobarbital, Meprobamato], 1 con NULL en Goodman rellenado desde DailyMed SPL con setid/fecha [Secobarbital], y 8 bloqueados explícitamente en NULL [Zopiclona, Amobarbital, Butabarbital, Mefobarbital, Hidrato de cloral, Clometiazol, Agomelatina, Ritanserina] sin posología adulta en Goodman ni etiqueta Rx humana activa en openFDA/DailyMed), 5 familias (1 previa + 4 nuevas: FAM-HIPNOTICOS-Z, FAM-AGONISTAS-MELATONINA, FAM-ANTAGONISTAS-OREXINA, FAM-BARBITURICOS), 51 interacciones (3 previas + 48 nuevas sin duplicar ninguno de los 14 pares previos que tocan CH-22 y con 0 stubs de otros capítulos), 25 reglas de contexto (3 previas + 22 nuevas), 17 RAM (1 previa + 16 nuevas) y 14 alternativas terapéuticas (2 previas + 12 nuevas). Clonazepam/Fenobarbital/Pregabalina (CH-20), Doxepina/Trazodona (CH-18), Propofol/Etomidato (CH-24), Difenhidramina/Doxilamina (CH-43), Carisoprodol (CH-13) y Etanol (CH-27) se preservan en sus capítulos primarios sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 4,
+      "updated": 0,
+      "total_in_table": 153
+    },
+    "active_ingredients.json": {
+      "added": 30,
+      "updated": 0,
+      "total_in_table": 602
+    },
+    "interactions.json": {
+      "added": 48,
+      "updated": 0,
+      "total_in_table": 988
+    },
+    "patient_context_rules.json": {
+      "added": 22,
+      "updated": 0,
+      "total_in_table": 509
+    },
+    "adverse_reactions.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 341
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 223
+    }
+  },
+  "issue_ref": "#1378",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 22: Hipnóticos y sedantes",
+    "authors": "S. John Mihic; Jody Mayfield",
+    "pages_pdf": "779-807",
+    "page_count": 29,
+    "appendix_i_pages_used": [
+      2884,
+      2898,
+      2910,
+      2911,
+      2914,
+      2949,
+      2969
+    ],
+    "cross_chapter_pages_consulted": [
+      634,
+      710,
+      711,
+      735,
+      739,
+      871,
+      872,
+      876,
+      877
+    ],
+    "page_allocation_note": "De las 29 páginas PDF de Cap. 22, las pp. 779-784 cubren introducción, historia, receptor GABAA y fisiología del sueño, las pp. 785-792 benzodiacepinas (Cuadros 22-1 y 22-2), compuestos Z y flumazenil, las pp. 792-793 congéneres de melatonina, las pp. 793-799 barbitúricos (Cuadro 22-3), las pp. 799-801 hipnóticos sedantes diversos/emergentes, las pp. 801-806 manejo del insomnio y cuadro resumen de fármacos, y las pp. 806-807 bibliografía. El inventario real congelado asciende a 35 principios activos primarios (5 previos + 30 nuevos: 11 benzodiacepinas restantes de Cuadro 22-2, 4 compuestos Z, 2 agonistas de melatonina adicionales, 2 antagonistas de orexina, 7 barbitúricos restantes de Cuadro 22-3 y 4 hipnótico-sedantes diversos/emergentes) y 51 interacciones (3 previas + 48 nuevas), frente a la estimación paramétrica previa +18/+29 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 18,
+      "interactions": 29,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 1,
+      "active_ingredients": 5,
+      "interactions": 3,
+      "patient_context_rules": 3,
+      "adverse_reactions": 1,
+      "therapeutic_alternatives": 2
+    },
+    "new_added_ch22": {
+      "families": 4,
+      "active_ingredients": 30,
+      "interactions": 48,
+      "patient_context_rules": 22,
+      "adverse_reactions": 16,
+      "therapeutic_alternatives": 12
+    },
+    "frozen_total_ch22": {
+      "families": 5,
+      "active_ingredients": 35,
+      "interactions": 51,
+      "patient_context_rules": 25,
+      "adverse_reactions": 17,
+      "therapeutic_alternatives": 14
+    }
+  },
+  "android_gap_closed": [
+    "DRG-ALPRAZOLAM"
+  ],
+  "dosing_breakdown_new_30": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-CLORDIAZEPOXIDO",
+        "inn_es": "Clordiazepóxido",
+        "source_pages": "pp. 780, 785-787, 789, 803-804; Cap. 18 p. 634"
+      },
+      {
+        "drug_id": "DRG-CLOBAZAM",
+        "inn_es": "Clobazam",
+        "source_pages": "pp. 787-788, 804; Cap. 20 pp. 710-711, 735, 739"
+      },
+      {
+        "drug_id": "DRG-CLORAZEPATO",
+        "inn_es": "Clorazepato",
+        "source_pages": "pp. 785-786, 788-789, 804; Cap. 18 p. 634; Cap. 20 pp. 710-711; APP-01 p. 2898"
+      },
+      {
+        "drug_id": "DRG-ESTAZOLAM",
+        "inn_es": "Estazolam",
+        "source_pages": "pp. 785-788, 804"
+      },
+      {
+        "drug_id": "DRG-FLURAZEPAM",
+        "inn_es": "Flurazepam",
+        "source_pages": "pp. 785-789, 804"
+      },
+      {
+        "drug_id": "DRG-OXAZEPAM",
+        "inn_es": "Oxazepam",
+        "source_pages": "pp. 785-786, 788-789, 804; Cap. 18 p. 634; Cap. 20 p. 711"
+      },
+      {
+        "drug_id": "DRG-QUAZEPAM",
+        "inn_es": "Quazepam",
+        "source_pages": "pp. 785-786, 788, 804"
+      },
+      {
+        "drug_id": "DRG-REMIMAZOLAM",
+        "inn_es": "Remimazolam",
+        "source_pages": "pp. 785, 788-789, 804; Cap. 24 p. 877"
+      },
+      {
+        "drug_id": "DRG-TEMAZEPAM",
+        "inn_es": "Temazepam",
+        "source_pages": "pp. 785-786, 788-789, 804"
+      },
+      {
+        "drug_id": "DRG-TRIAZOLAM",
+        "inn_es": "Triazolam",
+        "source_pages": "pp. 785-789, 802, 804"
+      },
+      {
+        "drug_id": "DRG-ZALEPLON",
+        "inn_es": "Zaleplón",
+        "source_pages": "pp. 779, 784, 790-791, 803-804"
+      },
+      {
+        "drug_id": "DRG-ZOLPIDEM",
+        "inn_es": "Zolpidem",
+        "source_pages": "pp. 779, 784-785, 790-791, 803-804; APP-01 p. 2969"
+      },
+      {
+        "drug_id": "DRG-ESZOPICLONA",
+        "inn_es": "Eszopiclona",
+        "source_pages": "pp. 781, 785, 790-791, 804; APP-01 pp. 2910-2911"
+      },
+      {
+        "drug_id": "DRG-SUVOREXANT",
+        "inn_es": "Suvorexant",
+        "source_pages": "pp. 800, 805"
+      },
+      {
+        "drug_id": "DRG-LEMBOREXANT",
+        "inn_es": "Lemborexant",
+        "source_pages": "pp. 800, 805"
+      },
+      {
+        "drug_id": "DRG-METOHEXITAL",
+        "inn_es": "Metohexital",
+        "source_pages": "pp. 794-798, 805; Cap. 24 pp. 871, 876-877"
+      },
+      {
+        "drug_id": "DRG-TIOPENTAL",
+        "inn_es": "Tiopental",
+        "source_pages": "pp. 794-798, 806; Cap. 24 pp. 871, 876-877"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-ALPRAZOLAM",
+        "inn_es": "Alprazolam",
+        "label_drug": "Alprazolam tablets (Human Rx)",
+        "goodman_pages_without_numeric_adult_regimen": "Cuadro 22-2 p. 787 indica '—' para dosis hipnótica; APP-01 p. 2884 solo cita dosis de estudio PK sin esquema posológico adulto",
+        "set_id": "0cf8b567-201b-44fa-8fd3-c74023aff44f",
+        "published_date": "2026-07-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0cf8b567-201b-44fa-8fd3-c74023aff44f"
+      },
+      {
+        "drug_id": "DRG-TASIMELTEON",
+        "inn_es": "Tasimelteón",
+        "label_drug": "Hetlioz (tasimelteon capsules / Hetlioz LQ)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 793, 805 (describe indicaciones no-24 h y síndrome de Smith-Magenis sin cifra posológica adulta)",
+        "set_id": "ca4a9b63-708e-49e9-8f9b-010625443b90",
+        "published_date": "2026-08-04",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:ca4a9b63-708e-49e9-8f9b-010625443b90"
+      },
+      {
+        "drug_id": "DRG-PENTOBARBITAL",
+        "inn_es": "Pentobarbital",
+        "label_drug": "Pentobarbital Sodium Injection, USP",
+        "goodman_pages_without_numeric_adult_regimen": "Cuadro 22-3 p. 794, pp. 795, 805 (describe vías y t1/2 15-50 h sin pauta posológica numérica adulta)",
+        "set_id": "e9f4b344-b092-4eec-b49d-d8cfe8ebc05d",
+        "published_date": "2026-09-22",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e9f4b344-b092-4eec-b49d-d8cfe8ebc05d"
+      },
+      {
+        "drug_id": "DRG-MEPROBAMATO",
+        "inn_es": "Meprobamato",
+        "label_drug": "Meprobamate Tablets, USP",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 799-800 (describe indicación ansiolítica EE.UU., retirada UE/Canadá y toxicidad sin cifra posológica adulta)",
+        "set_id": "17d814e2-b277-4dce-8615-e7fd7cab773f",
+        "published_date": "2026-07-08",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:17d814e2-b277-4dce-8615-e7fd7cab773f"
+      }
+    ],
+    "dailymed_for_goodman_null": [
+      {
+        "drug_id": "DRG-SECOBARBITAL",
+        "inn_es": "Secobarbital",
+        "label_drug": "Seconal Sodium (secobarbital sodium capsule)",
+        "goodman_pages_without_numeric_adult_regimen": "Cuadro 22-3 p. 794, p. 805 (describe vía oral, sal sódica y t1/2 15-40 h sin dosis adulta numérica)",
+        "set_id": "6698bc44-b971-49cc-a5de-11e569493c59",
+        "published_date": "2007-09-14",
+        "source_url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/6698bc44-b971-49cc-a5de-11e569493c59.xml"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-ZOPICLONA",
+        "inn_es": "Zopiclona",
+        "goodman_pages": "pp. 790-791; APP-01 pp. 2910-2911",
+        "reason": "Goodman 14e p. 790 señala que la zopiclona racémica no está comercializada en EE.UU. y no aporta pauta clínica adulta (APP-01 p. 2911 solo cita una dosis experimental PK de 15 mg, no posología terapéutica); 0 etiquetas en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-AMOBARBITAL",
+        "inn_es": "Amobarbital",
+        "goodman_pages": "Cuadro 22-3 p. 794; p. 805",
+        "reason": "Goodman 14e Cuadro 22-3 p. 794 lista vías IM/IV y t1/2 10-40 h sin cifra posológica adulta; 0 etiquetas en openFDA (HTTP 404 para amobarbital / amobarbital sodium / Amytal) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-BUTABARBITAL",
+        "inn_es": "Butabarbital",
+        "goodman_pages": "Cuadro 22-3 p. 794; p. 805",
+        "reason": "Goodman 14e Cuadro 22-3 p. 794 lista vía oral y t1/2 35-50 h sin cifra posológica adulta; 0 etiquetas en openFDA (HTTP 404 para butabarbital / butabarbital sodium / Butisol) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-MEFOBARBITAL",
+        "inn_es": "Mefobarbital",
+        "goodman_pages": "Cuadro 22-3 p. 794; pp. 795, 805",
+        "reason": "Goodman 14e Cuadro 22-3 p. 794 indica 'uso no autorizado en Estados Unidos' sin cifra posológica adulta; 0 etiquetas en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-HIDRATO-DE-CLORAL",
+        "inn_es": "Hidrato de cloral",
+        "goodman_pages": "pp. 780, 799, 803; Cap. 18 p. 634",
+        "reason": "Goodman 14e p. 799 no proporciona pauta posológica adulta numérica; 0 etiquetas Rx humanas en openFDA (HTTP 404) y el único registro histórico en DailyMed (Chloralum pellet, Remedy Makers) es homeopático, excluido por política de dose gate clínico."
+      },
+      {
+        "drug_id": "DRG-CLOMETIAZOL",
+        "inn_es": "Clometiazol",
+        "goodman_pages": "p. 800",
+        "reason": "Goodman 14e p. 800 describe sus propiedades y riesgo letal con etanol sin cifra posológica adulta; 0 etiquetas en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-AGOMELATINA",
+        "inn_es": "Agomelatina",
+        "goodman_pages": "p. 801",
+        "reason": "Goodman 14e p. 801 indica explícitamente que no está autorizada en EE.UU. (aprobada en Europa y Australia) sin pauta posológica adulta; 0 etiquetas en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-RITANSERINA",
+        "inn_es": "Ritanserina",
+        "goodman_pages": "p. 801",
+        "reason": "Goodman 14e p. 801 indica explícitamente que no está autorizada en EE.UU. sin cifra posológica adulta; 0 etiquetas en openFDA (HTTP 404) y 0 registros en DailyMed."
+      }
+    ]
+  },
+  "existing_ch22_untouched": {
+    "published_drugs_5": [
+      "DRG-DIAZEPAM",
+      "DRG-LORAZEPAM",
+      "DRG-MIDAZOLAM",
+      "DRG-FLUMAZENIL",
+      "DRG-RAMELTEON"
+    ],
+    "families_1": [
+      "FAM-BENZODIACEPINAS"
+    ],
+    "interactions_3": [
+      "INT-T181-A4-033",
+      "INT-T181-A4-037",
+      "INT-T181-A4-038"
+    ],
+    "context_rules_3": [
+      "CTX-T181-A4-006",
+      "CTX-T181-A4-014",
+      "CTX-T181-A4-027"
+    ],
+    "adverse_reactions_1": [
+      "ADR-T181-A4-024"
+    ],
+    "therapeutic_alternatives_2": [
+      "ALT-T181-A4-008",
+      "ALT-T181-A4-009"
+    ],
+    "cross_chapter_interactions_preserving_ch22_14": [
+      "INT-APP02-013",
+      "INT-APP02-026",
+      "INT-APP02-032",
+      "INT-APP02-034",
+      "INT-APP02-036",
+      "INT-APP02-037",
+      "INT-APP02-038",
+      "INT-APP02-039",
+      "INT-APP02-040",
+      "INT-T181-A3-034",
+      "INT-T181-A4-011",
+      "INT-T181-A4-030",
+      "INT-T181-A4-031",
+      "INT-T181-A4-041"
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "DRG-CLONAZEPAM -> CH-20 (Cuadro 22-2 p. 788, Cap. 20 pp. 710-711, 738)",
+      "DRG-FENOBARBITAL -> CH-20 (Cuadro 22-3 pp. 794-798, Cap. 20 pp. 712-713)",
+      "DRG-PREGABALINA -> CH-20 (pp. 801, 805)",
+      "DRG-DOXEPINA -> CH-18 (pp. 800-801, 805: 6 mg / 3 mg ancianos en insomnio de mantenimiento)",
+      "DRG-TRAZODONA -> CH-18 (p. 802: uso adjunto nocturno en insomnio por ISRS)",
+      "DRG-PROPOFOL -> CH-24 (pp. 800, 805)",
+      "DRG-DIFENHIDRAMINA -> CH-43 (p. 800: antihistamínico OTC para sueño)",
+      "DRG-ETANOL -> CH-27 (trigger de interacción ya publicado)"
+    ],
+    "other_primary_chapters_pending": [
+      "Etomidato -> CH-24 (p. 800 remite explícitamente al Cap. 24)",
+      "Doxilamina -> CH-43 (p. 800: antihistamínico H1 1ª generación OTC)",
+      "Carisoprodol -> CH-13 (p. 800: relajante del músculo estriado profármaco de meprobamato)"
+    ],
+    "historical_withdrawn_metabolites_or_text_only": [
+      "Paraldehído (p. 799): mencionado solo como 'ya no autorizado en Estados Unidos' sin tabla ni sección propia.",
+      "Bromuro, uretano, sulfonal, barbital (p. 780): menciones estrictamente históricas del siglo XIX/1903.",
+      "Aprobarbital (p. 795): mención PK aislada fuera de Cuadro 22-3 y Cuadro de resumen.",
+      "Tiamilal (Cap. 24 p. 876): uso exclusivamente veterinario en EE.UU.",
+      "Nitrazepam y Flunitrazepam (pp. 784, 787, 790): mencionados solo en texto como 7-nitrobenzodiacepinas / abuso (no incluidos en Cuadro 22-2 ni Cuadro de resumen; no autorizados en EE.UU.).",
+      "Nordazepam / Demoxepam / N-desalquilflurazepam / Tricloroetanol (pp. 786, 799): metabolitos activos documentados dentro de sus compuestos progenitores."
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Anticonceptivos orales estrogénicos (etinilestradiol) x Benzodiacepinas oxidativas (inhibición de fase 1, p. 785) y x Barbitúricos (inducción CYP con fallo anticonceptivo, p. 798; cubierta parcialmente vía DRG-LEVONORGESTREL) — pendiente PR CH-48",
+    "Bloqueadores neuromusculares (tubocurarina, decametonio) x Barbitúricos anestésicos (potenciación de bloqueo neuromuscular, p. 796) — pendiente PR CH-13",
+    "Halotano x Tiopental + Adrenalina (arritmias ventriculares, p. 797) — pendiente PR CH-24",
+    "Clorocarbonos (cloroformo, tricloroetileno, tetracloruro de carbono) x Barbitúricos (inducción de metabolitos hepatotóxicos, p. 798) — exposición toxicológica no farmacológica (CH-76)"
+  ],
+  "migration_file": "supabase/migrations/20261228137800_vademecum_ch22.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}

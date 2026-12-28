@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 15,
-    "pending_units": 63,
-    "completed_pages": 537,
+    "completed_units": 17,
+    "pending_units": 61,
+    "completed_pages": 595,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 19.23,
-    "page_coverage_pct": 18.01,
-    "wave_1_completed": 14,
+    "unit_coverage_pct": 21.79,
+    "page_coverage_pct": 19.95,
+    "wave_1_completed": 16,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 590,
+    "validated_monograph_drugs": 633,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 486,
-    "publication_pending_no_adult_dosing": 106,
+    "publication_approved_published": 517,
+    "publication_pending_no_adult_dosing": 118,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 106,
+    "publication_pending_total": 118,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 152,
-    "interactions_count": 948,
-    "patient_context_rules_count": 487,
-    "adverse_reactions_count": 325,
-    "therapeutic_alternatives_count": 211,
+    "families_count": 158,
+    "interactions_count": 1034,
+    "patient_context_rules_count": 527,
+    "adverse_reactions_count": 355,
+    "therapeutic_alternatives_count": 233,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -496,13 +496,13 @@
         "guardia_urgencias",
         "hipnóticos_sedantes_benzodiacepinas"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 5,
-      "interactions_count": 3,
-      "context_rules_count": 3,
-      "adverse_rx_count": 1,
-      "alternatives_count": 2,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 5 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 35,
+      "interactions_count": 51,
+      "context_rules_count": 25,
+      "adverse_rx_count": 17,
+      "alternatives_count": 14,
+      "validation_notes": "Extracción completa verificada de Cap. 22 (pp. 779-807, S. John Mihic; Jody Mayfield; Cap. 18 p. 634; Cap. 20 pp. 710-711, 735, 739; Cap. 24 pp. 871-872, 876-877; APP-01 pp. 2884, 2898, 2910-2911, 2914, 2949, 2969): inventario real congelado en 35 principios activos primarios (5 previos sin modificar publicados: DRG-DIAZEPAM, DRG-LORAZEPAM, DRG-MIDAZOLAM, DRG-FLUMAZENIL, DRG-RAMELTEON; + 30 nuevos: 17 con dosis adulta numérica en Goodman 14e [Clordiazepóxido, Clobazam, Clorazepato, Estazolam, Flurazepam, Oxazepam, Quazepam, Remimazolam, Temazepam, Triazolam, Zaleplón, Zolpidem, Eszopiclona, Suvorexant, Lemborexant, Metohexital, Tiopental], 4 con NULL en Goodman rellenados estrictamente desde openFDA Human Rx con setid/fecha [Alprazolam — cierra brecha verificada Android —, Tasimelteón, Pentobarbital, Meprobamato], 1 con NULL en Goodman rellenado desde DailyMed SPL con setid/fecha [Secobarbital], y 8 bloqueados explícitamente en NULL [Zopiclona, Amobarbital, Butabarbital, Mefobarbital, Hidrato de cloral, Clometiazol, Agomelatina, Ritanserina] sin posología adulta en Goodman ni etiqueta Rx humana activa en openFDA/DailyMed), 5 familias (1 previa + 4 nuevas: FAM-HIPNOTICOS-Z, FAM-AGONISTAS-MELATONINA, FAM-ANTAGONISTAS-OREXINA, FAM-BARBITURICOS), 51 interacciones (3 previas + 48 nuevas sin duplicar ninguno de los 14 pares previos que tocan CH-22 y con 0 stubs de otros capítulos), 25 reglas de contexto (3 previas + 22 nuevas), 17 RAM (1 previa + 16 nuevas) y 14 alternativas terapéuticas (2 previas + 12 nuevas). Clonazepam/Fenobarbital/Pregabalina (CH-20), Doxepina/Trazodona (CH-18), Propofol/Etomidato (CH-24), Difenhidramina/Doxilamina (CH-43), Carisoprodol (CH-13) y Etanol (CH-27) se preservan en sus capítulos primarios sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 22: Hipnóticos y sedantes, pp. PDF 779–807."
     },
     {
@@ -561,13 +561,13 @@
         "procedimientos_guardia",
         "anestésicos_locales_toxicidad_sistémica"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 2,
-      "interactions_count": 2,
-      "context_rules_count": 2,
-      "adverse_rx_count": 1,
-      "alternatives_count": 1,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 15,
+      "interactions_count": 40,
+      "context_rules_count": 20,
+      "adverse_rx_count": 15,
+      "alternatives_count": 11,
+      "validation_notes": "Extracción completa verificada de Cap. 25 (pp. 905-933, William A. Catterall; Kenneth Mackie): inventario real congelado en 15 principios activos primarios (2 previos sin modificar publicados: DRG-BUPIVACAINA, DRG-LIDOCAINA; + 13 nuevos: 4 con dosis adulta numérica en Goodman 14e [Cocaína, Mepivacaína, Ropivacaína, Tetracaína], 5 con NULL en Goodman rellenados estrictamente desde etiquetas oficiales humanas Rx en openFDA con setid/fecha [Articaína, Cloroprocaína, Prilocaína, Diclonina, Proparacaína], y 4 bloqueados explícitamente en NULL [Procaína, Dibucaína, Pramoxina, Benzocaína] sin pauta numérica adulta en Goodman ni etiqueta humana Rx cuantitativa monofármaco activa en openFDA/DailyMed), 3 familias (1 previa FAM-ANESTESICOS-LOCALES + 2 nuevas: FAM-ANESTESICOS-LOCALES-ESTER, FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER), 40 interacciones (2 previas de CH-25 + 38 nuevas sin duplicar ninguno de los 4 pares previos que tocan CH-25 y con 0 stubs de otros capítulos), 20 reglas de contexto (2 previas + 18 nuevas), 15 RAM (1 previa + 14 nuevas) y 11 alternativas terapéuticas (1 previa + 10 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 25: Anestésicos locales, pp. PDF 905–933."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T19:58:00+00:00"
+  "validated_at": "2026-12-28T21:01:41.397312+00:00"
 }
