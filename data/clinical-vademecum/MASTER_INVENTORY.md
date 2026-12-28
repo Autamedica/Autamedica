@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-12T14:20:21.629435+00:00`
-- **Unidades completadas y validadas:** `6 / 78` (`7.69%`)
-- **Cobertura real por páginas:** `197 / 2982` págs (`6.61%`)
-- **Oleada 1 (Guardia Crítica):** `5 / 25` capítulos
-- **Principios activos:** `334` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `299` aprobados por curaduría + `37` pendientes (`37` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T07:15:38.947372+00:00`
+- **Unidades completadas y validadas:** `7 / 78` (`8.97%`)
+- **Cobertura real por páginas:** `223 / 2982` págs (`7.48%`)
+- **Oleada 1 (Guardia Crítica):** `6 / 25` capítulos
+- **Principios activos:** `351` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `313` aprobados por curaduría + `40` pendientes (`40` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `114` familias · `523` interacciones · `311` reglas de contexto paciente · `191` RAM · `118` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `119` familias · `557` interacciones · `327` reglas de contexto paciente · `205` RAM · `126` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -39,7 +39,7 @@
 | `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `completed_validated` | 17 | 29 | 21 | 16 | 10 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |
 | `CH-58` | `wave_1_guardia_critical` | 2143–2178 (36p) | `completed_validated` | 45 | 27 | 23 | 17 | 15 | CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos |
 | `CH-59` | `wave_1_guardia_critical` | 2179–2200 (22p) | `in_progress` | 3 | 3 | 8 | 4 | 1 | CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos |
-| `CH-60` | `wave_1_guardia_critical` | 2201–2226 (26p) | `in_progress` | 6 | 9 | 5 | 4 | 3 | CAPÍTULO 60: Inhibidores de la síntesis de proteínas |
+| `CH-60` | `wave_1_guardia_critical` | 2201–2226 (26p) | `completed_validated` | 23 | 43 | 21 | 18 | 11 | CAPÍTULO 60: Inhibidores de la síntesis de proteínas |
 | `CH-11` | `wave_2_specialty_clinical` | 364–391 (28p) | `in_progress` | 2 | 1 | 3 | 0 | 0 | CAPÍTULO 11: Agonistas y antagonistas de los receptores muscarínicos |
 | `CH-12` | `wave_2_specialty_clinical` | 392–415 (24p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 12: Inhibidores y reactivadores anticolinesterásicos |
 | `CH-13` | `wave_2_specialty_clinical` | 416–445 (30p) | `in_progress` | 3 | 2 | 1 | 1 | 1 | CAPÍTULO 13: Unión neuromuscular y ganglios del sistema nervioso autónomo; nicotina, relajantes musculares y espasmolíticos |

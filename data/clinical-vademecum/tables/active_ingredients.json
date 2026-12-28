@@ -2654,6 +2654,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-CETROMICINA",
+    "inn_es": "Cetromicina",
+    "inn_en": "Cethromycin",
+    "dcb_pt": "Cetromicina",
+    "synonyms": [
+      "Cetromicina",
+      "Cethromycin"
+    ],
+    "family_id": "FAM-MACROLIDOS",
+    "pk_classifier_families": [],
+    "category": "Cetólido semisintético en desarrollo detenido/retrasado (sin dosis clínica aprobada)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2207-2208",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Actividad in vitro frente a Streptococcus pneumoniae y S. aureus resistentes a macrólidos; desarrollo detenido o retrasado tras revisiones desfavorables de la FDA (pp. 2208-2209)"
+    ],
+    "mechanism_of_action": "Cetólido derivado semisintético de eritromicina con grupo 3-ceto sustituyendo a α-L-cladinosa y carbamato C11-C12, reduciendo susceptibilidad a metilasas erm y bombas mef/msr (pp. 2207-2208).",
+    "pk_oral_bioavailability": "No especificada en Cap. 60 (desarrollo detenido/retrasado tras evaluación FDA; p. 2208).",
+    "pk_half_life": "No especificada en Cap. 60.",
+    "pk_protein_binding": "No especificada en Cap. 60.",
+    "metabolism_pathway": "No especificada en Cap. 60.",
+    "elimination_route": "No especificada en Cap. 60.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni aprobación clínica vigente en Goodman 14e ni FDA/DailyMed (p. 2208).",
+    "hepatic_adjustment_summary": "Sin datos posológicos en Goodman 14e ni FDA/DailyMed (p. 2208).",
+    "pregnancy_lactation_summary": "No utilizar; desarrollo clínico detenido/retrasado sin aprobación ni datos reproductivos en Cap. 60 (p. 2208).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2207-2208.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-CIANOCOBALAMINA",
     "inn_es": "Cianocobalamina",
     "inn_en": "Cyanocobalamin",
@@ -3028,6 +3062,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-CLORANFENICOL",
+    "inn_es": "Cloranfenicol",
+    "inn_en": "Chloramphenicol",
+    "dcb_pt": "Cloranfenicol",
+    "synonyms": [
+      "Cloranfenicol",
+      "Chloramphenicol",
+      "Succinato de cloranfenicol"
+    ],
+    "family_id": "FAM-FENICOLES",
+    "pk_classifier_families": [],
+    "category": "Fenicol de amplio espectro (uso estrictamente reservado por toxicidad letal)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2218-2221, 2224",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Infecciones que ponen en peligro la vida en pacientes sin alternativas más seguras por resistencia o alergia grave a β-lactámicos: meningitis bacteriana (H. influenzae, N. meningitidis, S. pneumoniae) y enfermedades por rickettsias (pp. 2218, 2220, 2224)"
+    ],
+    "mechanism_of_action": "Inhibe reversiblemente la peptidiltransferasa de la subunidad ribosómica 50S bacteriana impidiendo la transpeptidación, y también inhibe ribosomas mitocondriales 70S en células eritropoyéticas humanas (pp. 2218-2220).",
+    "pk_oral_bioavailability": "Absorción oral rápida en cápsula; vía parenteral como profármaco succinato de cloranfenicol hidrolizado por esterasas (hasta 30% se excreta antes de hidrolizarse; p. 2219).",
+    "pk_half_life": "Variable (prolongada en neonatos y hepatopatía; p. 2220).",
+    "pk_protein_binding": "No cuantificada en Cap. 60 (excelente distribución a líquidos corporales y LCR; p. 2220).",
+    "metabolism_pathway": "Glucuronidación hepática hacia glucurónido inactivo; además inhibe enzimas CYP hepáticas (pp. 2220-2221).",
+    "elimination_route": "Eliminación hepática principal como glucurónido excretado en orina junto con cloranfenicol (el succinato profármaco se depura renalmente; pp. 2219-2220).",
+    "guardia_adult_dosing": "Reservado para infecciones potencialmente mortales sin alternativa más segura (rickettsiosis y meningitis en alergia grave a β-lactámicos, p. 2220): adultos y niños 50 mg/kg/día IV divididos cada 6 h (hasta 100 mg/kg/día por intervalos cortos en cuadros graves/resistentes, reduciendo a 50 mg/kg/día lo antes posible; en niños con meningitis 50 mg/kg/día IV c/6 h; vigilar concentraciones <25 mcg/mL; pp. 2220-2221).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La semivida no se altera significativamente en insuficiencia renal o hemodiálisis en adultos y en general no requiere ajuste, aunque puede aumentar el succinato no hidrolizado (pp. 2219-2220).",
+    "hepatic_adjustment_summary": "Eliminación metabólica disminuida en disfunción hepática: REQUIERE ajuste de dosis y vigilancia de concentraciones plasmáticas (pp. 2220-2221).",
+    "pregnancy_lactation_summary": "CONTRAINDICADO EN RECIÉN NACIDOS / PREMATUROS por síndrome del lactante gris mortal (~40% mortalidad; deficiencia de glucuroniltransferasa y aclaramiento renal); evitar en embarazo a término y lactancia salvo infección mortal sin alternativa (pp. 2220-2221).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2218-2221, 2224.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CLORFENAMINA",
@@ -3572,6 +3641,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DEMECLOCICLINA",
+    "inn_es": "Demeclociclina",
+    "inn_en": "Demeclocycline",
+    "dcb_pt": "Demeclociclina",
+    "synonyms": [
+      "Demeclociclina",
+      "Demeclocycline",
+      "Declomycin"
+    ],
+    "family_id": "FAM-TETRACICLINAS",
+    "pk_classifier_families": [],
+    "category": "Tetraciclina sistémica y antagonista tubular de vasopresina (SIADH)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2204, 2207; Cap. 29 pp. 1067, 1069-1071, 1073",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Síndrome de secreción inadecuada de hormona antidiurética (SIADH) refractario al inhibir la respuesta a vasopresina en túbulos colectores (p. 2207; Cap. 29 pp. 1070-1071)",
+      "Infecciones bacterianas por gérmenes susceptibles (uso sistémico desplazado por doxiciclina; pp. 2201, 2204)"
+    ],
+    "mechanism_of_action": "Inhibe la síntesis proteica bacteriana en la subunidad 30S (pp. 2201-2202) y atenúa la respuesta de los túbulos colectores renales a la vasopresina induciendo diabetes insípida nefrógena (p. 2207; Cap. 29 p. 1070).",
+    "pk_oral_bioavailability": "Absorción oral reducida por alimentos, productos lácteos y cationes divalentes/trivalentes (p. 2204; FDA label).",
+    "pk_half_life": "6 a 12 h (rango de clase; p. 2204).",
+    "pk_protein_binding": "No cuantificado por fármaco individual en Cap. 60.",
+    "metabolism_pathway": "Concentración hepática y recirculación enterohepática parcial con excreción biliar y renal (p. 2204).",
+    "elimination_route": "Eliminación predominantemente renal (p. 2204).",
+    "guardia_adult_dosing": "Dosis habitual en adultos VO: 150 mg cada 6 h o 300 mg cada 12 h (600 mg/día), administrada al menos 1 h antes o 2 h después de las comidas y con abundante agua; en gonorrea en alérgicos a penicilina 600 mg inicial seguidos de 300 mg cada 12 h por 4 días (total 3 g); reducir dosis total o prolongar intervalo en disfunción renal o hepática (Cap. 29 pp. 1070-1071 cita uso en SIADH) [FDA label: Demeclocycline Hydrochloride, setid 539add06-e0a0-401a-b4f6-20776084aa9c, pub. 2026-04-02].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Eliminación mayoritariamente renal (p. 2204); agrava hiperazoemia y causa diabetes insípida nefrógena, por lo que requiere reducir dosis o evitar en insuficiencia renal (p. 2207; FDA label).",
+    "hepatic_adjustment_summary": "Contraindicada/evitar en hepatopatía (Cap. 29 p. 1071 advierte explícitamente evitar demeclociclina en SIADH con enfermedad hepática; FDA label indica reducir dosis).",
+    "pregnancy_lactation_summary": "Evitar en embarazo y en niños <8 años por tinción dental permanente e inhibición del crecimiento óseo; pasa a placenta y leche humana (pp. 2204, 2207).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2204, 2207; Cap. 29 pp. 1067, 1069-1071, 1073; Cap. 29 pp. 1067, 1069-1071, 1073; FDA label setid 539add06-e0a0-401a-b4f6-20776084aa9c (2026-04-02).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DESIRUDINA",
     "inn_es": "Desirudina",
     "inn_en": "Desirudin",
@@ -3959,6 +4064,46 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1340, 1351.",
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
+    "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DIPIRONA",
+    "inn_es": "Dipirona (metamizol)",
+    "inn_en": "Metamizole",
+    "dcb_pt": "Dipirona",
+    "synonyms": [
+      "Metamizol",
+      "Metamizol sódico",
+      "Dipirona sódica",
+      "Dipirona monoidratada",
+      "Novalgina",
+      "Novemina"
+    ],
+    "family_id": null,
+    "category": "Analgésico antipirético pirazolónico (no opioide)",
+    "primary_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (500 mg/1 g VO, 500 mg/mL gotas/IV) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT (ausente en Goodman 14e por texto EE. UU.)",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Dolor agudo moderado a intenso (incluyendo cólico renal/biliar y dolor postoperatorio)",
+      "Fiebre alta que no responde a otras medidas terapéuticas"
+    ],
+    "mechanism_of_action": "Derivado pirazolónico profármaco hidrolizado a 4-MAA (4-metilaminoantipirina) que inhibe la síntesis central y periférica de prostaglandinas (COX-1/COX-2) con efecto analgésico, antipirético y espasmolítico, y mínima actividad antiinflamatoria (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "atc_code": "N02BB02",
+    "pk_oral_bioavailability": "Absorción oral rápida y casi completa con hidrólisis a 4-MAA (~85% biodisponibilidad del metabolito activo 4-MAA ? Tmax 1 a 1,5 h ? ANVISA Bula Novalgina).",
+    "pk_half_life": "4-MAA: ~2,6 a 3,7 h (prolongada en adultos mayores y hepatopatía ? metabolitos secundarios 4-AA y 4-FAA hasta 10 h ? ANVISA Bula Novalgina).",
+    "pk_protein_binding": "4-MAA ~58% ? 4-AA ~48% ? 4-FAA ~18% (ANVISA Bula Novalgina).",
+    "metabolism_pathway": "Hidrólisis no enzimática a 4-MAA y metabolismo hepático posterior a 4-FAA, 4-AA y 4-AAA (acetilación NAT2 y CYP) ? inductor de CYP2B6 y CYP3A4 (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "elimination_route": "Excreción predominantemente renal (>90% de la dosis eliminada en orina como metabolitos en 7 días ? ANVISA Bula Novalgina).",
+    "guardia_adult_dosing": "Adultos y adolescentes >=15 años: VO 500 mg a 1 g hasta 4 veces al día (máx. 4 g/día ? solución gotas 500 mg/mL: 20 a 40 gotas hasta 4 veces/día) | IV lenta (máx. 500 mg [1 mL]/min con paciente en decúbito) o IM profunda: 1 a 2,5 g (2 a 5 mL) dosis única, máx. 5 g/día (10 mL) [ANVISA Bula Profissional: Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e injetável) ? concordante con ANMAT Novemina 500 mg, IF-2026-53815523-APN-DERM#ANMAT].",
+    "dosing_source": "ANVISA bula",
+    "renal_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia renal por reducción de eliminación de metabolitos ? en tratamientos breves a dosis habituales no suele requerirse reducción (ANVISA Bula Novalgina).",
+    "hepatic_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia hepática por prolongación de t1/2 de 4-MAA y riesgo raro de lesión hepática inducida por fármacos (DILI) ? suspender ante ictericia o elevación de transaminasas (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "pregnancy_lactation_summary": "Evitar en 1.er y 2.o trimestre salvo estricta necesidad ? contraindicada en el 3.er trimestre (cierre prematuro del conducto arterioso y disfunción renal fetal). Evitar lactancia hasta 48 h tras su administración (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e solução injetável) ? ANMAT Prospecto Novemina 500 mg (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated",
     "pk_classifier_families": []
   },
   {
@@ -4485,6 +4630,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ERAVACICLINA",
+    "inn_es": "Eravaciclina",
+    "inn_en": "Eravacycline",
+    "dcb_pt": "Eravaciclina",
+    "synonyms": [
+      "Eravaciclina",
+      "Eravacycline",
+      "Xerava"
+    ],
+    "family_id": "FAM-TETRACICLINAS",
+    "pk_classifier_families": [],
+    "category": "Fluorociclina sintética IV de amplio espectro (30S)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203-2205, 2207, 2222",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Infecciones intraabdominales complicadas por grampositivos, gramnegativos (incluidos BLEE) y anaerobios como Bacteroides fragilis (pp. 2203-2205, 2222)"
+    ],
+    "mechanism_of_action": "Fluorociclina derivada de tetraciclina que se une a la subunidad ribosómica 30S superando bombas de expulsión y protección ribosómica habituales (pp. 2201, 2204).",
+    "pk_oral_bioavailability": "Solo administración parenteral intravenosa (p. 2204).",
+    "pk_half_life": "No cuantificado numéricamente en Cap. 60 (administración cada 12 h, o cada 24 h en hepatopatía grave; p. 2205).",
+    "pk_protein_binding": "No cuantificado en Cap. 60 (amplia distribución tisular y niveles séricos bajos; pp. 2204, 2222).",
+    "metabolism_pathway": "Sustrato de CYP3A4 (su exposición disminuye con inductores como rifampicina y aumenta con inhibidores como itraconazol; p. 2207).",
+    "elimination_route": "Excreción hepática y biliar mayormente sin cambios junto con pequeña fracción metabólica (pp. 2204, 2222).",
+    "guardia_adult_dosing": "Adultos IV exclusivamente: 1 mg/kg por vía intravenosa cada 12 h; en pacientes con daño hepático grave reducir la frecuencia a 1 mg/kg IV cada 24 h (p. 2205). Dosis pediátrica no establecida (p. 2205).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "NO requiere ajuste de dosis en disfunción renal; no recomendada en ITU complicada por falla de no inferioridad (pp. 2204-2205).",
+    "hepatic_adjustment_summary": "Daño hepático grave: espaciar la frecuencia de administración a cada 24 h (1 mg/kg IV c/24 h; p. 2205).",
+    "pregnancy_lactation_summary": "Evitar en embarazo y población pediátrica (dosis pediátrica no establecida; efectos de clase tetraciclina en hueso y dentición; pp. 2205, 2207).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203-2205, 2207, 2222.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ERITROMICINA",
@@ -5091,6 +5271,41 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 23 (Analgésicos opioides), pp. 846-848; CH-24 pp. 883-885; CH-25 p. 928; APP-01 p. 2914. Citación conjunta: Cap. 24 pp. 883-885, Cap. 25 p. 928 y Apéndice I p. 2914.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-FIDAXOMICINA",
+    "inn_es": "Fidaxomicina",
+    "inn_en": "Fidaxomicin",
+    "dcb_pt": "Fidaxomicina",
+    "synonyms": [
+      "Fidaxomicina",
+      "Fidaxomicin",
+      "Dificid"
+    ],
+    "family_id": "FAM-MACROLIDOS",
+    "pk_classifier_families": [],
+    "category": "Macrólido macrocíclico intraluminal específico para Clostridioides difficile",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2207, 2209-2211, 2214",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la infección/colitis por Clostridioides difficile con menor riesgo de recaída que vancomicina oral (pp. 2207, 2209, 2211, 2214)"
+    ],
+    "mechanism_of_action": "Antibiótico macrólido diseñado para acción selectiva de amplio impacto frente a C. difficile en la luz intestinal, con inhibición mínima de la microbiota anaerobia colónica protectora (pp. 2207, 2209).",
+    "pk_oral_bioavailability": "Absorción sistémica mínima (concentraciones plasmáticas del fármaco y su metabolito en ng/mL; acción intraluminal; pp. 2207, 2210).",
+    "pk_half_life": "No cuantificada en Cap. 60 (exposición sistémica despreciable; p. 2210).",
+    "pk_protein_binding": "No especificada en Cap. 60 (acción local intraluminal).",
+    "metabolism_pathway": "Hidrólisis luminal hacia su metabolito activo en la luz digestiva (p. 2210).",
+    "elimination_route": "Más de 90% de la dosis se recupera en las heces como fármaco original o metabolito activo (p. 2210).",
+    "guardia_adult_dosing": "Colitis por Clostridioides difficile en adultos: 200 mg por vía oral dos veces al día (cada 12 h; p. 2211).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Absorción sistémica mínima; sin ajuste renal necesario en Cap. 60 (p. 2210).",
+    "hepatic_adjustment_summary": "Absorción sistémica mínima; sin ajuste hepático descrito en Cap. 60 (p. 2210).",
+    "pregnancy_lactation_summary": "Sin exposición sistémica relevante descrita en Cap. 60; evaluar beneficio/riesgo en embarazo y lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2207, 2209-2211, 2214.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-FINASTERIDA",
@@ -6632,6 +6847,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-LEFAMULINA",
+    "inn_es": "Lefamulina",
+    "inn_en": "Lefamulin",
+    "dcb_pt": "Lefamulina",
+    "synonyms": [
+      "Lefamulina",
+      "Lefamulin",
+      "Xenleta"
+    ],
+    "family_id": "FAM-PLEUROMUTILINAS",
+    "pk_classifier_families": [],
+    "category": "Pleuromutilina sistémica IV/VO para neumonía extrahospitalaria",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2216-2217, 2224",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Neumonía bacteriana extrahospitalaria en adultos (Streptococcus pneumoniae, S. aureus MSSA/MRSA, Haemophilus influenzae, Moraxella catarrhalis y patógenos atípicos; pp. 2216-2217, 2224)"
+    ],
+    "mechanism_of_action": "Inhibidor bactericida (frente a grampositivos) de la síntesis proteica por unión a los sitios A y P de la subunidad ribosómica 50S bloqueando la formación del enlace peptídico (p. 2216).",
+    "pk_oral_bioavailability": "~25% oral (se reduce ligeramente con alimentos, compensado por la dosis oral mayor recomendada; p. 2217).",
+    "pk_half_life": "~12 h (permite administración cada 12 h; p. 2217).",
+    "pk_protein_binding": "~95% (p. 2217).",
+    "metabolism_pathway": "Metabolismo hepático como sustrato de CYP3A4 (evitar inductores o inhibidores potentes de CYP3A4; pp. 2217, 2224).",
+    "elimination_route": "Eliminación fecal casi sin cambios (p. 2217).",
+    "guardia_adult_dosing": "Neumonía bacteriana extrahospitalaria en adultos: 150 mg IV cada 12 h o 600 mg VO cada 12 h (p. 2217).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin necesidad de ajustar dosis en disfunción renal según Cap. 60 p. 2217.",
+    "hepatic_adjustment_summary": "Cap. 60 p. 2217 indica que no requiere ajuste de dosis en disfunción hepática (vigilar si se asocia a moduladores CYP3A4).",
+    "pregnancy_lactation_summary": "Evitar o usar con extrema cautela en embarazo y lactancia; prolonga QTc y carece de respaldo en gestación en Cap. 60 (p. 2217).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2216-2217, 2224.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-LEPIRUDINA",
     "inn_es": "Lepirudina",
     "inn_en": "Lepirudin",
@@ -6916,6 +7166,80 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (Anestésicos locales), pp. 905-930; CH-34 pp. 1267, 1275-1277; APP-01 p. 2928. Citación conjunta: Cap. 34 pp. 1267, 1275-1277 (antiarrítmico IB) y Apéndice I p. 2928.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-LINCOMICINA",
+    "inn_es": "Lincomicina",
+    "inn_en": "Lincomycin",
+    "dcb_pt": "Lincomicina",
+    "synonyms": [
+      "Lincomicina",
+      "Lincomycin",
+      "Clorhidrato de lincomicina"
+    ],
+    "family_id": "FAM-LINCOSAMIDAS",
+    "pk_classifier_families": [],
+    "category": "Lincosamida parenteral de primera generación (sustituida por clindamicina)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "p. 2212",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Infecciones graves por grampositivos susceptibles cuando no hay alternativas de primera línea (Cap. 60 p. 2212 señala que clindamicina ha sustituido casi por completo a lincomicina)"
+    ],
+    "mechanism_of_action": "Primer antibiótico de la clase lincosamida que se une a la subunidad ribosómica 50S inhibiendo la síntesis proteica bacteriana (p. 2212).",
+    "pk_oral_bioavailability": "Administración parenteral IM/IV en uso hospitalario vigente (FDA label).",
+    "pk_half_life": "Prolongada en insuficiencia renal grave (FDA label indica reducción sustancial de dosis).",
+    "pk_protein_binding": "No especificada en Cap. 60.",
+    "metabolism_pathway": "Metabolismo hepático parcial y excreción biliar/renal (FDA label).",
+    "elimination_route": "Eliminación biliar y renal (en insuficiencia renal grave reducir dosis a 25-30%; FDA label).",
+    "guardia_adult_dosing": "Uso parenteral en adultos (clindamicina la ha sustituido casi por completo en práctica clínica, p. 2212): IM infecciones graves 600 mg cada 24 h (más graves 600 mg cada 12 h o más frecuente); IV infecciones graves 600 mg a 1 g cada 8 a 12 h diluido en >=100 mL por gramo en infusión >=1 h (máx. 8 g/día en infecciones que amenazan la vida); en insuficiencia renal grave reducir a 25-30% de la dosis [FDA label: Lincomycin Injection, setid 61f4851d-d919-400d-912a-05eb9dca11d4, pub. 2026-12-08].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Insuficiencia renal grave: administrar 25-30% de la dosis recomendada habitual (FDA label).",
+    "hepatic_adjustment_summary": "Ajustar/vigilar en hepatopatía grave y suspender de inmediato si aparece diarrea significativa por riesgo de C. difficile (FDA label).",
+    "pregnancy_lactation_summary": "Preferir clindamicina o alternativas con mayor respaldo clínico en embarazo y lactancia (p. 2212; FDA label).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212; FDA label setid 61f4851d-d919-400d-912a-05eb9dca11d4 (2026-12-08).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-LINEZOLID",
+    "inn_es": "Linezolid",
+    "inn_en": "Linezolid",
+    "dcb_pt": "Linezolida",
+    "synonyms": [
+      "Linezolid",
+      "Linezolida",
+      "Zyvox",
+      "Zyvoxam"
+    ],
+    "family_id": "FAM-OXAZOLIDINONAS",
+    "pk_classifier_families": [],
+    "category": "Oxazolidinona anti-MRSA / anti-VRE con biodisponibilidad oral 100%",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203, 2214-2216, 2223; APP-01 p. 2927",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Infecciones complicadas de piel y tejidos blandos por S. aureus (MSSA/MRSA) o estreptococos (pp. 2215, 2223)",
+      "Neumonía extrahospitalaria por S. pneumoniae y neumonía nosocomial por S. aureus (MRSA/MSSA; pp. 2215, 2223)",
+      "Infecciones por Enterococcus faecium resistente a vancomicina (VRE; pp. 2203, 2215, 2223)",
+      "Combinación en tuberculosis con resistencia farmacológica extensa, micobacterias no tuberculosas y Nocardia (pp. 2215-2216, 2223)"
+    ],
+    "mechanism_of_action": "Se une al sitio P de la subunidad ribosómica 50S impidiendo el complejo de iniciación ribosoma-fMet-tRNA; además es inhibidor débil inespecífico de la monoaminooxidasa (pp. 2214, 2216).",
+    "pk_oral_bioavailability": "100% oral (posología idéntica VO e IV; puede tomarse con o sin alimentos; p. 2215; APP-01 p. 2927).",
+    "pk_half_life": "5.2 ± 1.7 h en adultos (4 a 6 h texto p. 2215; más corta en niños; APP-01 p. 2927).",
+    "pk_protein_binding": "31% (30% en texto p. 2215; amplia distribución tisular incluido SNC; APP-01 p. 2927).",
+    "metabolism_pathway": "Oxidación por vías no enzimáticas hacia ácido aminoetoxiacético e hidroxietilglicina; NO es sustrato ni inhibidor de CYP (pp. 2215-2216).",
+    "elimination_route": "~80% en orina (30-35% fármaco activo, 50% metabolitos oxidados) y ~10% en heces como metabolitos; eliminado por diálisis (p. 2215; APP-01 p. 2927).",
+    "guardia_adult_dosing": "Adultos (VO o IV): 600 mg cada 12 h (10 días en IPTB; pp. 2215, 2223). En tratamiento prolongado de infecciones micobacterianas pueden emplearse 300 mg cada 12 h o 600 mg cada 24 h (p. 2215). Administrar después de la hemodiálisis (p. 2215).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "El fabricante no recomienda ajuste en insuficiencia renal (aunque hay reportes de acumulación en disfunción renal); se elimina por diálisis, por lo que debe administrarse DESPUÉS de la hemodiálisis (p. 2215).",
+    "hepatic_adjustment_summary": "Degradación por oxidación no enzimática independiente de CYP; sin ajuste hepático especificado en Cap. 60 (pp. 2215-2216).",
+    "pregnancy_lactation_summary": "Evaluar riesgo/beneficio en embarazo y lactancia; evitar cursos prolongados si existen alternativas por toxicidad mitocondrial y medular (pp. 2215-2216).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203, 2214-2216, 2223; APP-01 p. 2927.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-LIRAGLUTIDA",
@@ -7807,6 +8131,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MINOCICLINA",
+    "inn_es": "Minociclina",
+    "inn_en": "Minocycline",
+    "dcb_pt": "Minociclina",
+    "synonyms": [
+      "Minociclina",
+      "Minocycline",
+      "Clorhidrato de minociclina"
+    ],
+    "family_id": "FAM-TETRACICLINAS",
+    "pk_classifier_families": [],
+    "category": "Tetraciclina lipófila de segunda generación (30S)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203-2207, 2211, 2222; APP-01 p. 2935",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Infecciones cutáneas y de tejidos blandos por MRSA resistente a doxiciclina (pp. 2205, 2222)",
+      "Infecciones por Acinetobacter sp., Stenotrophomonas maltophilia y micobacterias no tuberculosas / lepra lepromatosa (en combinación con claritromicina; pp. 2203, 2205, 2211, 2222)",
+      "Alternativa en nocardiosis (asociada a sulfonamida, p. 2206) y acné inflamatorio (p. 2222)"
+    ],
+    "mechanism_of_action": "Tetraciclina semisintética lipófila que se une a la subunidad ribosómica 30S bloqueando la unión del aminoacil-tRNA en el sitio A; muestra menor susceptibilidad a varias bombas de expulsión (pp. 2202, 2204).",
+    "pk_oral_bioavailability": "95-100% oral (APP-01 p. 2935; ~90% texto p. 2204; los alimentos incluidos lácteos no interfieren con su absorción, aunque cationes/antiácidos sí quelan; p. 2204).",
+    "pk_half_life": "16 ± 2 h (APP-01 p. 2935).",
+    "pk_protein_binding": "76% (APP-01 p. 2935).",
+    "metabolism_pathway": "Metabolismo oxidativo extenso en el hígado antes de su excreción (p. 2204; APP-01 p. 2935).",
+    "elimination_route": "Excreción hepática metabólica predominante; solo 11 ± 2% sin cambios en orina (p. 2204; APP-01 p. 2935).",
+    "guardia_adult_dosing": "Adultos (VO o IV): dosis inicial 200 mg seguida de 100 mg cada 12 h (p. 2205). Niños >8 años: dosis inicial 4 mg/kg seguida de 2 mg/kg cada 12 h (p. 2205).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "NO requiere ajuste de dosis en disfunción renal gracias a su metabolismo hepático extenso y baja excreción renal, con menos efectos renales colaterales (pp. 2204-2205, 2207).",
+    "hepatic_adjustment_summary": "Metabolizada extensamente en el hígado; vigilar tolerabilidad en hepatopatía avanzada (p. 2204).",
+    "pregnancy_lactation_summary": "Evitar en embarazo y en niños <8 años por tinción dental permanente e inhibición del crecimiento óseo; cruza placenta y pasa a leche humana (pp. 2204, 2207).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203-2207, 2211, 2222; APP-01 p. 2935.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MISOPROSTOL",
     "inn_es": "Misoprostol",
     "inn_en": "Misoprostol",
@@ -7984,6 +8345,43 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-MUPIROCINA",
+    "inn_es": "Mupirocina",
+    "inn_en": "Mupirocin",
+    "dcb_pt": "Mupirocina",
+    "synonyms": [
+      "Mupirocina",
+      "Mupirocin",
+      "Mupirocina cálcica",
+      "Bactroban"
+    ],
+    "family_id": "FAM-ACIDOS-SEUDOMONICOS",
+    "pk_classifier_families": [],
+    "category": "Antibacteriano tópico dermatológico e intranasal antiestafilocócico",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "p. 2221",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento tópico de impétigo y lesiones cutáneas traumáticas con infección secundaria por S. aureus o S. pyogenes (crema/ungüento 2%, p. 2221)",
+      "Erradicación del estado de portador nasal de S. aureus en pacientes con colonización comprobada y alto riesgo de infección (ungüento intranasal 2%, p. 2221)"
+    ],
+    "mechanism_of_action": "Mezcla de ácidos seudomónicos aislada de Pseudomonas fluorescens que se une reversiblemente e inhibe la isoleucil-tRNA sintasa bacteriana, bloqueando la síntesis proteica en grampositivos (p. 2221).",
+    "pk_oral_bioavailability": "Uso exclusivamente tópico/intranasal; absorción sistémica generalmente baja (~3.3% intranasal en adultos según DailyMed; aumenta en piel lesionada o neonatos/prematuros; p. 2221).",
+    "pk_half_life": "No cuantificada en Cap. 60 (uso tópico local; p. 2221).",
+    "pk_protein_binding": "No especificada en Cap. 60.",
+    "metabolism_pathway": "Hidrólisis rápida a ácido mónico si existe mínima absorción sistémica (DailyMed).",
+    "elimination_route": "Eliminación local; el excipiente polietilenglicol del ungüento puede absorberse en piel dañada y requiere depuración renal (p. 2221).",
+    "guardia_adult_dosing": "Erradicación intranasal de portación de S. aureus en adultos y >=12 años (ungüento nasal 2% en tubo monodosis de 1.0 g): aplicar ~0.5 g totales por dosis (~0.25 g por fosa nasal, mitad del tubo en cada narina) cada 12 h durante 5 días, masajeando los lados de la nariz ~1 min y desechando el tubo tras cada uso [DailyMed: BACTROBAN NASAL (mupirocin calcium ointment 2%), setid b5777cde-7cd5-4fc8-a5a1-0ef4ddf6b5b1, pub. 2012-10-25]. Uso dermatológico tópico (crema o ungüento al 2%, p. 2221): capa delgada sobre lesiones/impétigo 3 veces/día hasta 10 días.",
+    "dosing_source": "DailyMed",
+    "renal_adjustment_summary": "Evitar aplicación del ungüento en grandes superficies de piel dañada en pacientes con insuficiencia renal moderada a grave para prevenir acumulación sistémica de polietilenglicol (p. 2221).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático necesario en uso tópico/intranasal limitado (p. 2221).",
+    "pregnancy_lactation_summary": "Uso tópico/intranasal con baja absorción sistémica en adultos; evitar en piel extensa lesionada y evitar contacto ocular (p. 2221).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2221; DailyMed setid b5777cde-7cd5-4fc8-a5a1-0ef4ddf6b5b1 (2012-10-25).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-N-ACETILCISTEINA",
@@ -8616,6 +9014,42 @@
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 55, pp. 2089-2090, 2102",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-OMADACICLINA",
+    "inn_es": "Omadaciclina",
+    "inn_en": "Omadacycline",
+    "dcb_pt": "Omadaciclina",
+    "synonyms": [
+      "Omadaciclina",
+      "Omadacycline",
+      "Nuzyra"
+    ],
+    "family_id": "FAM-TETRACICLINAS",
+    "pk_classifier_families": [],
+    "category": "Aminometilciclina IV/VO de amplio espectro (30S)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203-2206, 2222",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Neumonía bacteriana adquirida en la comunidad en adultos (pp. 2205, 2222)",
+      "Infecciones agudas de la piel y tejidos blandos (incluidos MRSA y estreptococos; pp. 2203, 2205, 2222)"
+    ],
+    "mechanism_of_action": "Aminometilciclina derivada de tetraciclina que se une a la subunidad 30S evitando las bombas de expulsión y proteínas de protección ribosómica que confieren resistencia a tetraciclinas clásicas (pp. 2201, 2204).",
+    "pk_oral_bioavailability": "~33% oral; los alimentos reducen marcadamente su absorción (administrar >=4 h después y >=2 h antes de comer; pp. 2204, 2206).",
+    "pk_half_life": "No cuantificado numéricamente en Cap. 60 (administración cada 24 h en mantenimiento; p. 2205).",
+    "pk_protein_binding": "No cuantificado en Cap. 60 (amplia distribución tisular; pp. 2204, 2222).",
+    "metabolism_pathway": "Metabolismo mínimo (excreción en mayor medida sin cambios; p. 2204).",
+    "elimination_route": "Excreción biliar y urinaria en forma inalterada (p. 2204).",
+    "guardia_adult_dosing": "Adultos (IV o VO): dosis de impregnación 200 mg IV por 1 día o 450 mg VO por 2 días, seguida de mantenimiento 100 mg IV cada 24 h o 300 mg VO cada 24 h (p. 2205; VO con estómago vacío >=4 h después y >=2 h antes de comidas, p. 2204). Dosis pediátrica no establecida (p. 2205).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "NO requiere ajuste de dosis en disfunción renal; no alcanzó no inferioridad en ITU complicada (pp. 2204-2205).",
+    "hepatic_adjustment_summary": "No requiere ajuste específico indicado en Cap. 60 (excreción biliar y urinaria sin cambios; p. 2204).",
+    "pregnancy_lactation_summary": "Evitar en embarazo y población pediátrica (dosis pediátrica no establecida; riesgos de clase en dentición y hueso; pp. 2205, 2207).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203-2206, 2222.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-OMEPRAZOL",
@@ -9721,6 +10155,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-QUINUPRISTINA-DALFOPRISTINA",
+    "inn_es": "Quinupristina/dalfopristina",
+    "inn_en": "Quinupristin/dalfopristin",
+    "dcb_pt": "Quinupristina + dalfopristina",
+    "synonyms": [
+      "Quinupristina/dalfopristina",
+      "Quinupristin/dalfopristin",
+      "Synercid"
+    ],
+    "family_id": "FAM-ESTREPTOGRAMINAS",
+    "pk_classifier_families": [],
+    "category": "Estreptogramina IV combinada 30:70 anti-VRE",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203, 2217-2218, 2224",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Infecciones graves por Enterococcus faecium resistente a vancomicina (VRE) cuando no se dispone de alternativas más seguras/tolerables (pp. 2203, 2218, 2224)",
+      "Infecciones complicadas de la piel y estructuras cutáneas por S. aureus sensible a meticilina o S. pyogenes (pp. 2218, 2224)"
+    ],
+    "mechanism_of_action": "Combinación fija 30:70 (quinupristina B + dalfopristina A) con unión cooperativa sinérgica a la subunidad ribosómica 50S: dalfopristina aumenta la afinidad de quinupristina y bloquea la formación peptídica, mientras quinupristina impide la elongación (p. 2217).",
+    "pk_oral_bioavailability": "Solo administración intravenosa (infusión IV >=1 h; p. 2218).",
+    "pk_half_life": "0.85 h (quinupristina) y 0.7 h (dalfopristina; p. 2218).",
+    "pk_protein_binding": "No especificada en Cap. 60 (Vd 0.87 L/kg quinupristina y 0.71 L/kg dalfopristina; p. 2218).",
+    "metabolism_pathway": "Metabolismo hepático por conjugación; además inhibe potentemente CYP3A4 (p. 2218).",
+    "elimination_route": "80% por excreción biliar y el resto por eliminación renal como fármaco activo (p. 2218).",
+    "guardia_adult_dosing": "Adultos IV (infecciones por E. faecium resistente a vancomicina e infecciones graves multirresistentes): 7.5 mg/kg IV cada 8 a 12 h en infusión de al menos 1 h, preferentemente por catéter venoso central (pp. 2218, 2224).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "NO requiere ajuste de dosis en insuficiencia renal ni se altera significativamente con diálisis peritoneal o hemodiálisis (p. 2218).",
+    "hepatic_adjustment_summary": "La insuficiencia hepática incrementa concentraciones plasmáticas de fármaco activo y metabolitos en 180% (quinupristina) y 50% (dalfopristina), aumentando artralgias/mialgias; reducir frecuencia (p. 2218).",
+    "pregnancy_lactation_summary": "Uso hospitalario reservado; evaluar cuidadosamente riesgo/beneficio e interacciones CYP3A4 en embarazo y lactancia (p. 2218).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203, 2217-2218, 2224.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-RAMELTEON",
     "inn_es": "Ramelteon",
     "inn_en": "Ramelteon",
@@ -9893,6 +10363,41 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Powers, D’Alessio), pp. 1934–1936; Apéndice I, p. 2950; Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2978–2979. [Páginas PDF: 1934–1936, 1949, 1955; 2950; 2978–2979]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-RETAPAMULINA",
+    "inn_es": "Retapamulina",
+    "inn_en": "Retapamulin",
+    "dcb_pt": "Retapamulina",
+    "synonyms": [
+      "Retapamulina",
+      "Retapamulin",
+      "Altabax"
+    ],
+    "family_id": "FAM-PLEUROMUTILINAS",
+    "pk_classifier_families": [],
+    "category": "Pleuromutilina tópica dermatológica (sin masa/volumen cuantificado)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2216-2217, 2224",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Impétigo en adultos y niños (>=9 meses) por S. aureus sensible o S. pyogenes mediante aplicación tópica cutánea (pp. 2217, 2224)"
+    ],
+    "mechanism_of_action": "Inhibe la síntesis proteica bacteriana en la subunidad 50S cerca de los sitios A y P bloqueando la formación del enlace peptídico (p. 2216).",
+    "pk_oral_bioavailability": "Uso exclusivamente tópico cutáneo; absorción sistémica generalmente baja (puede aumentar en niños o piel lesionada; p. 2217).",
+    "pk_half_life": "No cuantificada en Cap. 60 (absorción sistémica mínima; p. 2217).",
+    "pk_protein_binding": "No cuantificada en Cap. 60.",
+    "metabolism_pathway": "Acción local tópica.",
+    "elimination_route": "Absorción sistémica mínima en piel íntegra (p. 2217).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste sistémico por absorción tópica mínima; bloqueada en dose gate por ausencia de masa/volumen por dosis en Goodman (solo 'capa delgada de crema al 1% c/12 h' p. 2217) y DailyMed ('up to 100 cm2').",
+    "hepatic_adjustment_summary": "Sin ajuste sistémico por absorción tópica mínima (p. 2217).",
+    "pregnancy_lactation_summary": "Uso tópico restringido a piel íntegra/impétigo limitado; evitar mucosas e ingestión (p. 2217).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2216-2217, 2224.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-RETEPLASA",
@@ -10461,6 +10966,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-SOLITROMICINA",
+    "inn_es": "Solitromicina",
+    "inn_en": "Solithromycin",
+    "dcb_pt": "Solitromicina",
+    "synonyms": [
+      "Solitromicina",
+      "Solithromycin"
+    ],
+    "family_id": "FAM-MACROLIDOS",
+    "pk_classifier_families": [],
+    "category": "Cetólido en desarrollo detenido/retrasado (sin dosis clínica aprobada)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2207-2208",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Actividad in vitro frente a cepas resistentes a macrólidos; desarrollo detenido o retrasado tras revisiones desfavorables de la FDA (pp. 2208-2209)"
+    ],
+    "mechanism_of_action": "Cetólido derivado semisintético de eritromicina que inhibe la subunidad ribosómica 50S eludiendo mecanismos erm y mef/msr de resistencia a macrólidos (pp. 2207-2208).",
+    "pk_oral_bioavailability": "No especificada en Cap. 60 (desarrollo detenido/retrasado tras evaluación FDA; p. 2208).",
+    "pk_half_life": "No especificada en Cap. 60.",
+    "pk_protein_binding": "No especificada en Cap. 60.",
+    "metabolism_pathway": "No especificada en Cap. 60.",
+    "elimination_route": "No especificada en Cap. 60.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni aprobación clínica vigente en Goodman 14e ni FDA/DailyMed (p. 2208).",
+    "hepatic_adjustment_summary": "Sin datos posológicos en Goodman 14e ni FDA/DailyMed (p. 2208).",
+    "pregnancy_lactation_summary": "No utilizar; desarrollo clínico detenido/retrasado sin aprobación ni datos reproductivos en Cap. 60 (p. 2208).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2207-2208.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-SULFACETAMIDA",
     "inn_es": "Sulfacetamida",
     "inn_en": "Sulfacetamide",
@@ -10845,6 +11384,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-TEDIZOLID",
+    "inn_es": "Tedizolid",
+    "inn_en": "Tedizolid",
+    "dcb_pt": "Tedizolida",
+    "synonyms": [
+      "Tedizolid",
+      "Tedizolida",
+      "Fosfato de tedizolid",
+      "Sivextro"
+    ],
+    "family_id": "FAM-OXAZOLIDINONAS",
+    "pk_classifier_families": [],
+    "category": "Oxazolidinona de segunda generación (dosis única diaria)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2214-2216, 2223",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Infecciones agudas de la piel y tejidos blandos por estreptococos y S. aureus (MSSA y MRSA) en esquema de 6 días (pp. 2215, 2223)"
+    ],
+    "mechanism_of_action": "Profármaco fosfato de tedizolid hidrolizado rápidamente in vivo; inhibe la subunidad ribosómica 50S (sitio P) bloqueando el inicio de la síntesis proteica (pp. 2214-2215).",
+    "pk_oral_bioavailability": ">80% oral tras hidrólisis completa del profármaco fosfato (p. 2215).",
+    "pk_half_life": "~12 h (permite administración cada 24 h; pp. 2215, 2223).",
+    "pk_protein_binding": "70% a 90% (p. 2215).",
+    "metabolism_pathway": "Sulfatación en el hígado; no es sustrato ni inhibidor de CYP (pp. 2215-2216).",
+    "elimination_route": "Excreción predominantemente fecal; eliminación urinaria mínima como fármaco sin cambios (pp. 2215, 2223).",
+    "guardia_adult_dosing": "Adultos (IV u VO): 200 mg cada 24 h (régimen de 6 días en infecciones de piel y tejidos blandos; p. 2215).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Eliminación renal mínima sin cambios; no requiere ajuste renal descrito en Cap. 60 (p. 2215).",
+    "hepatic_adjustment_summary": "Metabolismo hepático por sulfatación y excreción fecal; evaluar en hepatopatía grave y vigilar curso (p. 2215).",
+    "pregnancy_lactation_summary": "Sin datos suficientes de seguridad en embarazo/lactancia ni uso prolongado en Cap. 60; usar solo si beneficio supera riesgo (pp. 2215-2216).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2214-2216, 2223.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-TEICOPLANINA",
     "inn_es": "Teicoplanina",
     "inn_en": "Teicoplanin",
@@ -11117,6 +11692,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-TETRACICLINA",
+    "inn_es": "Tetraciclina",
+    "inn_en": "Tetracycline",
+    "dcb_pt": "Tetraciclina",
+    "synonyms": [
+      "Tetraciclina",
+      "Tetracycline",
+      "Clorhidrato de tetraciclina"
+    ],
+    "family_id": "FAM-TETRACICLINAS",
+    "pk_classifier_families": [],
+    "category": "Antibacteriano tetraciclina de primera generación (30S)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201-2207, 2222; APP-01 p. 2962",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Infección por Helicobacter pylori (terapia cuádruple con bismuto, metronidazol e IBP, pp. 2206, 2222)",
+      "Acné inflamatorio moderado-grave y uso tópico de primeros auxilios (pp. 2205, 2222)",
+      "Alternativa histórica en rickettsiosis, Chlamydia, Mycoplasma, Brucella y leptospirosis (reemplazada en la mayoría de indicaciones por doxiciclina; pp. 2205-2206, 2222)"
+    ],
+    "mechanism_of_action": "Se une de forma reversible a la subunidad ribosómica 30S bacteriana e impide el acceso del aminoacil-tRNA al sitio aceptor (A) del complejo mRNA-ribosoma, inhibiendo la síntesis proteica (pp. 2201-2202).",
+    "pk_oral_bioavailability": "77% oral en ayunas (APP-01 p. 2962; la absorción disminuye con alimentos, lácteos y cationes di/trivalentes; pp. 2204, 2206).",
+    "pk_half_life": "10.6 ± 1.5 h (APP-01 p. 2962; rango de clase 6-12 h p. 2204).",
+    "pk_protein_binding": "65 ± 3% (APP-01 p. 2962).",
+    "metabolism_pathway": "Escaso metabolismo; concentración hepática y excreción biliar con recirculación enterohepática parcial (p. 2204).",
+    "elimination_route": "Principalmente renal (58 ± 8% sin cambios en orina, APP-01 p. 2962) y excreción biliar (p. 2204).",
+    "guardia_adult_dosing": "Infecciones en adultos VO: 1 a 2 g/día divididos en 2 a 4 tomas (p. ej. 250-500 mg VO c/6-12 h; esquema cuádruple H. pylori junto con bismuto, metronidazol e IBP; pp. 2205-2206). Para acné en Cap. 60 p. 2205 se describen dosis bajas orales (25 mg VO c/12 h).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Eliminación predominantemente renal; evitar o ajustar en insuficiencia renal por acumulación, agravamiento de hiperazoemia y riesgo de hepatotoxicidad (preferir doxiciclina o minociclina; pp. 2204, 2206-2207).",
+    "hepatic_adjustment_summary": "Usar con extrema cautela en hepatopatía; dosis >=2 g/día (especialmente parenteral u oral en embarazo o disfunción renal) se asocian a hepatotoxicidad grave (p. 2206).",
+    "pregnancy_lactation_summary": "EVITAR en embarazo (hepatotoxicidad materna, coloración dental permanente e inhibición del crecimiento óseo fetal) y en niños <8 años salvo indicación vital sin alternativa; concentración alta en leche materna (pp. 2204, 2206-2207).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201-2207, 2222; APP-01 p. 2962.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-TICAGRELOR",
     "inn_es": "Ticagrelor",
     "inn_en": "Ticagrelor",
@@ -11183,6 +11795,42 @@
     "validation_status": "validated",
     "dosing_source": "DailyMed",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-TIGECICLINA",
+    "inn_es": "Tigeciclina",
+    "inn_en": "Tigecycline",
+    "dcb_pt": "Tigeciclina",
+    "synonyms": [
+      "Tigeciclina",
+      "Tigecycline",
+      "Tygacil"
+    ],
+    "family_id": "FAM-TETRACICLINAS",
+    "pk_classifier_families": [],
+    "category": "Glicilciclina IV de amplio espectro (derivado de minociclina, 30S)",
+    "primary_chapter_id": "CH-60",
+    "source_pages": "pp. 2201, 2203-2207, 2222",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Infecciones intraabdominales complicadas y de piel/tejidos blandos complicadas como tratamiento alternativo (pp. 2205, 2222)",
+      "Neumonía bacteriana adquirida en la comunidad y patógenos multirresistentes (VRE, MRSA, Acinetobacter, enterobacterias; pp. 2203, 2205, 2222)"
+    ],
+    "mechanism_of_action": "Glicilciclina derivada de tetraciclina con mayor afinidad por la subunidad ribosómica 30S que evade las bombas de expulsión clásicas y proteínas de protección ribosómica (pp. 2201, 2204).",
+    "pk_oral_bioavailability": "Solo administración parenteral intravenosa (biodisponibilidad oral nula para uso clínico; p. 2204).",
+    "pk_half_life": "No cuantificado numéricamente en Cap. 60 (administración cada 12 h; p. 2205).",
+    "pk_protein_binding": "No cuantificado en Cap. 60 (amplia y rápida distribución tisular con niveles séricos bajos; pp. 2204, 2222).",
+    "metabolism_pathway": "Eliminación mayoritaria sin cambios con pequeña proporción de metabolitos; eliminación hepática (pp. 2204, 2222).",
+    "elimination_route": "Excreción biliar/hepática predominante sin cambios y mínima excreción renal (pp. 2204, 2222).",
+    "guardia_adult_dosing": "Adultos IV exclusivamente: dosis de impregnación 100 mg IV seguida de 50 mg IV cada 12 h; en pacientes con daño hepático significativo reducir mantenimiento a 25 mg IV cada 12 h (p. 2205). Dosis pediátrica no establecida (p. 2205). Reservar como alternativa por exceso de mortalidad FDA y bajos niveles séricos en bacteriemia endovascular (pp. 2204-2205, 2222).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "NO requiere ajuste de dosis en pacientes con disfunción renal ni produce menor tolerabilidad renal (pp. 2204-2205, 2207).",
+    "hepatic_adjustment_summary": "Daño hepático significativo: mantener carga de 100 mg IV y reducir mantenimiento a 25 mg IV cada 12 h (p. 2205).",
+    "pregnancy_lactation_summary": "Evitar en embarazo y <18 años (dosis pediátrica no establecida; riesgos de clase tetraciclina en desarrollo dental/óseo; pp. 2205, 2207).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2201, 2203-2207, 2222.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-TINIDAZOL",
@@ -11851,46 +12499,6 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1329-1333, 1348-1349; cruce CH-42 pp. 1556, 1560, 1563, 1569, 1579.",
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
-    "pk_classifier_families": []
-  },
-  {
-    "id": "DRG-DIPIRONA",
-    "inn_es": "Dipirona (metamizol)",
-    "inn_en": "Metamizole",
-    "dcb_pt": "Dipirona",
-    "synonyms": [
-      "Metamizol",
-      "Metamizol sódico",
-      "Dipirona sódica",
-      "Dipirona monoidratada",
-      "Novalgina",
-      "Novemina"
-    ],
-    "family_id": null,
-    "category": "Analgésico antipirético pirazolónico (no opioide)",
-    "primary_chapter_id": "CH-42",
-    "source_pages": "ANVISA Bula Profissional Novalgina (500 mg/1 g VO, 500 mg/mL gotas/IV) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT (ausente en Goodman 14e por texto EE. UU.)",
-    "monograph_status": "validated_monograph",
-    "guardia_priority": "critical",
-    "guardia_clinical_indications": [
-      "Dolor agudo moderado a intenso (incluyendo cólico renal/biliar y dolor postoperatorio)",
-      "Fiebre alta que no responde a otras medidas terapéuticas"
-    ],
-    "mechanism_of_action": "Derivado pirazolónico profármaco hidrolizado a 4-MAA (4-metilaminoantipirina) que inhibe la síntesis central y periférica de prostaglandinas (COX-1/COX-2) con efecto analgésico, antipirético y espasmolítico, y mínima actividad antiinflamatoria (ANVISA Bula Novalgina ? ANMAT Novemina).",
-    "atc_code": "N02BB02",
-    "pk_oral_bioavailability": "Absorción oral rápida y casi completa con hidrólisis a 4-MAA (~85% biodisponibilidad del metabolito activo 4-MAA ? Tmax 1 a 1,5 h ? ANVISA Bula Novalgina).",
-    "pk_half_life": "4-MAA: ~2,6 a 3,7 h (prolongada en adultos mayores y hepatopatía ? metabolitos secundarios 4-AA y 4-FAA hasta 10 h ? ANVISA Bula Novalgina).",
-    "pk_protein_binding": "4-MAA ~58% ? 4-AA ~48% ? 4-FAA ~18% (ANVISA Bula Novalgina).",
-    "metabolism_pathway": "Hidrólisis no enzimática a 4-MAA y metabolismo hepático posterior a 4-FAA, 4-AA y 4-AAA (acetilación NAT2 y CYP) ? inductor de CYP2B6 y CYP3A4 (ANVISA Bula Novalgina ? ANMAT Novemina).",
-    "elimination_route": "Excreción predominantemente renal (>90% de la dosis eliminada en orina como metabolitos en 7 días ? ANVISA Bula Novalgina).",
-    "guardia_adult_dosing": "Adultos y adolescentes >=15 años: VO 500 mg a 1 g hasta 4 veces al día (máx. 4 g/día ? solución gotas 500 mg/mL: 20 a 40 gotas hasta 4 veces/día) | IV lenta (máx. 500 mg [1 mL]/min con paciente en decúbito) o IM profunda: 1 a 2,5 g (2 a 5 mL) dosis única, máx. 5 g/día (10 mL) [ANVISA Bula Profissional: Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e injetável) ? concordante con ANMAT Novemina 500 mg, IF-2026-53815523-APN-DERM#ANMAT].",
-    "dosing_source": "ANVISA bula",
-    "renal_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia renal por reducción de eliminación de metabolitos ? en tratamientos breves a dosis habituales no suele requerirse reducción (ANVISA Bula Novalgina).",
-    "hepatic_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia hepática por prolongación de t1/2 de 4-MAA y riesgo raro de lesión hepática inducida por fármacos (DILI) ? suspender ante ictericia o elevación de transaminasas (ANVISA Bula Novalgina ? ANMAT Novemina).",
-    "pregnancy_lactation_summary": "Evitar en 1.er y 2.o trimestre salvo estricta necesidad ? contraindicada en el 3.er trimestre (cierre prematuro del conducto arterioso y disfunción renal fetal). Evitar lactancia hasta 48 h tras su administración (ANVISA Bula Novalgina ? ANMAT Novemina).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "ANVISA Bula Profissional Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e solução injetável) ? ANMAT Prospecto Novemina 500 mg (IF-2026-53815523-APN-DERM#ANMAT).",
-    "validation_status": "validated",
     "pk_classifier_families": []
   }
 ]

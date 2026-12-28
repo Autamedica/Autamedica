@@ -112,6 +112,7 @@ def has_actual_adult_dose(value: object) -> bool:
     return isinstance(value, str) and ACTUAL_ADULT_DOSE_RE.search(value) is not None
 
 FAMILY_DOMAIN_MAP: dict[str, str] = {
+    "FAM-ACIDOS-SEUDOMONICOS": "infectious_disease",
     "FAM-AHORRADORES-POTASIO": "cardiovascular",
     "FAM-AMINOGLUCOSIDOS": "infectious_disease",
     "FAM-ANTAGONISTAS-CALCIO-NO-DHP": "cardiovascular",
@@ -140,6 +141,8 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-DOAC-ANTI-IIA": "hematology",
     "FAM-DOAC-ANTI-XA": "hematology",
     "FAM-ESTATINAS": "cardiovascular",
+    "FAM-ESTREPTOGRAMINAS": "infectious_disease",
+    "FAM-FENICOLES": "infectious_disease",
     "FAM-FIBRINOLITICOS": "hematology",
     "FAM-FLUOROQUINOLONAS": "infectious_disease",
     "FAM-GLUCOPEPTIDOS": "infectious_disease",
@@ -162,8 +165,10 @@ FAMILY_DOMAIN_MAP: dict[str, str] = {
     "FAM-NSAID-FENAMATOS": "analgesia_inflammation",
     "FAM-NSAID-OXICAMS": "analgesia_inflammation",
     "FAM-NSAID-PROPIONICOS": "analgesia_inflammation",
+    "FAM-OXAZOLIDINONAS": "infectious_disease",
     "FAM-PARAAMINOFENOL": "analgesia_inflammation",
     "FAM-PENICILINAS": "infectious_disease",
+    "FAM-PLEUROMUTILINAS": "infectious_disease",
     "FAM-SALICILATOS": "analgesia_inflammation",
     "FAM-SULFONAMIDAS": "infectious_disease",
     "FAM-SULFONILUREAS": "endocrine_metabolic",
