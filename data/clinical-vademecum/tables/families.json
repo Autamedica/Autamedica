@@ -133,6 +133,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-AGONISTAS-VASOPRESINA",
+    "name_es": "Agonistas de receptores de vasopresina (V1 y V2)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-29",
+    "source_pages": "pp. 1067-1073, 1076",
+    "category": "Hormonal renal y vasoactivo - Agonistas AVP/DDAVP",
+    "clinical_domain": "renal",
+    "mechanism_of_action": "Nonapéptidos que activan receptores V1 (V1a vascular/hepático acoplado a Gq-PLC-IP3-Ca2+ provocando vasoconstricción arterial, esplácnica y contracción de músculo liso GI; V1b hipofisario) y receptores V2 en túbulo colector y endotelio (Gs-cAMP-PKA con inserción apical de acuaporina-2, aumento de permeabilidad a urea/Na+ y liberación de factor VIII y factor de von Willebrand; pp. 1062-1067, 1072).",
+    "class_guardia_alerts": [
+      "Intoxicación hídrica e hiponatremia hipotónica grave mediada por receptor V2 (especialmente con polidipsia primaria, insuficiencia renal aguda o exceso de líquidos; p. 1073).",
+      "CONTRAINDICADOS en diabetes insípida nefrógena y polidipsia primaria o psicógena (pp. 1073, 1076).",
+      "Vasoconstricción coronaria y periférica mediada por receptor V1 (angina, isquemia miocárdica, arritmias, gangrena; p. 1073)."
+    ],
+    "cross_reactivity_notes": "Análogos peptídicos de la 8-L-arginina vasopresina con afinidad variable por receptores de oxitocina a dosis altas (p. 1069); reacciones alérgicas desde urticaria hasta anafilaxia posibles (p. 1073).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), pp. 1067-1073, 1076.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-AHORRADORES-POTASIO",
     "name_es": "Diuréticos ahorradores de potasio (inhibidores de ENaC y antagonistas de MR)",
     "parent_family_id": null,
@@ -363,6 +382,25 @@
     "cross_reactivity_notes": "Comparten mecanismo de bloqueo opioide competitivo; difieren en farmacocinética y vía de rescate (parenteral/intranasal urgente vs oral).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 23 (Analgésicos opioides), pp. 850-852.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-VASOPRESINA",
+    "name_es": "Antagonistas de receptores de vasopresina (acuaréticos / vaptanes)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-29",
+    "source_pages": "pp. 1070-1074, 1076",
+    "category": "Acuarético antagonista V2 / V1a-V2",
+    "clinical_domain": "renal",
+    "mechanism_of_action": "Antagonistas competitivos no peptídicos de receptores V2 (tolvaptán selectivo V2) o mixtos V1a/V2 (conivaptán) que bloquean el tráfico de acuaporina-2 inducido por AVP en el túbulo colector, promoviendo excreción de agua libre de solutos sin pérdida significativa de electrolitos ni activación de retroalimentación tubuloglomerular (pp. 1071, 1074).",
+    "class_guardia_alerts": [
+      "Riesgo vital de síndrome de desmielinización osmótica por corrección excesivamente rápida de la hiponatremia: iniciar en ámbito hospitalario con vigilancia estrecha del Na+ sérico y no combinar con solución salina hipertónica (pp. 1074, 1076).",
+      "CONTRAINDICADOS en hiponatremia hipovolémica, anuria e inhibidores potentes de CYP3A4 (p. ej., claritromicina, ketoconazol; p. 1074).",
+      "Riesgo de deshidratación, hipotensión, hipopotasemia e hiperglucemia (p. 1074)."
+    ],
+    "cross_reactivity_notes": "Antagonistas no peptídicos metabolizados extensamente por CYP3A4 (tolvaptán además sustrato e inhibidor de glucoproteína P); sin reactividad cruzada con diuréticos sulfonamídicos.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), pp. 1070-1074, 1076.",
     "validation_status": "validated"
   },
   {
@@ -1194,6 +1232,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-DIURETICOS-OSMOTICOS",
+    "name_es": "Diuréticos osmóticos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-29",
+    "source_pages": "pp. 1040-1042, 1075",
+    "category": "Diurético osmótico no reabsorbible",
+    "clinical_domain": "renal",
+    "mechanism_of_action": "Solutos filtrados libremente en el glomérulo, con reabsorción tubular limitada y sin acción farmacológica directa sobre transportadores, que elevan la osmolalidad plasmática y tubular (túbulo proximal y rama descendente/ascendente del asa de Henle), reduciendo tonicidad medular y reabsorción de agua, NaCl y Mg2+ (pp. 1040-1041).",
+    "class_guardia_alerts": [
+      "Expansión aguda del volumen de líquido extracelular (ECFV) al extraer agua intracelular: puede precipitar edema pulmonar manifiesto en insuficiencia cardiaca o congestión pulmonar (p. 1042).",
+      "CONTRAINDICADOS en anuria por nefropatía grave; riesgo de hiponatremia dilucional inicial o hipernatremia y deshidratación tardía (p. 1042).",
+      "Manitol y urea están CONTRAINDICADOS en hemorragia craneal activa (p. 1042)."
+    ],
+    "cross_reactivity_notes": "Polioles, anhidrohexitoles o solutos osmóticos no relacionados estructuralmente con sulfonamidas; sin reactividad cruzada inmunitaria de clase.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), pp. 1040-1042, 1075.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-DOAC-ANTI-IIA",
     "name_es": "Anticoagulantes orales directos inhibidores de trombina (anti-IIa)",
     "parent_family_id": null,
@@ -1553,6 +1610,25 @@
     "cross_reactivity_notes": "Mecanismo luminal enterohepático independiente de las estatinas y complementario con ellas o con ácido bempedoico.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1374, 1385.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-ANHIDRASA-CARBONICA",
+    "name_es": "Inhibidores de la anhidrasa carbónica",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-29",
+    "source_pages": "pp. 1038-1040, 1074-1075",
+    "category": "Diurético proximal e inhibidor enzimático de anhidrasa carbónica",
+    "clinical_domain": "renal",
+    "mechanism_of_action": "Inhiben de forma potente la metaloenzima de zinc anhidrasa carbónica unida a membrana (tipo IV) y citoplásmica (tipo II) en las células epiteliales del túbulo proximal (y de forma secundaria en túbulos colectores y cuerpo ciliar), suprimiendo casi por completo la reabsorción proximal de NaHCO3 y la secreción titulable de ácido (pp. 1038-1039).",
+    "class_guardia_alerts": [
+      "Efecto diurético autolimitado y pérdida de eficacia por acidosis metabólica hiperclorémica; ineficaces como diurético en monoterapia crónica (pp. 1039-1040, 1074).",
+      "CONTRAINDICADOS en cirrosis hepática: la alcalinización urinaria desvía NH3 de origen renal hacia la circulación sistémica precipitando encefalopatía hepática (p. 1040).",
+      "CONTRAINDICADOS en acidosis hiperclorémica o EPOC grave; riesgo de nefrolitiasis por fosfato cálcico en orina alcalina y toxicidad hematológica/cutánea por grupo sulfonamida (p. 1040)."
+    ],
+    "cross_reactivity_notes": "Acetazolamida, diclorfenamida y metazolamida son derivados de sulfonamida capaces de causar reacciones alérgicas o depresión medular semejantes a otras sulfonamidas (p. 1040); vigilar antecedentes graves (SJS/NET/anafilaxia) conforme Cap. 57 p. 2131.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), pp. 1038-1040, 1074-1075.",
     "validation_status": "validated"
   },
   {
@@ -2067,6 +2143,24 @@
     "cross_reactivity_notes": "Sensibilidad cruzada entre penicilinas por determinante mayor (peniciloílo) y determinantes menores. En embarazadas con sífilis alérgicas a penicilina no existen alternativas comprobadas y se requiere desensibilización aguda en UCI.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Cuadro 58-1, pp. 2147-2158, 2172-2173.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PEPTIDOS-NATRIURETICOS",
+    "name_es": "Péptidos natriuréticos (inhibidores de conductos catiónicos CNGC)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-29",
+    "source_pages": "pp. 1054-1056",
+    "category": "Cardiorenal - Péptido natriurético recombinante IV",
+    "clinical_domain": "cardiovascular",
+    "mechanism_of_action": "Agonistas de los receptores de péptidos natriuréticos NPRA acoplados a guanililciclasa particulada, elevando cGMP intracelular que inhibe de forma directa y por PKG los conductos catiónicos activados por nucleótidos cíclicos (CNGC) y la Na+,K+-ATPasa en el túbulo colector medular interno (IMCD), induciendo natriuresis, vasodilatación e inhibición de renina y aldosterona (pp. 1054-1056).",
+    "class_guardia_alerts": [
+      "Riesgo de hipotensión arterial sistémica durante infusión intravenosa (p. 1056).",
+      "El estudio ASCEND-HF demostró ausencia de reducción en mortalidad o rehospitalización con nesiritida y solo alivio leve de la disnea, por lo que no se recomienda uso rutinario (p. 1056)."
+    ],
+    "cross_reactivity_notes": "Péptidos recombinantes humanos de 28-32 aminoácidos homólogos de ANP y BNP endógenos; sin reactividad cruzada con diuréticos sulfonamídicos.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), pp. 1054-1056.",
     "validation_status": "validated"
   },
   {
