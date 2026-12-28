@@ -48,6 +48,939 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH14-001",
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 484, 494",
+    "source_section": "Feocromocitoma - Secuencia obligatoria bloqueo α antes de β",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-BETABLOQUEANTES",
+    "context_domain": "comorbidity",
+    "condition_key": "pheochromocytoma_without_prior_alpha_blockade",
+    "condition_label_es": "Feocromocitoma sin bloqueo adrenérgico α previo establecido",
+    "threshold_spec": "Diagnóstico o sospecha de feocromocitoma sin bloqueo α1/α adecuado previo",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Crisis hipertensiva fulminante por vasoconstricción α1 no compensada ante epinefrina/norepinefrina secretadas por el tumor.",
+    "mechanism": "El bloqueo de receptores β2 vasodilatadores deja sin oposición la estimulación vasoconstrictora α1 de las catecolaminas tumorales (pp. 484, 494).",
+    "dose_adjustment_rule": "CONTRAINDICADO iniciar betabloqueante en monoterapia; establecer primero bloqueo α adecuado (p. ej., fenoxibenzamina 1-3 semanas preoperatorio) antes de añadir bloqueo β.",
+    "action_now": "NO administrar ningún betabloqueante hasta haber instaurado bloqueo α eficaz y confirmado control presor.",
+    "monitoring_required": "Presión arterial continua, ECG y volumen plasmático.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FENOXIBENZAMINA",
+        "reason": "Bloqueo α previo obligatorio en feocromocitoma (p. 484)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pheochromocytoma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D35.0",
+      "C74.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 484, 494.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-002",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 462",
+    "source_section": "Dopamina - Corrección obligatoria de hipovolemia previa",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DOPAMINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "shock_uncorrected_hypovolemia",
+    "condition_label_es": "Estado de choque con hipovolemia no corregida",
+    "threshold_spec": "Hipovolemia activa previa al inicio de vasopresor/dopamina",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Perfusión tisular deficiente, vasoconstricción periférica/renal excesiva y empeoramiento de isquemia orgánica.",
+    "mechanism": "La administración de dopamina sin reposición adecuada de volumen intravascular agrava la hipoperfusión de lechos esplácnico y renal (p. 462).",
+    "dose_adjustment_rule": "Corregir la hipovolemia mediante cristaloides, plasma o sangre completa ANTES de iniciar infusión de dopamina.",
+    "action_now": "Reanimar volumen intravascular antes de iniciar o escalar dopamina y monitorizar diuresis y lactato.",
+    "monitoring_required": "Presión arterial, diuresis horaria, perfusión distal y balance hídrico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypovolemia",
+      "shock"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E86",
+      "R57"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 462.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-003",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 464",
+    "source_section": "Midodrina - Prevención de hipertensión en decúbito dorsal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MIDODRINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "supine_hypertension_autonomic_failure",
+    "condition_label_es": "Hipertensión en decúbito dorsal (insuficiencia autonómica)",
+    "threshold_spec": "Presencia de hipertensión supina o administración dentro de las 4 h previas a acostarse",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación marcada y sostenida de la presión arterial en decúbito dorsal con riesgo cerebrovascular y cardiovascular.",
+    "mechanism": "Contracción arterial y venosa mediada por desglimidodrina sin amortiguación barorrefleja autonómica en posición supina (p. 464).",
+    "dose_adjustment_rule": "Administrar solo cuando el paciente permanecerá erguido; evitar toda dosis dentro de las 4 h previas a acostarse y elevar cabecera de la cama.",
+    "action_now": "Reprogramar última toma >=4 h antes de dormir, elevar cabecera y medir PA en decúbito dorsal.",
+    "monitoring_required": "Presión arterial en decúbito dorsal y bipedestación.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "supine_hypertension",
+      "hypertension"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I10",
+      "G90"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 464.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-004",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 465",
+    "source_section": "Clonidina - Insuficiencia renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CLONIDINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "clonidine_renal_impairment",
+    "condition_label_es": "Insuficiencia renal (excreción urinaria inalterada ~50%)",
+    "threshold_spec": "eGFR/CrCl <60 mL/min o ERC moderada-grave",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Prolongación de la semivida de eliminación (6-24 h) con riesgo aumentado de sedación excesiva, hipotensión y bradicardia.",
+    "mechanism": "Alrededor de 50% de la dosis de clonidina se recupera intacta en orina y su t1/2 aumenta en insuficiencia renal (p. 465).",
+    "dose_adjustment_rule": "Iniciar con dosis baja y titular lentamente según PA y frecuencia cardiaca (no requiere dosis suplementaria tras hemodiálisis).",
+    "action_now": "Reducir dosis inicial y vigilar bradicardia/sedación estrechamente.",
+    "monitoring_required": "Presión arterial, frecuencia cardiaca y función renal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 465.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-005",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 466",
+    "source_section": "Guanabenz - Cirrosis hepática",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-GUANABENZ",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "guanabenz_hepatic_cirrhosis",
+    "condition_label_es": "Cirrosis hepática o disfunción hepática",
+    "threshold_spec": "Cirrosis hepática (Child-Pugh A-C)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Acumulación sistémica de guanabenz con sedación marcada e hipotensión.",
+    "mechanism": "Guanabenz sufre metabolismo hepático extenso y requiere ajuste de dosis en cirrosis hepática (p. 466).",
+    "dose_adjustment_rule": "Ajustar y reducir dosis en cirrosis hepática (nota: guanabenz permanece bloqueado por ausencia de dosis numérica activa).",
+    "action_now": "Evitar o reducir dosis bajo monitoreo estrecho si existiera disponibilidad local.",
+    "monitoring_required": "Presión arterial, sedación y pruebas hepáticas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "cirrhosis",
+      "hepatic_impairment"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K74",
+      "K72"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 466.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-006",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 468",
+    "source_section": "Isoproterenol - Arteriopatía coronaria",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ISOPROTERENOL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "isoproterenol_coronary_artery_disease",
+    "condition_label_es": "Enfermedad arterial coronaria / cardiopatía isquémica",
+    "threshold_spec": "Cardiopatía coronaria subyacente",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Isquemia miocárdica aguda, angina, infarto y taquiarritmias ventriculares graves.",
+    "mechanism": "Intenso efecto cronotrópico e inotrópico positivo combinado con caída de la presión diastólica que dispara la demanda de O2 y compromete la perfusión coronaria (pp. 467-468, 478).",
+    "dose_adjustment_rule": "Evitar isoproterenol en cardiopatía coronaria salvo emergencia absoluta sin alternativa (p. ej., puente transitorio a marcapasos).",
+    "action_now": "Preferir marcapasos transcutáneo/transvenoso o alternativa inotrópica con menor cronotropismo (dobutamina si bajo gasto).",
+    "monitoring_required": "ECG continuo (ST/arritmias), troponinas y presión arterial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DOBUTAMINA",
+        "reason": "Menor incremento de frecuencia cardiaca en bajo gasto (pp. 468, 478)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "cardiovascular_disease"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I20",
+      "I21",
+      "I25"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 468.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-007",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 469",
+    "source_section": "Dobutamina - Fibrilación auricular",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DOBUTAMINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "dobutamine_atrial_fibrillation",
+    "condition_label_es": "Fibrilación auricular (riesgo de respuesta ventricular rápida)",
+    "threshold_spec": "Fibrilación auricular con conducción AV permeable",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumentos marcados de la frecuencia ventricular con deterioro hemodinámico o isquemia miocárdica.",
+    "mechanism": "Dobutamina facilita directamente la conducción auriculoventricular (p. 469).",
+    "dose_adjustment_rule": "Asegurar control previo de la conducción nodal AV (p. ej., digoxina u otras medidas según p. 469) y reducir velocidad si aparece taquicardia.",
+    "action_now": "Monitorizar frecuencia ventricular en ECG continuo y preparar control nodal AV antes o durante la infusión.",
+    "monitoring_required": "ECG continuo, frecuencia ventricular y presión arterial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "atrial_fibrillation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I48"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 469.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-008",
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 469, 480",
+    "source_section": "Dobutamina - Insuficiencia cardiaca crónica (solo uso agudo)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DOBUTAMINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "dobutamine_chronic_hf_prolonged_use",
+    "condition_label_es": "Insuficiencia cardiaca crónica (nociva en uso prolongado)",
+    "threshold_spec": "Infusión >pocos días o uso ambulatorio/crónico en IC crónica",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Pérdida de eficacia por tolerancia/desensibilización β, toxicidad catecolaminérgica y aumento de mortalidad en IC crónica.",
+    "mechanism": "Desensibilización y regulación descendente de receptores β mediada por cinasas de GPCR (GRK) y aumento de demanda de O2 miocárdico (pp. 469, 480).",
+    "dose_adjustment_rule": "Limitar estrictamente a soporte hospitalario agudo a corto plazo; para tratamiento crónico de IC usar betabloqueantes (bisoprolol, metoprolol, carvedilol).",
+    "action_now": "Desescalar dobutamina en cuanto se estabilice la perfusión y transicionar a terapia estándar de IC crónica.",
+    "monitoring_required": "Hemodinamia, lactato, diuresis y plan de destete inotrópico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BISOPROLOL",
+        "reason": "Terapia crónica estándar de IC que reduce mortalidad 34% en CIBIS-II (p. 506)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "heart_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I50"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 469, 480.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-009",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 470",
+    "source_section": "Terbutalina - Prohibición FDA como tocolítico en embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TERBUTALINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "terbutaline_tocolysis_contraindicated",
+    "condition_label_es": "Embarazo / trabajo de parto prematuro (tocolisis prohibida por FDA)",
+    "threshold_spec": "Uso en trabajo de parto prematuro como tocolítico",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo grave materno de edema pulmonar, taquiarritmias, isquemia miocárdica, hiperglucemia e hipopotasemia sin beneficio perinatal neto.",
+    "mechanism": "Estimulación sistémica intensa de receptores β1/β2 cardiovasculares y metabólicos; advertencia expresa de la FDA citada en Goodman 14e (pp. 470, 472).",
+    "dose_adjustment_rule": "NO utilizar terbutalina como tocolítico para detener o prevenir trabajo de parto prematuro (p. 470).",
+    "action_now": "Suspender o evitar terbutalina para tocolisis obstétrica y seguir protocolos obstétricos aprobados.",
+    "monitoring_required": "Frecuencia cardiaca materna, glucemia, potasemia y auscultación pulmonar si existió exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O60"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 470.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-010",
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 471, 499",
+    "source_section": "Salmeterol - Monoterapia en asma sin corticoesteroide inhalado",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-SALMETEROL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "salmeterol_asthma_monotherapy_without_ics",
+    "condition_label_es": "Asma bronquial sin corticoesteroide inhalado (ICS) concomitante",
+    "threshold_spec": "Asma persistente o broncoespasmo agudo sin ICS",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Incremento del riesgo de ataques asmáticos letales o casi letales y fracaso en crisis aguda (inicio lento).",
+    "mechanism": "Alerta FDA de clase LABA: enmascaramiento de inflamación bronquial no tratada y ausencia de efecto antiinflamatorio (p. 471).",
+    "dose_adjustment_rule": "CONTRAINDICADO como monoterapia en asma y en broncoespasmo agudo; prescribir siempre con ICS y usar SABA (salbutamol) para rescate.",
+    "action_now": "Asociar obligatoriamente un ICS (o usar combinación fija ICS/LABA) y asegurar inhalador SABA de rescate.",
+    "monitoring_required": "Control de síntomas asmáticos y frecuencia de uso de SABA.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "reason": "Rescate de inicio rápido para síntomas agudos de asma (p. 471)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "asthma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J45"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 471, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-011",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 472",
+    "source_section": "VLABA (olodaterol/indacaterol) - No recomendados para asma",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-OLODATEROL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "vlaba_not_recommended_in_asthma",
+    "condition_label_es": "Asma bronquial (VLABA indicado solo en EPOC)",
+    "threshold_spec": "Diagnóstico de asma",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de exacerbaciones asmáticas graves y muerte relacionada con asma con agonistas β2 de acción muy prolongada sin ICS.",
+    "mechanism": "Goodman 14e establece explícitamente que los VLABA se desarrollaron para EPOC y no se recomiendan para tratar el asma (p. 472).",
+    "dose_adjustment_rule": "NO prescribir olodaterol para asma; utilizar esquema basado en corticoesteroide inhalado.",
+    "action_now": "Reemplazar por tratamiento controlador aprobado para asma (ICS +/- LABA autorizado en combinación fija).",
+    "monitoring_required": "Control respiratorio y exacerbaciones.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FORMOTEROL",
+        "reason": "LABA aprobado en combinación con ICS para asma (p. 472)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "asthma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J45"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 472.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-012",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 477",
+    "source_section": "Metilfenidato - Contraindicación en glaucoma",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-METILFENIDATO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "methylphenidate_glaucoma_contraindicated",
+    "condition_label_es": "Glaucoma",
+    "threshold_spec": "Antecedente o diagnóstico activo de glaucoma",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Elevación de la presión intraocular y precipitación de crisis glaucomatosa.",
+    "mechanism": "Efecto simpaticomimético midriático/adrenérgico que dificulta el drenaje del humor acuoso; contraindicación explícita en Goodman 14e (p. 477).",
+    "dose_adjustment_rule": "CONTRAINDICADO en pacientes con glaucoma (p. 477).",
+    "action_now": "Evitar metilfenidato (y dexmetilfenidato) en pacientes con glaucoma; valorar alternativas no estimulantes o evaluación oftalmológica.",
+    "monitoring_required": "Presión intraocular y síntomas oculares si exposición previa.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-GUANFACINA",
+        "reason": "Agonista α2A aprobado en TDAH sin efecto midriático estimulante (pp. 466, 482)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "glaucoma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "H40"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 477.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-013",
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 477, 480",
+    "source_section": "Simpaticomiméticos descongestivos - Hipertensión no controlada o cardiopatía isquémica",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PSEUDOEFEDRINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "decongestant_uncontrolled_htn_or_cad",
+    "condition_label_es": "Hipertensión arterial no controlada o cardiopatía isquémica",
+    "threshold_spec": "HTA no controlada o cardiopatía coronaria activa",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación de la presión arterial, angina, arritmias e incremento del trabajo miocárdico.",
+    "mechanism": "Vasoconstricción α y estimulación simpática sistémica; Goodman 14e indica evitar descongestivos orales simpaticomiméticos en estos pacientes (p. 480).",
+    "dose_adjustment_rule": "EVITAR descongestivos orales de venta libre o herbolarios con simpaticomiméticos en HTA no controlada o cardiopatía isquémica (p. 480).",
+    "action_now": "Suspender seudoefedrina oral y sustituir por lavado nasal salino o corticoides intranasales.",
+    "monitoring_required": "Presión arterial y síntomas anginosos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypertension",
+      "cardiovascular_disease"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I10",
+      "I20",
+      "I25"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 477, 480.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-014",
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 477, 480",
+    "source_section": "Efedrina - Hiperplasia prostática benigna (retención urinaria)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EFEDRINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "ephedrine_bph_urinary_retention",
+    "condition_label_es": "Hiperplasia prostática benigna (riesgo de retención urinaria aguda)",
+    "threshold_spec": "Varón con HPB sintomática u obstrucción del tracto urinario inferior",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Retención urinaria aguda o empeoramiento marcado de dificultad miccional.",
+    "mechanism": "La estimulación de receptores adrenérgicos α en músculo liso del cuello vesical y próstata aumenta la resistencia al flujo urinario (p. 477).",
+    "dose_adjustment_rule": "Evitar efedrina oral en varones con HPB; usar con máxima cautela solo en hipotensión anestésica monitorizada.",
+    "action_now": "Evitar simpaticomiméticos α orales en HPB y valorar volumen vesical si aparece dificultad miccional.",
+    "monitoring_required": "Diuresis y síntomas obstructivos urinarios.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "benign_prostatic_hyperplasia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N40"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 477, 480.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-015",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 484",
+    "source_section": "Fentolamina - Antecedente de úlcera péptica",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FENTOLAMINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "phentolamine_peptic_ulcer_history",
+    "condition_label_es": "Antecedente de enfermedad ulcerosa péptica",
+    "threshold_spec": "Úlcera péptica activa o antecedente ulceroso",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Exacerbación de síntomas ulcerosos, dolor abdominal, diarrea o sangrado GI.",
+    "mechanism": "Fentolamina estimula el músculo liso gastrointestinal y aumenta la secreción de ácido gástrico, en parte por liberación de histamina (p. 484).",
+    "dose_adjustment_rule": "Usar con precaución y protección gástrica si es indispensable en emergencia hipertensiva por catecolaminas.",
+    "action_now": "Vigilar síntomas digestivos y asociar gastroprotección si se requiere administración sistémica.",
+    "monitoring_required": "Síntomas gastrointestinales y signos de sangrado digestivo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "gi_ulcer_history"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K25",
+      "K26",
+      "K27"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 484.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-016",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 486",
+    "source_section": "Alfuzosina - Riesgo de prolongación del intervalo QT",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ALFUZOSINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "alfuzosin_qt_prolongation_risk",
+    "condition_label_es": "Síndrome de QT prolongado o riesgo de prolongación del intervalo QT",
+    "threshold_spec": "QTc prolongado congénito o adquirido / uso concomitante de fármacos prolongadores de QT",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación adicional del intervalo QT con riesgo potencial de torsades de pointes.",
+    "mechanism": "Goodman 14e advierte explícitamente evitar alfuzosina en pacientes con riesgo de síndrome de prolongación del intervalo QT (p. 486).",
+    "dose_adjustment_rule": "Evitar alfuzosina en pacientes con QT prolongado conocido o comedicación prolongadora de QTc.",
+    "action_now": "Sustituir por bloqueador α1 alternativo sin alerta QT (p. ej., tamsulosina o silodosina).",
+    "monitoring_required": "ECG basal y QTc si existió exposición.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TAMSULOSINA",
+        "reason": "Bloqueador α1A uroseletivo sin advertencia de prolongación QT (pp. 486-487)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "qt_prolongation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I45.8"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 486.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-017",
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 486-487",
+    "source_section": "Silodosina - Insuficiencia renal moderada (ClCr 30-50 mL/min)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-SILODOSINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "silodosin_crcl_30_50_dose_reduction",
+    "condition_label_es": "Insuficiencia renal moderada (ClCr 30 a 50 mL/min)",
+    "threshold_spec": "CrCl < 50 mL/min (reducir a 4 mg/día en 30-50; evitar si <30 mL/min)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de exposición sistémica a silodosina con mayor riesgo de hipotensión ortostática y mareos.",
+    "mechanism": "Eliminación reducida de silodosina y su metabolito glucurónido en disfunción renal (etiqueta FDA setid 365a86b3-748a-465d-b489-dba1479be670).",
+    "dose_adjustment_rule": "Reducir dosis a 4 mg VO cada 24 h con alimento si ClCr 30-50 mL/min; evitar si ClCr <30 mL/min.",
+    "action_now": "Ajustar a 4 mg/día en ClCr 30-50 mL/min o elegir bloqueador α1 con eliminación no renal (tamsulosina/doxazosina).",
+    "monitoring_required": "Creatinina/ClCr y presión arterial ortostática.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TAMSULOSINA",
+        "reason": "Alternativa α1A sin ajuste obligatorio en ERC moderada (p. 486)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 486-487.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-018",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 503",
+    "source_section": "Nadolol - Insuficiencia renal (acumulación por excreción urinaria intacta)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NADOLOL",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "nadolol_renal_impairment_accumulation",
+    "condition_label_es": "Insuficiencia renal (nadolol se excreta intacto en orina)",
+    "threshold_spec": "eGFR/CrCl <50 mL/min",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica prolongada (t1/2 basal ~20 h) con bradicardia grave, bloqueo AV e hipotensión persistente.",
+    "mechanism": "Nadolol no se metaboliza extensamente en el hígado y se excreta intacto en gran parte en la orina (p. 503).",
+    "dose_adjustment_rule": "Reducir dosis o prolongar intervalo entre dosis en insuficiencia renal (p. 503).",
+    "action_now": "Ajustar intervalo/dosis según aclaramiento de creatinina o preferir betabloqueante de eliminación hepática (carvedilol/metoprolol).",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial y creatinina sérica.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CARVEDILOL",
+        "reason": "No requiere ajuste en insuficiencia renal moderada a grave (p. 508)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 503.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-019",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 503",
+    "source_section": "Timolol oftálmico - Absorción sistémica en asma o IC",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TIMOLOL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "timolol_ophthalmic_systemic_asthma_hf",
+    "condition_label_es": "Asma bronquial o insuficiencia cardiaca descompensada (incluso con timolol oftálmico)",
+    "threshold_spec": "Asma bronquial, EPOC grave o insuficiencia cardiaca congestiva",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Broncoespasmo grave potencialmente letal o descompensación cardiaca/bradicardia incluso tras instilación ocular tópica.",
+    "mechanism": "La preparación oftálmica de timolol (betabloqueante no selectivo) se absorbe de forma sistémica por la mucosa nasolagrimal sin metabolismo de primer paso (p. 503).",
+    "dose_adjustment_rule": "Evitar timolol oral y oftálmico en asma o insuficiencia cardiaca descompensada (p. 503).",
+    "action_now": "Reemplazar colirio de timolol por antiglaucomatoso no betabloqueante (p. ej., brimonidina/apraclonidina o análogo de prostaglandina).",
+    "monitoring_required": "Auscultación pulmonar, frecuencia cardiaca y presión intraocular.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BRIMONIDINA",
+        "reason": "Agonista α2 oftálmico sin bloqueo β2 bronquial (p. 466)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "asthma",
+      "heart_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J45",
+      "I50"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 503.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-020",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 504",
+    "source_section": "Metoprolol en IAM - Límites hemodinámicos y de conducción",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-METOPROLOL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "metoprolol_ami_hemodynamic_contraindications",
+    "condition_label_es": "Infarto agudo de miocardio con FC <45 lpm, bloqueo AV >1er grado (PR >=0.24 s), PAS <100 mmHg o IC moderada-grave",
+    "threshold_spec": "FC <45 lpm, PR >=0.24 s, PAS <100 mmHg o IC aguda moderada-grave en IAM",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Choque cardiógeno, bloqueo AV completo o asistolia en fase aguda de infarto de miocardio.",
+    "mechanism": "Goodman 14e enumera explícitamente estas contraindicaciones de metoprolol en IAM por depresión nodal e inotrópica aguda (p. 504).",
+    "dose_adjustment_rule": "CONTRAINDICADO iniciar metoprolol en IAM ante cualquiera de estos signos de inestabilidad o bloqueo.",
+    "action_now": "Retener metoprolol IV/VO hasta estabilización hemodinámica y corrección de bradicardia/bloqueo AV.",
+    "monitoring_required": "ECG continuo, presión arterial y signos de insuficiencia cardiaca aguda.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "acute_mi_unstable",
+      "bradycardia",
+      "av_block",
+      "hypotension"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I21",
+      "I44"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 504.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-021",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 505",
+    "source_section": "Bisoprolol - Insuficiencia renal (ClCr <40 mL/min)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BISOPROLOL",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "bisoprolol_crcl_lt_40",
+    "condition_label_es": "Insuficiencia renal con depuración de creatinina <40 mL/min",
+    "threshold_spec": "CrCl < 40 mL/min (inicio obligatorio 2.5 mg/día; no dializable)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica de bisoprolol (50% eliminación renal) con bradicardia e hipotensión excesivas.",
+    "mechanism": "Bisoprolol se elimina 50% por excreción renal inalterada (p. 505 y etiqueta FDA setid 200ab93b-6ad3-46cb-8f57-db056a14de16).",
+    "dose_adjustment_rule": "Iniciar con 2.5 mg VO cada 24 h y titular lentamente con precaución (no requiere reposición post-diálisis).",
+    "action_now": "Reducir dosis inicial a 2.5 mg/día y vigilar FC y PA en cada incremento.",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial y ClCr.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CARVEDILOL",
+        "reason": "Sin ajuste renal requerido en ERC moderada-grave (p. 508)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 40.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 505.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-022",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 505",
+    "source_section": "Bisoprolol - Insuficiencia hepática (hepatitis/cirrosis)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BISOPROLOL",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "bisoprolol_hepatic_impairment",
+    "condition_label_es": "Hepatopatía crónica (hepatitis o cirrosis)",
+    "threshold_spec": "Hepatitis o cirrosis hepática (inicio 2.5 mg/día)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de exposición sistémica por reducción del aclaramiento hepático (50% de la eliminación).",
+    "mechanism": "El 50% de bisoprolol se metaboliza en el hígado a metabolitos inactivos (p. 505 y etiqueta FDA).",
+    "dose_adjustment_rule": "Iniciar con 2.5 mg VO cada 24 h y titular cuidadosamente según FC y PA.",
+    "action_now": "Reducir dosis de inicio a 2.5 mg/día y monitorizar tolerabilidad hemodinámica.",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial y pruebas hepáticas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ATENOLOL",
+        "reason": "Excreción renal inalterada sin metabolismo hepático (p. 504)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 505.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-023",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 507",
+    "source_section": "Labetalol - Lesión hepática / hepatopatía",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-LABETALOL",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "labetalol_hepatic_injury_risk",
+    "condition_label_es": "Hepatopatía o elevación de transaminasas / lesión hepática",
+    "threshold_spec": "Signos de lesión hepatocelular o hepatopatía previa",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Lesión hepática grave (hepatocelular) descrita en un número limitado de pacientes y acumulación por metabolismo hepático rápido sensible al flujo.",
+    "mechanism": "Metabolismo hepático extenso y potencial hepatotoxicidad idiosincrásica documentada en Goodman 14e (p. 507).",
+    "dose_adjustment_rule": "Vigilar pruebas hepáticas ante síntomas (ictericia, orina oscura, malestar) y suspender labetalol si se confirma lesión hepática.",
+    "action_now": "Solicitar transaminasas/bilirrubina ante cualquier signo de disfunción hepática y cambiar de antihipertensivo si se alteran.",
+    "monitoring_required": "AST/ALT, bilirrubina y presión arterial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ATENOLOL",
+        "reason": "Sin metabolismo hepático extenso (p. 504)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 507.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH14-024",
+    "source_chapter_id": "CH-14",
+    "source_pages": "p. 508",
+    "source_section": "Nebivolol - Insuficiencia renal grave (ClCr <30 mL/min)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NEBIVOLOL",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "nebivolol_crcl_lt_30",
+    "condition_label_es": "Insuficiencia renal grave (ClCr <30 mL/min)",
+    "threshold_spec": "CrCl < 30 mL/min (dosis inicial reducida a 2.5 mg/día)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución del aclaramiento de metabolitos activos con riesgo de bradicardia e hipotensión.",
+    "mechanism": "La etiqueta FDA (setid 0d4b1e1a-d5c3-4bdc-860d-387e8fd0b389) fija inicio reducido a 2.5 mg/día si ClCr <30 mL/min.",
+    "dose_adjustment_rule": "Iniciar con 2.5 mg VO cada 24 h y titular lentamente solo si es necesario; no estudiado en diálisis.",
+    "action_now": "Reducir dosis inicial a 2.5 mg/día y monitorizar FC/PA estrechamente.",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial y función renal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CARVEDILOL",
+        "reason": "No requiere ajuste de dosis en insuficiencia renal moderada a grave (p. 508)"
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 508.",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-CH30-001",
     "source_chapter_id": "CH-30",
     "source_pages": "pp. 1110, 1117",
@@ -3758,6 +4691,60 @@
       "B27"
     ],
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2157.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-FASEA-DIP-001",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Gravidez e lactação) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "source_section": "Dipirona en tercer trimestre de embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIPIRONA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "third_trimester_ge_28w",
+    "condition_label_es": "Embarazo en tercer trimestre (>=28 semanas, contraindicación de dipirona)",
+    "threshold_spec": "Tercer trimestre de gestación (>=28 semanas)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de cierre prematuro del conducto arterioso fetal, disfunción renal fetal y oligohidramnios.",
+    "mechanism": "Inhibición de la síntesis fetal de prostaglandinas vasodilatadoras por el metabolito activo 4-MAA.",
+    "dose_adjustment_rule": "CONTRAINDICADA en el tercer trimestre del embarazo ? evitar también en 1.er y 2.o trimestre salvo estricta indicación médica.",
+    "action_now": "No prescribir dipirona en el tercer trimestre ? seleccionar paracetamol como alternativa analgésica/antipirética.",
+    "monitoring_required": "Confirmar edad gestacional antes de prescribir.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Analgésico/antipirético de elección durante la gestación sin riesgo de cierre prematuro del conducto arterioso."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-FASEA-DIP-002",
+    "source_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (Contraindicações) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
+    "source_section": "Hipersensibilidad a pirazolonas o asma inducida por analgésicos/AINEs",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIPIRONA",
+    "family_id": null,
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "salicylate_or_nsaid_hypersensitivity",
+    "condition_label_es": "Alergia a pirazolonas o broncoespasmo/urticaria/angioedema por AINEs o salicilatos",
+    "threshold_spec": "Antecedente de hipersensibilidad a dipirona/pirazolonas o intolerancia a analgésicos/AINEs",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo elevado de broncoespasmo grave, angioedema o shock anafiláctico potencialmente mortal.",
+    "mechanism": "Hipersensibilidad cruzada por inhibición de COX-1 o sensibilización IgE específica a pirazolonas.",
+    "dose_adjustment_rule": "CONTRAINDICADA en hipersensibilidad previa a pirazolonas o síndrome de asma/angioedema por analgésicos.",
+    "action_now": "Evitar dipirona y AINEs de reactividad cruzada ? evaluar alternativa no pirazolónica segura según antecedente.",
+    "monitoring_required": "Interrogar alergias a pirazolonas, AAS y AINEs antes de administrar, especialmente por vía parenteral.",
+    "cross_reactivity_evidence": "Las bulas oficiales ANVISA (Novalgina) y ANMAT (Novemina) contraindican dipirona ante alergia a pirazolonas/pirazolidinas o antecedentes de broncoespasmo/anafilaxia con salicilatos, paracetamol o AINEs.",
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
     "validation_status": "validated"
   },
   {
@@ -10538,60 +11525,6 @@
     "justified_alternatives": [],
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1143 (GG14-CH31-PDF1143-E062).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-FASEA-DIP-001",
-    "source_chapter_id": "CH-42",
-    "source_pages": "ANVISA Bula Profissional Novalgina (Gravidez e lactação) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
-    "source_section": "Dipirona en tercer trimestre de embarazo",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-DIPIRONA",
-    "family_id": null,
-    "context_domain": "pregnancy",
-    "condition_key": "third_trimester_ge_28w",
-    "condition_label_es": "Embarazo en tercer trimestre (>=28 semanas, contraindicación de dipirona)",
-    "threshold_spec": "Tercer trimestre de gestación (>=28 semanas)",
-    "severity_tier": "contraindicated",
-    "clinical_consequence": "Riesgo de cierre prematuro del conducto arterioso fetal, disfunción renal fetal y oligohidramnios.",
-    "mechanism": "Inhibición de la síntesis fetal de prostaglandinas vasodilatadoras por el metabolito activo 4-MAA.",
-    "dose_adjustment_rule": "CONTRAINDICADA en el tercer trimestre del embarazo ? evitar también en 1.er y 2.o trimestre salvo estricta indicación médica.",
-    "action_now": "No prescribir dipirona en el tercer trimestre ? seleccionar paracetamol como alternativa analgésica/antipirética.",
-    "monitoring_required": "Confirmar edad gestacional antes de prescribir.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-PARACETAMOL",
-        "inn_es": "Paracetamol",
-        "rationale": "Analgésico/antipirético de elección durante la gestación sin riesgo de cierre prematuro del conducto arterioso."
-      }
-    ],
-    "evidence_level": "clinical",
-    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-FASEA-DIP-002",
-    "source_chapter_id": "CH-42",
-    "source_pages": "ANVISA Bula Profissional Novalgina (Contraindicações) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",
-    "source_section": "Hipersensibilidad a pirazolonas o asma inducida por analgésicos/AINEs",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-DIPIRONA",
-    "family_id": null,
-    "context_domain": "allergy_cross_reactivity",
-    "condition_key": "salicylate_or_nsaid_hypersensitivity",
-    "condition_label_es": "Alergia a pirazolonas o broncoespasmo/urticaria/angioedema por AINEs o salicilatos",
-    "threshold_spec": "Antecedente de hipersensibilidad a dipirona/pirazolonas o intolerancia a analgésicos/AINEs",
-    "severity_tier": "contraindicated",
-    "clinical_consequence": "Riesgo elevado de broncoespasmo grave, angioedema o shock anafiláctico potencialmente mortal.",
-    "mechanism": "Hipersensibilidad cruzada por inhibición de COX-1 o sensibilización IgE específica a pirazolonas.",
-    "dose_adjustment_rule": "CONTRAINDICADA en hipersensibilidad previa a pirazolonas o síndrome de asma/angioedema por analgésicos.",
-    "action_now": "Evitar dipirona y AINEs de reactividad cruzada ? evaluar alternativa no pirazolónica segura según antecedente.",
-    "monitoring_required": "Interrogar alergias a pirazolonas, AAS y AINEs antes de administrar, especialmente por vía parenteral.",
-    "cross_reactivity_evidence": "Las bulas oficiales ANVISA (Novalgina) y ANMAT (Novemina) contraindican dipirona ante alergia a pirazolonas/pirazolidinas o antecedentes de broncoespasmo/anafilaxia con salicilatos, paracetamol o AINEs.",
-    "justified_alternatives": [],
-    "evidence_level": "clinical",
-    "bibliographic_ref": "ANVISA Bula Profissional Novalgina ? ANMAT Prospecto Novemina (IF-2026-53815523-APN-DERM#ANMAT).",
     "validation_status": "validated"
   }
 ]
