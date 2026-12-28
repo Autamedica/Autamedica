@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T17:16:02.003012+00:00`
-- **Unidades completadas y validadas:** `14 / 78` (`17.95%`)
-- **Cobertura real por páginas:** `476 / 2982` págs (`15.96%`)
-- **Oleada 1 (Guardia Crítica):** `13 / 25` capítulos
-- **Principios activos:** `556` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `460` aprobados por curaduría + `98` pendientes (`98` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T18:59:42.210741+00:00`
+- **Unidades completadas y validadas:** `15 / 78` (`19.23%`)
+- **Cobertura real por páginas:** `530 / 2982` págs (`17.77%`)
+- **Oleada 1 (Guardia Crítica):** `14 / 25` capítulos
+- **Principios activos:** `587` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Cobertura de dosis** — `478` registros con dosis adulta cuantificada o clasificados como disparadores de interacción (`2`) y `111` pendientes (`111` sin dosis cuantificada, incluidos `3` solo de apéndice, y `0` en revisión). La aprobación clínica se controla por separado.
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `146` familias · `878` interacciones · `465` reglas de contexto paciente · `311` RAM · `201` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `151` familias · `950` interacciones · `491` reglas de contexto paciente · `327` RAM · `213` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -22,7 +22,7 @@
 | `CH-22` | `wave_1_guardia_critical` | 779–807 (29p) | `completed_validated` | 35 | 51 | 25 | 17 | 14 | CAPÍTULO 22: Hipnóticos y sedantes |
 | `CH-23` | `wave_1_guardia_critical` | 808–863 (56p) | `in_progress` | 6 | 8 | 5 | 2 | 4 | CAPÍTULO 23: Analgésicos opioides |
 | `CH-25` | `wave_1_guardia_critical` | 905–933 (29p) | `in_progress` | 2 | 2 | 2 | 1 | 1 | CAPÍTULO 25: Anestésicos locales |
-| `CH-29` | `wave_1_guardia_critical` | 1028–1081 (54p) | `in_progress` | 5 | 14 | 4 | 5 | 1 | CAPÍTULO 29: Fármacos que afectan la función excretora renal |
+| `CH-29` | `wave_1_guardia_critical` | 1028–1081 (54p) | `completed_validated` | 36 | 86 | 30 | 21 | 13 | CAPÍTULO 29: Fármacos que afectan la función excretora renal |
 | `CH-30` | `wave_1_guardia_critical` | 1082–1123 (42p) | `completed_validated` | 21 | 27 | 10 | 7 | 6 | CAPÍTULO 30: Renina y angiotensina |
 | `CH-31` | `wave_1_guardia_critical` | 1124–1158 (35p) | `in_progress` | 6 | 5 | 4 | 4 | 1 | CAPÍTULO 31: Tratamiento de la cardiopatía isquémica |
 | `CH-32` | `wave_1_guardia_critical` | 1159–1198 (40p) | `in_progress` | 0 | 1 | 4 | 0 | 0 | CAPÍTULO 32: Tratamiento de la hipertensión |
