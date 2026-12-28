@@ -8517,6 +8517,1491 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH43-001",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1599, 1609",
+    "source_section": "Efectos adversos: depresión aditiva del SNC",
+    "drug_a_id": "DRG-MORFINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Depresión aditiva profunda del sistema nervioso central, deterioro psicomotor, somnolencia intensa y riesgo aumentado de depresión respiratoria; la morfina libera además histamina mastocitaria vía MRGPRX2.",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar coadministración rutinaria; si se precisa antihistamínico en paciente tratado con morfina, elegir un antagonista H1 de segunda generación (fexofenadina, loratadina o desloratadina).",
+    "monitoring_required": "Nivel de conciencia, frecuencia respiratoria, oximetría y riesgo de caídas.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "EPOC o apnea del sueño",
+      "Uso concomitante de benzodiacepinas o alcohol"
+    ],
+    "mechanism": "Sinergismo farmacodinámico depresor central (antagonismo H1 central y bloqueo muscarínico sumados a agonismo opioide μ).",
+    "aucr_or_magnitude": "Depresión central/respiratoria aditiva clínicamente relevante",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Antagonista H1 de 2.ª generación no sedante (sustrato P-gp que no cruza BHE)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1599, 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-002",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: depresión aditiva del SNC",
+    "drug_a_id": "DRG-FENTANILO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación de sedación, deterioro de reflejos y riesgo de depresión respiratoria en pacientes tratados con fentanilo parenteral o transdérmico.",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar antagonistas H1 sedantes de primera generación; sustituir por H1 de segunda generación si la indicación es prurito/alergia o por antagonista 5-HT3 si es náusea.",
+    "monitoring_required": "Frecuencia respiratoria, estado de alerta y saturación de oxígeno.",
+    "patient_risk_modifiers": [
+      "Edad avanzada",
+      "Fentanilo transdérmico o IV",
+      "Enfermedad pulmonar crónica"
+    ],
+    "mechanism": "Efecto aditivo depresor sobre el SNC entre opioide potente y antagonistas H1 lipófilos que penetran la barrera hematoencefálica.",
+    "aucr_or_magnitude": "Depresión aditiva SNC/respiratoria",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Alternativa antihistamínica H1 sin sedación central significativa."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-003",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: depresión aditiva del SNC",
+    "drug_a_id": "DRG-DIAZEPAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sedación prolongada, enlentecimiento de tiempos de reacción, incoordinación motora, caídas y deterioro cognitivo (especialmente por la semivida larga del diazepam).",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar asociación con H1 de primera generación; reemplazar por H1 de segunda generación no sedante y advertir contra conducción de vehículos.",
+    "monitoring_required": "Nivel de alerta, marcha/equilibrio y confusión en mayores de 65 años.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Deterioro cognitivo",
+      "Conducción de vehículos o maquinaria"
+    ],
+    "mechanism": "Efecto depresor aditivo del SNC por antagonismo H1 central más modulación GABA-A positiva.",
+    "aucr_or_magnitude": "Deterioro psicomotor aditivo",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DESLORATADINA",
+        "inn_es": "Desloratadina",
+        "rationale": "H1 de segunda generación sin penetración significativa en el SNC."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-004",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: depresión aditiva del SNC",
+    "drug_a_id": "DRG-LORAZEPAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento aditivo de somnolencia, lasitud, incoordinación y somnolencia residual matutina.",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar coadministración salvo indicación hospitalaria vigilada; preferir H1 de segunda generación para síntomas alérgicos.",
+    "monitoring_required": "Estado de vigilia, coordinación motora y riesgo de caídas.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Uso diurno o conducción",
+      "Polifarmacia del SNC"
+    ],
+    "mechanism": "Sinergismo depresor del SNC por bloqueo H1 central sumado a agonismo alostérico GABA-A.",
+    "aucr_or_magnitude": "Sedación aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "No atraviesa la barrera hematoencefálica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-005",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: depresión aditiva del SNC",
+    "drug_a_id": "DRG-CLONAZEPAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de sedación diurna, mareo, ataxia y deterioro psicomotor.",
+    "onset_window": "immediate_hours",
+    "action_now": "Preferir antagonista H1 de segunda generación (fexofenadina, loratadina o desloratadina) en pacientes en tratamiento crónico con clonazepam.",
+    "monitoring_required": "Somnolencia diurna, ataxia y caídas.",
+    "patient_risk_modifiers": [
+      "Adultos >65 años",
+      "Uso crónico de clonazepam"
+    ],
+    "mechanism": "Depresión aditiva del sistema nervioso central.",
+    "aucr_or_magnitude": "Sedación y deterioro motor aditivo",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Evita la sedación aditiva de los H1 de primera generación."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-006",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1609, 1611, 1624",
+    "source_section": "Fenotiazinas y depresión respiratoria",
+    "drug_a_id": "DRG-PROMETAZINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Depresión intensa del SNC, sedación profunda, hipotensión y riesgo elevado de depresión respiratoria potencialmente mortal (especialmente en población pediátrica y ancianos).",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar combinación o reducir significativamente la dosis del opioide bajo vigilancia cardiorrespiratoria estrecha; elegir ondansetrón como antiemético en pacientes con opioides.",
+    "monitoring_required": "Oximetría continua, frecuencia respiratoria, presión arterial y sedación.",
+    "patient_risk_modifiers": [
+      "Niños (prometazina contraindicada en <2 años)",
+      "Edad >65 años",
+      "Administración parenteral"
+    ],
+    "mechanism": "Sinergismo depresor central y respiratorio entre fenotiazina altamente sedante (bloqueo H1/M1/D2/α1) y opioides.",
+    "aucr_or_magnitude": "Riesgo elevado de depresión respiratoria",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Antiemético 5-HT3 sin depresión respiratoria ni sedación fenotiazínica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1609, 1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-007",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1609, 1611, 1623",
+    "source_section": "Piperazinas de 1.ª gen y depresores SNC",
+    "drug_a_id": "DRG-HIDROXIZINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Considerable depresión aditiva del SNC, sedación profunda y deterioro psicomotor/respiratorio.",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar asociación con opioides; para prurito alérgico elegir cetirizina o fexofenadina.",
+    "monitoring_required": "Nivel de conciencia, frecuencia respiratoria y caídas.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Hepatopatía",
+      "Uso de opioides potentes"
+    ],
+    "mechanism": "Acción depresora central prolongada de hidroxizina (6-24 h) sumada a depresión opioide.",
+    "aucr_or_magnitude": "Sedación profunda aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "Metabolito activo de hidroxizina con mínima penetración en el SNC."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1609, 1611, 1623.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-008",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609; Cap. 22 p. 800",
+    "source_section": "Efectos adversos: alcohol y doxilamina",
+    "drug_a_id": "DRG-DOXILAMINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Depresión aditiva intensa del SNC, deterioro grave de la capacidad motora y somnolencia residual matutina marcada (t1/2 9 a 12 h).",
+    "onset_window": "immediate_hours",
+    "action_now": "Prohibir el consumo de alcohol durante el tratamiento con doxilamina (tanto en uso hipnótico como en náusea/vómito).",
+    "monitoring_required": "Nivel de alerta matutina y capacidad para conducir.",
+    "patient_risk_modifiers": [
+      "Conducción matutina",
+      "Edad >65 años",
+      "Embarazo (etanol contraindicado)"
+    ],
+    "mechanism": "Efecto depresor aditivo en el SNC entre etanolamina sedante de larga t1/2 y etanol.",
+    "aucr_or_magnitude": "Deterioro psicomotor marcado",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Si el uso buscado es antialérgico, evita sedación central."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609; Cap. 22 p. 800; Cap. 22 p. 800.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-009",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: alcohol y etanolaminas",
+    "drug_a_id": "DRG-DIMENHIDRINATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Somnolencia pronunciada, vértigo paradójico y deterioro psicomotor grave con incapacidad para conducir.",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar completamente la ingesta de alcohol al usar dimenhidrinato para cinetosis o vértigo.",
+    "monitoring_required": "Estado de vigilia y coordinación motora.",
+    "patient_risk_modifiers": [
+      "Viajes/conducción",
+      "Adultos mayores"
+    ],
+    "mechanism": "Depresión aditiva del SNC por componente difenhidramina del dimenhidrinato más etanol.",
+    "aucr_or_magnitude": "Sedación intensa aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MECLIZINA",
+        "inn_es": "Meclizina",
+        "rationale": "Menor sedación relativa que dimenhidrinato en adultos (sin eliminar advertencia con etanol)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-010",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: alcohol y piperazinas",
+    "drug_a_id": "DRG-MECLIZINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento aditivo de somnolencia, mareo y enlentecimiento psicomotor prolongado (duración de meclizina 12 a 24 h).",
+    "onset_window": "immediate_hours",
+    "action_now": "Aconsejar abstinencia de alcohol durante las 24 h posteriores a la dosis de meclizina y precaución al conducir.",
+    "monitoring_required": "Somnolencia y equilibrio.",
+    "patient_risk_modifiers": [
+      "Conducción",
+      "Edad >65 años"
+    ],
+    "mechanism": "Efecto depresor central aditivo entre piperazina H1 de acción prolongada y etanol.",
+    "aucr_or_magnitude": "Sedación aditiva prolongada",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Si el objetivo es antiemético no vestibular, evita sedación antihistamínica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-011",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1609-1610",
+    "source_section": "Efectos anticolinérgicos e intoxicación atropínica",
+    "drug_a_id": "DRG-ATROPINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Síndrome anticolinérgico aditivo (xerostomía intensa, midriasis/visión borrosa, taquicardia sinusal, retención urinaria, íleo, hipertermia, confusión y delirio tipo atropina).",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar asociación; emplear antagonistas H1 de segunda generación que carecen de acción sobre receptores muscarínicos.",
+    "monitoring_required": "Frecuencia cardiaca, globo vesical, motilidad intestinal y estado mental.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Hiperplasia prostática benigna",
+      "Glaucoma de ángulo cerrado"
+    ],
+    "mechanism": "Bloqueo competitivo aditivo de receptores colinérgicos muscarínicos centrales y periféricos.",
+    "aucr_or_magnitude": "Carga anticolinérgica sinérgica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Los H1 de segunda generación carecen de efecto sobre receptores muscarínicos (p. 1605)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1609-1610.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-012",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1609-1611, 1624",
+    "source_section": "Efectos anticolinérgicos y fenotiazinas",
+    "drug_a_id": "DRG-PROMETAZINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación grave de sedación, síndrome anticolinérgico (retención urinaria, íleo, delirio), hipotensión ortostática y reducción aditiva del umbral convulsivo.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración; elegir ondansetrón para emesis o H1 de segunda generación para síntomas alérgicos.",
+    "monitoring_required": "Estado neurológico, presión arterial ortostática, retención urinaria y ECG.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Antecedente de convulsiones",
+      "Cardiopatía o HPB"
+    ],
+    "mechanism": "Bloqueo aditivo de receptores H1 centrales, muscarínicos M1 y α1-adrenérgicos, más descenso del umbral convulsivo.",
+    "aucr_or_magnitude": "Toxicidad anticolinérgica y sedante grave",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Antiemético sin carga anticolinérgica ni bloqueo α1."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1609-1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-013",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1609-1611, 1623",
+    "source_section": "Efectos anticolinérgicos y piperazinas",
+    "drug_a_id": "DRG-HIDROXIZINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento marcado de sedación diurna, deterioro cognitivo, delirio anticolinérgico, sequedad de mucosas y retención urinaria.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar asociación especialmente en mayores de 65 años; reemplazar hidroxizina por cetirizina o fexofenadina para alergia/prurito.",
+    "monitoring_required": "Estado cognitivo, frecuencia cardiaca y función miccional.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Demencia o deterioro cognitivo",
+      "Uso concomitante de doxepina/amitriptilina"
+    ],
+    "mechanism": "Antagonismo H1 y muscarínico aditivo en el SNC y periferia.",
+    "aucr_or_magnitude": "Carga sedante y anticolinérgica alta",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "Efectos anticolinérgicos mínimos y escasa penetración cerebral."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1609-1611, 1623.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-014",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1611, 1624",
+    "source_section": "Piperidina de 1.ª generación y ATC",
+    "drug_a_id": "DRG-CIPROHEPTADINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sinergismo anticolinérgico (retención urinaria, visión borrosa, estreñimiento, confusión), somnolencia intensa y ganancia ponderal aditiva.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración en pacientes con ATC; usar H1 de segunda generación para síntomas alérgicos.",
+    "monitoring_required": "Síntomas anticolinérgicos, peso y nivel de alerta.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Glaucoma o HPB"
+    ],
+    "mechanism": "Bloqueo aditivo H1 y muscarínico de ciproheptadina y antidepresivos tricíclicos.",
+    "aucr_or_magnitude": "Toxicidad anticolinérgica aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DESLORATADINA",
+        "inn_es": "Desloratadina",
+        "rationale": "Piperidina H1 de 2.ª generación sin acción antimuscarínica ni aumento de peso."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-015",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1608-1611, 1623",
+    "source_section": "Alquilaminas de 1.ª gen e IMAO",
+    "drug_a_id": "DRG-CLORFENAMINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IMAO",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación e intensificación de los efectos anticolinérgicos (sequedad intensa, retención urinaria) y de estimulación/sedación del SNC propios de las alquilaminas.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración con IMAO; sustituir por un antagonista H1 de segunda generación sin actividad anticolinérgica ni penetración central.",
+    "monitoring_required": "Estado mental, presión arterial, retención urinaria y agitación.",
+    "patient_risk_modifiers": [
+      "Uso activo de IMAO o <14 días tras suspensión",
+      "Edad avanzada"
+    ],
+    "mechanism": "Los IMAO prolongan e intensifican los efectos anticolinérgicos y centrales de los antihistamínicos de primera generación.",
+    "aucr_or_magnitude": "Potenciación anticolinérgica/SNC clínicamente relevante",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Carece de actividad anticolinérgica y penetración central."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608-1611, 1623.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-016",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1623",
+    "source_section": "Alquilaminas de 1.ª gen e IMAO",
+    "drug_a_id": "DRG-DEXCLORFENIRAMINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IMAO",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Los inhibidores de la MAO prolongan e intensifican los efectos anticolinérgicos (secantes) y del SNC de dexclorfeniramina.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar administración conjunta con IMAO; emplear H1 de segunda generación (fexofenadina, loratadina o cetirizina).",
+    "monitoring_required": "Xerostomía grave, retención urinaria, visión borrosa y estado mental.",
+    "patient_risk_modifiers": [
+      "Tratamiento con IMAO",
+      "Edad >65 años"
+    ],
+    "mechanism": "Potenciación farmacodinámica de los efectos anticolinérgicos y centrales por IMAO.",
+    "aucr_or_magnitude": "Prolongación/intensificación de toxicidad anticolinérgica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DESLORATADINA",
+        "inn_es": "Desloratadina",
+        "rationale": "Antagonista H1 de 2.ª generación sin actividad anticolinérgica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1623; FDA label Corphena (setid 4694616b-4ef4-28a4-e063-6394a90ac5f6, pub. 2026-10-15).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-017",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1609, 1611, 1624",
+    "source_section": "Fenotiazinas y antipsicóticos",
+    "drug_a_id": "DRG-PROMETAZINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIPSICOTICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sedación excesiva, toxicidad anticolinérgica aditiva, mayor riesgo de síntomas extrapiramidales (por bloqueo D2 fenotiazínico) y disminución aditiva del umbral convulsivo.",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar coadministración rutinaria con otros antipsicóticos (muchos antipsicóticos ya bloquean H1); usar ondansetrón para emesis o difenhidramina solo cuando se busca revertir distonía aguda.",
+    "monitoring_required": "Nivel de conciencia, síntomas extrapiramidales, presión arterial y convulsiones.",
+    "patient_risk_modifiers": [
+      "Historia de epilepsia",
+      "Edad avanzada",
+      "Uso de clozapina u olanzapina"
+    ],
+    "mechanism": "Bloqueo aditivo H1, D2, M1 y α1 entre prometazina (fenotiazina) y antipsicóticos.",
+    "aucr_or_magnitude": "Toxicidad SNC/anticolinérgica/extrapiramidal aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Evita bloqueo dopaminérgico D2 y anticolinérgico adicional."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1609, 1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-018",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1609-1610",
+    "source_section": "Antagonistas H1 y antipsicóticos",
+    "drug_a_id": "DRG-DIFENHIDRAMINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIPSICOTICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aunque difenhidramina revierte efectos secundarios extrapiramidales agudos inducidos por antipsicóticos (p. 1609), su uso crónico o no justificado suma sedación intensa, delirio anticolinérgico y aumento de peso (antipsicóticos típicos/atípicos ya bloquean H1, p. 1605).",
+    "onset_window": "immediate_hours",
+    "action_now": "Reservar difenhidramina para tratamiento acotado de distonía/acatisia aguda; para alergias crónicas en pacientes con antipsicóticos elegir H1 de segunda generación.",
+    "monitoring_required": "Estado cognitivo, signos extrapiramidales, retención urinaria y somnolencia.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Tratamiento con clozapina (alta afinidad H1 y M1)"
+    ],
+    "mechanism": "Antagonismo muscarínico terapéutico sobre vía nigroestriada vs carga anticolinérgica y sedante central aditiva.",
+    "aucr_or_magnitude": "Interacción dual: reversión SEP con riesgo anticolinérgico",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Si la indicación es alergia y no SEP, evita sobrecarga anticolinérgica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1609-1610.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-019",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608",
+    "source_section": "ADME e interacciones metabólicas CYP",
+    "drug_a_id": "DRG-ERITROMICINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación de las concentraciones plasmáticas de antagonistas H1 de primera generación metabolizados por CYP con incremento de sedación, mareo y efectos anticolinérgicos.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar toxicidad del SNC/anticolinérgica o sustituir el antihistamínico por cetirizina, levocetirizina o fexofenadina (metabolismo CYP mínimo).",
+    "monitoring_required": "Somnolencia excesiva, visión borrosa y sequedad anticolinérgica.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Hepatopatía",
+      "Dosis repetidas de H1 de 1.ª gen"
+    ],
+    "mechanism": "Inhibición enzimática del CYP por eritromicina (citada explícitamente en p. 1608) sobre antagonistas H1 dependientes de metabolismo hepático.",
+    "aucr_or_magnitude": "Elevación plasmática de H1 metabolizados por CYP",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "rationale": "Solo ~1% metabolizada por CYP (p. 1624), evitando interacciones metabólicas."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-020",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608",
+    "source_section": "ADME e interacciones metabólicas CYP",
+    "drug_a_id": "DRG-KETOCONAZOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo de la exposición sistémica de antagonistas H1 de primera generación metabolizados por CYP con riesgo incrementado de sedación profunda y toxicidad anticolinérgica.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar H1 de primera generación durante tratamiento con ketoconazol sistémico; cambiar a levocetirizina o cetirizina (no dependientes de CYP3A4).",
+    "monitoring_required": "Sedación, delirio anticolinérgico y síntomas cardiovasculares.",
+    "patient_risk_modifiers": [
+      "Hepatopatía",
+      "Edad >65 años"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 por ketoconazol (citado explícitamente en p. 1608) que frena el metabolismo hepático de H1 de primera generación.",
+    "aucr_or_magnitude": "Aumento marcado de concentraciones plasmáticas de H1",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "Eliminación principalmente renal inalterada sin dependencia relevante de CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-021",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608; APP-01 pp. 2928-2929",
+    "source_section": "ADME e interacciones metabólicas CYP",
+    "drug_a_id": "DRG-LORATADINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación de concentraciones plasmáticas de loratadina y su metabolito activo desloratadina (con mayor índice terapéutico y sin el riesgo de torsades de pointes de terfenadina/astemizol, pero posible somnolencia leve).",
+    "onset_window": "days_weeks",
+    "action_now": "Coadministración generalmente tolerable por amplio margen terapéutico; vigilar somnolencia o preferir levocetirizina si se requiere eliminar dependencia CYP.",
+    "monitoring_required": "Somnolencia o cefalea inusual.",
+    "patient_risk_modifiers": [
+      "Metabolizadores lentos de desloratadina (7%-20%)",
+      "Hepatopatía crónica"
+    ],
+    "mechanism": "Inhibición de CYP3A4 (y CYP2D6) que reduce el metabolismo de primer paso de loratadina.",
+    "aucr_or_magnitude": "Aumento de AUC de loratadina/desloratadina sin bloqueo IKr relevante",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "rationale": "Metabolismo CYP ~1%."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608; APP-01 pp. 2928-2929; APP-01 pp. 2928-2929.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-022",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608; APP-01 p. 2929",
+    "source_section": "ADME e interacciones metabólicas CYP",
+    "drug_a_id": "DRG-DESLORATADINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Incremento moderado de las concentraciones plasmáticas de desloratadina sin prolongación clínicamente significativa del QTc ni toxicidad grave esperada por su amplio índice terapéutico.",
+    "onset_window": "days_weeks",
+    "action_now": "No requiere suspensión rutinaria; vigilar sedación leve en pacientes con hepatopatía o metabolizadores lentos.",
+    "monitoring_required": "Somnolencia o fatiga.",
+    "patient_risk_modifiers": [
+      "Hepatopatía",
+      "Insuficiencia renal",
+      "Fenotipo metabolizador lento (7%-20%)"
+    ],
+    "mechanism": "Inhibición de vías metabólicas hepáticas que convierten desloratadina a 3-hidroxidesloratadina.",
+    "aucr_or_magnitude": "Elevación moderada de exposición sin cardiotoxicidad",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "rationale": "Alternativa de eliminación renal con metabolismo CYP ~1%."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608; APP-01 p. 2929; APP-01 p. 2929.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-023",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608",
+    "source_section": "ADME: inducción enzimática CYP",
+    "drug_a_id": "DRG-DIFENHIDRAMINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de las concentraciones plasmáticas y menor duración o eficacia antialérgica/antipruriginosa de difenhidramina.",
+    "onset_window": "days_weeks",
+    "action_now": "Evaluar respuesta clínica; si falla el control alérgico bajo inductores potentes (rifampicina, carbamazepina, fenitoína), preferir cetirizina o levocetirizina (no dependientes de CYP).",
+    "monitoring_required": "Persistencia de síntomas alérgicos o prurito.",
+    "patient_risk_modifiers": [
+      "Tratamiento crónico con anticonvulsivantes inductores o rifampicina"
+    ],
+    "mechanism": "Inducción hepática de enzimas CYP450 acelera el metabolismo de antagonistas H1 de primera generación (p. 1608).",
+    "aucr_or_magnitude": "Disminución de concentraciones plasmáticas",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "rationale": "Excreción urinaria inalterada (~68%), inmune a inducción CYP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-024",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608",
+    "source_section": "ADME: inducción enzimática CYP",
+    "drug_a_id": "DRG-CLORFENAMINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución de los niveles plasmáticos de clorfenamina y pérdida parcial de eficacia antihistamínica.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar control de síntomas o sustituir por antagonista H1 de segunda generación de metabolismo mínimo (cetirizina o levocetirizina).",
+    "monitoring_required": "Control sintomático de rinitis/urticaria.",
+    "patient_risk_modifiers": [
+      "Uso crónico de rifampicina, fenitoína, carbamazepina o fenobarbital"
+    ],
+    "mechanism": "Inducción de enzimas CYP hepáticas que metabolizan clorfenamina (p. 1608).",
+    "aucr_or_magnitude": "Reducción de exposición plasmática",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "Metabolismo CYP mínimo y mayor duración clínica sin sedación."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-025",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608",
+    "source_section": "ADME: competencia/inhibición CYP por antidepresivos",
+    "drug_a_id": "DRG-FLUOXETINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de concentraciones plasmáticas de antagonistas H1 de primera generación metabolizados por CYP2D6 (clorfenamina, difenhidramina, prometazina) con mayor sedación y efectos anticolinérgicos.",
+    "onset_window": "days_weeks",
+    "action_now": "Preferir antagonistas H1 de segunda generación no dependientes de CYP2D6 (cetirizina, levocetirizina o fexofenadina).",
+    "monitoring_required": "Somnolencia diurna, mareo y signos anticolinérgicos.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Dosis altas de fluoxetina (larga t1/2 de norfluoxetina)"
+    ],
+    "mechanism": "Inhibición potente de CYP2D6 por fluoxetina/norfluoxetina sobre antihistamínicos metabolizados por CYP (antidepresivos citados explícitamente en p. 1608).",
+    "aucr_or_magnitude": "Aumento de exposición de H1 metabolizados por CYP2D6",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Solo ~8% metabolizada por CYP y sin sedación central."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-026",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608",
+    "source_section": "ADME: competencia/inhibición CYP por antidepresivos",
+    "drug_a_id": "DRG-PAROXETINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Elevación de niveles plasmáticos de antagonistas H1 de primera generación (sustrato CYP2D6) y sinergismo anticolinérgico/sedante (paroxetina posee afinidad muscarínica adicional).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar H1 de primera generación en pacientes con paroxetina; elegir fexofenadina o levocetirizina.",
+    "monitoring_required": "Sedación, sequedad bucal, retención urinaria y deterioro cognitivo.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Glaucoma o HPB"
+    ],
+    "mechanism": "Inhibición potente de CYP2D6 por paroxetina (p. 1608) más actividad antimuscarínica aditiva.",
+    "aucr_or_magnitude": "Mayor exposición plasmática y carga anticolinérgica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "rationale": "Metabolismo CYP ~1% y sin efecto muscarínico."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-027",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1608, 1611, 1625",
+    "source_section": "ADME: cardiotoxicidad hERG IKr y retiro del mercado",
+    "drug_a_id": "DRG-TERFENADINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación masiva del profármaco terfenadina sin convertir a fexofenadina, produciendo bloqueo del conducto cardiaco de K+ IKr, prolongación grave del intervalo QTc y taquicardia ventricular polimorfa (torsades de pointes) potencialmente mortal.",
+    "onset_window": "immediate_hours",
+    "action_now": "CONTRAINDICADO (terfenadina retirada del comercio por esta interacción). Reemplazar por su metabolito activo seguro fexofenadina.",
+    "monitoring_required": "ECG seriado (QTc) y telemetría si existiera exposición accidental a producto antiguo/importado.",
+    "patient_risk_modifiers": [
+      "Enfermedad hepática",
+      "Hipopotasemia o hipomagnesemia",
+      "QT largo congénito o bradicardia"
+    ],
+    "mechanism": "Inhibición de CYP3A4 impide la biotransformación presistémica del profármaco terfenadina a fexofenadina, elevando concentraciones bloqueadoras de IKr (pp. 1608, 1611).",
+    "aucr_or_magnitude": "Aumento extremo del profármaco cardiotóxico -> torsades de pointes",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Metabolito activo sustituto de terfenadina que carece de bloqueo IKr y cardiotoxicidad (pp. 1608, 1611, 1625)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608, 1611, 1625.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-028",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1608, 1611",
+    "source_section": "ADME: cardiotoxicidad hERG IKr y retiro del mercado",
+    "drug_a_id": "DRG-ASTEMIZOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación prolongada de astemizol y su metabolito activo hidroxilado de vida media muy larga, causando bloqueo de IKr, prolongación sostenida del QTc y torsades de pointes letales.",
+    "onset_window": "hours_days",
+    "action_now": "CONTRAINDICADO (astemizol retirado del comercio). Sustituir por fexofenadina, loratadina, desloratadina o cetirizina.",
+    "monitoring_required": "Monitorización ECG/QTc prolongada ante cualquier exposición sospechada.",
+    "patient_risk_modifiers": [
+      "Enfermedad hepática",
+      "Alteraciones electrolíticas (K+/Mg2+)",
+      "Fármacos prolongadores de QT"
+    ],
+    "mechanism": "Inhibición de la familia CYP3A impide la depuración de astemizol, disparando el bloqueo del conducto de potasio cardiaco IKr (p. 1608).",
+    "aucr_or_magnitude": "Riesgo vital de torsades de pointes prolongado",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Antagonista H1 de segunda generación libre de cardiotoxicidad IKr."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608, 1611.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-029",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1605, 1608; APP-01 p. 2913",
+    "source_section": "Transportadores de eflujo P-gp",
+    "drug_a_id": "DRG-FEXOFENADINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-PGP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de la biodisponibilidad oral y exposición plasmática de fexofenadina (2 a 3 veces con inhibidores potentes de P-gp como ketoconazol o eritromicina), sin prolongación del QTc pero con posible cefalea o somnolencia leve.",
+    "onset_window": "hours_days",
+    "action_now": "Generalmente bien tolerada por carecer de bloqueo IKr; monitorizar efectos adversos leves o usar dosis más baja (60 mg) si aparece intolerancia.",
+    "monitoring_required": "Cefalea, náusea o fatiga.",
+    "patient_risk_modifiers": [
+      "Insuficiencia renal concurrente",
+      "Dosis de 180 mg/día"
+    ],
+    "mechanism": "Inhibición de la glucoproteína P intestinal/biliar (fexofenadina es sustrato de transportadores de eflujo P-gp con <10% de metabolismo CYP; pp. 1605, 1608; APP-01 p. 2913).",
+    "aucr_or_magnitude": "Aumento de exposición por inhibición de eflujo P-gp",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "rationale": "Alternativa H1 de segunda generación con menor dependencia de P-gp."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1605, 1608; APP-01 p. 2913; APP-01 p. 2913.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-030",
+    "source_chapter_id": "CH-43",
+    "source_pages": "APP-01 p. 2913; p. 1608",
+    "source_section": "Transportadores intestinales de captación OATP",
+    "drug_a_id": "DRG-FEXOFENADINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-JUGO-TORONJA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución marcada de la absorción oral y biodisponibilidad de fexofenadina, con pérdida de eficacia antialérgica.",
+    "onset_window": "immediate_hours",
+    "action_now": "Administrar fexofenadina únicamente con agua y evitar la ingesta simultánea de jugo de toronja/pomelo (y otros jugos de frutas inhibidores de OATP).",
+    "monitoring_required": "Falta de alivio de síntomas de rinitis o urticaria.",
+    "patient_risk_modifiers": [
+      "Ingesta habitual de jugo de pomelo/naranja/manzana en el desayuno"
+    ],
+    "mechanism": "Inhibición de los transportadores intestinales de captación (OATP) de los que depende la absorción de fexofenadina (APP-01 p. 2913).",
+    "aucr_or_magnitude": "Reducción significativa de absorción y AUC oral",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "Absorción oral no reducida por inhibición de OATP por jugos cítricos."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), APP-01 p. 2913; p. 1608; APP-01 p. 2913.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-031",
+    "source_chapter_id": "CH-43",
+    "source_pages": "APP-01 p. 2913",
+    "source_section": "Absorción oral de fexofenadina y antiácidos",
+    "drug_a_id": "DRG-FEXOFENADINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-HIDROXIDO-AL-MG",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de la biodisponibilidad oral de fexofenadina por unión/adsorción en el tubo digestivo con antiácidos que contienen aluminio y magnesio.",
+    "onset_window": "immediate_hours",
+    "action_now": "Separar la administración de fexofenadina y antiácidos de aluminio/magnesio al menos 2 horas.",
+    "monitoring_required": "Eficacia antialérgica clínica.",
+    "patient_risk_modifiers": [
+      "Uso frecuente de antiácidos OTC por reflujo o dispepsia"
+    ],
+    "mechanism": "Interferencia fisicoquímica en la luz gastrointestinal que reduce la absorción de fexofenadina.",
+    "aucr_or_magnitude": "Disminución de absorción gastrointestinal",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Alternativa sin reducción significativa por antiácidos de Al/Mg."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), APP-01 p. 2913; APP-01 p. 2913.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-032",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1607, 1611, 1624",
+    "source_section": "Piperidina de 1.ª generación con antagonismo 5-HT2A",
+    "drug_a_id": "DRG-CIPROHEPTADINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ISRS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "El potente antagonismo del receptor 5-HT2A por ciproheptadina puede atenuar el efecto antidepresivo o ansiolítico de los ISRS (a la inversa, justifica su empleo en toxicidad serotoninérgica).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar ciproheptadina para alergias comunes en pacientes estables con ISRS; elegir un antagonista H1 selectivo sin acción antiserotoninérgica (loratadina, cetirizina o fexofenadina).",
+    "monitoring_required": "Recaída de síntomas depresivos o ansiosos; somnolencia aditiva.",
+    "patient_risk_modifiers": [
+      "Trastorno depresivo mayor o TOC estable bajo ISRS"
+    ],
+    "mechanism": "Antagonismo competitivo de receptores postsinápticos 5-HT2A por ciproheptadina (pp. 1607, 1611, 1624).",
+    "aucr_or_magnitude": "Posible atenuación de respuesta terapéutica a ISRS",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Antagonista H1 selectivo sin antagonismo 5-HT2A."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1607, 1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-033",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1600, 1612",
+    "source_section": "Antagonistas de los receptores H3",
+    "drug_a_id": "DRG-PITOLISANT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Antagonismo directo de la eficacia promotora de la vigilia de pitolisant en narcolepsia, con reaparición de somnolencia diurna excesiva y cataplexia.",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar antagonistas H1 que atraviesan la barrera hematoencefálica (primera generación y doxepina) durante tratamiento con pitolisant; si se precisa antihistamínico, usar fexofenadina.",
+    "monitoring_required": "Somnolencia diurna excesiva y frecuencia de episodios de cataplexia.",
+    "patient_risk_modifiers": [
+      "Narcolepsia tipo 1 o tipo 2",
+      "Uso de antihistamínicos OTC para insomnio o alergias"
+    ],
+    "mechanism": "Pitolisant aumenta la liberación sináptica de histamina vía bloqueo H3 presináptico (p. 1612); los antagonistas H1 centrales bloquean los receptores H1 postsinápticos mediadores de la vigilia (p. 1600).",
+    "aucr_or_magnitude": "Pérdida farmacodinámica directa de eficacia",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "No cruza la BHE (sustrato P-gp), preservando la transmisión H1 central."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1600, 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-034",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1612",
+    "source_section": "Antagonistas H3: metabolismo CYP2D6",
+    "drug_a_id": "DRG-PITOLISANT",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUOXETINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de 2.2 veces en la exposición sistémica a pitolisant con mayor riesgo de prolongación del intervalo QTc, insomnio, cefalea y ansiedad.",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir a la mitad la dosis máxima recomendada de pitolisant (máx. 17.8 mg VO/día) durante coadministración con fluoxetina.",
+    "monitoring_required": "Intervalo QTc en ECG basal y en estado estacionario; insomnio y ansiedad.",
+    "patient_risk_modifiers": [
+      "Antecedente de QT largo o hipopotasemia",
+      "Insuficiencia hepática o renal"
+    ],
+    "mechanism": "Inhibición fuerte de CYP2D6 por fluoxetina/norfluoxetina sobre el metabolismo principal de pitolisant.",
+    "aucr_or_magnitude": "AUCR ~2.2x (FDA label Wakix sec. 7.1)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "inn_es": "Sertralina",
+        "rationale": "ISRS con menor inhibición potente de CYP2D6 que fluoxetina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-035",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1612",
+    "source_section": "Antagonistas H3: metabolismo CYP2D6",
+    "drug_a_id": "DRG-PITOLISANT",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PAROXETINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento ~2.2 veces en la exposición de pitolisant con riesgo dosis-dependiente de prolongación del intervalo QTc y efectos adversos centrales.",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir a la mitad la dosis máxima recomendada de pitolisant (máx. 17.8 mg VO/día) si se coadministra paroxetina.",
+    "monitoring_required": "ECG (QTc), insomnio, náusea y ansiedad.",
+    "patient_risk_modifiers": [
+      "Enfermedad cardiovascular",
+      "Bradicardia o hipopotasemia"
+    ],
+    "mechanism": "Inhibición potente de CYP2D6 por paroxetina reduce el aclaramiento metabólico de pitolisant.",
+    "aucr_or_magnitude": "AUCR ~2.2x (FDA label Wakix sec. 7.1)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "inn_es": "Sertralina",
+        "rationale": "Menor inhibición de CYP2D6 que paroxetina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-036",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1612",
+    "source_section": "Antagonistas H3: inducción CYP3A4",
+    "drug_a_id": "DRG-PITOLISANT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución de ~50% en la exposición plasmática de pitolisant con pérdida de control de la somnolencia diurna y cataplexia en narcolepsia.",
+    "onset_window": "days_weeks",
+    "action_now": "Evaluar pérdida de eficacia tras iniciar un inductor fuerte de CYP3A4 (rifampicina, carbamazepina, fenitoína); ajustar dosis de pitolisant según guía oficial (hasta doblar dosis en estabilizados con 8.9 o 17.8 mg/día, sin superar 35.6 mg/día).",
+    "monitoring_required": "Control clínico de somnolencia diurna y episodios de cataplexia.",
+    "patient_risk_modifiers": [
+      "Narcolepsia",
+      "Uso de antiepilépticos inductores o rifampicina"
+    ],
+    "mechanism": "Inducción de CYP3A4 acelera el aclaramiento metabólico de pitolisant.",
+    "aucr_or_magnitude": "Reducción ~50% del AUC (FDA label Wakix sec. 7.1)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVETIRACETAM",
+        "inn_es": "Levetiracetam",
+        "rationale": "Antiepiléptico no inductor enzimático cuando el inductor es por epilepsia."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-037",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1612",
+    "source_section": "Antagonistas H3: electrofisiología cardiaca QTc",
+    "drug_a_id": "DRG-PITOLISANT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIARRITMICOS-CLASE-III",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QTc con aumento del riesgo de taquicardia ventricular polimorfa (torsades de pointes).",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración de pitolisant con antiarrítmicos clase III (amiodarona, sotalol); si es imprescindible, monitorizar QTc y electrolitos estrictamente.",
+    "monitoring_required": "ECG basal y seriado (QTc), potasio y magnesio séricos.",
+    "patient_risk_modifiers": [
+      "QT largo basal",
+      "Hipopotasemia o hipomagnesemia",
+      "Bradicardia o inhibidores CYP2D6"
+    ],
+    "mechanism": "Pitolisant prolonga el QTc de forma dependiente de la exposición (+4.2 ms a 35.6 mg/día; +16 ms a exposiciones 3.8x), sumándose al bloqueo IKr de antiarrítmicos clase III.",
+    "aucr_or_magnitude": "Prolongación aditiva del intervalo QTc",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-METOPROLOL",
+        "inn_es": "Metoprolol",
+        "rationale": "Control de frecuencia sin prolongación directa de QTc cuando la indicación cardiaca lo permite."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-038",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1621, 1626",
+    "source_section": "Inhibidores de la calicreína: Berotralstat",
+    "drug_a_id": "DRG-BEROTRALSTAT",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CICLOSPORINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento de la exposición sistémica de berotralstat por inhibición de P-gp y BCRP por ciclosporina (citada explícitamente en p. 1621), elevando el riesgo de prolongación del intervalo QT (>150 mg/día equivalentes).",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir obligatoriamente la dosis de berotralstat a 110 mg VO una vez al día con alimentos durante administración crónica de ciclosporina (p. 1621).",
+    "monitoring_required": "ECG (intervalo QTc), síntomas gastrointestinales y frecuencia de ataques de AEH.",
+    "patient_risk_modifiers": [
+      "QT largo basal",
+      "Hipopotasemia",
+      "Hepatopatía moderada o grave"
+    ],
+    "mechanism": "Ciclosporina inhibe P-gp y BCRP, reduciendo el eflujo y elevando la exposición plasmática de berotralstat (p. 1621).",
+    "aucr_or_magnitude": "Exposición elevada -> ajuste obligatorio 150 mg -> 110 mg/día (p. 1621)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LANADELUMAB",
+        "inn_es": "Lanadelumab",
+        "rationale": "Profilaxis SC de AEH mediante anticuerpo monoclonal sin interacciones P-gp/BCRP ni riesgo QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-039",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1621, 1626",
+    "source_section": "Inhibidores de la calicreína: Berotralstat",
+    "drug_a_id": "DRG-BEROTRALSTAT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-PGP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación de concentraciones plasmáticas de berotralstat con riesgo de prolongación del intervalo QT y mayor toxicidad gastrointestinal.",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir dosis de berotralstat de 150 mg/día a 110 mg VO una vez al día con alimentos en pacientes con inhibidores crónicos de P-gp o BCRP (pp. 1621, 1626).",
+    "monitoring_required": "ECG (QTc), electrolitos y tolerancia digestiva.",
+    "patient_risk_modifiers": [
+      "Enfermedad cardiaca o QT largo",
+      "Uso crónico de itraconazol, verapamilo, amiodarona o claritromicina"
+    ],
+    "mechanism": "Inhibición de glucoproteína P (P-gp) reduce el eflujo intestinal/hepático de berotralstat (pp. 1621, 1626).",
+    "aucr_or_magnitude": "Aumento de exposición -> reducción obligatoria a 110 mg/día",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LANADELUMAB",
+        "inn_es": "Lanadelumab",
+        "rationale": "No es sustrato de P-gp/BCRP y evita el riesgo de prolongación QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-040",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1621",
+    "source_section": "Inhibidores de la calicreína: Berotralstat",
+    "drug_a_id": "DRG-BEROTRALSTAT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción marcada de la exposición plasmática de berotralstat por inducción de P-gp/CYP, comprometiendo la profilaxis y precipitando ataques de angioedema hereditario.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar inductores potentes de P-gp/CYP (rifampicina, carbamazepina, fenitoína); si son indispensables, cambiar la profilaxis de AEH a lanadelumab o inhibidor C1.",
+    "monitoring_required": "Frecuencia y gravedad de episodios de angioedema hereditario.",
+    "patient_risk_modifiers": [
+      "AEH con antecedente de ataques laríngeos",
+      "Tratamiento antituberculoso o anticonvulsivo inductor"
+    ],
+    "mechanism": "Inducción coordinada de P-gp y enzimas metabólicas disminuye las concentraciones terapéuticas de berotralstat.",
+    "aucr_or_magnitude": "Pérdida de eficacia profiláctica en AEH",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LANADELUMAB",
+        "inn_es": "Lanadelumab",
+        "rationale": "Anticuerpo monoclonal con catabolismo IgG inmune a inductores P-gp/CYP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1621.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-041",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1621",
+    "source_section": "Inhibidores de la calicreína: Berotralstat y QT",
+    "drug_a_id": "DRG-BEROTRALSTAT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIARRITMICOS-CLASE-III",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo aditivo de prolongación del intervalo QT y arritmias ventriculares, especialmente si la exposición de berotralstat supera los 150 mg diarios recomendados (amiodarona inhibe además P-gp).",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración o reducir berotralstat a 110 mg/día si el antiarrítmico inhibe P-gp (amiodarona) con monitorización estricta de ECG; preferir lanadelumab o C1-INH.",
+    "monitoring_required": "ECG basal y de seguimiento (QTc), potasio y magnesio séricos.",
+    "patient_risk_modifiers": [
+      "Uso de amiodarona (inhibidor P-gp + prolongador QT)",
+      "Hipopotasemia",
+      "Cardiopatía estructural"
+    ],
+    "mechanism": "Berotralstat prolonga el intervalo QT por encima de 150 mg/día (p. 1621), sumándose al bloqueo IKr de antiarrítmicos clase III.",
+    "aucr_or_magnitude": "Prolongación aditiva del QT",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-INHIBIDOR-C1-HUMANO",
+        "inn_es": "Inhibidor de la C1 esterasa (humano derivado de plasma)",
+        "rationale": "Profilaxis de AEH libre de efecto sobre el intervalo QT."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1621.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-042",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1614, 1618, 1622",
+    "source_section": "Antagonistas B2 e inhibidores de la ACE",
+    "drug_a_id": "DRG-ICATIBANT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IECA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Antagonismo teórico del componente vasodilatador y cardioprotector dependiente de bradicinina de los IECA (p. 1622); además, los ensayos clínicos aleatorizados demostraron que icatibant CARECE de utilidad clínica en angioedema inducido por IECA (p. 1622).",
+    "onset_window": "immediate_hours",
+    "action_now": "No emplear icatibant como terapia probada para angioedema por IECA (priorizar vía aérea y suspensión definitiva del IECA); en pacientes con AEH evitar IECA porque precipitan ataques al frenar degradación de bradicinina.",
+    "monitoring_required": "Presión arterial y permeabilidad de vía aérea si existe angioedema.",
+    "patient_risk_modifiers": [
+      "Angioedema hereditario (IECA contraindicados en AEH)",
+      "Hipertensión o insuficiencia cardiaca tratada con IECA"
+    ],
+    "mechanism": "Los IECA inhiben la cininasa II (ACE) acumulando bradicinina, mientras icatibant bloquea el receptor B2 de bradicinina (pp. 1614, 1616, 1622).",
+    "aucr_or_magnitude": "Antagonismo fisiológico de bradicinina + ineficacia demostrada en AE por IECA",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LOSARTAN",
+        "inn_es": "Losartán",
+        "rationale": "Los ARA2 producen elevación mucho menor de bradicinina y menor incidencia de angioedema que los IECA (p. 1622)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1614, 1618, 1622.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-043",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1618, 1621-1622",
+    "source_section": "Inhibidores de calicreína e inhibidores de la ACE",
+    "drug_a_id": "DRG-ECALANTIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IECA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los IECA inhiben la degradación de bradicinina y precipitan crisis en pacientes con AEH; por otra parte, los ensayos con ecalantida para angioedema inducido por IECA arrojaron resultados contradictorios (p. 1621).",
+    "onset_window": "immediate_hours",
+    "action_now": "Suspender definitivamente cualquier IECA en pacientes con angioedema hereditario o angioedema inducido por IECA; priorizar protección de vía aérea y monitorizar anafilaxia (~4%) si se administra ecalantida por AEH.",
+    "monitoring_required": "Permeabilidad de vía aérea, presión arterial y vigilancia de anafilaxia durante >=1 h post-dosis.",
+    "patient_risk_modifiers": [
+      "Angioedema hereditario",
+      "Angioedema previo por IECA"
+    ],
+    "mechanism": "Interacción sobre el eje calicreína-bradicinina-ACE (generación bloqueada por ecalantida vs degradación inhibida por IECA; pp. 1616, 1621-1622).",
+    "aucr_or_magnitude": "Evidencia contradictoria en AE por IECA; IECA contraindicado en AEH",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LOSARTAN",
+        "inn_es": "Losartán",
+        "rationale": "Alternativa antihipertensiva con mucho menor riesgo de angioedema mediado por bradicinina (p. 1622)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1618, 1621-1622.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-044",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1625",
+    "source_section": "Otros antagonistas H1 tópicos: Azelastina + Fluticasona",
+    "drug_a_id": "DRG-AZELASTINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUTICASONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Combinación intranasal terapéuticamente sinérgica en rinitis alérgica (p. 1625), con efectos locales aditivos menores (sabor amargo, cefalea, irritación/epistaxis nasal y somnolencia leve por azelastina).",
+    "onset_window": "days_weeks",
+    "action_now": "Combinación válida y aprobada; instruir técnica de aplicación nasal lateralizada para minimizar epistaxis y advertir sobre sabor amargo o somnolencia leve.",
+    "monitoring_required": "Integridad de mucosa nasal (epistaxis) y somnolencia.",
+    "patient_risk_modifiers": [
+      "Uso prolongado de aerosoles nasales",
+      "Antecedente de epistaxis"
+    ],
+    "mechanism": "Acción complementaria antihistamínica/estabilizadora de mastocitos (azelastina) y antiinflamatoria corticoidea tópica (fluticasona).",
+    "aucr_or_magnitude": "Combinación terapéutica con tolerabilidad local vigilada",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Si el sabor amargo o la irritación nasal impiden la tolerancia de azelastina tópica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1625.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-045",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1608, 1611, 1624",
+    "source_section": "Alquilamina de 2.ª gen combinada con seudoefedrina",
+    "drug_a_id": "DRG-ACRIVASTINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PSEUDOEFEDRINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Acrivastina solo se comercializa en combinación fija con seudoefedrina (p. 1624); presenta efectos opuestos sobre el SNC (sedación leve de acrivastina frente a estimulación simpaticomimética, taquicardia e hipertensión de seudoefedrina).",
+    "onset_window": "immediate_hours",
+    "action_now": "Evitar esta combinación fija en pacientes con hipertensión no controlada, cardiopatía isquémica, arritmias o uso de IMAO; sustituir por antihistamínico H1 monofármaco de segunda generación.",
+    "monitoring_required": "Presión arterial, frecuencia cardiaca, insomnio y somnolencia paradójica.",
+    "patient_risk_modifiers": [
+      "Hipertensión arterial",
+      "Cardiopatía isquémica",
+      "Uso de IMAO o hipertiroidismo"
+    ],
+    "mechanism": "Coformulación de agonista inverso H1 de 2.ª generación con leve sedación y simpaticomimético indirecto α/β.",
+    "aucr_or_magnitude": "Riesgo cardiovascular/SNC derivado del descongestivo en la combinación fija",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Monofármaco H1 de segunda generación libre de carga simpaticomimética."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1608, 1611, 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH43-046",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1622",
+    "source_section": "Inhibidores del factor XII activado: interferencia aPTT",
+    "drug_a_id": "DRG-GARADACIMAB",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-HEPARINAS-PENTASACARIDOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Garadacimab inhibe el FXIIa de la vía de contacto y prolonga artificialmente el tiempo de tromboplastina parcial activada (aPTT) in vitro sin causar diátesis hemorrágica, invalidando el seguimiento de heparina no fraccionada mediante aPTT.",
+    "onset_window": "immediate_hours",
+    "action_now": "Informar al laboratorio y utilizar actividad anti-factor Xa (no aPTT) para monitorizar heparina no fraccionada en pacientes tratados con garadacimab.",
+    "monitoring_required": "Actividad anti-Xa en lugar de aPTT durante anticoagulación parenteral.",
+    "patient_risk_modifiers": [
+      "Hospitalización o cirugía con necesidad de heparina no fraccionada IV"
+    ],
+    "mechanism": "Los reactivos de aPTT activan la vía intrínseca a través de FXII; su bloqueo por garadacimab prolonga el aPTT analítico independientemente de la hemostasia in vivo.",
+    "aucr_or_magnitude": "Prolongación analítica espuria del aPTT (FDA label ANDEMBRY sec. 7.1)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ENOXAPARINA",
+        "inn_es": "Enoxaparina",
+        "rationale": "HBPM que no requiere monitorización rutinaria por aPTT (usa anti-Xa cuando se monitoriza)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1622; FDA label ANDEMBRY (setid 07b0b671-db81-49f0-a402-0c0219db7fa2, pub. 2025-06-30).",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-CH50-001",
     "source_chapter_id": "CH-50",
     "source_pages": "p. 1896",
