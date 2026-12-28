@@ -73,7 +73,7 @@ BEGIN
   INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 11 OR v_chapters_in_progress <> 42 OR v_chapters_published <> 0 THEN
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 12 OR v_chapters_in_progress <> 41 OR v_chapters_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
       v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
@@ -154,6 +154,7 @@ BEGIN
       AND publication_status = 'pending_clinical_approval'
   ) <> 2 THEN
     RAISE EXCEPTION 'FAIL: 2 CH-50 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1
