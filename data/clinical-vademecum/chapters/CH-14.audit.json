@@ -1,0 +1,294 @@
+{
+  "chapter_id": "CH-14",
+  "completed_at": "2026-12-28T06:47:40.691885+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 14 (pp. 446-512, Douglas G. Tilley; Steven R. Houser; Walter J. Koch): inventario congelado de 74 principios activos primarios de CH-14 (7 existentes reutilizados intactos sin alterar hash + 67 nuevos: 10 con dosis adulta numérica explícita en Goodman 14e, 35 con dosis NULL en Goodman completadas desde openFDA con setid/fecha verificados — incluido DRG-BISOPROLOL que cierra la brecha Android — y 22 bloqueados explícitamente en NULL por retiro, ausencia de etiqueta humana activa o unidad no cuantificada; además 4 adrenérgicos ya cargados en otros capítulos [carvedilol CH-33, salbutamol/formoterol CH-44, tizanidina CH-13] reutilizados sin duplicar). 10 familias CH-14 (3 existentes + 7 nuevas), 80 interacciones (8 existentes + 72 nuevas sin duplicar pares previos), 27 reglas de contexto (3 existentes + 24 nuevas), 24 RAM (4 existentes + 20 nuevas) y 15 alternativas terapéuticas justificadas (1 existente + 14 nuevas). 0 filas publicadas (todo lo nuevo en pending_clinical_approval).",
+  "merge_stats": {
+    "families.json": {
+      "added": 7,
+      "updated": 0,
+      "total_in_table": 121
+    },
+    "active_ingredients.json": {
+      "added": 67,
+      "updated": 0,
+      "total_in_table": 403
+    },
+    "interactions.json": {
+      "added": 72,
+      "updated": 0,
+      "total_in_table": 595
+    },
+    "patient_context_rules.json": {
+      "added": 24,
+      "updated": 0,
+      "total_in_table": 335
+    },
+    "adverse_reactions.json": {
+      "added": 20,
+      "updated": 0,
+      "total_in_table": 211
+    },
+    "therapeutic_alternatives.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 132
+    }
+  },
+  "issue_ref": "#1352",
+  "source_primary": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (pp. PDF 446-512, Douglas G. Tilley; Steven R. Houser; Walter J. Koch)",
+  "governance": {
+    "publication_status_new_rows": "pending_clinical_approval",
+    "new_publications_count": 0,
+    "qx_prod_writes": 0,
+    "migration_applied": false,
+    "dose_gate_intact": true,
+    "android_gap_closed": [
+      "DRG-BISOPROLOL"
+    ]
+  },
+  "frozen_denominator": {
+    "chapter_id": "CH-14",
+    "pdf_pages": "446-512 (67p)",
+    "families": {
+      "existing_reused": 3,
+      "new": 7,
+      "total_ch14": 10
+    },
+    "active_ingredients": {
+      "existing_ch14_reused_intact": 7,
+      "existing_other_chapters_reused_without_duplication": {
+        "DRG-CARVEDILOL": "CH-33",
+        "DRG-SALBUTAMOL": "CH-44",
+        "DRG-FORMOTEROL": "CH-44",
+        "DRG-TIZANIDINA": "CH-13"
+      },
+      "new_ch14_monographs": 67,
+      "total_ch14_primary": 74,
+      "new_dosing_goodman_14e": 10,
+      "new_dosing_fda_label_null_fill": 35,
+      "new_dosing_dailymed_null_fill": 0,
+      "new_blocked_null_dosing": 22,
+      "non_monograph_table_only_mentions_excluded": [
+        "bitolterol",
+        "isoetarina",
+        "carniterol",
+        "tolazolina",
+        "trimazosina",
+        "nafazolina",
+        "xilometazolina",
+        "propilhexedrina",
+        "bevantolol",
+        "bopindolol",
+        "nipradilol",
+        "tilisolol"
+      ]
+    },
+    "interactions": {
+      "existing_ch14": 8,
+      "new_ch14": 72,
+      "total_ch14": 80
+    },
+    "patient_context_rules": {
+      "existing_ch14": 3,
+      "new_ch14": 24,
+      "total_ch14": 27
+    },
+    "adverse_reactions": {
+      "existing_ch14": 4,
+      "new_ch14": 20,
+      "total_ch14": 24
+    },
+    "therapeutic_alternatives": {
+      "existing_ch14": 1,
+      "new_ch14": 14,
+      "total_ch14": 15
+    }
+  },
+  "dosing_breakdown": {
+    "goodman_14e_ids": [
+      "DRG-ACEBUTOLOL",
+      "DRG-ALFUZOSINA",
+      "DRG-DOBUTAMINA",
+      "DRG-DOXAZOSINA",
+      "DRG-ESMOLOL",
+      "DRG-FENOLDOPAM",
+      "DRG-FENOXIBENZAMINA",
+      "DRG-MIDODRINA",
+      "DRG-PRAZOSINA",
+      "DRG-TERAZOSINA"
+    ],
+    "fda_label_null_fill_ids": [
+      "DRG-ANFETAMINA",
+      "DRG-APRACLONIDINA",
+      "DRG-ARFORMOTEROL",
+      "DRG-ARMODAFINILO",
+      "DRG-BETAXOLOL",
+      "DRG-BISOPROLOL",
+      "DRG-BRIMONIDINA",
+      "DRG-CARTEOLOL",
+      "DRG-CLONIDINA",
+      "DRG-DEXMETILFENIDATO",
+      "DRG-DROXIDOPA",
+      "DRG-EFEDRINA",
+      "DRG-FENILEFRINA",
+      "DRG-FENTOLAMINA",
+      "DRG-GUANFACINA",
+      "DRG-ISOPROTERENOL",
+      "DRG-LABETALOL",
+      "DRG-LEVALBUTEROL",
+      "DRG-LISDEXANFETAMINA",
+      "DRG-METANFETAMINA",
+      "DRG-METILDOPA",
+      "DRG-METILFENIDATO",
+      "DRG-MIRABEGRON",
+      "DRG-MODAFINILO",
+      "DRG-NADOLOL",
+      "DRG-NEBIVOLOL",
+      "DRG-OLODATEROL",
+      "DRG-PINDOLOL",
+      "DRG-PSEUDOEFEDRINA",
+      "DRG-SALMETEROL",
+      "DRG-SILODOSINA",
+      "DRG-TERBUTALINA",
+      "DRG-TIMOLOL",
+      "DRG-VIBEGRON",
+      "DRG-VILANTEROL"
+    ],
+    "blocked_null_dosing": [
+      {
+        "id": "DRG-DOPEXAMINA",
+        "inn_es": "Dopexamina",
+        "source_pages": "p. 463",
+        "reason": "No especificado en Cap. 14; bloqueada por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica FDA/DailyMed."
+      },
+      {
+        "id": "DRG-METARAMINOL",
+        "inn_es": "Metaraminol",
+        "source_pages": "pp. 450, 463-464, 478, 499",
+        "reason": "Sin datos en embarazo/lactancia en Cap. 14; bloqueado por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-METOXAMINA",
+        "inn_es": "Metoxamina",
+        "source_pages": "pp. 450, 463-464, 478, 499",
+        "reason": "Descontinuado en EE.UU. (p. 463); bloqueado por ausencia de dosis numérica en Goodman 14e y sin etiqueta activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-MEFENTERMINA",
+        "inn_es": "Mefentermina",
+        "source_pages": "pp. 463, 478, 499",
+        "reason": "Sin datos en embarazo/lactancia en Cap. 14; bloqueado por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-OXIMETAZOLINA",
+        "inn_es": "Oximetazolina",
+        "source_pages": "pp. 478, 480",
+        "reason": "Evitar uso prolongado por hiperemia de rebote y daño mucoso; precaución en hipertensión/HPB y contraindicado con IMAO (p. 480). Bloqueado en dose gate: etiqueta OTC nasal expresa pulverizaciones sin unidad de masa/volumen cuantificada."
+      },
+      {
+        "id": "DRG-GUANABENZ",
+        "inn_es": "Guanabenz",
+        "source_pages": "pp. 466, 499",
+        "reason": "Efectos adversos (xerostomía y sedación) similares a clonidina (p. 466). Bloqueado: sin dosis numérica en Goodman 14e ni etiqueta clínica activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-MOXONIDINA",
+        "inn_es": "Moxonidina",
+        "source_pages": "pp. 466-467",
+        "reason": "Sin datos en embarazo/lactancia en Cap. 14; bloqueada por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-METAPROTERENOL",
+        "inn_es": "Metaproterenol",
+        "source_pages": "pp. 469-470, 498",
+        "reason": "Mayor propensión a estimulación cardiaca que salbutamol (p. 470). Bloqueado: sin dosis numérica en Goodman 14e ni etiqueta clínica activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-PIRBUTEROL",
+        "inn_es": "Pirbuterol",
+        "source_pages": "pp. 470, 498",
+        "reason": "Bloqueado: Goodman 14e menciona intervalo c/4-6 h sin dosis numérica con unidad y no existe etiqueta clínica activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-FENOTEROL",
+        "inn_es": "Fenoterol",
+        "source_pages": "pp. 470-471, 498",
+        "reason": "Retirado del comercio por posible asociación con muertes por asma y arritmias β1 (p. 471); bloqueado sin dosis numérica ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-PROCATEROL",
+        "inn_es": "Procaterol",
+        "source_pages": "pp. 471, 498",
+        "reason": "No disponible en EE.UU. (p. 471); bloqueado sin dosis numérica en Goodman 14e ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-INDACATEROL",
+        "inn_es": "Indacaterol",
+        "source_pages": "pp. 472, 499",
+        "reason": "No recomendado para el tratamiento del asma (p. 472). Bloqueado: sin dosis numérica en Goodman 14e ni etiqueta clínica activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-RITODRINA",
+        "inn_es": "Ritodrina",
+        "source_pages": "pp. 472, 499",
+        "reason": "Puede aumentar la morbilidad materna sin beneficio clínico relevante en mortalidad perinatal; no disponible en EE.UU. (p. 472). Bloqueada sin dosis numérica ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-PEMOLINA",
+        "inn_es": "Pemolina",
+        "source_pages": "p. 477",
+        "reason": "Descontinuado por hepatotoxicidad grave (p. 477); bloqueado sin dosis numérica ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-FENILPROPANOLAMINA",
+        "inn_es": "Fenilpropanolamina",
+        "source_pages": "pp. 477-478, 481",
+        "reason": "RETIRADO en EE.UU. por riesgo de accidente cerebrovascular hemorrágico (p. 478); bloqueado (solo existen etiquetas veterinarias en DailyMed)."
+      },
+      {
+        "id": "DRG-INDORAMINA",
+        "inn_es": "Indoramina",
+        "source_pages": "p. 489",
+        "reason": "Efectos adversos: sedación, xerostomía e incapacidad para eyacular; no disponible en EE.UU. (p. 489). Bloqueada sin dosis numérica ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-URAPIDIL",
+        "inn_es": "Urapidil",
+        "source_pages": "p. 489",
+        "reason": "No disponible en EE.UU. (p. 489); bloqueado sin dosis numérica en Goodman 14e ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-BUNAZOSINA",
+        "inn_es": "Bunazosina",
+        "source_pages": "p. 489",
+        "reason": "No disponible en EE.UU. (p. 489); bloqueada sin dosis numérica en Goodman 14e ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-YOHIMBINA",
+        "inn_es": "Yohimbina",
+        "source_pages": "pp. 465, 483, 488",
+        "reason": "En EE.UU. solo comercializada como suplemento dietético con prohibición de declaraciones sexuales y uso veterinario (p. 488); bloqueada sin dosis humana en Goodman 14e ni etiqueta clínica FDA/DailyMed."
+      },
+      {
+        "id": "DRG-PENBUTOLOL",
+        "inn_es": "Penbutolol",
+        "source_pages": "pp. 491, 500",
+        "reason": "Contraindicado en asma/EPOC por bloqueo β2; bloqueado por ausencia de dosis numérica en Goodman 14e y sin etiqueta clínica activa en openFDA/DailyMed."
+      },
+      {
+        "id": "DRG-BUCINDOLOL",
+        "inn_es": "Bucindolol",
+        "source_pages": "pp. 490, 492-493, 501, 506, 508",
+        "reason": "No disponible en EE.UU. y sin beneficio global de mortalidad en ensayo BEST (pp. 493, 508); bloqueado sin dosis numérica ni etiqueta FDA/DailyMed."
+      },
+      {
+        "id": "DRG-CELIPROLOL",
+        "inn_es": "Celiprolol",
+        "source_pages": "pp. 490-494, 501, 506, 508",
+        "reason": "No disponible en EE.UU. (p. 493); experiencia limitada en broncoespasmo (p. 494). Bloqueado sin dosis numérica ni etiqueta FDA/DailyMed."
+      }
+    ]
+  },
+  "migration_file": "supabase/migrations/20261228120000_seed_vademecum_ch14_adrenergicos_betabloqueantes.sql",
+  "audit_updated_at": "2026-12-28T06:47:40.999585+00:00"
+}

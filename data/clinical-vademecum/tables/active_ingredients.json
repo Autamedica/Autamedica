@@ -33,6 +33,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ACEBUTOLOL",
+    "inn_es": "Acebutolol",
+    "inn_en": "Acebutolol",
+    "dcb_pt": "Acebutolol",
+    "synonyms": [
+      "Acebutolol",
+      "Clorhidrato de acebutolol",
+      "Diacetolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante selectivo β1 (2ª generación) con ASI y estabilización de membrana",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-491, 501, 505",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial, arritmias cardiacas ventriculares y auriculares, infarto agudo de miocardio en pacientes de alto riesgo y síndrome de Smith-Magenis (p. 505)"
+    ],
+    "mechanism_of_action": "Antagonista selectivo de receptores adrenérgicos β1 con actividad simpaticomimética intrínseca (+) y estabilizadora de membrana (+); sin impacto negativo en lípidos séricos y gran parte de su actividad proviene de su metabolito activo diacetolol (pp. 490-491, 505).",
+    "pk_oral_bioavailability": "Absorción oral ~90%; extenso primer paso a diacetolol; biodisponibilidad general 20% a 60% (35-50% texto; pp. 491, 505).",
+    "pk_half_life": "Acebutolol ~3 a 4 h; metabolito activo diacetolol 8 a 12 h (pp. 491, 505).",
+    "pk_protein_binding": "26% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Extenso metabolismo hepático de primer paso a diacetolol (metabolito activo; p. 505).",
+    "elimination_route": "Diacetolol se excreta principalmente en la orina (p. 505).",
+    "guardia_adult_dosing": "Hipertensión arterial y arritmias en adultos VO: inicio 200 mg VO cada 12 h o 400 mg VO cada 24 h (puede requerir 2 tomas divididas) · respuesta óptima habitual 400 a 800 mg/día (rango 200 a 1.200 mg/día) (p. 505).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "El metabolito activo diacetolol se excreta principalmente en orina; ajustar en insuficiencia renal (p. 505).",
+    "hepatic_adjustment_summary": "Metabolismo hepático significativo de primer paso a diacetolol; precaución en hepatopatía (p. 505).",
+    "pregnancy_lactation_summary": "Cruza la barrera hematoencefálica; precauciones de clase betabloqueante en broncoespasmo y embarazo (pp. 494-496, 505).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-491, 501, 505.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ACICLOVIR",
     "inn_es": "Aciclovir",
     "inn_en": "Acyclovir",
@@ -423,6 +457,40 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ALFUZOSINA",
+    "inn_es": "Alfuzosina",
+    "inn_en": "Alfuzosin",
+    "dcb_pt": "Alfuzosina",
+    "synonyms": [
+      "Alfuzosina",
+      "Alfuzosin",
+      "Clorhidrato de alfuzosina"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista selectivo α1 quinazolínico exclusivo para HPB",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 486, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hiperplasia prostática benigna (HPB) en adultos (NO aprobada para hipertensión arterial; p. 486)"
+    ],
+    "mechanism_of_action": "Antagonista de receptores adrenérgicos α1 basado en quinazolina con afinidad similar por todos los subtipos α1; relaja el músculo liso prostático y del cuello vesical mejorando el flujo urinario en HPB (p. 486).",
+    "pk_oral_bioavailability": "Tableta de liberación prolongada administrada después de una comida cada 24 h (p. 486).",
+    "pk_half_life": "3 a 5 h (p. 486).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Sustrato de CYP3A4 (CONTRAINDICADA con inhibidores potentes de CYP3A4 como ketoconazol, claritromicina, itraconazol y ritonavir; p. 486).",
+    "elimination_route": "Eliminación tras metabolismo hepático CYP3A4 (p. 486).",
+    "guardia_adult_dosing": "Hiperplasia prostática benigna en adultos VO (NO aprobada para HTA; contraindicada con inhibidores potentes de CYP3A4; evitar si riesgo de prolongación del intervalo QT): 10 mg (1 tableta de liberación prolongada) VO cada 24 h después de una comida (p. 486).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sustrato de CYP3A4; evitar en hepatopatía significativa y contraindicada con inhibidores fuertes de CYP3A4 (p. 486).",
+    "pregnancy_lactation_summary": "Evitar en pacientes con riesgo de síndrome de prolongación del intervalo QT; no aprobada en mujeres/embarazo (indicación exclusiva HPB; p. 486).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 486, 500.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ALISKIREN",
@@ -892,6 +960,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ANFETAMINA",
+    "inn_es": "Anfetamina",
+    "inn_en": "Amphetamine",
+    "dcb_pt": "Anfetamina",
+    "synonyms": [
+      "Anfetamina",
+      "Amphetamine",
+      "Dextroanfetamina",
+      "Sulfato de anfetamina"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Simpaticomimético de acción indirecta estimulante del SNC (Lista II)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 474-476, 481-482, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Trastorno por déficit de atención e hiperactividad (TDAH) moderado a grave y narcolepsia (pp. 476, 481-482, 499)"
+    ],
+    "mechanism_of_action": "Fenilisopropilamina racémica (D-isómero 3-4× más potente en SNC) de acción indirecta que actúa sobre DAT y VMAT2 liberando norepinefrina, dopamina y (a dosis altas) 5-HT de terminaciones nerviosas; produce vigilia, alerta, estimulación simpática periférica α/β y elevación de PA sistólica y diastólica (pp. 474-475).",
+    "pk_oral_bioavailability": "Eficaz por vía oral con efectos de varias horas (p. 474).",
+    "pk_half_life": "Duración de varias horas; la acidificación urinaria con NH4Cl acelera su eliminación (pp. 474, 476).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Resistente a MAO por grupo α-metilo; metabolismo hepático parcial (p. 451).",
+    "elimination_route": "Eliminación renal dependiente del pH urinario (acelerada por acidificación en sobredosis; p. 476).",
+    "guardia_adult_dosing": "Narcolepsia en adultos y >=12 años VO (usar dosis mínima eficaz; evitar tomas nocturnas por insomnio; sustancia controlada Lista II): inicio 10 mg/día VO, incrementar 10 mg cada semana según respuesta hasta rango habitual 5 a 60 mg/día en dosis divididas [FDA label: Amphetamine Sulfate oral tablets, setid 00242264-40d8-4267-a91a-727a1f088616, pub. 2023-05-24].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Eliminación urinaria sensible al pH; valorar precaución en insuficiencia renal (p. 476).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Desaconsejada en anorexia, insomnio, antecedentes psiquiátricos/suicidas, hipertensión o cardiopatía; alto riesgo de dependencia, tolerancia, psicosis y ACV hemorrágico (pp. 475-476, 499).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 474-476, 481-482, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-APIXABAN",
     "inn_es": "Apixabán",
     "inn_en": "Apixaban",
@@ -929,6 +1032,74 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-APRACLONIDINA",
+    "inn_es": "Apraclonidina",
+    "inn_en": "Apraclonidine",
+    "dcb_pt": "Apraclonidina",
+    "synonyms": [
+      "Apraclonidina",
+      "Apraclonidine",
+      "Iopidine"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA2",
+    "category": "Agonista α2 tópico oftálmico antiglaucomatoso",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 464, 466, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento adyuvante a corto plazo del glaucoma no controlado y prevención/control de picos de presión intraocular tras trabeculoplastia con láser o iridotomía (p. 466)"
+    ],
+    "mechanism_of_action": "Derivado de clonidina agonista relativamente selectivo de receptores adrenérgicos α2 de aplicación tópica ocular que reduce la producción de humor acuoso y la presión intraocular; no cruza la barrera hematoencefálica, minimizando efectos sistémicos centrales (pp. 464, 466).",
+    "pk_oral_bioavailability": "Aplicación tópica oftálmica; no cruza barrera hematoencefálica y tiene mínimos efectos sistémicos (p. 466).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Acción tópica ocular predominante (p. 466).",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": "Prevención de elevación de presión intraocular por cirugía láser del segmento anterior en adultos (vía oftálmica, solución 1%): 1 gota en el ojo programado 1 h antes del procedimiento láser seguida de 1 gota adicional inmediatamente al finalizar la cirugía (desechar envase monodosis tras uso) [FDA label: IOPIDINE 1% Ophthalmic Solution, setid 00f18845-ccde-8678-e063-6294a90a3374, pub. 2026-05-08].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Exposición sistémica mínima por vía oftálmica; sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "No cruza la barrera hematoencefálica (preferida sobre clonidina para uso ocular; p. 466). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 464, 466, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ARFORMOTEROL",
+    "inn_es": "Arformoterol",
+    "inn_en": "Arformoterol",
+    "dcb_pt": "Arformoterol",
+    "synonyms": [
+      "Arformoterol",
+      "Tartrato de arformoterol",
+      "R,R-formoterol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista β2 de acción prolongada (LABA) nebulizado para EPOC",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 471-472, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento broncodilatador de mantenimiento a largo plazo en EPOC (bronquitis crónica y enfisema; p. 472)"
+    ],
+    "mechanism_of_action": "Enantiómero activo del formoterol con el doble de potencia que el formoterol racémico; LABA selectivo β2 aprobado para mantenimiento de broncoconstricción en EPOC (alerta FDA contra monoterapia en asma) (pp. 471-472).",
+    "pk_oral_bioavailability": "Absorción pulmonar tras nebulización con Cpmax en 0.25 a 1 h (p. 472).",
+    "pk_half_life": "Duración prolongada ~12 h (p. 472).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Conjugación directa (glucurónido o sulfato) y secundariamente O-desmetilación por CYP2D6 y CYP2C19; no inhibe los CYP comunes (p. 472).",
+    "elimination_route": "Eliminación tras conjugación directa y metabolismo CYP menor (p. 472).",
+    "guardia_adult_dosing": "Mantenimiento de EPOC en adultos (inhalación oral mediante nebulizador estándar; NO ingerir; NO usar en crisis agudas ni como monoterapia de asma): 15 mcg (1 vial monodosis) nebulizados cada 12 h (mañana y noche; máx. 30 mcg/día) [FDA label: Arformoterol tartrate inhalation solution, setid 6a498c49-042f-481f-bc5c-a2fc00dc5668, pub. 2026-12-18].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Metabolismo principalmente por conjugación directa; vigilar hepatopatía grave.",
+    "pregnancy_lactation_summary": "Alerta FDA de clase LABA en asma; efectos adversos incluyen nasofaringitis, hipopotasemia y taquicardia sistémica (pp. 471-473).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 471-472, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ARGATROBAN",
     "inn_es": "Argatrobán",
     "inn_en": "Argatroban",
@@ -962,6 +1133,42 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ARMODAFINILO",
+    "inn_es": "Armodafinilo",
+    "inn_en": "Armodafinil",
+    "dcb_pt": "Armodafinila",
+    "synonyms": [
+      "Armodafinilo",
+      "Armodafinila",
+      "Armodafinil",
+      "R-modafinilo",
+      "Nuvigil"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Promotor de la vigilia (enantiómero R de modafinilo)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 481",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Narcolepsia, mejora de la vigilia en trabajadores por turnos y somnolencia excesiva en síndrome de apnea-hipopnea obstructiva del sueño (p. 481)"
+    ],
+    "mechanism_of_action": "Enantiómero R del modafinilo; estimulante del SNC de primera línea para narcolepsia y somnolencia excesiva asociada a apnea obstructiva del sueño o trabajo por turnos (p. 481).",
+    "pk_oral_bioavailability": "Administración oral una vez al día (p. 481).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado detalladamente en Cap. 14.",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Narcolepsia o apnea obstructiva del sueño en adultos VO: 150 a 250 mg VO una vez al día por la mañana | trastorno del sueño por trabajo en turnos: 150 mg VO ~1 h antes del inicio del turno (reducir dosis en insuficiencia hepática grave y considerar menor dosis en ancianos) [FDA label: Nuvigil (armodafinil), setid 3dd49302-f757-d945-e063-6294a90afcba, pub. 2026-09-24].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Considerar dosis menor en adultos mayores; sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Reducir dosis en insuficiencia hepática grave según etiqueta FDA.",
+    "pregnancy_lactation_summary": "Menor perfil de abuso/tolerancia que anfetaminas (p. 481). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 481.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ATAZANAVIR",
@@ -1449,6 +1656,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-BETAXOLOL",
+    "inn_es": "Betaxolol",
+    "inn_en": "Betaxolol",
+    "dcb_pt": "Betaxolol",
+    "synonyms": [
+      "Betaxolol",
+      "Clorhidrato de betaxolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante selectivo β1 (3ª generación con bloqueo Ca2+ adicional)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-491, 493, 501, 506",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial, angina de pecho y glaucoma de ángulo abierto (pp. 501, 506)"
+    ],
+    "mechanism_of_action": "Antagonista selectivo de receptores adrenérgicos β1 de acción prolongada sin actividad agonista parcial, con ligera estabilización de membrana (+) y bloqueo adicional de la entrada de Ca2+ (pp. 490-491, 493, 506).",
+    "pk_oral_bioavailability": "Absorción oral >90% con biodisponibilidad oral cercana al 80% (Cuadro 14-3 p. 491 y p. 506).",
+    "pk_half_life": "14 a 22 h (~15 h en Cuadro 14-3; pp. 491, 506).",
+    "pk_protein_binding": "50% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Metabolismo hepático predominante con semivida prolongada (p. 506).",
+    "elimination_route": "Eliminación lenta (t1/2 14 a 22 h; p. 506).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (solo o con diurético; efecto pleno a los 7-14 días): inicio 10 mg VO cada 24 h · si respuesta insuficiente duplicar a 20 mg cada 24 h tras 7 a 14 días (dosis hasta 40 mg estudiadas sin claro beneficio adicional) [FDA label: Betaxolol Hydrochloride oral tablets, setid f3b50bbb-df03-4ed7-9d8d-180edc2abd54, pub. 2024-04-30].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Ajustar dosis en insuficiencia renal grave según etiqueta FDA (vigilar bradicardia).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Por lo general bien tolerado con efectos leves y transitorios (p. 506); precauciones de clase betabloqueante en broncoespasmo y embarazo (pp. 494-496).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-491, 493, 501, 506.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BETRIXABAN",
     "inn_es": "Betrixabán",
     "inn_en": "Betrixaban",
@@ -1481,6 +1721,42 @@
     "validation_status": "validated",
     "dosing_source": null,
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-BISOPROLOL",
+    "inn_es": "Bisoprolol",
+    "inn_en": "Bisoprolol",
+    "dcb_pt": "Bisoprolol",
+    "synonyms": [
+      "Bisoprolol",
+      "Fumarato de bisoprolol",
+      "Bisoprolol fumarate"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante altamente selectivo β1 (2ª generación) estándar en HFrEF e HTA",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-491, 501, 505-506",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial sistémica (aprobación FDA; p. 505)",
+      "Insuficiencia cardiaca crónica estable moderada a grave combinado con IECA y diuréticos (beneficio de mortalidad del 34% en CIBIS-II; pp. 505-506)",
+      "Arritmias cardiacas y cardiopatía isquémica (p. 506)"
+    ],
+    "mechanism_of_action": "Antagonista altamente selectivo de receptores adrenérgicos β1 (mayor selectividad β1 que atenolol, metoprolol o betaxolol, menor que nebivolol), sin actividad simpaticomimética intrínseca ni estabilización de membrana; baja liposolubilidad y eliminación equilibrada 50% renal / 50% hepática (pp. 491, 505-506).",
+    "pk_oral_bioavailability": "Buena absorción oral (<=90%); biodisponibilidad cercana a 80-90% (Cuadro 14-3 p. 491 y p. 505).",
+    "pk_half_life": "9 a 12 h (Cuadro 14-3) / 11 a 17 h (texto p. 505); permite una toma diaria.",
+    "pk_protein_binding": "~30% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "50% metabolismo hepático a metabolitos farmacológicamente inactivos (p. 505).",
+    "elimination_route": "Eliminación balanceada: 50% excreción renal inalterada y 50% metabolismo hepático (p. 505).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (individualizar según FC y PA; no suspender bruscamente en cardiopatía isquémica): inicio 5 mg VO cada 24 h (considerar inicio 2.5 mg/día en enfermedad broncoespástica, insuficiencia hepática [hepatitis/cirrosis] o insuficiencia renal con ClCr <40 mL/min) · si respuesta insuficiente incrementar a 10 mg y luego hasta máx. 20 mg VO cada 24 h [FDA label: Bisoprolol Fumarate oral tablets, setid 200ab93b-6ad3-46cb-8f57-db056a14de16, pub. 2025-05-16].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Eliminación 50% renal; si ClCr <40 mL/min iniciar con 2.5 mg/día y titular con cautela (no dializable; p. 505 y etiqueta FDA).",
+    "hepatic_adjustment_summary": "Eliminación 50% hepática; en hepatitis o cirrosis iniciar con 2.5 mg/día y titular cuidadosamente (p. 505 y etiqueta FDA).",
+    "pregnancy_lactation_summary": "Bien tolerado (mareos, bradicardia, hipotensión, fatiga); preferible sobre no selectivos en EPOC/diabetes por alta selectividad β1, pero pierde selectividad a dosis altas (pp. 490, 495, 505). Datos limitados en embarazo (p. 496).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-491, 501, 505-506.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-BIVALIRUDINA",
@@ -1518,6 +1794,72 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-BRIMONIDINA",
+    "inn_es": "Brimonidina",
+    "inn_en": "Brimonidine",
+    "dcb_pt": "Brimonidina",
+    "synonyms": [
+      "Brimonidina",
+      "Brimonidine",
+      "Tartrato de brimonidina"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA2",
+    "category": "Agonista α2 tópico oftálmico antiglaucomatoso",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 464, 466, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Hipertensión ocular y glaucoma crónico de ángulo abierto por vía oftálmica (pp. 464, 466, 499)"
+    ],
+    "mechanism_of_action": "Derivado de clonidina agonista selectivo de receptores adrenérgicos α2 administrado por vía oftálmica que disminuye la producción de humor acuoso y reduce la presión intraocular; a diferencia de apraclonidina, puede cruzar la barrera hematoencefálica causando hipotensión y sedación leves (pp. 464, 466).",
+    "pk_oral_bioavailability": "Aplicación tópica oftálmica con absorción sistémica parcial y capacidad de cruzar barrera hematoencefálica (p. 466).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": "Glaucoma de ángulo abierto e hipertensión ocular en adultos (vía oftálmica; separar al menos 5 min de otros colirios): 1 gota de solución oftálmica en el/los ojo(s) afectado(s) cada 8 h (tres veces al día) [FDA label: Brimonidine Tartrate Ophthalmic Solution, setid 146be56d-ba0f-448a-b3b1-61a16c59ae4b, pub. 2026-10-20].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Puede producir sedación e hipotensión leve por paso hematoencefálico (menor que clonidina; p. 466). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 464, 466, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-BUCINDOLOL",
+    "inn_es": "Bucindolol",
+    "inn_en": "Bucindolol",
+    "dcb_pt": "Bucindolol",
+    "synonyms": [
+      "Bucindolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante no selectivo vasodilatador de 3ª generación (no disponible en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490, 492-493, 501, 506, 508",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Investigado en insuficiencia cardiaca (estudio BEST detenido sin beneficio global de supervivencia frente a placebo; eficacia modulada por polimorfismos β1 y α2C en FA/arritmias ventriculares; no disponible en EE.UU., pp. 493, 508)"
+    ],
+    "mechanism_of_action": "Antagonista no selectivo de receptores β de 3ª generación con bloqueo débil de receptores α1 que reduce poscarga y aumenta FEVI y colesterol HDL sin modificar triglicéridos (pp. 493, 508).",
+    "pk_oral_bioavailability": "No disponible en EE.UU. (p. 493).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "No disponible en EE.UU. y sin beneficio global de mortalidad en ensayo BEST (pp. 493, 508); bloqueado sin dosis numérica ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490, 492-493, 501, 506, 508.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BUDESONIDA",
     "inn_es": "Budesonida",
     "inn_en": "Budesonide",
@@ -1552,6 +1894,39 @@
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44 pp. 1650-1655, 1670; Cap. 50 pp. 1894, 1903, 1908; Cap. 55 pp. 2091-2092; Ap. II p. 2980",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-BUNAZOSINA",
+    "inn_es": "Bunazosina",
+    "inn_en": "Bunazosin",
+    "dcb_pt": "Bunazosina",
+    "synonyms": [
+      "Bunazosina",
+      "Bunazosin"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista selectivo α1 quinazolínico (no disponible en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 489",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial fuera de EE.UU. (no disponible en EE.UU., p. 489)"
+    ],
+    "mechanism_of_action": "Antagonista selectivo de receptores adrenérgicos α1 de la clase de las quinazolinas que reduce la presión arterial en hipertensión (p. 489).",
+    "pk_oral_bioavailability": "No disponible en EE.UU. (p. 489).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "No disponible en EE.UU. (p. 489); bloqueada sin dosis numérica en Goodman 14e ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 489.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-BUPIVACAINA",
@@ -1800,6 +2175,39 @@
     "pk_classifier_families": [
       "FAM-INDUCTORES-FUERTES-CYP"
     ]
+  },
+  {
+    "id": "DRG-CARTEOLOL",
+    "inn_es": "Carteolol",
+    "inn_en": "Carteolol",
+    "dcb_pt": "Carteolol",
+    "synonyms": [
+      "Carteolol",
+      "Clorhidrato de carteolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante no selectivo de 3ª generación (NO/β2/antioxidante) oftálmico/oral",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-491, 493-494, 501, 506",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Glaucoma crónico de ángulo abierto e hipertensión ocular (vía oftálmica) y perfil antihipertensivo/vasodilatador de 3ª generación (pp. 491, 493-494, 501)"
+    ],
+    "mechanism_of_action": "Antagonista no selectivo de receptores β de 3ª generación con actividad simpaticomimética intrínseca (++), baja liposolubilidad, producción de óxido nítrico y agonismo β2 parcial; mejora perfil lipídico y sensibilidad a la insulina frente a betabloqueantes clásicos (pp. 491, 493-494, 506).",
+    "pk_oral_bioavailability": "Absorción oral ~85% y biodisponibilidad oral ~85% (Cuadro 14-3, p. 491); disponible en EE.UU. en solución oftálmica 1%.",
+    "pk_half_life": "~6 h (Cuadro 14-3, p. 491).",
+    "pk_protein_binding": "23% a 30% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Metabolismo hepático parcial (p. 491).",
+    "elimination_route": "Eliminación mixta renal/metabólica (p. 491).",
+    "guardia_adult_dosing": "Hipertensión ocular y glaucoma de ángulo abierto en adultos (vía oftálmica, solución 1%): 1 gota en el/los ojo(s) afectado(s) cada 12 h (dos veces al día) [FDA label: Carteolol Hydrochloride Ophthalmic Solution 1%, setid 571fe550-399d-4296-835c-37aa1ab9b409, pub. 2025-04-01].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Riesgo potencial de absorción sistémica de betabloqueante no selectivo tras uso oftálmico en asma o IC (pp. 494-495, 503).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-491, 493-494, 501, 506.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CARVEDILOL",
@@ -2618,6 +3026,38 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-CELIPROLOL",
+    "inn_es": "Celiprolol",
+    "inn_en": "Celiprolol",
+    "dcb_pt": "Celiprolol",
+    "synonyms": [
+      "Celiprolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante selectivo β1 vasodilatador de 3ª generación (no disponible en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-494, 501, 506, 508",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial y angina de pecho fuera de EE.UU. (no disponible en EE.UU., pp. 493, 508)"
+    ],
+    "mechanism_of_action": "Antagonista cardioselectivo β1 de 3ª generación de baja liposolubilidad sin estabilización de membrana, con agonismo parcial β2 (vasodilatación y leve broncodilatación), producción de NO, antagonismo periférico α2 y efecto antioxidante; mejora lípidos y sensibilidad a la insulina (pp. 491, 493-494, 508).",
+    "pk_oral_bioavailability": "Absorción ~74%; biodisponibilidad oral ampliamente variable (30% a 70%); Tmax 2 a 4 h (pp. 491, 508).",
+    "pk_half_life": "~5 h (Cuadro 14-3, p. 491).",
+    "pk_protein_binding": "4% a 5% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Metabolismo mínimo (p. 508).",
+    "elimination_route": "Se excreta sin cambios en la orina y en menor medida en las heces (p. 508).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Excreción urinaria sin cambios; valorar ajuste en insuficiencia renal (p. 508).",
+    "hepatic_adjustment_summary": "Metabolismo hepático mínimo (p. 508).",
+    "pregnancy_lactation_summary": "No disponible en EE.UU. (p. 493); experiencia limitada en broncoespasmo (p. 494). Bloqueado sin dosis numérica ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-494, 501, 506, 508.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-CETIRIZINA",
     "inn_es": "Cetirizina",
     "inn_en": "Cetirizine",
@@ -2993,6 +3433,41 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 20 (Farmacoterapia de las epilepsias), pp. 710-711, 738; CH-22 pp. 782, 788; APP-01 pp. 2896-2897. Citación conjunta: Cap. 22 pp. 782, 788 y Apéndice I pp. 2896-2897.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-CLONIDINA",
+    "inn_es": "Clonidina",
+    "inn_en": "Clonidine",
+    "dcb_pt": "Clonidina",
+    "synonyms": [
+      "Clonidina",
+      "Clonidine",
+      "Clorhidrato de clonidina"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA2",
+    "category": "Agonista adrenérgico α2 central (imidazolina)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 464-465, 479, 482, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial sistémica (pp. 465, 479, 499)",
+      "Usos fuera de etiqueta: atenuación de síntomas simpáticos en abstinencia de opioides, alcohol y tabaco; diarrea por neuropatía autonómica diabética; bochornos menopáusicos (parche); TDAH; prueba de supresión en sospecha de feocromocitoma (pp. 465, 482, 499)"
+    ],
+    "mechanism_of_action": "Derivado imidazolínico agonista selectivo de receptores adrenérgicos α2 en el tronco encefálico (con posible participación coordinada de receptores I1 de imidazolina) y α2 presinápticos periféricos; suprime la descarga simpática eferente, aumenta el tono vagal y reduce norepinefrina plasmática, resistencia vascular periférica y presión arterial (pp. 464-465).",
+    "pk_oral_bioavailability": "Biodisponibilidad oral cercana al 100%; Tmax y efecto hipotensor máximo en 1 a 3 h; parche transdérmico semanal alcanza estado estable en 3 a 4 días (p. 465).",
+    "pk_half_life": "6 a 24 h (media ~12 h); se prolonga en insuficiencia renal (p. 465).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Aproximadamente 50% metabolismo hepático (p. 465).",
+    "elimination_route": "~50% excretada sin cambios en la orina (p. 465).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (no suspender bruscamente por hipertensión de rebote, Goodman 14e p. 465; administrar la porción mayor al acostarse para reducir sedación y xerostomía): inicio 0.1 mg VO cada 12 h (mañana y noche) · titular en incrementos de 0.1 mg/día a intervalos semanales según PA · rango terapéutico habitual 0.2 a 0.6 mg/día en tomas divididas (máx. estudiado 2.4 mg/día, raramente requerido) [FDA label: Clonidine Hydrochloride oral tablets, setid 00c6d67a-bb11-4884-9eeb-4e1b8701a08b, pub. 2026-09-08].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Alrededor de 50% se excreta intacta en orina y la t1/2 aumenta en insuficiencia renal; iniciar con dosis menores y monitorizar (p. 465).",
+    "hepatic_adjustment_summary": "Metabolismo hepático ~50%; sin ajuste hepático específico detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Evitar suspensión súbita por riesgo de crisis hipertensiva de rebote; dermatitis de contacto en 15-20% con parche transdérmico (p. 465). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 464-465, 479, 482, 499.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CLOPIDOGREL",
@@ -3645,6 +4120,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DEXMETILFENIDATO",
+    "inn_es": "Dexmetilfenidato",
+    "inn_en": "Dexmethylphenidate",
+    "dcb_pt": "Dexmetilfenidato",
+    "synonyms": [
+      "Dexmetilfenidato",
+      "Dexmethylphenidate",
+      "D-treo-metilfenidato"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Estimulante del SNC (enantiómero D-treo activo de metilfenidato, Lista II)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 477, 482",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Trastorno por déficit de atención e hiperactividad (TDAH) en niños y adultos (pp. 477, 482)"
+    ],
+    "mechanism_of_action": "Enantiómero D-treo farmacológicamente más activo del metilfenidato racémico; estimulante del SNC controlado (Lista II) para TDAH (pp. 477, 482).",
+    "pk_oral_bioavailability": "Administración oral (liberación inmediata y sostenida; pp. 477, 482).",
+    "pk_half_life": "Enantiómero (+) de metilfenidato ~6 h (p. 477).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Desesterificación similar a metilfenidato (p. 477).",
+    "elimination_route": "Excreción urinaria como metabolito desesterificado (p. 477).",
+    "guardia_adult_dosing": "TDAH en adultos/pacientes sin metilfenidato previo VO (evaluar cardiopatía y tics antes de iniciar; dos tomas separadas por 4 h): inicio 2.5 mg VO cada 12 h (5 mg/día; si cambia desde metilfenidato iniciar con la mitad de la dosis diaria total) · titular semanalmente 2.5 a 5 mg hasta máx. 20 mg/día (10 mg dos veces al día) [FDA label: Dexmethylphenidate Hydrochloride tablets, setid 0c717ae4-ec27-47db-ac1b-e504dbb379be, pub. 2025-11-24].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Contraindicado en glaucoma como metilfenidato; potencial de abuso (Lista II), insomnio y pérdida de apetito (pp. 477, 482).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 477, 482.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DEXTROMETORFANO",
     "inn_es": "Dextrometorfano",
     "inn_en": "Dextromethorphan",
@@ -3962,6 +4471,81 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DIPIRONA",
+    "inn_es": "Dipirona (metamizol)",
+    "inn_en": "Metamizole",
+    "dcb_pt": "Dipirona",
+    "synonyms": [
+      "Metamizol",
+      "Metamizol sódico",
+      "Dipirona sódica",
+      "Dipirona monoidratada",
+      "Novalgina",
+      "Novemina"
+    ],
+    "family_id": null,
+    "category": "Analgésico antipirético pirazolónico (no opioide)",
+    "primary_chapter_id": "CH-42",
+    "source_pages": "ANVISA Bula Profissional Novalgina (500 mg/1 g VO, 500 mg/mL gotas/IV) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT (ausente en Goodman 14e por texto EE. UU.)",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Dolor agudo moderado a intenso (incluyendo cólico renal/biliar y dolor postoperatorio)",
+      "Fiebre alta que no responde a otras medidas terapéuticas"
+    ],
+    "mechanism_of_action": "Derivado pirazolónico profármaco hidrolizado a 4-MAA (4-metilaminoantipirina) que inhibe la síntesis central y periférica de prostaglandinas (COX-1/COX-2) con efecto analgésico, antipirético y espasmolítico, y mínima actividad antiinflamatoria (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "atc_code": "N02BB02",
+    "pk_oral_bioavailability": "Absorción oral rápida y casi completa con hidrólisis a 4-MAA (~85% biodisponibilidad del metabolito activo 4-MAA ? Tmax 1 a 1,5 h ? ANVISA Bula Novalgina).",
+    "pk_half_life": "4-MAA: ~2,6 a 3,7 h (prolongada en adultos mayores y hepatopatía ? metabolitos secundarios 4-AA y 4-FAA hasta 10 h ? ANVISA Bula Novalgina).",
+    "pk_protein_binding": "4-MAA ~58% ? 4-AA ~48% ? 4-FAA ~18% (ANVISA Bula Novalgina).",
+    "metabolism_pathway": "Hidrólisis no enzimática a 4-MAA y metabolismo hepático posterior a 4-FAA, 4-AA y 4-AAA (acetilación NAT2 y CYP) ? inductor de CYP2B6 y CYP3A4 (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "elimination_route": "Excreción predominantemente renal (>90% de la dosis eliminada en orina como metabolitos en 7 días ? ANVISA Bula Novalgina).",
+    "guardia_adult_dosing": "Adultos y adolescentes >=15 años: VO 500 mg a 1 g hasta 4 veces al día (máx. 4 g/día ? solución gotas 500 mg/mL: 20 a 40 gotas hasta 4 veces/día) | IV lenta (máx. 500 mg [1 mL]/min con paciente en decúbito) o IM profunda: 1 a 2,5 g (2 a 5 mL) dosis única, máx. 5 g/día (10 mL) [ANVISA Bula Profissional: Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e injetável) ? concordante con ANMAT Novemina 500 mg, IF-2026-53815523-APN-DERM#ANMAT].",
+    "dosing_source": "ANVISA bula",
+    "renal_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia renal por reducción de eliminación de metabolitos ? en tratamientos breves a dosis habituales no suele requerirse reducción (ANVISA Bula Novalgina).",
+    "hepatic_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia hepática por prolongación de t1/2 de 4-MAA y riesgo raro de lesión hepática inducida por fármacos (DILI) ? suspender ante ictericia o elevación de transaminasas (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "pregnancy_lactation_summary": "Evitar en 1.er y 2.o trimestre salvo estricta necesidad ? contraindicada en el 3.er trimestre (cierre prematuro del conducto arterioso y disfunción renal fetal). Evitar lactancia hasta 48 h tras su administración (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "ANVISA Bula Profissional Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e solução injetável) ? ANMAT Prospecto Novemina 500 mg (IF-2026-53815523-APN-DERM#ANMAT).",
+    "validation_status": "validated",
+    "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DOBUTAMINA",
+    "inn_es": "Dobutamina",
+    "inn_en": "Dobutamine",
+    "dcb_pt": "Dobutamina",
+    "synonyms": [
+      "Dobutamina",
+      "Dobutamine",
+      "Clorhidrato de dobutamina"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA-CARDIACOS",
+    "category": "Agonista adrenérgico β1 selectivo inotrópico IV",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 468-469, 478-480, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Soporte inotrópico a corto plazo en descompensación cardiaca aguda posquirúrgica, insuficiencia cardiaca congestiva aguda descompensada hospitalaria o infarto agudo de miocardio con bajo gasto (pp. 468, 480, 498)",
+      "Ecocardiografía de estrés farmacológico en valoración no invasiva de cardiopatía coronaria (p. 469)"
+    ],
+    "mechanism_of_action": "Catecolamina sintética racémica de acción directa (sin liberación de norepinefrina ni acción dopaminérgica): ambos enantiómeros son agonistas plenos β1 (+ ~10× más potente), mientras (–) es agonista α1 y (+) antagonista α1, resultando en potente efecto inotrópico positivo con incremento moderado de frecuencia cardiaca y mínima variación de resistencia periférica (p. 468).",
+    "pk_oral_bioavailability": "Uso exclusivamente intravenoso continuo con bomba de infusión calibrada; equilibrio plasmático en ~10 min (pp. 468, 498).",
+    "pk_half_life": "~2 min (p. 468).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolismo rápido a conjugados de dobutamina y 3-O-metildobutamina (p. 468).",
+    "elimination_route": "Eliminación rápida tras conjugación/O-metilación (t1/2 ~2 min; p. 468).",
+    "guardia_adult_dosing": "Descompensación cardiaca aguda en adultos (solo infusión IV continua con bomba calibrada; uso a corto plazo por tolerancia/desensibilización β tras pocos días): 2.5 a 10 mcg/kg/min IV titulando según respuesta hemodinámica (la frecuencia cardiaca aumenta solo moderadamente a <20 mcg/kg/min; ocasionalmente se requieren tasas superiores) (pp. 468-469).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal específico en Cap. 14; titular según respuesta hemodinámica y diuresis.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico en Cap. 14; t1/2 ~2 min.",
+    "pregnancy_lactation_summary": "Solo para uso hospitalario agudo a corto plazo (nocivo a largo plazo en IC crónica, p. 480); precaución en fibrilación auricular por aceleración de conducción AV e hipertensión previa (p. 469).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 468-469, 478-480, 498.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DOMPERIDONA",
     "inn_es": "Domperidona",
     "inn_en": "Domperidone",
@@ -4034,6 +4618,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DOPEXAMINA",
+    "inn_es": "Dopexamina",
+    "inn_en": "Dopexamine",
+    "dcb_pt": "Dopexamina",
+    "synonyms": [
+      "Dopexamina",
+      "Dopexamine"
+    ],
+    "family_id": "FAM-CATECOLAMINAS-VASOPRESORES",
+    "category": "Análogo dopaminérgico D1/D2 y agonista β2 IV (no aprobado en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 463",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Insuficiencia cardiaca congestiva grave, septicemia y estados de bajo gasto cardiaco con choque (no aprobada para uso en EE.UU., p. 463)"
+    ],
+    "mechanism_of_action": "Análogo sintético de dopamina con actividad agonista intrínseca en receptores dopaminérgicos D1/D2 y receptores β2, además de inhibición de la captación neuronal de catecolaminas; incrementa el volumen sistólico y reduce la resistencia vascular sistémica (p. 463).",
+    "pk_oral_bioavailability": "Administración intravenosa (no aprobada en EE.UU., p. 463).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14; no aprobada en EE.UU. (p. 463).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "No especificado en Cap. 14; bloqueada por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 463.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DOTINURAD",
     "inn_es": "Dotinurad",
     "inn_en": "Dotinurad",
@@ -4065,6 +4682,40 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DOXAZOSINA",
+    "inn_es": "Doxazosina",
+    "inn_en": "Doxazosin",
+    "dcb_pt": "Doxazosina",
+    "synonyms": [
+      "Doxazosina",
+      "Doxazosin",
+      "Mesilato de doxazosina"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista selectivo α1 de acción muy prolongada (quinazolina)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 485-487, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial esencial (solo formulación inmediata; NO monoterapia de primera línea en IC) e hiperplasia prostática benigna (en monoterapia o combinada con finasterida; pp. 486-487)"
+    ],
+    "mechanism_of_action": "Derivado quinazolínico muy selectivo de receptores α1 (sin selectividad de subtipo) con semivida de ~20 h y duración de hasta 36 h; relaja músculo liso vascular y prostático e induce apoptosis prostática independiente del bloqueo α1 (p. 486).",
+    "pk_oral_bioavailability": "Biodisponibilidad similar a prazosina (50-70%); duración de acción hasta 36 h; la formulación LP de HPB no se recomienda para HTA (p. 486).",
+    "pk_half_life": "~20 h (p. 486).",
+    "pk_protein_binding": "Similar a prazosina (~95%; p. 486).",
+    "metabolism_pathway": "Metabolismo hepático extenso similar a prazosina (p. 486).",
+    "elimination_route": "La mayoría de los metabolitos se eliminan en las heces (p. 486).",
+    "guardia_adult_dosing": "Hipertensión arterial o hiperplasia prostática benigna en adultos VO (vigilar síncope de primera dosis a las 2-6 h; la formulación de liberación prolongada de HPB NO se recomienda para hipertensión): inicio 1 mg VO cada 24 h (al acostarse) y titular lentamente según respuesta clínica (pp. 486-487).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Eliminación fecal predominante de metabolitos; sin ajuste renal específico en Cap. 14 (p. 486).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso; precaución en disfunción hepática.",
+    "pregnancy_lactation_summary": "Efecto de primera dosis a las 2 a 6 h (síncope/hipotensión ortostática); mayor incidencia de IC como monoterapia antihipertensiva (p. 487). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 485-487, 500.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DOXICICLINA",
@@ -4131,6 +4782,40 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 34 / Cap. 61 (Bjorn C. Knollmann; Dan M. Roden; Katherine T. Murray), pp. 1265, 1267, 1273–1274, 2241.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DROXIDOPA",
+    "inn_es": "Droxidopa",
+    "inn_en": "Droxidopa",
+    "dcb_pt": "Droxidopa",
+    "synonyms": [
+      "Droxidopa",
+      "L-treo-DOPS",
+      "L-treo-3,4-dihidroxifenilserina"
+    ],
+    "family_id": "FAM-CATECOLAMINAS-VASOPRESORES",
+    "category": "Profármaco oral sintético de norepinefrina",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 461-462",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Hipotensión ortostática neurógena sintomática en adultos asociada con insuficiencia autonómica primaria y alteración de reflejos autonómicos compensadores (p. 461)"
+    ],
+    "mechanism_of_action": "Profármaco sintético (L-treo-3,4-dihidroxifenilserina) convertido in vivo a norepinefrina por la descarboxilasa de ácidos L-aromáticos; sus efectos vasoconstrictores y presores están mediados por norepinefrina y puede cruzar la barrera hematoencefálica mediante un transportador de aminoácidos (pp. 461-462).",
+    "pk_oral_bioavailability": "Administración oral efectiva (profármaco; p. 461).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Descarboxilación a norepinefrina por descarboxilasa de ácidos L-aromáticos; posterior inactivación de norepinefrina por COMT y MAO (p. 461).",
+    "elimination_route": "Metabolismo vía catecolaminas; no especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Hipotensión ortostática neurógena sintomática en adultos VO (tragar cápsula entera, administrar consistentemente con o sin alimentos; última toma al menos 3 h antes de acostarse y elevar cabecera para reducir hipertensión supina): inicio 100 mg VO 3 veces al día (mañana, mediodía y tarde); titular en incrementos de 100 mg 3 veces al día cada 24 a 48 h según respuesta hasta un máximo de 600 mg 3 veces al día (1.800 mg/día) [FDA label: Droxidopa capsules, setid 381ffe44-d5d8-4380-a3cd-6d6a5e9ef55d, pub. 2026-02-06].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14; vigilar respuesta presora y presión arterial en decúbito dorsal.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Sin datos específicos en embarazo o lactancia detallados en Cap. 14; vigilar riesgo de hipertensión supina.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 461-462.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DULOXETINA",
@@ -4203,6 +4888,42 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-EFEDRINA",
+    "inn_es": "Efedrina",
+    "inn_en": "Ephedrine",
+    "dcb_pt": "Efedrina",
+    "synonyms": [
+      "Efedrina",
+      "Ephedrine",
+      "Sulfato de efedrina",
+      "L-efedrina"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Simpaticomimético de acción mixta α/β y estimulante del SNC",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 477-478, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipotensión secundaria a anestesia espinal/raquídea (p. 477)",
+      "Usos históricos menos frecuentes: broncodilatación en asma, congestión nasal e incontinencia urinaria (pp. 477, 500)"
+    ],
+    "mechanism_of_action": "Simpaticomimético de acción mixta (solo L-efedrina y racemato en clínica) que activa directamente receptores α y β y aumenta la liberación de norepinefrina neuronal; eleva frecuencia cardiaca, gasto cardiaco, presión arterial, tono del cuello vesical y estimulación del SNC (p. 477).",
+    "pk_oral_bioavailability": "Eficaz tras administración oral y parenteral; efectos duran varias horas (p. 477).",
+    "pk_half_life": "3 a 6 h (p. 477).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolismo limitado (resistente a MAO y COMT; pp. 450-451, 477).",
+    "elimination_route": "Eliminada en gran parte sin cambios por la orina (p. 477).",
+    "guardia_adult_dosing": "Hipotensión clínicamente importante durante anestesia en adultos IV (diluir antes de administrar; uso exclusivo por personal entrenado): bolo IV de 5 a 10 mg según necesidad, sin exceder dosis acumulada de 50 mg [FDA label: Ephedrine sulfate Injection IV, setid 1d1c41c1-8f5f-ee76-c890-4f1f2a3b2e96, pub. 2026-02-28].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Se elimina en gran parte inalterada por orina (t1/2 3-6 h); vigilar acumulación en insuficiencia renal (p. 477).",
+    "hepatic_adjustment_summary": "Eliminación renal predominante; sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Produce hipertensión, insomnio, taquifilaxis con dosis repetidas y retención urinaria en HPB; prohibida en suplementos herbolarios (ma huang/efedra) por toxicidad grave y muerte (p. 477).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 477-478, 500.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ELETRIPTAN",
@@ -4553,6 +5274,39 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ESMOLOL",
+    "inn_es": "Esmolol",
+    "inn_en": "Esmolol",
+    "dcb_pt": "Esmolol",
+    "synonyms": [
+      "Esmolol",
+      "Clorhidrato de esmolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante selectivo β1 (2ª generación) IV de acción ultracorta",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-491, 501, 504-505",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Prevención y control rápido de taquicardia perioperatoria, hipertensión posoperatoria grave y taquicardia supraventricular en pacientes críticos que requieren reversibilidad inmediata del bloqueo β (antiarrítmico clase II; pp. 504-505)"
+    ],
+    "mechanism_of_action": "Antagonista selectivo de receptores β1 intravenoso de inicio muy rápido (efecto máximo en 6-10 min) y duración ultracorta (cese sustancial en ~20 min tras suspender infusión), sin ASI ni estabilización de membrana; hidrolizado rápidamente por esterasas eritrocitarias (pp. 491, 504-505).",
+    "pk_oral_bioavailability": "No aplicable VO (uso exclusivo por inyección/infusión intravenosa lenta; Cuadro 14-3 p. 491 y p. 505).",
+    "pk_half_life": "~8 min (0.15 h en Cuadro 14-3); metabolito ácido carboxílico t1/2 ~4 h con 1/500 de potencia (pp. 491, 505).",
+    "pk_protein_binding": "55% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Hidrólisis rápida por esterasas en los eritrocitos a un metabolito ácido carboxílico casi inactivo (p. 505).",
+    "elimination_route": "El metabolito ácido carboxílico se excreta en la orina (se acumula en goteos prolongados; p. 505).",
+    "guardia_adult_dosing": "Urgencias taquiarrítmicas / hipertensión posoperatoria en adultos IV (NO usar en pacientes ya tratados con betabloqueantes, bradicardia o IC descompensada según guías AHA/ACC, p. 505): dosis de carga IV lenta 500 mcg/kg durante 1 min seguida de infusión de mantenimiento 50 mcg/kg/min durante 4 min · si respuesta insuficiente a los 5 min, repetir carga e incrementar mantenimiento progresivamente hasta objetivo hemodinámico (p. 505).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "El metabolito ácido carboxílico (muy baja potencia, 1/500) se excreta en orina y puede acumularse en goteo prolongado/ERC (p. 505).",
+    "hepatic_adjustment_summary": "Metabolismo por esterasas eritrocitarias (independiente de metabolismo hepático CYP; p. 505).",
+    "pregnancy_lactation_summary": "Mayor riesgo de hipotensión rápidamente reversible; contraindicado/evitar según AHA/ACC en bradicardia, IC descompensada o bloqueo β concomitante (p. 505).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-491, 501, 504-505.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ESOMEPRAZOL",
@@ -4907,6 +5661,76 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-FENILEFRINA",
+    "inn_es": "Fenilefrina",
+    "inn_en": "Phenylephrine",
+    "dcb_pt": "Fenilefrina",
+    "synonyms": [
+      "Fenilefrina",
+      "Phenylephrine",
+      "Clorhidrato de fenilefrina"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA1",
+    "category": "Agonista directo selectivo de receptores adrenérgicos α1",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450-451, 463-464, 478-480, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Hipotensión arterial y estados de choque con vasodilatación (p. ej., anestesia espinal o intoxicación antihipertensiva; pp. 463-464, 478-479)",
+      "Terminación histórica de taquicardia paroxística supraventricular con hipotensión leve por reflejo vagal (sustituida por adenosina/BCC/BB; p. 479)",
+      "Descongestión nasal (oral o tópica), vasoconstricción quirúrgica en senos paranasales y midriasis oftálmica (pp. 464, 478, 480)"
+    ],
+    "mechanism_of_action": "Agonista selectivo directo de receptores adrenérgicos α1 (activa receptores β solo a concentraciones mucho más altas, con ausencia casi completa de actividad β2); produce vasoconstricción arterial marcada, aumento de resistencia vascular periférica y bradicardia refleja barorreceptora (pp. 451, 463-464, 499).",
+    "pk_oral_bioavailability": "Administración IV en hipotensión; también disponible en formulaciones orales, nasales y oftálmicas (pp. 464, 478, 480).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Carece de grupos hidroxilo 3,4-catecol (solo 3-OH); menor potencia que epinefrina y no es sustrato principal de COMT (pp. 450-451).",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Hipotensión durante anestesia en adultos IV (diluir antes de administrar; titular según respuesta presora): bolo IV 40 a 100 mcg cada 1 a 2 min según necesidad (máx. 200 mcg por bolo) | infusión IV continua 10 a 35 mcg/min titulando hasta efecto (máx. 200 mcg/min) [FDA label: Phenylephrine hydrochloride Injection IV, setid 0930ec92-5654-078f-e063-6294a90aad02, pub. 2023-11-02].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Vigilar perfusión renal y gasto urinario durante infusión vasoconstrictora; sin ajuste renal específico en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico en Cap. 14.",
+    "pregnancy_lactation_summary": "Precaución en hipertensión no controlada, cardiopatía isquémica e hiperplasia prostática; contraindicada con IMAO (p. 480). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450-451, 463-464, 478-480, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-FENILPROPANOLAMINA",
+    "inn_es": "Fenilpropanolamina",
+    "inn_en": "Phenylpropanolamine",
+    "dcb_pt": "Fenilpropanolamina",
+    "synonyms": [
+      "Fenilpropanolamina",
+      "Phenylpropanolamine",
+      "Norefedrina"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Descongestivo/anorexígeno simpaticomimético (retirado en EE.UU. por ACV hemorrágico)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 477-478, 481",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Uso histórico como descongestivo nasal oral y anorexígeno (RETIRADO de comercialización en EE.UU. por riesgo de accidente cerebrovascular hemorrágico, pp. 478, 481)"
+    ],
+    "mechanism_of_action": "Simpaticomimético con potencia y propiedades similares a efedrina pero menor estimulación del SNC; retirado del mercado humano en EE.UU. por asociación con ACV hemorrágico (p. 478).",
+    "pk_oral_bioavailability": "Administración oral histórica (retirado en EE.UU., p. 478).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Regulado también como precursor de anfetaminas (p. 477).",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Retirado de comercialización humana en EE.UU.; no prescribir.",
+    "hepatic_adjustment_summary": "Retirado de comercialización humana en EE.UU.; no prescribir.",
+    "pregnancy_lactation_summary": "RETIRADO en EE.UU. por riesgo de accidente cerebrovascular hemorrágico (p. 478); bloqueado (solo existen etiquetas veterinarias en DailyMed).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 477-478, 481.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-FENITOINA",
     "inn_es": "Fenitoína",
     "inn_en": "Phenytoin",
@@ -5020,6 +5844,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-FENOLDOPAM",
+    "inn_es": "Fenoldopam",
+    "inn_en": "Fenoldopam",
+    "dcb_pt": "Fenoldopam",
+    "synonyms": [
+      "Fenoldopam",
+      "Mesilato de fenoldopam"
+    ],
+    "family_id": "FAM-CATECOLAMINAS-VASOPRESORES",
+    "category": "Agonista dopaminérgico D1 periférico vasodilatador IV",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 463",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Control a corto plazo (<=48 h) de hipertensión grave / hipertensión maligna con daño en órganos terminales en pacientes hospitalizados (p. 463)"
+    ],
+    "mechanism_of_action": "Derivado benzazepínico racémico (isómero R activo) agonista selectivo de receptores dopaminérgicos D1 periféricos con afinidad moderada por α2 y sin afinidad relevante por D2, α1 ni β; dilata arterias coronarias, mesentéricas y arteriolas renales aferentes y eferentes (p. 463).",
+    "pk_oral_bioavailability": "Biodisponibilidad oral <6% por extenso metabolismo de primer paso; uso exclusivo por infusión IV con bomba calibrada (p. 463).",
+    "pk_half_life": "~10 min tras administración IV (p. 463).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Extensa conjugación de primer paso y sistémica a conjugados de sulfato, metilo y glucurónido (p. 463).",
+    "elimination_route": "Eliminación rápida tras conjugación (t1/2 ~10 min IV; p. 463).",
+    "guardia_adult_dosing": "Hipertensión grave hospitalaria en adultos: infusión IV continua con bomba calibrada de 0.01 a 1.6 mcg/kg/min por no más de 48 horas, ajustando según respuesta de presión arterial (p. 463).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Dilata arteriolas renales aferentes y eferentes preservando perfusión renal; sin ajuste renal específico en Cap. 14 (p. 463).",
+    "hepatic_adjustment_summary": "Metabolismo por conjugación (sulfato/metilo/glucurónido); sin ajuste hepático específico en Cap. 14 (p. 463).",
+    "pregnancy_lactation_summary": "No especificado en Cap. 14; uso hospitalario de emergencia hipertensiva con monitoreo hemodinámico estrecho (p. 463).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 463.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-FENOPROFENO",
     "inn_es": "Fenoprofeno",
     "inn_en": "Fenoprofen",
@@ -5054,6 +5911,74 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-FENOTEROL",
+    "inn_es": "Fenoterol",
+    "inn_en": "Fenoterol",
+    "dcb_pt": "Fenoterol",
+    "synonyms": [
+      "Fenoterol",
+      "Bromhidrato de fenoterol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista β2 de acción corta (retirado por seguridad cardiaca/asma)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 470-471, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncodilatación inhalada histórica (retirado del comercio por asociación controvertida con aumento de mortalidad en asma y efectos cardiacos β1, p. 471)"
+    ],
+    "mechanism_of_action": "Derivado del resorcinol agonista selectivo β2 de inicio rápido y duración de 4 a 6 h tras inhalación, con efectos arritmogénicos cardiacos atribuibles a activación de receptores β1 (pp. 470-471).",
+    "pk_oral_bioavailability": "Administración inhalada (duración 4 a 6 h; p. 471).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Derivado resorcinol resistente a COMT (p. 470).",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Retirado del comercio en mercados de referencia; sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Retirado del comercio por posible asociación con muertes por asma y arritmias β1 (p. 471); bloqueado sin dosis numérica ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 470-471, 498.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-FENOXIBENZAMINA",
+    "inn_es": "Fenoxibenzamina",
+    "inn_en": "Phenoxybenzamine",
+    "dcb_pt": "Fenoxibenzamina",
+    "synonyms": [
+      "Fenoxibenzamina",
+      "Phenoxybenzamine",
+      "Clorhidrato de fenoxibenzamina"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA-NO-SELECTIVOS",
+    "category": "Antagonista irreversible no selectivo de receptores adrenérgicos α",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 482-484, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Preparación preoperatoria y tratamiento prolongado de feocromocitoma (inoperable o maligno) para controlar episodios de hipertensión grave y lesión miocárdica por catecolaminas (pp. 484, 500)",
+      "Uso fuera de etiqueta en hiperreflexia autonómica tras sección transversal medular (p. 484)"
+    ],
+    "mechanism_of_action": "Haloalquilamina que produce bloqueo irreversible covalente no selectivo de receptores adrenérgicos α1 y α2 (también bloquea captación neuronal y extraneuronal de aminas); reduce resistencia periférica con hipotensión postural y taquicardia refleja (pp. 482-484, 500).",
+    "pk_oral_bioavailability": "Administración oral con bloqueo α prolongado de duración extendida (pp. 484, 500).",
+    "pk_half_life": "Bloqueo covalente irreversible prolongado (p. 482, 500).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Alquilación covalente de receptores α; no especificado detalladamente en Cap. 14.",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Feocromocitoma preoperatorio en adultos VO (iniciar 1 a 3 semanas antes de la cirugía; establecer bloqueo α ANTES de iniciar cualquier betabloqueante): inicio 10 mg VO cada 12 h, aumentando cada 2 días hasta controlar la presión arterial · dosis diaria habitual 40 a 120 mg/día en 2 o 3 dosis divididas (p. 484).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14; vigilar hipotensión postural y taquicardia refleja.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Hipotensión postural, taquicardia refleja, arritmias/isquemia coronaria e inhibición reversible de la eyaculación; mutágena en prueba de Ames y tumorigénica en animales (p. 484).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 482-484, 500.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-FENTANILO",
@@ -5091,6 +6016,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 23 (Analgésicos opioides), pp. 846-848; CH-24 pp. 883-885; CH-25 p. 928; APP-01 p. 2914. Citación conjunta: Cap. 24 pp. 883-885, Cap. 25 p. 928 y Apéndice I p. 2914.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-FENTOLAMINA",
+    "inn_es": "Fentolamina",
+    "inn_en": "Phentolamine",
+    "dcb_pt": "Fentolamina",
+    "synonyms": [
+      "Fentolamina",
+      "Phentolamine",
+      "Mesilato de fentolamina"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA-NO-SELECTIVOS",
+    "category": "Antagonista competitivo no selectivo de receptores α (rescate extravasación/feocromocitoma)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 461, 483-484, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Rescate local por infiltración para prevenir necrosis dérmica tras extravasación de norepinefrina u otros agonistas α (pp. 461, 484)",
+      "Control a corto plazo de crisis hipertensivas en feocromocitoma, retirada brusca de clonidina o interacción tiramina-IMAO (p. 484)",
+      "Reversión de anestesia local de tejidos blandos inducida con vasoconstrictor simpaticomimético (p. 484)"
+    ],
+    "mechanism_of_action": "Imidazolina antagonista competitiva no selectiva con afinidades similares por receptores adrenérgicos α1 y α2; reduce resistencia periférica y revierte vasoconstricción α local (pp. 483-484).",
+    "pk_oral_bioavailability": "Administración IV/IM e infiltración local subcutánea (pp. 461, 484).",
+    "pk_half_life": "Acción corta (control agudo; p. 484).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado detalladamente en Cap. 14.",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Prevención/control de episodios hipertensivos en feocromocitoma en adultos (administrar con precaución; la inyección IV rápida puede provocar hipotensión grave, Goodman 14e p. 484): preoperatorio 5 mg IV o IM 1 a 2 h antes de la cirugía (repetible según necesidad) · intraoperatorio 5 mg IV según indicación para paroxismos hipertensivos [FDA label: Phentolamine Mesylate for Injection IV/IM, setid e146c7ee-d2fa-433c-8768-0945e4ff0990, pub. 2024-08-19].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Hipotensión grave (si IV rápida), taquicardia refleja/arritmias/IAM y estimulación de ácido gástrico y músculo liso GI (precaución en úlcera péptica; p. 484).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 461, 483-484, 500.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-FINASTERIDA",
@@ -5729,6 +6690,74 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-GUANABENZ",
+    "inn_es": "Guanabenz",
+    "inn_en": "Guanabenz",
+    "dcb_pt": "Guanabenz",
+    "synonyms": [
+      "Guanabenz",
+      "Acetato de guanabenz"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA2",
+    "category": "Agonista adrenérgico α2 de acción central",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 466, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial sistémica (pp. 466, 499)"
+    ],
+    "mechanism_of_action": "Agonista adrenérgico α2 de acción central que disminuye la presión arterial mediante supresión del tono simpático eferente central por mecanismo similar a clonidina y guanfacina (p. 466).",
+    "pk_oral_bioavailability": "Administración oral (p. 466).",
+    "pk_half_life": "4 a 6 h (p. 466).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolismo hepático extenso (p. 466).",
+    "elimination_route": "Eliminación principalmente tras metabolismo hepático (p. 466).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal primario detallado en Cap. 14 (metabolismo hepático extenso).",
+    "hepatic_adjustment_summary": "Sufre metabolismo hepático amplio: puede requerir ajuste de dosis en pacientes con cirrosis hepática (p. 466).",
+    "pregnancy_lactation_summary": "Efectos adversos (xerostomía y sedación) similares a clonidina (p. 466). Bloqueado: sin dosis numérica en Goodman 14e ni etiqueta clínica activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 466, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-GUANFACINA",
+    "inn_es": "Guanfacina",
+    "inn_en": "Guanfacine",
+    "dcb_pt": "Guanfacina",
+    "synonyms": [
+      "Guanfacina",
+      "Guanfacine",
+      "Clorhidrato de guanfacina"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA2",
+    "category": "Agonista altamente selectivo de receptores α2A centrales",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 466, 482, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial sistémica (p. 466)",
+      "Trastorno por déficit de atención e hiperactividad (TDAH) en liberación prolongada (niños/adolescentes 6-17 años, pp. 466, 482)"
+    ],
+    "mechanism_of_action": "Agonista más selectivo que clonidina por receptores adrenérgicos α2 (especialmente α2A) en el tronco encefálico; suprime la descarga simpática eferente y reduce la presión arterial con eficacia similar a clonidina pero menor incidencia/intensidad de hipertensión de rebote por su semivida más prolongada (pp. 466, 482).",
+    "pk_oral_bioavailability": "Buena absorción tras administración oral (p. 466).",
+    "pk_half_life": "12 a 24 h (p. 466).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "~50% metabolizada principalmente por CYP3A4 (inhibidores e inductores de CYP3A4 alteran el AUC; p. 466).",
+    "elimination_route": "~50% eliminada sin modificaciones en la orina (p. 466).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (administrar al acostarse para minimizar somnolencia; vigilar inhibidores/inductores CYP3A4): inicio 1 mg VO cada 24 h al acostarse · si respuesta insuficiente tras 3 a 4 semanas puede aumentarse a 2 mg/día (reacciones adversas aumentan marcadamente con >3 mg/día) [FDA label: Guanfacine Hydrochloride tablets, setid 1b1063ba-fee3-4540-9139-db4b915f82e2, pub. 2026-04-10].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "~50% se excreta intacta en orina; valorar ajuste/monitorización en insuficiencia renal (p. 466).",
+    "hepatic_adjustment_summary": "~50% metabolizada por CYP3A4 hepático; vigilar hepatopatía e interacciones CYP3A4 (p. 466).",
+    "pregnancy_lactation_summary": "Puede causar síndrome de abstinencia tras suspensión súbita, aunque menos frecuente y más leve que clonidina (p. 466). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 466, 482, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-HALOPERIDOL",
     "inn_es": "Haloperidol",
     "inn_en": "Haloperidol",
@@ -6095,6 +7124,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-INDACATEROL",
+    "inn_es": "Indacaterol",
+    "inn_en": "Indacaterol",
+    "dcb_pt": "Indacaterol",
+    "synonyms": [
+      "Indacaterol",
+      "Maleato de indacaterol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista β2 de acción muy prolongada (VLABA) una vez al día para EPOC",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 472, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento broncodilatador de mantenimiento una vez al día en EPOC (NO recomendado para asma, p. 472)"
+    ],
+    "mechanism_of_action": "Primer agonista β2 de acción muy prolongada (VLABA) de alta eficacia intrínseca, inicio rápido y administración cada 24 h en EPOC, con escasa taquifilaxis y sin antagonizar la acción de agonistas β2 de acción corta (p. 472).",
+    "pk_oral_bioavailability": "Administración inhalada cada 24 h (p. 472).",
+    "pk_half_life": "Acción broncodilatadora de 24 h (p. 472).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "No recomendado para el tratamiento del asma (p. 472). Bloqueado: sin dosis numérica en Goodman 14e ni etiqueta clínica activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 472, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-INDOMETACINA",
     "inn_es": "Indometacina",
     "inn_en": "Indomethacin",
@@ -6131,6 +7193,39 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-INDORAMINA",
+    "inn_es": "Indoramina",
+    "inn_en": "Indoramin",
+    "dcb_pt": "Indoramina",
+    "synonyms": [
+      "Indoramina",
+      "Indoramin"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista selectivo α1 (y H1/5-HT) no disponible en EE.UU.",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 489",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial, hiperplasia prostática benigna, profilaxis de migraña y síndrome de Raynaud fuera de EE.UU. (p. 489)"
+    ],
+    "mechanism_of_action": "Antagonista competitivo selectivo de receptores α1 que también antagoniza receptores H1 y 5-HT; reduce la presión arterial con mínima taquicardia refleja (p. 489).",
+    "pk_oral_bioavailability": "Administración oral fuera de EE.UU. (no disponible en EE.UU., p. 489).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Efectos adversos: sedación, xerostomía e incapacidad para eyacular; no disponible en EE.UU. (p. 489). Bloqueada sin dosis numérica ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 489.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-INSULINA-GLARGINA",
@@ -6312,6 +7407,43 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ISOPROTERENOL",
+    "inn_es": "Isoproterenol",
+    "inn_en": "Isoproterenol",
+    "dcb_pt": "Isoprenalina",
+    "synonyms": [
+      "Isoproterenol",
+      "Isoprenalina",
+      "Isopropilnorepinefrina",
+      "Isopropilarterenol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA-CARDIACOS",
+    "category": "Agonista potente no selectivo de receptores adrenérgicos β (β1 + β2)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 467-468, 478-479, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Urgencia en bradicardia grave con compromiso hemodinámico o bloqueo cardiaco completo antes de insertar marcapasos (pp. 468, 479, 498)",
+      "Taquicardia ventricular polimorfa (torsades de pointes) refractaria (pp. 467-468)",
+      "Estados de choque seleccionados y broncodilatación histórica (sustituido en asma/choque por agonistas selectivos; pp. 468, 498)"
+    ],
+    "mechanism_of_action": "Catecolamina sintética agonista potente no selectiva de receptores β (β1 y β2) con afinidad prácticamente nula por receptores α; produce marcado efecto inotrópico/cronotrópico positivo (aumentando gasto cardiaco), vasodilatación periférica β2 (reduce resistencia periférica y PA diastólica/media) y relajación del músculo liso bronquial (pp. 467-468).",
+    "pk_oral_bioavailability": "Absorción rápida por vía parenteral o aerosol; inactivo por vía oral por metabolismo hepático/tisular COMT (p. 467).",
+    "pk_half_life": "Duración breve (algo mayor que epinefrina por baja afinidad por MAO y NET; p. 467).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolizado principalmente por COMT en hígado y otros tejidos; sustrato pobre para MAO y recaptación NET (p. 467).",
+    "elimination_route": "Eliminación rápida tras O-metilación por COMT (p. 467).",
+    "guardia_adult_dosing": "Uso hospitalario IV en adultos bajo monitoreo ECG/hemodinámico continuo (iniciar con la dosis mínima eficaz y titular según respuesta): estados de choque e hipoperfusión infusión IV 0.5 a 5 mcg/min | broncoespasmo durante anestesia inyección IV 10 a 20 mcg [FDA label: Isoproterenol hydrochloride Injection IV, setid 051acbc2-7bf8-4059-e063-6394a90a115b, pub. 2026-11-12].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal específico en Cap. 14; titulación hemodinámica continua.",
+    "hepatic_adjustment_summary": "Metabolizado por COMT hepática y tisular; titulación según respuesta clínica.",
+    "pregnancy_lactation_summary": "Alto riesgo de taquiarritmias e isquemia miocárdica en arteriopatía coronaria (p. 468). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 467-468, 478-479, 498.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-ITRACONAZOL",
@@ -6561,6 +7693,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-LABETALOL",
+    "inn_es": "Labetalol",
+    "inn_en": "Labetalol",
+    "dcb_pt": "Labetalol",
+    "synonyms": [
+      "Labetalol",
+      "Clorhidrato de labetalol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante de 3ª generación con bloqueo dual α1 y β (oral e IV)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-493, 501, 506-507",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial crónica por vía oral (p. 507)",
+      "Emergencias hipertensivas (hipertensión aguda grave) por vía IV, incluyendo crisis hipertensiva inducida por el embarazo por baja transferencia placentaria (p. 507)"
+    ],
+    "mechanism_of_action": "Mezcla equimolar de 4 diastereoisómeros (R,R principal bloqueador β con ASI β2; S,R principal bloqueador α1) con antagonismo competitivo β1/β2 (5-10× más potente que α1), bloqueo selectivo α1 vasodilatador e inhibición de recaptación neuronal de norepinefrina; reduce resistencia vascular manteniendo gasto cardiaco y flujo cerebral/renal/coronario (pp. 506-507).",
+    "pk_oral_bioavailability": "Absorción intestinal >90% con amplio metabolismo de primer paso; biodisponibilidad ~20% a 40% (~33%, aumenta con alimentos); inicio IV en 2-5 min, pico 5-15 min, duración 2-4 h (pp. 491, 507).",
+    "pk_half_life": "~3 a 4 h (Cuadro 14-3) / ~8 h texto (~15 h isómero R,R; pp. 491, 507).",
+    "pk_protein_binding": "~50% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Metabolismo hepático rápido dependiente del flujo sanguíneo hepático (p. 507).",
+    "elimination_route": "Muy poco fármaco intacto aparece en orina (p. 507).",
+    "guardia_adult_dosing": "Hipertensión crónica en adultos VO: inicio 100 mg VO cada 12 h · titular en incrementos de 100 mg cada 12 h cada 2 a 3 días según PA de pie · mantenimiento habitual 200 a 400 mg VO cada 12 h [FDA label: Labetalol Hydrochloride oral tablets, setid 04f9dcdf-4023-48ee-9e7d-ca9366d9db72, pub. 2026-05-22] | Emergencia hipertensiva hospitalaria IV (mantener paciente en decúbito supino por hipotensión postural): inyección IV lenta inicial 20 mg en 2 min (0.25 mg/kg), midiendo PA a los 5 y 10 min [FDA label: Labetalol Hydrochloride Injection IV, setid 1b96ddc9-d0c3-488a-a113-66491fd3d899, pub. 2026-06-03].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Excreción renal inalterada mínima; mantiene flujo sanguíneo renal (p. 507).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso sensible al flujo sanguíneo hepático; asociado con lesión hepática en un número limitado de pacientes (vigilar PFH; p. 507).",
+    "pregnancy_lactation_summary": "Utilizable en crisis hipertensiva inducida por el embarazo debido a su escasa liposolubilidad y baja transferencia placentaria (p. 507).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-493, 501, 506-507.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-LAMOTRIGINA",
     "inn_es": "Lamotrigina",
     "inn_en": "Lamotrigine",
@@ -6697,6 +7863,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-LEVALBUTEROL",
+    "inn_es": "Levalbuterol",
+    "inn_en": "Levalbuterol",
+    "dcb_pt": "Levosalbutamol",
+    "synonyms": [
+      "Levalbuterol",
+      "Levosalbutamol",
+      "R-salbutamol",
+      "Clorhidrato de levalbuterol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Broncodilatador β2 selectivo de acción corta (enantiómero R de salbutamol)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 470, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento y prevención del broncoespasmo en asma y EPOC (pp. 470, 498)"
+    ],
+    "mechanism_of_action": "Enantiómero R activo del salbutamol racémico; agonista selectivo de receptores adrenérgicos β2 bronquiales que relaja el músculo liso bronquial con propiedades PK/PD similares a salbutamol (p. 470).",
+    "pk_oral_bioavailability": "Disponible para inhalación por nebulizador e inhalador de dosis medida sin CFC (p. 470).",
+    "pk_half_life": "Similar a salbutamol (acción broncodilatadora 3 a 4 h; p. 470).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Similar a salbutamol (no es sustrato de COMT; pp. 469-470).",
+    "elimination_route": "Similar a salbutamol (p. 470).",
+    "guardia_adult_dosing": "Broncoespasmo en adultos y adolescentes >=12 años (inhalación oral mediante nebulizador estándar con compresor): 0.63 mg nebulizados cada 6 a 8 h (tres veces al día); dosis máxima recomendada 1.25 mg tres veces al día [FDA label: Levalbuterol Inhalation Solution, setid 56cb1f4b-ddf4-0661-e063-6394a90a9c45, pub. 2026-07-17].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal específico detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Precaución en enfermedad cardiovascular subyacente; menor riesgo sistémico por vía inhalada (pp. 472-473). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 470, 498.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-LEVETIRACETAM",
@@ -6952,6 +8153,40 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1934–1935, 1941–1943, 1950, 1956]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-LISDEXANFETAMINA",
+    "inn_es": "Lisdexanfetamina",
+    "inn_en": "Lisdexamfetamine",
+    "dcb_pt": "Lisdexanfetamina",
+    "synonyms": [
+      "Lisdexanfetamina",
+      "Lisdexamfetamine",
+      "Dimesilato de lisdexanfetamina"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Profármaco estimulante del SNC (conversión sanguínea a D-anfetamina)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 477, 481-482",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Trastorno por déficit de atención e hiperactividad (TDAH) en niños, adolescentes y adultos (pp. 477, 482)"
+    ],
+    "mechanism_of_action": "Profármaco terapéuticamente inactivo que se convierte principalmente en la sangre en L-lisina y D-anfetamina activa, proporcionando acción prolongada una vez al día en TDAH (pp. 477, 482).",
+    "pk_oral_bioavailability": "Administración oral una vez al día por la mañana (pp. 477, 482).",
+    "pk_half_life": "Acción prolongada de una toma diaria tras conversión sanguínea a D-anfetamina (pp. 477, 482).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Hidrólisis sanguínea a lisina y D-anfetamina (p. 477).",
+    "elimination_route": "Eliminación renal de D-anfetamina y metabolitos (requiere techo en insuficiencia renal grave).",
+    "guardia_adult_dosing": "TDAH en adultos VO (evaluar cardiopatía y tics antes de iniciar; administrar cada mañana): inicio 30 mg VO cada 24 h · titular en incrementos de 10 a 20 mg semanales · rango recomendado 30 a 70 mg/día (máx. 70 mg/día; trastorno por atracón en adultos 50 a 70 mg/día; máx. 50 mg/día en ERC grave y 30 mg/día en ERT) [FDA label: Lisdexamfetamine Dimesylate capsules, setid 2cedb4c2-1e40-4bc4-b9f4-127150c4afbd, pub. 2026-09-11].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Insuficiencia renal grave: dosis máxima 50 mg/día; enfermedad renal terminal (ERT): dosis máxima 30 mg/día (etiqueta FDA).",
+    "hepatic_adjustment_summary": "Conversión sanguínea primaria (no dependiente de CYP hepático); sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Efectos adversos: disminución de apetito/peso, insomnio, mareos, xerostomía, irritabilidad y cefalea (p. 477); precauciones de clase anfetamina.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 477, 481-482.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-LISINOPRIL",
@@ -7303,6 +8538,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MEFENTERMINA",
+    "inn_es": "Mefentermina",
+    "inn_en": "Mephentermine",
+    "dcb_pt": "Mefentermina",
+    "synonyms": [
+      "Mefentermina",
+      "Mephentermine"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA1",
+    "category": "Vasopresor α1 de acción directa e indirecta",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 463, 478, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de hipotensión y estados de choque seleccionados (pp. 463, 478, 499)"
+    ],
+    "mechanism_of_action": "Agente simpaticomimético vasoconstrictor α1 que actúa de forma directa sobre receptores adrenérgicos α1 e indirecta liberando norepinefrina endógena (pp. 463, 499).",
+    "pk_oral_bioavailability": "Administración parenteral (p. 463).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 14; bloqueado por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 463, 478, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MELOXICAM",
     "inn_es": "Meloxicam",
     "inn_en": "Meloxicam",
@@ -7479,6 +8747,108 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-METANFETAMINA",
+    "inn_es": "Metanfetamina",
+    "inn_en": "Methamphetamine",
+    "dcb_pt": "Metanfetamina",
+    "synonyms": [
+      "Metanfetamina",
+      "Methamphetamine",
+      "Clorhidrato de metanfetamina"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Simpaticomimético de acción central potente (Lista II)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 476, 481, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Uso médico muy restringido en TDAH refractario y obesidad a corto plazo bajo estricta supervisión (alto potencial de abuso; pp. 476, 481, 499)"
+    ],
+    "mechanism_of_action": "Análogo N-metilado de anfetamina que libera dopamina y otras monoaminas en el SNC e inhibe VMAT, transportadores neuronales y MAO; ejerce estimulación central más pronunciada con menores acciones periféricas en dosis bajas, pero eleva PA sistólica/diastólica y presión pulmonar en dosis mayores (p. 476).",
+    "pk_oral_bioavailability": "Administración oral con alta penetración central (p. 476).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Resistente a MAO por grupo α-metilo; inhibe MAO (pp. 451, 476).",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "TDAH en adultos/pacientes seleccionados VO (evaluar cardiopatía y tics antes de iniciar; evitar tomas nocturnas por insomnio; sustancia controlada Lista II): inicio 5 mg VO una o dos veces al día · aumentar en incrementos de 5 mg cada semana según respuesta · rango habitual 20 a 25 mg/día [FDA label: Methamphetamine Hydrochloride tablets, setid d0905e2c-a02f-ec4f-59a3-6f7ad0acbbf6, pub. 2025-11-07].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Alto riesgo de abuso, dependencia, psicosis paranoide, arritmias e hipertensión pulmonar/sistémica (pp. 476, 499).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 476, 481, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-METAPROTERENOL",
+    "inn_es": "Metaproterenol",
+    "inn_en": "Metaproterenol",
+    "dcb_pt": "Orciprenalina",
+    "synonyms": [
+      "Metaproterenol",
+      "Orciprenalina",
+      "Sulfato de metaproterenol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Broncodilatador β2 selectivo de acción corta (resorcinol)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 469-470, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncoespasmo agudo y tratamiento a largo plazo de asma y enfermedades obstructivas de las vías respiratorias (p. 470)"
+    ],
+    "mechanism_of_action": "Derivado del resorcinol (3,5-dihidroxi) resistente a metilación por COMT, agonista β2 de acción corta menos selectivo que salbutamol o terbutalina y por tanto con mayor propensión a estimulación cardiaca β1 (pp. 469-470).",
+    "pk_oral_bioavailability": "~40% absorbido en forma activa tras administración oral; inicio rápido inhalado (duración varias horas; VO dura 3 a 4 h) (p. 470).",
+    "pk_half_life": "Duración de acción 3 a 4 h VO (p. 470).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Resistente a COMT; conjugación con ácido glucurónico (p. 470).",
+    "elimination_route": "Excreción urinaria predominante como conjugados de ácido glucurónico (p. 470).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Mayor propensión a estimulación cardiaca que salbutamol (p. 470). Bloqueado: sin dosis numérica en Goodman 14e ni etiqueta clínica activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 469-470, 498.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-METARAMINOL",
+    "inn_es": "Metaraminol",
+    "inn_en": "Metaraminol",
+    "dcb_pt": "Metaraminol",
+    "synonyms": [
+      "Metaraminol",
+      "Bitartrato de metaraminol"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA1",
+    "category": "Agonista α1 de acción directa e indirecta",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 463-464, 478, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de estados de hipotensión y choque (pp. 464, 478)",
+      "Uso fuera de etiqueta histórico en taquicardia auricular paroxística asociada con hipotensión (p. 464)"
+    ],
+    "mechanism_of_action": "Amina simpaticomimética (3-OH, α-metil) que ejerce agonismo directo sobre receptores adrenérgicos vasculares α1 y acción indirecta liberando norepinefrina endógena de terminaciones simpáticas (pp. 450, 463-464, 499).",
+    "pk_oral_bioavailability": "Administración parenteral (p. 464).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Resistente a MAO por sustitución en carbono α y a COMT por ausencia de catecol 3,4-OH (pp. 450-451).",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Vigilar perfusión renal durante uso vasopresor; sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 14; bloqueado por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 463-464, 478, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-METFORMINA",
     "inn_es": "Metformina",
     "inn_en": "Metformin",
@@ -7515,6 +8885,75 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Powers, D’Alessio), pp. 1912–1959; Apéndice I (Datos farmacocinéticos), pp. 2881–2976. [Páginas PDF: 1933, 1936–1939, 1949, 1955; 2931]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-METILDOPA",
+    "inn_es": "Metildopa",
+    "inn_en": "Methyldopa",
+    "dcb_pt": "Metildopa",
+    "synonyms": [
+      "Metildopa",
+      "α-metildopa",
+      "Alfa-metildopa",
+      "Methyldopa"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA2",
+    "category": "Antihipertensivo α2 central (profármaco de α-metilnorepinefrina)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 466, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial sistémica (antihipertensivo de acción central, pp. 466, 499)"
+    ],
+    "mechanism_of_action": "Profármaco (α-metil-3,4-dihidroxifenilalanina) metabolizado en el encéfalo a α-metilnorepinefrina, un agonista eficaz de receptores adrenérgicos α2 centrales que reduce la descarga simpática y la presión arterial de modo similar a clonidina (pp. 466, 499).",
+    "pk_oral_bioavailability": "Administración oral con paso al SNC para biotransformación central (pp. 466, 499).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Biotransformación en SNC a α-metilnorepinefrina (transmisor agonista α2 activo; pp. 466, 499).",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (incrementar dosis por la noche para reducir sedación; si se añade a otro antihipertensivo no tiazídico limitar inicio a 500 mg/día divididos): inicio 250 mg VO cada 8 a 12 h durante las primeras 48 h · ajustar cada >=2 días según respuesta clínica [FDA label: Methyldopa oral tablets, setid 9e22e1d8-04ec-4b67-92ea-b09c706f2703, pub. 2025-03-28].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal específico en Cap. 14 (desarrollo ampliado en Cap. 32).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico en Cap. 14 (desarrollo ampliado en Cap. 32).",
+    "pregnancy_lactation_summary": "Desarrollo clínico detallado en embarazo en Cap. 32; perfil de efectos centrales α2 (sedación, xerostomía) en Cap. 14 (pp. 466, 499).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 466, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-METILFENIDATO",
+    "inn_es": "Metilfenidato",
+    "inn_en": "Methylphenidate",
+    "dcb_pt": "Metilfenidato",
+    "synonyms": [
+      "Metilfenidato",
+      "Methylphenidate",
+      "Clorhidrato de metilfenidato"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Estimulante del SNC derivado piperidínico (Lista II)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 476-477, 481-482, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Trastorno por déficit de atención e hiperactividad (TDAH) en niños y adultos y narcolepsia (pp. 476, 481-482, 499)"
+    ],
+    "mechanism_of_action": "Derivado de piperidina estructuralmente relacionado con anfetamina que estimula el SNC (más sobre actividad mental que motora; en sobredosis produce convulsiones) mediante modulación de monoaminas corticales (pp. 476-477, 482).",
+    "pk_oral_bioavailability": "Buena absorción oral; Tmax ~2 h; concentraciones cerebrales superan las plasmáticas (pp. 476-477).",
+    "pk_half_life": "Enantiómero (+) más potente ~6 h; enantiómero (–) ~4 h (p. 477).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Desesterificación metabólica rápida a ácido ritalínico (80% de la dosis; p. 477).",
+    "elimination_route": "Excreción urinaria predominante como ácido ritalínico (80%; p. 477).",
+    "guardia_adult_dosing": "TDAH en adultos (<=65 años) VO liberación prolongada (evaluar cardiopatía y tics antes de iniciar; administrar por la mañana y tragar entero sin partir ni triturar; contraindicado en glaucoma, Goodman 14e p. 477): inicio 18 mg o 36 mg VO una vez al día (titulación semanal en incrementos de 18 mg; en pediatría 5 mg mañana/almuerzo hasta máx. 60 mg/día IR, p. 482) [FDA label: Methylphenidate Hydrochloride ER tablets, setid 18024571-4505-6d51-e063-6294a90a1972, pub. 2026-08-17].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Excreción urinaria como ácido ritalínico inactivo (80%); sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Metabolismo por desesterificación (carboxilesterasas); sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "CONTRAINDICADO en pacientes con glaucoma (p. 477); potencial de abuso (Lista II), insomnio, anorexia y posible supresión del crecimiento en niños (pp. 476, 482).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 476-477, 481-482, 499.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-METILPREDNISOLONA",
@@ -7701,6 +9140,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-METOXAMINA",
+    "inn_es": "Metoxamina",
+    "inn_en": "Methoxamine",
+    "dcb_pt": "Metoxamina",
+    "synonyms": [
+      "Metoxamina",
+      "Methoxamine"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA1",
+    "category": "Agonista selectivo α1 directo (descontinuado en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450, 463-464, 478, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Uso histórico como vasoconstrictor selectivo α1 en hipotensión y estados de choque (descontinuado en EE.UU., pp. 463, 478)"
+    ],
+    "mechanism_of_action": "Vasoconstrictor directo selectivo de receptores adrenérgicos α1 (2,5-dimetoxi, α-metil) con acciones farmacológicas similares a fenilefrina y bradicardia refleja (pp. 450, 463-464, 499).",
+    "pk_oral_bioavailability": "Parenteral histórico (descontinuado en EE.UU., p. 463).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No es sustrato de COMT ni MAO por sustitución aromática 2,5-dimetoxi y α-metilo (pp. 450-451).",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Descontinuado en EE.UU.; sin ajuste renal detallado en Cap. 14 (p. 463).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Descontinuado en EE.UU. (p. 463); bloqueado por ausencia de dosis numérica en Goodman 14e y sin etiqueta activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450, 463-464, 478, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-METRONIDAZOL",
     "inn_es": "Metronidazol",
     "inn_en": "Metronidazole",
@@ -7775,6 +9247,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MIDODRINA",
+    "inn_es": "Midodrina",
+    "inn_en": "Midodrine",
+    "dcb_pt": "Midodrina",
+    "synonyms": [
+      "Midodrina",
+      "Midodrine",
+      "Desglimidodrina"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA1",
+    "category": "Profármaco oral agonista selectivo de receptores α1",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 463-464, 478-479, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipotensión ortostática / postural por insuficiencia del sistema nervioso autónomo (pp. 464, 479, 499)"
+    ],
+    "mechanism_of_action": "Profármaco oral convertido in vivo en su metabolito activo desglimidodrina, un agonista directo selectivo de receptores α1 que induce contracción del músculo liso arterial y venoso elevando la presión arterial (pp. 463-464, 499).",
+    "pk_oral_bioavailability": "Eficaz por vía oral; desglimidodrina alcanza Cpmax en ~1 h y mantiene acción por 4 a 6 h (p. 464).",
+    "pk_half_life": "Desglimidodrina ~3 h (duración de acción 4 a 6 h; p. 464).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Activación metabólica enzimática del profármaco midodrina a desglimidodrina (p. 464).",
+    "elimination_route": "Eliminación tras biotransformación (t1/2 ~3 h; p. 464).",
+    "guardia_adult_dosing": "Hipotensión ortostática neurógena en adultos VO (administrar solo cuando el paciente permanecerá erguido y evitar dosis dentro de las 4 h previas a acostarse para prevenir hipertensión en decúbito dorsal): 2.5 a 10 mg VO tres veces al día, titulando cuidadosamente según presión arterial (p. 464).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14; vigilar retención urinaria e hipertensión supina.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Riesgo frecuente de hipertensión en decúbito dorsal (elevar cabecera de la cama y evitar tomas nocturnas; p. 464). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 463-464, 478-479, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MIDOSTAURINA",
     "inn_es": "Midostaurina",
     "inn_en": "Midostaurin",
@@ -7805,6 +9311,40 @@
     "validation_status": "validated",
     "dosing_source": null,
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-MIRABEGRON",
+    "inn_es": "Mirabegrón",
+    "inn_en": "Mirabegron",
+    "dcb_pt": "Mirabegrona",
+    "synonyms": [
+      "Mirabegrón",
+      "Mirabegrona",
+      "Mirabegron"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA3",
+    "category": "Agonista selectivo de receptores adrenérgicos β3 (hiperactividad vesical)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 473, 481, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Incontinencia urinaria y síndrome de hiperactividad vesical en adultos (pp. 473, 499)"
+    ],
+    "mechanism_of_action": "Agonista selectivo de receptores adrenérgicos β3 en el músculo detrusor vesical; induce relajación del detrusor y aumenta la capacidad vesical, evitando micción imperiosa. Además es inhibidor moderado de CYP2D6 (pp. 473, 499).",
+    "pk_oral_bioavailability": "Administración oral en comprimidos de liberación prolongada (p. 473).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Inhibidor moderado de CYP2D6 (puede elevar concentraciones de metoprolol, desipramina y digoxina; pp. 473, 499).",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Síndrome de vejiga hiperactiva en adultos VO (comprimidos de liberación prolongada: tragar enteros con agua, con o sin alimentos; no masticar, partir ni triturar): inicio 25 mg VO cada 24 h · tras 4 a 8 semanas puede aumentarse a 50 mg VO cada 24 h según respuesta y tolerabilidad [FDA label: Mirabegron extended-release tablets, setid 0562af5d-1a1a-4174-be46-ca37f9d2bdbe, pub. 2026-11-23].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Ajustar/limitar dosis en insuficiencia renal grave según etiqueta FDA; controlar presión arterial.",
+    "hepatic_adjustment_summary": "Ajustar/limitar dosis en insuficiencia hepática moderada y evitar en grave según etiqueta FDA.",
+    "pregnancy_lactation_summary": "Vigilar aumento de presión arterial, infecciones urinarias, cefalea e interacciones por inhibición de CYP2D6 (p. 473). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 473, 481, 499.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-MISOPROSTOL",
@@ -7840,6 +9380,41 @@
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53 pp. 2012-2013, 2020, 2024; Cap. 48 pp. 1818, 1829, 1836; Cap. 54 p. 2038",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-MODAFINILO",
+    "inn_es": "Modafinilo",
+    "inn_en": "Modafinil",
+    "dcb_pt": "Modafinila",
+    "synonyms": [
+      "Modafinilo",
+      "Modafinila",
+      "Modafinil",
+      "Provigil"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Promotor de la vigilia de primera línea en narcolepsia (Lista IV)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 481",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Primera línea en narcolepsia (hipersomnia y ataques de sueño diurno; p. 481)"
+    ],
+    "mechanism_of_action": "Estimulante del SNC (mezcla racémica de enantiómeros R y S, sustancia controlada Lista IV) que promueve la vigilia por mecanismo no dilucidado por completo, distinto al perfil clásico de abuso de las anfetaminas (p. 481).",
+    "pk_oral_bioavailability": "Administración oral una vez al día por la mañana (p. 481).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado detalladamente en Cap. 14.",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Narcolepsia o apnea obstructiva del sueño (con CPAP) en adultos VO: 200 mg VO una vez al día por la mañana | trastorno del sueño por trabajo en turnos: 200 mg VO ~1 h antes del turno | insuficiencia hepática grave: reducir a 100 mg/día [FDA label: Provigil (modafinil), setid 0391f182-1958-9fef-a944-53b229ce99e7, pub. 2026-12-16].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14; considerar dosis menor en ancianos.",
+    "hepatic_adjustment_summary": "Insuficiencia hepática grave: reducir la dosis a la mitad (100 mg/día según etiqueta FDA).",
+    "pregnancy_lactation_summary": "Primera línea frente a anfetaminas en narcolepsia por menor riesgo de abuso/tolerancia (p. 481). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 481.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-MOEXIPRIL",
@@ -7986,6 +9561,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MOXONIDINA",
+    "inn_es": "Moxonidina",
+    "inn_en": "Moxonidine",
+    "dcb_pt": "Moxonidina",
+    "synonyms": [
+      "Moxonidina",
+      "Moxonidine"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA2",
+    "category": "Agonista mixto α2 y receptor I1 de imidazolina",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 466-467",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial sistémica y dolor neuropático (interacción analgésica sinérgica con opioides, pp. 466-467)"
+    ],
+    "mechanism_of_action": "Agonista mixto de receptores adrenérgicos α2 y receptores I1 de imidazolina en el SNC que reduce la estimulación simpática eferente central y la presión arterial, además de ejercer actividad analgésica sinérgica con agonistas opioides (pp. 466-467).",
+    "pk_oral_bioavailability": "Administración oral (no aprobada en EE.UU.).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 14; bloqueada por ausencia de dosis numérica en Goodman 14e y ausencia de etiqueta clínica en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 466-467.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-N-ACETILCISTEINA",
     "inn_es": "N-acetilcisteína",
     "inn_en": "N-acetylcysteine",
@@ -8054,6 +9662,39 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-NADOLOL",
+    "inn_es": "Nadolol",
+    "inn_en": "Nadolol",
+    "dcb_pt": "Nadolol",
+    "synonyms": [
+      "Nadolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante no selectivo (1ª generación) hidrofílico de acción prolongada",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 491, 497, 500, 502-503",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial y angina de pecho (p. 503)",
+      "Usos fuera de etiqueta: prevención primaria de sangrado varicoso en hipertensión portal por cirrosis, profilaxis de migraña y temblores parkinsonianos (pp. 497, 503)"
+    ],
+    "mechanism_of_action": "Antagonista no selectivo de acción prolongada con igual afinidad por receptores β1 y β2, sin actividad simpaticomimética intrínseca ni estabilizadora de membrana; su baja liposolubilidad reduce la penetración en el SNC (pp. 491, 502-503).",
+    "pk_oral_bioavailability": "Absorción intestinal incompleta (~30%); biodisponibilidad oral ~30% a 50% (~35% texto) con menor variabilidad interindividual que propranolol (pp. 491, 503).",
+    "pk_half_life": "20 a 24 h (~20 h; permite administración cada 24 h; pp. 491, 503).",
+    "pk_protein_binding": "~30% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "No se metaboliza de manera extensa en el hígado (p. 503).",
+    "elimination_route": "Excreción urinaria predominante en forma intacta (p. 503).",
+    "guardia_adult_dosing": "Angina de pecho o hipertensión arterial en adultos VO (sin relación con comidas; suspender gradualmente en 1-2 semanas; reducir dosis en insuficiencia renal, Goodman 14e p. 503): inicio 40 mg VO cada 24 h · incrementar en 40 a 80 mg cada 3 a 7 días según respuesta y FC · mantenimiento habitual 40 a 80 mg/día (hasta 160-240 mg/día en angina si es necesario) [FDA label: Nadolol oral tablets, setid 2d126308-c58d-4950-9dcb-eaadb1a2054f, pub. 2026-03-19].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Se excreta intacto en gran parte por orina y se acumula en insuficiencia renal: la dosis DEBE reducirse o espaciarse en insuficiencia renal (p. 503).",
+    "hepatic_adjustment_summary": "Sin metabolismo hepático extenso; útil en hipertensión portal por cirrosis (pp. 497, 503).",
+    "pregnancy_lactation_summary": "Contraindicado en asma/broncoespasmo por bloqueo β2; seguridad limitada en embarazo (pp. 494-496).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 491, 497, 500, 502-503.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-NAFCILINA",
@@ -8160,6 +9801,39 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-NEBIVOLOL",
+    "inn_es": "Nebivolol",
+    "inn_en": "Nebivolol",
+    "dcb_pt": "Nebivolol",
+    "synonyms": [
+      "Nebivolol",
+      "Clorhidrato de nebivolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante de 3ª generación altamente selectivo β1 vasodilatador (vía NO/β3)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-491, 493-494, 501, 505-506, 508",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial sistémica con ventaja metabólica/vasodilatadora (pp. 493-494, 508)"
+    ],
+    "mechanism_of_action": "Racemato (D-isómero bloqueador β1 altamente selectivo, mayor selectividad β1 que bisoprolol; L-isómero estimula producción de óxido nítrico endotelial vía agonismo β3), sin ASI, sin estabilización de membrana y sin bloqueo α1; produce vasodilatación, reduce precarga/poscarga y mejora el perfil lipídico en dislipidemia (pp. 493-494, 505, 508).",
+    "pk_oral_bioavailability": "Lipófilo; absorción reducida por coadministración de clortalidona, hidroclorotiazida, teofilina o digoxina (p. 508).",
+    "pk_half_life": "Media terminal ~10 h (rango 11 a 30 h en Cuadro 14-3 según fenotipo CYP2D6; pp. 491, 508).",
+    "pk_protein_binding": "98% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Extenso metabolismo hepático de primer paso principalmente por CYP2D6 generando metabolitos hidroxilados activos (4-OH nebivolol) que conservan la eficacia incluso en polimorfismos CYP2D6 (p. 508).",
+    "elimination_route": "Eliminación tras metabolismo hepático CYP2D6 y conjugación (p. 508).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (con o sin alimentos; individualizar y vigilar durante titulación): inicio 5 mg VO cada 24 h · si requiere mayor control de PA, incrementar cada 2 semanas hasta un máximo de 40 mg VO cada 24 h | insuficiencia renal grave (ClCr <30 mL/min): iniciar con 2.5 mg VO cada 24 h y titular lentamente [FDA label: Nebivolol oral tablets, setid 0d4b1e1a-d5c3-4bdc-860d-387e8fd0b389, pub. 2026-06-03].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Insuficiencia renal grave (ClCr <30 mL/min): iniciar con 2.5 mg VO cada 24 h y titular lentamente (etiqueta FDA).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso por CYP2D6; reducir dosis inicial / evitar en insuficiencia hepática grave.",
+    "pregnancy_lactation_summary": "Alta selectividad β1 y vasodilatación mediada por NO; mantener precauciones de clase betabloqueante en asma, bradicardia y embarazo (pp. 494-496, 508).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-491, 493-494, 501, 505-506, 508.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-NELFINAVIR",
@@ -8584,6 +10258,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-OLODATEROL",
+    "inn_es": "Olodaterol",
+    "inn_en": "Olodaterol",
+    "dcb_pt": "Olodaterol",
+    "synonyms": [
+      "Olodaterol",
+      "Clorhidrato de olodaterol",
+      "Striverdi"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista β2 de acción muy prolongada (VLABA) una vez al día para EPOC",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 472",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento broncodilatador de mantenimiento una vez al día en EPOC (en monoterapia o combinado con tiotropio; NO recomendado para asma, p. 472)"
+    ],
+    "mechanism_of_action": "Agonista selectivo β2 de acción muy prolongada (VLABA) de administración cada 24 h para relajación sostenida del músculo liso bronquial en EPOC (p. 472).",
+    "pk_oral_bioavailability": "Inhalación oral una vez al día (p. 472).",
+    "pk_half_life": "Acción broncodilatadora de 24 h (p. 472).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": "Mantenimiento de EPOC en adultos (inhalación oral; NO indicado para asma ni broncoespasmo agudo): 5 mcg (2 inhalaciones de 2.5 mcg cada una) cada 24 h a la misma hora del día (máx. 2 inhalaciones/24 h) [FDA label: Striverdi Respimat (olodaterol 2.5 mcg/inhalation), setid 5d9a5433-857e-44ea-b3d6-2a400ca0cef5, pub. 2025-01-03].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste requerido en insuficiencia renal según etiqueta FDA (setid 5d9a5433-857e-44ea-b3d6-2a400ca0cef5).",
+    "hepatic_adjustment_summary": "Sin ajuste en insuficiencia hepática leve o moderada; sin datos en insuficiencia hepática grave.",
+    "pregnancy_lactation_summary": "No recomendado para el tratamiento del asma (p. 472); vigilar nasofaringitis y neumonía de clase VLABA (p. 473).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 472.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-OLSALAZINA",
     "inn_es": "Olsalazina",
     "inn_en": "Olsalazine",
@@ -8828,6 +10536,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-OXIMETAZOLINA",
+    "inn_es": "Oximetazolina",
+    "inn_en": "Oxymetazoline",
+    "dcb_pt": "Oximetazolina",
+    "synonyms": [
+      "Oximetazolina",
+      "Oxymetazoline",
+      "Clorhidrato de oximetazolina"
+    ],
+    "family_id": "FAM-AGONISTAS-ALFA1",
+    "category": "Vasoconstrictor tópico nasal/mucoso adrenérgico α",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 478, 480",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Descongestivo nasal tópico en rinitis aguda/alérgica y vasoconstricción local durante cirugía de senos paranasales (pp. 478, 480)"
+    ],
+    "mechanism_of_action": "Simpaticomimético derivado imidazolínico que produce vasoconstricción local en los vasos de capacitancia de la mucosa nasal u ocular, disminuyendo el volumen mucoso y la resistencia al flujo de aire (pp. 478, 480).",
+    "pk_oral_bioavailability": "Aplicación tópica nasal u ocular de acción local (p. 478).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Acción local tópica; absorción sistémica limitada en uso adecuado (p. 480).",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal requerido en uso tópico breve; evitar uso excesivo por congestión de rebote (p. 480).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Evitar uso prolongado por hiperemia de rebote y daño mucoso; precaución en hipertensión/HPB y contraindicado con IMAO (p. 480). Bloqueado en dose gate: etiqueta OTC nasal expresa pulverizaciones sin unidad de masa/volumen cuantificada.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 478, 480.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-OXITOCINA",
     "inn_es": "Oxitocina",
     "inn_en": "Oxytocin",
@@ -9006,6 +10748,72 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-PEMOLINA",
+    "inn_es": "Pemolina",
+    "inn_en": "Pemoline",
+    "dcb_pt": "Pemolina",
+    "synonyms": [
+      "Pemolina",
+      "Pemoline"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Estimulante del SNC (descontinuado en EE.UU. en 2006 por hepatotoxicidad grave)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 477",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Uso histórico en TDAH (DESCONTINUADO en EE.UU. en 2006 por insuficiencia hepática grave, p. 477)"
+    ],
+    "mechanism_of_action": "Estimulante del SNC estructuralmente distinto de metilfenidato con mínimos efectos cardiovasculares y semivida prolongada que requería 3 a 4 semanas para mejoría clínica; descontinuado por hepatotoxicidad fulminante (p. 477).",
+    "pk_oral_bioavailability": "Oral una vez al día (descontinuado en 2006; p. 477).",
+    "pk_half_life": "Semivida prolongada (permite dosis única diaria; p. 477).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolismo hepático asociado a insuficiencia hepática grave (p. 477).",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Descontinuado en EE.UU. en 2006; sin ajuste renal aplicable.",
+    "hepatic_adjustment_summary": "DESCONTINUADO EN EE.UU. EN 2006 POR INSUFICIENCIA HEPÁTICA GRAVE (p. 477).",
+    "pregnancy_lactation_summary": "Descontinuado por hepatotoxicidad grave (p. 477); bloqueado sin dosis numérica ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 477.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-PENBUTOLOL",
+    "inn_es": "Penbutolol",
+    "inn_en": "Penbutolol",
+    "dcb_pt": "Penbutolol",
+    "synonyms": [
+      "Penbutolol",
+      "Sulfato de penbutolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante no selectivo (1ª generación) lipofílico con ASI leve",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 491, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial y angina de pecho dentro de los bloqueadores β no selectivos de primera generación (Cuadros 14-3 y 14-5, pp. 491, 500)"
+    ],
+    "mechanism_of_action": "Antagonista no selectivo de receptores β1 y β2 de alta liposolubilidad con actividad simpaticomimética intrínseca leve (+) y sin actividad estabilizadora de membrana (Cuadro 14-3, p. 491).",
+    "pk_oral_bioavailability": "Absorción oral casi 100% y biodisponibilidad oral casi 100% (Cuadro 14-3, p. 491).",
+    "pk_half_life": "~5 h (Cuadro 14-3, p. 491).",
+    "pk_protein_binding": "80% a 98% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Metabolismo hepático extenso (alta liposolubilidad; p. 491).",
+    "elimination_route": "Eliminación tras metabolismo hepático (p. 491).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Alta liposolubilidad y unión a proteínas (80-98%); precaución en hepatopatía.",
+    "pregnancy_lactation_summary": "Contraindicado en asma/EPOC por bloqueo β2; bloqueado por ausencia de dosis numérica en Goodman 14e y sin etiqueta clínica activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 491, 500.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PENICILINA-G",
     "inn_es": "Penicilina G",
     "inn_en": "Penicillin G",
@@ -9123,6 +10931,38 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-PINDOLOL",
+    "inn_es": "Pindolol",
+    "inn_en": "Pindolol",
+    "dcb_pt": "Pindolol",
+    "synonyms": [
+      "Pindolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante no selectivo (1ª generación) con actividad simpaticomimética intrínseca (ASI)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 490-491, 495, 500, 503",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial y angina de pecho, potencialmente preferible en pacientes propensos a bradicardia o con reserva cardiaca reducida (p. 503)"
+    ],
+    "mechanism_of_action": "Antagonista no selectivo β1/β2 con marcada actividad simpaticomimética intrínseca (agonismo parcial +++), baja actividad estabilizadora de membrana y baja liposolubilidad; atenúa la bradicardia en reposo y no induce hipersensibilidad rebote al suspenderse (pp. 490-491, 495, 503).",
+    "pk_oral_bioavailability": "Absorción oral >95% y biodisponibilidad cercana al 100% (Cuadro 14-3 p. 491 y p. 503).",
+    "pk_half_life": "3 a 4 h (~4 h; pp. 491, 503).",
+    "pk_protein_binding": "~40% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "~50% metabolizado en el hígado (p. 503).",
+    "elimination_route": "~50% excretado sin cambios en la orina; eliminación reducida en insuficiencia renal (p. 503).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO: inicio 5 mg VO cada 12 h · si respuesta insuficiente tras 3 a 4 semanas ajustar en incrementos de 10 mg/día cada 3 a 4 semanas hasta un máximo de 60 mg/día [FDA label: Pindolol oral tablets, setid 611be921-e9b6-4800-80b2-c2d4f677cdb2, pub. 2026-12-04].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Eliminación reducida en insuficiencia renal (~50% excreción urinaria intacta); monitorizar y ajustar dosis (p. 503).",
+    "hepatic_adjustment_summary": "~50% metabolismo hepático; precaución en disfunción hepática.",
+    "pregnancy_lactation_summary": "La ASI puede resultar desventajosa en prevención secundaria post-infarto de miocardio (p. 490); contraindicado en asma; datos limitados en embarazo (p. 496).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 490-491, 495, 500, 503.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PIPERACILINA-TAZOBACTAM",
     "inn_es": "Piperacilina/tazobactam",
     "inn_en": "Piperacillin/tazobactam",
@@ -9191,6 +11031,39 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PIRBUTEROL",
+    "inn_es": "Pirbuterol",
+    "inn_en": "Pirbuterol",
+    "dcb_pt": "Pirbuterol",
+    "synonyms": [
+      "Pirbuterol",
+      "Acetato de pirbuterol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Broncodilatador β2 selectivo de acción corta inhalado",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 470, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncodilatación inhalada en asma y EPOC (intervalo habitual cada 4 a 6 h, p. 470)"
+    ],
+    "mechanism_of_action": "Agonista relativamente selectivo de receptores adrenérgicos β2 análogo de salbutamol con sustitución de anillo piridina por benceno; disponible en inhalador activado por la respiración (p. 470).",
+    "pk_oral_bioavailability": "Administración inhalada (duración habitual 4 a 6 h; p. 470).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Bloqueado: Goodman 14e menciona intervalo c/4-6 h sin dosis numérica con unidad y no existe etiqueta clínica activa en openFDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 470, 498.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-PIROXICAM",
@@ -9326,6 +11199,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PRAZOSINA",
+    "inn_es": "Prazosina",
+    "inn_en": "Prazosin",
+    "dcb_pt": "Prazosina",
+    "synonyms": [
+      "Prazosina",
+      "Prazosin",
+      "Clorhidrato de prazosina"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista selectivo α1 prototipo (quinazolina)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 483, 485, 487-488, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial esencial (prototipo bloqueador α1; mejora perfil lipídico y metabolismo glucosa-insulina; pp. 485, 487)",
+      "Hiperplasia prostática benigna (uso fuera de etiqueta en EE.UU.) y reducción de vasoespasmo en síndrome de Raynaud (pp. 485, 487-488)"
+    ],
+    "mechanism_of_action": "Quinazolina con afinidad ~1.000× mayor por receptores α1 (α1A, α1B y α1D por igual) que por α2; dilata arteriolas y venas disminuyendo resistencia vascular periférica y precarga con escasa taquicardia refleja, y relaja el músculo liso prostático y del cuello vesical (pp. 485, 487).",
+    "pk_oral_bioavailability": "Buena absorción oral; biodisponibilidad 50% a 70%; Tmax 1 a 3 h; duración antihipertensiva 7 a 10 h (p. 485).",
+    "pk_half_life": "~3 h (se prolonga a 6 a 8 h en insuficiencia cardiaca congestiva; p. 485).",
+    "pk_protein_binding": "~95% unida a proteínas plasmáticas (principalmente glucoproteína ácida α1; solo 5% libre; p. 485).",
+    "metabolism_pathway": "Metabolismo predominantemente hepático (p. 485).",
+    "elimination_route": "Excreción renal escasa de fármaco sin cambios (p. 485).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (administrar la primera dosis al acostarse para reducir síncope por efecto de primera dosis a los 30-90 min): inicio 1 mg VO al acostarse · titular al alza según PA (efecto máximo habitual a 20 mg/día totales) | HPB (fuera de etiqueta): 1 a 5 mg VO cada 12 h (pp. 485, 487).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Escasa excreción renal inalterada; sin ajuste renal específico en Cap. 14 (p. 485).",
+    "hepatic_adjustment_summary": "Metabolismo predominantemente hepático; precaución en hepatopatía y en insuficiencia cardiaca (t1/2 prolongada a 6-8 h; p. 485).",
+    "pregnancy_lactation_summary": "Fenómeno de primera dosis (hipotensión postural marcada y síncope a los 30-90 min); no prolonga supervivencia en IC (no preferido en IC; p. 487). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 483, 485, 487-488, 500.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-PREDNISONA",
@@ -9470,6 +11378,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-PROCATEROL",
+    "inn_es": "Procaterol",
+    "inn_en": "Procaterol",
+    "dcb_pt": "Procaterol",
+    "synonyms": [
+      "Procaterol",
+      "Clorhidrato de procaterol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista β2 de acción corta inhalado (no disponible en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 471, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Broncodilatación inhalada en asma/EPOC fuera de EE.UU. (p. 471)"
+    ],
+    "mechanism_of_action": "Agonista selectivo de receptores adrenérgicos β2 inhalado con inicio rápido y persistencia broncodilatadora de ~5 h (p. 471).",
+    "pk_oral_bioavailability": "Administración inhalada (duración ~5 h; no disponible en EE.UU., p. 471).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "No disponible en EE.UU. (p. 471); bloqueado sin dosis numérica en Goodman 14e ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 471, 498.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PROMETAZINA",
     "inn_es": "Prometazina",
     "inn_en": "Promethazine",
@@ -9612,6 +11553,41 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 / Cap. 34 / Ap. I (Thomas C. Westfall et al.; Bjorn C. Knollmann et al.), pp. 495–502, 1268, 2946.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PSEUDOEFEDRINA",
+    "inn_es": "Seudoefedrina",
+    "inn_en": "Pseudoephedrine",
+    "dcb_pt": "Pseudoefedrina",
+    "synonyms": [
+      "Seudoefedrina",
+      "Pseudoefedrina",
+      "Pseudoephedrine",
+      "Clorhidrato de seudoefedrina"
+    ],
+    "family_id": "FAM-SIMPATICOMIMETICOS-SNC-MIXTOS",
+    "category": "Descongestivo simpaticomimético oral (estereoisómero de efedrina)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 477-478, 480",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Alivio oral de la congestión nasal en rinitis aguda, alérgica o vasomotora (pp. 478, 480)"
+    ],
+    "mechanism_of_action": "Estereoisómero de efedrina con actividad vasoconstrictora simpaticomimética sobre vasos de capacitancia de la mucosa nasal; menor congestión de rebote que descongestivos tópicos pero mayor riesgo de efectos cardiovasculares sistémicos (pp. 478, 480).",
+    "pk_oral_bioavailability": "Administración oral en formas sólidas y líquidas (p. 478).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Estereoisómero de efedrina regulado por la Combat Methamphetamine Epidemic Act (p. 477).",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Congestión nasal en adultos y >=12 años VO (evitar en hipertensión no controlada, cardiopatía isquémica o con IMAO, Goodman 14e p. 480): 120 mg (1 comprimido de liberación prolongada) VO cada 12 h; no exceder 240 mg (2 comprimidos) en 24 h [FDA label: Pseudoephedrine Hydrochloride 120 mg ER tablets, setid 00a8327b-41f0-4498-ad13-331256b539f9, pub. 2026-10-08].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Evitar en hipertensión no controlada y cardiopatía isquémica; precaución en hiperplasia prostática; contraindicada con IMAO (p. 480).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 477-478, 480.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-QUETIAPINA",
@@ -10033,6 +12009,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-RITODRINA",
+    "inn_es": "Ritodrina",
+    "inn_en": "Ritodrine",
+    "dcb_pt": "Ritodrina",
+    "synonyms": [
+      "Ritodrina",
+      "Ritodrine"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista selectivo β2 relajante uterino (no disponible en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 472, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Detención a corto plazo del trabajo de parto prematuro en pacientes seleccionadas (no disponible en EE.UU.; puede aumentar morbilidad materna sin beneficio perinatal claro, p. 472)"
+    ],
+    "mechanism_of_action": "Agonista selectivo de receptores adrenérgicos β2 desarrollado como tocolítico relajante del músculo liso uterino con perfil farmacológico similar a otros agonistas β2 (pp. 472, 499).",
+    "pk_oral_bioavailability": "Absorción oral rápida pero incompleta (~30%); también administración IV histórica (no disponible en EE.UU., p. 472).",
+    "pk_half_life": "PK compleja no completamente definida en gestantes (p. 472).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Puede aumentar la morbilidad materna sin beneficio clínico relevante en mortalidad perinatal; no disponible en EE.UU. (p. 472). Bloqueada sin dosis numérica ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 472, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-RITONAVIR",
     "inn_es": "Ritonavir",
     "inn_en": "Ritonavir",
@@ -10250,6 +12259,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-SALMETEROL",
+    "inn_es": "Salmeterol",
+    "inn_en": "Salmeterol",
+    "dcb_pt": "Salmeterol",
+    "synonyms": [
+      "Salmeterol",
+      "Xinafoato de salmeterol",
+      "Serevent"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista β2 de acción prolongada (LABA) inhalado",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 471, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Mantenimiento del asma persistente moderada o grave y asma nocturna SOLO en combinación con corticoesteroide inhalado (ICS) (p. 471)",
+      "Mantenimiento de broncoespasmo en EPOC y profilaxis de broncoespasmo inducido por ejercicio (pp. 471, 499)"
+    ],
+    "mechanism_of_action": "Agonista selectivo β2 (~50 veces más selectivo que salbutamol) de acción prolongada (>12 h) con inicio lento; NO apto para crisis agudas ni como monoterapia del asma (alerta FDA de mortalidad asmática sin ICS) (p. 471).",
+    "pk_oral_bioavailability": "Inhalación oral (inicio relativamente lento; duración >12 h; p. 471).",
+    "pk_half_life": "Duración broncodilatadora >12 h (p. 471).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolizado por CYP3A4 a α-hidroxi-salmeterol (p. 471).",
+    "elimination_route": "Eliminación predominante en las heces como α-hidroxi-salmeterol (p. 471).",
+    "guardia_adult_dosing": "Inhalación oral en adultos (NO usar en broncoespasmo agudo; en asma CONTRAINDICADO como monoterapia sin corticoesteroide inhalado concomitante): asma (con ICS) o EPOC mantenimiento 50 mcg (1 inhalación) cada 12 h (máx. 1 inhalación dos veces al día) | broncoespasmo inducido por ejercicio 50 mcg (1 inhalación) al menos 30 min antes del ejercicio [FDA label: SEREVENT DISKUS (salmeterol 50 mcg), setid 12d9728e-6b5c-4aee-bfb0-745e542ed2e4, pub. 2022-10-10].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Eliminación predominante fecal; sin ajuste renal específico detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Metabolismo por CYP3A4; vigilar hepatopatía e inhibidores potentes de CYP3A4 (p. 471).",
+    "pregnancy_lactation_summary": "Contraindicado como monoterapia en asma sin ICS (riesgo de exacerbación fatal); vigilar taquicardia, hiperglucemia e hipopotasemia (pp. 471, 473).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 471, 499.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-SEMAGLUTIDA",
     "inn_es": "Semaglutida",
     "inn_en": "Semaglutide",
@@ -10355,6 +12399,39 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 35 / Cap. 49 / Ap. I (Dustin R. Fraidenburg et al.; Peter J. Snyder), pp. 1299–1300, 1310, 1868–1871, 2955–2956.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-SILODOSINA",
+    "inn_es": "Silodosina",
+    "inn_en": "Silodosin",
+    "dcb_pt": "Silodosina",
+    "synonyms": [
+      "Silodosina",
+      "Silodosin"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista uroseletivo α1A para hiperplasia prostática benigna",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 486-487, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hiperplasia prostática benigna (HPB) en varones adultos con menor riesgo de hipotensión ortostática que bloqueadores α1 no selectivos de subtipo (pp. 486-487)"
+    ],
+    "mechanism_of_action": "Antagonista selectivo de receptores adrenérgicos α1A sobre α1B; relaja el músculo liso prostático y uretral con menor efecto sobre la presión arterial sistémica pero alta incidencia de eyaculación retrógrada (28%) (pp. 486-487).",
+    "pk_oral_bioavailability": "Disponible en cápsulas orales de 4 y 8 mg administradas con alimentos (p. 487).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolizada por varias vías; el metabolito principal es un glucurónido formado por UGT2B7 (inhibidores de UGT2B7 como probenecid, ácido valproico y fluconazol aumentan su exposición sistémica; p. 486).",
+    "elimination_route": "Eliminación tras glucuronidación por UGT2B7 y vías accesorias (p. 486).",
+    "guardia_adult_dosing": "Hiperplasia prostática benigna en varones adultos VO (con una comida; advertir eyaculación retrógrada en ~28%, Goodman 14e p. 487): 8 mg VO cada 24 h | insuficiencia renal moderada (ClCr 30 a 50 mL/min): reducir a 4 mg VO cada 24 h [FDA label: Silodosin capsules 4/8 mg, setid 365a86b3-748a-465d-b489-dba1479be670, pub. 2026-11-24].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Insuficiencia renal moderada (ClCr 30-50 mL/min): reducir dosis a 4 mg VO cada 24 h (etiqueta FDA); evitar en ERC grave.",
+    "hepatic_adjustment_summary": "Metabolismo vía UGT2B7; precaución en disfunción hepática y con inhibidores de UGT2B7 (p. 486).",
+    "pregnancy_lactation_summary": "Indicación exclusiva en HPB masculina; principal efecto adverso es eyaculación retrógrada (28%) y ocasional mareo/hipotensión ortostática (p. 487).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 486-487, 500.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-SIMVASTATINA",
@@ -11085,6 +13162,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-TERAZOSINA",
+    "inn_es": "Terazosina",
+    "inn_en": "Terazosin",
+    "dcb_pt": "Terazosina",
+    "synonyms": [
+      "Terazosina",
+      "Terazosin",
+      "Clorhidrato de terazosina"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista selectivo α1 de acción prolongada (quinazolina)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 486-487, 500",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial esencial e hiperplasia prostática benigna (HPB) en una toma diaria (pp. 486, 500)"
+    ],
+    "mechanism_of_action": "Análogo hidrosoluble de prazosina con alta selectividad α1 (sin discriminación entre α1A/α1B/α1D) y duración prolongada (>18 h); además induce apoptosis de células de músculo liso prostático relacionada con su grupo quinazolina (p. 486).",
+    "pk_oral_bioavailability": "Alta biodisponibilidad oral (>90%); duración de acción >18 h (permite dosis cada 24 h; p. 486).",
+    "pk_half_life": "~12 h (p. 486).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Metabolismo principalmente hepático (p. 486).",
+    "elimination_route": "Solo ~10% se excreta sin cambios en la orina (p. 486).",
+    "guardia_adult_dosing": "Hipertensión arterial o hiperplasia prostática benigna en adultos VO (iniciar al acostarse y titular lentamente para evitar síncope de primera dosis): inicio 1 mg VO una vez al día · incrementar gradualmente según respuesta (en HPB pueden requerirse hasta 10 mg/día para efecto máximo) (pp. 486-487).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Solo ~10% se excreta sin cambios en orina; sin ajuste renal específico detallado en Cap. 14 (p. 486).",
+    "hepatic_adjustment_summary": "Metabolismo hepático predominante; titular con cautela en hepatopatía.",
+    "pregnancy_lactation_summary": "Efecto de primera dosis e hipotensión ortostática (controlar PA de pie y en decúbito; p. 487). Embarazo/lactancia no detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 486-487, 500.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-TERBINAFINA",
     "inn_es": "Terbinafina",
     "inn_en": "Terbinafine",
@@ -11115,6 +13226,40 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-TERBUTALINA",
+    "inn_es": "Terbutalina",
+    "inn_en": "Terbutaline",
+    "dcb_pt": "Terbutalina",
+    "synonyms": [
+      "Terbutalina",
+      "Terbutaline",
+      "Sulfato de terbutalina"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista selectivo β2 (oral y parenteral de rescate en estado asmático)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 450-451, 469-470, 498",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Broncoespasmo agudo, enfermedades obstructivas crónicas de vías respiratorias y estado asmático de urgencia por vía parenteral SC (p. 470)"
+    ],
+    "mechanism_of_action": "Broncodilatador derivado de resorcinol (3,5-dihidroxi) selectivo de receptores adrenérgicos β2 resistente a metilación por COMT; relaja músculo liso bronquial y uterino (pp. 450-451, 470).",
+    "pk_oral_bioavailability": "Eficaz VO, SC o inhalada (inhalada no comercializada en EE.UU.); inicio rápido parenteral (duración 3-6 h) y retrasado 1-2 h VO (p. 470).",
+    "pk_half_life": "Duración de acción 3 a 6 h (p. 470).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "Resistente a metilación por COMT (pp. 469-470).",
+    "elimination_route": "No especificado detalladamente en Cap. 14.",
+    "guardia_adult_dosing": "Broncoespasmo en adultos VO (advertencia FDA: NO utilizar como tocolítico en parto prematuro, Goodman 14e p. 470): 5 mg VO cada ~6 h tres veces al día durante horas de vigilia (reducir a 2.5 mg tres veces al día si efectos adversos intolerables; máx. 15 mg en 24 h) [FDA label: Terbutaline Sulfate oral tablets, setid 3a4e5046-293c-4616-8679-6da65f31626b, pub. 2025-08-27].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal específico en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico en Cap. 14.",
+    "pregnancy_lactation_summary": "ADVERTENCIA FDA EXPLÍCITA: NO debe utilizarse como tocolítico para detener el parto prematuro por riesgo materno cardiovascular/metabólico (p. 470).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450-451, 469-470, 498.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-TICAGRELOR",
@@ -11183,6 +13328,40 @@
     "validation_status": "validated",
     "dosing_source": "DailyMed",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-TIMOLOL",
+    "inn_es": "Timolol",
+    "inn_en": "Timolol",
+    "dcb_pt": "Timolol",
+    "synonyms": [
+      "Timolol",
+      "Maleato de timolol"
+    ],
+    "family_id": "FAM-BETABLOQUEANTES",
+    "category": "Betabloqueante no selectivo (1ª generación) oral y oftálmico",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 491, 497, 500, 503",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial, prevención secundaria tras infarto agudo de miocardio (reducción de mortalidad 39% en Norwegian Multicenter Study), insuficiencia cardiaca y profilaxis de migraña (pp. 497, 503)",
+      "Glaucoma crónico de ángulo abierto e hipertensión intraocular por vía oftálmica (p. 503)"
+    ],
+    "mechanism_of_action": "Potente antagonista no selectivo de receptores β1 y β2 sin actividad simpaticomimética intrínseca ni estabilizadora de membrana; en oftalmología reduce la producción de humor acuoso bloqueando receptores β del epitelio ciliar (pp. 491, 503).",
+    "pk_oral_bioavailability": "Buena absorción GI (~90%); biodisponibilidad oral ~75%; la preparación oftálmica puede absorberse sistémicamente produciendo bloqueo β en susceptibles (pp. 491, 503).",
+    "pk_half_life": "~4 h (Cuadro 14-3 p. 491 y p. 503).",
+    "pk_protein_binding": "<10% unido a proteínas plasmáticas (Cuadro 14-3, p. 491).",
+    "metabolism_pathway": "Metabolismo hepático extenso por CYP2D6 (p. 503).",
+    "elimination_route": "Solo una pequeña fracción aparece inalterada en orina (p. 503).",
+    "guardia_adult_dosing": "Hipertensión arterial en adultos VO (separar aumentos >=7 días; vigilar absorción sistémica en uso oftálmico en asma/IC, Goodman 14e p. 503): inicio 10 mg VO cada 12 h · mantenimiento habitual 20 a 40 mg/día (máx. 60 mg/día en 2 tomas) | profilaxis post-infarto agudo de miocardio: 10 mg VO cada 12 h [FDA label: Timolol Maleate oral tablets, setid 0bc40b2c-65eb-4095-87e6-4752d5b19a3a, pub. 2024-06-11].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Eliminación renal intacta mínima; sin ajuste renal primario detallado en Cap. 14 (p. 503).",
+    "hepatic_adjustment_summary": "Metabolismo hepático amplio por CYP2D6; vigilar hepatopatía e inhibidores de CYP2D6/cimetidina (p. 503).",
+    "pregnancy_lactation_summary": "Incluso en colirio oftálmico puede absorberse sistémicamente y desencadenar broncoespasmo en asma o descompensación en IC (p. 503); datos limitados en embarazo (p. 496).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 491, 497, 500, 503.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-TINIDAZOL",
@@ -11501,6 +13680,39 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-URAPIDIL",
+    "inn_es": "Urapidil",
+    "inn_en": "Urapidil",
+    "dcb_pt": "Urapidil",
+    "synonyms": [
+      "Urapidil",
+      "Urapidilo"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ALFA1",
+    "category": "Antagonista selectivo α1 no quinazolínico (no disponible en EE.UU.)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 489",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Hipertensión arterial fuera de EE.UU. (no disponible comercialmente en EE.UU., p. 489)"
+    ],
+    "mechanism_of_action": "Antagonista selectivo de receptores adrenérgicos α1 periféricos de estructura química distinta a prazosina con acciones adicionales en el SNC que contribuyen a su efecto hipotensor (p. 489).",
+    "pk_oral_bioavailability": "No disponible en EE.UU. (p. 489).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "No disponible en EE.UU. (p. 489); bloqueado sin dosis numérica en Goodman 14e ni etiqueta FDA/DailyMed.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 489.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-VALACICLOVIR",
     "inn_es": "Valaciclovir",
     "inn_en": "Valacyclovir",
@@ -11746,6 +13958,74 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-VIBEGRON",
+    "inn_es": "Vibegrón",
+    "inn_en": "Vibegron",
+    "dcb_pt": "Vibegrona",
+    "synonyms": [
+      "Vibegrón",
+      "Vibegrona",
+      "Vibegron",
+      "Gemtesa"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA3",
+    "category": "Agonista selectivo de receptores adrenérgicos β3 (hiperactividad vesical)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 473-474, 499",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Síndrome de hiperactividad vesical e incontinencia urinaria de urgencia en adultos (pp. 473-474, 499)"
+    ],
+    "mechanism_of_action": "Agonista selectivo de receptores adrenérgicos β3 en el músculo detrusor de la vejiga que promueve relajación vesical e incremento de la capacidad de almacenamiento urinario (pp. 473-474).",
+    "pk_oral_bioavailability": "Administración oral una vez al día (pp. 473-474).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": "Síndrome de vejiga hiperactiva en adultos VO (con o sin alimentos; tragar entero con agua o triturar en puré de manzana e ingerir de inmediato): 75 mg VO cada 24 h [FDA label: GEMTESA (vibegron 75 mg), setid 25f21d25-14f8-4fda-91f6-7aa8b68aa1c8, pub. 2025-04-01].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal detallado en Cap. 14.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático detallado en Cap. 14.",
+    "pregnancy_lactation_summary": "Sin datos de embarazo/lactancia detallados en Cap. 14.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 473-474, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-VILANTEROL",
+    "inn_es": "Vilanterol",
+    "inn_en": "Vilanterol",
+    "dcb_pt": "Vilanterol",
+    "synonyms": [
+      "Vilanterol",
+      "Trifenatato de vilanterol"
+    ],
+    "family_id": "FAM-AGONISTAS-BETA2",
+    "category": "Agonista β2 de acción muy prolongada (VLABA) en combinaciones fijas inhaladas",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "p. 472",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Mantenimiento de EPOC y asma exclusivamente en combinaciones fijas inhaladas (con fluticasona furoato o umeclidinio; p. 472)"
+    ],
+    "mechanism_of_action": "Agonista selectivo de receptores adrenérgicos β2 de acción muy prolongada (VLABA, 24 h) comercializado exclusivamente en combinaciones fijas inhaladas con corticoesteroide (fluticasona) o antagonista muscarínico de acción prolongada (umeclidinio) (p. 472).",
+    "pk_oral_bioavailability": "Inhalación oral una vez al día en dispositivos de combinación fija (p. 472).",
+    "pk_half_life": "Acción broncodilatadora de 24 h (p. 472).",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": "Mantenimiento de EPOC en adultos en combinación fija inhalada (NO existe monoterapia; NO usar en broncoespasmo agudo ni sin ICS en asma): 25 mcg de vilanterol (1 inhalación de 62.5 mcg umeclidinio / 25 mcg vilanterol) cada 24 h a la misma hora (máx. 1 inhalación/24 h) [FDA label: Umeclidinium and Vilanterol Ellipta 62.5/25 mcg, setid 6de414b1-f707-4b98-9e4b-742032ec90af, pub. 2024-11-22].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste requerido en insuficiencia renal según etiqueta FDA.",
+    "hepatic_adjustment_summary": "Sin ajuste en insuficiencia hepática moderada; precaución en hepatopatía grave.",
+    "pregnancy_lactation_summary": "No usar como monoterapia en asma (p. 472); reacciones de clase VLABA incluyen nasofaringitis y mayor incidencia de neumonía (p. 473).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), p. 472.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-VORAPAXAR",
     "inn_es": "Vorapaxar",
     "inn_en": "Vorapaxar",
@@ -11854,43 +14134,37 @@
     "pk_classifier_families": []
   },
   {
-    "id": "DRG-DIPIRONA",
-    "inn_es": "Dipirona (metamizol)",
-    "inn_en": "Metamizole",
-    "dcb_pt": "Dipirona",
+    "id": "DRG-YOHIMBINA",
+    "inn_es": "Yohimbina",
+    "inn_en": "Yohimbine",
+    "dcb_pt": "Ioimbina",
     "synonyms": [
-      "Metamizol",
-      "Metamizol sódico",
-      "Dipirona sódica",
-      "Dipirona monoidratada",
-      "Novalgina",
-      "Novemina"
+      "Yohimbina",
+      "Ioimbina",
+      "Yohimbine"
     ],
-    "family_id": null,
-    "category": "Analgésico antipirético pirazolónico (no opioide)",
-    "primary_chapter_id": "CH-42",
-    "source_pages": "ANVISA Bula Profissional Novalgina (500 mg/1 g VO, 500 mg/mL gotas/IV) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT (ausente en Goodman 14e por texto EE. UU.)",
+    "family_id": "FAM-BLOQUEADORES-ALFA2",
+    "category": "Antagonista competitivo selectivo α2 (sin aprobación terapéutica humana FDA)",
+    "primary_chapter_id": "CH-14",
+    "source_pages": "pp. 465, 483, 488",
     "monograph_status": "validated_monograph",
-    "guardia_priority": "critical",
+    "guardia_priority": "low",
     "guardia_clinical_indications": [
-      "Dolor agudo moderado a intenso (incluyendo cólico renal/biliar y dolor postoperatorio)",
-      "Fiebre alta que no responde a otras medidas terapéuticas"
+      "Uso histórico en disfunción eréctil (superado por inhibidores PDE5) y estudios limitados en neuropatía diabética/hipotensión postural; aprobada solo en medicina veterinaria para revertir xilazina (p. 488)"
     ],
-    "mechanism_of_action": "Derivado pirazolónico profármaco hidrolizado a 4-MAA (4-metilaminoantipirina) que inhibe la síntesis central y periférica de prostaglandinas (COX-1/COX-2) con efecto analgésico, antipirético y espasmolítico, y mínima actividad antiinflamatoria (ANVISA Bula Novalgina ? ANMAT Novemina).",
-    "atc_code": "N02BB02",
-    "pk_oral_bioavailability": "Absorción oral rápida y casi completa con hidrólisis a 4-MAA (~85% biodisponibilidad del metabolito activo 4-MAA ? Tmax 1 a 1,5 h ? ANVISA Bula Novalgina).",
-    "pk_half_life": "4-MAA: ~2,6 a 3,7 h (prolongada en adultos mayores y hepatopatía ? metabolitos secundarios 4-AA y 4-FAA hasta 10 h ? ANVISA Bula Novalgina).",
-    "pk_protein_binding": "4-MAA ~58% ? 4-AA ~48% ? 4-FAA ~18% (ANVISA Bula Novalgina).",
-    "metabolism_pathway": "Hidrólisis no enzimática a 4-MAA y metabolismo hepático posterior a 4-FAA, 4-AA y 4-AAA (acetilación NAT2 y CYP) ? inductor de CYP2B6 y CYP3A4 (ANVISA Bula Novalgina ? ANMAT Novemina).",
-    "elimination_route": "Excreción predominantemente renal (>90% de la dosis eliminada en orina como metabolitos en 7 días ? ANVISA Bula Novalgina).",
-    "guardia_adult_dosing": "Adultos y adolescentes >=15 años: VO 500 mg a 1 g hasta 4 veces al día (máx. 4 g/día ? solución gotas 500 mg/mL: 20 a 40 gotas hasta 4 veces/día) | IV lenta (máx. 500 mg [1 mL]/min con paciente en decúbito) o IM profunda: 1 a 2,5 g (2 a 5 mL) dosis única, máx. 5 g/día (10 mL) [ANVISA Bula Profissional: Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e injetável) ? concordante con ANMAT Novemina 500 mg, IF-2026-53815523-APN-DERM#ANMAT].",
-    "dosing_source": "ANVISA bula",
-    "renal_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia renal por reducción de eliminación de metabolitos ? en tratamientos breves a dosis habituales no suele requerirse reducción (ANVISA Bula Novalgina).",
-    "hepatic_adjustment_summary": "Evitar dosis altas repetidas en insuficiencia hepática por prolongación de t1/2 de 4-MAA y riesgo raro de lesión hepática inducida por fármacos (DILI) ? suspender ante ictericia o elevación de transaminasas (ANVISA Bula Novalgina ? ANMAT Novemina).",
-    "pregnancy_lactation_summary": "Evitar en 1.er y 2.o trimestre salvo estricta necesidad ? contraindicada en el 3.er trimestre (cierre prematuro del conducto arterioso y disfunción renal fetal). Evitar lactancia hasta 48 h tras su administración (ANVISA Bula Novalgina ? ANMAT Novemina).",
+    "mechanism_of_action": "Alcaloide indolalquilamina antagonista competitivo selectivo de receptores adrenérgicos α2 (también antagoniza 5-HT); penetra fácilmente en el SNC aumentando presión arterial, frecuencia cardiaca, actividad motora y temblores, oponiéndose a la clonidina (p. 488).",
+    "pk_oral_bioavailability": "Penetra con facilidad en el SNC tras administración oral (p. 488).",
+    "pk_half_life": "No especificado en Cap. 14.",
+    "pk_protein_binding": "No especificado en Cap. 14.",
+    "metabolism_pathway": "No especificado en Cap. 14.",
+    "elimination_route": "No especificado en Cap. 14.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin aprobación terapéutica humana FDA; no prescribir dosis no validadas.",
+    "hepatic_adjustment_summary": "Sin aprobación terapéutica humana FDA.",
+    "pregnancy_lactation_summary": "En EE.UU. solo comercializada como suplemento dietético con prohibición de declaraciones sexuales y uso veterinario (p. 488); bloqueada sin dosis humana en Goodman 14e ni etiqueta clínica FDA/DailyMed.",
     "evidence_level": "clinical",
-    "bibliographic_ref": "ANVISA Bula Profissional Novalgina (dipirona monoidratada 500 mg/1 g VO, 500 mg/mL gotas e solução injetável) ? ANMAT Prospecto Novemina 500 mg (IF-2026-53815523-APN-DERM#ANMAT).",
-    "validation_status": "validated",
-    "pk_classifier_families": []
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 465, 483, 488.",
+    "validation_status": "validated"
   }
 ]

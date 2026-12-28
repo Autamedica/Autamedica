@@ -1,16 +1,17 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
---   1. The seed migrations load 78 chapters (6 completed_validated: APP-02, CH-30,
---      CH-36, CH-42, CH-57, CH-58; 47 in_progress partial chapters) and 336 active
---      ingredients (334 validated_monograph: 324 with nonblank dosing text [258 Goodman 14e
---      + 57 FDA label + 5 DailyMed + 4 ANVISA bula] and 10 NULL; plus 2 non-prescribable
+--   1. The seed migrations load 78 chapters (7 completed_validated: APP-02, CH-14,
+--      CH-30, CH-36, CH-42, CH-57, CH-58; 46 in_progress partial chapters) and 403 active
+--      ingredients (401 validated_monograph: 369 with nonblank dosing text [268 Goodman 14e
+--      + 92 FDA label + 5 DailyMed + 4 ANVISA bula] and 32 NULL; plus 2 non-prescribable
 --      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
 --      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
---      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 37 remain pending
---      (21 completed with verified numeric FDA/DailyMed adult dosing pending approval + 16 blocked).
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 104 remain pending
+--      (21 #1330 dose-completed + 16 legacy blocked + 45 CH-14 dose-completed + 22 CH-14 blocked;
+--      0 CH-14 new rows published).
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
---      dosing_source tracks 'Goodman 14e' (258), 'FDA label' (57), 'DailyMed' (5),
---      'ANVISA bula' (4), and NULL (12), INT-T181-A5-065 QTc safety fix is present, and
+--      dosing_source tracks 'Goodman 14e' (268), 'FDA label' (92), 'DailyMed' (5),
+--      'ANVISA bula' (4), and NULL (34), INT-T181-A5-065 QTc safety fix is present, and
 --      PK classifier families + interaction_trigger fire live Guardia alerts without leaking
 --      triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
@@ -72,7 +73,7 @@ BEGIN
   INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 6 OR v_chapters_in_progress <> 47 OR v_chapters_published <> 0 THEN
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 7 OR v_chapters_in_progress <> 46 OR v_chapters_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
       v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
@@ -97,11 +98,11 @@ BEGIN
   INTO v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 336
-     OR v_ing_val <> 334
+  IF v_ing_total <> 403
+     OR v_ing_val <> 401
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 324
-     OR v_ing_no_dosing <> 10
+     OR v_ing_with_dosing <> 369
+     OR v_ing_no_dosing <> 32
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -127,7 +128,7 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 258 OR v_src_fda <> 57 OR v_src_dailymed <> 5 OR v_src_anvisa <> 4 OR v_src_null <> 12 THEN
+  IF v_src_goodman <> 268 OR v_src_fda <> 92 OR v_src_dailymed <> 5 OR v_src_anvisa <> 4 OR v_src_null <> 34 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
   END IF;
@@ -775,6 +776,90 @@ END $faq_auth_leak$;
 
 RESET ROLE;
 
+-- 7b. Approve CH-14 as service_role inside rollback-only test transaction and verify exact 52 published
+--     (7 reused Goodman + 10 new Goodman + 35 new FDA label; excluding 22 NULL-dosing blocked rows),
+--     plus Bisoprolol search visibility and zero leak of NULL-dosing blocked CH-14 monographs.
+DO $approve_ch14$
+DECLARE
+  v_r14 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r14 := public.approve_vademecum_publication('CH-14', 'approved_published', 'CI contract test CH-14', NULL);
+
+  IF (v_r14 -> 'updated_counts' ->> 'families')::int <> 10
+     OR (v_r14 -> 'updated_counts' ->> 'active_ingredients')::int <> 52
+     OR (v_r14 -> 'updated_counts' ->> 'interactions')::int <> 80
+     OR (v_r14 -> 'updated_counts' ->> 'patient_context_rules')::int <> 27
+     OR (v_r14 -> 'updated_counts' ->> 'adverse_reactions')::int <> 24
+     OR (v_r14 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 15
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-14 unexpected approval counts: %', v_r14;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 199 OR v_no_dosing_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-14 post-approval invariant violated total=%, no_dosing=%',
+      v_published_total, v_no_dosing_published;
+  END IF;
+END $approve_ch14$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch14$
+DECLARE
+  v_biso_n int;
+  v_esmolol_n int;
+  v_ch14_null_leak int;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_biso_n
+  FROM public.search_vademecum_ingredients('bisoprolol', 10, false)
+  WHERE id = 'DRG-BISOPROLOL' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_esmolol_n
+  FROM public.search_vademecum_ingredients('esmolol', 10, false)
+  WHERE id = 'DRG-ESMOLOL' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_ch14_null_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('dopexamina', 10, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('pemolina', 10, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('yohimbina', 10, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('oximetazolina', 10, false)
+  ) s
+  WHERE s.id IN ('DRG-DOPEXAMINA', 'DRG-PEMOLINA', 'DRG-YOHIMBINA', 'DRG-OXIMETAZOLINA')
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_biso_n <> 1 OR v_esmolol_n <> 1 OR v_ch14_null_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-14 search check failed bisoprolol=%, esmolol=%, null_leak=%',
+      v_biso_n, v_esmolol_n, v_ch14_null_leak;
+  END IF;
+END $search_checks_post_ch14$;
+
+RESET ROLE;
+
 -- 8. Verify patient FAQ seed invariants, privileges, and CHECK consistency guard.
 DO $patient_faq_checks$
 DECLARE
@@ -837,6 +922,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum PR1 + #1330 seed & PK engine counts (336 entries: 334 validated_monograph + 2 interaction_trigger; 299 approved / 37 pending [21 dose-completed pending approval + 16 blocked]; 324 nonblank dosing / 10 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (258 Goodman + 57 FDA + 5 DailyMed + 4 ANVISA bula + 12 NULL), INT-T181-A5-065 QTc fix, PK families & triggers verified' AS result;
+SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) seed & PK engine counts (403 entries: 401 validated_monograph + 2 interaction_trigger; 299 approved / 104 pending [0 CH-14 published]; 369 nonblank dosing / 32 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (268 Goodman + 92 FDA + 5 DailyMed + 4 ANVISA bula + 34 NULL), CH-14 Bisoprolol & dose gate verified' AS result;
 
 ROLLBACK;
