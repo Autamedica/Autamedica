@@ -171,6 +171,13 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     const doctorFullName = authDetails.fullName ?? headerSnapshot.name ?? 'Doctor';
     await expect(doctorBanner).toContainText(new RegExp(doctorFullName.split(' ')[0], 'i'), { timeout: 30_000 });
 
+    // The doctor dashboard entry is "Entrar a consulta" without the patient
+    // name in the button; the named "Llamar a <patient>" button lives on the
+    // agenda's current-turno card. Navigate there so the synthetic patient
+    // is matched by name, never by position.
+    await doctorPage.goto(new URL('/doctors/agenda', DOCTOR_PORTAL_URL).toString(), { waitUntil: 'networkidle' });
+    await expect(doctorPage.getByRole('banner')).toContainText(/Portal Médico/i, { timeout: 30_000 });
+
     // Only the designated synthetic test patient may receive an E2E video call.
     // Never fall back to the first patient displayed in a doctor's clinical list.
     const matchingCallButtons = doctorPage.locator('button', { hasText: /Llamar a/i }).filter({ hasText: E2E_PATIENT_NAME });
