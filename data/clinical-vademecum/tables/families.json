@@ -276,25 +276,6 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-ANTAGONISTAS-BRADICININA-B2",
-    "name_es": "Antagonistas del receptor B2 de bradicinina",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-43",
-    "source_pages": "1594, 1614, 1620, 1622, 1626",
-    "category": "Inmunología / Urgencias - Antagonista de receptor de cinina B2 (AEH)",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Antagonistas competitivos selectivos del receptor constitutivo B2 de bradicinina (BDKRB2, acoplado a Gq/PLC-Ca2+ y eNOS) que bloquean la vasodilatación, la rotura de uniones interendoteliales y la extravasación microvascular mediadas por bradicinina y calidina (pp. 1594, 1614, 1617-1618, 1622).",
-    "class_guardia_alerts": [
-      "Icatibant (30 mg SC en abdomen; máx. 3 dosis/24 h separadas >=6 h) está aprobado en >=18 años para ataques agudos de AEH y permite autoadministración entrenada (pp. 1620, 1622, 1626).",
-      "Estudios aleatorizados demostraron que icatibant CARECE de utilidad clínica para el angioedema inducido por inhibidores de la ACE (p. 1622).",
-      "Reacciones locales en el sitio de inyección son muy frecuentes; seguridad no establecida en embarazo o lactancia (p. 1622)."
-    ],
-    "cross_reactivity_notes": "Icatibant (HOE-140) es un decapéptido sintético resistente a peptidasas; no presenta reactividad cruzada con ecalantida ni con concentrados de inhibidor de C1 (pp. 1614, 1622).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1594, 1614, 1620, 1622, 1626.",
-    "validation_status": "validated"
-  },
-  {
     "id": "FAM-ANTAGONISTAS-CALCIO-NO-DHP",
     "name_es": "Antagonistas de canales de calcio no dihidropiridínicos",
     "parent_family_id": null,
@@ -364,25 +345,6 @@
     "cross_reactivity_notes": "Sin alergia cruzada estructural obligada entre anillo imidazol (cimetidina) y furano (ranitidina); toxicidad CNS en ancianos/insuficiencia renal afecta a toda la clase.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53, pp. 2009-2011, 2016-2024",
-    "validation_status": "validated"
-  },
-  {
-    "id": "FAM-ANTAGONISTAS-H3",
-    "name_es": "Antagonistas y agonistas inversos del receptor H3 de histamina",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-43",
-    "source_pages": "1597, 1600-1601, 1612",
-    "category": "SNC - Promotor de la vigilia / Antagonista-agonista inverso H3",
-    "clinical_domain": "neurology_psychiatry",
-    "mechanism_of_action": "Antagonistas/agonistas inversos selectivos de los autorreceptores presinápticos H3 (acoplados a Gi/o con alta actividad constitutiva) en neuronas histaminérgicas del núcleo tuberomamilar y heterorreceptores presinápticos del SNC; al retirar la inhibición tónica aumentan la liberación de histamina y otros neurotransmisores promotores de la vigilia (pp. 1597, 1600-1601, 1612).",
-    "class_guardia_alerts": [
-      "Pitolisant (único miembro aprobado por FDA; Ki = 1 nM en H3) está indicado en somnolencia diurna excesiva y cataplexia en narcolepsia (p. 1612).",
-      "Los antagonistas H1 de primera generación que penetran al SNC antagonizan directamente la eficacia promotora de la vigilia de pitolisant (p. 1612).",
-      "Vigilar prolongación del intervalo QTc dependiente de la exposición y ajustes obligatorios con inhibidores fuertes de CYP2D6, inductores de CYP3A4 o disfunción hepática/renal (FDA label Wakix)."
-    ],
-    "cross_reactivity_notes": "Los antagonistas H3 no imidazólicos como pitolisant carecen de afinidad apreciable por receptores H1, H2 o H4 (Ki > 10 mcM), a diferencia de ligandos imidazólicos experimentales como tioperamida o clobenpropit (p. 1612).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1597, 1600-1601, 1612.",
     "validation_status": "validated"
   },
   {
@@ -545,6 +507,26 @@
     "cross_reactivity_notes": "La dronedarona es un derivado benzofuránico no yodado de la amiodarona diseñado para evitar la toxicidad tiroidea y pulmonar por yodo, pero es menos eficaz y está contraindicada en FA permanente e IC grave.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 34 (Bjorn C. Knollmann; Dan M. Roden; Katherine T. Murray), pp. 1266–1274, 1280–1281.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "name_es": "Antagonistas muscarínicos inhalados de acción prolongada (LAMA)",
+    "parent_family_id": "FAM-ANTIMUSCARINICOS",
+    "source_chapter_id": "CH-44",
+    "source_pages": "1642-1645, 1669-1670",
+    "category": "Broncodilatador anticolinérgico muscarínico inhalado (LAMA)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Compuestos de amonio cuaternario que antagonizan competitivamente la acetilcolina endógena en receptores muscarínicos M3 del músculo liso bronquial (vía Gq-PLC-IP3-Ca2+), inhibiendo el tono broncomotor vagal y la secreción de moco traqueobronquial con disociación lenta de M3/M1 y escasa absorción sistémica (pp. 1642-1644; Cap. 11 pp. 375, 377-380).",
+    "class_guardia_alerts": [
+      "Broncodilatadores de elección para mantenimiento en EPOC y tratamiento adicional en asma grave no controlada con ICS/LABA; NO sirven como rescate de broncoespasmo agudo por inicio lento (pp. 1644, 1669).",
+      "Precaución en adultos mayores, hiperplasia prostática benigna (retención urinaria) y glaucoma de ángulo estrecho; evitar contacto ocular con el aerosol (pp. 1644-1645, 1669).",
+      "Xerostomía frecuente (10% a 15% de los pacientes), habitualmente transitoria durante el tratamiento continuado (p. 1645).",
+      "Evitar duplicación terapéutica crónica entre LAMA y SAMA (ipratropio) o múltiples antimuscarínicos por riesgo aditivo de efectos anticolinérgicos (pp. 1644-1645)."
+    ],
+    "cross_reactivity_notes": "Efectos anticolinérgicos periféricos compartidos con otros antagonistas muscarínicos cuaternarios (ipratropio) y terciarios (atropina); mínima penetración a SNC por carga cuaternaria (pp. 1642, 1644-1645; Cap. 11 pp. 375, 380).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1642-1645, 1669-1670; Cap. 11 pp. 375-387.",
     "validation_status": "validated"
   },
   {
@@ -1024,6 +1006,45 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "name_es": "Bloqueadores de la producción de ácido que compiten con potasio (P-CAB)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2024-2025",
+    "category": "gastrointestinal_acid_suppression",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Bases débiles que se acumulan a altas concentraciones en los canalículos de la célula parietal, se protonan y se unen de forma competitiva y reversible al sitio de unión de K+ de la H+/K+-ATPasa (tanto en conformación activa como inactiva), logrando supresión ácida máxima desde la primera dosis sin necesidad de activación ácida ni dependencia de las comidas (pp. 2011-2012).",
+    "class_guardia_alerts": [
+      "Efecto máximo desde el día 1 de tratamiento y mayor supresión ácida nocturna que los IBP por disociación lenta del objetivo (pp. 2011-2012).",
+      "Eliminación independiente de CYP2C19 (menor variabilidad farmacogenética que los IBP); vonoprazan se metaboliza principalmente por CYP3A4/5 (p. 2012).",
+      "Disponibilidad regulatoria variable por país (descritos en Goodman 14e principalmente en Asia y estudios en EE. UU./Europa; pp. 2011-2012, 2024)."
+    ],
+    "cross_reactivity_notes": "Estructura heterogénea dentro de la clase (derivado pirimidínico revaprazan, bencimidazol tegoprazan y pirrólico vonoprazan); comparten mecanismo competitivo de K+ sin alergia cruzada estructural obligada (p. 2011).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2024-2025.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-BIOLOGICOS-ASMA",
+    "name_es": "Anticuerpos monoclonales biológicos para asma grave (anti-IgE, anti-IL-5/IL-5Rα, anti-IL-4Rα, anti-TSLP)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1660-1664, 1671-1672",
+    "category": "Inmunomodulador biológico monoclonal respiratorio",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales humanizados o humanos que bloquean mediadores clave de la inflamación asmática grave tipo 2 y epitelial: IgE circulante (omalizumab), IL-5 (mepolizumab, reslizumab), receptor IL-5Rα (benralizumab), receptor común IL-4Rα de IL-4/IL-13 (dupilumab) o alarmina epitelial TSLP (tezepelumab), reduciendo exacerbaciones y necesidad de corticoesteroides orales (pp. 1660-1664, 1671-1672).",
+    "class_guardia_alerts": [
+      "Tratamientos de mantenimiento complementarios para asma grave: NO utilizar para broncoespasmo agudo ni estado asmático; reducir corticoides sistémicos solo de forma gradual (pp. 1660-1662, 1671-1672).",
+      "Riesgo de reacciones anafilácticas (especialmente omalizumab <0.1%, reslizumab IV y anti-IL-5 ocasional): administrar en entorno preparado para tratar anafilaxia (pp. 1661-1662).",
+      "Evaluar y tratar infecciones helmínticas preexistentes antes de iniciar biológicos anti-T2/anti-TSLP y evitar vacunas de microorganismos vivos atenuados según ficha (pp. 1662, 1671-1672).",
+      "Los tratamientos anti-IL-5 y biológicos de asma no se recomiendan de forma sistemática en EPOC (pp. 1660-1661)."
+    ],
+    "cross_reactivity_notes": "Biológicos proteicos dirigidos a dianas inmunológicas distintas (IgE, IL-5, IL-5Rα, IL-4Rα, TSLP) sin metabolismo por CYP; posible hipersensibilidad idiosincrásica a anticuerpos monoclonales o excipientes (pp. 1660-1664).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1660-1664, 1671-1672.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-BLOQUEADORES-ALFA-NO-SELECTIVOS",
     "name_es": "Antagonistas no selectivos de los receptores adrenérgicos α",
     "parent_family_id": null,
@@ -1232,6 +1253,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-CROMONAS",
+    "name_es": "Cromonas estabilizadoras de mastocitos (cromoglicato y nedocromil)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1634, 1663",
+    "category": "Profiláctico antiasmático estabilizador de mastocitos",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Derivados de la quelina administrados por vía tópica/inhalada que regulan la actividad de los mastocitos y protegen frente a la exposición a alérgenos sin ejercer efecto broncodilatador directo (pp. 1634, 1663).",
+    "class_guardia_alerts": [
+      "Sin efecto broncodilatador directo: ineficaces para aliviar crisis asmáticas agudas (p. 1663).",
+      "Ya no se recomiendan de rutina para el tratamiento del asma debido a la superior eficacia de los corticoesteroides inhalados (p. 1663)."
+    ],
+    "cross_reactivity_notes": "Perfil farmacológico y de seguridad similar entre cromoglicato sódico y nedocromil sódico; administración inhalada obligatoria para efecto en vías respiratorias (pp. 1634, 1663).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1634, 1663.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-DIURETICOS-ASA-TIAZIDA",
     "name_es": "Diuréticos de asa y tiazídicos",
     "parent_family_id": null,
@@ -1343,6 +1382,25 @@
     "cross_reactivity_notes": "Las estatinas metabolizadas extensamente por CYP3A4 (simvastatina, lovastatina y en menor grado atorvastatina) presentan mayor vulnerabilidad a interacciones CYP3A4 que rosuvastatina o pravastatina.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1370–1373, 1385.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ESTIMULANTES-RESPIRATORIOS",
+    "name_es": "Estimulantes respiratorios (analépticos ventilatorios)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1667-1668",
+    "category": "Estimulante respiratorio de quimiorreceptores / bulbar",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Estimulan quimiorreceptores carotídeos periféricos (doxapram a dosis bajas, almitrina ante hipoxia) y centros respiratorios bulbares (doxapram a dosis altas) para incrementar la ventilación minuto (pp. 1667-1668).",
+    "class_guardia_alerts": [
+      "Rara vez indicados en EPOC porque el impulso ventilatorio ya es máximo y pueden ser contraproducentes al aumentar el gasto energético respiratorio; sustituidos en gran medida por ventilación no invasiva (p. 1667).",
+      "Doxapram IV aumenta la presión arterial pulmonar y sistémica a dosis altas y provoca ansiedad/alucinaciones; limitar infusión en EPOC a máximo 2 horas (p. 1667).",
+      "Almitrina asociada a neuropatía periférica en uso prolongado, con disponibilidad restringida (pp. 1667-1668)."
+    ],
+    "cross_reactivity_notes": "Mecanismos analépticos distintos a los antagonistas específicos de sobredosis (naloxona para opioides, flumazenil para benzodiacepinas), que deben preferirse cuando la depresión ventilatoria tiene causa antagonizable (pp. 1667-1668).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1667-1668.",
     "validation_status": "validated"
   },
   {
@@ -1613,44 +1671,6 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-INHIBIDORES-C1-ESTERASA",
-    "name_es": "Inhibidores de la esterasa C1 del complemento (derivados de plasma y recombinante)",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-43",
-    "source_pages": "1615, 1618, 1620-1621, 1626",
-    "category": "Inmunología / Urgencias - Terapia de reemplazo C1-INH (AEH)",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Restituyen la inhibición fisiológica de las dos serina proteasas clave del sistema de contacto plasmático (calicreína plasmática y factor XII activado [FXIIa]), frenando la cascada de generación de bradicinina en el angioedema hereditario por deficiencia de inhibidor de C1 (pp. 1615, 1618, 1621, 1626).",
-    "class_guardia_alerts": [
-      "Disponibles en formulaciones a demanda IV (Berinert 20 UI/kg; Ruconest recombinante 50 UI/kg) y profilácticas IV/SC (Cinryze 1000 UI IV c/3-4 d; Haegarda 60 UI/kg SC c/3-4 d; pp. 1620-1621).",
-      "A dosis muy altas el inhibidor de C1 puede ser trombógeno; vigilar pacientes con factores de riesgo trombótico o catéteres venosos centrales (p. 1621).",
-      "En crisis agudas de angioedema laríngeo la vía aérea es prioridad; los antihistamínicos H1 y corticoides no revierten el angioedema mediado por bradicinina (pp. 1618, 1621)."
-    ],
-    "cross_reactivity_notes": "Los concentrados derivados de plasma humano (Berinert, Cinryze, Haegarda) y el inhibidor C1 humano recombinante (conestat alfa / Ruconest) presentan reacciones alérgicas extremadamente raras (p. 1621).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1615, 1618, 1620-1621, 1626.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "FAM-INHIBIDORES-CALICREINA",
-    "name_es": "Inhibidores de la calicreína plasmática",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-43",
-    "source_pages": "1594, 1615, 1620-1621, 1626",
-    "category": "Inmunología / Urgencias - Modulador del sistema calicreína-cinina (AEH)",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Inhiben selectivamente la actividad proteolítica de la calicreína plasmática activa, impidiendo el desdoblamiento del cininógeno de alto peso molecular (HMW) y bloqueando la generación excesiva de bradicinina responsable del edema microvascular en el angioedema hereditario (pp. 1594, 1615, 1620-1621, 1626).",
-    "class_guardia_alerts": [
-      "Ecalantida conlleva riesgo de anafilaxia (~4% en la primera hora) e inmunogenicidad (~20% anticuerpos anti-fármaco): debe administrarla un profesional sanitario con soporte para anafilaxia (pp. 1620-1621, 1626).",
-      "Berotralstat interactúa con inhibidores de P-gp o BCRP (p. ej., ciclosporina; reducir a 110 mg/día) y puede prolongar el intervalo QT a dosis >150 mg/día (pp. 1621, 1626).",
-      "Lanadelumab y berotralstat son para profilaxis a largo plazo (>=12 años), NO para rescate agudo de crisis laríngeas de AEH; ecalantida es a demanda (pp. 1620-1621, 1626)."
-    ],
-    "cross_reactivity_notes": "Clase estructuralmente heterogénea (péptido recombinante ecalantida, anticuerpo monoclonal IgG1 humano lanadelumab, molécula pequeña oral berotralstat); la hipersensibilidad a ecalantida no implica reactividad cruzada con lanadelumab, berotralstat ni icatibant (pp. 1620-1621).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1594, 1615, 1620-1621, 1626.",
-    "validation_status": "validated"
-  },
-  {
     "id": "FAM-INHIBIDORES-CINASA-ONCO",
     "name_es": "Inhibidores de proteínas cinasas antineoplásicos",
     "clinical_domain": "general",
@@ -1722,25 +1742,6 @@
     "validation_status": "validated"
   },
   {
-    "id": "FAM-INHIBIDORES-FXIIA",
-    "name_es": "Inhibidores del factor XII activado (FXIIa)",
-    "parent_family_id": null,
-    "source_chapter_id": "CH-43",
-    "source_pages": "1615, 1622",
-    "category": "Inmunología - Inhibidor de la vía de contacto FXIIa (AEH)",
-    "clinical_domain": "immunology",
-    "mechanism_of_action": "Anticuerpos monoclonales IgG4 completamente humanos dirigidos contra el sitio activo catalítico del factor XII activado (FXIIa), bloqueando el paso iniciador de la vía de contacto plasmática (activación de precalicreína a calicreína y generación de bradicinina; pp. 1615, 1622).",
-    "class_guardia_alerts": [
-      "Indicado para profilaxis mensual subcutánea de ataques de angioedema hereditario por déficit de C1-INH (p. 1622; FDA label ANDEMBRY).",
-      "La inhibición de FXIIa prolonga artificialmente el tiempo de tromboplastina parcial activada (aPTT) in vitro sin causar diátesis hemorrágica, interfiriendo con pruebas basadas en aPTT (FDA label ANDEMBRY).",
-      "No está indicado para el tratamiento agudo de rescate de ataques de angioedema hereditario."
-    ],
-    "cross_reactivity_notes": "Anticuerpo monoclonal IgG4 completamente humano frente a FXIIa (garadacimab); diana molecular distinta de calicreína (lanadelumab) y receptor B2 (icatibant) (p. 1622).",
-    "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1615, 1622.",
-    "validation_status": "validated"
-  },
-  {
     "id": "FAM-INHIBIDORES-NEURAMINIDASA",
     "name_es": "Inhibidores de la neuraminidasa viral (influenza)",
     "clinical_domain": "infectious_disease",
@@ -1753,6 +1754,25 @@
     "cross_reactivity_notes": "Activos contra cepas A resistentes a adamantanos; cepas estacionales H1N1 antiguas adquirieron resistencia a oseltamivir reteniendo sensibilidad frecuente a zanamivir (pp. 2284-2285).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 62 pp. 2282-2285, 2292",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-PDE4",
+    "name_es": "Inhibidores de la fosfodiesterasa 4 (PDE4 y PDE3/4) respiratorios",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1645-1646, 1671",
+    "category": "Antiinflamatorio / broncodilatador inhibidor de fosfodiesterasa",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben la fosfodiesterasa PDE4 (isoforma predominante en neutrófilos, macrófagos, eosinófilos, linfocitos T y epitelio respiratorio; y además PDE3 en el caso de ensifentrina inhalada), elevando el cAMP intracelular para atenuar la inflamación neutrofílica y relajar el músculo liso bronquial (pp. 1645-1646).",
+    "class_guardia_alerts": [
+      "NO utilizar nunca como rescate del broncoespasmo agudo: son terapias de mantenimiento en EPOC (pp. 1646, 1671).",
+      "Efectos adversos gastrointestinales limitantes de dosis (diarrea, náusea, cefalea) mediados por inhibición de PDE4D en vía sistémica (pp. 1645-1646).",
+      "Roflumilast contraindicado en insuficiencia hepática moderada o grave (Child-Pugh B o C) y sujeto a interacciones fuertes con inhibidores e inductores de CYP3A4/CYP1A2 (pp. 1646, 1671)."
+    ],
+    "cross_reactivity_notes": "Intolerancia GI y cefalea compartidas con metilxantinas por inhibición de PDE4; ensifentrina inhalada reduce exposición sistémica frente a roflumilast oral (pp. 1645-1646, 1650).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1645-1646, 1671.",
     "validation_status": "validated"
   },
   {
@@ -2038,6 +2058,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-MUCOLITICOS-EXPECTORANTES",
+    "name_es": "Mucolíticos y expectorantes respiratorios",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-44",
+    "source_pages": "1665-1666",
+    "category": "Mucolítico / expectorante mucorregulador",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Reducen la viscosidad del esputo rompiendo enlaces disulfuro de glucoproteínas (derivados de cisteína), hidrolizando DNA extracelular en secreciones purulentas de fibrosis quística (dornasa alfa) o modulando el aclaramiento mucoso y sensibilidad tusígena (guaifenesina) (pp. 1665-1666).",
+    "class_guardia_alerts": [
+      "Evidencia clínica escasa o decepcionante de mucolíticos orales y expectorantes en bronquitis crónica, asma, bronquiectasias y EPOC (p. 1665).",
+      "Dornasa alfa indicada específicamente en fibrosis quística tras ciclo de prueba con mejoría clínica/funcional; sin eficacia en asma ni EPOC (p. 1665)."
+    ],
+    "cross_reactivity_notes": "Grupo heterogéneo sin reactividad cruzada inmunitaria de clase; en dificultad de expectoración, Goodman prioriza hidratación adecuada e inhalación de vapor sobre expectorantes sin eficacia probada (p. 1665).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1665-1666.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-NITRATOS-ORGANICOS",
     "name_es": "Nitratos orgánicos vasodilatadores",
     "parent_family_id": null,
@@ -2316,6 +2354,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "name_es": "Fármacos protectores de la mucosa gástrica y citoprotectores",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2014, 2018, 2023, 2025",
+    "category": "gastrointestinal_mucosal_protection",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes con acción local o citoprotectora que refuerzan la barrera mucosa gastroduodenal formando polímeros adherentes resistentes a pepsina sobre el cráter ulceroso (sucralfato) o incrementando la generación mucosa de prostaglandinas y factores de defensa (rebamipida, ecabet, carbenoxolona) (pp. 2013-2014).",
+    "class_guardia_alerts": [
+      "Sucralfato requiere pH <4 para formar gel protector y puede disminuir la absorción de múltiples fármacos (fenitoína, digoxina, cimetidina, ketoconazol, fluoroquinolonas): separar >=2 h y evitar antiácidos +/-30 min (p. 2013).",
+      "Evitar sucralfato en insuficiencia renal por riesgo de sobrecarga de aluminio (p. 2013).",
+      "Carbenoxolona inhibe la 11beta-hidroxiesteroide deshidrogenasa provocando hipopotasemia e hipertensión por exceso mineralocorticoide (p. 2014)."
+    ],
+    "cross_reactivity_notes": "Estructuras químicamente diversas (polisacárido sulfatado con Al(OH)3, derivados aminoacídicos y triterpenoide derivado de regaliz) sin reactividad cruzada inmune compartida (pp. 2013-2014).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013-2014, 2018, 2023, 2025.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-RELAJANTES-MUSCULARES",
     "name_es": "Relajantes musculares y espasmolíticos de acción central",
     "parent_family_id": null,
@@ -2530,6 +2587,101 @@
     "cross_reactivity_notes": "Las presentaciones multivitamínicas con factor intrínseco oral no son fiables en anemia perniciosa grave; el ácido folínico (leucovorina) rescata antagonistas DHFR (metotrexato) y no aporta ventaja frente a ácido fólico en deficiencia nutricional común (pp. 1709, 1714).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 45 pp. 1704-1715, 1717-1718",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-BRADICININA-B2",
+    "name_es": "Antagonistas del receptor B2 de bradicinina",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-43",
+    "source_pages": "1594, 1614, 1620, 1622, 1626",
+    "category": "Inmunología / Urgencias - Antagonista de receptor de cinina B2 (AEH)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Antagonistas competitivos selectivos del receptor constitutivo B2 de bradicinina (BDKRB2, acoplado a Gq/PLC-Ca2+ y eNOS) que bloquean la vasodilatación, la rotura de uniones interendoteliales y la extravasación microvascular mediadas por bradicinina y calidina (pp. 1594, 1614, 1617-1618, 1622).",
+    "class_guardia_alerts": [
+      "Icatibant (30 mg SC en abdomen; máx. 3 dosis/24 h separadas >=6 h) está aprobado en >=18 años para ataques agudos de AEH y permite autoadministración entrenada (pp. 1620, 1622, 1626).",
+      "Estudios aleatorizados demostraron que icatibant CARECE de utilidad clínica para el angioedema inducido por inhibidores de la ACE (p. 1622).",
+      "Reacciones locales en el sitio de inyección son muy frecuentes; seguridad no establecida en embarazo o lactancia (p. 1622)."
+    ],
+    "cross_reactivity_notes": "Icatibant (HOE-140) es un decapéptido sintético resistente a peptidasas; no presenta reactividad cruzada con ecalantida ni con concentrados de inhibidor de C1 (pp. 1614, 1622).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1594, 1614, 1620, 1622, 1626.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTAGONISTAS-H3",
+    "name_es": "Antagonistas y agonistas inversos del receptor H3 de histamina",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-43",
+    "source_pages": "1597, 1600-1601, 1612",
+    "category": "SNC - Promotor de la vigilia / Antagonista-agonista inverso H3",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Antagonistas/agonistas inversos selectivos de los autorreceptores presinápticos H3 (acoplados a Gi/o con alta actividad constitutiva) en neuronas histaminérgicas del núcleo tuberomamilar y heterorreceptores presinápticos del SNC; al retirar la inhibición tónica aumentan la liberación de histamina y otros neurotransmisores promotores de la vigilia (pp. 1597, 1600-1601, 1612).",
+    "class_guardia_alerts": [
+      "Pitolisant (único miembro aprobado por FDA; Ki = 1 nM en H3) está indicado en somnolencia diurna excesiva y cataplexia en narcolepsia (p. 1612).",
+      "Los antagonistas H1 de primera generación que penetran al SNC antagonizan directamente la eficacia promotora de la vigilia de pitolisant (p. 1612).",
+      "Vigilar prolongación del intervalo QTc dependiente de la exposición y ajustes obligatorios con inhibidores fuertes de CYP2D6, inductores de CYP3A4 o disfunción hepática/renal (FDA label Wakix)."
+    ],
+    "cross_reactivity_notes": "Los antagonistas H3 no imidazólicos como pitolisant carecen de afinidad apreciable por receptores H1, H2 o H4 (Ki > 10 mcM), a diferencia de ligandos imidazólicos experimentales como tioperamida o clobenpropit (p. 1612).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1597, 1600-1601, 1612.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-C1-ESTERASA",
+    "name_es": "Inhibidores de la esterasa C1 del complemento (derivados de plasma y recombinante)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-43",
+    "source_pages": "1615, 1618, 1620-1621, 1626",
+    "category": "Inmunología / Urgencias - Terapia de reemplazo C1-INH (AEH)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Restituyen la inhibición fisiológica de las dos serina proteasas clave del sistema de contacto plasmático (calicreína plasmática y factor XII activado [FXIIa]), frenando la cascada de generación de bradicinina en el angioedema hereditario por deficiencia de inhibidor de C1 (pp. 1615, 1618, 1621, 1626).",
+    "class_guardia_alerts": [
+      "Disponibles en formulaciones a demanda IV (Berinert 20 UI/kg; Ruconest recombinante 50 UI/kg) y profilácticas IV/SC (Cinryze 1000 UI IV c/3-4 d; Haegarda 60 UI/kg SC c/3-4 d; pp. 1620-1621).",
+      "A dosis muy altas el inhibidor de C1 puede ser trombógeno; vigilar pacientes con factores de riesgo trombótico o catéteres venosos centrales (p. 1621).",
+      "En crisis agudas de angioedema laríngeo la vía aérea es prioridad; los antihistamínicos H1 y corticoides no revierten el angioedema mediado por bradicinina (pp. 1618, 1621)."
+    ],
+    "cross_reactivity_notes": "Los concentrados derivados de plasma humano (Berinert, Cinryze, Haegarda) y el inhibidor C1 humano recombinante (conestat alfa / Ruconest) presentan reacciones alérgicas extremadamente raras (p. 1621).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1615, 1618, 1620-1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CALICREINA",
+    "name_es": "Inhibidores de la calicreína plasmática",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-43",
+    "source_pages": "1594, 1615, 1620-1621, 1626",
+    "category": "Inmunología / Urgencias - Modulador del sistema calicreína-cinina (AEH)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Inhiben selectivamente la actividad proteolítica de la calicreína plasmática activa, impidiendo el desdoblamiento del cininógeno de alto peso molecular (HMW) y bloqueando la generación excesiva de bradicinina responsable del edema microvascular en el angioedema hereditario (pp. 1594, 1615, 1620-1621, 1626).",
+    "class_guardia_alerts": [
+      "Ecalantida conlleva riesgo de anafilaxia (~4% en la primera hora) e inmunogenicidad (~20% anticuerpos anti-fármaco): debe administrarla un profesional sanitario con soporte para anafilaxia (pp. 1620-1621, 1626).",
+      "Berotralstat interactúa con inhibidores de P-gp o BCRP (p. ej., ciclosporina; reducir a 110 mg/día) y puede prolongar el intervalo QT a dosis >150 mg/día (pp. 1621, 1626).",
+      "Lanadelumab y berotralstat son para profilaxis a largo plazo (>=12 años), NO para rescate agudo de crisis laríngeas de AEH; ecalantida es a demanda (pp. 1620-1621, 1626)."
+    ],
+    "cross_reactivity_notes": "Clase estructuralmente heterogénea (péptido recombinante ecalantida, anticuerpo monoclonal IgG1 humano lanadelumab, molécula pequeña oral berotralstat); la hipersensibilidad a ecalantida no implica reactividad cruzada con lanadelumab, berotralstat ni icatibant (pp. 1620-1621).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1594, 1615, 1620-1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-FXIIA",
+    "name_es": "Inhibidores del factor XII activado (FXIIa)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-43",
+    "source_pages": "1615, 1622",
+    "category": "Inmunología - Inhibidor de la vía de contacto FXIIa (AEH)",
+    "clinical_domain": "immunology",
+    "mechanism_of_action": "Anticuerpos monoclonales IgG4 completamente humanos dirigidos contra el sitio activo catalítico del factor XII activado (FXIIa), bloqueando el paso iniciador de la vía de contacto plasmática (activación de precalicreína a calicreína y generación de bradicinina; pp. 1615, 1622).",
+    "class_guardia_alerts": [
+      "Indicado para profilaxis mensual subcutánea de ataques de angioedema hereditario por déficit de C1-INH (p. 1622; FDA label ANDEMBRY).",
+      "La inhibición de FXIIa prolonga artificialmente el tiempo de tromboplastina parcial activada (aPTT) in vitro sin causar diátesis hemorrágica, interfiriendo con pruebas basadas en aPTT (FDA label ANDEMBRY).",
+      "No está indicado para el tratamiento agudo de rescate de ataques de angioedema hereditario."
+    ],
+    "cross_reactivity_notes": "Anticuerpo monoclonal IgG4 completamente humano frente a FXIIa (garadacimab); diana molecular distinta de calicreína (lanadelumab) y receptor B2 (icatibant) (p. 1622).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1615, 1622.",
     "validation_status": "validated"
   }
 ]

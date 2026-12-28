@@ -1,37 +1,37 @@
 {
   "chapter_id": "CH-43",
-  "completed_at": "2026-12-28T16:15:50.501922+00:00",
+  "completed_at": "2026-12-28T17:15:40.159105+00:00",
   "validation_notes": "Extracción completa verificada de Cap. 43 (pp. 1594-1629, Bruce L. Zuraw; Sandra C. Christiansen; APP-01 pp. 2894, 2913, 2929, 2970; Cap. 22 p. 800; Cap. 54 pp. 2066, 2069-2070, 2079; Cap. 74 p. 2744): inventario real congelado en 39 principios activos primarios (6 previos sin modificar publicados: DRG-CETIRIZINA, DRG-CLORFENAMINA, DRG-DIFENHIDRAMINA, DRG-HIDROXIZINA, DRG-LORATADINA, DRG-PROMETAZINA; + 33 nuevos: 26 con dosis adulta numérica en Goodman 14e [Carbinoxamina, Clemastina, Dimenhidrinato, Doxilamina, Pirilamina, Bromfeniramina, Ciclizina, Meclizina, Ciproheptadina, Acrivastina, Levocetirizina, Desloratadina, Fexofenadina, Olopatadina, Alcaftadina, Bepotastina, Ketotifeno, Azelastina, Emedastina, Epinastina, Ecalantida, Lanadelumab, Berotralstat, Inhibidor de la C1 esterasa humano derivado de plasma, Conestat alfa, Icatibant], 4 con NULL en Goodman rellenados estrictamente desde openFDA con setid/fecha [Dexclorfeniramina, Dexbromfeniramina, Pitolisant, Garadacimab], y 3 retirados bloqueados explícitamente en NULL [Aprotinina, Terfenadina, Astemizol] sin dosis adulta en Goodman ni etiqueta sistémica monofármaco activa en openFDA/DailyMed), 7 familias (2 previas + 5 nuevas: FAM-ANTAGONISTAS-H3, FAM-INHIBIDORES-CALICREINA, FAM-INHIBIDORES-C1-ESTERASA, FAM-ANTAGONISTAS-BRADICININA-B2, FAM-INHIBIDORES-FXIIA), 48 interacciones (2 previas + 46 nuevas sin duplicar ninguno de los pares previos que tocan CH-43 y con 0 stubs de otros capítulos), 22 reglas de contexto (4 previas + 18 nuevas), 15 RAM (1 previa + 14 nuevas) y 12 alternativas terapéuticas (2 previas + 10 nuevas). Doxepina (CH-18), antagonistas H2 (CH-53), epinefrina/seudoefedrina (CH-14), IECA/ARA2/ARNI (CH-30) y fluticasona (CH-44) se preservan en sus capítulos primarios sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
   "merge_stats": {
     "families.json": {
       "added": 5,
       "updated": 0,
-      "total_in_table": 139
+      "total_in_table": 147
     },
     "active_ingredients.json": {
       "added": 33,
       "updated": 0,
-      "total_in_table": 510
+      "total_in_table": 561
     },
     "interactions.json": {
       "added": 46,
       "updated": 0,
-      "total_in_table": 796
+      "total_in_table": 876
     },
     "patient_context_rules.json": {
       "added": 18,
       "updated": 0,
-      "total_in_table": 422
+      "total_in_table": 461
     },
     "adverse_reactions.json": {
       "added": 14,
       "updated": 0,
-      "total_in_table": 279
+      "total_in_table": 309
     },
     "therapeutic_alternatives.json": {
       "added": 10,
       "updated": 0,
-      "total_in_table": 177
+      "total_in_table": 199
     }
   },
   "issue_ref": "#1380",
