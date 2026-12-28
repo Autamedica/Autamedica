@@ -1439,11 +1439,11 @@ export async function fetchAllPublishedVademecumInteractions(
   filters: {
     severity?: PublicInteractionSeverity | null;
     targetType?: 'drug' | 'family' | null;
+    search?: string;
   } = {},
 ): Promise<{ items: PublicVademecumApiListItem[]; total: number; coverage: PublicVademecumCoverage } | null> {
   const firstPage = await fetchPublicVademecumList(runtimeEnv, {
-    severity: filters.severity ?? null,
-    targetType: filters.targetType ?? null,
+    ...filters,
     limit: DATASET_PAGE_SIZE,
     offset: 0,
   });
@@ -1460,8 +1460,7 @@ export async function fetchAllPublishedVademecumInteractions(
   const totalPages = Math.min(MAX_DATASET_PAGES, Math.ceil(total / DATASET_PAGE_SIZE));
   for (let page = 1; page < totalPages; page += 1) {
     const nextPage = await fetchPublicVademecumList(runtimeEnv, {
-      severity: filters.severity ?? null,
-      targetType: filters.targetType ?? null,
+      ...filters,
       limit: DATASET_PAGE_SIZE,
       offset: page * DATASET_PAGE_SIZE,
     });
