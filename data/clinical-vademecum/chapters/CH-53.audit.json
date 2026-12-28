@@ -1,0 +1,203 @@
+{
+  "chapter_id": "CH-53",
+  "completed_at": "2026-12-28T13:58:24.857199+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 53 (pp. 2003-2027, Keith A. Sharkey; Wallace K. MacNaughton; APP-01 p. 2912 Famotidina): inventario real congelado en 22 principios activos primarios (8 previos publicados sin modificar [DRG-OMEPRAZOL, DRG-ESOMEPRAZOL, DRG-LANSOPRAZOL, DRG-PANTOPRAZOL, DRG-CIMETIDINA, DRG-RANITIDINA, DRG-MISOPROSTOL, DRG-HIDROXIDO-AL-MG] + 14 nuevos: 8 con dosis adulta numérica en Goodman 14e [DRG-DEXLANSOPRAZOL, DRG-RABEPRAZOL, DRG-FAMOTIDINA, DRG-NIZATIDINA, DRG-VONOPRAZAN, DRG-TEGOPRAZAN, DRG-REVAPRAZAN, DRG-SUCRALFATO], 2 con NULL en Goodman rellenados estrictamente desde openFDA monofármaco con setid/fecha [DRG-BICARBONATO-SODIO, DRG-CARBONATO-CALCIO], y 4 bloqueados explícitamente con guardia_adult_dosing=NULL [DRG-MAGALDRATO, DRG-REBAMIPIDA, DRG-ECABET, DRG-CARBENOXOLONA] sin dosis numérica en Goodman ni etiquetas en openFDA/DailyMed), 5 familias (3 previas + 2 nuevas: FAM-BLOQUEADORES-ACIDO-POTASIO, FAM-PROTECTORES-MUCOSA-GASTRICA), 61 interacciones (17 previas + 44 nuevas sin duplicar ninguno de los 57 pares previos que tocan CH-53 ni referenciar registros post-20261228135700, 0 stubs), 24 reglas de contexto (5 previas + 19 nuevas), 17 RAM (3 previas + 14 nuevas) y 16 alternativas terapéuticas (4 previas + 12 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 2,
+      "updated": 0,
+      "total_in_table": 131
+    },
+    "active_ingredients.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 474
+    },
+    "interactions.json": {
+      "added": 44,
+      "updated": 0,
+      "total_in_table": 750
+    },
+    "patient_context_rules.json": {
+      "added": 19,
+      "updated": 0,
+      "total_in_table": 404
+    },
+    "adverse_reactions.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 264
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 169
+    }
+  },
+  "issue_ref": "#1357",
+  "migration_filename": "20261228135700_vademecum_ch53.sql",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 53: Farmacología del tubo digestivo",
+    "authors": "Keith A. Sharkey; Wallace K. MacNaughton",
+    "pages_pdf": "2003-2027",
+    "page_count": 25,
+    "appendix_i_pages_used": [
+      2912
+    ]
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 12,
+      "interactions": 11,
+      "note": "Estimación previa en #1325 y #1357; no es dato."
+    },
+    "existing_loaded": {
+      "families": 3,
+      "active_ingredients": 8,
+      "interactions": 17,
+      "patient_context_rules": 5,
+      "adverse_reactions": 3,
+      "therapeutic_alternatives": 4
+    },
+    "new_added_ch53": {
+      "families": 2,
+      "active_ingredients": 14,
+      "interactions": 44,
+      "patient_context_rules": 19,
+      "adverse_reactions": 14,
+      "therapeutic_alternatives": 12
+    },
+    "frozen_total_ch53": {
+      "families": 5,
+      "active_ingredients": 22,
+      "interactions": 61,
+      "patient_context_rules": 24,
+      "adverse_reactions": 17,
+      "therapeutic_alternatives": 16
+    }
+  },
+  "dosing_breakdown_new_14": {
+    "goodman_14e_numeric": [
+      "DRG-DEXLANSOPRAZOL",
+      "DRG-RABEPRAZOL",
+      "DRG-FAMOTIDINA",
+      "DRG-NIZATIDINA",
+      "DRG-VONOPRAZAN",
+      "DRG-TEGOPRAZAN",
+      "DRG-REVAPRAZAN",
+      "DRG-SUCRALFATO"
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-BICARBONATO-SODIO",
+        "inn_es": "Bicarbonato de sodio",
+        "label_drug": "Sodium Bicarbonate 10 gr. (650 mg) (Gendose Pharmaceuticals, LLC)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2013-2014, 2025 (menciona propiedades neutralizantes y riesgos de Na+/álcali sin posología numérica)",
+        "set_id": "0a0cc46d-372e-4175-932a-065e82d8d353",
+        "published_date": "2026-04-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0a0cc46d-372e-4175-932a-065e82d8d353"
+      },
+      {
+        "drug_id": "DRG-CARBONATO-CALCIO",
+        "inn_es": "Carbonato de calcio",
+        "label_drug": "TUMS extra strength, smoothies (Calcium Carbonate 750 mg, Haleon US Holdings LLC)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2013-2014, 2025 (solo cita umbrales de toxicidad 3-4 g/día en uremia y 5-40 comp. 500 mg/día con leche sin pauta terapéutica)",
+        "set_id": "11078d7c-373b-4c7b-b33b-f1deba613fc1",
+        "published_date": "2024-03-14",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:11078d7c-373b-4c7b-b33b-f1deba613fc1"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-MAGALDRATO",
+        "inn_es": "Magaldrato",
+        "goodman_pages": "p. 2014",
+        "reason": "Goodman 14e describe su conversión intragástrica a Mg(OH)2 y Al(OH)3 sin dosis numérica adulta; 0 registros en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-REBAMIPIDA",
+        "inn_es": "Rebamipida",
+        "goodman_pages": "p. 2014",
+        "reason": "Goodman 14e menciona su uso citoprotector en India, partes de Asia y Rusia sin dosis numérica adulta; 0 registros en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-ECABET",
+        "inn_es": "Ecabet",
+        "goodman_pages": "p. 2014",
+        "reason": "Goodman 14e menciona su uso citoprotector principalmente en Japón sin dosis numérica adulta; 0 registros en openFDA (HTTP 404) y 0 registros en DailyMed."
+      },
+      {
+        "drug_id": "DRG-CARBENOXOLONA",
+        "inn_es": "Carbenoxolona",
+        "goodman_pages": "p. 2014",
+        "reason": "Goodman 14e describe su uso histórico en Europa y toxicidad mineralocorticoide (inhibición 11beta-HSD) sin dosis numérica adulta; 0 registros en openFDA (HTTP 404) y 0 registros en DailyMed."
+      }
+    ]
+  },
+  "existing_ch53_untouched": {
+    "published_drugs_8": [
+      "DRG-CIMETIDINA",
+      "DRG-ESOMEPRAZOL",
+      "DRG-HIDROXIDO-AL-MG",
+      "DRG-LANSOPRAZOL",
+      "DRG-MISOPROSTOL",
+      "DRG-OMEPRAZOL",
+      "DRG-PANTOPRAZOL",
+      "DRG-RANITIDINA"
+    ],
+    "families_3": [
+      "FAM-ANTAGONISTAS-H2",
+      "FAM-CATIONES-ANTIACIDOS",
+      "FAM-IBP"
+    ],
+    "interactions_ch53_17": [
+      "INT-T181-A3-001",
+      "INT-T181-A3-002",
+      "INT-T181-A3-003",
+      "INT-T181-A3-004",
+      "INT-T181-A3-005",
+      "INT-T181-A3-006",
+      "INT-T181-A3-007",
+      "INT-T181-A3-008",
+      "INT-T181-A3-009",
+      "INT-T181-A3-010",
+      "INT-T181-A3-011",
+      "INT-T181-A3-012",
+      "INT-T181-A3-015",
+      "INT-T181-A3-016",
+      "INT-T181-A3-017",
+      "INT-T181-A3-018",
+      "INT-T181-A3-019"
+    ],
+    "cross_chapter_interactions_preserving_ch53_count": 40
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "primary_chapter_11": [
+      "Pirenzepina (CH-53 p. 2014 remite explícitamente a Cap. 11; monografía y dosis 100-150 mg/día en CH-11 pp. 375, 379, 382, 387)",
+      "Telenzepina (CH-53 p. 2014 remite explícitamente a Cap. 11; CH-11 pp. 382, 387)"
+    ],
+    "primary_chapter_54": [
+      "Subsalicilato de bismuto / compuestos de bismuto (CH-53 p. 2015 remite explícitamente a Cap. 54; monografía en CH-54 pp. 2052, 2078)",
+      "Simeticona (mención de 1 línea en CH-53 p. 2014; monografía en CH-54 pp. 2073, 2080)",
+      "Metoclopramida / Acotiamida (CH-53 p. 2023 remite a Cap. 54 pp. 2059, 2078)"
+    ],
+    "non_single_agent_or_other_primary_chapters": [
+      "Alginatos (mención de clase en plural en CH-53 p. 2018 para ERGE en embarazo, sin principio activo único ni dosis en Goodman 14e)",
+      "Antibióticos de erradicación H. pylori en Cuadro 53-4 p. 2022: Amoxicilina (CH-58), Claritromicina (CH-60), Metronidazol (CH-57), Tetraciclina (CH-60), Tinidazol (CH-67), Levofloxacina (CH-57)",
+      "Octreótido (CH-46/CH-54, p. 2023), Amitriptilina/Desipramina (CH-18, p. 2023), Buspirona (CH-15/CH-18, p. 2023), Gabapentina/Pregabalina (CH-20, p. 2023), Diclofenaco/AAS (CH-42, pp. 2014, 2025)"
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Omeprazol x Disulfiram (CH-27, p. 2008) — pendiente monografía CH-27",
+    "IBP (FAM-IBP) x Sales de hierro orales (CH-45, p. 2009) — pendiente monografía de hierro oral en CH-45"
+  ],
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false
+  }
+}
