@@ -227,7 +227,15 @@ BEGIN
         RAISE EXCEPTION 'vademecum_1384_b: INT-CH58-028 and INT-CH58-029 must exist as pending_clinical_approval targeting DRG-ACIDO-VALPROICO';
     END IF;
 
-    IF NOT EXISTS (SELECT 1 FROM public.vademecum_drug_interactions WHERE id = 'INT-CH60-014' AND target_type = 'drug' AND target_drug_id = 'DRG-METILPREDNISOLONA' AND severity_tier = 'major_action_required' AND publication_status = 'pending_clinical_approval') THEN
+    -- P1-22: En un replay desde cero, CH-60 (20261228150000) inserta la fila después de la Parte B.
+    IF EXISTS (
+        SELECT 1 FROM public.vademecum_drug_interactions
+        WHERE id = 'INT-CH60-014'
+          AND (target_type IS DISTINCT FROM 'drug'
+               OR target_drug_id IS DISTINCT FROM 'DRG-METILPREDNISOLONA'
+               OR severity_tier IS DISTINCT FROM 'major_action_required'
+               OR publication_status IS DISTINCT FROM 'pending_clinical_approval')
+    ) THEN
         RAISE EXCEPTION 'vademecum_1384_b: INT-CH60-014 must target DRG-METILPREDNISOLONA at major_action_required (pending)';
     END IF;
 
