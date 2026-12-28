@@ -71,6 +71,28 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     `);
 
       const doctorPage = await doctorContext.newPage();
+      const callDiagnostics: string[] = [];
+      const watchCallTraffic = (label: string, page: typeof doctorPage) => {
+        page.on('console', (message) => {
+          if (['error', 'warning'].includes(message.type())) {
+            callDiagnostics.push(`${label} console.${message.type()}: ${message.text().slice(0, 300)}`);
+          }
+        });
+        page.on('pageerror', (error) => callDiagnostics.push(`${label} pageerror: ${String(error).slice(0, 300)}`));
+        page.on('response', (response) => {
+          const url = response.url();
+          if (/cloudflare-calls|turn-credentials|call-session|signaling/.test(url)) {
+            callDiagnostics.push(`${label} ${response.request().method()} ${new URL(url).pathname} -> ${response.status()}`);
+          }
+        });
+        page.on('requestfailed', (request) => {
+          const url = request.url();
+          if (/cloudflare-calls|turn-credentials|call-session|signaling/.test(url)) {
+            callDiagnostics.push(`${label} FAILED ${request.method()} ${new URL(url).pathname}: ${request.failure()?.errorText ?? 'unknown'}`);
+          }
+        });
+      };
+      watchCallTraffic('doctor', doctorPage);
 
       await doctorPage.goto(new URL('/auth/login?role=doctor', APP_BASE_URL).toString(), { waitUntil: 'networkidle' });
 
@@ -237,22 +259,25 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     `);
 
       const patientPage = await patientContext.newPage();
+      watchCallTraffic('patient', patientPage);
 
-      // Real patient route; without a patient session it redirects to
-      // login with returnTo back to this room. Log in as the dedicated
-      // synthetic patient only.
+      // Log in as the dedicated synthetic patient before opening the room.
+      // Going to the room unauthenticated races the client-side auth guard:
+      // run 52224132718 landed on "/" instead of the login form in the
+      // first attempt, while both retries reached the room.
       const patientCallPath = `/patients/call/${encodeURIComponent(roomId)}${callId ? `?callId=${encodeURIComponent(callId)}` : ''}`;
+      await patientPage.goto(new URL('/auth/login?role=patient', APP_BASE_URL).toString(), { waitUntil: 'networkidle' });
+      await patientPage.locator('input#email').fill(PATIENT_EMAIL);
+      await patientPage.locator('input#password').fill(PATIENT_PASSWORD);
+      await Promise.all([
+        patientPage.waitForURL((url) => url.origin === new URL(PATIENT_PORTAL_URL).origin, { timeout: 60_000 }),
+        patientPage.locator('form button[type="submit"]').first().click(),
+      ]);
       await patientPage.goto(new URL(patientCallPath, PATIENT_PORTAL_URL).toString(), { waitUntil: 'networkidle' });
-      if (new URL(patientPage.url()).pathname.includes('/auth/login')) {
-        await patientPage.locator('input#email').fill(PATIENT_EMAIL);
-        await patientPage.locator('input#password').fill(PATIENT_PASSWORD);
-        await Promise.all([
-          patientPage.waitForURL((url) => url.pathname.includes('/patients/call/'), { timeout: 60_000 }),
-          patientPage.locator('form button[type="submit"]').first().click(),
-        ]);
-        await patientPage.waitForLoadState('networkidle');
-      }
-      expect(new URL(patientPage.url()).pathname).toContain('/patients/call/');
+      await expect.poll(
+        () => new URL(patientPage.url()).pathname,
+        { timeout: 60_000, message: `patient did not stay on call route; diagnostics: ${callDiagnostics.join(' | ')}` },
+      ).toContain('/patients/call/');
 
       const patientEnterButton = patientPage.getByRole('button', { name: /Ingresar a la consulta/i });
       const patientConnecting = patientPage.getByText(/Conectando a la consulta|Conectado a la consulta/i);
@@ -268,27 +293,32 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     await expect(doctorPage.getByText(/participante.* en la sala/i)).toBeAttached({ timeout: 60_000 });
     await expect(patientPage.getByText(/participante.* en la sala/i)).toBeAttached({ timeout: 60_000 });
 
-    const doctorPeerStates = await doctorPage.evaluate(() => {
+    // "Conectado a la consulta" is emitted when the Cloudflare Calls
+    // session PC connects, but renegotiation/retry can replace that PC
+    // right after. Run 52224132718 asserted a single instant snapshot
+    // and saw no connected doctor PC in either retry. Poll for a stable
+    // connected PC on both sides instead of sampling once.
+    const readPeerStates = async (page: typeof doctorPage) => page.evaluate(() => {
       return (window as any).__autamedicaPeerConnections?.map((pc: RTCPeerConnection) => ({
         connectionState: pc.connectionState,
         iceConnectionState: pc.iceConnectionState,
         signalingState: pc.signalingState,
       })) ?? [];
     });
-
-    const patientPeerStates = await patientPage.evaluate(() => {
-      return (window as any).__autamedicaPeerConnections?.map((pc: RTCPeerConnection) => ({
-        connectionState: pc.connectionState,
-        iceConnectionState: pc.iceConnectionState,
-        signalingState: pc.signalingState,
-      })) ?? [];
-    });
+    let doctorPeerStates: Awaited<ReturnType<typeof readPeerStates>> = [];
+    let patientPeerStates: Awaited<ReturnType<typeof readPeerStates>> = [];
+    await expect.poll(async () => {
+      doctorPeerStates = await readPeerStates(doctorPage);
+      patientPeerStates = await readPeerStates(patientPage);
+      return doctorPeerStates.some((state) => state.connectionState === 'connected')
+        && patientPeerStates.some((state) => state.connectionState === 'connected');
+    }, {
+      timeout: 60_000,
+      message: `peer connections never both connected; doctor=${JSON.stringify(doctorPeerStates)} patient=${JSON.stringify(patientPeerStates)} diagnostics: ${callDiagnostics.join(' | ')}`,
+    }).toBeTruthy();
 
     const doctorConnectionOk = doctorPeerStates.some((state) => state.connectionState === 'connected');
     const patientConnectionOk = patientPeerStates.some((state) => state.connectionState === 'connected');
-
-    expect(doctorConnectionOk).toBeTruthy();
-    expect(patientConnectionOk).toBeTruthy();
 
     const doctorVideoState = await doctorPage.evaluate(() => {
       return Array.from(document.querySelectorAll('video')).map((video) => ({
