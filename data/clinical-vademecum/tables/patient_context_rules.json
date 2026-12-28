@@ -3594,6 +3594,796 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH50-001",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1892, 1899",
+    "source_section": "Farmacocinética: activación 11β-HSD1",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CORTISONA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "cortisone_severe_liver_disease_no_11bhsd1",
+    "condition_label_es": "Insuficiencia hepática grave o deficiencia de cortisona reductasa (11β-HSD1)",
+    "threshold_spec": "Insuficiencia hepática grave (Child-Pugh C) o deficiencia de 11β-HSD1",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Fracaso terapéutico o crisis suprarrenal por incapacidad de convertir el profármaco inactivo 11-ceto (cortisona) en cortisol biológicamente activo.",
+    "mechanism": "La cortisona carece de afinidad apreciable por GR/MR y requiere reducción hepática por 11β-HSD1 para activarse a cortisol (pp. 1883, 1886, 1892).",
+    "dose_adjustment_rule": "Sustituir cortisona por hidrocortisona (cortisol directo) o prednisolona a dosis equivalentes (20 mg hidrocortisona = 25 mg cortisona; pp. 1892-1893).",
+    "action_now": "Reemplazar inmediatamente por hidrocortisona o prednisolona en hepatopatía grave.",
+    "monitoring_required": "Estado hemodinámico, electrolitos y signos clínicos de sustitución adecuada.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-HIDROCORTISONA",
+        "inn_es": "Hidrocortisona",
+        "rationale": "Cortisol biológicamente activo sin requerir reducción 11β-HSD1 (p. 1892)."
+      },
+      {
+        "drug_id": "DRG-PREDNISOLONA",
+        "inn_es": "Prednisolona",
+        "rationale": "Glucocorticoide directamente activo en hepatopatía grave (p. 1892)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1892, 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-002",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1902",
+    "source_section": "Enfermedades pulmonares: glucocorticoides prenatales",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BETAMETASONA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "preterm_birth_gt_34_weeks_neuropsych_caution",
+    "condition_label_es": "Gestación >34 semanas en uso prenatal de betametasona para maduración pulmonar",
+    "threshold_spec": "Edad gestacional >34 semanas (ventana recomendada: 26 a 34 semanas)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Más allá de las 34 semanas de gestación, los menores riesgos respiratorios neonatales vuelven cuestionable la utilidad a corto plazo de glucocorticoides prenatales frente al potencial riesgo neuropsiquiátrico a largo plazo.",
+    "mechanism": "Betametasona atraviesa la placenta y modula la diferenciación neuronal fetal; el balance beneficio/riesgo favorece claramente el uso entre 26 y 34 semanas (pp. 1897, 1902).",
+    "dose_adjustment_rule": "Restringir el esquema prenatal estándar (12 mg IM c/24 h × 2 dosis) a amenaza definitiva de parto prematuro entre 26 y 34 semanas; evitar ciclos repetitivos innecesarios.",
+    "action_now": "Confirmar edad gestacional (26-34 semanas) antes de administrar betametasona prenatal y vigilar al neonato por hipoglucemia o insuficiencia suprarrenal.",
+    "monitoring_required": "Edad gestacional obstétrica y vigilancia neonatal posparto.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "gestational_weeks",
+    "rule_operator": ">",
+    "rule_min_value": 34.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O60",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1902.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-003",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1901",
+    "source_section": "Enfermedades reumáticas: inyecciones intraarticulares",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-TRIAMCINOLONA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "repeated_intraarticular_injection_charcot_risk",
+    "condition_label_es": "Inyecciones intraarticulares repetidas de triamcinolona (riesgo de artropatía tipo Charcot)",
+    "threshold_spec": "Intervalo entre inyecciones intraarticulares <3 meses en la misma articulación",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incidencia significativa de destrucción articular indolora que semeja artropatía de Charcot, además de absorción sistémica con supresión del eje HPA.",
+    "mechanism": "El catabolismo tisular y la supresión sintomática repetida aceleran la degeneración osteocondral indolora (p. 1901).",
+    "dose_adjustment_rule": "Limitar dosis intraarticular a 5 a 20 mg según tamaño articular y espaciar inyecciones al menos 3 meses (p. 1901).",
+    "action_now": "No infiltrar la misma articulación con intervalos menores a 3 meses y reducir la frecuencia local siempre que sea posible.",
+    "monitoring_required": "Evaluación clínica/radiográfica articular y descartar infección articular antes de infiltrar.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "repeated_intraarticular_steroid",
+      "osteoarthritis",
+      "rheumatoid_arthritis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "M15",
+      "M17",
+      "M19",
+      "M05"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1901.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-004",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1896, 1901",
+    "source_section": "Toxicidad: respuestas inmunitarias",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "context_domain": "comorbidity",
+    "condition_key": "active_uncontrolled_infection_or_latent_tb",
+    "condition_label_es": "Infección activa grave, tuberculosis latente o hepatitis viral subyacente",
+    "threshold_spec": "Infección sistémica/fúngica activa, TB latente o vasculitis asociada a hepatitis viral",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento marcado de susceptibilidad a infecciones oportunistas, enmascaramiento de fiebre/sepsis y reactivación de tuberculosis latente o hepatitis viral (pp. 1896, 1901).",
+    "mechanism": "Inhibición profunda de inmunidad celular y humoral, citocinas proinflamatorias (IL-1, IL-2, IL-6, TNF-α, IFN-γ) y migración leucocitaria (Cuadro 50-1, pp. 1890-1891, 1896).",
+    "dose_adjustment_rule": "Administrar glucocorticoides SOLO si son indispensables y siempre en forma concomitante con tratamiento antimicrobiano/antimicótico eficaz; vacunar antes de ciclos crónicos cuando sea posible (p. 1896).",
+    "action_now": "Descartar TB latente/infección oculta antes de ciclos prolongados y mantener cobertura antimicrobiana activa si coexiste infección.",
+    "monitoring_required": "Signos tempranos de sepsis (incluso sin fiebre), hemograma, reactantes y tamizaje TB/VHB.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "active_infection",
+      "latent_tuberculosis",
+      "viral_hepatitis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "A15",
+      "B18",
+      "A41"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1896, 1901.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-005",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896",
+    "source_section": "Cambios metabólicos / Hiperglucemia",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "context_domain": "comorbidity",
+    "condition_key": "diabetes_mellitus_hyperglycemia_monitoring",
+    "condition_label_es": "Diabetes mellitus o intolerancia a la glucosa (hiperglucemia inducida por glucocorticoides)",
+    "threshold_spec": "Antecedente de diabetes mellitus o hiperglucemia previa",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Empeoramiento agudo del control glucémico o precipitación de diabetes esteroidea de nueva aparición (p. 1889); controlable con dieta, antidiabéticos o insulina (p. 1896).",
+    "mechanism": "Aumento de gluconeogénesis hepática, disminución de utilización periférica de glucosa y movilización de aminoácidos/glicerol (p. 1889).",
+    "dose_adjustment_rule": "No contraindicado si el esteroide es necesario, pero exige plan proactivo de automonitoreo y ajuste de hipoglucemiantes/insulina durante inicio y descenso (p. 1896).",
+    "action_now": "Indicar monitoreo glucémico capilar desde el primer día y ajustar esquema hipoglucemiante.",
+    "monitoring_required": "Glucemia capilar pre/posprandial y HbA1c en cursos prolongados.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "diabetes_mellitus",
+      "hyperglycemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E10",
+      "E11",
+      "E13"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-006",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1896-1897, 1902, 1908",
+    "source_section": "Fármacos antiinflamatorios: oftalmología",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "context_domain": "comorbidity",
+    "condition_key": "glaucoma_or_ocular_infection_ophthalmic_use",
+    "condition_label_es": "Glaucoma o infecciones oculares activas (contraindicación oftálmica / vigilancia sistémica)",
+    "threshold_spec": "Diagnóstico de glaucoma o infección ocular activa (herpes simple, bacteriana, fúngica)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Aumento peligroso de la presión intraocular (glaucoma), empeoramiento rápido de queratitis/infecciones oculares y progresión de cataratas subcapsulares posteriores (pp. 1896-1897, 1908).",
+    "mechanism": "Alteración del drenaje del humor acuoso, inmunosupresión local ocular e inducción de cataratas subcapsulares posteriores dosis/duración-dependientes (pp. 1896-1897, 1908).",
+    "dose_adjustment_rule": "Evitar corticoesteroides oftálmicos en glaucoma o infecciones oculares (p. 1908); en uso sistémico crónico ≥10-15 mg/día prednisona indicar evaluación oftalmológica periódica con lámpara de hendidura (p. 1897).",
+    "action_now": "No prescribir corticoesteroides oculares sin valoración oftalmológica ante sospecha de infección corneal o glaucoma.",
+    "monitoring_required": "Presión intraocular y examen periódico con lámpara de hendidura.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "glaucoma",
+      "ocular_infection"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "H40",
+      "H16",
+      "H26"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1896-1897, 1902, 1908.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-007",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1896",
+    "source_section": "Toxicidad: efectos gastrointestinales",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "context_domain": "comorbidity",
+    "condition_key": "diverticulitis_or_peptic_ulcer_perforation_risk",
+    "condition_label_es": "Enfermedad diverticular del sigmoides o úlcera péptica activa/previa",
+    "threshold_spec": "Historia de diverticulitis, úlcera péptica o hemorragia digestiva",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor riesgo de úlcera, hemorragia digestiva y absceso perforado de divertículos del sigmoides con peritonitis enmascarada (p. 1896).",
+    "mechanism": "Debilitamiento de la barrera mucosa y enmascaramiento de fiebre, defensa abdominal y signos peritoneales (p. 1896).",
+    "dose_adjustment_rule": "Usar la mínima dosis/duración imprescindible, evitar AINE asociados y considerar gastroprotección con IBP.",
+    "action_now": "Mantener alto índice de sospecha diagnóstica ante cualquier dolor abdominal incluso leve o atípico.",
+    "monitoring_required": "Exploración abdominal seriada, hemograma y signos de sangrado GI.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "gi_ulcer_history",
+      "gi_bleeding",
+      "diverticulitis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K25",
+      "K26",
+      "K27",
+      "K57"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-008",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1890, 1896, 1907",
+    "source_section": "Sistema nervioso central / Cambios de comportamiento",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "context_domain": "comorbidity",
+    "condition_key": "psychiatric_disorder_steroid_psychosis_risk",
+    "condition_label_es": "Trastorno psiquiátrico previo (psicosis, trastorno bipolar, depresión grave)",
+    "threshold_spec": "Dosis elevadas de glucocorticoides en paciente con antecedente psiquiátrico",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aparición o descompensación aguda de insomnio, inquietud, ansiedad, depresión grave, manía o psicosis esteroidea manifiesta (pp. 1890, 1896, 1907).",
+    "mechanism": "Efectos directos de glucocorticoides sobre receptores GR y MR en hipocampo y sistema límbico que alteran excitabilidad cerebral, ánimo y cognición (p. 1890).",
+    "dose_adjustment_rule": "Usar la menor dosis posible, administrar en dosis única matutina para disminuir insomnio y planificar reducción si surge psicosis (pp. 1890, 1898).",
+    "action_now": "Advertir al paciente y familiares sobre cambios conductuales tempranos y evaluar reducción de dosis ante manía o psicosis.",
+    "monitoring_required": "Seguimiento cercano del estado de ánimo, sueño y síntomas psicóticos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "psychiatric_disorder",
+      "psychosis_history",
+      "bipolar_disorder"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "F20",
+      "F31",
+      "F32",
+      "F33"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1890, 1896, 1907.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-009",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1899",
+    "source_section": "Insuficiencia suprarrenal crónica: panhipopituitarismo",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "context_domain": "comorbidity",
+    "condition_key": "panhypopituitarism_give_before_thyroid_hormone",
+    "condition_label_es": "Panhipopituitarismo o hipotiroidismo central con insuficiencia suprarrenal concomitante",
+    "threshold_spec": "Inicio de reposición hormonal en panhipopituitarismo",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Iniciar levotiroxina antes de cubrir con glucocorticoides acelera el metabolismo del cortisol endógeno remanente y puede precipitar una crisis suprarrenal aguda mortal (p. 1899).",
+    "mechanism": "Las hormonas tiroideas aceleran el aclaramiento hepático del cortisol endógeno en un eje HPA incapaz de compensar (p. 1899).",
+    "dose_adjustment_rule": "Administrar SIEMPRE sustitución glucocorticoide (hidrocortisona 15-20 mg/día VO) ANTES de iniciar hormona tiroidea (p. 1899).",
+    "action_now": "Confirmar o iniciar cobertura glucocorticoide previa a cualquier dosis de levotiroxina en enfermedad hipofisaria/hipotalámica.",
+    "monitoring_required": "Presión arterial, sodio sérico, cortisol matutino y síntomas suprarrenales.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-HIDROCORTISONA",
+        "inn_es": "Hidrocortisona",
+        "rationale": "Fármaco de elección para sustitución basal previa a levotiroxina (p. 1899)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "panhypopituitarism",
+      "adrenal_insufficiency",
+      "hypothyroidism"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E23.0",
+      "E27.4"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-010",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1899",
+    "source_section": "Insuficiencia suprarrenal: estrés quirúrgico y enfermedad intercurrente",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOESTEROIDES",
+    "context_domain": "comorbidity",
+    "condition_key": "surgical_or_intercurrent_illness_stress_dosing",
+    "condition_label_es": "Enfermedad intercurrente, vómitos o cirugía mayor en insuficiencia suprarrenal / eje HPA suprimido",
+    "threshold_spec": "Insuficiencia suprarrenal conocida o exposición a corticoides >2-4 semanas en el último año",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incapacidad para montar respuesta suprarrenal de estrés con riesgo de hipotensión refractaria, hiponatremia, choque y muerte (pp. 1895, 1898-1899).",
+    "mechanism": "Atrofia suprarrenal o supresión hipofisaria impide elevar la secreción de cortisol hasta ~200 mg/día ante infección, traumatismo o cirugía (pp. 1881, 1899).",
+    "dose_adjustment_rule": "Enfermedad leve: duplicar dosis oral; vómitos graves: dexametasona 4 mg IM de emergencia y consulta inmediata; cirugía mayor: hidrocortisona 100 mg parenteral c/8 h reduciendo a la mitad cada día posoperatorio hasta mantenimiento (p. 1899).",
+    "action_now": "Nunca omitir corticoides perioperatorios; iniciar cobertura de estrés IV inmediatamente ante fiebre alta, vómitos o cirugía.",
+    "monitoring_required": "Presión arterial, electrolitos, glucemia y estado de volumen.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-HIDROCORTISONA",
+        "inn_es": "Hidrocortisona",
+        "rationale": "Cobertura parenteral de estrés quirúrgico (100 mg IV c/8 h; p. 1899)."
+      },
+      {
+        "drug_id": "DRG-DEXAMETASONA",
+        "inn_es": "Dexametasona",
+        "rationale": "Rescate IM domiciliario (4 mg IM) ante vómitos que impiden vía oral (p. 1899)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "adrenal_insufficiency",
+      "hpa_suppression",
+      "upcoming_surgery"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E27.1",
+      "E27.3",
+      "E27.4"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-011",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896, 1899",
+    "source_section": "Insuficiencia suprarrenal crónica: mineralocorticoides",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FLUDROCORTISONA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "hypertension_heart_failure_edema_hypokalemia",
+    "condition_label_es": "Hipertensión arterial, insuficiencia cardiaca congestiva, edema o hipopotasemia",
+    "threshold_spec": "HTA no controlada, edema, ICC o K+ sérico bajo en paciente con fludrocortisona",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sobrecarga de volumen extracelular, empeoramiento de hipertensión o insuficiencia cardiaca, edema y alcalosis hipopotasémica grave (pp. 1889, 1896, 1899).",
+    "mechanism": "Retención intensa de Na+ (potencia 125x) y pérdida urinaria de K+/H+ mediada por receptor MR (pp. 1889, 1893).",
+    "dose_adjustment_rule": "Reducir dosis de fludrocortisona (rango 0.05 a 0.2 mg/día) hacia el mínimo que evite hipotensión ortostática e hiperpotasemia; en algunos pacientes la hidrocortisona + sal dietética puede ser suficiente (p. 1899).",
+    "action_now": "Reevaluar dosis de fludrocortisona ante hipertensión, edema o hipopotasemia y controlar renina plasmática.",
+    "monitoring_required": "Presión arterial en decúbito y bipedestación, K+, Na+, edema y actividad de renina plasmática.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypertension",
+      "heart_failure",
+      "hypokalemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I10",
+      "I50",
+      "E87.6"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896, 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-012",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1899",
+    "source_section": "Insuficiencia suprarrenal secundaria",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FLUDROCORTISONA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "secondary_adrenal_insufficiency_unnecessary",
+    "condition_label_es": "Insuficiencia suprarrenal secundaria (hipofisaria o hipotalámica)",
+    "threshold_spec": "Deficiencia aislada de ACTH con zona glomerular íntegra",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Sobrettratamiento mineralocorticoide innecesario con riesgo de hipertensión, edema e hipopotasemia (p. 1899).",
+    "mechanism": "La zona glomerular está regulada principalmente por angiotensina II y K+ extracelular, manteniéndose funcional en ausencia de ACTH hipofisaria (pp. 1878, 1899).",
+    "dose_adjustment_rule": "En insuficiencia suprarrenal secundaria, la sustitución con un glucocorticoide solo suele ser adecuada y no se requiere fludrocortisona (p. 1899).",
+    "action_now": "Confirmar si la insuficiencia suprarrenal es primaria (ACTH alta) antes de prescribir fludrocortisona.",
+    "monitoring_required": "Electrolitos séricos, presión arterial ortostática y eje renina-aldosterona.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-HIDROCORTISONA",
+        "inn_es": "Hidrocortisona",
+        "rationale": "Sustitución glucocorticoide suficiente en insuficiencia suprarrenal secundaria (p. 1899)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "secondary_adrenal_insufficiency",
+      "hypopituitarism"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E23.0",
+      "E27.3"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-013",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1904-1906",
+    "source_section": "Inhibidores de esteroidogénesis y adrenolíticos",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "context_domain": "comorbidity",
+    "condition_key": "adrenal_insufficiency_hpa_monitoring_required",
+    "condition_label_es": "Riesgo de insuficiencia suprarrenal yatrógena durante inhibición de esteroidogénesis",
+    "threshold_spec": "Todo paciente en tratamiento con metirapona, osilodrostat, levoketoconazol o mitotano",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Precipitación de insuficiencia suprarrenal aguda potencialmente mortal por bloqueo excesivo de la biosíntesis de cortisol (pp. 1904-1906).",
+    "mechanism": "Supresión farmacológica enzimática (CYP11B1/CYP11A1/CYP17A1) o destrucción celular corticosuprarrenal (pp. 1904-1906).",
+    "dose_adjustment_rule": "Titular de forma escalonada monitorizando cortisol sérico/urinario; reducir o suspender temporalmente y administrar glucocorticoide de rescate si aparecen náuseas, vómitos, fatiga intensa o hipotensión.",
+    "action_now": "Educar al paciente sobre síntomas de hipocortisolismo y monitorizar estrechamente el eje HPA.",
+    "monitoring_required": "Cortisol libre urinario de 24 h, cortisol sérico matutino, electrolitos y presión arterial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "cushing_syndrome",
+      "adrenal_insufficiency"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E24",
+      "E27.4"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1906.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-014",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1905",
+    "source_section": "Inhibidores de esteroidogénesis: Ketoconazol / Levoketoconazol",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-LEVOKETOCONAZOL",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "hepatotoxicity_baseline_and_serial_lft_monitoring",
+    "condition_label_es": "Hepatopatía previa o elevación significativa de transaminasas",
+    "threshold_spec": "Enfermedad hepática activa o transaminasas >3 veces el límite superior normal",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de disfunción hepática y lesión hepática grave potencialmente fatal (efecto compartido con ketoconazol racémico; p. 1905).",
+    "mechanism": "Toxicidad hepatocelular idiosincrásica y dependiente de exposición del imidazol inhibidor de P450 (p. 1905).",
+    "dose_adjustment_rule": "Obtener AST, ALT y bilirrubina total basales antes de iniciar y monitorizar periódicamente; no iniciar ni continuar si hay hepatopatía activa o elevación marcada de enzimas hepáticas.",
+    "action_now": "Evitar levoketoconazol en hepatopatía significativa y preferir osilodrostat o metirapona.",
+    "monitoring_required": "Transaminasas (AST/ALT) y bilirrubina basales y seriadas durante titulación y mantenimiento.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OSILODROSTAT",
+        "inn_es": "Osilodrostat",
+        "rationale": "Inhibidor selectivo CYP11B1 aprobado para enfermedad de Cushing sin hepatotoxicidad característica de imidazoles (p. 1905)."
+      },
+      {
+        "drug_id": "DRG-METIRAPONA",
+        "inn_es": "Metirapona",
+        "rationale": "Inhibidor selectivo CYP11B1 sin hepatotoxicidad grave de ketoconazol/levoketoconazol (p. 1905)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-015",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1906, 1910",
+    "source_section": "Antagonistas de receptores de glucocorticoides: Mifepristona",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MIFEPRISTONA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "pregnancy_contraindicated_antiprogestin_abortifacient",
+    "condition_label_es": "Embarazo en uso endocrino de mifepristona (síndrome de Cushing)",
+    "threshold_spec": "Embarazo confirmado o sospechado (descartar antes de iniciar)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Interrupción del embarazo / pérdida fetal por potente antagonismo de receptores de progesterona (IC50 ~0.025 nM, ~88 veces más potente que su afinidad por GR; pp. 1906, 1910).",
+    "mechanism": "Bloqueo competitivo de receptores endometriales/miometriales de progesterona que desestabiliza la gestación (Cap. 48 pp. 1817-1818; Cap. 50 p. 1910).",
+    "dose_adjustment_rule": "Contraindicación absoluta en el embarazo para indicaciones de síndrome de Cushing; exigir prueba de embarazo negativa y anticoncepción no hormonal eficaz en mujeres en edad fértil.",
+    "action_now": "No prescribir mifepristona para síndrome de Cushing durante el embarazo.",
+    "monitoring_required": "Prueba de embarazo previa al inicio y ante cualquier retraso menstrual.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z33",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1906, 1910; Cap. 48, pp. 1817-1818.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-016",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1904",
+    "source_section": "Inhibidores de la secreción de ACTH: Pasireotida",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PASIREOTIDA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "diabetes_hyperglycemia_and_cholelithiasis",
+    "condition_label_es": "Diabetes mellitus mal controlada o litiasis biliar sintomática",
+    "threshold_spec": "Diabetes previa / hiperglucemia o enfermedad biliar litiásica",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Alta frecuencia de hiperglucemia severa, empeoramiento de diabetes mellitus y formación de cálculos biliares con pasireotida (p. 1904).",
+    "mechanism": "Inhibición de secreción de insulina e incretinas vía SSTR5 y reducción de motilidad vesicular típica de análogos de somatostatina (p. 1904).",
+    "dose_adjustment_rule": "Optimizar control glucémico antes de iniciar pasireotida; si la hiperglucemia es refractaria considerar cambiar a mifepristona (en DM2 + Cushing) u osilodrostat.",
+    "action_now": "Monitorizar glucemia en ayunas, HbA1c y síntomas biliares desde el inicio.",
+    "monitoring_required": "Glucemia capilar/ayunas, HbA1c y ecografía vesicular si aparecen síntomas biliares.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MIFEPRISTONA",
+        "inn_es": "Mifepristona",
+        "rationale": "Indicación específica para control de hiperglucemia en síndrome de Cushing con DM2 (p. 1906)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "diabetes_mellitus",
+      "cholelithiasis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E11",
+      "K80"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1904.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-017",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1904-1905",
+    "source_section": "Inhibidores de la secreción de ACTH: Cabergolina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CABERGOLINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "cardiac_valvulopathy_5ht2b_screening",
+    "condition_label_es": "Cardiopatía valvular previa o fibrosis valvular/cardiopulmonar",
+    "threshold_spec": "Valvulopatía cardiaca documentada o uso de dosis acumuladas altas (>2 mg/semana)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de valvulopatía cardiaca fibrótica progresiva (regurgitación valvular) vinculada a cabergolina, especialmente con dosis altas o prolongadas (Cap. 46 pp. 1738, 1756).",
+    "mechanism": "Reactividad cruzada agonista del derivado ergótico cabergolina sobre el receptor serotoninérgico 5-HT2B en fibroblastos valvulares cardiacos (Cap. 46 pp. 1738, 1756).",
+    "dose_adjustment_rule": "Realizar evaluación cardiovascular/ecocardiográfica basal antes de iniciar y no administrar cabergolina si existe enfermedad valvular documentada; usar la mínima dosis eficaz.",
+    "action_now": "Evitar cabergolina en pacientes con valvulopatía cardiaca y elegir otro agente para Cushing.",
+    "monitoring_required": "Evaluación cardiovascular y ecocardiografía periódica en tratamientos crónicos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PASIREOTIDA",
+        "inn_es": "Pasireotida",
+        "rationale": "No es un derivado ergótico ni activa receptores 5-HT2B (p. 1904)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "valvular_heart_disease"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I34",
+      "I35",
+      "I36",
+      "I37"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1905; Cap. 46, pp. 1738, 1756.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-018",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1906",
+    "source_section": "Fármacos suprarrenolíticos: Mitotano",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MITOTANO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "mandatory_high_dose_glucocorticoid_replacement",
+    "condition_label_es": "Destrucción suprarrenal esperada con mitotano (sustitución glucocorticoide obligatoria)",
+    "threshold_spec": "Todo paciente con carcinoma corticosuprarrenal que inicia mitotano",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "La insuficiencia suprarrenal primaria es una consecuencia esperada del mitotano y puede desencadenar crisis suprarrenal mortal si no se administra sustitución glucocorticoide adecuada (p. 1906; Cap. 70 p. 2570).",
+    "mechanism": "Citólisis directa de la corteza suprarrenal normal y tumoral más mayor aclaramiento de glucocorticoides de sustitución, con persistencia plasmática 6 a 9 semanas tras retirar mitotano (p. 1906; Cap. 70 p. 2570).",
+    "dose_adjustment_rule": "Iniciar y mantener sustitución con glucocorticoides a dosis mayores a las habituales (p. 1906) y no suspender espironolactona sin verificar incompatibilidad (prohibida con mitotano).",
+    "action_now": "Asegurar prescripción simultánea de sustitución glucocorticoide y tarjeta de alerta de insuficiencia suprarrenal.",
+    "monitoring_required": "Presión arterial, electrolitos, clínica de hipocortisolismo y neurotoxicidad (ataxia/letargo).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-HIDROCORTISONA",
+        "inn_es": "Hidrocortisona",
+        "rationale": "Sustitución fisiológica principal (a dosis superiores a las habituales bajo mitotano; pp. 1899, 1906)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "adrenocortical_carcinoma",
+      "adrenal_insufficiency"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "C74.0",
+      "E27.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1906; Cap. 70, pp. 2569-2570.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH50-019",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1881-1882",
+    "source_section": "Usos terapéuticos de ACTH",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-CORTICOTROPINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "hypertension_fluid_retention_virilization_risk",
+    "condition_label_es": "Hipertensión arterial, sobrecarga de volumen o riesgo de virilización",
+    "threshold_spec": "Uso terapéutico de ACTH fuera de espasmos infantiles",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Respuesta esteroidea menos predecible que corticoesteroides sintéticos, con retención aguda de sal y agua, hipertensión e hiperandrogenismo/virilización (pp. 1881-1882).",
+    "mechanism": "La ACTH estimula no solo cortisol sino también mineralocorticoides (zona glomerular) y andrógenos suprarrenales DHEA (zona reticular; pp. 1877-1878, 1882).",
+    "dose_adjustment_rule": "Excepto en espasmos infantiles, preferir corticoesteroides sintéticos con dosificación predecible y sin estimulación androgénica/mineralocorticoide excesiva (pp. 1881-1882).",
+    "action_now": "Reconsiderar la indicación de ACTH en adultos y monitorizar presión arterial, peso, K+ y glucemia.",
+    "monitoring_required": "Presión arterial, electrolitos, glucemia y signos de virilización.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-METILPREDNISOLONA",
+        "inn_es": "Metilprednisolona",
+        "rationale": "Efecto antiinflamatorio predecible sin estimulación de andrógenos ni retención salina excesiva (pp. 1881-1882, 1893)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypertension",
+      "heart_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I10",
+      "I50"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1881-1882.",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-CH44-001",
     "source_chapter_id": "CH-44",
     "source_pages": "pp. 1646, 1671",
