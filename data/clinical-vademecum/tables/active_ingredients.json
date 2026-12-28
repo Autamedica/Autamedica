@@ -1529,6 +1529,41 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ARTICAINA",
+    "inn_es": "Articaína",
+    "inn_en": "Articaine",
+    "dcb_pt": "Articaína",
+    "synonyms": [
+      "Articaína",
+      "Articaine",
+      "Clorhidrato de articaína"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo amida con grupo éster adicional para odontología",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 917, 929",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Anestesia dental y periodontal por infiltración submucosa y bloqueo nervioso intraoral (pp. 917, 929)."
+    ],
+    "mechanism_of_action": "Anestésico local tipo amida que contiene además un grupo éster en el anillo tiofeno; bloquea canales de Na+ neuronales con inicio rápido (1 a 6 min en Goodman; 1 a 9 min en etiqueta) y finalización acelerada por hidrólisis del grupo éster tanto en plasma como en hígado (~1 h de duración; pp. 917, 929).",
+    "pk_oral_bioavailability": "Infiltración submucosa y bloqueo nervioso intraoral exclusivamente (solución al 4% con epinefrina; pp. 917, 929; Cmax ~25 min tras dosis única, FDA label).",
+    "pk_half_life": "t1/2 de eliminación ~43.8 a 44.4 min (solución al 4% con epinefrina 1:100,000 / 1:200,000; FDA label setid 636cbf11-819c-48f8-915d-ac5fb38bd352).",
+    "pk_protein_binding": "60% a 80% unida a albúmina sérica y γ-globulinas humanas in vitro (FDA label).",
+    "metabolism_pathway": "Hidrólisis rápida del grupo éster por carboxiesterasas plasmáticas a ácido articaínico inactivo (~90%–95%) y metabolismo hepático menor por CYP (5%–10%; p. 917; FDA label).",
+    "elimination_route": "Excreción urinaria predominante (53%–57% en 24 h como ácido articaínico y su glucurónido; solo ~2% articaína inalterada; FDA label).",
+    "guardia_adult_dosing": "Goodman 14e pp. 917, 929 describe únicamente solución al 4% dental con epinefrina (duración ~1 h) sin dosis numérica; esquema adulto oficial [FDA label: Articaine HCl and Epinephrine 4%, setid 636cbf11-819c-48f8-915d-ac5fb38bd352, eff. 2026-03-26]: infiltración submucosa 0.5 a 2.5 mL (20 a 100 mg articaína HCl), bloqueo nervioso 0.5 a 3.4 mL (20 a 136 mg), cirugía oral 1.0 a 5.1 mL (40 a 204 mg); dosis máxima en adultos sanos 7 mg/kg (0.175 mL/kg; preferir epinefrina 1:200,000 en rutina).",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Precaución en enfermedad renal grave por aclaramiento urinario de ácido articaínico (53%–57%); usar la dosis mínima efectiva (FDA label).",
+    "hepatic_adjustment_summary": "Precaución en hepatopatía significativa o edad avanzada (≥65 años): reducir dosis a la mínima efectiva (pp. 915, 917; FDA label).",
+    "pregnancy_lactation_summary": "Embarazo (categoría C; datos en conejos a 4x MRHD mostraron muerte fetal y variaciones esqueléticas): usar solo si el beneficio justifica el riesgo; en lactancia puede extraerse y desecharse la leche ~4 h tras la inyección; seguridad no establecida en <4 años (FDA label).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 917, 929; FDA label (Articaine HCl and Epinephrine, setid 636cbf11-819c-48f8-915d-ac5fb38bd352, eff. 2026-03-26).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ATAZANAVIR",
     "inn_es": "Atazanavir",
     "inn_en": "Atazanavir",
@@ -2184,6 +2219,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-BENZOCAINA",
+    "inn_es": "Benzocaína",
+    "inn_en": "Benzocaine",
+    "dcb_pt": "Benzocaína",
+    "synonyms": [
+      "Benzocaína",
+      "Benzocaine",
+      "Aminobenzoato de etilo"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo éster poco hidrosoluble de uso exclusivamente tópico",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 906, 919",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Anestesia tópica sostenida sobre heridas, superficies ulceradas, mucosas orales/dentales y prurito neuropático (p. 919; Cap. 75 p. 2805)."
+    ],
+    "mechanism_of_action": "Éster etílico del ácido paraaminobenzoico (PABA) carente del grupo amino terminal terciario, por lo que es poco hidrosoluble y permanece en superficie produciendo bloqueo prolongado de canales de Na+; puede inducir metahemoglobinemia grave (pp. 906, 919; Cap. 75 p. 2805).",
+    "pk_oral_bioavailability": "Aplicación tópica exclusivamente (heridas, úlceras, mucosas); absorción lenta por baja hidrosolubilidad, aunque con riesgo real de metahemoglobinemia (p. 919).",
+    "pk_half_life": "No especificado en Goodman 14e Cap. 25.",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Hidrólisis esterásica a PABA y etanol; sus metabolitos oxidantes pueden oxidar el hierro hemático causando metahemoglobinemia (pp. 906, 915, 919).",
+    "elimination_route": "Excreción urinaria tras hidrólisis esterásica (p. 915).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Bloqueado en dose gate: Goodman 14e p. 919 no incluye dosis numérica; etiquetas Rx en openFDA son combinaciones multiprincipio (Cetacaine = benzocaína+butambén+tetracaína; Salinocaine) y las monofármaco OTC (gel/líquido/spray 20%) solo indican aplicación cualitativa.",
+    "hepatic_adjustment_summary": "Bloqueado en dose gate; vigilar riesgo de metahemoglobinemia en exposición mucosa excesiva (p. 919).",
+    "pregnancy_lactation_summary": "Bloqueado en dose gate; evitar uso en menores de 2 años y en embarazo/lactancia solo si es indispensable por riesgo de metahemoglobinemia grave e hipersensibilidad a PABA (pp. 918-919; openFDA warnings).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 906, 919; Cap. 75 p. 2805.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-BENZONATATO",
@@ -4885,6 +4955,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-CLOROPROCAINA",
+    "inn_es": "Cloroprocaína",
+    "inn_en": "Chloroprocaine",
+    "dcb_pt": "Cloroprocaína",
+    "synonyms": [
+      "Cloroprocaína",
+      "2-cloroprocaína",
+      "Chloroprocaine",
+      "Nesacaine"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo aminoéster de inicio rápido y acción ultracorta",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 906, 917-918, 926, 929-930",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Anestesia epidural lumbar y caudal de inicio rápido y corta duración (pp. 917, 926, 929-930).",
+      "Infiltración local y bloqueo de nervios periféricos de corta duración (pp. 917-918; FDA label)."
+    ],
+    "mechanism_of_action": "Derivado clorado en C2 del anillo aromático de la procaína; bloquea reversiblemente los canales de Na+ dependientes de voltaje con inicio rápido, duración muy corta y baja toxicidad sistémica aguda debido a su hidrólisis plasmática ultrarrápida (pp. 906, 917-918).",
+    "pk_oral_bioavailability": "Infiltración, bloqueo nervioso periférico, epidural lumbar y caudal; NO administrar formulaciones con EDTA o sulfitos por vía intratecal (pp. 917-918).",
+    "pk_half_life": "t1/2 plasmática ~25 s por hidrólisis rápida mediante pseudocolinesterasa (p. 917).",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Hidrólisis plasmática ultrarrápida por esterasas plasmáticas (pseudocolinesterasa) e hidrólisis hepática secundaria (pp. 915, 917).",
+    "elimination_route": "Excreción renal de metabolitos hidrolizados (derivado cloroparaaminobenzoico; pp. 915, 917).",
+    "guardia_adult_dosing": "Goodman 14e pp. 926, 929-930 cita solución al 2%–3% epidural sin dosis numérica; posología adulta oficial [FDA label: Chloroprocaine Hydrochloride Injection, setid 4305ab6b-6038-9daa-e063-6294a90a018e, eff. 2025-12-18]: dosis única máxima en adultos sin epinefrina 11 mg/kg (máx. 800 mg), con epinefrina 1:200,000 14 mg/kg (máx. 1000 mg); epidural/caudal dosis de prueba 3 mL al 3% o 5 mL al 2%, volumen habitual 15 a 25 mL (2 a 2.5 mL por segmento lumbar c/40–60 min); bloqueo digital sin epinefrina 30 a 40 mg (3–4 mL al 1%), mandibular 40 a 60 mg, plexo braquial 600 a 800 mg.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Precaución en ERC avanzada y edad geriátrica: usar la menor dosis eficaz (FDA label).",
+    "hepatic_adjustment_summary": "Reducir dosis en enfermedad hepática grave o deficiencia de pseudocolinesterasa plasmática por riesgo de hidrólisis enlentecida (p. 915; FDA label).",
+    "pregnancy_lactation_summary": "En embarazo usar solo si es claramente necesario; no excluye su empleo en anestesia obstétrica al término (evitar inyección intratecal accidental de soluciones con EDTA o metabisulfito por riesgo de bloqueo sensitivo-motor prolongado; pp. 917-918; FDA label).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 906, 917-918, 926, 929-930; FDA label (Chloroprocaine HCl, setid 4305ab6b-6038-9daa-e063-6294a90a018e, eff. 2025-12-18).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-CLOROTIAZIDA",
     "inn_es": "Clorotiazida",
     "inn_en": "Chlorothiazide",
@@ -5028,6 +5135,42 @@
     "validation_status": "validated",
     "dosing_source": null,
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-COCAINA",
+    "inn_es": "Cocaína",
+    "inn_en": "Cocaine",
+    "dcb_pt": "Cocaína",
+    "synonyms": [
+      "Cocaína",
+      "Cocaine",
+      "Clorhidrato de cocaína"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo éster tópico y vasoconstrictor indirecto (Lista II)",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 905-906, 911, 913-916, 920, 928",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Anestesia tópica y retracción mucosa de vías respiratorias altas, nariz, boca, faringe y oído (pp. 916, 920, 928).",
+      "Anestesia tópica nasal coadyuvante en canulación del sistema nasolagrimal (Cap. 74 p. 2752)."
+    ],
+    "mechanism_of_action": "Éster del ácido benzoico y metilecgonina que bloquea reversiblemente canales de Na+ dependientes de voltaje produciendo anestesia tópica e inhibe el transportador neuronal de norepinefrina (NET) y dopamina (DAT), provocando vasoconstricción local intensa y estimulación simpática/eufórica central (pp. 906, 913, 915-916; Cap. 28 p. 1013).",
+    "pk_oral_bioavailability": "Uso exclusivamente tópico en mucosas (1% a 4%, máximo 10%); rápida absorción mucosa (y pulmonar si se inhala, Cap. 28 pp. 996-997). NUNCA parenteral.",
+    "pk_half_life": "~50 min en plasma (Cap. 28 p. 1013).",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Hidrólisis de sus dos grupos éster por esterasas hísticas/espontánea a benzoilecgonina (30% a 40%) y por butirilcolinesterasa plasmática a éster metílico de ecgonina (~50%); en presencia de etanol se transesterifica a cocaetileno activo (Cap. 28 p. 1013).",
+    "elimination_route": "Excreción urinaria predominante como metabolitos (benzoilecgonina detectable 2 a 5 días, hasta 10 días en uso crónico; Cap. 28 p. 1013).",
+    "guardia_adult_dosing": "Anestesia tópica mucosa exclusivamente (nariz, nasofaringe, boca, faringe y oído; Lista II, NUNCA parenteral; preferir soluciones al 1% o 4% sobre 10%): dosis total máxima segura en adulto sano de 70 kg de 150 mg (p. 920; Cuadro resumen p. 928 cita 1 a 3 mg/kg hasta máximo 400 mg; dosis pediátrica <1 mg/kg).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Precaución en insuficiencia renal o déficit de butirilcolinesterasa (↓ aclaramiento y ↑ toxicidad cardiovascular/SNC; Cap. 28 p. 1013).",
+    "hepatic_adjustment_summary": "Precaución en hepatopatía grave por menor síntesis de colinesterasa plasmática (butirilcolinesterasa) y metabolismo esterásico hepático (pp. 915-916).",
+    "pregnancy_lactation_summary": "CONTRAINDICADA en embarazo: induce vasoconstricción placentaria, trabajo de parto prematuro y desprendimiento placentario (Cap. 28 p. 1013); evitar en lactancia y preferir lidocaína + fenilefrina tópica (p. 920).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 905-906, 911, 913-916, 920, 928; Cap. 28 pp. 996-997, 1013-1014; Cap. 74 pp. 2723, 2752.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CODEINA",
@@ -6088,6 +6231,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DIBUCAINA",
+    "inn_es": "Dibucaína",
+    "inn_en": "Dibucaine",
+    "dcb_pt": "Dibucaína",
+    "synonyms": [
+      "Dibucaína",
+      "Dibucaine",
+      "Cincocaína"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo amida derivado de quinolina (inyectable retirado de EE.UU. por toxicidad)",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "p. 919",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Uso tópico cutáneo OTC en ungüento (0.5%–1%) para prurito o molestias hemorroidales; su preparación inyectable fue retirada del mercado estadounidense por alta toxicidad (p. 919)."
+    ],
+    "mechanism_of_action": "Derivado amida de la quinolina de elevada potencia y toxicidad sistémica que bloquea conductos de Na+ dependientes de voltaje; la toxicidad sistémica motivó el retiro de su presentación inyectable en EE.UU., persistiendo únicamente como ungüento OTC cutáneo (p. 919).",
+    "pk_oral_bioavailability": "Uso tópico cutáneo en ungüento OTC únicamente en EE.UU.; preparación inyectable retirada por toxicidad (p. 919).",
+    "pk_half_life": "No especificado en Goodman 14e Cap. 25.",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Degradación hepática de enlace amida e interacción histórica diagnóstica como inhibidor selectivo de butirilcolinesterasa atípica (p. 915, 919).",
+    "elimination_route": "Eliminación hepática predominante (enlaces amida; p. 915).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Bloqueado en dose gate: inyectable retirado en EE.UU. por toxicidad (p. 919), sin dosis numérica en Goodman 14e, 0 etiquetas Rx en openFDA (HTTP 404) y etiquetas OTC tópicas solo cualitativas ('aplicar hasta 3–4 veces/día' sin masa/volumen).",
+    "hepatic_adjustment_summary": "Bloqueado en dose gate; evitar absorción sistémica en piel lesionada o mucosas (pp. 919-920).",
+    "pregnancy_lactation_summary": "Bloqueado en dose gate; sin datos de seguridad en embarazo/lactancia en Goodman 14e Cap. 25.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 919.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DICLOFENACO",
     "inn_es": "Diclofenaco",
     "inn_en": "Diclofenac",
@@ -6122,6 +6300,42 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DICLONINA",
+    "inn_es": "Diclonina",
+    "inn_en": "Dyclonine",
+    "dcb_pt": "Diclonina",
+    "synonyms": [
+      "Diclonina",
+      "Dyclonine",
+      "Clorhidrato de diclonina",
+      "DycloPro"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tópico mucoso (estructura cetona no éster / no amida)",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 906, 919",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Anestesia superficial de mucosas orofaríngea, laríngea, traqueobronquial o esofágica previa a endoscopia/intubación y alivio sintomático de faringodinia o herpes labial (p. 919; FDA label)."
+    ],
+    "mechanism_of_action": "Anestésico local con grupo cetona intermedio que bloquea reversiblemente la conducción en terminaciones nerviosas sensitivas al aplicarse tópicamente sobre piel o mucosas, con inicio rápido (2 a 10 min) y duración corta (~30 min; pp. 906, 919; FDA label).",
+    "pk_oral_bioavailability": "Absorción fácil a través de piel y mucosas; NUNCA inyectar en tejidos ni aplicar en los ojos por alta irritación (p. 919; FDA label).",
+    "pk_half_life": "Duración de acción corta (~30 min tras aplicación tópica; p. 919; FDA label setid bfd9a2dd-7b40-40c0-b256-52f613395760).",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "No especificado en Goodman 14e Cap. 25 ni en etiqueta clínica DycloPro.",
+    "elimination_route": "No especificado en Goodman 14e Cap. 25 (absorción mucosa con potencial toxicidad sistémica si se excede dosis máxima; p. 920).",
+    "guardia_adult_dosing": "Goodman 14e p. 919 menciona pastillas OTC, parche labial y solución al 0.75% sin dosis numérica; esquema adulto oficial [FDA label: DycloPro (dyclonine HCl topical solution 0.5%/1%), setid bfd9a2dd-7b40-40c0-b256-52f613395760, eff. 2024-11-28]: anestesia tópica mucosa/endoscópica habitual 4 a 20 mL; dosis máxima recomendada 30 mL de solución al 1% (300 mg de diclonina HCl). Uso tópico exclusivamente; prohibido inyectar.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Evitar exceso de dosis en mucosas traumatizadas o sepsis mucosa para prevenir absorción sistémica en ERC (p. 920; FDA label).",
+    "hepatic_adjustment_summary": "Usar la mínima cantidad efectiva en mucosas inflamadas o hepatopatía grave para evitar toxicidad sistémica (pp. 919-920).",
+    "pregnancy_lactation_summary": "Embarazo (categoría C; sin estudios en animales ni controlados en humanas): usar solo si es claramente necesario; precaución en lactancia; seguridad y eficacia no establecidas en <12 años para solución Rx 1% (FDA label).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 906, 919; FDA label (DycloPro, setid bfd9a2dd-7b40-40c0-b256-52f613395760, eff. 2024-11-28).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DICLORFENAMIDA",
@@ -12021,6 +12235,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MEPIVACAINA",
+    "inn_es": "Mepivacaína",
+    "inn_en": "Mepivacaine",
+    "dcb_pt": "Mepivacaína",
+    "synonyms": [
+      "Mepivacaína",
+      "Mepivacaine"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo aminoamida de duración intermedia",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 918, 922-923, 929",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Anestesia por infiltración y bloqueo de nervios periféricos/plexos de duración intermedia (1 a 2 h; pp. 918, 923, 929).",
+      "Bloqueo nervioso dental/regional sin vasoconstrictor o en pacientes sensibles a ésteres (p. 918)."
+    ],
+    "mechanism_of_action": "Aminoamida de acción intermedia con perfil farmacológico similar a lidocaína que bloquea de manera reversible la entrada de Na+ en conductos dependientes de voltaje axonales; es ineficaz como anestésico tópico (pp. 907, 918).",
+    "pk_oral_bioavailability": "Administración parenteral únicamente (infiltración y bloqueo nervioso periférico); ineficaz por vía tópica (p. 918).",
+    "pk_half_life": "Duración ~20% más prolongada que lidocaína sin vasoconstrictor (1 a 2 h en nervio periférico, pp. 918, 922, 929).",
+    "pk_protein_binding": "55% a 95% en aminoamidas (principalmente a glucoproteína ácida α1; p. 915).",
+    "metabolism_pathway": "Degradación hepática por CYP mediante N-desalquilación e hidrólisis ulterior (p. 915).",
+    "elimination_route": "Eliminación hepática predominante (metabolitos conjugados renales; p. 915).",
+    "guardia_adult_dosing": "Bloqueo de nervios periféricos (1 a 2 h de duración; Cap. 25 pp. 923, 929): solución al 1% a 2%, dosis máxima recomendada en adultos sanos de 7 mg/kg (máximo 400 mg); la adición de epinefrina prolonga la duración y eleva el margen máximo de seguridad.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste específico en bloqueo único; precaución ante uremia que altera proteínas plasmáticas o en dosis repetidas (p. 915).",
+    "hepatic_adjustment_summary": "Precaución y reducción de dosis máxima en enfermedad hepática grave o bajo gasto cardiaco (metabolismo CYP hepático de aminoamidas; p. 915).",
+    "pregnancy_lactation_summary": "NO utilizar en anestesia obstétrica: es más tóxica para el recién nacido debido a retención iónica fetal por el menor pH de la sangre neonatal y la pKa de mepivacaína (no por metabolismo lento; p. 918).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 918, 922-923, 929.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MEPOLIZUMAB",
     "inn_es": "Mepolizumab",
     "inn_en": "Mepolizumab",
@@ -15932,6 +16181,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-PRAMOXINA",
+    "inn_es": "Pramoxina",
+    "inn_en": "Pramoxine",
+    "dcb_pt": "Pramoxina",
+    "synonyms": [
+      "Pramoxina",
+      "Pramoxine",
+      "Clorhidrato de pramoxina",
+      "Pramocaína"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tópico de superficie sin enlace éster de benzoato",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 906, 919",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Anestesia tópica superficial cutánea y anogenital (al 1% en cremas, lociones, aerosoles, gel o espuma) para alivio de prurito anal/genital y dermatosis (p. 919; Cap. 75 pp. 2783, 2805)."
+    ],
+    "mechanism_of_action": "Anestésico de superficie con enlace éter (sin grupo éster de benzoato) que bloquea la conducción nerviosa cutánea reduciendo el riesgo de hipersensibilidad cruzada en pacientes alérgicos a otros anestésicos locales; es demasiado irritante para ojos o nariz (pp. 906, 919).",
+    "pk_oral_bioavailability": "Aplicación tópica externa cutánea/anogenital u ótica (con cloroxilenol); contraindicada en ojos, nariz o inyección (p. 919).",
+    "pk_half_life": "No especificado en Goodman 14e Cap. 25.",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "No especificado en Goodman 14e Cap. 25.",
+    "elimination_route": "No especificado en Goodman 14e Cap. 25 (absorción sistémica limitada en piel intacta).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Bloqueado en dose gate: Goodman 14e p. 919 cita concentración al 1% sin cantidad/unidad; etiquetas Rx en openFDA son combinaciones con hidrocortisona (Analpram HC) con pauta cualitativa ('capa fina 3–4 veces/día') y las OTC monofármaco carecen de masa/volumen.",
+    "hepatic_adjustment_summary": "Bloqueado en dose gate; evitar aplicación extensa en piel erosionada o mucosas (pp. 919-920).",
+    "pregnancy_lactation_summary": "Bloqueado en dose gate; sin datos específicos de embarazo/lactancia en Goodman 14e Cap. 25 (no aplicar en ojos o mucosas nasales, p. 919).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 906, 919; Cap. 75 pp. 2783, 2805.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PRANLUKAST",
     "inn_es": "Pranlukast",
     "inn_en": "Pranlukast",
@@ -16179,6 +16464,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-PRILOCAINA",
+    "inn_es": "Prilocaína",
+    "inn_en": "Prilocaine",
+    "dcb_pt": "Prilocaína",
+    "synonyms": [
+      "Prilocaína",
+      "Prilocaine",
+      "Citanest"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo aminoamida de acción intermedia",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 915-916, 918, 921, 928",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Infiltración dental y bloqueo nervioso regional (p. 918; FDA label).",
+      "Anestesia cutánea tópica en mezcla eutéctica lidocaína 2.5%/prilocaína 2.5% (EMLA) sobre piel intacta previa a venopunción o injertos (pp. 916, 921, 928).",
+      "Anestesia regional intravenosa (bloqueo de Bier) por menor toxicidad en SNC (p. 918)."
+    ],
+    "mechanism_of_action": "Aminoamida de duración intermedia con escasa vasodilatación intrínseca (utilizable sin vasoconstrictor) y mayor volumen de distribución que reduce su toxicidad sobre el SNC; bloquea reversiblemente los conductos de Na+ dependientes de voltaje (pp. 915, 918).",
+    "pk_oral_bioavailability": "Infiltración/bloqueo parenteral dental y vía tópica eutéctica sobre piel intacta (contraindicado aplicar EMLA en mucosas o piel lesionada; pp. 918, 921, 928).",
+    "pk_half_life": "Inicio <2 a 3 min y duración de tejidos blandos de ~2 a 2.5 h en infiltración/bloqueo dental (FDA label setid db23a56f-1e41-4843-9220-1b2e3059db41).",
+    "pk_protein_binding": "55% a 95% en aminoamidas (glucoproteína ácida α1; p. 915).",
+    "metabolism_pathway": "A diferencia de otras amidas, su paso inicial es la hidrólisis por amidasas hepáticas y renales formando O-toluidina y N-propilalanina; la O-toluidina oxida la hemoglobina causando metahemoglobinemia dosis-dependiente (pp. 915, 918; FDA label).",
+    "elimination_route": "Metabolismo hepático/renal y excreción urinaria de metabolitos hidroxilados (p. 915; FDA label).",
+    "guardia_adult_dosing": "Goodman 14e p. 918 cita únicamente el umbral toxicológico de metahemoglobinemia (>8 mg/kg) y p. 928 remite al prospecto para EMLA; esquema adulto oficial monofármaco [FDA label: Citanest Plain (prilocaine HCl 4%, 40 mg/mL), setid db23a56f-1e41-4843-9220-1b2e3059db41, eff. 2021-11-10]: infiltración maxilar o bloqueo nervioso dental habitual 1 a 2 mL (40 a 80 mg); dosis máxima en adultos sanos en 2 h: peso <70 kg máx. 8 mg/kg; peso ≥70 kg máx. 600 mg (15 mL o 8 cartuchos) en inyección única. Vigilar metahemoglobinemia.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Precaución en enfermedad renal: el riñón participa en la biotransformación y excreción de prilocaína y O-toluidina (FDA label).",
+    "hepatic_adjustment_summary": "Precaución en enfermedad hepática grave por acumulación de aminoamida y sus metabolitos oxidantes (pp. 915, 918).",
+    "pregnancy_lactation_summary": "Categoría B en estudios animales sin teratogenicidad observada, pero sin estudios controlados en embarazadas; precaución en lactancia y evitar dosis altas por riesgo de metahemoglobinemia materna/fetal o neonatal (pp. 915, 918; FDA label).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 915-916, 918, 921, 928; FDA label (Citanest Plain, setid db23a56f-1e41-4843-9220-1b2e3059db41, eff. 2021-11-10).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PROBENECID",
     "inn_es": "Probenecid",
     "inn_en": "Probenecid",
@@ -16212,6 +16534,41 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PROCAINA",
+    "inn_es": "Procaína",
+    "inn_en": "Procaine",
+    "dcb_pt": "Procaína",
+    "synonyms": [
+      "Procaína",
+      "Procaine",
+      "Novocaína"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo aminoéster prototípico (descontinuado como monofármaco en EE.UU.)",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 906, 914, 916, 918, 922",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Prototipo histórico tipo éster de corta duración (20 a 45 min en nervios mixtos; pp. 906, 918, 922); en EE.UU. ya solo se emplea como componente de formulaciones IM de penicilina G procaínica (p. 918)."
+    ],
+    "mechanism_of_action": "Aminoéster derivado del ácido p-aminobenzoico (PABA) que bloquea reversiblemente canales de Na+ dependientes de voltaje (y receptores nicotínicos de ACh a altas concentraciones) con inicio lento, duración corta y alta tasa de alergia mediada por PABA (pp. 906, 914, 918, 922).",
+    "pk_oral_bioavailability": "Ya no se comercializa en EE.UU. como anestésico separado (solo en penicilina G procaínica IM de depósito; p. 918).",
+    "pk_half_life": "Duración corta de 20 a 45 min en nervios periféricos mixtos por hidrólisis rápida plasmática (pp. 906, 922).",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Hidrólisis rápida por esterasa plasmática (butirilcolinesterasa) generando ácido p-aminobenzoico (PABA) y dietilaminoetanol (pp. 906, 915, 918).",
+    "elimination_route": "Excreción urinaria de PABA conjugado y metabolitos hidrolizados (pp. 915, 918).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Bloqueado en dose gate: no se comercializa como monofármaco en EE.UU. (p. 918), sin dosis numérica en Goodman 14e y sin etiqueta activa monofármaco en openFDA (DailyMed solo combina con penicilina G, uso veterinario o SPL histórico 2007).",
+    "hepatic_adjustment_summary": "Bloqueado en dose gate (precaución teórica en hepatopatía grave o déficit de colinesterasa plasmática; p. 915).",
+    "pregnancy_lactation_summary": "Bloqueado en dose gate; evitar en pacientes sensibilizados a derivados del PABA y preferir lidocaína sin conservantes (pp. 916, 918).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 906, 914, 916, 918, 922.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-PROCATEROL",
@@ -16280,6 +16637,42 @@
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 43 pp. 1604-1609, 1624; Cap. 54 pp. 2065-2066, 2079",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PROPARACAINA",
+    "inn_es": "Proparacaína",
+    "inn_en": "Proparacaine",
+    "dcb_pt": "Proparacaína",
+    "synonyms": [
+      "Proparacaína",
+      "Proparacaine",
+      "Proximetacaína",
+      "Alcaine"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local oftálmico tipo éster con baja similitud antigénica",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "p. 919",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Anestesia tópica corneal y conjuntival para tonometría, extracción de cuerpos extraños, retiro de suturas y procedimientos oftálmicos cortos (p. 919; Cap. 74 pp. 2749, 2752)."
+    ],
+    "mechanism_of_action": "Éster benzoato tópico oftálmico de inicio rápido y corta duración (~10 a 20 min) menos irritante que otros anestésicos locales al instilarse en la córnea y con escasa similitud antigénica frente a otros aminoésteres del grupo benzoato (p. 919; FDA label).",
+    "pk_oral_bioavailability": "Instilación tópica oftálmica exclusivamente (NO inyectable; p. 919; FDA label).",
+    "pk_half_life": "Duración de anestesia corneal de ~10 a 20 min (más corta en conjuntiva inflamada; p. 919; FDA label).",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Hidrólisis rápida tras absorción mínima por esterasas tisulares/plasmáticas (p. 915).",
+    "elimination_route": "Exposición sistémica despreciable con instilación oftálmica supervisada puntual (p. 919).",
+    "guardia_adult_dosing": "Goodman 14e p. 919 describe únicamente instilar una gota a la vez sin concentración ni número de dosis; posología adulta oficial [FDA label: Alcaine (proparacaine HCl ophthalmic solution 0.5%), setid 0c0fa0bf-977d-4539-b8dc-54c187c5b094, eff. 2026-06-10]: extracción de cuerpos extraños, retiro de suturas y tonometría 1 a 2 gotas en cada ojo antes del procedimiento; procedimientos corneales y conjuntivales cortos 1 gota en cada ojo cada 5 a 10 minutos por 5 a 7 dosis. Prohibida la autoadministración ambulatoria.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste renal requerido para instilación oftálmica diagnóstica/quirúrgica puntual supervisada.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático requerido para instilación oftálmica puntual supervisada.",
+    "pregnancy_lactation_summary": "Administrar en embarazo solo si es claramente necesario; precaución en lactancia (sin datos de excreción en leche materna). PROHIBIDA la prescripción para autoadministración por riesgo de retraso en cicatrización, erosión epitelial y opacificación corneal permanente (p. 919; FDA label).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), p. 919; Cap. 74 pp. 2749, 2752; FDA label (Alcaine, setid 0c0fa0bf-977d-4539-b8dc-54c187c5b094, eff. 2026-06-10).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-PROPILTIOURACILO",
@@ -17436,6 +17829,42 @@
     "pregnancy_lactation_summary": "Datos insuficientes de seguridad durante el embarazo: utilizar con precaución y solo si los beneficios superan el riesgo fetal (p. 1646).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1645-1646, 1671; FDA label: Roflumilast (setid 30dd6eae-6435-cae1-e063-6294a90a003b, 2026-12-17).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ROPIVACAINA",
+    "inn_es": "Ropivacaína",
+    "inn_en": "Ropivacaine",
+    "dcb_pt": "Ropivacaína",
+    "synonyms": [
+      "Ropivacaína",
+      "Ropivacaine",
+      "S-ropivacaína"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo aminoamida (enantiómero S) de acción prolongada",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 913, 918, 922, 929-930",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Bloqueo nervioso periférico y de plexos de larga duración (6 a 8 h) e infusiones continuas por catéter perineural (pp. 922, 929).",
+      "Anestesia y analgesia epidural quirúrgica y posoperatoria (pp. 918, 930)."
+    ],
+    "mechanism_of_action": "Aminoetilamida sintetizada exclusivamente como enantiómero S para reducir la cardiotoxicidad respecto al isómero R y a bupivacaína; bloquea reversiblemente canales de Na+ dependientes de voltaje con menor afectación motora a dosis equieficaces (pp. 913, 918, 930).",
+    "pk_oral_bioavailability": "Administración epidural, bloqueo de nervio periférico o infusión continua perineural (pp. 918, 929-930).",
+    "pk_half_life": "Duración prolongada de 6 a 8 h en bloqueo de nervios periféricos (pp. 918, 922, 929).",
+    "pk_protein_binding": "55% a 95% en aminoamidas (principalmente a glucoproteína ácida α1; p. 915).",
+    "metabolism_pathway": "Degradación hepática por isoenzimas CYP (N-desalquilación e hidroxilación; p. 915).",
+    "elimination_route": "Eliminación metabólica hepática y excreción renal de metabolitos (p. 915).",
+    "guardia_adult_dosing": "Bloqueo de nervios periféricos (6 a 8 h de duración; Cap. 25 p. 929): solución al 0.5% a 0.75%, dosis máxima en adultos sanos de 3 a 4 mg/kg (máximo 200 mg); anestesia epidural (p. 930): solución al 0.5% a 1.0%, dosis máxima en adultos sanos de 2 a 3 mg/kg.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste mayor en dosis única; vigilar toxicidad sistémica en infusiones continuas si coexiste ERC grave o acidosis (p. 915).",
+    "hepatic_adjustment_summary": "Precaución y reducción de dosis máxima/infusión en enfermedad hepática grave o insuficiencia cardiaca (metabolismo hepático por CYP limitado por flujo; p. 915).",
+    "pregnancy_lactation_summary": "Cruza la placenta; menor cardiotoxicidad y menor bloqueo motor que bupivacaína a dosis equieficaces, pero evitar niveles plasmáticos tóxicos maternos/fetales y monitorizar al neonato por menor unión proteica neonatal (pp. 915, 918, 927, 930).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 913, 918, 922, 929-930.",
     "validation_status": "validated"
   },
   {
@@ -18940,6 +19369,42 @@
     "pregnancy_lactation_summary": "ADVERTENCIA FDA EXPLÍCITA: NO debe utilizarse como tocolítico para detener el parto prematuro por riesgo materno cardiovascular/metabólico (p. 470).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 450-451, 469-470, 498.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TETRACAINA",
+    "inn_es": "Tetracaína",
+    "inn_en": "Tetracaine",
+    "dcb_pt": "Tetracaína",
+    "synonyms": [
+      "Tetracaína",
+      "Tetracaine",
+      "Ametocaína"
+    ],
+    "family_id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "pk_classifier_families": [],
+    "category": "Anestésico local tipo aminoéster de acción prolongada",
+    "primary_chapter_id": "CH-25",
+    "source_pages": "pp. 906, 914-916, 918-922, 925, 928, 930",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Anestesia raquídea (intratecal) de larga duración (210 a 240 min; pp. 918, 925, 930).",
+      "Anestesia tópica superficial de mucosas (2%), piel intacta (crema eutéctica lidocaína 7%/tetracaína 7%) y oftálmica (pp. 916, 919-921, 928; Cap. 74 p. 2752)."
+    ],
+    "mechanism_of_action": "Aminoéster potente de acción prolongada que bloquea reversiblemente el poro interno de los canales de Na+ dependientes de voltaje; se hidroliza mucho más lentamente que otros ésteres por esterasas plasmáticas, incrementando su potencial de toxicidad sistémica (pp. 906, 915, 918).",
+    "pk_oral_bioavailability": "Intratecal (raquídea), tópica en mucosas/córnea y tópica dérmica en mezcla eutéctica con lidocaína; rara vez en bloqueos periféricos (pp. 918-921).",
+    "pk_half_life": "Hidrólisis plasmática más lenta que procaína/cloroprocaína; acción raquídea 210 a 240 min y tópica 30 a 60 min (pp. 918, 920, 930).",
+    "pk_protein_binding": null,
+    "metabolism_pathway": "Hidrólisis lenta por colinesterasa plasmática y participación hepática; el LCR carece de esterasa por lo que el efecto intratecal persiste hasta absorción vascular (p. 915).",
+    "elimination_route": "Excreción urinaria tras hidrólisis esterásica plasmática/hepática (incluye PABA; pp. 914-915, 918).",
+    "guardia_adult_dosing": "Anestesia raquídea (210 a 240 min; prolongada con 200 µg de epinefrina; Cap. 25 pp. 925, 930): 5 mg para cirugía perineal, 10 mg para extremidades inferiores y ~12 mg para nivel T4; anestesia tópica mucosa al 2% (p. 920): dosis máxima segura en adulto sano de 70 kg de 50 mg (inicio 3 a 8 min, duración 30 a 60 min); uso oftálmico (p. 919): instilar 1 gota a la vez (no prescribir para autoadministración).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste directo en dosis raquídea única; vigilar estado de hidratación y riesgo hipotensivo en ERC (pp. 924-925).",
+    "hepatic_adjustment_summary": "Precaución en hepatopatía grave o déficit de colinesterasa plasmática (reducción de hidrólisis plasmática y hepática de ésteres; p. 915).",
+    "pregnancy_lactation_summary": "Usar la mínima dosis eficaz en embarazo; evitar aplicación oftálmica crónica (riesgo de opacificación/lesión corneal) y no aplicar mezclas tópicas concentradas en piel lesionada o mucosas ni en dosis excesivas en lactantes (pp. 919-921).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 906, 914-916, 918-922, 925, 928, 930; Cap. 74 p. 2752.",
     "validation_status": "validated"
   },
   {

@@ -276,6 +276,43 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANESTESICOS-LOCALES-ESTER",
+    "name_es": "Anestésicos locales tipo éster",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 905-906, 913-922, 925, 928-930",
+    "category": "Bloqueadores reversibles de canales de sodio dependientes de voltaje (enlace éster)",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Ésteres aromáticos (derivados de ácido benzoico o paraaminobenzoico [PABA]) con una amina hidrófila que atraviesan la membrana axonal en forma no protonada y se unen en forma catiónica al poro interno de los canales de Na+ dependientes de voltaje en estado abierto/inactivado, bloqueando la propagación del potencial de acción (pp. 906-913).",
+    "class_guardia_alerts": [
+      "Hidrólisis rápida por esterasas plasmáticas (butirilcolinesterasa/pseudocolinesterasa); el líquido cefalorraquídeo carece casi por completo de esterasas, por lo que la acción intratecal persiste hasta su absorción sistémica (p. 915).",
+      "Mayor frecuencia de reacciones de hipersensibilidad que las aminoamidas y reactividad cruzada frecuente entre ésteres derivados del PABA (procaína, tetracaína, cloroprocaína, benzocaína; pp. 914, 918).",
+      "Riesgo de toxicidad sistémica (LAST: convulsiones, depresión respiratoria y colapso cardiovascular) tras absorción mucosa rápida o inyección intravascular inadvertida; en déficit de pseudocolinesterasa o hepatopatía grave disminuye su hidrólisis (pp. 915, 920)."
+    ],
+    "cross_reactivity_notes": "La hipersensibilidad verdadera a anestésicos tipo éster suele deberse al metabolito PABA y presenta reactividad cruzada entre derivados del PABA; NO existe alergia cruzada con aminoamidas libres de conservantes (metilparabeno/sulfito) (pp. 914-915, 918). Proparacaína posee escasa similitud antigénica con otros benzoatos/ésteres (p. 919).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 905-906, 913-922, 925, 928-930.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER",
+    "name_es": "Anestésicos locales tópicos no éster (cetona / éter)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-25",
+    "source_pages": "pp. 906, 918-919",
+    "category": "Bloqueadores tópicos de canales de sodio con enlace cetona o éter",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Anestésicos locales estructuralmente distintos a las series aminoamida y aminoéster (enlace cetona en diclonina o enlace éter/morfolina sin éster de benzoato en pramoxina) que bloquean de forma reversible la conductancia de Na+ en terminaciones nerviosas superficiales cutáneas o mucosas (pp. 906, 919; Cap. 75 p. 2805).",
+    "class_guardia_alerts": [
+      "Uso exclusivamente tópico superficial (piel o mucosas según fármaco); NO inyectar en tejidos y evitar aplicación ocular por elevada irritación local (p. 919).",
+      "La absorción sistémica rápida a través de mucosas traumatizadas, sepsis mucosa o piel lesionada puede desencadenar toxicidad sistémica del SNC o cardiovascular (pp. 919-920)."
+    ],
+    "cross_reactivity_notes": "Su estructura no éster / no amida reduce el riesgo de hipersensibilidad cruzada en pacientes alérgicos a aminoésteres derivados del PABA o a aminoamidas (p. 919).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 25 (William A. Catterall; Kenneth Mackie), pp. 906, 918-919; Cap. 75 p. 2805.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTAGONISTAS-5HT2",
     "name_es": "Antagonistas de los receptores de serotonina 5-HT2 (antidepresivos atípicos)",
     "parent_family_id": null,

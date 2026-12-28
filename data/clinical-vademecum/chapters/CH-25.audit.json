@@ -1,0 +1,217 @@
+{
+  "chapter_id": "CH-25",
+  "completed_at": "2026-12-28T19:00:22.898318+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 25 (pp. 905-933, William A. Catterall; Kenneth Mackie): inventario real congelado en 15 principios activos primarios (2 previos sin modificar publicados: DRG-BUPIVACAINA, DRG-LIDOCAINA; + 13 nuevos: 4 con dosis adulta numérica en Goodman 14e [Cocaína, Mepivacaína, Ropivacaína, Tetracaína], 5 con NULL en Goodman rellenados estrictamente desde etiquetas oficiales humanas Rx en openFDA con setid/fecha [Articaína, Cloroprocaína, Prilocaína, Diclonina, Proparacaína], y 4 bloqueados explícitamente en NULL [Procaína, Dibucaína, Pramoxina, Benzocaína] sin pauta numérica adulta en Goodman ni etiqueta humana Rx cuantitativa monofármaco activa en openFDA/DailyMed), 3 familias (1 previa FAM-ANESTESICOS-LOCALES + 2 nuevas: FAM-ANESTESICOS-LOCALES-ESTER, FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER), 40 interacciones (2 previas de CH-25 + 38 nuevas sin duplicar ninguno de los 4 pares previos que tocan CH-25 y con 0 stubs de otros capítulos), 20 reglas de contexto (2 previas + 18 nuevas), 15 RAM (1 previa + 14 nuevas) y 11 alternativas terapéuticas (1 previa + 10 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 2,
+      "updated": 0,
+      "total_in_table": 149
+    },
+    "active_ingredients.json": {
+      "added": 13,
+      "updated": 0,
+      "total_in_table": 572
+    },
+    "interactions.json": {
+      "added": 38,
+      "updated": 0,
+      "total_in_table": 940
+    },
+    "patient_context_rules.json": {
+      "added": 18,
+      "updated": 0,
+      "total_in_table": 487
+    },
+    "adverse_reactions.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 325
+    },
+    "therapeutic_alternatives.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 211
+    }
+  },
+  "issue_ref": "#1379",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 25: Anestésicos locales",
+    "authors": "William A. Catterall; Kenneth Mackie",
+    "pages_pdf": "905-933",
+    "page_count": 29,
+    "page_allocation_note": "Incluye ~12 págs de fisiología del canal de Na+ activado por voltaje, teoría de receptor modulado, técnicas regionales/neuroaxiales y complicaciones sin fármaco nuevo (pp. 905-915, 921-927), 1 pág de cuadro resumen (p. 929) y 4 págs de bibliografía (pp. 930-933); el inventario real congelado es 2 previos + 13 nuevos = 15 principios activos y 2 previas + 38 nuevas = 40 interacciones (frente a la estimación paramétrica previa +21/+30 de #1325)."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 21,
+      "interactions": 30,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 1,
+      "active_ingredients": 2,
+      "interactions": 2,
+      "patient_context_rules": 2,
+      "adverse_reactions": 1,
+      "therapeutic_alternatives": 1
+    },
+    "new_added_ch25": {
+      "families": 2,
+      "active_ingredients": 13,
+      "interactions": 38,
+      "patient_context_rules": 18,
+      "adverse_reactions": 14,
+      "therapeutic_alternatives": 10
+    },
+    "frozen_total_ch25": {
+      "families": 3,
+      "active_ingredients": 15,
+      "interactions": 40,
+      "patient_context_rules": 20,
+      "adverse_reactions": 15,
+      "therapeutic_alternatives": 11
+    }
+  },
+  "dosing_breakdown_new_13": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-COCAINA",
+        "inn_es": "Cocaína",
+        "source_pages": "pp. 905-906, 911, 913-916, 920, 928"
+      },
+      {
+        "drug_id": "DRG-MEPIVACAINA",
+        "inn_es": "Mepivacaína",
+        "source_pages": "pp. 918, 922-923, 929"
+      },
+      {
+        "drug_id": "DRG-ROPIVACAINA",
+        "inn_es": "Ropivacaína",
+        "source_pages": "pp. 913, 918, 922, 929-930"
+      },
+      {
+        "drug_id": "DRG-TETRACAINA",
+        "inn_es": "Tetracaína",
+        "source_pages": "pp. 906, 914-916, 918-922, 925, 928, 930"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-ARTICAINA",
+        "inn_es": "Articaína",
+        "label_drug": "Articaine Hydrochloride and Epinephrine 4% (1:100,000 / 1:200,000)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 917, 929 (solo menciona formulación dental al 4% con epinefrina)",
+        "set_id": "636cbf11-819c-48f8-915d-ac5fb38bd352",
+        "published_date": "2026-03-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:636cbf11-819c-48f8-915d-ac5fb38bd352"
+      },
+      {
+        "drug_id": "DRG-CLOROPROCAINA",
+        "inn_es": "Cloroprocaína",
+        "label_drug": "Chloroprocaine Hydrochloride Injection, USP (2%, 3%)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 926, 929-930 (solo menciona concentraciones al 2%-3% sin dosis máxima en mg/kg)",
+        "set_id": "4305ab6b-6038-9daa-e063-6294a90a018e",
+        "published_date": "2025-12-18",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:4305ab6b-6038-9daa-e063-6294a90a018e"
+      },
+      {
+        "drug_id": "DRG-PRILOCAINA",
+        "inn_es": "Prilocaína",
+        "label_drug": "Citanest Plain Dental (Prilocaine Hydrochloride 4%, 40 mg/mL)",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 918, 928 (solo cita umbral tóxico de metahemoglobinemia >8 mg/kg y remite EMLA al prospecto)",
+        "set_id": "db23a56f-1e41-4843-9220-1b2e3059db41",
+        "published_date": "2021-11-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:db23a56f-1e41-4843-9220-1b2e3059db41"
+      },
+      {
+        "drug_id": "DRG-DICLONINA",
+        "inn_es": "Diclonina",
+        "label_drug": "DycloPro (Dyclonine Hydrochloride Topical Solution 0.5% / 1%)",
+        "goodman_pages_without_numeric_adult_regimen": "p. 919 (solo menciona solución al 0.75%, pastillas y parche sin posología numérica adulta)",
+        "set_id": "bfd9a2dd-7b40-40c0-b256-52f613395760",
+        "published_date": "2024-11-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:bfd9a2dd-7b40-40c0-b256-52f613395760"
+      },
+      {
+        "drug_id": "DRG-PROPARACAINA",
+        "inn_es": "Proparacaína",
+        "label_drug": "Alcaine (Proparacaine Hydrochloride Ophthalmic Solution 0.5%)",
+        "goodman_pages_without_numeric_adult_regimen": "p. 919 (solo indica instilar una gota por vez sin concentración ni esquema completo)",
+        "set_id": "0c0fa0bf-977d-4539-b8dc-54c187c5b094",
+        "published_date": "2026-06-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0c0fa0bf-977d-4539-b8dc-54c187c5b094"
+      }
+    ],
+    "blocked_explicit_null_no_fda_or_dailymed": [
+      {
+        "drug_id": "DRG-PROCAINA",
+        "inn_es": "Procaína",
+        "goodman_pages": "pp. 905, 916, 918, 926, 929",
+        "reason": "Goodman 14e p. 918 señala que procaína ya no se comercializa como monofármaco en EE.UU. y no aporta pauta adulta numérica; 0 etiquetas monofármaco humanas Rx en openFDA (HTTP 404 para procaine hydrochloride) y DailyMed solo contiene combinaciones con penicilina (Bicillin C-R), productos veterinarios/bulk o etiqueta histórica descontinuada de Novocaine (2007)."
+      },
+      {
+        "drug_id": "DRG-DIBUCAINA",
+        "inn_es": "Dibucaína",
+        "goodman_pages": "pp. 916, 919, 929",
+        "reason": "Goodman 14e p. 919 señala que su toxicidad llevó al retiro del mercado estadounidense como inyectable y solo cita uso tópico OTC al 1% sin pauta numérica ni límite máximo adulto; 0 etiquetas Rx humanas en openFDA (HTTP 404) y las pomadas OTC solo aportan aplicación cualitativa."
+      },
+      {
+        "drug_id": "DRG-PRAMOXINA",
+        "inn_es": "Pramoxina",
+        "goodman_pages": "p. 919",
+        "reason": "Goodman 14e p. 919 solo menciona aplicación superficial en solución o crema al 1% sin dosis numérica ni frecuencia posológica; las etiquetas Rx en openFDA corresponden exclusivamente a combinaciones fijas con hidrocortisona/acetato de hidrocortisona cualitativas y los monofármacos OTC son cualitativos ('apply to affected area')."
+      },
+      {
+        "drug_id": "DRG-BENZOCAINA",
+        "inn_es": "Benzocaína",
+        "goodman_pages": "pp. 911, 916, 919, 921, 929",
+        "reason": "Goodman 14e p. 919 advierte sobre riesgo de metahemoglobinemia y no fija pauta posológica numérica adulta; las etiquetas Rx humanas en openFDA corresponden a combinaciones multiingrediente (Cetacaine con tetracaína/butambén, Salinocaine) y los productos OTC monofármaco son cualitativos o combinados con mentol."
+      }
+    ]
+  },
+  "existing_ch25_untouched": {
+    "published_drugs_2": [
+      "DRG-BUPIVACAINA",
+      "DRG-LIDOCAINA"
+    ],
+    "families_1": [
+      "FAM-ANESTESICOS-LOCALES"
+    ],
+    "interactions_2": [
+      "INT-T181-A4-047",
+      "INT-T181-A4-048"
+    ],
+    "context_rules_2": [
+      "CTX-T181-A4-028",
+      "CTX-T181-A4-030"
+    ],
+    "adverse_reactions_1": [
+      "ADR-T181-A4-002"
+    ],
+    "therapeutic_alternatives_1": [
+      "ALT-T181-A4-017"
+    ],
+    "cross_chapter_interactions_preserving_ch25_2": [
+      "INT-CH14-051",
+      "INT-CH14-052"
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": [
+    "Tetrodotoxina y Saxitoxina (pp. 907, 910, 919-920): toxinas biológicas letales experimentales de investigación del sitio 1 del canal de Na+, sin uso terapéutico humano aprobado.",
+    "Etidocaína (Fig. 25-3A, p. 909): mencionada exclusivamente en la leyenda de la figura farmacocinética; sin desarrollo clínico ni indicación vigente en el texto de Cap. 25.",
+    "Epinefrina / Adrenalina (DRG-ADRENALINA), Fenilefrina (DRG-FENILEFRINA), Efedrina (DRG-EFEDRINA) y Clonidina (DRG-CLONIDINA): agentes primarios de CH-14 reutilizados como vasoconstrictores/coadyuvantes sin duplicar.",
+    "Morfina (DRG-MORFINA), Fentanilo (DRG-FENTANILO), Propofol (DRG-PROPOFOL), Midazolam/Diazepam/Lorazepam (CH-22), Dexmedetomidina (CH-14/CH-22): coadyuvantes analgésicos/sedantes de otros capítulos.",
+    "Procainamida (CH-34), Lidocaína antiarrítmica (CH-34), Cafeína (DRG-CAFEINA, CH-44), Etanol (DRG-ETANOL, CH-27), Penicilina G (DRG-PENICILINA-G, CH-58), Anticonceptivos orales (CH-48): fármacos primarios de otros capítulos reutilizados en interacciones.",
+    "Emulsión lipídica IV al 20% (antídoto LAST, pp. 923-924), Azul de metileno (antídoto metahemoglobinemia, p. 921), Bicarbonato sódico (alcalinización, pp. 913, 922), Metilparabeno / Metabisulfito sódico / EDTA cálcico / Cloroxilenol (conservantes o antisépticos de formulación, pp. 918, 922, 927): adyuvantes, antídotos o excipientes no clasificados como anestésicos locales."
+  ],
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false
+  }
+}

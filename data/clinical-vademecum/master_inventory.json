@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 15,
-    "pending_units": 63,
-    "completed_pages": 530,
+    "completed_units": 16,
+    "pending_units": 62,
+    "completed_pages": 559,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 19.23,
-    "page_coverage_pct": 17.77,
-    "wave_1_completed": 14,
+    "unit_coverage_pct": 20.51,
+    "page_coverage_pct": 18.75,
+    "wave_1_completed": 15,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 587,
+    "validated_monograph_drugs": 600,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 478,
-    "publication_pending_no_adult_dosing": 111,
+    "publication_approved_published": 487,
+    "publication_pending_no_adult_dosing": 115,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 111,
+    "publication_pending_total": 115,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 151,
-    "interactions_count": 950,
-    "patient_context_rules_count": 491,
-    "adverse_reactions_count": 327,
-    "therapeutic_alternatives_count": 213,
+    "families_count": 153,
+    "interactions_count": 988,
+    "patient_context_rules_count": 509,
+    "adverse_reactions_count": 341,
+    "therapeutic_alternatives_count": 223,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -561,13 +561,13 @@
         "procedimientos_guardia",
         "anestésicos_locales_toxicidad_sistémica"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 2,
-      "interactions_count": 2,
-      "context_rules_count": 2,
-      "adverse_rx_count": 1,
-      "alternatives_count": 1,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 2 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 15,
+      "interactions_count": 40,
+      "context_rules_count": 20,
+      "adverse_rx_count": 15,
+      "alternatives_count": 11,
+      "validation_notes": "Extracción completa verificada de Cap. 25 (pp. 905-933, William A. Catterall; Kenneth Mackie): inventario real congelado en 15 principios activos primarios (2 previos sin modificar publicados: DRG-BUPIVACAINA, DRG-LIDOCAINA; + 13 nuevos: 4 con dosis adulta numérica en Goodman 14e [Cocaína, Mepivacaína, Ropivacaína, Tetracaína], 5 con NULL en Goodman rellenados estrictamente desde etiquetas oficiales humanas Rx en openFDA con setid/fecha [Articaína, Cloroprocaína, Prilocaína, Diclonina, Proparacaína], y 4 bloqueados explícitamente en NULL [Procaína, Dibucaína, Pramoxina, Benzocaína] sin pauta numérica adulta en Goodman ni etiqueta humana Rx cuantitativa monofármaco activa en openFDA/DailyMed), 3 familias (1 previa FAM-ANESTESICOS-LOCALES + 2 nuevas: FAM-ANESTESICOS-LOCALES-ESTER, FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER), 40 interacciones (2 previas de CH-25 + 38 nuevas sin duplicar ninguno de los 4 pares previos que tocan CH-25 y con 0 stubs de otros capítulos), 20 reglas de contexto (2 previas + 18 nuevas), 15 RAM (1 previa + 14 nuevas) y 11 alternativas terapéuticas (1 previa + 10 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 25: Anestésicos locales, pp. PDF 905–933."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T18:59:42.210741+00:00"
+  "validated_at": "2026-12-28T20:26:52.366467+00:00"
 }
