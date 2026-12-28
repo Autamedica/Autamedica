@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T13:55:55.555950+00:00`
-- **Unidades completadas y validadas:** `11 / 78` (`14.1%`)
-- **Cobertura real por páginas:** `372 / 2982` págs (`12.47%`)
-- **Oleada 1 (Guardia Crítica):** `10 / 25` capítulos
-- **Principios activos:** `475` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `407` aprobados por curaduría + `70` pendientes (`70` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T16:16:51.095218+00:00`
+- **Unidades completadas y validadas:** `12 / 78` (`15.38%`)
+- **Cobertura real por páginas:** `401 / 2982` págs (`13.45%`)
+- **Oleada 1 (Guardia Crítica):** `11 / 25` capítulos
+- **Principios activos:** `505` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `429` aprobados por curaduría + `78` pendientes (`78` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `134` familias · `750` interacciones · `404` reglas de contexto paciente · `265` RAM · `167` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `138` familias · `798` interacciones · `426` reglas de contexto paciente · `281` RAM · `179` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -19,7 +19,7 @@
 | `CH-18` | `wave_1_guardia_critical` | 620–641 (22p) | `completed_validated` | 38 | 46 | 21 | 17 | 11 | CAPÍTULO 18: Farmacoterapia de la depresión y trastornos por ansiedad |
 | `CH-19` | `wave_1_guardia_critical` | 642–693 (52p) | `in_progress` | 5 | 6 | 5 | 5 | 2 | CAPÍTULO 19: Farmacoterapia de la psicosis y la manía |
 | `CH-20` | `wave_1_guardia_critical` | 694–749 (56p) | `in_progress` | 8 | 12 | 7 | 5 | 4 | CAPÍTULO 20: Farmacoterapia de las epilepsias |
-| `CH-22` | `wave_1_guardia_critical` | 779–807 (29p) | `in_progress` | 5 | 3 | 3 | 1 | 2 | CAPÍTULO 22: Hipnóticos y sedantes |
+| `CH-22` | `wave_1_guardia_critical` | 779–807 (29p) | `completed_validated` | 35 | 51 | 25 | 17 | 14 | CAPÍTULO 22: Hipnóticos y sedantes |
 | `CH-23` | `wave_1_guardia_critical` | 808–863 (56p) | `in_progress` | 6 | 8 | 5 | 2 | 4 | CAPÍTULO 23: Analgésicos opioides |
 | `CH-25` | `wave_1_guardia_critical` | 905–933 (29p) | `in_progress` | 2 | 2 | 2 | 1 | 1 | CAPÍTULO 25: Anestésicos locales |
 | `CH-29` | `wave_1_guardia_critical` | 1028–1081 (54p) | `in_progress` | 5 | 14 | 4 | 5 | 1 | CAPÍTULO 29: Fármacos que afectan la función excretora renal |

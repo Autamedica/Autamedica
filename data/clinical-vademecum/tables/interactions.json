@@ -4140,6 +4140,1427 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH22-001",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-787",
+    "source_section": "Benzodiacepinas — ADME e interacciones",
+    "drug_a_id": "DRG-ALPRAZOLAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sedación excesiva, incoordinación motora, confusión, amnesia anterógrada y depresión del SNC prolongada por acumulación sistémica de alprazolam.",
+    "onset_window": "horas_a_dias",
+    "action_now": "Evitar coadministración con inhibidores potentes de CYP3A4 (ritonavir, itraconazol, ketoconazol, claritromicina, eritromicina, jugo de toronja); si es indispensable, sustituir por lorazepam u oxazepam.",
+    "monitoring_required": "Nivel de conciencia, somnolencia diurna, ataxia y frecuencia respiratoria.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Hepatopatía",
+      "Obesidad",
+      "Coadministración con otros depresores del SNC"
+    ],
+    "mechanism": "Inhibición del metabolismo oxidativo hepático CYP3A4 (hidroxilación α y 3-hidroxilación) de alprazolam (pp. 785-787; APP-01 p. 2884).",
+    "aucr_or_magnitude": "Aumento marcado de AUC y prolongación de t1/2 (p. 785; APP-01 p. 2884)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Eliminación exclusiva por glucuronidación directa UGT sin dependencia de CYP3A4 (pp. 785-786)."
+      },
+      {
+        "drug_id": "DRG-OXAZEPAM",
+        "inn_es": "Oxazepam",
+        "rationale": "Metabolismo directo de fase 2 (glucuronidación) no afectado por inhibidores CYP3A4 (pp. 785-786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-787; Apéndice I, p. 2884.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-002",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-787, 789",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-TRIAZOLAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Elevación extrema de concentraciones plasmáticas de triazolam con sedación profunda, amnesia anterógrada severa, confusión y depresión respiratoria.",
+    "onset_window": "horas",
+    "action_now": "CONTRAINDICAR triazolam con inhibidores potentes de CYP3A4 (azoles, ritonavir, claritromicina, eritromicina, jugo de toronja); cambiar a temazepam, lorazepam o zaleplón.",
+    "monitoring_required": "Estado neurológico, amnesia, caídas y ventilación si ya fue coadministrado.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Hepatopatía",
+      "Dosis >0.25 mg"
+    ],
+    "mechanism": "Bloqueo del metabolismo de primer paso y depuración hepática CYP3A4 de triazolam (hidroxilación α del anillo triazolo) (pp. 785-787).",
+    "aucr_or_magnitude": "Inhibición intensa de la desactivación rápida dependiente de CYP3A4 (pp. 785-787)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TEMAZEPAM",
+        "inn_es": "Temazepam",
+        "rationale": "Metabolizado preferentemente por conjugación glucurónica directa independiente de CYP3A4 (p. 786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-787, 789.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-003",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-787",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-ESTAZOLAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación de estazolam con sedación matutina residual, incoordinación motora, confusión y mayor riesgo de reacciones paradójicas.",
+    "onset_window": "horas_a_dias",
+    "action_now": "Evitar combinación con inhibidores fuertes de CYP3A4 o sustituir por temazepam (conjugación directa).",
+    "monitoring_required": "Sedación diurna, marcha y función cognitiva.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Insuficiencia hepática"
+    ],
+    "mechanism": "Inhibición de la 3-hidroxilación oxidativa mediada por CYP3A4 del anillo triazolobenzodiacepínico (pp. 785-787).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TEMAZEPAM",
+        "inn_es": "Temazepam",
+        "rationale": "Evita vía oxidativa CYP3A4 mediante glucuronidación directa (p. 786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-787.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-004",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-787",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-CLORDIAZEPOXIDO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Prolongación de la semivida y acumulación de metabolitos activos con somnolencia diurna, ataxia y deterioro psicomotor.",
+    "onset_window": "dias",
+    "action_now": "Reducir dosis de clordiazepóxido o cambiar a lorazepam/oxazepam si se requiere tratamiento sostenido con un inhibidor potente de CYP3A4.",
+    "monitoring_required": "Sedación residual, ataxia y confusión.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Hepatopatía crónica"
+    ],
+    "mechanism": "Inhibición de la oxidación hepática CYP de fase 1 de clordiazepóxido y sus metabolitos (pp. 785-786).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OXAZEPAM",
+        "inn_es": "Oxazepam",
+        "rationale": "Conjugación glucurónica directa sin oxidación CYP (pp. 785-786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-787.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-005",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-786, 788",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-FLURAZEPAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación prolongada de flurazepam y N-desalquilflurazepam con sedación diurna marcada, confusión, amnesia y riesgo de caídas.",
+    "onset_window": "dias",
+    "action_now": "Evitar coadministración de flurazepam con inhibidores fuertes de CYP3A4; cambiar a temazepam o ramelteón.",
+    "monitoring_required": "Estado cognitivo diurno, equilibrio y caídas.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Uso nocturno repetido",
+      "Hepatopatía"
+    ],
+    "mechanism": "Inhibición de las vías oxidativas CYP que aclaran flurazepam y N-desalquilflurazepam (t1/2 47-100 h) (pp. 785-786).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TEMAZEPAM",
+        "inn_es": "Temazepam",
+        "rationale": "Glucuronidación directa sin metabolitos activos ultralargos (pp. 786, 788)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-786, 788.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-006",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-786, 788",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-QUAZEPAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor exposición a quazepam y acumulación de N-desalquilflurazepam con sedación diurna y deterioro psicomotor.",
+    "onset_window": "dias",
+    "action_now": "Evitar combinación o reducir dosis/frecuencia; preferir temazepam o ramelteón.",
+    "monitoring_required": "Somnolencia diurna y desempeño psicomotor.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Uso repetido"
+    ],
+    "mechanism": "Inhibición de la biotransformación oxidativa CYP3A4 de quazepam y sus metabolitos activos (pp. 785-786).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TEMAZEPAM",
+        "inn_es": "Temazepam",
+        "rationale": "Metabolismo principal por glucuronidación directa (p. 786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-786, 788.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-007",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-786, 788",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-CLORAZEPATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aclaramiento reducido del metabolito activo nordazepam con sedación prolongada, fatiga y ataxia.",
+    "onset_window": "dias",
+    "action_now": "Reducir dosis de clorazepato o sustituir por lorazepam u oxazepam durante terapia con inhibidores fuertes de CYP3A4.",
+    "monitoring_required": "Nivel de alerta, ataxia y función cognitiva.",
+    "patient_risk_modifiers": [
+      "Obesidad",
+      "Hepatopatía",
+      "Adultos mayores"
+    ],
+    "mechanism": "Inhibición de la 3-hidroxilación oxidativa CYP de nordazepam (t1/2 basal 93 ± 11 h) (pp. 785-786; APP-01 p. 2898).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OXAZEPAM",
+        "inn_es": "Oxazepam",
+        "rationale": "Metabolismo directo por conjugación glucurónica (pp. 785-786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-786, 788; Apéndice I, p. 2898.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-008",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 785",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-ALPRAZOLAM",
+    "target_type": "drug",
+    "target_drug_id": "DRG-NEFAZODONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento sustancial de la exposición a alprazolam con sedación excesiva, mareo, ataxia y deterioro psicomotor.",
+    "onset_window": "horas_a_dias",
+    "action_now": "Reducir sustancialmente la dosis de alprazolam o sustituir por lorazepam/oxazepam si se usa nefazodona.",
+    "monitoring_required": "Somnolencia diurna, coordinación motora y confusión.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Insuficiencia hepática"
+    ],
+    "mechanism": "Goodman p. 785 identifica explícitamente a nefazodona como inhibidor de CYP3A4 que reduce la tasa metabólica de las benzodiacepinas oxidativas.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Conjugación directa UGT sin dependencia de CYP3A4 (pp. 785-786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 785.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-009",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-787",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-TRIAZOLAM",
+    "target_type": "drug",
+    "target_drug_id": "DRG-NEFAZODONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Toxicidad intensa del SNC por triazolam (sedación prolongada, confusión, amnesia anterógrada y riesgo de depresión respiratoria).",
+    "onset_window": "horas",
+    "action_now": "Evitar totalmente la combinación triazolam + nefazodona; elegir temazepam o ramelteón.",
+    "monitoring_required": "Estado neurológico y ventilatorio si hubo coadministración.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Dosis ≥0.25 mg"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 por nefazodona bloqueando la α-hidroxilación hepática de triazolam (pp. 785-787).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TEMAZEPAM",
+        "inn_es": "Temazepam",
+        "rationale": "Inactivación por glucuronidación directa sin vía CYP3A4 (p. 786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-787.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-010",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 785-787",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-TRIAZOLAM",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUCONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento dosis-dependiente de la concentración y duración de acción de triazolam con sedación matutina intensa y amnesia.",
+    "onset_window": "horas",
+    "action_now": "Evitar coadministración o reducir la dosis de triazolam al mínimo (0.125 mg) / cambiar a temazepam o ramelteón.",
+    "monitoring_required": "Somnolencia matutina, tiempo de reacción y memoria.",
+    "patient_risk_modifiers": [
+      "Fluconazol ≥200 mg/día",
+      "Adultos mayores"
+    ],
+    "mechanism": "Inhibición dependiente de dosis de CYP3A4 por fluconazol reduciendo el aclaramiento de triazolam (p. 785; APP-01 p. 2914).",
+    "aucr_or_magnitude": "Interacción dosis-dependiente documentada en APP-01 p. 2914 (Varhe et al., 1996)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Metabolismo principal por CYP1A2, sin afectación psicomotora GABAA (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 785-787; Apéndice I, p. 2914.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-011",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 785",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-CIMETIDINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BENZODIACEPINAS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aclaramiento reducido y sedación prolongada con benzodiacepinas metabolizadas por oxidación (diazepam, alprazolam, clordiazepóxido, flurazepam, clorazepato, triazolam).",
+    "onset_window": "dias",
+    "action_now": "Preferir otro supresor ácido o emplear benzodiacepinas de conjugación directa (lorazepam, oxazepam, temazepam) no afectadas por cimetidina.",
+    "monitoring_required": "Somnolencia diurna, ataxia y confusión en uso repetido.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Benzodiacepinas de acción prolongada"
+    ],
+    "mechanism": "Goodman p. 785: la cimetidina inhibe las reacciones hepáticas de fase 1 (N-desalquilación y 3-hidroxilación CYP) de las benzodiacepinas, pero no afecta la glucuronidación directa.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Se metaboliza solo por conjugación glucurónica (fase 2), exenta de inhibición por cimetidina (pp. 785-786)."
+      },
+      {
+        "drug_id": "DRG-OXAZEPAM",
+        "inn_es": "Oxazepam",
+        "rationale": "Conjugación directa sin reacciones CYP de fase 1 (pp. 785-786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 785.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-012",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 785",
+    "source_section": "Benzodiacepinas — ADME",
+    "drug_a_id": "DRG-ISONIACIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BENZODIACEPINAS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible reducción moderada del aclaramiento de benzodiacepinas de metabolismo oxidativo con sedación aumentada.",
+    "onset_window": "dias",
+    "action_now": "Vigilar somnolencia y ataxia; preferir lorazepam u oxazepam si se requiere ansiólisis sostenida durante tratamiento con isoniazida.",
+    "monitoring_required": "Nivel de sedación y coordinación motora.",
+    "patient_risk_modifiers": [
+      "Hepatopatía concomitante",
+      "Adultos mayores"
+    ],
+    "mechanism": "Inhibición leve a moderada de reacciones oxidativas CYP de fase 1 (N-desalquilación y 3-hidroxilación) por isoniazida (p. 785).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OXAZEPAM",
+        "inn_es": "Oxazepam",
+        "rationale": "Conjugación directa independiente de CYP (pp. 785-786)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 785.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-013",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 790",
+    "source_section": "Benzodiacepinas — Interacciones farmacológicas",
+    "drug_a_id": "DRG-ACIDO-VALPROICO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BENZODIACEPINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo de episodios psicóticos agudos y sedación aditiva del SNC con el uso combinado de valproato y benzodiacepinas.",
+    "onset_window": "dias",
+    "action_now": "Evaluar estrictamente necesidad clínica de la combinación; vigilar síntomas psicóticos, confusión y sedación, y reducir o retirar la benzodiacepina gradualmente si aparecen.",
+    "monitoring_required": "Estado mental (alucinaciones, delirio, agitación psicótica) y nivel de sedación.",
+    "patient_risk_modifiers": [
+      "Dosis elevadas",
+      "Trastornos psiquiátricos previos",
+      "Epilepsia en politerapia"
+    ],
+    "mechanism": "Interacción farmacodinámica indeseable a nivel del SNC explícitamente documentada en Goodman p. 790 (adicional a la inhibición de glucuronidación de lorazepam).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 790.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-014",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 779, 784, 789-790, 803",
+    "source_section": "Benzodiacepinas — Interacciones farmacológicas y efectos adversos",
+    "drug_a_id": "DRG-ETANOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BENZODIACEPINAS",
+    "interaction_type": "mixed",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Depresión profunda y potencialmente letal del SNC, coma, hipoventilación/apnea que requiere asistencia respiratoria y grave deterioro de la conducción.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Prohibir estrictamente el consumo de alcohol con cualquier benzodiacepina; en sobredosis mixta asegurar vía aérea/ventilación y considerar flumazenil con cautela si no hay contraindicación.",
+    "monitoring_required": "Frecuencia respiratoria, SpO2, nivel de conciencia (Glasgow) y vía aérea.",
+    "patient_risk_modifiers": [
+      "EPOC",
+      "Apnea obstructiva del sueño",
+      "Coadministración con opioides",
+      "Intoxicación aguda"
+    ],
+    "mechanism": "Sinergismo farmacodinámico GABAA sumado a interacción farmacocinética: el etanol acelera la tasa de absorción de benzodiacepinas e inhibe parcialmente metabolismo oxidativo (pp. 785, 789-790, 803).",
+    "aucr_or_magnitude": "Causa más frecuente de muertes y asistencia ventilatoria en intoxicación por benzodiacepinas (pp. 784, 790)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "En insomnio de conciliación, evita mecanismo GABAA y depresión respiratoria (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 779, 784, 789-790, 803.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-015",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 784",
+    "source_section": "Benzodiacepinas — Respiración",
+    "drug_a_id": "DRG-ALPRAZOLAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo elevado de sedación profunda, apnea, depresión respiratoria grave, coma y muerte por sobredosis accidental.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Evitar coprescripción de alprazolam y opioides; si es inevitable en cuidados especializados, limitar dosis y duración al mínimo y disponer de naloxona y monitorización respiratoria.",
+    "monitoring_required": "Frecuencia respiratoria, SpO2, capnografía y nivel de sedación.",
+    "patient_risk_modifiers": [
+      "EPOC",
+      "Apnea del sueño",
+      "Adultos mayores",
+      "Antecedente de abuso de sustancias"
+    ],
+    "mechanism": "Sinergismo depresor sobre centros respiratorios bulbares (GABAA + receptores opioides μ) con disminución del impulso hipóxico e hipercápnico (p. 784; Cap. 18 p. 634).",
+    "aucr_or_magnitude": "Aumento sustancial de sobredosis accidentales y muertes en combinación BZD + opioides (Cap. 18 p. 634)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "inn_es": "Sertralina",
+        "rationale": "Primera línea para manejo crónico de ansiedad/pánico sin sinergia depresora respiratoria GABAA (Cap. 18 p. 634)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 784; Cap. 18, p. 634.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-016",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 784, 789",
+    "source_section": "Benzodiacepinas — Remimazolam y respiración",
+    "drug_a_id": "DRG-REMIMAZOLAM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipoxia, apnea, sedación excesiva e hipotensión durante procedimientos con sedación intravenosa.",
+    "onset_window": "minutos",
+    "action_now": "Titular remimazolam a la dosis mínima eficaz (2.5 mg IV inicial) y monitorizar continuamente oximetría, capnografía y presión arterial con disponibilidad inmediata de soporte ventilatorio y flumazenil.",
+    "monitoring_required": "SpO2, frecuencia respiratoria, presión arterial y nivel de sedación.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "ASA III-IV",
+      "EPOC / OSA"
+    ],
+    "mechanism": "Potenciación sinérgica de depresión respiratoria y vasodilatación entre agonistas GABAA IV y analgésicos opioides (pp. 784, 789; Cap. 24 p. 877).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 784, 789; Cap. 24, p. 877.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-017",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 787-788, 804",
+    "source_section": "Benzodiacepinas — Cuadro 22-2 Clobazam",
+    "drug_a_id": "DRG-CLOBAZAM",
+    "target_type": "drug",
+    "target_drug_id": "DRG-OMEPRAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Acumulación del metabolito activo N-desmetilclobazam (t1/2 71-82 h) con somnolencia, sedación excesiva y ataxia.",
+    "onset_window": "dias",
+    "action_now": "Reducir y titular la dosis de clobazam o preferir un IBP con menor inhibición de CYP2C19; monitorizar sedación.",
+    "monitoring_required": "Somnolencia, letargo, ataxia y control de crisis.",
+    "patient_risk_modifiers": [
+      "Metabolizadores intermedios/lentos de CYP2C19",
+      "Hepatopatía"
+    ],
+    "mechanism": "Omeprazol inhibe CYP2C19, la vía principal de aclaramiento del metabolito activo N-desmetilclobazam (Cuadro 22-2 p. 788; Cap. 20 p. 739; APP-01 p. 2910).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 787-788, 804; Cap. 20, p. 739; Apéndice I, p. 2910.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-018",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 790, 792",
+    "source_section": "Compuestos Z y Flumacenilo",
+    "drug_a_id": "DRG-FLUMAZENIL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-HIPNOTICOS-Z",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reversión rápida de la sedación por compuestos Z con riesgo de resedación a los 20-60 min y precipitación de abstinencia o convulsiones en usuarios dependientes o coingestión proconvulsivante.",
+    "onset_window": "minutos",
+    "action_now": "Administrar en inyecciones IV pequeñas tituladas (total habitual ~1 mg en 1-3 min) solo si se descarta coingestión de ATC; observar al menos 2 h por resedación.",
+    "monitoring_required": "Nivel de conciencia, saturación de O2 y actividad convulsiva.",
+    "patient_risk_modifiers": [
+      "Uso prolongado de dosis altas de compuestos Z",
+      "Sobredosis polimedicamentosa con ATC"
+    ],
+    "mechanism": "Antagonismo competitivo de alta afinidad en el sitio BZD del receptor GABAA frente a zolpidem, zaleplón y eszopiclona (pp. 790, 792).",
+    "aucr_or_magnitude": "Duración clínica de flumazenil 30-60 min (t1/2 ~1 h) frente a t1/2 de eszopiclona 5-6 h (pp. 791-792)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 790, 792.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-019",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 790-791",
+    "source_section": "Compuestos Z — Zolpidem",
+    "drug_a_id": "DRG-ETANOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-HIPNOTICOS-Z",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Depresión respiratoria grave, sedación profunda, amnesia anterógrada y conductas complejas durante el sueño.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Prohibir el consumo de alcohol durante tratamiento con zolpidem, zaleplón o eszopiclona.",
+    "monitoring_required": "Ventilación, nivel de conciencia y conductas nocturnas anormales.",
+    "patient_risk_modifiers": [
+      "Apnea obstructiva del sueño",
+      "Dosis elevadas",
+      "Adultos mayores"
+    ],
+    "mechanism": "Sinergismo depresor del SNC en receptores GABAA; Goodman p. 791 destaca que la sobredosis de zolpidem causa depresión respiratoria grave cuando se ingiere con etanol.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Alternativa sin sitio GABAA ni depresión respiratoria sinérgica (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 790-791.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-020",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 791",
+    "source_section": "Compuestos Z — Zolpidem",
+    "drug_a_id": "DRG-ZOLPIDEM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de concentraciones plasmáticas de zolpidem con sedación matutina residual, enlentecimiento psicomotor y amnesia anterógrada.",
+    "onset_window": "horas_a_dias",
+    "action_now": "Reducir zolpidem a 5 mg o cambiar a zaleplón (vía principal aldehído oxidasa) o ramelteón durante terapia con inhibidores fuertes de CYP3A4.",
+    "monitoring_required": "Somnolencia matutina, tiempo de reacción y caídas.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Cirrosis",
+      "Conducción matutina"
+    ],
+    "mechanism": "Inhibición de la oxidación hepática predominante por CYP3A4 de zolpidem (p. 791; APP-01 p. 2969).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ZALEPLON",
+        "inn_es": "Zaleplón",
+        "rationale": "Metabolismo principal por aldehído oxidasa con menor contribución CYP3A4 y t1/2 ~1 h (p. 790)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 791; Apéndice I, p. 2969.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-021",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 791",
+    "source_section": "Compuestos Z — Eszopiclona",
+    "drug_a_id": "DRG-ESZOPICLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación de la exposición a eszopiclona con sedación residual prolongada, mareo y deterioro psicomotor al día siguiente.",
+    "onset_window": "horas_a_dias",
+    "action_now": "Limitar dosis de eszopiclona a 1-2 mg (no usar 3 mg) o cambiar a alternativa no dependiente de CYP3A4.",
+    "monitoring_required": "Sedación matutina, coordinación motora y estado cognitivo.",
+    "patient_risk_modifiers": [
+      "Insuficiencia hepática",
+      "Adultos mayores"
+    ],
+    "mechanism": "Inhibición de la metabolización hepática de eszopiclona mediada por CYP3A4 (y CYP2E1) (p. 791; APP-01 p. 2911).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Vía principal CYP1A2 sin deterioro cognitivo al día siguiente (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 791; Apéndice I, p. 2911.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-022",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 790",
+    "source_section": "Compuestos Z — Zaleplón",
+    "drug_a_id": "DRG-ZALEPLON",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento modesto de exposición plasmática de zaleplón con sedación prolongada.",
+    "onset_window": "horas",
+    "action_now": "Iniciar con dosis baja (5 mg) y vigilar sedación matutina si se coadministra con inhibidores potentes de CYP3A4.",
+    "monitoring_required": "Somnolencia matutina y desempeño psicomotor.",
+    "patient_risk_modifiers": [
+      "Insuficiencia hepática",
+      "Adultos mayores"
+    ],
+    "mechanism": "Zaleplón se metaboliza principalmente por aldehído oxidasa y en menor medida por CYP3A4 (p. 790).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 790.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-023",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 790",
+    "source_section": "Compuestos Z — Zaleplón",
+    "drug_a_id": "DRG-ZALEPLON",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CIMETIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo de las concentraciones plasmáticas de zaleplón por bloqueo dual de sus vías metabólicas.",
+    "onset_window": "horas",
+    "action_now": "Iniciar con dosis máxima de 5 mg de zaleplón o sustituir cimetidina por otro antiácido/IBP que no inhiba aldehído oxidasa ni CYP3A4.",
+    "monitoring_required": "Somnolencia residual, ataxia y tiempo de reacción.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Insuficiencia hepática"
+    ],
+    "mechanism": "Cimetidina inhibe tanto la aldehído oxidasa (vía primaria de zaleplón) como CYP3A4 (vía secundaria) (p. 790).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 790.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-024",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 791",
+    "source_section": "Compuestos Z — Zolpidem",
+    "drug_a_id": "DRG-ZOLPIDEM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución marcada de concentraciones plasmáticas y pérdida de eficacia hipnótica de zolpidem.",
+    "onset_window": "dias_a_semanas",
+    "action_now": "Evitar escalar dosis excesivas de zolpidem; considerar alternativa terapéutica o manejo no farmacológico mientras persista el inductor fuerte CYP3A4.",
+    "monitoring_required": "Respuesta clínica sobre latencia del sueño y signos de escalada de dosis.",
+    "patient_risk_modifiers": [
+      "Tratamiento crónico con rifampicina, carbamazepina, fenitoína o fenobarbital"
+    ],
+    "mechanism": "Inducción enzimática de CYP3A4 acelerando la oxidación hepática de zolpidem a metabolitos inactivos (p. 791; APP-01 p. 2969).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 791; Apéndice I, p. 2969.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-025",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 784, 791",
+    "source_section": "Compuestos Z — Zolpidem",
+    "drug_a_id": "DRG-ZOLPIDEM",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Depresión aditiva del SNC con riesgo de hipoventilación, hipoxia, somnolencia intensa y caídas.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Evitar combinación salvo necesidad estricta; si coexisten, emplear dosis mínima (5 mg), monitorizar ventilación y educar sobre signos de alarma.",
+    "monitoring_required": "Frecuencia respiratoria, SpO2 y estado de alerta.",
+    "patient_risk_modifiers": [
+      "Apnea obstructiva del sueño",
+      "EPOC",
+      "Adultos mayores"
+    ],
+    "mechanism": "Potenciación depresora central entre agonismo α1-GABAA y opioides sobre el control respiratorio (pp. 784, 791).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Agonista MT1/MT2 sin sinergia depresora respiratoria GABAA (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 784, 791.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-026",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 784, 790-791",
+    "source_section": "Compuestos Z — Eszopiclona",
+    "drug_a_id": "DRG-ESZOPICLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Depresión aditiva del SNC, sedación matutina prolongada y riesgo de depresión respiratoria.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Evitar combinación; si es imprescindible, limitar eszopiclona a 1 mg y vigilar signos de depresión respiratoria.",
+    "monitoring_required": "Frecuencia respiratoria, sedación diurna y estabilidad postural.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "OSA",
+      "EPOC"
+    ],
+    "mechanism": "Efecto depresor central aditivo entre modulación GABAA (t1/2 5-6 h) y analgésicos opioides (pp. 784, 790-791).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Sin actividad sobre receptores GABAA ni depresión ventilatoria (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 784, 790-791.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-027",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 792",
+    "source_section": "Flumacenilo",
+    "drug_a_id": "DRG-FLUMAZENIL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BARBITURICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Ineficacia total para revertir la depresión respiratoria barbitúrica con riesgo de precipitar convulsiones en sobredosis mixtas o pacientes con dependencia.",
+    "onset_window": "minutos",
+    "action_now": "NO administrar flumazenil para tratar sobredosis por barbitúricos; priorizar soporte ventilatorio, hemodinámico y medidas generales de toxicología (Cap. 9).",
+    "monitoring_required": "Vía aérea, ventilación, presión arterial y actividad convulsiva.",
+    "patient_risk_modifiers": [
+      "Intoxicación mixta no filiada",
+      "Uso crónico de benzodiacepinas concomitante"
+    ],
+    "mechanism": "Goodman p. 792: flumazenil bloquea solo el sitio benzodiacepínico y NO antagoniza el sitio alostérico barbitúrico del receptor GABAA; puede desencadenar convulsiones.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 792.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-028",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 793",
+    "source_section": "Congéneres de la melatonina — Tasimelteón",
+    "drug_a_id": "DRG-TASIMELTEON",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUVOXAMINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Elevación extrema de concentraciones plasmáticas de tasimelteón con somnolencia intensa, mareo y alteración del desempeño diurno.",
+    "onset_window": "dias",
+    "action_now": "Evitar coadministración de tasimelteón con inhibidores fuertes de CYP1A2 como fluvoxamina; seleccionar otro ISRS sin inhibición potente de CYP1A2 (sertralina/escitalopram).",
+    "monitoring_required": "Somnolencia diurna, cefalea y mareo.",
+    "patient_risk_modifiers": [
+      "Insuficiencia hepática"
+    ],
+    "mechanism": "Bloqueo potente de CYP1A2 por fluvoxamina inhibiendo la vía oxidativa primaria de los agonistas melatoninérgicos (p. 793; APP-01 p. 2949).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "inn_es": "Sertralina",
+        "rationale": "ISRS sin inhibición potente de CYP1A2."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 793; Apéndice I, p. 2949.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-029",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 793",
+    "source_section": "Congéneres de la melatonina — Tasimelteón",
+    "drug_a_id": "DRG-TASIMELTEON",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción marcada de la exposición sistémica de tasimelteón con pérdida de eficacia en la sincronización del ritmo circadiano.",
+    "onset_window": "dias_a_semanas",
+    "action_now": "Evitar combinación con inductores potentes de CYP3A4/CYP1A2 (rifampicina, carbamazepina, fenitoína, fenobarbital).",
+    "monitoring_required": "Diario de sueño-vigilia y retorno de inversión circadiana.",
+    "patient_risk_modifiers": [
+      "Tratamiento antiepiléptico o antituberculoso inductor"
+    ],
+    "mechanism": "Inducción enzimática hepática acelerando el aclaramiento oxidativo de tasimelteón (p. 793).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 793.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-030",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 800, 805",
+    "source_section": "Fármacos nuevos y emergentes — Suvorexant",
+    "drug_a_id": "DRG-SUVOREXANT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación marcada de suvorexant con somnolencia diurna intensa, deterioro psicomotor y riesgo de accidentes.",
+    "onset_window": "horas_a_dias",
+    "action_now": "Evitar suvorexant con inhibidores potentes de CYP3A4; considerar ramelteón o temazepam según perfil clínico.",
+    "monitoring_required": "Somnolencia diurna residual y estado de ánimo.",
+    "patient_risk_modifiers": [
+      "Dosis ≥10 mg",
+      "Menor a 7 h de sueño disponible"
+    ],
+    "mechanism": "Inhibición del metabolismo hepático principal mediado por CYP3A4 de suvorexant (p. 800).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Metabolismo principal CYP1A2 sin deterioro cognitivo diurno (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 800, 805.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-031",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 800, 805",
+    "source_section": "Fármacos nuevos y emergentes — Lemborexant",
+    "drug_a_id": "DRG-LEMBOREXANT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Aumento pronunciado de exposición a lemborexant (t1/2 basal 17-19 h) con somnolencia residual intensa y deterioro de vigilancia.",
+    "onset_window": "dias",
+    "action_now": "Evitar coadministración de lemborexant con inhibidores fuertes de CYP3A4; sustituir por ramelteón o temazepam.",
+    "monitoring_required": "Somnolencia diurna y capacidad de conducción.",
+    "patient_risk_modifiers": [
+      "Dosis de 10 mg",
+      "Hepatopatía"
+    ],
+    "mechanism": "Inhibición del aclaramiento hepático CYP3A4 de lemborexant, prolongando su semivida ya extensa (17-19 h) (p. 800).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-RAMELTEON",
+        "inn_es": "Ramelteon",
+        "rationale": "Vía principal CYP1A2 y t1/2 corta ~2 h (p. 793)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 800, 805.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-032",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 800-801",
+    "source_section": "Fármacos nuevos y emergentes — Antagonistas de orexina",
+    "drug_a_id": "DRG-ETANOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-OREXINA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación de somnolencia diurna, deterioro cognitivo-motor y riesgo de agravamiento depresivo.",
+    "onset_window": "horas",
+    "action_now": "Suprimir el consumo de alcohol durante tratamiento con suvorexant o lemborexant (Goodman p. 801 indica suprimir alcohol en todo manejo del insomnio).",
+    "monitoring_required": "Nivel de vigilia diurna, coordinación motora y ánimo.",
+    "patient_risk_modifiers": [
+      "Depresión concomitante",
+      "Dosis altas (10 mg)"
+    ],
+    "mechanism": "Depresión aditiva del sistema nervioso central entre bloqueo orexinérgico y etanol (pp. 800-801).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 800-801.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-033",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 796, 798, 805",
+    "source_section": "Barbitúricos — Interacciones farmacológicas e intoxicación",
+    "drug_a_id": "DRG-ETANOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BARBITURICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Depresión grave y frecuentemente letal del SNC, coma, paro respiratorio e hipotensión severa; disminuye drásticamente la dosis letal del barbitúrico.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "CONTRAINDICACIÓN absoluta de combinación con etanol; en intoxicación aguda iniciar soporte ventilatorio y hemodinámico inmediato (flumazenil es ineficaz y estimulantes del SNC están contraindicados).",
+    "monitoring_required": "Frecuencia respiratoria, SpO2, presión arterial, diuresis y nivel de conciencia.",
+    "patient_risk_modifiers": [
+      "Tolerancia crónica (estrecha índice terapéutico)",
+      "Sobredosis voluntaria o accidental"
+    ],
+    "mechanism": "Sinergismo depresor generalizado en receptores GABAA (activación directa + prolongación de apertura) con tolerancia cruzada y descenso de la dosis letal (pp. 796, 798-799, 805).",
+    "aucr_or_magnitude": "Dosis letal de barbitúricos disminuye significativamente en presencia de etanol (p. 798)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 796, 798, 805.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-034",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 798",
+    "source_section": "Barbitúricos — Interacciones farmacológicas",
+    "drug_a_id": "DRG-DIFENHIDRAMINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BARBITURICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Depresión aditiva grave del SNC con sedación profunda, confusión, ataxia e hipoventilación.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Evitar coadministración de barbitúricos con antihistamínicos H1 de primera generación (difenhidramina, hidroxizina, prometazina); si se requiere antihistamínico, usar uno de segunda generación no sedante.",
+    "monitoring_required": "Nivel de conciencia, frecuencia respiratoria y riesgo de caídas.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Insuficiencia pulmonar"
+    ],
+    "mechanism": "Goodman p. 798 destaca explícitamente la alta frecuencia de depresión grave del SNC al combinar barbitúricos con antihistamínicos de primera generación.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-035",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 798",
+    "source_section": "Barbitúricos — Interacciones farmacológicas",
+    "drug_a_id": "DRG-ISONIACIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BARBITURICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento marcado de los efectos depresores del SNC de los barbitúricos (sedación profunda, ataxia, somnolencia e hipoventilación).",
+    "onset_window": "horas_a_dias",
+    "action_now": "Evitar combinación o reducir dosis del barbitúrico bajo vigilancia estrecha del nivel de conciencia y función hepática.",
+    "monitoring_required": "Estado neurológico, sedación, frecuencia respiratoria y transaminasas.",
+    "patient_risk_modifiers": [
+      "Hepatopatía",
+      "Uso repetido de barbitúricos"
+    ],
+    "mechanism": "Goodman p. 798 cita explícitamente a la isoniazida entre los agentes que aumentan los efectos depresores del SNC de los barbitúricos.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-036",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 798",
+    "source_section": "Barbitúricos — Interacciones farmacológicas",
+    "drug_a_id": "DRG-METILFENIDATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BARBITURICOS",
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación paradójica de los efectos depresores del SNC de los barbitúricos por inhibición de su metabolismo hepático.",
+    "onset_window": "horas_a_dias",
+    "action_now": "Evitar coadministración o reducir dosis del barbitúrico vigilando signos de sedación excesiva y ataxia.",
+    "monitoring_required": "Nivel de sedación, coordinación motora y frecuencia respiratoria.",
+    "patient_risk_modifiers": [
+      "Uso diario concomitante",
+      "Niños o adultos mayores"
+    ],
+    "mechanism": "Goodman p. 798 documenta explícitamente que el metilfenidato aumenta los efectos depresores del SNC de los barbitúricos.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-037",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 798",
+    "source_section": "Barbitúricos — Interacciones farmacológicas",
+    "drug_a_id": "DRG-PENTOBARBITAL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IMAO",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Depresión intensa y prolongada del SNC e hipotensión por potenciación del efecto barbitúrico.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Evitar pentobarbital y otros barbitúricos en pacientes tratados con IMAO (fenelzina, tranilcipromina, isocarboxazida); emplear alternativas seguras si se requiere sedación.",
+    "monitoring_required": "Nivel de conciencia, frecuencia respiratoria y presión arterial.",
+    "patient_risk_modifiers": [
+      "Dosis parenterales",
+      "Adultos mayores"
+    ],
+    "mechanism": "Goodman p. 798 señala explícitamente que los IMAO aumentan los efectos depresores del SNC de los barbitúricos.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-038",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 797-798",
+    "source_section": "Barbitúricos — Respiración e interacciones",
+    "drug_a_id": "DRG-PENTOBARBITAL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Apnea, depresión respiratoria grave potencialmente letal e hipotensión.",
+    "onset_window": "minutos",
+    "action_now": "Evitar combinación fuera de entorno monitorizado con soporte ventilatorio inmediato; reducir dosis drásticamente si es indispensable en cuidados críticos.",
+    "monitoring_required": "Capnografía, SpO2, frecuencia respiratoria y presión arterial.",
+    "patient_risk_modifiers": [
+      "Administración IV",
+      "Hipovolemia",
+      "Insuficiencia pulmonar"
+    ],
+    "mechanism": "Depresión sinérgica del impulso respiratorio neurógeno, hipóxico e hipercápnico por barbitúricos y opioides (pp. 797-798; Cap. 24 p. 877).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 797-798; Cap. 24, p. 877.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-039",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 797",
+    "source_section": "Barbitúricos — Respiración",
+    "drug_a_id": "DRG-TIOPENTAL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Apnea prolongada, abolición de respuestas a hipercarbia/hipoxia e hipotensión durante inducción anestésica.",
+    "onset_window": "minutos",
+    "action_now": "Reducir dosis de inducción de tiopental y asegurar manejo avanzado de vía aérea, oxígeno y monitoreo hemodinámico continuo.",
+    "monitoring_required": "SpO2, ventilación minuto, EtCO2 y presión arterial media.",
+    "patient_risk_modifiers": [
+      "Hipovolemia",
+      "Cardiopatía",
+      "Ancianos"
+    ],
+    "mechanism": "Sinergismo depresor ventilatorio y simpaticolítico ganglionar entre tiobarbitúricos IV y opioides (p. 797; Cap. 24 p. 877).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 797; Cap. 24, p. 877.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-040",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 797",
+    "source_section": "Barbitúricos — Aparato cardiovascular",
+    "drug_a_id": "DRG-TIOPENTAL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ADRENALINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de la incidencia de arritmias ventriculares durante anestesia intravenosa con barbitúricos.",
+    "onset_window": "minutos",
+    "action_now": "Monitorizar ECG continuamente y limitar dosis de adrenalina exógena (especialmente en presencia de anestésicos halogenados); disponer de antiarrítmicos y desfibrilador.",
+    "monitoring_required": "ECG continuo, frecuencia cardiaca y presión arterial.",
+    "patient_risk_modifiers": [
+      "Coadministración de halotano",
+      "Isquemia miocárdica",
+      "Hipoxia o hipercapnia"
+    ],
+    "mechanism": "Goodman p. 797: la anestesia IV con barbitúricos puede aumentar la incidencia de arritmias ventriculares, en particular cuando también se usan epinefrina y halotano.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 797.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-041",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 797",
+    "source_section": "Barbitúricos — Aparato cardiovascular",
+    "drug_a_id": "DRG-TIOPENTAL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BETABLOQUEANTES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipotensión arterial grave durante la inducción anestésica por incapacidad de compensar la venodilatación con taquicardia refleja.",
+    "onset_window": "minutos",
+    "action_now": "Titular tiopental a dosis menores e inyección lenta con reposición de volumen y vasopresores disponibles; considerar etomidato en inestabilidad hemodinámica.",
+    "monitoring_required": "Presión arterial invasiva/no invasiva y frecuencia cardiaca.",
+    "patient_risk_modifiers": [
+      "Hipovolemia",
+      "Miocardiopatía",
+      "Arteriopatía coronaria"
+    ],
+    "mechanism": "Los barbitúricos causan dilatación venosa y amortiguan reflejos barorreceptores; el bloqueo β adrenérgico impide el aumento compensatorio de frecuencia cardiaca (p. 797; Cap. 24 pp. 876-877).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 797; Cap. 24, pp. 876-877.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-042",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 797-798",
+    "source_section": "Barbitúricos — Hígado e interacciones",
+    "drug_a_id": "DRG-PENTOBARBITAL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-LEVONORGESTREL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aceleración del aclaramiento de hormonas anticonceptivas con fallo anticonceptivo y riesgo elevado de embarazo no deseado.",
+    "onset_window": "dias_a_semanas",
+    "action_now": "Indicar método anticonceptivo alternativo no hormonal (p. ej., DIU de cobre o barrera adicional) durante uso repetido de barbitúricos y semanas posteriores.",
+    "monitoring_required": "Eficacia anticonceptiva y sangrado intermenstrual.",
+    "patient_risk_modifiers": [
+      "Administración repetida o crónica de barbitúricos"
+    ],
+    "mechanism": "Inducción enzimática microsómica hepática (CYP3A4, CYP2C9, CYP2C19, UGT) por barbitúricos acelerando el catabolismo de esteroides anticonceptivos (pp. 797-798).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 797-798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-043",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 797-798",
+    "source_section": "Barbitúricos — Hígado e interacciones",
+    "drug_a_id": "DRG-SECOBARBITAL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Pérdida de eficacia anticoagulante (riesgo trombótico) durante uso crónico y riesgo de hemorragia grave por rebote de INR al suspender el barbitúrico.",
+    "onset_window": "dias_a_semanas",
+    "action_now": "Evitar barbitúricos en pacientes anticoagulados con warfarina; si coexisten, monitorizar INR estrechamente al iniciar y durante 2-4 semanas tras suspender.",
+    "monitoring_required": "INR frecuente y signos clínicos de trombosis o sangrado.",
+    "patient_risk_modifiers": [
+      "Cambios recientes de dosis o suspensión del barbitúrico"
+    ],
+    "mechanism": "Inducción de CYP2C9/CYP1A2/CYP3A4 y alteración del catabolismo de vitamina K aceleran la eliminación de warfarina (pp. 797-798).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ZOLPIDEM",
+        "inn_es": "Zolpidem",
+        "rationale": "Hipnótico sin inducción enzimática hepática CYP (pp. 791, 803)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 797-798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-044",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 797-798",
+    "source_section": "Barbitúricos — Hígado e interacciones",
+    "drug_a_id": "DRG-PENTOBARBITAL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución de concentraciones y eficacia clínica de corticosteroides sistémicos (riesgo de recaída inflamatoria o insuficiencia suprarrenal en pacientes dependientes).",
+    "onset_window": "dias_a_semanas",
+    "action_now": "Monitorizar respuesta clínica y considerar incremento transitorio de dosis del corticoide durante administración repetida de barbitúricos (y reajuste al suspender).",
+    "monitoring_required": "Control sintomático, glucemia y signos de hipocortisolismo.",
+    "patient_risk_modifiers": [
+      "Insuficiencia suprarrenal en sustitución",
+      "Uso repetido de barbitúricos"
+    ],
+    "mechanism": "Inducción de CYP3A4 y glucuroniltransferasa por barbitúricos acelerando el metabolismo de hormonas esteroideas (pp. 797-798).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 797-798.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-045",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 799-800",
+    "source_section": "Fármacos hipnóticos sedantes diversos — Meprobamato",
+    "drug_a_id": "DRG-MEPROBAMATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Depresión intensa del SNC, depresión respiratoria grave, hipotensión, choque e insuficiencia cardiaca.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Prohibir estrictamente alcohol con meprobamato; considerar transición gradual a ansiolíticos de mayor índice terapéutico.",
+    "monitoring_required": "Frecuencia respiratoria, presión arterial, nivel de conciencia y vigilancia de sobredosis/bezoares.",
+    "patient_risk_modifiers": [
+      "Antecedente de abuso de sustancias",
+      "Dosis altas"
+    ],
+    "mechanism": "Goodman pp. 799-800: meprobamato intensifica la depresión del SNC de otros fármacos y posee bajo índice terapéutico.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Índice terapéutico superior frente a meprobamato (pp. 780, 799, 803)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 799-800.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-046",
+    "source_chapter_id": "CH-22",
+    "source_pages": "pp. 799-800",
+    "source_section": "Fármacos hipnóticos sedantes diversos — Meprobamato",
+    "drug_a_id": "DRG-MEPROBAMATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-OPIOIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Depresión respiratoria grave, hipotensión, choque y sedación profunda.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "Evitar coadministración de meprobamato con analgésicos opioides; planificar descenso gradual de meprobamato (no suspender bruscamente por riesgo de convulsiones ~10%).",
+    "monitoring_required": "Ventilación, SpO2, presión arterial y estado de conciencia.",
+    "patient_risk_modifiers": [
+      "Dolor crónico musculoesquelético",
+      "Uso concomitante de carisoprodol"
+    ],
+    "mechanism": "Sinergismo depresor del SNC y respiratorio; meprobamato además potencia efectos de otros depresores y analgésicos (pp. 799-800).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), pp. 799-800.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-047",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 799",
+    "source_section": "Fármacos hipnóticos sedantes diversos — Hidrato de cloral",
+    "drug_a_id": "DRG-HIDRATO-DE-CLORAL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Pérdida rápida de conciencia, depresión respiratoria profunda, hipotensión y riesgo letal (combinación clásica 'Mickey Finn').",
+    "onset_window": "minutos",
+    "action_now": "CONTRAINDICACIÓN absoluta de combinación con etanol; tratar sobredosis con soporte ventilatorio y hemodinámico intensivo.",
+    "monitoring_required": "Vía aérea, ventilación, presión arterial y ECG.",
+    "patient_risk_modifiers": [
+      "Ingesta alcohólica aguda o inadvertida"
+    ],
+    "mechanism": "Sinergismo depresor tipo barbitúrico del metabolito tricloroetanol con etanol e interacción metabólica en la deshidrogenasa alcohólica hepática (p. 799).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 799.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH22-048",
+    "source_chapter_id": "CH-22",
+    "source_pages": "p. 800",
+    "source_section": "Fármacos hipnóticos sedantes diversos — Otros fármacos",
+    "drug_a_id": "DRG-CLOMETIAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Depresión respiratoria fatal e intoxicación aguda grave; muertes relativamente frecuentes documentadas en la práctica clínica.",
+    "onset_window": "minutos_a_horas",
+    "action_now": "CONTRAINDICACIÓN absoluta en pacientes con consumo activo de etanol; nunca prescribir ambulatoriamente en alcoholismo activo.",
+    "monitoring_required": "Frecuencia respiratoria, SpO2 y nivel de conciencia.",
+    "patient_risk_modifiers": [
+      "Trastorno por consumo de alcohol no abstinente",
+      "Hepatopatía alcohólica"
+    ],
+    "mechanism": "Goodman p. 800 señala explícitamente que aunque clometiazol solo tiene alto índice terapéutico, las muertes por interacciones adversas con etanol son relativamente frecuentes.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORAZEPAM",
+        "inn_es": "Lorazepam",
+        "rationale": "Alternativa más segura y reversible con flumazenil en síndrome de abstinencia alcohólica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (S. John Mihic; Jody Mayfield), p. 800.",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-CH30-001",
     "source_chapter_id": "CH-30",
     "source_pages": "pp. 1114, 1117",
