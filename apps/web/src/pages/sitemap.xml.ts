@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { fetchIngredientHubs } from '@/lib/vademecum-hubs';
 import {
   buildDoctorProfileHref,
   fetchPublicVademecumSitemapEntries,
@@ -183,8 +184,18 @@ function buildSitemapXml(
 
 export const GET: APIRoute = async ({ site, locals }) => {
   const siteUrl = site ?? new URL('https://www.autamedica.com');
-  const dynamicEntries = await fetchPublicVademecumSitemapEntries(locals?.runtime?.env);
+  const env = locals?.runtime?.env;
+  const [dynamicEntries, hubs] = await Promise.all([
+    fetchPublicVademecumSitemapEntries(env),
+    fetchIngredientHubs(env),
+  ]);
   const dynamicUrls: SitemapUrlEntry[] = [
+    ...(hubs ?? []).map((hub) => ({
+      urlPath: hub.href,
+      priority: '0.85',
+      changefreq: 'weekly',
+      lastmod: hub.lastmod,
+    })),
     ...buildVademecumDynamicSitemapEntries(dynamicEntries.interactions),
     ...dynamicEntries.doctors.map((doctor) => ({
       urlPath: buildDoctorProfileHref(doctor),
@@ -197,7 +208,7 @@ export const GET: APIRoute = async ({ site, locals }) => {
   return new Response(buildSitemapXml(siteUrl, dynamicUrls), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=900, s-maxage=1800, stale-while-revalidate=3600',
+      'Cache-Control': hubs ? 'public, max-age=900, s-maxage=1800, stale-while-revalidate=3600' : 'no-store',
     },
   });
 };
