@@ -366,6 +366,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTAGONISTAS-RECEPTOR-GLUCOCORTICOIDES",
+    "name_es": "Antagonistas y moduladores del receptor de glucocorticoides",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-50",
+    "source_pages": "1906, 1910",
+    "category": "Endocrino - Antagonista / Modulador de GR",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Antagonistas o moduladores competitivos de alta afinidad del receptor nuclear de glucocorticoides (GR / NR3C1) que bloquean las acciones transcripcionales del cortisol en tejidos diana (p. ej., mifepristona IC50 ~2.2 nM para GR; relacorilant selectivo sin afinidad relevante por PR; miricorilant modulador GR con actividad antagonista MR; pp. 1906, 1910).",
+    "class_guardia_alerts": [
+      "La pérdida de retroalimentación negativa en el eje HPA produce elevación paradójica de ACTH, cortisol, 11-desoxicortisol y andrógenos suprarrenales: las concentraciones de cortisol NO sirven para monitorizar eficacia ni sobredosificación (ajustar por respuesta clínica y glucémica; p. 1906).",
+      "El exceso de cortisol y 11-desoxicortisol activa receptores mineralocorticoides (MR), provocando hipertensión e hipopotasemia grave (p. 1906).",
+      "Mifepristona posee afinidad antiprogestágena ~88 veces mayor (IC50 ~0.025 nM) y es abortiva: estrictamente contraindicada en el embarazo cuando se emplea para Cushing (pp. 1906, 1910; Cap. 48 pp. 1817-1818)."
+    ],
+    "cross_reactivity_notes": "Mifepristona bloquea directamente la eficacia de glucocorticoides sistémicos exógenos; relacorilant y miricorilant se describen en CH-50 p. 1906 como moduladores en desarrollo sin aprobación ni esquema posológico para síndrome de Cushing (bloqueados en dose gate).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1906, 1910; Cap. 48 pp. 1817-1818.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTAGONISTAS-VITAMINA-K",
     "name_es": "Antagonistas de la vitamina K (cumarínicos)",
     "parent_family_id": null,
@@ -1608,6 +1627,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "name_es": "Inhibidores de la esteroidogénesis suprarrenal y adrenolíticos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-50",
+    "source_pages": "1904-1906, 1908-1909",
+    "category": "Endocrino - Inhibidor enzimático suprarrenal / Adrenolítico",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibición directa de enzimas citocromo P450 de la biosíntesis de cortisol (CYP11B1 / 11β-hidroxilasa por metirapona y osilodrostat; CYP11A1 y CYP17A1 por levoketoconazol/ketoconazol; activación a cloruro de acilo citolítico mitocondrial suprarrenal más inhibición de CYP11A1 por mitotano; pp. 1904-1906, 1909).",
+    "class_guardia_alerts": [
+      "Riesgo común de precipitar insuficiencia suprarrenal aguda / hipocortisolismo: vigilar estrictamente el eje HPA y cortisol (en mitotano la insuficiencia suprarrenal primaria es esperada y exige sustitución glucocorticoide a dosis mayores a las habituales; pp. 1904-1906).",
+      "La inhibición de CYP11B1 eleva compensatoriamente ACTH y acumula precursores con actividad mineralocorticoide (11-desoxicortisol, 11-desoxicorticosterona) y andrógenos: vigilar hipertensión, hipopotasemia e hirsutismo (p. 1905).",
+      "Los imidazoles (ketoconazol, levoketoconazol) conllevan riesgo de lesión hepática grave e inhibición potente de CYP3A4 y P-gp (p. 1905)."
+    ],
+    "cross_reactivity_notes": "Clase heterogénea químicamente (piridina metirapona, no esteroideo osilodrostat, azol levoketoconazol, derivado DDT mitotano); sin reactividad cruzada alérgica de clase, pero con toxicidad endocrina compartida por supresión de cortisol (pp. 1904-1906).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1906, 1908-1909.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-NEURAMINIDASA",
     "name_es": "Inhibidores de la neuraminidasa viral (influenza)",
     "clinical_domain": "infectious_disease",
@@ -1672,6 +1710,25 @@
     "cross_reactivity_notes": "Menor frecuencia de tos y angioedema que IECA (no altera bradicinina).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1115-1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-SECRECION-ACTH",
+    "name_es": "Inhibidores hipofisarios de la secreción de ACTH",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-50",
+    "source_pages": "1904-1905, 1909",
+    "category": "Endocrino - Inhibidor corticotropo hipofisario",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Agonistas de receptores inhibitorios expresados en adenomas corticotrofos hipofisarios (receptores de somatostatina con alta afinidad por SSTR5 en pasireotida; receptores dopaminérgicos D2 en cabergolina) que disminuyen la secreción de ACTH y normalizan el cortisol circulante/urinario en enfermedad de Cushing (pp. 1904-1905, 1909).",
+    "class_guardia_alerts": [
+      "Pasireotida provoca frecuentemente hiperglucemia/empeoramiento de diabetes, colelitiasis y molestias gastrointestinales (p. 1904).",
+      "Cabergolina (uso off-label en Cushing; aprobada en hiperprolactinemia) es un derivado ergótico con actividad agonista 5-HT2B asociada a valvulopatía cardiaca e hipotensión postural (pp. 1904-1905; Cap. 46 pp. 1737-1738).",
+      "Riesgo de hipocortisolismo al controlar la hipersecreción de ACTH: vigilar cortisol y signos de insuficiencia suprarrenal (p. 1904)."
+    ],
+    "cross_reactivity_notes": "Clases moleculares distintas (análogo de somatostatina vs agonista dopaminérgico D2 ergótico); no existe reactividad cruzada inmunológica entre pasireotida y cabergolina (pp. 1904-1905).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1905, 1909; Cap. 46 pp. 1737-1738, 1756.",
     "validation_status": "validated"
   },
   {
@@ -1830,6 +1887,25 @@
     "cross_reactivity_notes": "Aminofilina es sal de etilendiamina de la teofilina; el componente etilendiamina puede causar dermatitis o hipersensibilidad alergica.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44, pp. 1646-1650, 1669",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MINERALOCORTICOIDES",
+    "name_es": "Mineralocorticoides sintéticos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-50",
+    "source_pages": "1888-1889, 1893, 1895, 1899-1900, 1907",
+    "category": "Endocrino - Mineralocorticoide suprarrenal",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Agonistas selectivos potentes del receptor nuclear de mineralocorticoides (MR / NR3C2) en células principales e intercaladas del túbulo distal y conducto colector renal (y colon, glándulas salivales y sudoríparas) que inducen cinasa SGK1, activan canales epiteliales ENaC y Na+/K+-ATPasa basolateral, promoviendo reabsorción de Na+ y excreción urinaria de K+ e H+ (pp. 1888-1889).",
+    "class_guardia_alerts": [
+      "Sobredosificación provoca hipertensión arterial, hipopotasemia, alcalosis metabólica, expansión de volumen y edema (pp. 1889, 1896, 1899).",
+      "Indicado en insuficiencia suprarrenal primaria (enfermedad de Addison) e hiperplasia suprarrenal congénita perdedora de sal; generalmente innecesario en insuficiencia suprarrenal secundaria porque la zona glomerular conserva síntesis de aldosterona (pp. 1899-1900).",
+      "Antagonizado directamente por antagonistas de MR (espironolactona, eplerenona) y potencia la depleción de K+ con diuréticos de asa/tiazidas y toxicidad digitálica (pp. 1889, 1896, 1899)."
+    ],
+    "cross_reactivity_notes": "La fludrocortisona (9α-fluorocortisol) posee potencia de retención de Na+ 125x frente a hidrocortisona (y actividad glucocorticoide 10x), usándose exclusivamente por su acción mineralocorticoide en sustitución crónica (pp. 1893, 1895, 1907).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1888-1889, 1893, 1895, 1899-1900, 1907.",
     "validation_status": "validated"
   },
   {
@@ -2067,6 +2143,25 @@
     "cross_reactivity_notes": "Sensibilidad cruzada entre penicilinas por determinante mayor (peniciloílo) y determinantes menores. En embarazadas con sífilis alérgicas a penicilina no existen alternativas comprobadas y se requiere desensibilización aguda en UCI.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), Cuadro 58-1, pp. 2147-2158, 2172-2173.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PEPTIDOS-EJE-HPA",
+    "name_es": "Péptidos estimulantes del eje HPA (ACTH, análogos y CRH)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-50",
+    "source_pages": "1876-1882, 1899, 1908-1909",
+    "category": "Endocrino - Hormonas hipotalámicas/hipofisarias y diagnóstico suprarrenal",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Péptidos hipofisarios (ACTH / cosintropina 1-24) que activan receptores de melanocortina MC2R (vía Gs-adenilil ciclasa-AMPc-PKA) en la corteza suprarrenal para estimular la esteroidogénesis de novo (StAR y enzimas CYP esteroidógenas), o péptidos hipotalámicos (corticorrelina / CRH) que activan receptores CRH hipofisarios (Gs-AMPc) para liberar ACTH (pp. 1877-1882).",
+    "class_guardia_alerts": [
+      "Uso principalmente diagnóstico para integridad del eje HPA (cosintropina 0.25 mg) y diagnóstico diferencial de síndrome de Cushing dependiente de ACTH (corticorrelina / muestreo del seno petroso inferior; pp. 1882, 1909).",
+      "Con excepción de espasmos infantiles (ACTH), el tratamiento terapéutico con corticotropina es menos predecible que corticoesteroides sintéticos y estimula agudamente mineralocorticoides y andrógenos (retención de sal/agua, virilización; pp. 1881-1882).",
+      "Glucocorticoides exógenos interfieren con pruebas del eje HPA (hidrocortisona reacciona de forma cruzada con ensayos de cortisol; dexametasona 4 mg no interfiere con el inmunoanálisis de cortisol; p. 1899)."
+    ],
+    "cross_reactivity_notes": "La cosintropina sintética (residuos 1-24 de ACTH humana) es menos antigénica que la corticotropina natural; las reacciones de hipersensibilidad son infrecuentes pero posibles con péptidos parenterales (p. 1882).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1876-1882, 1899, 1908-1909.",
     "validation_status": "validated"
   },
   {
