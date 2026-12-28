@@ -2,7 +2,7 @@
 """
 Execute verified extraction, incremental merge, deterministic JSON/MD/seed export,
 rich audit trail (chapters/CH-18.audit.json), and idempotent SQL delta migration
-(20261228120000_vademecum_ch18_depresion_ansiedad.sql) for Goodman & Gilman 14e,
+(20261228120100_vademecum_ch18_depresion_ansiedad.sql) for Goodman & Gilman 14e,
 Chapter 18: Farmacoterapia de la depresión y trastornos por ansiedad (pp. 620-641).
 
 Governance & phone execution rules:
@@ -28,7 +28,7 @@ ROOT_DIR = DATA_DIR.parent.parent
 INVENTORY_JSON = DATA_DIR / "master_inventory.json"
 INVENTORY_MD = DATA_DIR / "MASTER_INVENTORY.md"
 SEED_SQL = ROOT_DIR / "supabase" / "seed_clinical_vademecum.sql"
-MIGRATION_PATH = ROOT_DIR / "supabase" / "migrations" / "20261228120000_vademecum_ch18_depresion_ansiedad.sql"
+MIGRATION_PATH = ROOT_DIR / "supabase" / "migrations" / "20261228120100_vademecum_ch18_depresion_ansiedad.sql"
 
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -573,7 +573,7 @@ def _write_ch18_migration(ch18_unit: dict) -> None:
 
     lines = [
         "-- ============================================================================",
-        "-- Migration: 20261228120000_vademecum_ch18_depresion_ansiedad.sql",
+        "-- Migration: 20261228120100_vademecum_ch18_depresion_ansiedad.sql",
         "-- Ref: #1360 (Vademécum Nivel 1 Tanda 2 — completar CH-18)",
         "-- Source: Goodman & Gilman 14ª ed., Cap. 18 (pp. 620-641) + APP-01,",
         "--         con relleno exclusivo de NULL adulto vía openFDA (setid/fecha).",

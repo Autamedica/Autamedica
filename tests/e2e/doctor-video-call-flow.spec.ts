@@ -80,13 +80,13 @@ test.describe('Doctor Portal – Login + Video Call', () => {
         page.on('pageerror', (error) => callDiagnostics.push(`${label} pageerror: ${String(error).slice(0, 300)}`));
         page.on('response', (response) => {
           const url = response.url();
-          if (/cloudflare-calls|turn-credentials|call-session|signaling/.test(url)) {
+          if (/cloudflare-calls|turn-credentials|call-session|signaling|\/api\/doctors\/calls\/start/.test(url)) {
             callDiagnostics.push(`${label} ${response.request().method()} ${new URL(url).pathname} -> ${response.status()}`);
           }
         });
         page.on('requestfailed', (request) => {
           const url = request.url();
-          if (/cloudflare-calls|turn-credentials|call-session|signaling/.test(url)) {
+          if (/cloudflare-calls|turn-credentials|call-session|signaling|\/api\/doctors\/calls\/start/.test(url)) {
             callDiagnostics.push(`${label} FAILED ${request.method()} ${new URL(url).pathname}: ${request.failure()?.errorText ?? 'unknown'}`);
           }
         });
@@ -210,7 +210,32 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     await callButton.scrollIntoViewIfNeeded();
     await expect(callButton).toBeVisible({ timeout: 60_000 });
 
+    // The agenda button can be visible in SSR HTML before React hydration
+    // attaches onClick (run 52241555434: click produced no navigation in
+    // 3/3 attempts and diagnostics did not watch the start endpoint).
+    // Drive the click by the start response: if no request fires, the
+    // click landed pre-hydration, so click again once hydrated. If the
+    // endpoint answers with an error, fail with its status/body instead
+    // of a blind waitForURL timeout.
+    const startResponsePromise = doctorPage.waitForResponse(
+      (response) => response.url().includes('/api/doctors/calls/start') && response.request().method() === 'POST',
+      { timeout: 90_000 },
+    );
+    startResponsePromise.catch(() => undefined);
     await callButton.click();
+    const startOutcome = await Promise.race([
+      startResponsePromise.then((response) => ({ kind: 'response' as const, response })),
+      doctorPage.waitForURL('**/call/**', { timeout: 15_000 }).then(() => ({ kind: 'navigated' as const })).catch(() => ({ kind: 'pending' as const })),
+    ]);
+    if (startOutcome.kind === 'pending') {
+      await expect(callButton).toBeEnabled({ timeout: 30_000 });
+      await callButton.click();
+    }
+    if (startOutcome.kind !== 'navigated') {
+      const startResponse = startOutcome.kind === 'response' ? startOutcome.response : await startResponsePromise;
+      const startBody = await startResponse.text().catch(() => '');
+      expect(startResponse.ok(), `POST /api/doctors/calls/start -> ${startResponse.status()} ${startBody.slice(0, 500)}; diagnostics: ${callDiagnostics.join(' | ')}`).toBeTruthy();
+    }
 
     await doctorPage.waitForURL('**/call/**', { timeout: 60_000 });
     await doctorPage.waitForLoadState('networkidle');

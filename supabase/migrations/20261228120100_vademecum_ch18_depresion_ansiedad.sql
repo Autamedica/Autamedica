@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration: 20261228120000_vademecum_ch18_depresion_ansiedad.sql
+-- Migration: 20261228120100_vademecum_ch18_depresion_ansiedad.sql
 -- Ref: #1360 (Vademécum Nivel 1 Tanda 2 — completar CH-18)
 -- Source: Goodman & Gilman 14ª ed., Cap. 18 (pp. 620-641) + APP-01,
 --         con relleno exclusivo de NULL adulto vía openFDA (setid/fecha).
