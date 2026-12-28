@@ -138,8 +138,10 @@ function PatientCallContent({ roomId, locale }: { roomId: string; locale?: Local
   // The doctor hangup persists "ended" and disconnects from the SFU, but
   // user-left alone only clears the remote tile: the patient stayed in the
   // room (run 52230488012, initial attempt). Watch the persisted call state
-  // and leave when it turns terminal. Polling backs up Realtime in case the
-  // calls table is not in the realtime publication for this environment.
+  // and leave when it turns terminal. Poll through the authenticated API:
+  // reading `calls` directly from the browser depends on a Supabase session
+  // on this origin, and runs 52235487345/52236469908 showed that path never
+  // delivered the terminal state to the patient portal.
   useEffect(() => {
     if (!callSession?.callId || !isCallAccepted) return
     const callId = callSession.callId
@@ -150,8 +152,8 @@ function PatientCallContent({ roomId, locale }: { roomId: string; locale?: Local
     }
     const unsubscribe = service.subscribeToCall(callId, (call) => check(call.status))
     const poll = window.setInterval(() => {
-      service.getCall(callId)
-        .then((call) => check(call?.status))
+      persistCallStatusBrowserService.getStatus(callId)
+        .then((call) => check(call.status))
         .catch((err: unknown) => logger.warn('[PatientCallPage] Remote-end poll failed', err))
     }, 3000)
     return () => {

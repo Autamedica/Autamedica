@@ -14,6 +14,10 @@ export interface PersistCallStatusResult {
 }
 
 export const persistCallStatusBrowserService = {
+  async getStatus(callId: string): Promise<PersistCallStatusResult> {
+    return fetchApi<PersistCallStatusResult>(`/api/calls/${encodeURIComponent(callId)}/status`)
+  },
+
   async persist(callId: string, payload: PersistCallStatusPayload): Promise<PersistCallStatusResult> {
     return fetchApi<PersistCallStatusResult>(`/api/calls/${encodeURIComponent(callId)}/status`, {
       method: 'POST',
