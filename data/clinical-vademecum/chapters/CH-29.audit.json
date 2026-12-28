@@ -1,0 +1,423 @@
+{
+  "chapter_id": "CH-29",
+  "completed_at": "2026-12-28T14:03:37.700123+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 29 (pp. 1028-1081, Edwin K. Jackson; Ap. I pp. 2899, 2910; Cap. 20 p. 717; Cap. 32 pp. 1172-1175, 1192-1193; Cap. 33 pp. 1217-1219, 1233; Cap. 74 pp. 2738-2739): inventario real congelado en 36 principios activos primarios (5 previos sin modificar publicados [DRG-FUROSEMIDA, DRG-HIDROCLOROTIAZIDA, DRG-ESPIRONOLACTONA, DRG-EPLERENONA, DRG-CLORURO-POTASIO]; + 31 nuevos: 7 con dosis adulta numérica en Goodman 14e [DRG-BUMETANIDA, DRG-TORSEMIDA, DRG-CLORTALIDONA, DRG-AMILORIDA, DRG-TRIAMTERENO, DRG-FINERENONA, DRG-DESMOPRESINA], 11 con NULL en Goodman rellenados estrictamente desde openFDA monofármaco humano con setid/fecha [DRG-ACETAZOLAMIDA, DRG-DICLORFENAMIDA, DRG-METAZOLAMIDA, DRG-MANITOL, DRG-ACIDO-ETACRINICO, DRG-CLOROTIAZIDA, DRG-INDAPAMIDA, DRG-METOLAZONA, DRG-PAMABROM, DRG-VASOPRESINA, DRG-TOLVAPTAN], y 13 bloqueados explícitamente en NULL [DRG-GLICERINA, DRG-ISOSORBIDA-OSMOTICA, DRG-UREA, DRG-AZOSEMIDA, DRG-PIRETANIDA, DRG-BENDROFLUMETIAZIDA, DRG-METICLOTIAZIDA, DRG-CANRENONA, DRG-CANRENOATO-POTASIO, DRG-NESIRITIDA, DRG-CARPERITIDA, DRG-LIPRESINA, DRG-CONIVAPTAN] sin pauta adulta completa en Goodman ni etiqueta monofármaco humana en openFDA/DailyMed), 7 familias (2 previas + 5 nuevas: FAM-INHIBIDORES-ANHIDRASA-CARBONICA, FAM-DIURETICOS-OSMOTICOS, FAM-PEPTIDOS-NATRIURETICOS, FAM-AGONISTAS-VASOPRESINA, FAM-ANTAGONISTAS-VASOPRESINA), 86 interacciones (14 previas + 72 nuevas sin duplicar ninguno de los pares previos ni usar stubs de otros capítulos), 30 reglas de contexto (4 previas + 26 nuevas), 21 RAM (5 previas + 16 nuevas) y 13 alternativas terapéuticas (1 previa + 12 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 5,
+      "updated": 0,
+      "total_in_table": 147
+    },
+    "active_ingredients.json": {
+      "added": 31,
+      "updated": 0,
+      "total_in_table": 559
+    },
+    "interactions.json": {
+      "added": 72,
+      "updated": 0,
+      "total_in_table": 902
+    },
+    "patient_context_rules.json": {
+      "added": 26,
+      "updated": 0,
+      "total_in_table": 469
+    },
+    "adverse_reactions.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 311
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 201
+    }
+  },
+  "issue_ref": "#1355",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 29: Fármacos que afectan la función excretora renal",
+    "author": "Edwin K. Jackson",
+    "pages_pdf": "1028-1081",
+    "page_count": 54,
+    "appendix_i_pages_used": [
+      2899,
+      2910
+    ],
+    "cross_chapter_pages_consulted": [
+      717,
+      1172,
+      1173,
+      1174,
+      1175,
+      1192,
+      1193,
+      1217,
+      1218,
+      1219,
+      1233,
+      2738,
+      2739
+    ]
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 38,
+      "interactions": 46,
+      "note": "Estimación paramétrica previa; no es dato."
+    },
+    "existing_loaded": {
+      "families": 2,
+      "active_ingredients": 5,
+      "interactions": 14,
+      "patient_context_rules": 4,
+      "adverse_reactions": 5,
+      "therapeutic_alternatives": 1
+    },
+    "new_added_ch29": {
+      "families": 5,
+      "active_ingredients": 31,
+      "interactions": 72,
+      "patient_context_rules": 26,
+      "adverse_reactions": 16,
+      "therapeutic_alternatives": 12
+    },
+    "frozen_total_ch29": {
+      "families": 7,
+      "active_ingredients": 36,
+      "interactions": 86,
+      "patient_context_rules": 30,
+      "adverse_reactions": 21,
+      "therapeutic_alternatives": 13
+    }
+  },
+  "dosing_breakdown_new_31": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-BUMETANIDA",
+        "inn_es": "Bumetanida",
+        "source_pages": "pp. 1042-1046, 1058, 1075; Cap. 33 pp. 1217-1219"
+      },
+      {
+        "drug_id": "DRG-TORSEMIDA",
+        "inn_es": "Torsemida",
+        "source_pages": "pp. 1042-1046, 1058, 1075; Cap. 32 p. 1193; Cap. 33 pp. 1218-1219"
+      },
+      {
+        "drug_id": "DRG-CLORTALIDONA",
+        "inn_es": "Clortalidona",
+        "source_pages": "pp. 1046-1048, 1075; Cap. 32 pp. 1172-1174, 1192; Cap. 33 p. 1218; Ap. I p. 2899"
+      },
+      {
+        "drug_id": "DRG-AMILORIDA",
+        "inn_es": "Amilorida",
+        "source_pages": "pp. 1048-1050, 1069, 1075; Cap. 32 p. 1175; Cap. 33 pp. 1218-1219"
+      },
+      {
+        "drug_id": "DRG-TRIAMTERENO",
+        "inn_es": "Triamtereno",
+        "source_pages": "pp. 1048-1050, 1075; Cap. 32 p. 1175; Cap. 33 pp. 1218-1219"
+      },
+      {
+        "drug_id": "DRG-FINERENONA",
+        "inn_es": "Finerenona",
+        "source_pages": "pp. 1050-1053, 1076; Cap. 33 p. 1233"
+      },
+      {
+        "drug_id": "DRG-DESMOPRESINA",
+        "inn_es": "Desmopresina",
+        "source_pages": "pp. 1067-1073, 1076"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-ACETAZOLAMIDA",
+        "inn_es": "Acetazolamida",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1038-1040, 1074-1075; Cap. 20 p. 717; Cap. 74 pp. 2738-2739",
+        "label_drug": "Acetazolamide oral",
+        "set_id": "0913db35-3f08-4d82-8394-486bd9a487c4",
+        "published_date": "2026-11-04",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0913db35-3f08-4d82-8394-486bd9a487c4"
+      },
+      {
+        "drug_id": "DRG-DICLORFENAMIDA",
+        "inn_es": "Diclorfenamida",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1038-1040, 1075",
+        "label_drug": "ORMALVI (dichlorphenamide)",
+        "set_id": "3989e220-6502-449b-be39-e2689acce08c",
+        "published_date": "2026-12-07",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3989e220-6502-449b-be39-e2689acce08c"
+      },
+      {
+        "drug_id": "DRG-METAZOLAMIDA",
+        "inn_es": "Metazolamida",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1038-1040; Cap. 74 pp. 2738-2739 (cita comprimidos de 25 y 50 mg sin posología)",
+        "label_drug": "Methazolamide",
+        "set_id": "1698aa2d-a962-4bcc-8646-4fff532b645b",
+        "published_date": "2026-03-27",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1698aa2d-a962-4bcc-8646-4fff532b645b"
+      },
+      {
+        "drug_id": "DRG-MANITOL",
+        "inn_es": "Manitol",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1040-1042, 1075; Cap. 74 p. 2739",
+        "label_drug": "Mannitol Injection IV",
+        "set_id": "430669d7-9ad1-9a04-e063-6394a90ababb",
+        "published_date": "2025-11-07",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:430669d7-9ad1-9a04-e063-6394a90ababb"
+      },
+      {
+        "drug_id": "DRG-ACIDO-ETACRINICO",
+        "inn_es": "Ácido etacrínico",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1042-1046, 1075; Cap. 33 p. 1219",
+        "set_ids": [
+          {
+            "route": "oral",
+            "label_drug": "Ethacrynic Acid oral",
+            "set_id": "c0b17629-7e4a-4c9c-9577-4f7904564628",
+            "published_date": "2026-07-06",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:c0b17629-7e4a-4c9c-9577-4f7904564628"
+          },
+          {
+            "route": "IV",
+            "label_drug": "Ethacrynate Sodium IV",
+            "set_id": "3313ed5d-7991-408f-872b-d5a701aa6d83",
+            "published_date": "2026-08-21",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3313ed5d-7991-408f-872b-d5a701aa6d83"
+          }
+        ]
+      },
+      {
+        "drug_id": "DRG-CLOROTIAZIDA",
+        "inn_es": "Clorotiazida",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1046-1048, 1075; Cap. 32 p. 1172",
+        "set_ids": [
+          {
+            "route": "oral",
+            "label_drug": "DIURIL oral",
+            "set_id": "bd936e35-1af8-42da-bcc0-f22489d68574",
+            "published_date": "2021-11-01",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:bd936e35-1af8-42da-bcc0-f22489d68574"
+          },
+          {
+            "route": "IV",
+            "label_drug": "Chlorothiazide Sodium IV",
+            "set_id": "82dd0bdd-e6bd-48ea-8f58-c8bf71bbfe2c",
+            "published_date": "2026-08-04",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:82dd0bdd-e6bd-48ea-8f58-c8bf71bbfe2c"
+          }
+        ]
+      },
+      {
+        "drug_id": "DRG-INDAPAMIDA",
+        "inn_es": "Indapamida",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1046-1048, 1075; Cap. 32 pp. 1172, 1192; Cap. 33 p. 1233",
+        "label_drug": "Indapamide oral",
+        "set_id": "59cd3331-7afe-432a-8b50-39533fd5f392",
+        "published_date": "2026-05-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:59cd3331-7afe-432a-8b50-39533fd5f392"
+      },
+      {
+        "drug_id": "DRG-METOLAZONA",
+        "inn_es": "Metolazona",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1037, 1046-1048, 1059, 1075; Cap. 32 pp. 1173, 1192-1193; Cap. 33 pp. 1219, 1233",
+        "label_drug": "Metolazone Tablets",
+        "set_id": "1a8c38aa-362e-6bcc-e063-6294a90a1e05",
+        "published_date": "2026-02-11",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1a8c38aa-362e-6bcc-e063-6294a90a1e05"
+      },
+      {
+        "drug_id": "DRG-PAMABROM",
+        "inn_es": "Pamabrom",
+        "goodman_pages_without_numeric_adult_regimen": "p. 1056 (citado en diuréticos menores sin esquema numérico)",
+        "label_drug": "Pamprin Bloat OTC (pamabrom 50 mg)",
+        "set_id": "42f1846d-2d57-5221-e063-6394a90a3a9f",
+        "published_date": "2025-12-31",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:42f1846d-2d57-5221-e063-6394a90a3a9f"
+      },
+      {
+        "drug_id": "DRG-VASOPRESINA",
+        "inn_es": "Vasopresina",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1060-1073, 1076 (remite a combinación norepinefrina + vasopresina sin pauta numérica)",
+        "label_drug": "Vasopressin Injection",
+        "set_id": "386a8e67-1f18-6513-e063-6294a90a5ffe",
+        "published_date": "2025-12-18",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:386a8e67-1f18-6513-e063-6294a90a5ffe"
+      },
+      {
+        "drug_id": "DRG-TOLVAPTAN",
+        "inn_es": "Tolvaptán",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1070-1071, 1074, 1076 (indica inicio hospitalario y límite 30 días sin dosis numérica)",
+        "set_ids": [
+          {
+            "indication": "Hyponatremia",
+            "label_drug": "Tolvaptan",
+            "set_id": "5b14ba2b-9f80-41d6-9613-f16d3cf37d25",
+            "published_date": "2026-08-05",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:5b14ba2b-9f80-41d6-9613-f16d3cf37d25"
+          },
+          {
+            "indication": "ADPKD",
+            "label_drug": "Jynarque",
+            "set_id": "3febc0a1-9e5a-4ce0-843d-210f21d862c4",
+            "published_date": "2026-09-30",
+            "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3febc0a1-9e5a-4ce0-843d-210f21d862c4"
+          }
+        ]
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-GLICERINA",
+        "inn_es": "Glicerina (diurético osmótico)",
+        "goodman_pages": "pp. 1040-1042; Cap. 74 p. 2739",
+        "reason": "Goodman 14e menciona uso oral previo a cirugía oftálmica sin posología numérica; sin etiqueta sistémica monofármaco como diurético osmótico en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-ISOSORBIDA-OSMOTICA",
+        "inn_es": "Isosorbida (diurético osmótico)",
+        "goodman_pages": "p. 1041",
+        "reason": "Goodman 14e la cita brevemente como diurético osmótico oral sin pauta numérica (no confundir con dinitrato/mononitrato de isosorbida CH-31); 0 etiquetas como diurético osmótico en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-UREA",
+        "inn_es": "Urea (diurético osmótico)",
+        "goodman_pages": "pp. 1041-1042",
+        "reason": "Goodman 14e no incluye esquema adulto numérico sistémico de urea IV/oral para diuresis/hiponatremia; openFDA/DailyMed solo arroja cremas/preparados tópicos queratolíticos."
+      },
+      {
+        "drug_id": "DRG-AZOSEMIDA",
+        "inn_es": "Azosemida",
+        "goodman_pages": "pp. 1042-1043",
+        "reason": "Diurético de asa citado en Cuadro 29-4 (disponibilidad fuera de EE.UU., p. 1043) sin posología numérica en Goodman 14e ni registro en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-PIRETANIDA",
+        "inn_es": "Piretanida",
+        "goodman_pages": "pp. 1042-1043",
+        "reason": "Diurético de asa citado únicamente por disponibilidad fuera de EE.UU. (p. 1043) sin posología numérica en Goodman 14e ni registro en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-BENDROFLUMETIAZIDA",
+        "inn_es": "Bendroflumetiazida",
+        "goodman_pages": "pp. 1046-1048",
+        "reason": "Sin dosis adulta en Goodman 14e; en openFDA/DailyMed solo figura en combinación fija Nadolol + Bendroflumetiazida (no se extrapola dosis desde combinaciones fijas)."
+      },
+      {
+        "drug_id": "DRG-METICLOTIAZIDA",
+        "inn_es": "Meticlotiazida",
+        "goodman_pages": "pp. 1046, 1075",
+        "reason": "Citada en Cuadro 29-5 y resumen terapéutico sin posología numérica adulta en Goodman 14e; 0 etiquetas monofármaco activas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-CANRENONA",
+        "inn_es": "Canrenona",
+        "goodman_pages": "pp. 1050, 1052-1053; Ap. I p. 2910",
+        "reason": "Metabolito activo de espironolactona comercializado fuera de EE.UU.; Goodman 14e no detalla pauta numérica ni existen etiquetas activas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-CANRENOATO-POTASIO",
+        "inn_es": "Canrenoato de potasio",
+        "goodman_pages": "pp. 1050, 1052",
+        "reason": "Profármaco hidrosoluble IV de canrenona sin aprobación FDA ni posología numérica en Goodman 14e; 0 etiquetas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-NESIRITIDA",
+        "inn_es": "Nesiritida",
+        "goodman_pages": "pp. 1055-1056",
+        "reason": "BNP recombinante discontinuado (estudio ASCEND-HF sin beneficio en mortalidad); Goodman 14e no indica posología numérica y 0 SPL activos en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-CARPERITIDA",
+        "inn_es": "Carperitida",
+        "goodman_pages": "pp. 1055-1056",
+        "reason": "ANP recombinante citado en sección de péptidos natriuréticos (aprobado en Japón, no en EE.UU.) sin dosis numérica en Goodman 14e ni registro openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-LIPRESINA",
+        "inn_es": "Lipresina",
+        "goodman_pages": "p. 1068 (Cuadro 29-8)",
+        "reason": "Lisina-vasopresina sintética citada en Cuadro 29-8 sin esquema adulto numérico en Goodman 14e ni etiquetas activas en openFDA/DailyMed."
+      },
+      {
+        "drug_id": "DRG-CONIVAPTAN",
+        "inn_es": "Conivaptán",
+        "goodman_pages": "pp. 1071, 1074, 1076",
+        "reason": "Antagonista V1a/V2 IV citado en pp. 1071, 1074 y 1076 sin posología numérica en Goodman 14e y con 0 SPL activos en openFDA/DailyMed al corte 2026-12-28."
+      }
+    ]
+  },
+  "existing_ch29_untouched": {
+    "published_drugs_5": [
+      "DRG-CLORURO-POTASIO",
+      "DRG-EPLERENONA",
+      "DRG-ESPIRONOLACTONA",
+      "DRG-FUROSEMIDA",
+      "DRG-HIDROCLOROTIAZIDA"
+    ],
+    "families_2": [
+      "FAM-AHORRADORES-POTASIO",
+      "FAM-DIURETICOS-ASA-TIAZIDA"
+    ],
+    "interactions_14": [
+      "INT-T181-A2-037",
+      "INT-T181-A2-038",
+      "INT-T181-A2-039",
+      "INT-T181-A2-040",
+      "INT-T181-A2-041",
+      "INT-T181-A2-042",
+      "INT-T181-A2-043",
+      "INT-T181-A2-044",
+      "INT-T181-A2-045",
+      "INT-T181-A2-047",
+      "INT-WIN-001",
+      "INT-WIN-002",
+      "INT-WIN-003",
+      "INT-WIN-004"
+    ],
+    "patient_context_rules_4": [
+      "CTX-T181-A2-002",
+      "CTX-T181-A2-003",
+      "CTX-T181-A2-008",
+      "CTX-WIN-001"
+    ],
+    "adverse_reactions_5": [
+      "ADR-T181-A2-001",
+      "ADR-T181-A2-002",
+      "ADR-T181-A2-003",
+      "ADR-T181-A2-004",
+      "ADR-WIN-001"
+    ],
+    "therapeutic_alternatives_1": [
+      "ALT-T181-A2-001"
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "other_primary_chapters": [
+      "Dapagliflozina, Empagliflozina, Canagliflozina, Ertugliflozina, Ipragliflozina, Luseogliflozina, Remogliflozina, Tofogliflozina (inhibidores SGLT2, pp. 1054-1055) -> CH-51",
+      "Teofilina, Cafeína, Teobromina (metilxantinas, p. 1056) -> CH-44",
+      "Dorzolamida, Brinzolamida (inhibidores tópicos de anhidrasa carbónica, p. 1040; Cap. 74 pp. 2738-2739) -> CH-74"
+    ],
+    "experimental_or_brief_mentions": [
+      "Xipamida (diurético semejante a tiazida citado puntualmente fuera de cuadro posológico sin ficha clínica)",
+      "Inhibidores experimentales de cinasas WNK/SPAK/OSR1, inhibidores de canales ROMK y pendrina, y 8-aminoguanosina (en investigación preclínica/temprana, p. 1056)"
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Tiazidas / Acuareticos x Demeclociclina (CH-60, migración 20261228150000 posterior a CH-29 20261228135500)",
+    "Diuréticos de asa / Manitol x Cisplatino, Carboplatino, Paclitaxel (CH-70, pp. 1041, 1045) — pendiente PR CH-70",
+    "Diuréticos de asa / Tiazidas x Anfotericina B (CH-61, pp. 1045, 1047) — pendiente PR CH-61",
+    "Tiazidas x Clorpropamida (CH-51, p. 1048) — pendiente PR CH-51",
+    "Diuréticos que producen hipopotasemia x Dofetilida y Sotalol (CH-34, pp. 1045, 1047) — pendiente PR CH-34",
+    "Tiazidas x Diazóxido (CH-32, p. 1048) — pendiente PR CH-32"
+  ],
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false
+  }
+}
