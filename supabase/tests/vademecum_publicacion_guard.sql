@@ -2,7 +2,7 @@
 -- 20261210150000_vademecum_publicacion.sql,
 -- 20261212120000_vademecum_fase_a_triage_and_review_closure.sql, and
 -- 20261212150000_vademecum_pk_engine_and_blockers.sql have been applied.
--- Confirms the PR 1 publication cohort (336/299/37), PK classifiers,
+-- Confirms the PR 1 + CH-18 publication cohort (365/299/66), PK classifiers,
 -- interaction_trigger non-drugs, strict numeric dosing gate, and zero orphan families.
 
 BEGIN;
@@ -69,8 +69,8 @@ BEGIN
   INTO v_total, v_published, v_published_drugs, v_published_triggers, v_pending_no_dose, v_pending_review, v_pending, v_curated
   FROM public.vademecum_active_ingredients;
 
-  IF v_total <> 336 OR v_published <> 299 OR v_published_drugs <> 297 OR v_published_triggers <> 2
-     OR v_pending_no_dose <> 16 OR v_pending_review <> 0 OR v_pending <> 37 OR v_curated <> 299
+  IF v_total <> 365 OR v_published <> 299 OR v_published_drugs <> 297 OR v_published_triggers <> 2
+     OR v_pending_no_dose <> 20 OR v_pending_review <> 0 OR v_pending <> 66 OR v_curated <> 299
   THEN
     RAISE EXCEPTION 'FAIL: publication counts total/pub/drugs/triggers/no-dose/review/pending/curated=%/%/%/%/%/%/%/%',
       v_total, v_published, v_published_drugs, v_published_triggers, v_pending_no_dose, v_pending_review, v_pending, v_curated;

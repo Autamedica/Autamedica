@@ -144,6 +144,26 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-ANTAGONISTAS-5HT2",
+    "name_es": "Antagonistas de los receptores de serotonina 5-HT2 (antidepresivos atípicos)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-18",
+    "source_pages": "pp. 623, 626, 629-633, 636",
+    "category": "Antidepresivos atípicos antagonistas 5-HT2 / α2",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Bloquean receptores serotoninérgicos 5-HT2 (5-HT2A/5-HT2C) y ejercen acciones adicionales variables sobre SERT y adrenorreceptores α1 (trazodona, nefazodona) o sobre autorreceptores α2, receptores 5-HT3 y receptores H1 de histamina (mirtazapina, mianserina) con marcado efecto sedante (pp. 626, 631, 636).",
+    "class_guardia_alerts": [
+      "Somnolencia marcada y sedación por potente antagonismo H1 (mirtazapina, mianserina) o α1/H1 (trazodona): administrar preferentemente al acostarse (pp. 626, 631-632, 636).",
+      "Eventos adversos graves específicos por fármaco: insuficiencia hepática grave con nefazodona, agranulocitosis rara con mirtazapina y priapismo con trazodona (pp. 632, 636).",
+      "No combinar con IMAO ni iniciar dentro de los 14 días posteriores a un IMAO por riesgo de síndrome serotoninérgico (pp. 633, 636).",
+      "Riesgo de eventos cerebrovasculares adversos en ancianos con demencia e incremento inicial de pensamientos suicidas (pp. 624, 636)."
+    ],
+    "cross_reactivity_notes": "Trazodona y nefazodona son análogos estructurales piperazínicos pero difieren en hepatotoxicidad grave (alerta de insuficiencia hepática y retiro en varios países para nefazodona) e inhibición potente de CYP3A3/4 (nefazodona) frente a metabolismo dependiente de CYP3A4/CYP2D6 (trazodona, mirtazapina) (pp. 626, 629, 632-633).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 623, 626, 629-633, 636.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTAGONISTAS-5HT3-INTESTINALES",
     "name_es": "Antagonistas del receptor 5-HT3 restringidos para sindrome de colon irritable",
     "parent_family_id": null,
@@ -1290,6 +1310,26 @@
     "cross_reactivity_notes": "El angioedema por IECA es un EFECTO DE CLASE mediado por acumulación de bradicinina y contraindica TODOS los demás IECA. Sacubitril-valsartán está CONTRAINDICADO con antecedente de angioedema por IECA o ARA2. En pacientes que solo presentan tos por IECA, el cambio a ARA2 reduce marcadamente la tos (sin bradicinina); ante angioedema previo por IECA, Cap. 30 indica incidencia menor con ARA2 pero no descarta reactividad de forma absoluta (vigilancia clínica).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 30 (Krishna Sriram, Paul A. Insel), pp. 1104-1111, 1117.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-IMAO",
+    "name_es": "Inhibidores de la monoaminooxidasa (IMAO)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-18",
+    "source_pages": "pp. 621, 623, 626-627, 630, 632-633, 635",
+    "category": "Antidepresivos inhibidores de MAO-A y MAO-B",
+    "clinical_domain": "neurology_psychiatry",
+    "mechanism_of_action": "Inhiben el catabolismo oxidativo intraneuronal y gastrointestinal/hepático de serotonina (5-HT), norepinefrina (NE) y dopamina (DA) mediante bloqueo irreversible no selectivo de MAO-A y MAO-B (fenelzina, tranilcipromina, isocarboxazida), inhibición selectiva de MAO-B a dosis bajas (selegilina) o inhibición reversible competitiva de MAO-A (moclobemida) (pp. 621, 623, 626-627, 635).",
+    "class_guardia_alerts": [
+      "Síndrome serotoninérgico letal con ISRS, IRSN, ATC, trazodona/mirtazapina/vortioxetina, tramadol, meperidina, dextrometorfano, linezolid o azul de metileno: respetar lavado >=14 días (>=5 semanas tras fluoxetina) (pp. 633, 635).",
+      "Crisis hipertensiva potencialmente mortal por tiramina dietética (quesos añejados, embutidos, vino tinto, cerveza de barril, soya, encurtidos/fermentados) y aminas simpaticomiméticas (pp. 626-627, 632-633).",
+      "Hepatotoxicidad grave asociada a administración crónica de IMAO clásicos (p. 632).",
+      "Riesgo de ideación o conducta suicida emergente en jóvenes y posible viraje a manía en trastorno bipolar (pp. 624, 635)."
+    ],
+    "cross_reactivity_notes": "Los IMAO no selectivos irreversibles requieren hasta 2 semanas tras suspender para regenerar nueva enzima MAO; los inhibidores selectivos de MAO-B en parche transdérmico y los inhibidores reversibles de MAO-A (moclobemida) reducen, sin anular por completo en dosis altas, el riesgo dietético por tiramina (pp. 627, 630, 632).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 621, 623, 626-627, 630, 632-633, 635.",
     "validation_status": "validated"
   },
   {
