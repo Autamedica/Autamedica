@@ -2516,17 +2516,16 @@
     "applies_to_type": "family",
     "drug_id": null,
     "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
-    "organ_system": "Gastrointestinal / Genitourinario",
-    "reaction_name_es": "Sequedad de boca (10% a 15%) y retención urinaria en adultos mayores",
+    "organ_system": "Gastrointestinal / Bucofaríngeo",
+    "reaction_name_es": "Sequedad de boca (xerostomía, 10% a 15%)",
     "guardia_alert_tier": "common_manageable",
-    "clinical_presentation": "Xerostomía habitualmente transitoria al continuar el tratamiento; dificultad miccional o retención urinaria ocasional en varones mayores.",
-    "mechanism": "Bloqueo de receptores muscarínicos M3 en glándulas salivales y músculo detrusor vesical (p. 1645).",
+    "clinical_presentation": "Xerostomía leve habitualmente transitoria al continuar el tratamiento con anticolinérgicos inhalados (la retención urinaria aguda se separa en ADR-CH44-017).",
+    "mechanism": "Bloqueo local/sistémico menor de receptores muscarínicos M3 en glándulas salivales (p. 1645).",
     "predisposing_factors": [
-      "edad avanzada",
-      "hiperplasia prostática benigna",
-      "coadministración con otros anticolinérgicos"
+      "coadministración con otros anticolinérgicos",
+      "dosis altas o técnica inhalatoria subóptima"
     ],
-    "action_now": "Tranquilizar respecto a xerostomía leve (hidratación); suspender y evaluar urgentemente si aparece retención urinaria aguda.",
+    "action_now": "Tranquilizar respecto a xerostomía leve, mantener hidratación oral y enjuague tras la inhalación; no requiere suspensión salvo intolerancia.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1645.",
     "validation_status": "validated"
@@ -2853,6 +2852,52 @@
     "action_now": "Medir teofilinemia y reducir dosis hacia rango terapéutico bajo (5-10 mg/L) empleando preparados de liberación sostenida.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1650, Cuadro 44-3.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "ADR-CH44-017",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1645",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "organ_system": "Genitourinario",
+    "reaction_name_es": "Retención urinaria aguda por anticolinérgicos inhalados",
+    "guardia_alert_tier": "red_flag_stop_immediately",
+    "clinical_presentation": "Dificultad miccional progresiva o incapacidad aguda para orinar (globo vesical) con dolor suprapúbico, especialmente en adultos mayores varones con hiperplasia prostática benigna (Goodman 14e Cap. 44 p. 1645).",
+    "mechanism": "Bloqueo de receptores muscarínicos M3 del músculo detrusor vesical por absorción sistémica o carga anticolinérgica aditiva (p. 1645).",
+    "predisposing_factors": [
+      "edad avanzada",
+      "hiperplasia prostática benigna",
+      "obstrucción del cuello vesical",
+      "coadministración con otros anticolinérgicos"
+    ],
+    "action_now": "Suspender el anticolinérgico inhalado y evaluar urgentemente en guardia/urología (descompresión vesical si hay retención urinaria aguda; Goodman 14e Cap. 44 p. 1645).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1645.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "ADR-CH44-018",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1653-1654, 1670",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-CORTICOIDES-INHALADOS",
+    "organ_system": "Endocrino / Sistémico",
+    "reaction_name_es": "Supresión del eje hipotálamo-hipófisis-suprarrenal (HPA) por corticoesteroides inhalados a dosis altas",
+    "guardia_alert_tier": "serious_monitor",
+    "clinical_presentation": "Supresión adrenal bioquímica o clínica tras uso crónico de dosis altas de ICS (o coadministración con inhibidores potentes de CYP3A4), equimosis y riesgo de insuficiencia suprarrenal sintomática o crisis suprarrenal ante suspensión abrupta o estrés agudo (no toda supresión implica crisis; pp. 1653-1654, 1670; Cap. 50 pp. 1895, 1898).",
+    "mechanism": "Absorción sistémica pulmonar y digestiva de corticoesteroides inhalados a dosis altas (o disminución del metabolismo de primer paso por inhibición CYP3A4) que suprime la secreción endógena de CRH/ACTH y cortisol (pp. 1653-1654, 1670).",
+    "predisposing_factors": [
+      "Dosis altas crónicas de fluticasona o beclometasona",
+      "Coadministración con inhibidores potentes de CYP3A4",
+      "Suspensión brusca del tratamiento",
+      "Estrés agudo (cirugía, infección grave, trauma)"
+    ],
+    "action_now": "Titular a la dosis mínima eficaz de ICS, evitar retirada abrupta y evaluar el eje HPA (cortisol matutino) ante dosis altas crónicas o clínica sugestiva (conciliado con ADR-CH50-001). Criterio de urgencia: ante hipotensión refractaria, hiponatremia, letargo o sospecha de crisis suprarrenal aguda, manejo inmediato con hidrocortisona IV y solución salina isotónica según ADR-T181-A1-017 (Cap. 44 pp. 1653-1654, 1670; Cap. 50 pp. 1895, 1898-1899).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1653-1654, 1670; Cap. 50 pp. 1895, 1898-1899.",
     "validation_status": "validated"
   },
   {
@@ -5782,17 +5827,17 @@
     "applies_to_type": "family",
     "drug_id": null,
     "family_id": "FAM-CORTICOIDES-INHALADOS",
-    "organ_system": "oropharyngeal_endocrine",
-    "reaction_name_es": "Disfonia, candidiasis bucofaringea y supresion del eje HPA a dosis altas",
+    "organ_system": "Orofaringe / Laringe",
+    "reaction_name_es": "Disfonía y candidiasis bucofaríngea locales por corticoesteroides inhalados",
     "guardia_alert_tier": "common_manageable",
-    "clinical_presentation": "Voz ronca por miopatia laringea de los aductores, placas blanquecinas orofaringeas por Candida albicans, y rara supresion adrenal o equimosis en dosis altas cronicas.",
-    "mechanism": "Deposito local del corticoesteroide inhalado en faringe/laringe con inmunodepresion mucosa local y absorcion sistemica pulmonar/digestiva en dosis altas (pp. 1653-1654, 1670).",
+    "clinical_presentation": "Voz ronca por miopatía laríngea de los aductores y placas blanquecinas orofaríngeas por Candida albicans (la supresión sistémica del eje HPA se gestiona por separado en ADR-CH44-018).",
+    "mechanism": "Depósito local del corticoesteroide inhalado en faringe y laringe con inmunodepresión mucosa local y miopatía esteroidea laríngea (pp. 1653-1654, 1670).",
     "predisposing_factors": [
       "Dosis altas de beclometasona o fluticasona",
       "Ausencia de camara espaciadora",
       "No enjuagar la boca"
     ],
-    "action_now": "Recomendar siempre espaciador de gran volumen y enjuague bucal inmediato con agua tras cada inhalacion; tratar candidiasis con antifungico topico sin suspender el control del asma.",
+    "action_now": "Recomendar siempre cámara espaciadora de gran volumen y enjuague bucal inmediato con agua (escupir) tras cada inhalación; tratar la candidiasis con antifúngico tópico sin suspender el controlador del asma.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 44, pp. 1653-1654, 1670",
     "validation_status": "validated"

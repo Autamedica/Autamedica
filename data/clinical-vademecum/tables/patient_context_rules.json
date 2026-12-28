@@ -5200,14 +5200,14 @@
     "drug_id": null,
     "family_id": "FAM-NSAID",
     "context_domain": "pregnancy",
-    "condition_key": "third_trimester_gt_32w",
-    "condition_label_es": "Embarazo en tercer trimestre (>32 semanas de gestación)",
-    "threshold_spec": ">32 semanas de gestación (3er trimestre)",
+    "condition_key": "nsaid_pregnancy_ge_30w_ductus_contraindicated",
+    "condition_label_es": "Embarazo >=30 semanas de gestación (riesgo de cierre prematuro del conducto arterioso por AINE)",
+    "threshold_spec": ">=30 semanas de gestación (evitar AINE sistémicos desde la semana 30; excepción obstétrica específica: AAS a bajas dosis bajo indicación especializada)",
     "severity_tier": "contraindicated",
     "clinical_consequence": "Cierre prematuro del conducto arterioso fetal (hipertensión pulmonar fetal), disfunción renal fetal/oligohidramnios y prolongación/inercia del trabajo de parto.",
     "mechanism": "Prostaglandinas PGE2/PGI2 mantienen permeable el ducto arterioso y regulan flujo renal fetal y contractilidad uterina (PGF2α/PGE2).",
-    "dose_adjustment_rule": "EVITAR todo NSAID en 3er trimestre (>32 semanas); también precaución en concepción/implantación y embarazo temprano.",
-    "action_now": "CONTRAINDICAR AINE; optar por paracetamol si requiere antipiresis o analgesia en embarazo.",
+    "dose_adjustment_rule": "EVITAR AINE sistémicos (p. ej. ibuprofeno y AINE no selectivos/COX-2) a partir de las 30 semanas de gestación por riesgo de cierre prematuro del conducto arterioso fetal (DailyMed Ibuprofen, setid 898a1aed-336f-4208-9e0b-b89c48407c27); diferenciar del ácido acetilsalicílico en bajas dosis indicado en obstetricia.",
+    "action_now": "EVITAR/CONTRAINDICAR AINE sistémicos desde la semana 30 de gestación (salvo indicación obstétrica específica de AAS en bajas dosis); optar por paracetamol si requiere antipiresis o analgesia en embarazo.",
     "monitoring_required": "Control obstétrico y evaluación ductal/líquido amniótico si existió exposición inadvertida.",
     "cross_reactivity_evidence": null,
     "justified_alternatives": [
@@ -5218,7 +5218,7 @@
       }
     ],
     "evidence_level": "clinical",
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1538, 1553, 1555.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1538, 1553, 1555; DailyMed Ibuprofen Fetal Toxicity Warning (setid 898a1aed-336f-4208-9e0b-b89c48407c27, eff. 2026-10-09).",
     "validation_status": "validated"
   },
   {
@@ -6224,6 +6224,36 @@
     "justified_alternatives": [],
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), p. 1584.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH42-043",
+    "source_chapter_id": "CH-42",
+    "source_pages": "pp. 1538, 1553, 1555",
+    "source_section": "Reproducción y embarazo — ventana 20 a 30 semanas",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-NSAID",
+    "context_domain": "pregnancy",
+    "condition_key": "nsaid_pregnancy_20_to_30w_oligohydramnios",
+    "condition_label_es": "Embarazo entre 20 y 30 semanas de gestación (riesgo de disfunción renal fetal y oligohidramnios por AINE)",
+    "threshold_spec": "20 a 30 semanas de gestación (limitar exposición a AINE sistémicos; excepción obstétrica: AAS en bajas dosis)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disfunción renal fetal con oligohidramnios (en ocasiones tras 48 h de exposición) y riesgo de insuficiencia renal neonatal; advertencia de toxicidad fetal documentada en etiqueta de ibuprofeno.",
+    "mechanism": "Inhibición de la síntesis de prostaglandinas renales fetales (PGE2/PGI2) responsables de la perfusión renal y la producción fetal de orina.",
+    "dose_adjustment_rule": "LIMITAR/EVITAR AINE sistémicos entre las 20 y 30 semanas de gestación (DailyMed Ibuprofen, setid 898a1aed-336f-4208-9e0b-b89c48407c27); si su uso fuera estrictamente necesario, emplear la dosis mínima eficaz por el menor tiempo posible y controlar líquido amniótico por ecografía si supera 48 h. Diferenciar del AAS en bajas dosis indicado en obstetricia.",
+    "action_now": "Evitar AINE sistémicos entre las semanas 20 y 30 de gestación (salvo indicación obstétrica específica de AAS en bajas dosis); preferir paracetamol y, si el tratamiento supera 48 h, realizar seguimiento ecográfico de líquido amniótico y suspender si aparece oligohidramnios.",
+    "monitoring_required": "Ecografía obstétrica de volumen de líquido amniótico si el uso de AINE supera 48 h.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Analgésico/antipirético de elección durante la gestación sin riesgo de disfunción renal fetal ni oligohidramnios por inhibición COX periférica."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1538, 1553, 1555; DailyMed Ibuprofen Fetal Toxicity Warning (setid 898a1aed-336f-4208-9e0b-b89c48407c27, eff. 2026-10-09).",
     "validation_status": "validated"
   },
   {
@@ -11306,8 +11336,8 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Disminución del aclaramiento hepático y CYP3A4 con exposición sistémica prolongada.",
     "mechanism": "Metabolismo hepático CYP3A4 y excreción biliar predominante (pp. 2204, 2207).",
-    "dose_adjustment_rule": "Mantener 1 mg/kg IV y REDUCIR frecuencia a cada 24 h (en lugar de cada 12 h) en daño hepático grave (p. 2205).",
-    "action_now": "Ajustar intervalo posológico y revisar inhibidores/inductores CYP3A4 concomitantes.",
+    "dose_adjustment_rule": "En daño hepático grave (Child-Pugh C): mantener 1 mg/kg IV cada 12 h durante el día 1 y REDUCIR la frecuencia a 1 mg/kg IV cada 24 h a partir del día 2 (no omitir la segunda dosis del día 1; DailyMed XERAVA §2.2, setid a4b188d4-f467-470c-ad7b-25ffbdd8862a; Goodman 14e p. 2205).",
+    "action_now": "Administrar 1 mg/kg IV cada 12 h el día 1 y pasar a 1 mg/kg IV cada 24 h desde el día 2 en Child-Pugh C; revisar inhibidores/inductores CYP3A4 concomitantes.",
     "monitoring_required": "Hepatograma, náuseas y respuesta clínica.",
     "cross_reactivity_evidence": null,
     "justified_alternatives": [],
@@ -11325,7 +11355,7 @@
       "K72",
       "K74"
     ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204-2205.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2204-2205; DailyMed XERAVA §2.2 (setid a4b188d4-f467-470c-ad7b-25ffbdd8862a, eff. 2026-11-04).",
     "validation_status": "validated"
   },
   {

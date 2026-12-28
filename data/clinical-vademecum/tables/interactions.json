@@ -13501,7 +13501,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Elevación marcada de la exposición sistémica a mometasona con riesgo de supresión del eje HPA, síndrome de Cushing iatrogénico e insuficiencia suprarrenal.",
     "onset_window": "days_weeks",
-    "action_now": "Evitar coadministración prolongada con inhibidores potentes de CYP3A4 (ritonavir, ketoconazol, itraconazol, claritromicina) o sustituir por beclometasona a la dosis mínima eficaz.",
+    "action_now": "Evitar coadministración prolongada o en dosis altas de mometasona con inhibidores potentes de CYP3A4 (ritonavir, ketoconazol, itraconazol, claritromicina) o sustituir por beclometasona a la dosis mínima eficaz.",
     "monitoring_required": "Vigilar signos de hipercortisolismo, cortisol matutino y control glucémico/tensional si la asociación es necesaria.",
     "patient_risk_modifiers": [
       "high_dose_ics",
@@ -13517,7 +13517,7 @@
         "rationale": "Menor dependencia exclusiva de CYP3A4 frente a fluticasona/mometasona bajo inhibidores potentes de CYP3A4."
       }
     ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657; Cap. 50 p. 1908; Cap. 50 p. 1908.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657; Cap. 50 p. 1908.",
     "validation_status": "validated"
   },
   {
@@ -13533,7 +13533,7 @@
     "severity_tier": "moderate_monitor",
     "clinical_consequence": "Los inhibidores potentes de CYP3A4 pueden elevar las concentraciones sistémicas del metabolito activo desciclesonida, aumentando el riesgo de efectos esteroideos sistémicos.",
     "onset_window": "days_weeks",
-    "action_now": "Usar la dosis mínima eficaz de ciclesonida con espaciador y monitorizar signos de exposición sistémica si se coadministra de forma crónica con inhibidores fuertes de CYP3A4.",
+    "action_now": "Usar la dosis mínima eficaz de ciclesonida inhalada con espaciador y monitorizar signos de exposición sistémica si se coadministra de forma crónica o en dosis altas con inhibidores fuertes de CYP3A4 (en pacientes con levoketoconazol por Cushing evaluar exposición esteroidea total).",
     "monitoring_required": "Vigilancia clínica de signos de Cushing/supresión suprarrenal en uso crónico a dosis altas.",
     "patient_risk_modifiers": [
       "high_dose_ics",
@@ -13544,7 +13544,7 @@
     "aucr_or_magnitude": "Elevación de exposición sistémica de desciclesonida ante inhibición fuerte CYP3A4 (menor impacto oral basal que BDP)",
     "evidence_level": "pharmacological",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1635, 1654, 1657, 1670; Cap. 50 p. 1908; Cap. 50 p. 1908.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1635, 1654, 1657, 1670; Cap. 50 p. 1908.",
     "validation_status": "validated"
   },
   {
@@ -14336,7 +14336,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Aumento marcado de la exposición sistémica a dexametasona con riesgo de síndrome de Cushing yatrógeno, supresión prolongada del eje HPA, psicosis e hiperglucemia grave.",
     "onset_window": "days_weeks",
-    "action_now": "Reducir dosis de dexametasona o emplear un antiinfeccioso/alternativa que no inhiba fuertemente CYP3A4; vigilar toxicidad esteroidea.",
+    "action_now": "Reducir dosis de dexametasona sistémica o sustituir el inhibidor potente de CYP3A4 (p. ej. azitromicina en lugar de claritromicina) en tratamientos repetidos o prolongados; vigilar toxicidad esteroidea y eje HPA.",
     "monitoring_required": "Glucemia, presión arterial, signos cushingoides y función HPA al suspender.",
     "patient_risk_modifiers": [
       "Tratamiento con ritonavir, itraconazol, ketoconazol, voriconazol o posaconazol",
@@ -14368,7 +14368,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Incremento de concentraciones sistémicas de betametasona (glucocorticoide de acción prolongada 36-72 h) con supresión intensa del eje HPA y síndrome de Cushing yatrógeno.",
     "onset_window": "days_weeks",
-    "action_now": "Evitar coadministración prolongada con inhibidores potentes de CYP3A4 (ritonavir, azoles); si es indispensable, reducir dosis y vigilar signos de hipercortisolismo.",
+    "action_now": "Evitar coadministración sistémica o prolongada de betametasona con inhibidores potentes de CYP3A4 (ritonavir, azoles, claritromicina); si es indispensable, reducir dosis y vigilar signos de hipercortisolismo y supresión HPA.",
     "monitoring_required": "Glucemia, presión arterial, cortisol matutino al suspender.",
     "patient_risk_modifiers": [
       "Uso repetido o sistémico con ritonavir, ketoconazol o itraconazol"
@@ -14399,7 +14399,7 @@
     "severity_tier": "moderate_monitor",
     "clinical_consequence": "Aumento moderado de la exposición sistémica a prednisolona con mayor riesgo de hiperglucemia, hipertensión y supresión del eje HPA.",
     "onset_window": "days_weeks",
-    "action_now": "Monitorizar signos de toxicidad glucocorticoide y ajustar dosis de prednisolona a la baja si se coadministra de forma crónica con inhibidores fuertes de CYP3A4.",
+    "action_now": "Monitorizar signos de toxicidad glucocorticoide y ajustar dosis de prednisolona a la baja en tratamientos sistémicos prolongados (>2 semanas) con inhibidores fuertes de CYP3A4; en pacientes con levoketoconazol por Cushing limitar el uso exógeno a rescate supervisado.",
     "monitoring_required": "Glucemia, presión arterial y rasgos cushingoides.",
     "patient_risk_modifiers": [
       "Tratamiento prolongado >2 semanas",
@@ -14425,7 +14425,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Acumulación sistémica intensa de triamcinolona (incluso tras administración intraarticular, nasal o inhalada) con síndrome de Cushing yatrógeno y supresión grave del eje HPA.",
     "onset_window": "days_weeks",
-    "action_now": "EVITAR inyecciones intraarticulares/parenterales de acetónido de triamcinolona en pacientes tratados con ritonavir o azoles inhibidores potentes de CYP3A4.",
+    "action_now": "EVITAR inyecciones intraarticulares/parenterales o dosis repetidas de triamcinolona con inhibidores potentes de CYP3A4 (ritonavir, azoles, claritromicina); valorar alternativa de menor dependencia CYP3A4 según vía e indicación.",
     "monitoring_required": "Signos cushingoides, glucemia y cortisol/ACTH basales ante sospecha de supresión HPA.",
     "patient_risk_modifiers": [
       "Pacientes con VIH en régimen potenciado con ritonavir",
@@ -14457,7 +14457,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Incremento pronunciado de concentraciones plasmáticas de metilprednisolona con síndrome de Cushing yatrógeno, hiperglucemia, hipertensión y supresión HPA.",
     "onset_window": "days_weeks",
-    "action_now": "Reducir la dosis de metilprednisolona durante coadministración con inhibidores potentes de CYP3A4 (itraconazol, ritonavir, voriconazol, posaconazol, jugo de toronja) y monitorizar toxicidad.",
+    "action_now": "Reducir la dosis de metilprednisolona o sustituir el inhibidor potente de CYP3A4 (p. ej. azitromicina por claritromicina) durante coadministración sistémica o prolongada con itraconazol, ritonavir, voriconazol, posaconazol, claritromicina o jugo de toronja, y monitorizar toxicidad.",
     "monitoring_required": "Glucemia, presión arterial y clínica cushingoide.",
     "patient_risk_modifiers": [
       "Regímenes de pulsos IV o terapia oral prolongada",
@@ -15031,14 +15031,14 @@
     "source_pages": "p. 1905",
     "source_section": "Inhibidores de esteroidogénesis: Levoketoconazol",
     "drug_a_id": "DRG-LEVOKETOCONAZOL",
-    "target_type": "family",
-    "target_drug_id": null,
-    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "target_type": "drug",
+    "target_drug_id": "DRG-HIDROCORTISONA",
+    "target_family_id": null,
     "interaction_type": "mixed",
     "severity_tier": "major_action_required",
-    "clinical_consequence": "Inhibición potente de CYP3A4 y P-gp por levoketoconazol (enantiómero 2S,4R del ketoconazol) que eleva la exposición sistémica de glucocorticoides exógenos coadministrados, a la vez que la supresión endógena puede desencadenar hipocortisolismo.",
+    "clinical_consequence": "Levoketoconazol inhibe potentemente CYP3A4/P-gp y bloquea CYP11A1/CYP17A1 suprarrenales: el uso concomitante con hidrocortisona exógena exige ajuste supervisado para evitar tanto sobreexposición sistémica como hipocortisolismo/insuficiencia suprarrenal en síndrome de Cushing.",
     "onset_window": "days_weeks",
-    "action_now": "Evitar glucocorticoides exógenos metabolizados por CYP3A4 salvo protocolos controlados de rescate por hipocortisolismo, reduciendo la dosis del esteroide y vigilando toxicidad.",
+    "action_now": "Reservar hidrocortisona junto a levoketoconazol únicamente para protocolos controlados de rescate por hipocortisolismo o bloqueo-sustitución en síndrome de Cushing, ajustando dosis y vigilando toxicidad esteroidea y función hepática (Goodman 14e Cap. 50 p. 1905).",
     "monitoring_required": "Cortisol libre urinario, signos de hipocortisolismo o Cushing yatrógeno y hepatograma.",
     "patient_risk_modifiers": [
       "Protocolos de bloqueo-sustitución en síndrome de Cushing",
@@ -16849,8 +16849,8 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Reducción marcada de la biodisponibilidad oral de ciprofloxacina con riesgo de fracaso terapéutico.",
     "onset_window": "immediate",
-    "action_now": "SEPARAR al menos 2 horas la administración oral de ciprofloxacina respecto a calcio, hierro o aluminio/antiácidos.",
-    "monitoring_required": "Confirmar horarios separados en hoja de medicación o cambiar a vía IV si es necesario.",
+    "action_now": "Administrar ciprofloxacina oral al menos 2 horas ANTES o 6 horas DESPUÉS de antiácidos con magnesio o aluminio, sucralfato o suplementos con calcio, hierro o zinc (una separación simétrica de 2 h tras el antiácido es insuficiente; CIPRO §2.4, DailyMed setid 888dc7f9-ad9c-4c00-8d50-8ddfd9bd27c0).",
+    "monitoring_required": "Confirmar orden e intervalo asimétrico (>=2 h antes o >=6 h después del catión/antiácido) en hoja de medicación o considerar vía IV si es necesario.",
     "patient_risk_modifiers": [
       "Uso simultáneo de antiácidos con Al/Mg, calcio o hierro oral"
     ],
@@ -16858,7 +16858,7 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138; DailyMed CIPRO §2.4 (setid 888dc7f9-ad9c-4c00-8d50-8ddfd9bd27c0, eff. 2026-03-02).",
     "validation_status": "validated"
   },
   {
@@ -16899,8 +16899,8 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Reducción de la biodisponibilidad oral de moxifloxacina por quelación gastrointestinal.",
     "onset_window": "immediate",
-    "action_now": "Separar al menos 2 horas entre moxifloxacina oral y cationes divalentes/trivalentes (calcio, hierro, aluminio).",
-    "monitoring_required": "Confirmar adherencia al espaciamiento >=2 h.",
+    "action_now": "Administrar moxifloxacina oral al menos 4 horas ANTES u 8 horas DESPUÉS de antiácidos con magnesio o aluminio, sucralfato o productos con hierro o zinc (no aplicar separación genérica de 2 h; Moxifloxacina §2.2, DailyMed setid 5a6d3ff1-e853-a3d8-e063-6394a90a18f5).",
+    "monitoring_required": "Confirmar adherencia al espaciamiento asimétrico (>=4 h antes u >=8 h después de antiácidos/cationes).",
     "patient_risk_modifiers": [
       "Antiácidos y hierro/calcio oral"
     ],
@@ -16908,7 +16908,7 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138; DailyMed Moxifloxacin §2.2 (setid 5a6d3ff1-e853-a3d8-e063-6394a90a18f5, eff. 2026-11-06).",
     "validation_status": "validated"
   },
   {
@@ -17244,11 +17244,11 @@
     "target_drug_id": "DRG-AMIODARONA",
     "target_family_id": null,
     "interaction_type": "pharmacodynamic",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Prolongación aditiva del intervalo QT (menor riesgo con levofloxacina que con moxifloxacina, aunque requiere cautela).",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QT y riesgo de torsades de pointes al coadministrar levofloxacina con antiarrítmicos clase III (amiodarona), QT prolongado conocido o hipopotasemia no corregida.",
     "onset_window": "days_weeks",
-    "action_now": "Usar con cautela en pacientes tratados con amiodarona; valorar ECG de control y evitar hipopotasemia.",
-    "monitoring_required": "ECG (QTc) y electrólitos.",
+    "action_now": "EVITAR la coadministración de levofloxacina con amiodarona (antiarrítmico clase III), QT prolongado conocido o hipopotasemia no corregida; sustituir por un antibiótico alternativo sin efecto sobre QTc según foco y sensibilidad (Levofloxacina §5.11, DailyMed setid ac4001ca-882f-4d9b-a570-c1b9d7fd6830).",
+    "monitoring_required": "ECG (QTc) basal y seriado, potasio y magnesio séricos si no existiera alternativa clínica.",
     "patient_risk_modifiers": [
       "Antiarrítmicos clase III o IA",
       "Edad avanzada"
@@ -17257,7 +17257,7 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138; DailyMed Levofloxacin §5.11 (setid ac4001ca-882f-4d9b-a570-c1b9d7fd6830, eff. 2026-08-21).",
     "validation_status": "validated"
   },
   {
@@ -17270,11 +17270,11 @@
     "target_drug_id": "DRG-AMIODARONA",
     "target_family_id": null,
     "interaction_type": "pharmacodynamic",
-    "severity_tier": "minor",
-    "clinical_consequence": "Posible prolongación aditiva discreta del QT (ciprofloxacina conlleva el menor riesgo entre las fluoroquinolonas).",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prolongación aditiva del intervalo QT y riesgo de torsades de pointes al coadministrar ciprofloxacina con amiodarona (antiarrítmico clase III), incluso sin otros factores de riesgo arrítmico adicionales.",
     "onset_window": "days_weeks",
-    "action_now": "Usar con cautela clínica y monitorizar QT si existen factores de riesgo arrítmico adicionales.",
-    "monitoring_required": "ECG si coexisten otros factores de riesgo de QT largo.",
+    "action_now": "EVITAR la coadministración de ciprofloxacina con amiodarona (antiarrítmico clase III) y sustituir por un antibiótico alternativo sin prolongación del QT según foco y sensibilidad; si fuera estrictamente inevitable, monitorizar ECG (QTc) y electrólitos (K+, Mg2+) de forma estrecha (CIPRO §5.12, DailyMed setid 888dc7f9-ad9c-4c00-8d50-8ddfd9bd27c0).",
+    "monitoring_required": "ECG (QTc) basal y seriado, potasio y magnesio séricos si el uso concomitante fuera inevitable.",
     "patient_risk_modifiers": [
       "Antiarrítmicos clase III (amiodarona) / IA"
     ],
@@ -17282,7 +17282,7 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 57 (Conan MacDougall), p. 2138; DailyMed CIPRO §5.12 (setid 888dc7f9-ad9c-4c00-8d50-8ddfd9bd27c0, eff. 2026-03-02).",
     "validation_status": "validated"
   },
   {
@@ -17743,11 +17743,11 @@
     "target_drug_id": null,
     "target_family_id": "FAM-AMINOGLUCOSIDOS",
     "interaction_type": "pharmacodynamic",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Sinergia bactericida en endocarditis enterocócica en alérgicos a penicilina, pero con riesgo aditivo significativo de nefrotoxicidad y ototoxicidad.",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación marcada de nefrotoxicidad tubular proximal y ototoxicidad al combinar vancomicina con aminoglucósidos; la sinergia bactericida solo está acotada a endocarditis enterocócica seleccionada (gentamicina) y no justifica el uso rutinario de la clase.",
     "onset_window": "days_weeks",
-    "action_now": "Reservar para indicación estricta (alergia grave a penicilina o resistencia en endocarditis enterocócica); monitorizar función renal, niveles séricos y audición.",
-    "monitoring_required": "Creatinina sérica, concentraciones/AUC de vancomicina y niveles de aminoglucósido.",
+    "action_now": "EVITAR la coadministración rutinaria de vancomicina con aminoglucósidos por riesgo aditivo/sinérgico de lesión renal aguda y ototoxicidad; reservar excepcionalmente gentamicina en endocarditis enterocócica con alergia grave a penicilina cuando no exista alternativa menos nefrotóxica (no extrapolar sinergia a tobramicina, amikacina ni plazomicina), limitando duración y monitorizando función renal, niveles séricos y audición (conciliado con INT-CH59-005..008).",
+    "monitoring_required": "Creatinina sérica diaria, concentraciones/AUC de vancomicina, niveles valle del aminoglucósido y vigilancia auditiva/vestibular.",
     "patient_risk_modifiers": [
       "Tratamiento prolongado",
       "ERC previa",
@@ -17757,7 +17757,7 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), p. 2170.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2170-2171; Cap. 59 pp. 2183, 2188, 2190.",
     "validation_status": "validated"
   },
   {
@@ -18026,6 +18026,70 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH58-028",
+    "source_chapter_id": "CH-58",
+    "source_pages": "p. 2166",
+    "source_section": "Meropenem/vaborbactam - Interacción con ácido valproico",
+    "drug_a_id": "DRG-MEROPENEM-VABORBACTAM",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACIDO-VALPROICO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción clínicamente significativa de las concentraciones séricas de ácido valproico por el componente carbapenémico meropenem, con pérdida del control anticonvulsivo y riesgo de crisis convulsivas independientemente del embarazo.",
+    "onset_window": "hours",
+    "action_now": "EVITAR la coadministración de meropenem/vaborbactam con ácido valproico o divalproex; seleccionar un antibiótico no carbapenémico alternativo según antibiograma o considerar terapia anticonvulsiva suplementaria/alternativa antes de iniciar carbapenémico (VABOMERE §5.5, DailyMed setid e237fd0f-3050-42a3-b43e-b6fb4824e93d).",
+    "monitoring_required": "Concentraciones séricas de ácido valproico y vigilancia neurológica estrecha de crisis convulsivas si la coadministración es inevitable.",
+    "patient_risk_modifiers": [
+      "Epilepsia controlada con ácido valproico o divalproex",
+      "Uso en UCI/infecciones graves por KPC"
+    ],
+    "mechanism": "Efecto farmacocinético de clase carbapenémica (meropenem) que reduce rápidamente las concentraciones plasmáticas de ácido valproico por inhibición de la hidrólisis del glucurónido y aumento del aclaramiento (Goodman 14e p. 2166; VABOMERE §5.5).",
+    "aucr_or_magnitude": "Reducción rápida y clínicamente significativa de niveles séricos de valproato",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CEFTAZIDIMA-AVIBACTAM",
+        "inn_es": "Ceftazidima/avibactam",
+        "rationale": "Alternativa con actividad frente a enterobacterales productores de KPC sin interacción carbapenémica sobre valproato."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2166, 2174; DailyMed VABOMERE §5.5 (setid e237fd0f-3050-42a3-b43e-b6fb4824e93d, eff. 2026-02-27).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH58-029",
+    "source_chapter_id": "CH-58",
+    "source_pages": "pp. 2165-2166",
+    "source_section": "Imipenem/cilastatina/relebactam - Interacción con ácido valproico",
+    "drug_a_id": "DRG-IMIPENEM-CILASTATINA-RELEBACTAM",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACIDO-VALPROICO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción clínicamente significativa de las concentraciones séricas de ácido valproico por el componente carbapenémico imipenem, con pérdida del control anticonvulsivo y riesgo convulsivo aditivo independientemente del embarazo.",
+    "onset_window": "hours",
+    "action_now": "EVITAR la coadministración de imipenem/cilastatina/relebactam con ácido valproico o divalproex; elegir un antibiótico no carbapenémico alternativo según sensibilidad o incorporar terapia anticonvulsiva suplementaria/alternativa si es indispensable (RECARBRIO §5.3, DailyMed setid be32f468-738b-40df-a425-591e12f65159).",
+    "monitoring_required": "Concentraciones séricas de ácido valproico y vigilancia neurológica estrecha de crisis convulsivas ante cualquier exposición concomitante.",
+    "patient_risk_modifiers": [
+      "Epilepsia controlada con ácido valproico o divalproex",
+      "Lesión del SNC o disfunción renal"
+    ],
+    "mechanism": "Efecto farmacocinético de clase carbapenémica (imipenem) que reduce concentraciones séricas de ácido valproico, sumado al riesgo convulsivo intrínseco de imipenem (Goodman 14e pp. 2165-2166; RECARBRIO §5.3).",
+    "aucr_or_magnitude": "Reducción clínicamente significativa de niveles séricos de valproato",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CEFTAZIDIMA-AVIBACTAM",
+        "inn_es": "Ceftazidima/avibactam",
+        "rationale": "Alternativa frente a gramnegativos productores de carbapenemasas KPC sin interacción carbapenémica sobre valproato."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 58 (Conan MacDougall), pp. 2147, 2165-2166, 2174; DailyMed RECARBRIO §5.3 (setid be32f468-738b-40df-a425-591e12f65159, eff. 2025-12-09).",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-CH59-001",
     "source_chapter_id": "CH-59",
     "source_pages": "p. 2185",
@@ -18154,7 +18218,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Potenciación marcada de nefrotoxicidad tubular proximal (necrosis tubular aguda / elevación de creatinina), incluso cuando se emplea gentamicina en dosis sinérgicas para endocarditis.",
     "onset_window": "days_weeks",
-    "action_now": "Limitar la duración de gentamicina al mínimo indispensable (o preferir alternativas sin aminoglucósido como ampicilina + ceftriaxona en endocarditis enterocócica cuando sea apropiado) y monitorizar estrechamente función renal.",
+    "action_now": "Evitar coadministración rutinaria; si se requiere sinergia en endocarditis enterocócica (p. ej. alergia grave a penicilina), limitar gentamicina al mínimo indispensable o preferir ampicilina + ceftriaxona cuando sea apropiado, monitorizando estrechamente función renal y niveles valle (conciliado con INT-CH58-017).",
     "monitoring_required": "Creatinina sérica diaria, niveles valle de gentamicina (<1 mcg/mL en sinergia) y niveles valle/AUC de vancomicina.",
     "patient_risk_modifiers": [
       "Tratamiento >5-7 días",
@@ -18188,7 +18252,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Nefrotoxicidad proximal sinérgica o aditiva con riesgo de deterioro rápido de la filtración glomerular.",
     "onset_window": "days_weeks",
-    "action_now": "Evitar coadministración prolongada si existe alternativa no nefrotóxica; hidratar adecuadamente y monitorizar valles.",
+    "action_now": "Evitar coadministración prolongada de tobramicina + vancomicina (sin indicación sinérgica de endocarditis) si existe alternativa no nefrotóxica; hidratar adecuadamente y monitorizar creatinina diaria y niveles valle (conciliado con INT-CH58-017).",
     "monitoring_required": "Creatinina sérica diaria y niveles valle de ambos fármacos.",
     "patient_risk_modifiers": [
       "Sepsis grave",
@@ -18215,7 +18279,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Riesgo elevado de lesión renal aguda nefrotóxica y ototoxicidad secundaria por retención sistémica.",
     "onset_window": "days_weeks",
-    "action_now": "Reevaluar necesidad de doble cobertura nefrotóxica tras cultivos; ajustar intervalos y vigilar función renal y audición.",
+    "action_now": "Evitar doble cobertura nefrotóxica innecesaria con amikacina + vancomicina (sin indicación sinérgica de endocarditis); reevaluar tras cultivos, ajustar intervalos y vigilar función renal diaria y audición (conciliado con INT-CH58-017).",
     "monitoring_required": "Creatinina sérica diaria, niveles séricos de amikacina y vancomicina.",
     "patient_risk_modifiers": [
       "Insuficiencia renal basal",
@@ -18242,7 +18306,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Potenciación de nefrotoxicidad tubular renal durante el uso concomitante.",
     "onset_window": "days_weeks",
-    "action_now": "Evitar asociación innecesaria; si coexisten en infecciones graves, vigilar valle de plazomicina (<3 mcg/mL) y función renal diaria.",
+    "action_now": "Evitar asociación innecesaria de plazomicina + vancomicina (sin indicación sinérgica de endocarditis); si coexisten en infecciones graves sin alternativa, vigilar valle de plazomicina (<3 mcg/mL) y función renal diaria (conciliado con INT-CH58-017).",
     "monitoring_required": "Creatinina sérica, valle de plazomicina (<3 mcg/mL) y niveles de vancomicina.",
     "patient_risk_modifiers": [
       "ERC previa",
@@ -19357,15 +19421,15 @@
     "source_pages": "p. 2212",
     "source_section": "Macrólidos - Interacciones farmacológicas CYP3A4",
     "drug_a_id": "DRG-CLARITROMICINA",
-    "target_type": "family",
-    "target_drug_id": null,
-    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "target_type": "drug",
+    "target_drug_id": "DRG-METILPREDNISOLONA",
+    "target_family_id": null,
     "interaction_type": "pharmacokinetic",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Aumento de la exposición sistémica a corticoesteroides (en particular metilprednisolona/prednisona/dexametasona) con riesgo de efectos cushingoides, hiperglucemia e inmunosupresión excesiva.",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento pronunciado de la exposición sistémica a metilprednisolona por inhibición potente de CYP3A4 con claritromicina, con riesgo de síndrome de Cushing yatrógeno, hiperglucemia, hipertensión y supresión del eje HPA (conciliado con INT-CH50-016).",
     "onset_window": "days_weeks",
-    "action_now": "Vigilar glucemia, PA y efectos adversos esteroideos; valorar reducción temporal de dosis o usar azitromicina si requiere macrólido (p. 2212).",
-    "monitoring_required": "Glucemia capilar, presión arterial y signos de toxicidad corticoidea.",
+    "action_now": "Reducir la dosis de metilprednisolona o sustituir claritromicina por azitromicina (sin inhibición potente de CYP3A4) cuando se coadministre de forma sistémica o prolongada; monitorizar glucemia, PA y signos cushingoides (Goodman 14e Cap. 60 p. 2212; Cap. 50 pp. 1892, 1905).",
+    "monitoring_required": "Glucemia capilar, presión arterial y signos de toxicidad corticoidea/supresión HPA.",
     "patient_risk_modifiers": [
       "Uso prolongado de corticoesteroides sistémicos",
       "Diabetes mellitus"
@@ -19380,7 +19444,7 @@
         "rationale": "No inhibe CYP3A4 (p. 2212)."
       }
     ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2212; conciliado con Cap. 50 pp. 1892, 1905 (INT-CH50-016).",
     "validation_status": "validated"
   },
   {
@@ -19547,8 +19611,8 @@
     "severity_tier": "contraindicated",
     "clinical_consequence": "Síndrome serotoninérgico potencialmente mortal (hipertermia, rigidez muscular, mioclonías, clonus, agitación, delirium e inestabilidad autonómica).",
     "onset_window": "hours",
-    "action_now": "EVITAR combinación (preferir vancomicina o tedizolid si corresponde). En infecciones graves que requieran linezolid corto (10-14 días) sin alternativa, suspender ISRS o usar únicamente bajo vigilancia clínica estrecha (p. 2216).",
-    "monitoring_required": "Temperatura, tono muscular, clonus/hiperreflexia, FC, PA y estado mental.",
+    "action_now": "CONTRAINDICADO / EVITAR coadministración (preferir antibiótico anti-MRSA no inhibidor de MAO como vancomicina; tedizolid conserva advertencia serotoninérgica). Solo ante infección grave potencialmente mortal sin alternativa terapéutica: SUSPENDER DE INMEDIATO el ISRS (NO mantener el antidepresivo solo con vigilancia) y monitorizar síndrome serotoninérgico durante 2 semanas (5 semanas si era fluoxetina) o hasta 24 h tras la última dosis de linezolid, lo que ocurra primero; no reiniciar el ISRS hasta pasadas 24 h de la última dosis de linezolid (Linezolid §5.3, DailyMed setid 3d630d3d-510d-43a4-8703-8b6234831564).",
+    "monitoring_required": "Temperatura, tono muscular, clonus/hiperreflexia, FC, PA y estado mental durante 2 semanas tras suspender el ISRS (5 semanas tras fluoxetina) o hasta 24 h post-última dosis de linezolid.",
     "patient_risk_modifiers": [
       "ISRS de semivida prolongada (fluoxetina/norfluoxetina)",
       "Dosis plenas concomitantes"
@@ -19563,7 +19627,7 @@
         "rationale": "Cobertura MRSA/grampositivos sin inhibición MAO ni riesgo serotoninérgico."
       }
     ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216; DailyMed Linezolid §5.3 (setid 3d630d3d-510d-43a4-8703-8b6234831564, eff. 2026-09-03).",
     "validation_status": "validated"
   },
   {
@@ -19579,8 +19643,8 @@
     "severity_tier": "contraindicated",
     "clinical_consequence": "Riesgo grave de síndrome serotoninérgico e hipertensión/crisis adrenérgica por inhibición combinada de MAO y recaptación de 5-HT/NE.",
     "onset_window": "hours",
-    "action_now": "EVITAR coadministración; seleccionar antibiótico anti-MRSA no inhibidor de MAO (p. ej. vancomicina) o suspender temporalmente el antidepresivo si la infección aguda obliga a linezolid bajo vigilancia estrecha (p. 2216).",
-    "monitoring_required": "Signos vitales, clonus, temperatura corporal y agitación/confusión.",
+    "action_now": "CONTRAINDICADO / EVITAR coadministración; seleccionar antibiótico anti-MRSA no inhibidor de MAO (p. ej. vancomicina). Solo ante infección grave potencialmente mortal sin alternativa: SUSPENDER DE INMEDIATO el ISRS/IRSN (nunca mantenerlo únicamente con vigilancia) y monitorizar síndrome serotoninérgico durante 2 semanas (5 semanas si era fluoxetina) o hasta 24 h tras la última dosis de linezolid, lo que ocurra primero; esperar al menos 24 h tras finalizar linezolid antes de reiniciar el antidepresivo (Linezolid §5.3, DailyMed setid 3d630d3d-510d-43a4-8703-8b6234831564).",
+    "monitoring_required": "Signos vitales, clonus/hiperreflexia, temperatura corporal y agitación/confusión durante 2 semanas tras suspender el ISRS/IRSN (5 semanas tras fluoxetina) o hasta 24 h post-última dosis de linezolid.",
     "patient_risk_modifiers": [
       "Venlafaxina, duloxetina o desvenlafaxina a dosis medias-altas"
     ],
@@ -19594,7 +19658,7 @@
         "rationale": "No inhibe MAO ni SERT/NET."
       }
     ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), p. 2216; DailyMed Linezolid §5.3 (setid 3d630d3d-510d-43a4-8703-8b6234831564, eff. 2026-09-03).",
     "validation_status": "validated"
   },
   {
@@ -23715,7 +23779,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Inhibicion intensa del metabolismo de primer paso por CYP3A4 (biodisponibilidad sube drásticamente), precipitando hipercortisolismo exogeno, sindrome de Cushing y supresion grave del eje HPA.",
     "onset_window": "Dias a semanas de uso conjunto",
-    "action_now": "EVITAR asociar budesonida (oral o inhalada en dosis medias/altas) con inhibidores potentes de CYP3A4 como ritonavir, ketoconazol o itraconazol; valorar sustituir por beclometasona (metabolismo menos dependiente de CYP3A4).",
+    "action_now": "EVITAR asociar budesonida (oral o inhalada en dosis medias/altas o uso prolongado) con inhibidores potentes de CYP3A4 (ritonavir, ketoconazol, itraconazol, claritromicina); valorar sustituir por beclometasona (menor dependencia de CYP3A4) o antibiótico sin inhibición CYP3A4 (p. ej. azitromicina).",
     "monitoring_required": "Signos de sindrome de Cushing, tension arterial, glucemia y cortisol matutino.",
     "patient_risk_modifiers": [
       "Tratamiento antirretroviral con ritonavir",
@@ -23768,7 +23832,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Abolicion del metabolismo hepatico de primer paso de fluticasona con acumulacion sistemica grave, sindrome de Cushing iatrogenico e insuficiencia suprarrenal al suspender.",
     "onset_window": "Dias a semanas",
-    "action_now": "CONTRAINDICAR / EVITAR fluticasona con ritonavir u otros inhibidores potentes de CYP3A4 (ketoconazol, itraconazol, claritromicina); sustituir por beclometasona a la dosis minima eficaz.",
+    "action_now": "EVITAR fluticasona con ritonavir u otros inhibidores potentes de CYP3A4 (ketoconazol, itraconazol, claritromicina), especialmente en uso crónico o dosis medias/altas; sustituir por beclometasona a la dosis mínima eficaz o alternativa sin inhibición CYP3A4.",
     "monitoring_required": "Signos cushingoides, hipertension, hiperglucemia y eje HPA.",
     "patient_risk_modifiers": [
       "Pacientes VIH con potenciadores farmacocineticos (ritonavir)",

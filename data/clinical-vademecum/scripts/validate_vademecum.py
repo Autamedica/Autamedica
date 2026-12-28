@@ -224,6 +224,14 @@ CONTEXT_PREDICATE_MAP: dict[str, dict] = {
         "metric": "gestational_weeks", "op": ">", "min": 32.0,
         "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy"],
     },
+    "nsaid_pregnancy_ge_30w_ductus_contraindicated": {
+        "metric": "gestational_weeks", "op": ">=", "min": 30.0,
+        "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy", "pregnancy_ge_30w"],
+    },
+    "nsaid_pregnancy_20_to_30w_oligohydramnios": {
+        "metric": "gestational_weeks", "op": ">=", "min": 20.0, "max": 30.0,
+        "cie10": ["O09", "O41.0", "Z34"], "flags": ["pregnancy_20_30w", "second_trimester_pregnancy"],
+    },
     "citalopram_age_gt_60_or_cyp2c19_max_20mg": {
         "metric": "age_years", "op": ">", "min": 60.0,
         "flags": ["elderly", "cyp2c19_poor_metabolizer", "cyp2c19_inhibitor", "hepatic_impairment"],
