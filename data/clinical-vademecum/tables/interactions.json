@@ -89,9 +89,9 @@
     "target_family_id": null,
     "interaction_type": "pharmacokinetic",
     "severity_tier": "major_action_required",
-    "clinical_consequence": "Inhibición aguda del transportador hepático OATP1B por dosis única de rifampicina eleva 7.25-8.5× el AUC de atorvastatina (riesgo de miopatía); en uso crónico la inducción CYP3A puede invertir el efecto.",
+    "clinical_consequence": "Mecanismo dual dependiente del tiempo: la inhibición aguda de OATP1B por dosis única de rifampicina puede elevar la exposición a atorvastatina (magnitud aguda de Goodman 14e Cuadro AII-1/AII-2 no verificada en facsímil), mientras que en tratamiento continuado la inducción de CYP3A4 reduce de forma relevante las concentraciones de atorvastatina, reducción que empeora marcadamente si se retrasa o separa la toma de la estatina tras rifampicina (DailyMed Atorvastatin §7.8).",
     "onset_window": "hours",
-    "action_now": "Evitar coadministración aguda sin monitoreo; en terapias antituberculosas evaluar separación o alternativa hipolipemiante.",
+    "action_now": "Diferenciar exposición aguda de inducción en tratamiento continuado; NO separar ni retrasar la toma de atorvastatina tras rifampicina (retrasar la estatina reduce significativamente sus concentraciones). Si se mantienen ambas durante terapia antituberculosa, administrarlas SIMULTÁNEAMENTE y vigilar perfil lipídico y signos de miopatía, o valorar una alternativa hipolipemiante (DailyMed Atorvastatin §7.8, setid 9168df23-4260-46be-9556-8b037af0ea28).",
     "monitoring_required": "CPK, mialgias y control lipídico.",
     "patient_risk_modifiers": [
       "Polimorfismo SLCO1B1 521T>C",
@@ -101,7 +101,7 @@
     "aucr_or_magnitude": "AUCR 8.5 (VO dosis única) / 7.25 (IV dosis única) (OATP1B; agresor 600 mg dosis única)",
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977, 2979, Cuadro AII-1 y AII-2, ref. 4, 38.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2977, 2979, Cuadro AII-1 y AII-2, ref. 4, 38; DailyMed Atorvastatin §7.8 (setid 9168df23-4260-46be-9556-8b037af0ea28, eff. 2025-01-01).",
     "validation_status": "validated"
   },
   {
@@ -299,10 +299,10 @@
     "target_drug_id": "DRG-QUETIAPINA",
     "target_family_id": null,
     "interaction_type": "pharmacokinetic",
-    "severity_tier": "contraindicated",
+    "severity_tier": "major_action_required",
     "clinical_consequence": "Aumento de 6.2× en AUC de quetiapina: sedación profunda, hipotensión ortostática severa y prolongación QTc.",
     "onset_window": "hours",
-    "action_now": "Evitar inhibidores fuertes CYP3A4 con quetiapina o reducir dosis drásticamente bajo monitoreo clínico.",
+    "action_now": "EVITAR inhibidores potentes de CYP3A4 (ketoconazol) con quetiapina siempre que exista alternativa (verificar si el prospecto local/regional la clasifica como contraindicación). Si la coadministración es inevitable bajo prospecto EE.UU. (Quetiapine §2.5), reducir la dosis de quetiapina a un sexto (1/6) de la dosis original bajo supervisión clínica estrecha y vigilar sedación, hipotensión ortostática y QTc; al suspender el inhibidor CYP3A4, reajustar la dosis según prospecto (DailyMed Quetiapine §2.5, setid da5c118f-404c-4453-aa10-a8656b1d7501).",
     "monitoring_required": "Estado de conciencia, presión arterial ortostática, ECG (QTc).",
     "patient_risk_modifiers": [
       "Edad avanzada",
@@ -312,7 +312,7 @@
     "aucr_or_magnitude": "AUCR 6.2 (CYP3A; agresor 200 mg cada 24 h)",
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978, Cuadro AII-1, ref. 12.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978, Cuadro AII-1, ref. 12; DailyMed Quetiapine §2.5 (setid da5c118f-404c-4453-aa10-a8656b1d7501, eff. 2026-04-14).",
     "validation_status": "validated"
   },
   {
@@ -506,21 +506,21 @@
     "target_drug_id": "DRG-TOLTERODINA",
     "target_family_id": null,
     "interaction_type": "pharmacokinetic",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Aumento de 14.9× en tolterodina madre (conversión de metabolizadores rápidos en lentos CYP2D6); mayor riesgo anticolinérgico (retención urinaria, delirio, QTc).",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Inhibición potente de CYP2D6 por fluoxetina: incrementa la molécula madre de tolterodina (AUC 4,8× para liberación inmediata en DailyMed §7.1; Goodman p. 2978 consigna 14,9× sobre molécula madre sin verificar estudio/formulación), pero la suma libre farmacológicamente activa (tolterodina + metabolito activo 5-HMT) solo aumenta ~25%, con impacto clínico neto menor al sugerido por el fármaco original aislado.",
     "onset_window": "hours",
-    "action_now": "Evaluar síntomas anticolinérgicos/retención urinaria; reducir dosis de tolterodina o cambiar antidepresivo sin inhibición CYP2D6.",
+    "action_now": "No se requiere ajuste rutinario de dosis de tolterodina al coadministrar fluoxetina (la fracción libre activa combinada tolterodina + 5-HMT aumenta solo ~25%; DailyMed Tolterodine §7.1, setid 05b92da2-923b-3c04-e063-6394a90a69a1). Vigilar síntomas anticolinérgicos en pacientes vulnerables (edad avanzada, HPB, QTc largo) y diferenciar esta interacción CYP2D6 de los inhibidores potentes de CYP3A4 (donde sí corresponde reducir dosis de tolterodina).",
     "monitoring_required": "Residuo posmiccional, ECG (QTc) en riesgo y estado confusional en ancianos.",
     "patient_risk_modifiers": [
       "Edad avanzada",
       "Hiperplasia prostática",
       "QTc largo"
     ],
-    "mechanism": "Agresor inhibe CYP2D6, modificando la exposición sistémica (AUC) del fármaco afectado en un factor AUCR = 14.9 (dosis del agresor estudiada: 20 mg/día).",
-    "aucr_or_magnitude": "AUCR 14.9 (CYP2D6; agresor 20 mg/día)",
+    "mechanism": "Fluoxetina inhibe CYP2D6 disminuyendo la formación del metabolito activo equipotente 5-HMT: el AUC de tolterodina madre aumenta (4,8× en formulación IR en DailyMed §7.1; 14,9× en Goodman Cuadro AII-1 p. 2978 no verificable en facsímil), pero la suma libre activa (tolterodina + 5-HMT) solo sube ~25%.",
+    "aucr_or_magnitude": "Tolterodina madre IR: AUCR 4,8×; suma libre activa (tolterodina + 5-HMT): +25% (DailyMed §7.1) | Goodman Cuadro AII-1 p. 2978 cita 14,9× sobre fármaco madre (estudio/analito no verificable en facsímil)",
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978, Cuadro AII-1, ref. 20.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978, Cuadro AII-1, ref. 20; DailyMed Tolterodine Tartrate ER §7.1 (setid 05b92da2-923b-3c04-e063-6394a90a69a1, eff. 2026-01-06).",
     "validation_status": "validated"
   },
   {
@@ -560,10 +560,10 @@
     "target_drug_id": "DRG-VARDENAFIL",
     "target_family_id": null,
     "interaction_type": "pharmacokinetic",
-    "severity_tier": "contraindicated",
+    "severity_tier": "major_action_required",
     "clinical_consequence": "Elevación masiva de 49.1× en AUC de vardenafil con riesgo de hipotensión profunda, síncope y prolongación QTc.",
     "onset_window": "hours",
-    "action_now": "CONTRAINDICADO o restringido estrictamente según pauta antirretroviral (dosis mínimas muy espaciadas); evitar completamente con nitratos.",
+    "action_now": "EVITAR la asociación de ritonavir con vardenafil siempre que sea posible (verificar si el prospecto regional la contraindica). Para comprimidos recubiertos de vardenafil bajo prospecto EE.UU. (§2.4), si se coadministra con ritonavir NO superar una dosis única máxima de 2,5 mg en un período de 72 h; estrictamente CONTRAINDICADO con nitratos y evitar en QTc prolongado o hipotensión (DailyMed Vardenafil §2.4, setid 083a3282-254f-4042-b0eb-70f76a279f10).",
     "monitoring_required": "Presión arterial, síncope y ECG (QTc).",
     "patient_risk_modifiers": [
       "Uso de nitratos",
@@ -574,7 +574,7 @@
     "aucr_or_magnitude": "AUCR 49.1 (CYP3A; agresor 300–600 mg cada 12 h)",
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978, Cuadro AII-1, ref. 22.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978, Cuadro AII-1, ref. 22; DailyMed Vardenafil §2.4 (setid 083a3282-254f-4042-b0eb-70f76a279f10, eff. 2026-08-27).",
     "validation_status": "validated"
   },
   {
@@ -615,7 +615,7 @@
     "target_family_id": null,
     "interaction_type": "pharmacokinetic",
     "severity_tier": "major_action_required",
-    "clinical_consequence": "Inhibición potente de CYP2D6 por quinidina reduce aclaramiento de venlafaxina (cociente eliminación 0.17) elevando su exposición parental: riesgo de toxicidad SNC/cardiovascular y suma de riesgo arritmogénico QTc.",
+    "clinical_consequence": "Inhibición potente de CYP2D6 por quinidina que reduce el aclaramiento de venlafaxina (el registro previo consigna cociente de eliminación CL_con_inhibidor / CL_sin_inhibidor = 0,17; valor y sentido exactos en Goodman 14e p. 2978 pendientes de cotejo en facsímil), con aumento esperado de exposición al fármaco original, toxicidad SNC/cardiovascular y riesgo arritmogénico QTc.",
     "onset_window": "hours",
     "action_now": "Evitar asociación de quinidina con venlafaxina; monitorear síntomas de toxicidad y ECG.",
     "monitoring_required": "ECG (QTc), presión arterial y signos serotoninérgicos.",
@@ -623,8 +623,8 @@
       "Enfermedad cardiaca",
       "Metabolizadores lentos CYP2D6"
     ],
-    "mechanism": "Agresor inhibe CYP2D6, modificando la exposición sistémica (AUC) del fármaco afectado en un factor AUCR = 0.17 (cociente de eliminación) (dosis del agresor estudiada: 100 mg cada 12 h).",
-    "aucr_or_magnitude": "AUCR 0.17 (cociente de eliminación) (CYP2D6; agresor 100 mg cada 12 h)",
+    "mechanism": "Quinidina inhibe CYP2D6 (dosis estudiada: 100 mg cada 12 h) reduciendo el aclaramiento de venlafaxina; la cifra 0,17 corresponde a un cociente de eliminación (numerador: CL con inhibidor; denominador: CL sin inhibidor) y NO a un AUCR (no convertir automáticamente su inverso en AUCR; magnitud exacta de Goodman 14e p. 2978 pendiente de comprobación en fuente primaria).",
+    "aucr_or_magnitude": "Cociente de eliminación (CL con/sin inhibidor) = 0,17 — NO es AUCR (CYP2D6; agresor 100 mg c/12 h; valor exacto en Goodman 14e p. 2978 pendiente de cotejo en facsímil)",
     "evidence_level": "clinical",
     "justified_alternatives": [],
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2978, Cuadro AII-1, ref. 24.",
@@ -693,10 +693,10 @@
     "target_drug_id": "DRG-REPAGLINIDA",
     "target_family_id": null,
     "interaction_type": "pharmacokinetic",
-    "severity_tier": "contraindicated",
+    "severity_tier": "major_action_required",
     "clinical_consequence": "El metabolito acil-β-glucurónido de clopidogrel inhibe fuertemente CYP2C8 aumentando 5.1× el AUC de repaglinida: riesgo de hipoglucemia severa.",
     "onset_window": "hours",
-    "action_now": "Evitar combinación de clopidogrel y repaglinida (o reducir drásticamente repaglinida y vigilar glucemia intensivamente; Tornio et al., 2014).",
+    "action_now": "EVITAR la combinación de clopidogrel y repaglinida por riesgo de hipoglucemia grave (no constituye contraindicación absoluta en el prospecto EE.UU., pero debe evitarse). Cuando sea clínicamente inevitable, iniciar repaglinida con 0,5 mg antes de cada comida y NO superar un máximo de 4 mg/día, con vigilancia estrecha de la glucemia (DailyMed Clopidogrel §7.8, setid edae8df1-caf9-ff72-1304-5ae8b355f8e7).",
     "monitoring_required": "Glucemia capilar frecuente y síntomas de hipoglucemia.",
     "patient_risk_modifiers": [
       "Dosis de carga de clopidogrel 300-600 mg",
@@ -706,7 +706,7 @@
     "aucr_or_magnitude": "AUCR 5.1 (CYP2C8 (vía acil-β-glucurónido); agresor 300 mg dosis única)",
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979, Cuadro AII-2, ref. 27.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), p. 2979, Cuadro AII-2, ref. 27; DailyMed Clopidogrel §7.8 (setid edae8df1-caf9-ff72-1304-5ae8b355f8e7, eff. 2026-12-15).",
     "validation_status": "validated"
   },
   {
@@ -3063,17 +3063,18 @@
     "severity_tier": "contraindicated",
     "clinical_consequence": "Riesgo grave o potencialmente mortal de síndrome serotoninérgico (hipertermia, rigidez muscular, mioclono, hiperreflexia, inestabilidad autonómica, delirium y coma) al combinar Fenelzina con ISRS/IRSN.",
     "onset_window": "hours",
-    "action_now": "CONTRAINDICADA. Suspender de inmediato si coexisten y respetar período de lavado estricto (>=14 días tras suspender fenelzina antes de iniciar ISRS/IRSN, y >=14 días tras cualquier ISRS (>=5 semanas tras fluoxetina; >=5-7 días tras duloxetina/venlafaxina)).",
+    "action_now": "CONTRAINDICADA. Suspender de inmediato si coexisten y respetar períodos de lavado estrictos por molécula y dirección: (1) al pasar DE fenelzina A cualquier ISRS/IRSN esperar >=14 días completos tras suspender fenelzina; (2) al pasar DE ISRS/IRSN A fenelzina esperar >=14 días tras ISRS habituales, >=5 semanas tras fluoxetina, >=7 días completos tras suspender venlafaxina (NO iniciar al día 5; DailyMed Venlafaxine, setid b19ec628-4034-4316-ad3d-46c1ee220728) y >=5 días tras duloxetina. No invertir el sentido del intervalo.",
     "monitoring_required": "Temperatura corporal, clonus/mioclonías, tono muscular, frecuencia cardiaca, presión arterial y estado mental.",
     "patient_risk_modifiers": [
-      "Ausencia de lavado >=14 días (>=5 semanas tras fluoxetina)",
+      "Ausencia de lavado >=14 días tras IMAO o ISRS (>=5 semanas tras fluoxetina)",
+      "Lavado <7 días completos tras suspender venlafaxina antes de iniciar IMAO",
       "Acetiladores lentos (p. 630)"
     ],
     "mechanism": "Inhibición irreversible de MAO-A/B sumada al bloqueo de recaptación de 5-HT (SERT) que produce elevación sinérgica de 5-HT cerebral extracelular (p. 633).",
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 633, 635.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 633, 635; DailyMed Venlafaxine (setid b19ec628-4034-4316-ad3d-46c1ee220728, eff. 2026-01-29).",
     "validation_status": "validated"
   },
   {
@@ -3089,17 +3090,18 @@
     "severity_tier": "contraindicated",
     "clinical_consequence": "Riesgo grave o potencialmente mortal de síndrome serotoninérgico (hipertermia, rigidez muscular, mioclono, hiperreflexia, inestabilidad autonómica, delirium y coma) al combinar Tranilcipromina con ISRS/IRSN.",
     "onset_window": "hours",
-    "action_now": "CONTRAINDICADA. Suspender de inmediato si coexisten y respetar período de lavado estricto (>=14 días tras suspender tranilcipromina y >=14 días tras ISRS (>=5 semanas tras fluoxetina; >=5-7 días tras duloxetina/venlafaxina)).",
+    "action_now": "CONTRAINDICADA. Suspender de inmediato si coexisten y respetar períodos de lavado estrictos por molécula y dirección: (1) al pasar DE tranilcipromina A cualquier ISRS/IRSN esperar >=14 días completos tras suspender tranilcipromina; (2) al pasar DE ISRS/IRSN A tranilcipromina esperar >=14 días tras ISRS habituales, >=5 semanas tras fluoxetina, >=7 días completos tras suspender venlafaxina (NO iniciar al día 5; DailyMed Venlafaxine, setid b19ec628-4034-4316-ad3d-46c1ee220728) y >=5 días tras duloxetina. No invertir el sentido del intervalo.",
     "monitoring_required": "Temperatura corporal, clonus/mioclonías, tono muscular, frecuencia cardiaca, presión arterial y estado mental.",
     "patient_risk_modifiers": [
-      "Ausencia de lavado >=14 días (>=5 semanas tras fluoxetina)",
+      "Ausencia de lavado >=14 días tras IMAO o ISRS (>=5 semanas tras fluoxetina)",
+      "Lavado <7 días completos tras suspender venlafaxina antes de iniciar IMAO",
       "Acetiladores lentos (p. 630)"
     ],
     "mechanism": "Bloqueo irreversible de degradación monoaminérgica por MAO combinado con inhibición de recaptación por SERT/NET (p. 633).",
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 633, 635.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 633, 635; DailyMed Venlafaxine (setid b19ec628-4034-4316-ad3d-46c1ee220728, eff. 2026-01-29).",
     "validation_status": "validated"
   },
   {
@@ -3115,17 +3117,18 @@
     "severity_tier": "contraindicated",
     "clinical_consequence": "Riesgo grave o potencialmente mortal de síndrome serotoninérgico (hipertermia, rigidez muscular, mioclono, hiperreflexia, inestabilidad autonómica, delirium y coma) al combinar Isocarboxazida con ISRS/IRSN.",
     "onset_window": "hours",
-    "action_now": "CONTRAINDICADA. Suspender de inmediato si coexisten y respetar período de lavado estricto (>=14 días tras suspender isocarboxazida y >=14 días tras ISRS (>=5 semanas tras fluoxetina; >=5-7 días tras duloxetina/venlafaxina)).",
+    "action_now": "CONTRAINDICADA. Suspender de inmediato si coexisten y respetar períodos de lavado estrictos por molécula y dirección: (1) al pasar DE isocarboxazida A cualquier ISRS/IRSN esperar >=14 días completos tras suspender isocarboxazida; (2) al pasar DE ISRS/IRSN A isocarboxazida esperar >=14 días tras ISRS habituales, >=5 semanas tras fluoxetina, >=7 días completos tras suspender venlafaxina (NO iniciar al día 5; DailyMed Venlafaxine, setid b19ec628-4034-4316-ad3d-46c1ee220728) y >=5 días tras duloxetina. No invertir el sentido del intervalo.",
     "monitoring_required": "Temperatura corporal, clonus/mioclonías, tono muscular, frecuencia cardiaca, presión arterial y estado mental.",
     "patient_risk_modifiers": [
-      "Ausencia de lavado >=14 días (>=5 semanas tras fluoxetina)",
+      "Ausencia de lavado >=14 días tras IMAO o ISRS (>=5 semanas tras fluoxetina)",
+      "Lavado <7 días completos tras suspender venlafaxina antes de iniciar IMAO",
       "Acetiladores lentos (p. 630)"
     ],
     "mechanism": "Inhibición irreversible de MAO-A/B junto a bloqueo de SERT que dispara exceso tóxico de serotonina sináptica (p. 633).",
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 633, 635.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 633, 635; DailyMed Venlafaxine (setid b19ec628-4034-4316-ad3d-46c1ee220728, eff. 2026-01-29).",
     "validation_status": "validated"
   },
   {
@@ -4026,20 +4029,23 @@
     "target_drug_id": "DRG-OMEPRAZOL",
     "target_family_id": null,
     "interaction_type": "pharmacokinetic",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Incremento de la exposición sistémica a citalopram por inhibición de CYP2C19 con riesgo aumentado de efectos adversos dosis-dependientes.",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Inhibición de CYP2C19 por omeprazol que incrementa la exposición sistémica a citalopram y genera riesgo dosis-dependiente de prolongación del intervalo QT y torsades de pointes, incluso en pacientes sin edad avanzada ni hepatopatía (DailyMed Citalopram §§2.4 y 5.2).",
     "onset_window": "days_weeks",
-    "action_now": "Limitar dosis en pacientes geriátricos o con hepatopatía y vigilar tolerancia clínica al coadministrar omeprazol.",
-    "monitoring_required": "Síntomas de intolerancia serotoninérgica y QTc en pacientes de riesgo.",
+    "action_now": "NO superar una dosis máxima de 20 mg/día VO de citalopram en TODO paciente tratado simultáneamente con omeprazol (incluso sin edad >60 años ni hepatopatía), o sustituir omeprazol por un IBP sin inhibición relevante de CYP2C19 (p. ej. pantoprazol) y monitorizar QTc (DailyMed Citalopram §§2.4 y 5.2, setid 6c8942f8-963a-4007-a147-b77ac629e4d4).",
+    "monitoring_required": "ECG (QTc), potasio y magnesio séricos y síntomas de toxicidad serotoninérgica.",
     "patient_risk_modifiers": [
-      "Edad avanzada",
-      "Hepatopatía"
+      "Dosis de citalopram >20 mg/día",
+      "Edad >60 años",
+      "Hepatopatía",
+      "Metabolizador lento CYP2C19",
+      "QTc prolongado o hipopotasemia"
     ],
     "mechanism": "El metabolismo de citalopram depende de CYP2C19 y CYP3A4 (Cuadro 18-3 p. 628; APP-01 p. 2909), resultando susceptible a inhibidores de CYP2C19 como omeprazol.",
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 628-629; APP-01 p. 2909.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 628-629; APP-01 p. 2909; DailyMed Citalopram §§2.4 y 5.2 (setid 6c8942f8-963a-4007-a147-b77ac629e4d4, eff. 2026-04-17).",
     "validation_status": "validated"
   },
   {
@@ -4110,16 +4116,16 @@
     "id": "INT-CH18-040",
     "source_chapter_id": "CH-18",
     "source_pages": "pp. 631, 633",
-    "source_section": "Clomipramina + Antimuscarínicos - Carga anticolinérgica aditiva",
+    "source_section": "Clomipramina + Atropina (antimuscarínico sistémico) - Carga anticolinérgica aditiva",
     "drug_a_id": "DRG-CLOMIPRAMINA",
-    "target_type": "family",
-    "target_drug_id": null,
-    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ATROPINA",
+    "target_family_id": null,
     "interaction_type": "pharmacodynamic",
     "severity_tier": "major_action_required",
     "clinical_consequence": "Efectos anticolinérgicos graves aditivos: delirium anticolinérgico, taquicardia, retención urinaria aguda, estreñimiento grave/íleo paralítico, visión borrosa e hipertermia anhidrótica.",
     "onset_window": "hours",
-    "action_now": "Evitar asociar antimuscarínicos sistémicos con clomipramina; si el paciente requiere antidepresivo, preferir ISRS sin afinidad M1 (p. ej. sertralina o escitalopram).",
+    "action_now": "Evitar asociar atropina (antimuscarínico sistémico) con clomipramina por carga anticolinérgica central y periférica grave; si el paciente requiere antidepresivo, preferir ISRS sin afinidad M1 (p. ej. sertralina o escitalopram). Para LAMA inhalados de baja absorción sistémica (tiotropio, glucopirrolato) rige vigilancia diferenciada en INT-CH44-030/031.",
     "monitoring_required": "Estado mental, diuresis, tránsito intestinal y frecuencia cardiaca.",
     "patient_risk_modifiers": [
       "Adultos mayores",
@@ -6735,7 +6741,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Alto riesgo de ototoxicidad cocleovestibular sinérgica e irreversible (sordera permanente y daño coclear; el ácido etacrínico induce ototoxicidad con mayor frecuencia que otros diuréticos de asa; p. 1045).",
     "onset_window": "hours",
-    "action_now": "EVITAR coadministración de ácido etacrínico con aminoglucósidos salvo imposibilidad absoluta; usar otro diurético si es viable y vigilar audición y función renal estrechamente.",
+    "action_now": "EVITAR la coadministración de ácido etacrínico con aminoglucósidos (gentamicina y clase). NO recomendar furosemida como salida segura de esta interacción: las advertencias de gentamicina exigen evitar tanto ácido etacrínico como furosemida por riesgo grave de ototoxicidad y nefrotoxicidad (ver INT-T181-A2-041; DailyMed Gentamicin, setid 449c9a41-d61e-49fd-b5e3-d76f74b92acf). Solo si un diurético de asa es estrictamente indispensable y no existe alternativa antibiótica, valorar de forma excepcional con el mismo nivel de alerta, dosis mínima en infusión lenta y vigilancia estrecha cocleovestibular y renal.",
     "monitoring_required": "Acúfenos, hipoacusia, vértigo, niveles valle de aminoglucósido y creatinina.",
     "patient_risk_modifiers": [
       "Administración IV",
@@ -6745,14 +6751,8 @@
     "mechanism": "Sinergia coclear directa: el ácido etacrínico altera el gradiente iónico endolinfático en la estría vascular potenciando el daño a células ciliadas por aminoglucósidos (p. 1045).",
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-FUROSEMIDA",
-        "inn_es": "Furosemida",
-        "rationale": "En ausencia de alergia grave a sulfonamidas, furosemida presenta menor incidencia de ototoxicidad que ácido etacrínico (p. 1045)."
-      }
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1045; Cap. 59 p. 2189.",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1045; Cap. 59 p. 2189; DailyMed Gentamicin Warnings (setid 449c9a41-d61e-49fd-b5e3-d76f74b92acf, eff. 2023-01-26).",
     "validation_status": "validated"
   },
   {
@@ -7258,14 +7258,16 @@
     "target_drug_id": null,
     "target_family_id": "FAM-SALICILATOS",
     "interaction_type": "pharmacokinetic",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Disminución de la respuesta diurética y riesgo de toxicidad por salicilato cuando se administran dosis altas de salicilatos.",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Con salicilatos sistémicos en dosis antiinflamatorias altas (p. ej. AAS antiinflamatorio o diflunisal): atenuación de la natriuresis/diuresis de furosemida, riesgo de descompensación de insuficiencia cardiaca/IRA y toxicidad por salicilato (conciliado con INT-CH42-004). Los salicilatos tópicos localizados (ácido salicílico, salicilato de metilo sobre piel íntegra limitada) y el AAS antiagregante en dosis bajas (<=100 mg/día) NO conllevan la misma exposición sistémica salvo aplicación cutánea extensa/oclusiva.",
     "onset_window": "days_weeks",
-    "action_now": "Evitar dosis altas antiinflamatorias de salicilatos con furosemida; vigilar salicilismo y peso corporal.",
+    "action_now": "Evitar salicilatos sistémicos en dosis antiinflamatorias altas con furosemida, especialmente en insuficiencia cardiaca descompensada, sobrecarga hídrica o ERC; diferenciar del AAS antiagregante en dosis bajas (<=100 mg/día) y de los salicilatos de uso tópico localizado (DRG-ACIDO-SALICILICO, DRG-SALICILATO-METILO), que solo implican riesgo sistémico si se aplican sobre grandes superficies. Vigilar respuesta diurética, peso, función renal y salicilismo.",
     "monitoring_required": "Salicilemia (si dosis altas), síntomas cocleares/acúfenos y respuesta diurética.",
     "patient_risk_modifiers": [
-      "Dosis altas de ácido acetilsalicílico",
-      "Insuficiencia renal"
+      "Salicilatos sistémicos en dosis antiinflamatorias altas (AAS alto o diflunisal)",
+      "Insuficiencia cardiaca o sobrecarga hídrica",
+      "Insuficiencia renal",
+      "Aplicación tópica extensa/oclusiva (excepcional en ácido salicílico/salicilato de metilo)"
     ],
     "mechanism": "Competencia por la secreción tubular proximal de ácidos orgánicos e inhibición de prostaglandinas renales por salicilatos (p. 1046).",
     "aucr_or_magnitude": null,
@@ -8114,18 +8116,18 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Riesgo aumentado de hiperpotasemia en ERC diabética al combinar finerenona con IECA (requiere vigilancia estrecha de K+ aunque la combinación terapéutica sea habitual en ERC diabética; p. 1053).",
     "onset_window": "days_weeks",
-    "action_now": "Verificar K+ sérico y TFG/CrCl antes de iniciar (ajustar inicio a 10 mg si CrCl <=60 mL/min; no iniciar si CrCl <=25 mL/min o hiperpotasemia) y monitorizar K+ periódicamente.",
-    "monitoring_required": "K+ sérico basal, a las 4 semanas y periódicamente, más creatinina/eGFR.",
+    "action_now": "Verificar K+ sérico y eGFR (en mL/min/1,73 m², no CrCl) antes de iniciar finerenona con IECA: iniciar 20 mg/día si eGFR >=60 mL/min/1,73 m², 10 mg/día si eGFR >=25 a <60 mL/min/1,73 m², y NO recomendar inicio si eGFR <25 mL/min/1,73 m² o hiperpotasemia basal; guiar continuación y titulación según K+ sérico (DailyMed KERENDIA §2.2 Tabla 1, setid fc726765-5d5a-4d6e-b037-b847bda9fb7c).",
+    "monitoring_required": "Potasio sérico basal, a las 4 semanas y periódicamente, más eGFR (mL/min/1,73 m²).",
     "patient_risk_modifiers": [
-      "CrCl <=60 mL/min",
-      "Diabetes tipo 2",
+      "eGFR >=25 a <60 mL/min/1,73 m² (o <25 mL/min/1,73 m²)",
+      "Hiperpotasemia basal o suplementos de K+",
       "Adición de AINE (Triple Whammy)"
     ],
     "mechanism": "Inhibición dual de la vía aldosterona-MR que reduce la excreción distal de potasio (pp. 1053, 1215).",
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1053; Cap. 33 p. 1215.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1053; Cap. 33 p. 1215; DailyMed KERENDIA §2.2 Tabla 1 (setid fc726765-5d5a-4d6e-b037-b847bda9fb7c, eff. 2026-12-17).",
     "validation_status": "validated"
   },
   {
@@ -8141,18 +8143,18 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Riesgo aditivo de hiperpotasemia clínicamente relevante en ERC diabética al combinar finerenona con ARA2 (p. 1053).",
     "onset_window": "days_weeks",
-    "action_now": "Controlar K+ y CrCl antes del inicio (10 mg/día si CrCl <=60 mL/min; contraindicada si CrCl <=25 mL/min) y vigilar K+ en seguimiento.",
-    "monitoring_required": "Potasio sérico y creatinina/CrCl seriados.",
+    "action_now": "Verificar K+ sérico y eGFR (en mL/min/1,73 m², no CrCl) antes de iniciar finerenona con ARA2: iniciar 20 mg/día si eGFR >=60 mL/min/1,73 m², 10 mg/día si eGFR >=25 a <60 mL/min/1,73 m², y NO recomendar inicio si eGFR <25 mL/min/1,73 m² o hiperpotasemia basal; guiar continuación y titulación según K+ sérico (DailyMed KERENDIA §2.2 Tabla 1, setid fc726765-5d5a-4d6e-b037-b847bda9fb7c).",
+    "monitoring_required": "Potasio sérico basal, a las 4 semanas y periódicamente, más eGFR (mL/min/1,73 m²).",
     "patient_risk_modifiers": [
-      "ERC estadio 3-4",
-      "Suplementos ocultos de K+",
-      "Uso de AINE"
+      "eGFR >=25 a <60 mL/min/1,73 m² (o <25 mL/min/1,73 m²)",
+      "Hiperpotasemia basal o suplementos de K+",
+      "Adición de AINE (Triple Whammy)"
     ],
     "mechanism": "Bloqueo combinado del receptor AT1 y receptor de mineralocorticoides con retención renal de potasio (pp. 1053, 1215).",
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1053; Cap. 33 p. 1215.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1053; Cap. 33 p. 1215; DailyMed KERENDIA §2.2 Tabla 1 (setid fc726765-5d5a-4d6e-b037-b847bda9fb7c, eff. 2026-12-17).",
     "validation_status": "validated"
   },
   {
@@ -10764,9 +10766,9 @@
     "target_family_id": "FAM-NSAID",
     "interaction_type": "pharmacodynamic",
     "severity_tier": "major_action_required",
-    "clinical_consequence": "Atenuación del efecto natriurético, diurético y antihipertensivo de furosemida, descompensación de insuficiencia cardiaca/edema y riesgo de IRA.",
+    "clinical_consequence": "Atenuación del efecto natriurético, diurético y antihipertensivo de furosemida por AINE/salicilatos sistémicos en dosis antiinflamatorias, con descompensación de insuficiencia cardiaca/edema y riesgo de IRA (conciliado con INT-CH29-024). NO extrapolar automáticamente esta exposición sistémica a salicilatos de uso tópico limitado (DRG-ACIDO-SALICILICO, DRG-SALICILATO-METILO) ni a AAS antiagregante en dosis bajas (<=100 mg/día).",
     "onset_window": "days_weeks",
-    "action_now": "Evitar AINE en insuficiencia cardiaca descompensada o sobrecarga hídrica bajo furosemida; optar por paracetamol y vigilar peso, diuresis y función renal.",
+    "action_now": "Evitar AINE sistémicos y salicilatos en dosis antiinflamatorias altas en pacientes con insuficiencia cardiaca descompensada, sobrecarga hídrica o ERC bajo furosemida; optar por paracetamol y vigilar peso, diuresis y función renal. Diferenciar según vía y dosis: uso tópico localizado de salicilatos en piel íntegra y AAS antiagregante <=100 mg/día no equivalen a un AINE sistémico.",
     "monitoring_required": "Diuresis, peso diario, signos de congestión, creatinina y electrolitos.",
     "patient_risk_modifiers": [
       "Insuficiencia cardiaca",
@@ -13780,7 +13782,7 @@
     "severity_tier": "moderate_monitor",
     "clinical_consequence": "Aumento de efectos anticolinérgicos periféricos (xerostomía, retención urinaria, estreñimiento, taquicardia, visión borrosa) especialmente en adultos mayores.",
     "onset_window": "days_weeks",
-    "action_now": "Vigilar estrechamente carga anticolinérgica total; en pacientes con HPB o glaucoma, considerar alternativas antidepresivas sin actividad antimuscarínica (p. ej., ISRS).",
+    "action_now": "Vía inhalada de baja absorción sistémica (diferenciada de antimuscarínicos sistémicos en INT-CH18-040/041): vigilar carga anticolinérgica total al asociar tiotropio inhalado con antidepresivos tricíclicos (incluida clomipramina); en pacientes susceptibles (adultos mayores, HPB/obstrucción urinaria o glaucoma de ángulo estrecho no controlado), evitar la combinación o sustituir el tricíclico por un ISRS sin afinidad M1.",
     "monitoring_required": "Evaluación clínica de retención urinaria, visión borrosa, frecuencia cardiaca y xerostomía.",
     "patient_risk_modifiers": [
       "elderly",
@@ -13791,7 +13793,7 @@
     "aucr_or_magnitude": "Aumento de carga anticolinérgica periférica",
     "evidence_level": "pharmacological",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 380-383; Cap. 11 pp. 380-383.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 380-383.",
     "validation_status": "validated"
   },
   {
@@ -13807,7 +13809,7 @@
     "severity_tier": "moderate_monitor",
     "clinical_consequence": "Potenciación de efectos anticolinérgicos periféricos (xerostomía, retención urinaria, estreñimiento y visión borrosa).",
     "onset_window": "days_weeks",
-    "action_now": "Valorar carga anticolinérgica en adultos mayores y evitar en obstrucción urinaria o glaucoma de ángulo estrecho no controlado.",
+    "action_now": "Vía inhalada de baja absorción sistémica (diferenciada de antimuscarínicos sistémicos en INT-CH18-040/041): vigilar carga anticolinérgica total al asociar glucopirrolato inhalado con antidepresivos tricíclicos (incluida clomipramina); en pacientes susceptibles (adultos mayores, HPB/obstrucción urinaria o glaucoma de ángulo estrecho no controlado), evitar la combinación o sustituir el tricíclico por un ISRS sin afinidad M1.",
     "monitoring_required": "Vigilancia de síntomas urinarios, oculares y digestivos.",
     "patient_risk_modifiers": [
       "elderly",
@@ -13818,7 +13820,7 @@
     "aucr_or_magnitude": "Carga anticolinérgica periférica aditiva",
     "evidence_level": "pharmacological",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 382-383; Cap. 11 pp. 382-383.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 382-383.",
     "validation_status": "validated"
   },
   {
@@ -18556,10 +18558,10 @@
     "target_drug_id": "DRG-FUROSEMIDA",
     "target_family_id": null,
     "interaction_type": "pharmacodynamic",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Potencial aumento de ototoxicidad y elevación de niveles valle de plazomicina si furosemida induce hipovolemia.",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sinergia de ototoxicidad cocleovestibular y nefrotoxicidad de clase aminoglucósido-diurético de asa, con elevación de concentraciones valle de plazomicina si furosemida induce hipovolemia (conciliado con INT-T181-A2-041).",
     "onset_window": "days_weeks",
-    "action_now": "Mantener euvolemia y controlar valle de plazomicina (<3 mcg/mL), creatinina y síntomas otológicos.",
+    "action_now": "Evitar la coadministración sistémica de plazomicina con furosemida siempre que sea posible (sin excepción documentada frente a la regla de clase INT-T181-A2-041); si es indispensable, mantener euvolemia, administrar furosemida en infusión lenta (<=4 mg/min) y controlar valle de plazomicina (<3 mcg/mL), creatinina y síntomas otológicos.",
     "monitoring_required": "Creatinina sérica, niveles valle de plazomicina y vigilancia auditiva/vestibular.",
     "patient_risk_modifiers": [
       "Hipovolemia",
@@ -18582,10 +18584,10 @@
     "target_drug_id": "DRG-FUROSEMIDA",
     "target_family_id": null,
     "interaction_type": "pharmacodynamic",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Riesgo potencial de ototoxicidad y acumulación renal ante depleción de volumen inducida por furosemida.",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sinergia de ototoxicidad cocleovestibular y nefrotoxicidad de clase aminoglucósido-diurético de asa y acumulación renal ante depleción de volumen inducida por furosemida (conciliado con INT-T181-A2-041).",
     "onset_window": "days_weeks",
-    "action_now": "Vigilar estado de hidratación, función renal y síntomas cocleovestibulares.",
+    "action_now": "Evitar la coadministración sistémica de netilmicina con furosemida siempre que sea posible (sin excepción documentada frente a la regla de clase INT-T181-A2-041); si es indispensable, mantener euvolemia, administrar furosemida en infusión lenta (<=4 mg/min) y vigilar función renal, niveles plasmáticos y síntomas cocleovestibulares.",
     "monitoring_required": "Creatinina sérica, niveles plasmáticos y síntomas auditivos/vestibulares.",
     "patient_risk_modifiers": [
       "Depleción de volumen",
@@ -22380,7 +22382,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Sinergismo de ototoxicidad (tinnitus, hipoacusia reversible o sordera permanente) y nefrotoxicidad.",
     "onset_window": "hours",
-    "action_now": "Evitar coadministración siempre que sea posible; si es indispensable, usar la mínima dosis eficaz de furosemida en infusión lenta (≤4 mg/min) y vigilar función auditiva y renal.",
+    "action_now": "Evitar coadministración sistémica de furosemida con aminoglucósidos (incluidos gentamicina, plazomicina y netilmicina; conciliado con INT-CH59-020 e INT-CH59-021) siempre que sea posible; si es indispensable, mantener euvolemia, usar la mínima dosis eficaz de furosemida en infusión lenta (<=4 mg/min) y vigilar función auditiva, niveles valle y creatinina (Goodman 14e Cap. 29 p. 1045; DailyMed Gentamicin, setid 449c9a41-d61e-49fd-b5e3-d76f74b92acf).",
     "monitoring_required": "Signos cocleovestibulares (tinnitus, vértigo, hipoacusia), niveles valle de aminoglucósido y creatinina.",
     "patient_risk_modifiers": [
       "Insuficiencia renal (t1/2 prolongada)",
@@ -22390,7 +22392,7 @@
     "aucr_or_magnitude": null,
     "evidence_level": "clinical",
     "justified_alternatives": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1045.",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 29 (Edwin K. Jackson), p. 1045; DailyMed Gentamicin Warnings (setid 449c9a41-d61e-49fd-b5e3-d76f74b92acf, eff. 2023-01-26).",
     "validation_status": "validated"
   },
   {
@@ -22978,7 +22980,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Retencion renal de metotrexato y su metabolito 7-hidroximetotrexato, aumentando riesgo de mielosupresion, mucositis, hepatotoxicidad y fallo renal agudo.",
     "onset_window": "24-72 h en regimenes de dosis altas de metotrexato",
-    "action_now": "EVITAR o suspender temporalmente el IBP durante esquemas de metotrexato en dosis altas (considerar ranitidina/antagonista H2); vigilar toxicidad incluso en dosis bajas de artritis/Crohn.",
+    "action_now": "EVITAR o suspender temporalmente el IBP durante esquemas de metotrexato en dosis altas: preferir un antagonista H2 disponible como famotidina (alineado con ALT-CH53-002); si se considera ranitidina, verificar previamente disponibilidad comercial vigente y formulación libre de NDMA en el mercado local (retirada en varios países según DRG-RANITIDINA). Vigilar toxicidad incluso en dosis bajas de artritis/Crohn.",
     "monitoring_required": "Concentraciones sericas de metotrexato, hemograma, creatinina y transaminasas.",
     "patient_risk_modifiers": [
       "Quimioterapia con metotrexato en dosis altas",
@@ -22988,7 +22990,16 @@
     "aucr_or_magnitude": "Incremento de exposicion y prolongacion de semivida de metotrexato",
     "evidence_level": "clinical",
     "justified_alternatives": [
-      "DRG-RANITIDINA"
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Antagonista H2 alineado con ALT-CH53-002 sin inhibición tubular de metotrexato ni retiros por impureza NDMA (Cap. 53 pp. 2008-2010)."
+      },
+      {
+        "drug_id": "DRG-RANITIDINA",
+        "inn_es": "Ranitidina",
+        "rationale": "Solo si existe presentación comercial autorizada y libre de NDMA en el mercado local (retirada en varios países; preferir famotidina según ALT-CH53-002)."
+      }
     ],
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53 p. 2008; Cap. 55 p. 2094",
     "validation_status": "validated"
@@ -23197,7 +23208,7 @@
     "severity_tier": "major_action_required",
     "clinical_consequence": "Aumento marcado de concentraciones plasmaticas de fenitoina con riesgo de toxicidad cerebelosa y encefalopatia.",
     "onset_window": "24-72 h tras iniciar cimetidina",
-    "action_now": "EVITAR cimetidina; sustituir por pantoprazol o ranitidina si se requiere antisecretor.",
+    "action_now": "EVITAR cimetidina; sustituir por pantoprazol o famotidina (alineado con ALT-CH53-002) si se requiere antisecretor. Si se considera ranitidina, verificar disponibilidad comercial vigente y formulación libre de NDMA según país/mercado (retiros documentados en DRG-RANITIDINA).",
     "monitoring_required": "Concentraciones sericas de fenitoina, marcha y nistagmo.",
     "patient_risk_modifiers": [
       "Cinetica no lineal de fenitoina",
@@ -23207,8 +23218,21 @@
     "aucr_or_magnitude": "Elevacion clinicamente significativa del AUC de fenitoina",
     "evidence_level": "clinical",
     "justified_alternatives": [
-      "DRG-PANTOPRAZOL",
-      "DRG-RANITIDINA"
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "IBP con mínima inhibición de CYP2C9/CYP2C19 frente a cimetidina (Cap. 53 p. 2010)."
+      },
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Antagonista H2 alineado con ALT-CH53-002 sin inhibición CYP relevante y con disponibilidad vigente (Cap. 53 pp. 2009-2010)."
+      },
+      {
+        "drug_id": "DRG-RANITIDINA",
+        "inn_es": "Ranitidina",
+        "rationale": "Solo si existe presentación comercial autorizada y libre de NDMA en el mercado local (retirada en varios países; preferir famotidina según ALT-CH53-002)."
+      }
     ],
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53, p. 2010",
     "validation_status": "validated"
@@ -23285,7 +23309,7 @@
     "severity_tier": "moderate_monitor",
     "clinical_consequence": "Aumento de concentraciones plasmaticas de metoprolol con riesgo de bradicardia excesiva e hipotension.",
     "onset_window": "24-72 h",
-    "action_now": "Preferir ranitidina o un IBP sin inhibicion CYP2D6; si se mantiene cimetidina, vigilar pulso y presion arterial.",
+    "action_now": "Preferir famotidina (alineado con ALT-CH53-002) o pantoprazol (IBP sin inhibición relevante de CYP2D6); si se considera ranitidina, verificar previamente disponibilidad comercial vigente y formulación libre de NDMA según mercado local (DRG-RANITIDINA). Si se mantiene cimetidina, vigilar pulso y presión arterial.",
     "monitoring_required": "Frecuencia cardiaca, presion arterial y ECG si bradicardia.",
     "patient_risk_modifiers": [
       "Metabolizadores rapidos CYP2D6",
@@ -23295,8 +23319,21 @@
     "aucr_or_magnitude": "Aumento moderado de exposicion a metoprolol",
     "evidence_level": "clinical",
     "justified_alternatives": [
-      "DRG-RANITIDINA",
-      "DRG-PANTOPRAZOL"
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Antagonista H2 alineado con ALT-CH53-002 sin inhibición CYP2D6 relevante y con disponibilidad vigente (Cap. 53 pp. 2009-2010)."
+      },
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "IBP sin inhibición relevante de CYP2D6 (Cap. 53 p. 2010)."
+      },
+      {
+        "drug_id": "DRG-RANITIDINA",
+        "inn_es": "Ranitidina",
+        "rationale": "Solo si existe presentación comercial autorizada y libre de NDMA en el mercado local (retirada en varios países; preferir famotidina según ALT-CH53-002)."
+      }
     ],
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 53, p. 2010",
     "validation_status": "validated"
@@ -28603,6 +28640,66 @@
       }
     ],
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1622; FDA label ANDEMBRY (setid 07b0b671-db81-49f0-a402-0c0219db7fa2, pub. 2025-06-30).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH14-073",
+    "source_chapter_id": "CH-14",
+    "source_pages": "pp. 486-487",
+    "source_section": "Silodosina + Inhibidores potentes de CYP3A4 - Contraindicación",
+    "drug_a_id": "DRG-SILODOSINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Incremento marcado de la exposición sistémica a silodosina (ketoconazol multiplica el AUC por 3,2×) con riesgo elevado de hipotensión ortostática sintomática, síncope y mareo grave; la glucuronidación vía UGT2B7 no elimina la contraindicación con inhibidores potentes de CYP3A4.",
+    "onset_window": "hours",
+    "action_now": "CONTRAINDICADA la coadministración de silodosina con inhibidores potentes de CYP3A4 (claritromicina, itraconazol, ketoconazol, ritonavir y clase). Suspender o seleccionar una alternativa urológica/antiinfecciosa sin inhibición potente de CYP3A4 (DailyMed Silodosin §§4 y 5.4, setid 365a86b3-748a-465d-b489-dba1479be670).",
+    "monitoring_required": "Presión arterial ortostática y síntomas de hipotensión/síncope si hubo exposición accidental.",
+    "patient_risk_modifiers": [
+      "Uso de claritromicina, itraconazol, ketoconazol o ritonavir",
+      "Adultos mayores",
+      "Hipotensión ortostática basal o antihipertensivos concomitantes"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 que reduce el aclaramiento metabólico de silodosina elevando su exposición plasmática (~3,2× con ketoconazol; DailyMed Silodosin §§4 y 5.4).",
+    "aucr_or_magnitude": "AUCR 3,2× con ketoconazol (DailyMed Silodosin §§4 y 5.4)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 486-487; DailyMed Silodosin §§4 y 5.4 (setid 365a86b3-748a-465d-b489-dba1479be670, eff. 2026-11-24).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH18-041",
+    "source_chapter_id": "CH-18",
+    "source_pages": "pp. 631, 633",
+    "source_section": "Clomipramina + Tolterodina (antimuscarínico sistémico) - Carga anticolinérgica aditiva",
+    "drug_a_id": "DRG-CLOMIPRAMINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-TOLTERODINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Efectos anticolinérgicos sistémicos graves aditivos: delirium anticolinérgico, taquicardia, retención urinaria aguda, estreñimiento grave/íleo paralítico, visión borrosa e hipertermia anhidrótica.",
+    "onset_window": "hours",
+    "action_now": "Evitar asociar tolterodina (antimuscarínico sistémico) con clomipramina; si el paciente requiere antidepresivo, preferir ISRS sin afinidad M1 (p. ej. sertralina o escitalopram).",
+    "monitoring_required": "Estado mental, diuresis/residuo posmiccional, tránsito intestinal y frecuencia cardiaca.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Hiperplasia prostática benigna",
+      "Glaucoma de ángulo estrecho"
+    ],
+    "mechanism": "Clomipramina posee potente afinidad antagonista sobre receptores colinérgicos muscarínicos (Ki 37 nM, Cuadro 18-4 p. 631), sumándose al bloqueo muscarínico sistémico de tolterodina (p. 633).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ESCITALOPRAM",
+        "inn_es": "Escitalopram",
+        "rationale": "ISRS con afinidad despreciable por receptores muscarínicos (Ki 1240 nM, Cuadro 18-4 p. 631)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 631, 633.",
     "validation_status": "validated"
   }
 ]

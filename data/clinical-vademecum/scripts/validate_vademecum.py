@@ -224,6 +224,46 @@ CONTEXT_PREDICATE_MAP: dict[str, dict] = {
         "metric": "gestational_weeks", "op": ">", "min": 32.0,
         "cie10": ["O09", "Z34"], "flags": ["third_trimester_pregnancy"],
     },
+    "citalopram_age_gt_60_or_cyp2c19_max_20mg": {
+        "metric": "age_years", "op": ">", "min": 60.0,
+        "flags": ["elderly", "cyp2c19_poor_metabolizer", "cyp2c19_inhibitor", "hepatic_impairment"],
+    },
+    "finerenone_egfr_lt_25_not_recommended": {
+        "metric": "egfr_ml_min", "op": "<", "min": 25.0,
+        "cie10": ["N18.4", "N18.5"], "flags": ["hyperkalemia", "ckd"],
+    },
+    "finerenone_egfr_25_to_60_start_10mg": {
+        "metric": "egfr_ml_min", "op": "between", "min": 25.0, "max": 59.9,
+        "cie10": ["N18.3", "E11.2"], "flags": ["diabetic_nephropathy"],
+    },
+    "eptifibatide_crcl_lt_50_halve_infusion": {
+        "metric": "crcl_ml_min", "op": "<", "min": 50.0,
+        "cie10": ["N18.3", "N18.4", "N18.5"], "flags": ["ckd"],
+    },
+    "eptifibatide_dialysis_contraindicated": {
+        "metric": "boolean_flag", "op": "any_match",
+        "cie10": ["Z99.2", "N18.6"], "flags": ["dialysis", "renal_dialysis"],
+    },
+    "edoxaban_renal_weight_pgp_adjust": {
+        "metric": "crcl_ml_min", "op": "<", "min": 50.0,
+        "cie10": ["N18.3", "N18.4", "N18.5"], "flags": ["weight_le_60kg", "pgp_inhibitor", "dialysis"],
+    },
+    "edoxaban_nvaf_crcl_gt_95_avoid": {
+        "metric": "crcl_ml_min", "op": ">", "min": 95.0,
+        "cie10": ["I48"], "flags": ["crcl_gt_95", "nvaf", "atrial_fibrillation"],
+    },
+    "prasugrel_prior_stroke_or_tia_contraindicated": {
+        "metric": "boolean_flag", "op": "any_match",
+        "cie10": ["I63", "I64", "G45", "Z86.73"], "flags": ["prior_stroke", "prior_tia"],
+    },
+    "prasugrel_age_ge_75_avoid": {
+        "metric": "age_years", "op": ">=", "min": 75.0,
+        "flags": ["elderly", "age_ge_75"],
+    },
+    "prasugrel_weight_lt_60kg_reduce": {
+        "metric": "weight_kg", "op": "<", "min": 60.0,
+        "flags": ["weight_lt_60kg"],
+    },
     "pregnancy_fetopathy_contraindicated": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy"]},
     "pregnancy_contraindicated": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy"]},
     "pregnancy_avoid": {"metric": "boolean_flag", "op": "equals", "flags": ["pregnancy"]},
