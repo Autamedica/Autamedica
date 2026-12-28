@@ -967,6 +967,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "name_es": "Bloqueadores de la producción de ácido que compiten con potasio (P-CAB)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2024-2025",
+    "category": "gastrointestinal_acid_suppression",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Bases débiles que se acumulan a altas concentraciones en los canalículos de la célula parietal, se protonan y se unen de forma competitiva y reversible al sitio de unión de K+ de la H+/K+-ATPasa (tanto en conformación activa como inactiva), logrando supresión ácida máxima desde la primera dosis sin necesidad de activación ácida ni dependencia de las comidas (pp. 2011-2012).",
+    "class_guardia_alerts": [
+      "Efecto máximo desde el día 1 de tratamiento y mayor supresión ácida nocturna que los IBP por disociación lenta del objetivo (pp. 2011-2012).",
+      "Eliminación independiente de CYP2C19 (menor variabilidad farmacogenética que los IBP); vonoprazan se metaboliza principalmente por CYP3A4/5 (p. 2012).",
+      "Disponibilidad regulatoria variable por país (descritos en Goodman 14e principalmente en Asia y estudios en EE. UU./Europa; pp. 2011-2012, 2024)."
+    ],
+    "cross_reactivity_notes": "Estructura heterogénea dentro de la clase (derivado pirimidínico revaprazan, bencimidazol tegoprazan y pirrólico vonoprazan); comparten mecanismo competitivo de K+ sin alergia cruzada estructural obligada (p. 2011).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2024-2025.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-BLOQUEADORES-ALFA-NO-SELECTIVOS",
     "name_es": "Antagonistas no selectivos de los receptores adrenérgicos α",
     "parent_family_id": null,
@@ -2123,6 +2142,25 @@
     "cross_reactivity_notes": "Contraindicados en obstruccion mecanica GI, perforacion o hemorragia digestiva; interaccion aditiva con antagonistas D2 centrales y farmacos que prolongan el QT.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 54, pp. 2032-2034, 2065, 2077; Cap. 15, p. 544",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "name_es": "Fármacos protectores de la mucosa gástrica y citoprotectores",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2014, 2018, 2023, 2025",
+    "category": "gastrointestinal_mucosal_protection",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Agentes con acción local o citoprotectora que refuerzan la barrera mucosa gastroduodenal formando polímeros adherentes resistentes a pepsina sobre el cráter ulceroso (sucralfato) o incrementando la generación mucosa de prostaglandinas y factores de defensa (rebamipida, ecabet, carbenoxolona) (pp. 2013-2014).",
+    "class_guardia_alerts": [
+      "Sucralfato requiere pH <4 para formar gel protector y puede disminuir la absorción de múltiples fármacos (fenitoína, digoxina, cimetidina, ketoconazol, fluoroquinolonas): separar >=2 h y evitar antiácidos +/-30 min (p. 2013).",
+      "Evitar sucralfato en insuficiencia renal por riesgo de sobrecarga de aluminio (p. 2013).",
+      "Carbenoxolona inhibe la 11beta-hidroxiesteroide deshidrogenasa provocando hipopotasemia e hipertensión por exceso mineralocorticoide (p. 2014)."
+    ],
+    "cross_reactivity_notes": "Estructuras químicamente diversas (polisacárido sulfatado con Al(OH)3, derivados aminoacídicos y triterpenoide derivado de regaliz) sin reactividad cruzada inmune compartida (pp. 2013-2014).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013-2014, 2018, 2023, 2025.",
     "validation_status": "validated"
   },
   {

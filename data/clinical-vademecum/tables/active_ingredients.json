@@ -1830,6 +1830,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-BICARBONATO-SODIO",
+    "inn_es": "Bicarbonato de sodio",
+    "inn_en": "Sodium bicarbonate",
+    "dcb_pt": "Bicarbonato de sódio",
+    "synonyms": [
+      "Bicarbonato de sodio",
+      "Sodium bicarbonate",
+      "NaHCO3"
+    ],
+    "family_id": "FAM-CATIONES-ANTIACIDOS",
+    "pk_classifier_families": [],
+    "category": "Antiácido oral soluble absorbible de acción rápida",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2014, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Alivio sintomático rápido y temporal de pirosis, indigestión ácida y reflujo ácido leve agudo (pp. 2013-2014, 2025; FDA label)"
+    ],
+    "mechanism_of_action": "Base débil altamente hidrosoluble que neutraliza de manera rápida el HCl intraluminal gástrico generando liberación de CO2 y absorción rápida de cargas alcalinas y sodio sistémicos (pp. 2013-2014).",
+    "pk_oral_bioavailability": "Muy soluble en agua y de rápida absorción gástrica y sistémica comparado con antiácidos de Al3+/Ca2+/Mg2+ (pp. 2013-2014).",
+    "pk_half_life": "Eliminación gástrica ~30 min en ayunas (prolongada ~2 a 3 h con alimentos; p. 2014).",
+    "pk_protein_binding": "No aplicable (electrolito/bicarbonato sistémico).",
+    "metabolism_pathway": "Reacción ácido-base gástrica (HCl -> NaCl + H2O + CO2) y equilibrio ácido-base sistémico (pp. 2013-2014).",
+    "elimination_route": "Excreción renal de carga de sodio y bicarbonato, elevando el pH urinario ~1 unidad de pH (p. 2014).",
+    "guardia_adult_dosing": "Antiácido oral en adultos (comprimidos de 650 mg; tragar enteros o disolver en agua): adultos <60 años: 1 a 4 comprimidos (650 a 2600 mg) VO cada 4 h (máx. 24 comprimidos / 15.6 g en 24 h); adultos >=60 años: 1 a 2 comprimidos (650 a 1300 mg) VO cada 4 h (máx. 12 comprimidos / 7.8 g en 24 h). No usar dosis máxima >2 semanas; precaución en dieta hiposódica, insuficiencia cardiaca o renal [FDA label: Sodium Bicarbonate 10 gr. (650 mg), setid 0a0cc46d-372e-4175-932a-065e82d8d353, pub. 2026-04-13].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "PRECAUCIÓN / EVITAR USO REPETIDO en insuficiencia renal: la rápida absorción de cargas de sodio y álcali produce retención hidrosalina, alcalosis metabólica y riesgo en nefrópatas e insuficiencia cardiaca (pp. 2013-2014, 2025).",
+    "hepatic_adjustment_summary": "Vigilar retención hidrosalina en cirrosis con ascitis por sobrecarga de sodio (p. 2013).",
+    "pregnancy_lactation_summary": "Evitar antiácidos con alta carga de Na+ en embarazo si existe hipertensión o edema; preferir antiácidos de Ca2+/Mg2+/Al3+ o sucralfato (pp. 2013, 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013-2014, 2025; FDA label setid 0a0cc46d-372e-4175-932a-065e82d8d353 (2026-04-13).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BISOPROLOL",
     "inn_es": "Bisoprolol",
     "inn_en": "Bisoprolol",
@@ -2317,6 +2352,76 @@
     "pk_classifier_families": [
       "FAM-INDUCTORES-FUERTES-CYP"
     ]
+  },
+  {
+    "id": "DRG-CARBENOXOLONA",
+    "inn_es": "Carbenoxolona",
+    "inn_en": "Carbenoxolone",
+    "dcb_pt": "Carbenoxolona",
+    "synonyms": [
+      "Carbenoxolona",
+      "Carbenoxolone"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Derivado del ácido glicirrícico (sin pauta posológica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento histórico de la enfermedad ulcerosa en Europa (descrito con poco éxito y toxicidad mineralocorticoide en Cap. 53 p. 2014)"
+    ],
+    "mechanism_of_action": "Derivado del ácido glicirrícico de la raíz de regaliz; además de efecto mucoprotector, inhibe la isoenzima 11beta-hidroxiesteroide deshidrogenasa tipo I/II que protege al receptor mineralocorticoide de la activación por cortisol en la nefrona distal (p. 2014).",
+    "pk_oral_bioavailability": "Absorción sistémica suficiente para producir actividad mineralocorticoide renal (p. 2014; sin PK numérica en Cap. 53).",
+    "pk_half_life": "No cuantificada en Cap. 53.",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Inhibición sistémica de 11beta-hidroxiesteroide deshidrogenasa (p. 2014).",
+    "elimination_route": "No especificada en Cap. 53.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Evitar por pseudohiperaldosteronismo (hipopotasemia e hipertensión); sin dosis adulta numérica en Goodman 14e, openFDA (HTTP 404) ni DailyMed (0 registros).",
+    "hepatic_adjustment_summary": "Sin datos posológicos ni de ajuste hepático en Goodman 14e, openFDA ni DailyMed.",
+    "pregnancy_lactation_summary": "Evitar por hipopotasemia e hipertensión inducidas por activación mineralocorticoide; sin datos en embarazo/lactancia ni aprobación FDA.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CARBONATO-CALCIO",
+    "inn_es": "Carbonato de calcio",
+    "inn_en": "Calcium carbonate",
+    "dcb_pt": "Carbonato de cálcio",
+    "synonyms": [
+      "Carbonato de calcio",
+      "Calcium carbonate",
+      "CaCO3",
+      "Tums"
+    ],
+    "family_id": "FAM-CATIONES-ANTIACIDOS",
+    "pk_classifier_families": [],
+    "category": "Antiácido oral de acción rápida con liberación de CO2 y absorción parcial de Ca2+",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2013-2014, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Alivio sintomático rápido y temporal de acidez gástrica, pirosis y reflujo ácido leve episódico (pp. 2013-2014, 2025; FDA label)"
+    ],
+    "mechanism_of_action": "Neutraliza rápida y eficazmente el H+ gástrico liberando CO2 en la luz gástrica; ~15% del Ca2+ oral se absorbe y puede estimular secreción ácida de rebote (pp. 2013-2014).",
+    "pk_oral_bioavailability": "Casi 15% del Ca2+ administrado por vía oral se absorbe, pudiendo provocar hipercalcemia transitoria (p. 2014).",
+    "pk_half_life": "Eliminación gástrica ~30 min en ayunas (prolongada ~2 a 3 h con alimentos; p. 2014).",
+    "pk_protein_binding": "No aplicable como fármaco orgánico (Ca2+ sérico circula libre, unido a albúmina y en complejos).",
+    "metabolism_pathway": "Reacción intraluminal con HCl formando CaCl2 + H2O + CO2 (pp. 2013-2014).",
+    "elimination_route": "Excreción fecal mayoritaria del calcio no absorbido y excreción renal de la fracción absorbida; eleva el pH urinario ~1 unidad (p. 2014).",
+    "guardia_adult_dosing": "Antiácido oral en adultos y >=12 años (comprimidos masticables de 750 mg): masticar 2 a 4 comprimidos (1500 a 3000 mg) VO al aparecer síntomas (máx. 10 comprimidos / 7500 mg en 24 h; en embarazo máx. 6 comprimidos / 4500 mg en 24 h; no usar dosis máxima >2 semanas; separar >=2 h de otros fármacos) [FDA label: TUMS extra strength, smoothies (Calcium Carbonate 750 mg), setid 11078d7c-373b-4c7b-b33b-f1deba613fc1, pub. 2024-03-14].",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "PRECAUCIÓN en uremia/insuficiencia renal: tan solo 3 a 4 g/día pueden causar hipercalcemia problemática; dosis altas crónicas con leche provocan síndrome de leche y alcalinos (alcalosis, hipercalcemia e insuficiencia renal; p. 2014).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico en Cap. 53; vigilar estreñimiento y calcemia si se emplea crónicamente.",
+    "pregnancy_lactation_summary": "Utilizable como antiácido ocasional de primera línea en ERGE del embarazo respetando tope diario (máx. 6 comp. de 750 mg/24 h en etiqueta FDA) y separando >=2 h de hierro o tiroxina (pp. 2014, 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013-2014, 2025; FDA label setid 11078d7c-373b-4c7b-b33b-f1deba613fc1 (2024-03-14).",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-CARTEOLOL",
@@ -4552,6 +4657,43 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DEXLANSOPRAZOL",
+    "inn_es": "Dexlansoprazol",
+    "inn_en": "Dexlansoprazole",
+    "dcb_pt": "Dexlansoprazol",
+    "synonyms": [
+      "Dexlansoprazol",
+      "Dexlansoprazole",
+      "Dexilant",
+      "R-lansoprazol"
+    ],
+    "family_id": "FAM-IBP",
+    "pk_classifier_families": [],
+    "category": "Inhibidor de la bomba de protones (enantiómero R de lansoprazol)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2006-2009, 2017, 2020, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) no erosiva sintomática (Cuadro 53-2 p. 2017; p. 2024)",
+      "Curación y tratamiento de mantenimiento de la esofagitis erosiva (Cuadro 53-2 p. 2017; p. 2024)"
+    ],
+    "mechanism_of_action": "Enantiómero R de lansoprazol formulado en cápsulas de liberación prolongada; profármaco que se concentra en los canalículos ácidos de la célula parietal, se convierte en sulfenamida tetracíclica e inactiva de manera covalente e irreversible la H+,K+-ATPasa gástrica (pp. 2007-2008).",
+    "pk_oral_bioavailability": "Absorción rápida en el intestino delgado mediante cápsula de liberación prolongada; los alimentos pueden reducir la tasa sin importancia clínica (pp. 2007-2008).",
+    "pk_half_life": "0.5 a 3 h plasmática de clase (supresión ácida dura 24 a 48 h por unión covalente irreversible a la bomba; p. 2007).",
+    "pk_protein_binding": "Unión elevada a proteínas plasmáticas (p. 2008; no cuantificada por fármaco en Cap. 53).",
+    "metabolism_pathway": "Metabolismo hepático extenso por CYP2C19 y CYP3A4 (pp. 2008, 2024).",
+    "elimination_route": "Metabolismo hepático CYP2C19/CYP3A4 con aclaramiento renal no acumulado cuando se administra cada 24 h (p. 2008).",
+    "guardia_adult_dosing": "ERGE no erosiva en adultos (Cuadro 53-2 p. 2017): 30 mg VO diarios durante 4 semanas. ERGE erosiva en adultos (Cuadro 53-2 p. 2017): 60 mg VO diarios hasta 6 meses, seguido de 30 mg VO diarios hasta 6 meses como mantenimiento. Nota (Cuadro 53-3 nota b p. 2020): no autorizado para el tratamiento de úlceras gastroduodenales activas.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La insuficiencia renal crónica no produce acumulación farmacológica con dosificación de IBP cada 24 h (p. 2008).",
+    "hepatic_adjustment_summary": "Metabolismo hepático amplio por CYP2C19 y CYP3A4; evaluar reducción de dosis en enfermedad hepática grave según perfil de clase (p. 2008).",
+    "pregnancy_lactation_summary": "Reservar en embarazo para ERGE refractaria a antiácidos, alginatos, sucralfato o antagonistas H2; consultar prospecto actualizado (p. 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2006-2009, 2017, 2020, 2024.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DEXMETILFENIDATO",
     "inn_es": "Dexmetilfenidato",
     "inn_en": "Dexmethylphenidate",
@@ -5319,6 +5461,40 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (Farmacoterapia de la depresión y trastornos por ansiedad), pp. 622-635; APP-01 p. 2906.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-ECABET",
+    "inn_es": "Ecabet",
+    "inn_en": "Ecabet",
+    "dcb_pt": "Ecabet",
+    "synonyms": [
+      "Ecabet",
+      "Ecabet sódico"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Citoprotector mucoso gástrico (sin pauta posológica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de la enfermedad ulcerosa, utilizado sobre todo en Japón (p. 2014)"
+    ],
+    "mechanism_of_action": "Agente citoprotector tópico que parece incrementar la formación local de prostaglandinas E2 (PGE2) y prostaciclina (PGI2) en la mucosa gástrica (p. 2014).",
+    "pk_oral_bioavailability": "No cuantificada en Cap. 53.",
+    "pk_half_life": "No cuantificada en Cap. 53.",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "No especificada en Cap. 53.",
+    "elimination_route": "No especificada en Cap. 53.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni de ajuste renal en Goodman 14e, openFDA (HTTP 404) ni DailyMed (0 registros).",
+    "hepatic_adjustment_summary": "Sin datos posológicos ni de ajuste hepático en Goodman 14e, openFDA ni DailyMed.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Goodman 14e, openFDA ni DailyMed; permanece bloqueado en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-EDOXABAN",
@@ -6236,6 +6412,43 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 37 / Ap. I (Natalia Ruiz-Negrón; Donald K. Blumenthal), pp. 1374, 1385, 2911–2912.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-FAMOTIDINA",
+    "inn_es": "Famotidina",
+    "inn_en": "Famotidine",
+    "dcb_pt": "Famotidina",
+    "synonyms": [
+      "Famotidina",
+      "Famotidine",
+      "Pepcid"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "pk_classifier_families": [],
+    "category": "Antagonista competitivo selectivo del receptor H2 de histamina (VO/IV/IM)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2009-2011, 2017, 2024; APP-01 p. 2912",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) no erosiva y pirosis (prescripción y OTC; Cuadro 53-2 p. 2017; pp. 2009-2010)",
+      "Curación de úlcera gástrica y duodenal no complicada (pp. 2010, 2024)",
+      "Prevención de úlceras por estrés en pacientes graves mediante vía intravenosa (Cuadro 53-1 p. 2010; p. 2023)"
+    ],
+    "mechanism_of_action": "Inhibe de manera competitiva y reversible la unión de histamina al receptor H2 acoplado a Gs en la membrana basolateral de la célula parietal, suprimiendo casi 70% de la secreción ácida basal, nocturna y de 24 h sin afinidad clínicamente relevante por CYP450 ni efecto antiandrogénico (pp. 2009-2010).",
+    "pk_oral_bioavailability": "37% (intervalo 20-66%) tras administración oral (APP-01 p. 2912; Tmax 1 a 3 h en Cap. 53 p. 2010, 2.3 [1-4] h en APP-01 p. 2912).",
+    "pk_half_life": "2.5 a 4 h (APP-01 p. 2912; efecto terapéutico IV se mantiene 10 a 12 h, Cap. 53 p. 2010; t1/2 aumenta en insuficiencia renal).",
+    "pk_protein_binding": "20% unido a proteínas plasmáticas (APP-01 p. 2912; Vd 1.1 a 1.4 L/kg).",
+    "metabolism_pathway": "Metabolismo hepático mínimo (<10% a 35% para la clase H2; famotidina muestra la menor interacción CYP junto con nizatidina; p. 2010).",
+    "elimination_route": "65% a 80% excretada en orina sin cambios por filtración glomerular y secreción tubular activa (CL 4.3-6.9 mL/min/kg; ni hemodiálisis ni diálisis peritoneal la eliminan significativamente; p. 2010; APP-01 p. 2912).",
+    "guardia_adult_dosing": "ERGE en adultos (Cuadro 53-2 p. 2017): 10 a 20 mg VO cada 12 h durante un máximo de 12 semanas (no indicado en enfermedad erosiva). Parenteral en pacientes graves (Cuadro 53-1 p. 2010): bolo IV intermitente 20 mg cada 12 h o goteo continuo IV de 1.7 mg/h.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "IMPORTANTE reducir dosis en pacientes con disminución de la depuración de creatinina: excreción renal 65-80% y la hemodiálisis/diálisis peritoneal no eliminan cantidades significativas; riesgo de confusión o delirio en SNC si se acumula (p. 2010; APP-01 p. 2912).",
+    "hepatic_adjustment_summary": "La enfermedad hepática aislada no suele ser indicación para ajustar la dosis (p. 2010).",
+    "pregnancy_lactation_summary": "Cruza la placenta y se excreta en la leche materna; usar con precaución en embarazo tras medidas iniciales (antiácidos/sucralfato; pp. 2010, 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2009-2011, 2017, 2024; APP-01 p. 2912.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-FEBUXOSTAT",
@@ -9398,6 +9611,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-MAGALDRATO",
+    "inn_es": "Magaldrato",
+    "inn_en": "Magaldrate",
+    "dcb_pt": "Magaldrato",
+    "synonyms": [
+      "Magaldrato",
+      "Magaldrate",
+      "Complejo aluminato hidromagnésico"
+    ],
+    "family_id": "FAM-CATIONES-ANTIACIDOS",
+    "pk_classifier_families": [],
+    "category": "Antiácido complejo de aluminato hidromagnésico (sin dosis numérica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Alivio sintomático de acidez y reflujo leve agudo mediante conversión rápida intragástrica a Mg(OH)2 y Al(OH)3 (p. 2014)"
+    ],
+    "mechanism_of_action": "Complejo de aluminato hidromagnésico que se convierte con rapidez en el ácido gástrico en Mg(OH)2 y Al(OH)3 pobremente absorbibles, proporcionando neutralización ácida equilibrada y sostenida (p. 2014).",
+    "pk_oral_bioavailability": "Pobremente absorbible tras conversión a hidróxidos de magnesio y aluminio en el estómago (p. 2014).",
+    "pk_half_life": "Eliminación gástrica ~30 min en ayunas (prolongada ~2 a 3 h con alimentos; p. 2014).",
+    "pk_protein_binding": "No aplicable (acción intraluminal local).",
+    "metabolism_pathway": "Conversión rápida en ácido gástrico a Mg(OH)2 y Al(OH)3 (p. 2014).",
+    "elimination_route": "Excreción predominantemente fecal; la pequeña fracción absorbida de Al3+ y Mg2+ se depura por vía renal (p. 2014).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Evitar en insuficiencia renal por riesgo de acumulación de Al3+ (osteoporosis, encefalopatía, miopatía) y Mg2+; sin dosis adulta numérica en Goodman 14e ni etiquetas activas en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Sin ajuste hepático descrito en Cap. 53 (acción luminal; vigilar estreñimiento por Al3+).",
+    "pregnancy_lactation_summary": "Sin datos posológicos específicos propios en Goodman 14e ni openFDA/DailyMed; permanece bloqueado en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MAPROTILINA",
     "inn_es": "Maprotilina",
     "inn_en": "Maprotiline",
@@ -11397,6 +11645,42 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-NIZATIDINA",
+    "inn_es": "Nizatidina",
+    "inn_en": "Nizatidine",
+    "dcb_pt": "Nizatidina",
+    "synonyms": [
+      "Nizatidina",
+      "Nizatidine",
+      "Axid"
+    ],
+    "family_id": "FAM-ANTAGONISTAS-H2",
+    "pk_classifier_families": [],
+    "category": "Antagonista competitivo del receptor H2 de histamina (oral)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2009-2011, 2017-2018, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) no erosiva en adultos y adolescentes >12 años (Cuadro 53-2 p. 2017; p. 2024)",
+      "Curación de úlcera gástrica y duodenal no complicada (pp. 2010, 2024)"
+    ],
+    "mechanism_of_action": "Antagonista reversible selectivo de los receptores H2 de histamina en la célula parietal gástrica que suprime la secreción ácida basal y nocturna en ~70%, con mínima afinidad por citocromos hepáticos comparado con cimetidina y ranitidina (pp. 2009-2010).",
+    "pk_oral_bioavailability": "Absorción rápida por vía oral (concentraciones séricas máximas en 1 a 3 h; disponible solo para administración oral en Cap. 53 pp. 2009-2010).",
+    "pk_half_life": "1 a 3 h tras administración oral en adultos (rango de clase; p. 2010).",
+    "pk_protein_binding": "Solo una pequeña fracción se une a proteínas plasmáticas (p. 2010).",
+    "metabolism_pathway": "Metabolismo hepático minoritario (<10% a 35%); muy bajo potencial de inhibición CYP hepática (p. 2010).",
+    "elimination_route": "Excreción renal por filtración glomerular y secreción tubular activa (ni hemodiálisis ni diálisis peritoneal eliminan cantidades significativas; p. 2010).",
+    "guardia_adult_dosing": "ERGE en adultos y >12 años (Cuadro 53-2 p. 2017): 150 mg VO cada 12 h (no indicado en enfermedad erosiva). Nota regulatoria (p. 2009): algunos preparados de nizatidina fueron retirados del comercio por problemas de contaminación.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Reducir dosis en pacientes con disminución de la depuración de creatinina por excreción renal predominante (p. 2010).",
+    "hepatic_adjustment_summary": "La hepatopatía por sí misma no suele requerir ajuste de dosis (p. 2010).",
+    "pregnancy_lactation_summary": "EVITAR EN EMBARAZO por efectos secundarios observados en estudios en animales (preferir famotidina o cimetidina si se requiere un H2; p. 2018); se excreta en leche materna (p. 2010).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2009-2011, 2017-2018, 2024.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-NORADRENALINA",
     "inn_es": "Noradrenalina (norepinefrina)",
     "inn_en": "Norepinephrine",
@@ -13267,6 +13551,45 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-RABEPRAZOL",
+    "inn_es": "Rabeprazol",
+    "inn_en": "Rabeprazole",
+    "dcb_pt": "Rabeprazol",
+    "synonyms": [
+      "Rabeprazol",
+      "Rabeprazole",
+      "Pariet",
+      "Aciphex"
+    ],
+    "family_id": "FAM-IBP",
+    "pk_classifier_families": [],
+    "category": "Inhibidor de la bomba de protones (IBP)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2006-2009, 2017, 2020, 2022-2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Enfermedad por reflujo gastroesofágico (ERGE) erosiva en adultos y población pediátrica (Cuadro 53-2 p. 2017; p. 2024)",
+      "Úlcera duodenal activa (hasta 4 semanas) y úlcera gástrica (uso no autorizado por FDA; Cuadro 53-3 p. 2020)",
+      "Erradicación de Helicobacter pylori en terapia combinada (Cuadro 53-4 p. 2022; p. 2024)",
+      "Síndrome de Zollinger-Ellison (p. 2023; p. 2024)"
+    ],
+    "mechanism_of_action": "Profármaco benzimidazol sustituido disponible en gránulos con cubierta entérica y tabletas de liberación prolongada que se protona a sulfenamida en el canalículo ácido parietal e inhibe covalentemente e irreversiblemente la H+,K+-ATPasa gástrica (pp. 2006-2007).",
+    "pk_oral_bioavailability": "Absorción rápida en intestino delgado tras disolución entérica a pH alcalino; administrar 30 min antes de la primera comida del día (pp. 2007-2008).",
+    "pk_half_life": "0.5 a 3 h plasmática de clase (supresión ácida sostenida 24 a 48 h; p. 2007).",
+    "pk_protein_binding": "Unión elevada a proteínas plasmáticas (p. 2008; no cuantificada por fármaco en Cap. 53).",
+    "metabolism_pathway": "Metabolizado ampliamente por citocromos hepáticos (CYP2C19 y CYP3A4) y vías de reducción; puede interactuar con warfarina, atazanavir/nelfinavir y ciclosporina (pp. 2008, 2024).",
+    "elimination_route": "Depuración metabólica hepática sin acumulación en insuficiencia renal crónica con pauta cada 24 h (p. 2008).",
+    "guardia_adult_dosing": "ERGE erosiva en adultos (Cuadro 53-2 p. 2017): 20 mg VO diarios. Úlcera duodenal en adultos (Cuadro 53-3 p. 2020): 20 mg VO cada 24 h hasta 4 semanas (úlcera gástrica: 20 mg VO cada 24 h, uso no autorizado por FDA). Erradicación de H. pylori (Cuadro 53-4 p. 2022): 20 mg VO cada 12 h durante 7 días con antibacterianos. Síndrome de Zollinger-Ellison (p. 2023): iniciar 60 mg VO diarios.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La insuficiencia renal crónica no conduce a acumulación de IBP cuando se administra cada 24 h (p. 2008).",
+    "hepatic_adjustment_summary": "Metabolismo hepático extenso; vigilar tolerabilidad en hepatopatía grave (p. 2008).",
+    "pregnancy_lactation_summary": "Reservar en embarazo para síntomas refractarios a antiácidos, sucralfato o antagonistas H2 (p. 2018).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2006-2009, 2017, 2020, 2022-2024.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-RAMELTEON",
     "inn_es": "Ramelteon",
     "inn_en": "Ramelteon",
@@ -13407,6 +13730,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-REBAMIPIDA",
+    "inn_es": "Rebamipida",
+    "inn_en": "Rebamipide",
+    "dcb_pt": "Rebamipida",
+    "synonyms": [
+      "Rebamipida",
+      "Rebamipide"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Citoprotector mucoso gástrico (sin pauta posológica en Goodman 14e ni FDA/DailyMed)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de la enfermedad ulcerosa gástrica/duodenal en India, partes de Asia y Rusia (p. 2014)"
+    ],
+    "mechanism_of_action": "Citoprotector mucoso que incrementa la generación endógena de prostaglandinas en la mucosa gástrica y depura moléculas reactivas de oxígeno (p. 2014).",
+    "pk_oral_bioavailability": "No cuantificada en Cap. 53.",
+    "pk_half_life": "No cuantificada en Cap. 53.",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "No especificada en Cap. 53.",
+    "elimination_route": "No especificada en Cap. 53.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Sin datos posológicos ni de ajuste renal en Goodman 14e, openFDA (HTTP 404) ni DailyMed (0 registros).",
+    "hepatic_adjustment_summary": "Sin datos posológicos ni de ajuste hepático en Goodman 14e, openFDA ni DailyMed.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Goodman 14e, openFDA ni DailyMed; permanece bloqueada en dose gate.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-REBOXETINA",
     "inn_es": "Reboxetina",
     "inn_en": "Reboxetine",
@@ -13542,6 +13899,40 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-REVAPRAZAN",
+    "inn_es": "Revaprazan",
+    "inn_en": "Revaprazan",
+    "dcb_pt": "Revaprazana",
+    "synonyms": [
+      "Revaprazan",
+      "Revaprazol"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "pk_classifier_families": [],
+    "category": "Bloqueador de ácido competitivo de potasio (P-CAB, derivado pirimidínico)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de la úlcera gástrica, gastritis y úlcera duodenal (pp. 2012, 2017, 2024)"
+    ],
+    "mechanism_of_action": "Derivado pirimidínico que compite reversiblemente con el potasio en la H+/K+-ATPasa de la célula parietal tras protonación canalicular, inhibiendo la bomba activa e inactiva desde la primera dosis (pp. 2011-2012).",
+    "pk_oral_bioavailability": "Absorción oral rápida en ayuno y tras alimentos; Tmax 0.5 a 2 h, efecto máximo en 1 día (p. 2012).",
+    "pk_half_life": "2 a 9 h (rango de clase P-CAB tras administración oral en adultos; p. 2012).",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Eliminación independiente de la actividad de CYP2C19 (p. 2012).",
+    "elimination_route": "No especificada por fármaco individual en Cap. 53 (p. 2012).",
+    "guardia_adult_dosing": "Úlcera gástrica, gastritis y úlcera duodenal en adultos (p. 2012; Cuadro 53-2 p. 2017): 200 mg VO diarios (aprobado en India y Corea del Sur; sin dependencia de comidas).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin datos específicos de ajuste renal en Cap. 53.",
+    "hepatic_adjustment_summary": "Sin datos específicos de ajuste hepático en Cap. 53.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Cap. 53 (solo disponible en Asia según Cap. 53 pp. 2011, 2024).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2024.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-RIBOCICLIB",
@@ -14248,6 +14639,44 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-SUCRALFATO",
+    "inn_es": "Sucralfato",
+    "inn_en": "Sucralfate",
+    "dcb_pt": "Sucralfato",
+    "synonyms": [
+      "Sucralfato",
+      "Sucralfate",
+      "Carafate",
+      "Antepsin"
+    ],
+    "family_id": "FAM-PROTECTORES-MUCOSA-GASTRICA",
+    "pk_classifier_families": [],
+    "category": "Protector tópico de la mucosa gástrica (octasulfato de sacarosa con Al(OH)3)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2013, 2018, 2023, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento inicial de primera línea de la enfermedad por reflujo gastroesofágico durante el embarazo (pp. 2013, 2018, 2025)",
+      "Profilaxis de úlceras por estrés en pacientes críticos sin elevar el pH gástrico ni aumentar neumonía nosocomial (pp. 2013, 2023)",
+      "Mucositis secundaria a radioterapia/quimioterapia, enteropatía pélvica por radiación y proctitis crónica (enema) (p. 2013)"
+    ],
+    "mechanism_of_action": "Octasulfato de sacarosa con Al(OH)3 que a pH ácido (<4) forma enlaces cruzados generando un polímero viscoso adherente que recubre células epiteliales y cráteres ulcerosos hasta 6 h, inhibe la hidrólisis por pepsina, une sales biliares y estimula prostaglandinas y EGF locales (p. 2013).",
+    "pk_oral_bioavailability": "Absorción gastrointestinal muy escasa (acción tópica intraluminal; requiere estómago vacío 1 h antes de comidas y ambiente ácido sin antiácidos en ±30 min; p. 2013).",
+    "pk_half_life": "No aplicable sistémicamente (adhesión local al cráter ulceroso hasta por 6 h tras dosis única; p. 2013).",
+    "pk_protein_binding": "No aplicable (acción local intraluminal).",
+    "metabolism_pathway": "Sin metabolismo sistémico significativo; polimerización dependiente de ácido gástrico (pH <4; p. 2013).",
+    "elimination_route": "Excreción fecal casi completa; la mínima fracción absorbida de aluminio se elimina por vía renal (p. 2013).",
+    "guardia_adult_dosing": "ERGE durante el embarazo (p. 2013): 1 g VO tres veces al día (1 h antes de comidas). Profilaxis de úlceras por estrés (p. 2013): 1 g VO cuatro a seis veces al día hasta un máximo de 14 días. Prevención de enteropatía por radiación pélvica (p. 2013): 500 mg VO cada 12 h. Evitar antiácidos dentro de los 30 min de la dosis y tomar sucralfato >=2 h después de otros fármacos.",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "EVITAR en pacientes con insuficiencia renal por riesgo de sobrecarga y toxicidad sistémica de aluminio; no combinar con antiácidos que contengan aluminio en nefrópatas (p. 2013).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático descrito en Cap. 53 (absorción mínima y acción luminal; p. 2013).",
+    "pregnancy_lactation_summary": "Considerado tratamiento farmacológico inicial de primera línea para la ERGE durante el embarazo y lactancia por su escasa absorción sistémica (pp. 2013, 2018, 2025).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2013, 2018, 2023, 2025.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-SULFACETAMIDA",
     "inn_es": "Sulfacetamida",
     "inn_en": "Sulfacetamide",
@@ -14665,6 +15094,41 @@
     "pregnancy_lactation_summary": "Sin datos suficientes de seguridad en embarazo/lactancia ni uso prolongado en Cap. 60; usar solo si beneficio supera riesgo (pp. 2215-2216).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 60 (Conan MacDougall), pp. 2214-2216, 2223.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-TEGOPRAZAN",
+    "inn_es": "Tegoprazan",
+    "inn_en": "Tegoprazan",
+    "dcb_pt": "Tegoprazana",
+    "synonyms": [
+      "Tegoprazan",
+      "Tegoprazol"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "pk_classifier_families": [],
+    "category": "Bloqueador de ácido competitivo de potasio (P-CAB, derivado bencimidazol)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2024",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Esofagitis erosiva (p. 2012)",
+      "Enfermedad por reflujo gastroesofágico no erosivo y úlceras gastroduodenales (pp. 2012, 2017, 2024)"
+    ],
+    "mechanism_of_action": "Derivado de bencimidazol competitivo por el sitio de K+ en la H+/K+-ATPasa gástrica tanto en su forma activa como inactiva, con inicio de acción rápido desde la primera dosis y mayor supresión nocturna que los IBP (pp. 2011-2012).",
+    "pk_oral_bioavailability": "Absorción oral rápida en ayuno y después de alimentos; Tmax 0.5 a 2 h, efecto máximo en 1 día (p. 2012).",
+    "pk_half_life": "2 a 9 h (rango de clase P-CAB tras administración oral en adultos; p. 2012).",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Eliminación independiente de la actividad de CYP2C19 (p. 2012).",
+    "elimination_route": "No especificada por fármaco individual en Cap. 53 (rango de clase independiente de CYP2C19; p. 2012).",
+    "guardia_adult_dosing": "Esofagitis erosiva y enfermedad por reflujo no erosivo en adultos (p. 2012; Cuadro 53-2 p. 2017): 50 mg VO al día (aprobado en Corea del Sur; sin dependencia de comidas).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin datos específicos de ajuste renal en Cap. 53.",
+    "hepatic_adjustment_summary": "Sin datos específicos de ajuste hepático en Cap. 53.",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en Cap. 53 (aprobado únicamente en Asia según Cap. 53 pp. 2011, 2024).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2024.",
     "validation_status": "validated"
   },
   {
@@ -16020,6 +16484,46 @@
     "pregnancy_lactation_summary": "Tercer trimestre puede aumentar riesgo de hipertensión pulmonar persistente neonatal y síndrome de adaptación/abstinencia neonatal (p. 632; FDA label setid 061efdcc-40ea-4647-8cc8-01cd1ccca68b).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), p. 635; FDA label setid 061efdcc-40ea-4647-8cc8-01cd1ccca68b (pub. 2026-11-02).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-VONOPRAZAN",
+    "inn_es": "Vonoprazan",
+    "inn_en": "Vonoprazan",
+    "dcb_pt": "Vonoprazana",
+    "synonyms": [
+      "Vonoprazan",
+      "Vonoprazol",
+      "Fumarato de vonoprazan",
+      "Takecab",
+      "Voquezna"
+    ],
+    "family_id": "FAM-BLOQUEADORES-ACIDO-POTASIO",
+    "pk_classifier_families": [],
+    "category": "Bloqueador de ácido competitivo de potasio (P-CAB, derivado pirrólico)",
+    "primary_chapter_id": "CH-53",
+    "source_pages": "pp. 2011-2012, 2017, 2025",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de úlceras gastroduodenales y esofagitis erosiva (curación y prevención; pp. 2012, 2017, 2025)",
+      "Gastroprotección en pacientes que reciben ácido acetilsalicílico o AINEs (p. 2012)",
+      "Erradicación de infección por Helicobacter pylori (pp. 2012, 2025)",
+      "Enfermedad por reflujo gastroesofágico (p. 2025)"
+    ],
+    "mechanism_of_action": "Derivado pirrólico base débil que se une de forma competitiva y reversible al sitio de K+ en la H+/K+-ATPasa (activa e inactiva) con disociación lenta, logrando supresión ácida completa desde la primera dosis sin requerir activación ácida (pp. 2011-2012).",
+    "pk_oral_bioavailability": "Absorción oral rápida tanto en ayuno como con alimentos; Tmax 0.5 a 2 h, efecto máximo en 1 día (p. 2012).",
+    "pk_half_life": "2 a 9 h (intervalo de clase P-CAB tras administración oral en adultos; disociación lenta de H+/K+-ATPasa prolonga su efecto; p. 2012).",
+    "pk_protein_binding": "No cuantificada en Cap. 53.",
+    "metabolism_pathway": "Metabolizado principalmente en el hígado a través de CYP3A4/5; eliminación independiente de CYP2C19 (p. 2012).",
+    "elimination_route": "Eliminación hepática predominante vía CYP3A4/5 independiente del polimorfismo CYP2C19 (p. 2012).",
+    "guardia_adult_dosing": "Úlceras gastroduodenales, esofagitis erosiva, gastroprotección con AAS/AINEs y erradicación de H. pylori en adultos (p. 2012; Cuadro 53-2 p. 2017): 10 a 20 mg VO diarios (eficacia similar en ayuno o con comidas).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste renal cuantificado en Cap. 53 (metabolismo hepático predominante CYP3A4/5; p. 2012).",
+    "hepatic_adjustment_summary": "Metabolismo hepático principal por CYP3A4/5 (p. 2012); vigilar exposición en disfunción hepática.",
+    "pregnancy_lactation_summary": "Sin respaldo específico en embarazo y lactancia en Cap. 53 (disponible en Japón y en estudios clínicos en EE. UU./Europa según Goodman 14e p. 2011-2012).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2011-2012, 2017, 2025.",
     "validation_status": "validated"
   },
   {

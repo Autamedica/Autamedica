@@ -8517,6 +8517,1271 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH53-001",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "IBP - Interacciones CYP hepáticos con warfarina",
+    "drug_a_id": "DRG-ESOMEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Alteración del aclaramiento de warfarina con posible elevación del INR y riesgo de sangrado.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar INR al iniciar, ajustar o suspender esomeprazol y adecuar dosis de warfarina si es necesario (p. 2008).",
+    "monitoring_required": "INR seriado y signos clínicos de hemorragia.",
+    "patient_risk_modifiers": [
+      "INR lábil",
+      "Edad avanzada",
+      "Polimorfismos CYP2C19"
+    ],
+    "mechanism": "Interferencia de esomeprazol en el metabolismo hepático dependiente de citocromos P450 (CYP2C19/CYP3A4; p. 2008).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Menor propensión a inhibición de CYP2C19 entre los IBP (p. 2008)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-002",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "IBP - Interacciones CYP hepáticos con warfarina",
+    "drug_a_id": "DRG-LANSOPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible modificación de la respuesta anticoagulante de warfarina con aumento de INR y riesgo hemorrágico.",
+    "onset_window": "days_weeks",
+    "action_now": "Controlar INR tras iniciar o retirar lansoprazol y ajustar la dosis de warfarina según protocolo anticoagulante (p. 2008).",
+    "monitoring_required": "INR y vigilancia de sangrado mucocutáneo o digestivo.",
+    "patient_risk_modifiers": [
+      "Anticoagulación con INR estrecho",
+      "Edad avanzada"
+    ],
+    "mechanism": "Interacción metabólica a través de citocromos P450 hepáticos compartidos (p. 2008).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "IBP con menor interferencia sobre CYP2C19 (p. 2008)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-003",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "IBP - Interacciones CYP hepáticos con warfarina",
+    "drug_a_id": "DRG-RABEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Interacción con warfarina que puede incrementar el INR y el riesgo de hemorragia clínica.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar INR al iniciar o suspender rabeprazol y ajustar warfarina conforme al control hematológico (p. 2008).",
+    "monitoring_required": "INR seriado y detección temprana de sangrado.",
+    "patient_risk_modifiers": [
+      "Uso concomitante de AINEs/antiagregantes",
+      "Hepatopatía"
+    ],
+    "mechanism": "Interferencia de rabeprazol con la depuración hepática mediada por CYP (p. 2008).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "IBP sin señal relevante de interacción con warfarina en Cap. 53 p. 2008."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-004",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "IBP - Inhibición de metabolismo de diazepam",
+    "drug_a_id": "DRG-OMEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DIAZEPAM",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución del aclaramiento de diazepam con prolongación de sedación, somnolencia y ataxia.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar sedación excesiva o preferir pantoprazol si el paciente requiere tratamiento crónico con diazepam (p. 2008).",
+    "monitoring_required": "Nivel de vigilia, riesgo de caídas en ancianos y función psicomotora.",
+    "patient_risk_modifiers": [
+      "Edad avanzada",
+      "Metabolizadores lentos CYP2C19",
+      "Hepatopatía"
+    ],
+    "mechanism": "Inhibición competitiva de CYP2C19 por omeprazol que reduce el metabolismo hepático de diazepam (p. 2008).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Menor inhibición de CYP2C19 sin interacción descrita con diazepam en Cap. 53 p. 2008."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-005",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "IBP - Inhibición de metabolismo de diazepam",
+    "drug_a_id": "DRG-ESOMEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DIAZEPAM",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de la depuración de diazepam con aumento de somnolencia, mareo y riesgo de caídas.",
+    "onset_window": "days_weeks",
+    "action_now": "Evaluar sedación diurna y considerar pantoprazol como alternativa antisecretora con menor inhibición CYP2C19 (p. 2008).",
+    "monitoring_required": "Estado de alerta, marcha y tolerabilidad psicomotora.",
+    "patient_risk_modifiers": [
+      "Adultos mayores",
+      "Dosis altas de diazepam"
+    ],
+    "mechanism": "Inhibición hepática por esomeprazol sobre la vía CYP2C19 que metaboliza diazepam (p. 2008).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Menor inhibición de CYP2C19 (p. 2008)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-006",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "IBP - Interacción con ciclosporina",
+    "drug_a_id": "DRG-RABEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CICLOSPORINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible alteración de las concentraciones plasmáticas de ciclosporina con riesgo de nefrotoxicidad o rechazo.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar concentraciones valle de ciclosporina y creatinina sérica al iniciar o suspender rabeprazol (p. 2008).",
+    "monitoring_required": "Niveles séricos de ciclosporina, creatinina y presión arterial.",
+    "patient_risk_modifiers": [
+      "Trasplante reciente",
+      "Nefropatía basal"
+    ],
+    "mechanism": "Interferencia metabólica hepática a nivel de CYP hepáticos compartidos (p. 2008).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Menor carga de interacciones CYP reportada en Cap. 53 p. 2008."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-007",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "Omeprazol - Inducción CYP1A2 sobre imipramina",
+    "drug_a_id": "DRG-OMEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-IMIPRAMINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de la eliminación de imipramina con potencial descenso de concentraciones plasmáticas y pérdida de eficacia antidepresiva.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar respuesta clínica antidepresiva/analgésica al asociar omeprazol y considerar pantoprazol si pierde eficacia (p. 2008).",
+    "monitoring_required": "Control sintomático clínico o niveles de tricíclicos si están disponibles.",
+    "patient_risk_modifiers": [
+      "Dosis límite de imipramina",
+      "Tabaquismo concomitante"
+    ],
+    "mechanism": "Cap. 53 p. 2008 indica explícitamente que entre los IBP solo el omeprazol induce la expresión de CYP1A2, incrementando el aclaramiento de imipramina.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "No induce CYP1A2 según Cap. 53 p. 2008."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-008",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "Omeprazol - Inducción CYP1A2 sobre teofilina",
+    "drug_a_id": "DRG-OMEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-TEOFILINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de la eliminación de teofilina con riesgo de descenso de teofilinemia por debajo de la ventana terapéutica y pérdida de control broncodilatador.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar teofilinemia y síntomas respiratorios al iniciar o retirar omeprazol, o preferir pantoprazol (p. 2008).",
+    "monitoring_required": "Teofilinemia sérica y control de broncoespasmo.",
+    "patient_risk_modifiers": [
+      "EPOC/asma lábil",
+      "Tabaquismo activo"
+    ],
+    "mechanism": "Omeprazol induce la expresión de CYP1A2 incrementando la depuración hepática de teofilina (p. 2008).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "No induce CYP1A2 (p. 2008)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-009",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2008",
+    "source_section": "Omeprazol - Inducción CYP1A2 sobre fármacos antipsicóticos",
+    "drug_a_id": "DRG-OMEPRAZOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIPSICOTICOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento del aclaramiento hepático de antipsicóticos sustratos de CYP1A2 (p. ej., clozapina, olanzapina) con riesgo de recaída clínica al iniciar omeprazol o toxicidad si se suspende.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar eficacia clínica y efectos adversos antipsicóticos al introducir o suspender omeprazol; considerar pantoprazol (p. 2008).",
+    "monitoring_required": "Estabilidad clínica psiquiátrica y toxicidad antipsicótica al suspender omeprazol.",
+    "patient_risk_modifiers": [
+      "Antipsicóticos metabolizados por CYP1A2 (clozapina, olanzapina)",
+      "Cambios de hábito tabáquico"
+    ],
+    "mechanism": "Cap. 53 p. 2008 señala que omeprazol induce CYP1A2 aumentando la eliminación de varios fármacos antipsicóticos.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "IBP sin inducción de CYP1A2 descrita en Cap. 53 p. 2008."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2008.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-010",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2008, 2024",
+    "source_section": "IBP - Posible interferencia con bioactivación de clopidogrel",
+    "drug_a_id": "DRG-DEXLANSOPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CLOPIDOGREL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible reducción parcial de la conversión de clopidogrel a su metabolito antiagregante activo por CYP2C19 (significado clínico controvertido; p. 2008).",
+    "onset_window": "days_weeks",
+    "action_now": "Si el paciente recibe clopidogrel y requiere gastroprotección con IBP, preferir pantoprazol (p. 2008).",
+    "monitoring_required": "Adherencia antiagregante, eventos isquémicos y signos de sangrado digestivo.",
+    "patient_risk_modifiers": [
+      "Síndrome coronario agudo reciente o stent coronario",
+      "Metabolizadores intermedios/lentos CYP2C19"
+    ],
+    "mechanism": "Competencia metabólica de IBP sobre CYP2C19 durante la bioactivación de clopidogrel (pp. 2008, 2024).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Cap. 53 p. 2008 indica explícitamente que pantoprazol reduce sangrado digestivo con clopidogrel con menor probabilidad de interacción CYP2C19."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2008, 2024.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-011",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2008, 2024",
+    "source_section": "IBP - Posible interferencia con bioactivación de clopidogrel",
+    "drug_a_id": "DRG-RABEPRAZOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CLOPIDOGREL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible atenuación de la activación de clopidogrel vía CYP2C19 (evidencia clínica controvertida; pp. 2008, 2024).",
+    "onset_window": "days_weeks",
+    "action_now": "Preferir pantoprazol cuando se prescribe gastroprotección con IBP junto con clopidogrel (p. 2008).",
+    "monitoring_required": "Control clínico cardiovascular y vigilancia de hemorragia digestiva.",
+    "patient_risk_modifiers": [
+      "Post-angioplastia coronaria",
+      "Doble antiagregación"
+    ],
+    "mechanism": "Interferencia potencial sobre CYP2C19 necesaria para convertir clopidogrel en su forma activa (pp. 2008, 2024).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "IBP de elección junto a clopidogrel según Cap. 53 p. 2008."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2008, 2024.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-012",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2009",
+    "source_section": "IBP - Disminución de biodisponibilidad de ésteres de ampicilina",
+    "drug_a_id": "DRG-AMPICILINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IBP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La pérdida de acidez gástrica inducida por los IBP puede reducir la disolución y biodisponibilidad oral de ésteres de ampicilina, comprometiendo concentraciones antibióticas.",
+    "onset_window": "immediate",
+    "action_now": "Vigilar respuesta clínica si se administran derivados orales dependientes de pH ácido o utilizar betalactámico cuya absorción no dependa de acidez gástrica (p. 2009).",
+    "monitoring_required": "Evolución infecciosa clínica y consideración de amoxicilina o vía parenteral si falla respuesta.",
+    "patient_risk_modifiers": [
+      "Supresión ácida máxima con dosis altas de IBP"
+    ],
+    "mechanism": "Elevación sostenida del pH intragástrico que altera la disolución y absorción intestinal de profármacos ésteres de ampicilina (p. 2009).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AMOXICILINA",
+        "inn_es": "Amoxicilina",
+        "rationale": "Biodisponibilidad oral conservada en pH gástrico elevado (empleada en pautas H. pylori con IBP, Cuadro 53-4 p. 2022)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2009.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-013",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2009",
+    "source_section": "IBP + Diuréticos de asa - Riesgo aumentado de hipomagnesemia",
+    "drug_a_id": "DRG-FUROSEMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IBP",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor riesgo de hipomagnesemia sintomática (tetania, arritmias, convulsiones, hipocalcemia/hipopotasemia refractaria) en tratamiento prolongado con IBP.",
+    "onset_window": "weeks_months",
+    "action_now": "Vigilar magnesio sérico periódicamente en tratamientos prolongados con IBP junto a furosemida y utilizar la dosis efectiva más baja de IBP (p. 2009).",
+    "monitoring_required": "Magnesemia, potasemia, calcemia y síntomas neuromusculares/cardiacos.",
+    "patient_risk_modifiers": [
+      "Tratamiento crónico con IBP (>3-12 meses)",
+      "Uso concomitante de digoxina o trastornos de malabsorción"
+    ],
+    "mechanism": "Reducción de absorción intestinal de magnesio inducida por IBP sumada a pérdida renal de Mg2+ por furosemida (p. 2009).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Antagonista H2 como alternativa para desescalar IBP crónico cuando la indicación clínica lo permite."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2009.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-014",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2009",
+    "source_section": "IBP + Tiazidas - Riesgo aumentado de hipomagnesemia",
+    "drug_a_id": "DRG-HIDROCLOROTIAZIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IBP",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Riesgo aditivo de hipomagnesemia durante el tratamiento crónico combinado con IBP y diuréticos tiazídicos.",
+    "onset_window": "weeks_months",
+    "action_now": "Monitorizar concentraciones séricas de magnesio en usuarios crónicos de IBP que también reciben diuréticos y limitar el IBP a la dosis mínima eficaz (p. 2009).",
+    "monitoring_required": "Magnesemia, ionograma (K+, Na+, Ca2+) y clínica neuromuscular.",
+    "patient_risk_modifiers": [
+      "Terapia prolongada con IBP",
+      "Edad avanzada",
+      "Diarrea crónica o malabsorción"
+    ],
+    "mechanism": "Mecanismo combinado de malabsorción intestinal de Mg2+ asociada a IBP más magnesiuria inducida por tiazidas (p. 2009).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "inn_es": "Famotidina",
+        "rationale": "Alternativa de menor potencia para mantenimiento en ERGE no erosiva cuando se requiere suspender IBP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2009.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-015",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 - Disminución de absorción por antiácidos",
+    "drug_a_id": "DRG-FAMOTIDINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Los antiácidos pueden disminuir ligeramente la absorción oral de famotidina (generalmente sin importancia clínica mayor, pero conviene espaciar; p. 2010).",
+    "onset_window": "immediate",
+    "action_now": "Separar la toma de famotidina y antiácidos orales cuando sea posible (p. 2010).",
+    "monitoring_required": "Control sintomático de acidez.",
+    "patient_risk_modifiers": [
+      "Uso frecuente de dosis altas de antiácidos con Al3+/Mg2+"
+    ],
+    "mechanism": "Adsorción luminal y alteración del vaciamiento/pH gástrico por antiácidos (p. 2010).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-016",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 - Disminución de absorción por antiácidos",
+    "drug_a_id": "DRG-CIMETIDINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Los antiácidos pueden reducir la tasa o grado de absorción oral de cimetidina (p. 2010).",
+    "onset_window": "immediate",
+    "action_now": "Espaciar la toma de cimetidina y antiácidos orales 1 a 2 h si se emplean simultáneamente (p. 2010).",
+    "monitoring_required": "Respuesta antisecretora clínica.",
+    "patient_risk_modifiers": [
+      "Administración simultánea con suspensiones de Al(OH)3/Mg(OH)2"
+    ],
+    "mechanism": "Interferencia luminal de antiácidos sobre la absorción digestiva de cimetidina (p. 2010).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-017",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 - Disminución de absorción por antiácidos",
+    "drug_a_id": "DRG-RANITIDINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Los antiácidos pueden disminuir la absorción oral de ranitidina (efecto habitualmente menor; p. 2010).",
+    "onset_window": "immediate",
+    "action_now": "Separar la toma oral de ranitidina y antiácidos por 1 a 2 h para evitar interferencia absortiva (p. 2010).",
+    "monitoring_required": "Alivio de pirosis.",
+    "patient_risk_modifiers": [
+      "Coadministración directa con antiácidos"
+    ],
+    "mechanism": "Disminución de absorción gastrointestinal mediada por antiácidos (p. 2010).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-018",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 - Disminución de absorción por antiácidos",
+    "drug_a_id": "DRG-NIZATIDINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Los antiácidos pueden disminuir la absorción digestiva de nizatidina (p. 2010).",
+    "onset_window": "immediate",
+    "action_now": "Espaciar la toma de nizatidina respecto a antiácidos orales (p. 2010).",
+    "monitoring_required": "Control sintomático clínico.",
+    "patient_risk_modifiers": [
+      "Uso simultáneo de antiácidos"
+    ],
+    "mechanism": "Interferencia luminal en la absorción oral de antagonistas H2 por antiácidos (p. 2010).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-019",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 + Alcohol - Aumento leve de alcoholemia",
+    "drug_a_id": "DRG-RANITIDINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Aumentos leves en la concentración sanguínea de alcohol cuando se ingiere simultáneamente con antagonistas H2.",
+    "onset_window": "immediate",
+    "action_now": "Advertir al paciente sobre potencial incremento leve de alcoholemia y evitar alcohol en enfermedad acidopéptica (p. 2010).",
+    "monitoring_required": "Consejo al paciente sobre consumo de alcohol y conducción.",
+    "patient_risk_modifiers": [
+      "Ingesta alcohólica concomitante"
+    ],
+    "mechanism": "Reducción del metabolismo gástrico de primer paso del etanol o aceleración de vaciamiento gástrico asociados a antagonistas H2 (p. 2010).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-020",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 + Alcohol - Aumento leve de alcoholemia",
+    "drug_a_id": "DRG-FAMOTIDINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "El uso concomitante de antagonistas de receptores H2 y alcohol puede dar lugar a aumentos leves de alcohol en sangre.",
+    "onset_window": "immediate",
+    "action_now": "Recomendar evitar o moderar etanol por riesgo de irritación mucosa y ligero incremento de alcoholemia (p. 2010).",
+    "monitoring_required": "Consejo clínico sobre etanol y síntomas digestivos.",
+    "patient_risk_modifiers": [
+      "Consumo agudo de alcohol"
+    ],
+    "mechanism": "Efecto de clase de antagonistas H2 descrito en Cap. 53 p. 2010 con aumentos leves de alcoholemia.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-021",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2010",
+    "source_section": "Antagonistas H2 + Alcohol - Aumento leve de alcoholemia",
+    "drug_a_id": "DRG-NIZATIDINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "minor",
+    "clinical_consequence": "Posibles aumentos leves de la concentración sanguínea de alcohol con uso simultáneo de nizatidina y etanol.",
+    "onset_window": "immediate",
+    "action_now": "Advertir sobre efectos del alcohol en la mucosa gástrica y ligero incremento de alcoholemia (p. 2010).",
+    "monitoring_required": "Orientación clínica al paciente.",
+    "patient_risk_modifiers": [
+      "Consumo de alcohol"
+    ],
+    "mechanism": "Efecto compartido de clase H2 sobre alcoholemia descrito en Cap. 53 p. 2010.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-022",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2009-2010",
+    "source_section": "Antagonistas H2 - Reducción de biodisponibilidad de ketoconazol",
+    "drug_a_id": "DRG-KETOCONAZOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H2",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La inhibición de la secreción ácida gástrica reduce la disolución y biodisponibilidad oral de fármacos dependientes de pH ácido como ketoconazol.",
+    "onset_window": "immediate",
+    "action_now": "Administrar ketoconazol al menos 2 h antes o con bebida ácida si el tratamiento con antagonista H2 es indispensable, o elegir antifúngico no dependiente de pH (pp. 2009-2010).",
+    "monitoring_required": "Respuesta clínica antifúngica.",
+    "patient_risk_modifiers": [
+      "Dosis nocturnas o cada 12 h de antagonistas H2"
+    ],
+    "mechanism": "Supresión de acidez gástrica (~70% en 24 h) que impide la disolución óptima de ketoconazol en el estómago (pp. 2009-2010).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FLUCONAZOL",
+        "inn_es": "Fluconazol",
+        "rationale": "Azol hidrosoluble cuya absorción oral no depende de la acidez gástrica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2009-2010.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-023",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2012",
+    "source_section": "Vonoprazan - Metabolismo hepático CYP3A4/5 (inhibidores)",
+    "drug_a_id": "DRG-VONOPRAZAN",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible incremento de exposición sistémica de vonoprazan al inhibirse su metabolismo hepático por CYP3A4/5.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar tolerabilidad clínica (diarrea, cefalea, dolor abdominal) y utilizar dosis menor (10 mg/día) si se asocia a inhibidores potentes de CYP3A4 (p. 2012).",
+    "monitoring_required": "Tolerabilidad gastrointestinal y respuesta clínica.",
+    "patient_risk_modifiers": [
+      "Inhibidores potentes de CYP3A4",
+      "Hepatopatía"
+    ],
+    "mechanism": "Cap. 53 p. 2012 documenta que vonoprazan se metaboliza principalmente en el hígado vía CYP3A4/5.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2012.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-024",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2012",
+    "source_section": "Vonoprazan - Metabolismo hepático CYP3A4/5 (inductores)",
+    "drug_a_id": "DRG-VONOPRAZAN",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Posible reducción sustancial de concentraciones plasmáticas de vonoprazan con pérdida de supresión ácida y fracaso terapéutico.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración con inductores potentes de CYP3A4/5 o vigilar recaída sintomática/endoscópica y valorar alternativa (p. 2012).",
+    "monitoring_required": "Control de síntomas de ERGE/úlcera o fallo en erradicación.",
+    "patient_risk_modifiers": [
+      "Inductores fuertes de CYP3A (rifampicina, carbamazepina, fenitoína)"
+    ],
+    "mechanism": "Vonoprazan depende principalmente del metabolismo hepático por CYP3A4/5 (p. 2012).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Alternativa con ajuste clínico conocido si persiste inducción de CYP3A4/5."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2012.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-025",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2013",
+    "source_section": "Sucralfato - Neutralización ácida y sobrecarga de Al3+ con antiácidos",
+    "drug_a_id": "DRG-SUCRALFATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Los antiácidos neutralizan el ácido necesario para activar el sucralfato (requiere pH <4) y la combinación con antiácidos de aluminio agrava el riesgo de toxicidad por Al3+ en insuficiencia renal.",
+    "onset_window": "immediate",
+    "action_now": "EVITAR uso de antiácidos dentro de los 30 min de una dosis de sucralfato y NUNCA combinar con antiácidos de aluminio en insuficiencia renal (p. 2013).",
+    "monitoring_required": "Separación horaria estricta (+/-30 min) y función renal.",
+    "patient_risk_modifiers": [
+      "Insuficiencia renal crónica",
+      "Administración simultánea"
+    ],
+    "mechanism": "Sucralfato requiere pH <4 para polimerizar en gel protector y contiene Al(OH)3 absorbible en nefrópatas (p. 2013).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-026",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2013",
+    "source_section": "Sucralfato - Bloqueo de absorción de fenitoína",
+    "drug_a_id": "DRG-SUCRALFATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FENITOINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "La capa viscosa gástrica de sucralfato inhibe la absorción oral de fenitoína con riesgo de niveles subterapéuticos y recurrencia de crisis convulsivas.",
+    "onset_window": "immediate",
+    "action_now": "Administrar sucralfato AL MENOS 2 h después de la toma de fenitoína y vigilar control de crisis (p. 2013).",
+    "monitoring_required": "Feninonemia sérica si hay cambio de esquema y control de crisis.",
+    "patient_risk_modifiers": [
+      "Epilepsia con margen terapéutico estrecho",
+      "Administración conjunta"
+    ],
+    "mechanism": "Adhesión física y retención en el gel viscoso formado por sucralfato en el estómago (p. 2013).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PANTOPRAZOL",
+        "inn_es": "Pantoprazol",
+        "rationale": "Alternativa supresora sin capa viscosa quelante ni inhibición CYP2C19 marcada."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-027",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2013",
+    "source_section": "Sucralfato - Bloqueo de absorción de digoxina",
+    "drug_a_id": "DRG-SUCRALFATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DIGOXINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Inhibición de la absorción digestiva de digoxina con descenso de digoxinemia y descompensación de insuficiencia cardiaca o fibrilación auricular.",
+    "onset_window": "immediate",
+    "action_now": "Tomar sucralfato al menos 2 h después de digoxina oral y monitorizar frecuencia cardiaca/digoxinemia (p. 2013).",
+    "monitoring_required": "Frecuencia cardiaca, síntomas de insuficiencia cardiaca y digoxinemia.",
+    "patient_risk_modifiers": [
+      "Fibrilación auricular rápida",
+      "Insuficiencia cardiaca"
+    ],
+    "mechanism": "El gel polimérico viscoso formado por sucralfato en el estómago inhibe la absorción oral de digoxina (p. 2013).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-028",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2013",
+    "source_section": "Sucralfato - Bloqueo de absorción de cimetidina",
+    "drug_a_id": "DRG-SUCRALFATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CIMETIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de la absorción oral de cimetidina al quedar atrapada en la capa viscosa de sucralfato; además la supresión ácida H2 puede atenuar la activación local de sucralfato.",
+    "onset_window": "immediate",
+    "action_now": "Separar sucralfato al menos 2 h después de cimetidina (o evitar duplicación innecesaria; p. 2013).",
+    "monitoring_required": "Control sintomático y cumplimiento de separación horaria.",
+    "patient_risk_modifiers": [
+      "Toma simultánea"
+    ],
+    "mechanism": "Inhibición física de la absorción por el polímero viscoso de sucralfato en el estómago (p. 2013).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-029",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2013",
+    "source_section": "Sucralfato - Bloqueo de absorción de ketoconazol",
+    "drug_a_id": "DRG-SUCRALFATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-KETOCONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución marcada de la absorción oral de ketoconazol con riesgo de fracaso terapéutico antifúngico.",
+    "onset_window": "immediate",
+    "action_now": "Administrar sucralfato al menos 2 h después de ketoconazol (p. 2013) o considerar azol no dependiente de capa gástrica.",
+    "monitoring_required": "Respuesta clínica al tratamiento antifúngico.",
+    "patient_risk_modifiers": [
+      "Infección fúngica sistémica o mucosa"
+    ],
+    "mechanism": "El gel adherente de sucralfato en el lumen gástrico bloquea la absorción intestinal de ketoconazol (p. 2013).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FLUCONAZOL",
+        "inn_es": "Fluconazol",
+        "rationale": "Alternativa azólica sin dependencia relevante de acidez gástrica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-030",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2013",
+    "source_section": "Sucralfato - Bloqueo de absorción de fluoroquinolonas",
+    "drug_a_id": "DRG-SUCRALFATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-FLUOROQUINOLONAS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción grave de la absorción oral de fluoroquinolonas (por quelación con Al3+ y barrera física del gel) con alto riesgo de fracaso antibiótico.",
+    "onset_window": "immediate",
+    "action_now": "Administrar las fluoroquinolonas y esperar AL MENOS 2 h antes de administrar sucralfato (p. 2013).",
+    "monitoring_required": "Horarios estrictos de administración y evolución clínica infecciosa.",
+    "patient_risk_modifiers": [
+      "Infecciones sistémicas tratadas por vía oral"
+    ],
+    "mechanism": "Formación de capa viscosa gástrica y quelación con el componente de Al(OH)3 del sucralfato (p. 2013).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2013.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-031",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (Ca2+) - Reducción de absorción de hormonas tiroideas",
+    "drug_a_id": "DRG-CARBONATO-CALCIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-HORMONAS-TIROIDEAS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución de la absorción intestinal de levotiroxina con pérdida del control de hipotiroidismo y elevación de TSH.",
+    "onset_window": "days_weeks",
+    "action_now": "Separar carbonato de calcio al menos 2 a 4 h respecto a la toma en ayunas de hormonas tiroideas (p. 2014).",
+    "monitoring_required": "TSH sérica y adherencia al espaciamiento horario.",
+    "patient_risk_modifiers": [
+      "Hipotiroidismo primario o gestacional",
+      "Uso diario de antiácidos/suplementos de Ca2+"
+    ],
+    "mechanism": "Alteración de la disolución gástrica y unión luminal al catión Ca2+ en el tubo digestivo (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-032",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (NaHCO3) - Alteración de disolución/absorción de hormonas tiroideas",
+    "drug_a_id": "DRG-BICARBONATO-SODIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-HORMONAS-TIROIDEAS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La alcalinización del pH gástrico altera la disolución y absorción de hormonas tiroideas, reduciendo su biodisponibilidad.",
+    "onset_window": "days_weeks",
+    "action_now": "Tomar bicarbonato de sodio al menos 2 h antes o después de la dosis de hormona tiroidea (p. 2014).",
+    "monitoring_required": "TSH de control si el uso de antiácidos es frecuente.",
+    "patient_risk_modifiers": [
+      "Uso repetido tras el desayuno junto a levotiroxina"
+    ],
+    "mechanism": "Modificación del pH gástrico necesaria para la disolución óptima de comprimidos tiroideos (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-033",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (Magaldrato Al/Mg) - Bloqueo de absorción de hormonas tiroideas",
+    "drug_a_id": "DRG-MAGALDRATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-HORMONAS-TIROIDEAS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de absorción oral de hormonas tiroideas por quelación/adsorción con hidróxidos de aluminio y magnesio.",
+    "onset_window": "days_weeks",
+    "action_now": "Separar magaldrato al menos 2 h antes o después de hormonas tiroideas (p. 2014).",
+    "monitoring_required": "TSH y síntomas de hipotiroidismo.",
+    "patient_risk_modifiers": [
+      "Administración matutina cercana a levotiroxina"
+    ],
+    "mechanism": "Quelación y alteración de disolución por los cationes Al3+ y Mg2+ liberados por magaldrato (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-034",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (Ca2+) - Alteración de absorción/eliminación de alopurinol",
+    "drug_a_id": "DRG-CARBONATO-CALCIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ALOPURINOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Alteración de la biodisponibilidad y eliminación renal de alopurinol al modificar el pH gástrico y urinario.",
+    "onset_window": "days_weeks",
+    "action_now": "Separar al menos 2 h la ingesta de carbonato de calcio y alopurinol (p. 2014).",
+    "monitoring_required": "Uricemia y control de crisis gotosas.",
+    "patient_risk_modifiers": [
+      "Gota crónica",
+      "Uso repetido de antiácidos"
+    ],
+    "mechanism": "Alteración del pH gástrico y urinario (~1 unidad de pH) e interacción luminal descrita en Cap. 53 p. 2014.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-035",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (NaHCO3) - Alteración de disolución y pH urinario con alopurinol",
+    "drug_a_id": "DRG-BICARBONATO-SODIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ALOPURINOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "El bicarbonato de sodio altera el pH gástrico y eleva el pH urinario (~1 unidad), afectando la absorción y depuración renal de alopurinol.",
+    "onset_window": "days_weeks",
+    "action_now": "Espaciar bicarbonato de sodio y alopurinol por al menos 2 h (p. 2014).",
+    "monitoring_required": "Concentraciones de ácido úrico y tolerancia renal.",
+    "patient_risk_modifiers": [
+      "Uso crónico de NaHCO3",
+      "Litiasis úrica o IRC"
+    ],
+    "mechanism": "Modificación del pH gástrico y urinario descrita en Cap. 53 p. 2014.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-036",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (Magaldrato) - Interferencia en absorción de alopurinol",
+    "drug_a_id": "DRG-MAGALDRATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ALOPURINOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible disminución de la absorción y alteración farmacocinética de alopurinol por quelación con Al3+/Mg2+ y cambio de pH.",
+    "onset_window": "days_weeks",
+    "action_now": "Separar magaldrato al menos 2 h antes o después de alopurinol (p. 2014).",
+    "monitoring_required": "Control de hiperuricemia.",
+    "patient_risk_modifiers": [
+      "Toma simultánea"
+    ],
+    "mechanism": "Quelación digestiva y modificación de pH gástrico/urinario por hidróxidos de Al3+ y Mg2+ (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-037",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (Ca2+) - Reducción de absorción de ketoconazol",
+    "drug_a_id": "DRG-CARBONATO-CALCIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-KETOCONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La neutralización ácida gástrica reduce la disolución y biodisponibilidad oral del antimicótico imidazol ketoconazol.",
+    "onset_window": "immediate",
+    "action_now": "Tomar carbonato de calcio al menos 2 h antes o después de ketoconazol (p. 2014).",
+    "monitoring_required": "Respuesta clínica antimicótica.",
+    "patient_risk_modifiers": [
+      "Administración en ayuno o cercana al antiácido"
+    ],
+    "mechanism": "Aumento del pH gástrico que dificulta la disolución del imidazol (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FLUCONAZOL",
+        "inn_es": "Fluconazol",
+        "rationale": "Absorción independiente de acidez gástrica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-038",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (NaHCO3) - Reducción de disolución de ketoconazol",
+    "drug_a_id": "DRG-BICARBONATO-SODIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-KETOCONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La rápida neutralización del HCl por bicarbonato de sodio impide la disolución óptima y reduce la biodisponibilidad de ketoconazol.",
+    "onset_window": "immediate",
+    "action_now": "Separar al menos 2 h la toma de bicarbonato de sodio respecto a ketoconazol (p. 2014).",
+    "monitoring_required": "Eficacia antifúngica clínica.",
+    "patient_risk_modifiers": [
+      "Uso frecuente de bicarbonato oral"
+    ],
+    "mechanism": "Elevación aguda del pH intragástrico que bloquea la disolución de ketoconazol (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FLUCONAZOL",
+        "inn_es": "Fluconazol",
+        "rationale": "Azol alternativo sin dependencia de acidez gástrica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-039",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácidos (Magaldrato) - Reducción de absorción de ketoconazol",
+    "drug_a_id": "DRG-MAGALDRATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-KETOCONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución de la disolución y absorción intestinal de ketoconazol por neutralización sostenida del ácido gástrico.",
+    "onset_window": "immediate",
+    "action_now": "Espaciar magaldrato al menos 2 h antes o después de ketoconazol (p. 2014).",
+    "monitoring_required": "Evolución clínica de la micosis.",
+    "patient_risk_modifiers": [
+      "Toma conjunta"
+    ],
+    "mechanism": "Neutralización gástrica sostenida por Mg(OH)2/Al(OH)3 derivados de magaldrato (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FLUCONAZOL",
+        "inn_es": "Fluconazol",
+        "rationale": "No afectado por el pH intragástrico."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-040",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2012",
+    "source_section": "Antiácidos (Ca2+) - Retraso en la absorción de misoprostol",
+    "drug_a_id": "DRG-CARBONATO-CALCIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-MISOPROSTOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los antiácidos disminuyen la tasa de absorción oral de misoprostol, atenuando su pico de acción antisecretora.",
+    "onset_window": "immediate",
+    "action_now": "Evitar administración simultánea de carbonato de calcio con misoprostol y espaciar las tomas si es necesario (p. 2012).",
+    "monitoring_required": "Control clínico gastroprotector o tolerancia digestiva.",
+    "patient_risk_modifiers": [
+      "Coadministración directa"
+    ],
+    "mechanism": "Interferencia de antiácidos sobre la velocidad de absorción gastrointestinal de misoprostol (p. 2012).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2012.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-041",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2012",
+    "source_section": "Antiácidos (NaHCO3) - Retraso en la absorción de misoprostol",
+    "drug_a_id": "DRG-BICARBONATO-SODIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-MISOPROSTOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución de la tasa de absorción de misoprostol cuando se administra junto con antiácidos.",
+    "onset_window": "immediate",
+    "action_now": "Separar la toma de bicarbonato de sodio y misoprostol (p. 2012).",
+    "monitoring_required": "Respuesta sintomática digestiva.",
+    "patient_risk_modifiers": [
+      "Toma concomitante"
+    ],
+    "mechanism": "Disminución de la tasa de absorción digestiva de misoprostol descrita en Cap. 53 p. 2012.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2012.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-042",
+    "source_chapter_id": "CH-53",
+    "source_pages": "pp. 2012, 2014",
+    "source_section": "Antiácidos (Magaldrato) - Retraso de absorción y diarrea aditiva con misoprostol",
+    "drug_a_id": "DRG-MAGALDRATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-MISOPROSTOL",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de la tasa de absorción de misoprostol y posible potenciación de diarrea osmótica por el componente de Mg2+.",
+    "onset_window": "immediate",
+    "action_now": "Evitar administrar magaldrato simultáneamente con misoprostol y vigilar diarrea (pp. 2012, 2014).",
+    "monitoring_required": "Frecuencia de deposiciones e hidratación.",
+    "patient_risk_modifiers": [
+      "Diarrea basal por misoprostol (hasta 30%)"
+    ],
+    "mechanism": "Disminución de tasa absortiva de misoprostol (p. 2012) más efecto laxante de Mg(OH)2 formado por magaldrato (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), pp. 2012, 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-043",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Antiácido (NaHCO3) + AAS - Riesgo ulceroso y alteración de excreción de salicilato",
+    "drug_a_id": "DRG-BICARBONATO-SODIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACIDO-ACETILSALICILICO",
+    "target_family_id": null,
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Goodman 14e p. 2014 advierte que combinaciones de antiácidos con ácido acetilsalicílico para indigestión ácida son potencialmente inseguras en pacientes predispuestos a úlceras gastroduodenales; además la alcalinización urinaria acelera la depuración de salicilatos.",
+    "onset_window": "hours",
+    "action_now": "NO utilizar combinaciones de bicarbonato de sodio con AAS para acidez o dispepsia; en pacientes con riesgo ulceroso gastroproteger con IBP (pp. 2014, 2022).",
+    "monitoring_required": "Dolor epigástrico, melena/sangrado digestivo y eficacia analgésica/antiinflamatoria de dosis altas de AAS.",
+    "patient_risk_modifiers": [
+      "Antecedente de úlcera péptica",
+      "Uso crónico de AINEs",
+      "Edad avanzada"
+    ],
+    "mechanism": "Lesión mucosa directa y por inhibición de prostaglandinas inducida por AAS combinada con falsa sensación de alivio antiácido y elevación de pH urinario (pp. 2006, 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OMEPRAZOL",
+        "inn_es": "Omeprazol",
+        "rationale": "Supresión ácida eficaz si el paciente requiere AAS cardiovascular y presenta síntomas dispépticos."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH53-044",
+    "source_chapter_id": "CH-53",
+    "source_pages": "p. 2014",
+    "source_section": "Carbenoxolona + Diuréticos - Sinergia hipopotasémica",
+    "drug_a_id": "DRG-CARBENOXOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipopotasemia grave y arritmias ventriculares al sumarse la pérdida renal de potasio por diuréticos de asa/tiazidas con la activación mineralocorticoide inducida por carbenoxolona.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar carbenoxolona (no disponible en mayoría de mercados y sustituida por IBP) especialmente junto a diuréticos depletores de potasio (p. 2014).",
+    "monitoring_required": "Potasemia, presión arterial, estado ácido-base y ECG.",
+    "patient_risk_modifiers": [
+      "Insuficiencia cardiaca",
+      "Hipertensión arterial",
+      "Uso conjunto de digoxina"
+    ],
+    "mechanism": "Carbenoxolona inhibe 11beta-HSD1/2 activando excesivamente receptores mineralocorticoides en nefrona distal, sumado a caliuresis por diuréticos (p. 2014).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OMEPRAZOL",
+        "inn_es": "Omeprazol",
+        "rationale": "Cicatrización ulcerosa superior sin inhibición de 11beta-HSD ni hipopotasemia."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 53 (Keith A. Sharkey; Wallace K. MacNaughton), p. 2014.",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-CH57-001",
     "source_chapter_id": "CH-57",
     "source_pages": "p. 2131",
