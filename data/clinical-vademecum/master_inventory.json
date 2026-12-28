@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 9,
-    "pending_units": 69,
-    "completed_pages": 312,
+    "completed_units": 10,
+    "pending_units": 68,
+    "completed_pages": 334,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 11.54,
-    "page_coverage_pct": 10.46,
-    "wave_1_completed": 8,
+    "unit_coverage_pct": 12.82,
+    "page_coverage_pct": 11.2,
+    "wave_1_completed": 9,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 447,
+    "validated_monograph_drugs": 458,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 383,
-    "publication_pending_no_adult_dosing": 66,
+    "publication_approved_published": 392,
+    "publication_pending_no_adult_dosing": 68,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 66,
+    "publication_pending_total": 68,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 128,
-    "interactions_count": 672,
-    "patient_context_rules_count": 367,
-    "adverse_reactions_count": 237,
-    "therapeutic_alternatives_count": 148,
+    "families_count": 129,
+    "interactions_count": 706,
+    "patient_context_rules_count": 385,
+    "adverse_reactions_count": 250,
+    "therapeutic_alternatives_count": 157,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -1292,13 +1292,13 @@
         "infectología_guardia",
         "aminoglucósidos_nefrotoxicidad_antisépticos_itu"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 3,
-      "interactions_count": 3,
-      "context_rules_count": 8,
-      "adverse_rx_count": 4,
-      "alternatives_count": 1,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 3 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 14,
+      "interactions_count": 37,
+      "context_rules_count": 26,
+      "adverse_rx_count": 17,
+      "alternatives_count": 10,
+      "validation_notes": "Extracción completa verificada de Cap. 59 (pp. 2179-2200, Conan MacDougall; Robert T. Schooley): inventario real congelado en 14 principios activos primarios (3 previos sin modificar publicados: DRG-GENTAMICINA, DRG-NITROFURANTOINA, DRG-FOSFOMICINA; + 11 nuevos: 6 con dosis adulta numérica en Goodman 14e [Tobramicina, Amikacina, Plazomicina, Estreptomicina, Paromomicina, Neomicina], 3 con NULL en Goodman rellenados estrictamente desde openFDA Rx monofármaco con setid/fecha [Colistina, Polimixina B, Metenamina], y 2 bloqueados explícitamente en NULL [Netilmicina, Kanamicina] sin pauta numérica adulta en Goodman ni etiqueta humana Rx en openFDA/DailyMed), 3 familias (2 previas + 1 nueva FAM-POLIMIXINAS), 37 interacciones (3 previas + 34 nuevas sin duplicar ninguno de los 8 pares previos que tocan CH-59 y con 0 stubs de otros capítulos), 26 reglas de contexto (8 previas + 18 nuevas), 17 RAM (4 previas + 13 nuevas) y 10 alternativas terapéuticas (1 previa + 9 nuevas). Bacteriófagos (pp. 2194-2197) excluidos por ser terapia experimental no aprobada. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos, pp. PDF 2179–2200."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T07:59:50.231627+00:00"
+  "validated_at": "2026-12-28T08:42:49.914343+00:00"
 }

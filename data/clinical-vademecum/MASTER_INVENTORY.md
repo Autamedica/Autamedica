@@ -1,13 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T07:59:50.231627+00:00`
-- **Unidades completadas y validadas:** `9 / 78` (`11.54%`)
-- **Cobertura real por páginas:** `312 / 2982` págs (`10.46%`)
-- **Oleada 1 (Guardia Crítica):** `8 / 25` capítulos
-- **Principios activos:** `447` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Publicación:** `383` aprobados por curaduría + `66` pendientes (`66` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
+- **Última validación:** `2026-12-28T08:42:49.914343+00:00`
+- **Unidades completadas y validadas:** `10 / 78` (`12.82%`)
+- **Cobertura real por páginas:** `334 / 2982` págs (`11.2%`)
+- **Oleada 1 (Guardia Crítica):** `9 / 25` capítulos
+- **Principios activos:** `458` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `392` aprobados por curaduría + `68` pendientes (`68` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `128` familias · `672` interacciones · `367` reglas de contexto paciente · `237` RAM · `148` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `129` familias · `706` interacciones · `385` reglas de contexto paciente · `250` RAM · `157` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -38,7 +38,7 @@
 | `CH-54` | `wave_1_guardia_critical` | 2028–2084 (57p) | `in_progress` | 5 | 5 | 9 | 6 | 1 | CAPÍTULO 54: Motilidad gastrointestinal y flujo del agua, vómito y enfermedad biliar y pancreática |
 | `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `completed_validated` | 17 | 29 | 21 | 16 | 10 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |
 | `CH-58` | `wave_1_guardia_critical` | 2143–2178 (36p) | `completed_validated` | 45 | 27 | 23 | 17 | 15 | CAPÍTULO 58: Fármacos que alteran la envoltura celular,  antibacterianos β-lactámicos, glucopéptidos y lipopéptidos |
-| `CH-59` | `wave_1_guardia_critical` | 2179–2200 (22p) | `in_progress` | 3 | 3 | 8 | 4 | 1 | CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos |
+| `CH-59` | `wave_1_guardia_critical` | 2179–2200 (22p) | `completed_validated` | 14 | 37 | 26 | 17 | 10 | CAPÍTULO 59: Antibacterianos diversos,  aminoglucósidos, polimixinas, antisépticos urinarios, bacteriófagos |
 | `CH-60` | `wave_1_guardia_critical` | 2201–2226 (26p) | `completed_validated` | 23 | 46 | 21 | 18 | 11 | CAPÍTULO 60: Inhibidores de la síntesis de proteínas |
 | `CH-11` | `wave_2_specialty_clinical` | 364–391 (28p) | `in_progress` | 2 | 1 | 3 | 0 | 0 | CAPÍTULO 11: Agonistas y antagonistas de los receptores muscarínicos |
 | `CH-12` | `wave_2_specialty_clinical` | 392–415 (24p) | `pending` | 0 | 0 | 0 | 0 | 0 | CAPÍTULO 12: Inhibidores y reactivadores anticolinesterásicos |

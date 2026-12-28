@@ -2088,6 +2088,26 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-POLIMIXINAS",
+    "name_es": "Polimixinas",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-59",
+    "source_pages": "2190-2191, 2198",
+    "category": "Antibacteriano polipeptídico bactericida de membrana",
+    "clinical_domain": "infectious_disease",
+    "mechanism_of_action": "Péptidos básicos anfipáticos de ~1.000 Da producidos por cepas de Bacillus polymyxa y Bacillus colistinus que actúan como detergentes catiónicos, interactuando con fosfolípidos para desorganizar la membrana celular de bacterias gramnegativas y fijándose al lípido A de la endotoxina (LPS) para desactivarla (p. 2190).",
+    "class_guardia_alerts": [
+      "Nefrotoxicidad tubular aguda dependiente de la dosis con ventana terapéutica estrecha: lesión renal aguda en hasta 50% a 60% de los pacientes; reducir dosis o suspender ante deterioro renal (p. 2191).",
+      "Neurotoxicidad grave dependiente de dosis/exposición: debilidad muscular, apnea, parestesias, vértigo y lenguaje farfullante (p. 2191).",
+      "Uso sistémico estrictamente reservado para infecciones graves por bacilos gramnegativos MDR sin alternativas más seguras y efectivas como ceftazidima/avibactam (p. 2191).",
+      "Resistencia intrínseca de Proteus sp., Serratia sp., Stenotrophomonas y Burkholderia; puede emerger resistencia durante un solo ciclo terapéutico (p. 2190)."
+    ],
+    "cross_reactivity_notes": "Toxicidad renal y neurológica compartida entre colistina (polimixina E / CMS) y polimixina B, con nefrotoxicidad potencialmente algo menor con polimixina B frente a CMS; reacciones de hipersensibilidad infrecuentes y absorción casi nula en piel o mucosas intactas o lesionadas (pp. 2190-2191).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 59 (Conan MacDougall; Robert T. Schooley), pp. 2190-2191, 2198.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-PROCINETICOS-DOPAMINERGICOS",
     "name_es": "Procineticos y antiemeticos antagonistas dopaminergicos D2",
     "parent_family_id": null,
