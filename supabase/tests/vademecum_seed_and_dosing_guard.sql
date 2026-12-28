@@ -1,17 +1,17 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
---   1. The seed migrations load 78 chapters (11 completed_validated: APP-02, CH-14, CH-18,
---      CH-30, CH-36, CH-42, CH-53, CH-57, CH-58, CH-59, CH-60; 42 in_progress partial chapters) and 474 active
---      ingredients (472 validated_monograph: 427 with nonblank dosing text [311 Goodman 14e
---      + 106 FDA label + 6 DailyMed + 4 ANVISA bula] and 45 NULL; plus 2 non-prescribable
+--   1. The seed migrations load 78 chapters (13 completed_validated: APP-02, CH-14, CH-18,
+--      CH-30, CH-36, CH-42, CH-44, CH-50, CH-53, CH-57, CH-58, CH-59, CH-60; 40 in_progress partial chapters) and 528 active
+--      ingredients (526 validated_monograph: 463 with nonblank dosing text [333 Goodman 14e
+--      + 119 FDA label + 7 DailyMed + 4 ANVISA bula] and 63 NULL; plus 2 non-prescribable
 --      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
 --      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
---      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 175 remain pending
---      (124 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 10 CH-53] + 51 blocked
---      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 4 CH-53]; 0 CH-14/CH-18/CH-53/CH-59/CH-60 new rows published).
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 229 remain pending
+--      (160 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 15 CH-50 + 21 CH-44 + 10 CH-53] + 69 blocked
+--      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 2 CH-50 + 16 CH-44 + 4 CH-53]; 0 CH-14/CH-18/CH-44/CH-53/CH-59/CH-60/CH-50 new rows published).
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
---      dosing_source tracks 'Goodman 14e' (311), 'FDA label' (106), 'DailyMed' (6),
---      'ANVISA bula' (4), and NULL (47), INT-T181-A5-065 QTc safety fix is present, and
+--      dosing_source tracks 'Goodman 14e' (333), 'FDA label' (119), 'DailyMed' (7),
+--      'ANVISA bula' (4), and NULL (65), INT-T181-A5-065 QTc safety fix is present, and
 --      PK classifier families + interaction_trigger fire live Guardia alerts without leaking
 --      triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
@@ -73,7 +73,7 @@ BEGIN
   INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 11 OR v_chapters_in_progress <> 42 OR v_chapters_published <> 0 THEN
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 13 OR v_chapters_in_progress <> 40 OR v_chapters_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
       v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
@@ -98,11 +98,11 @@ BEGIN
   INTO v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 474
-     OR v_ing_val <> 472
+  IF v_ing_total <> 528
+     OR v_ing_val <> 526
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 427
-     OR v_ing_no_dosing <> 45
+     OR v_ing_with_dosing <> 463
+     OR v_ing_no_dosing <> 63
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -128,9 +128,72 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 311 OR v_src_fda <> 106 OR v_src_dailymed <> 6 OR v_src_anvisa <> 4 OR v_src_null <> 47 THEN
+  IF v_src_goodman <> 333 OR v_src_fda <> 119 OR v_src_dailymed <> 7 OR v_src_anvisa <> 4 OR v_src_null <> 65 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.vademecum_active_ingredients
+    WHERE id = 'DRG-BETAMETASONA'
+      AND primary_chapter_id = 'CH-50'
+      AND dosing_source = 'Goodman 14e'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: DRG-BETAMETASONA must be seeded pending_clinical_approval with Goodman 14e dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-RELACORILANT', 'DRG-MIRICORILANT')
+      AND guardia_adult_dosing IS NULL
+      AND dosing_source IS NULL
+      AND publication_status = 'pending_clinical_approval'
+  ) <> 2 THEN
+    RAISE EXCEPTION 'FAIL: 2 CH-50 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.vademecum_active_ingredients
+    WHERE id = 'DRG-TIOTROPIO'
+      AND primary_chapter_id = 'CH-44'
+      AND dosing_source = 'Goodman 14e'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: DRG-TIOTROPIO must be seeded pending_clinical_approval with Goodman 14e dosing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.vademecum_active_ingredients
+    WHERE id = 'DRG-ROFLUMILAST'
+      AND primary_chapter_id = 'CH-44'
+      AND dosing_source = 'FDA label'
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing ILIKE '%500 mcg%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: DRG-ROFLUMILAST must be seeded pending_clinical_approval with FDA label 500 mcg dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN (
+      'DRG-FLUNISOLIDA', 'DRG-SULFATO-MAGNESIO', 'DRG-NEDOCROMIL', 'DRG-DOXOFILINA',
+      'DRG-ENPROFILINA', 'DRG-PRANLUKAST', 'DRG-BAMBUTEROL', 'DRG-TULOBUTEROL',
+      'DRG-RIMITEROL', 'DRG-CARBOCISTEINA', 'DRG-METILCISTEINA', 'DRG-ERDOSTEINA',
+      'DRG-BROMHEXINA', 'DRG-MOGUISTEINA', 'DRG-GEFAPIXANT', 'DRG-ALMITRINA'
+    )
+      AND guardia_adult_dosing IS NULL
+      AND dosing_source IS NULL
+      AND publication_status = 'pending_clinical_approval'
+  ) <> 16 THEN
+    RAISE EXCEPTION 'FAIL: 16 CH-44 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
   END IF;
 
   IF NOT EXISTS (
@@ -1280,7 +1343,299 @@ END $search_checks_post_ch60$;
 
 RESET ROLE;
 
--- 7f. Approve CH-53 as service_role inside rollback-only test transaction and verify exact 18 published
+-- 7f. Approve CH-50 as service_role inside rollback-only test transaction and verify exact 19 published
+--     (4 reused Goodman + 12 new Goodman [incl. DRG-BETAMETASONA] + 2 FDA label + 1 DailyMed; excluding
+--     2 NULL-dosing blocked rows), plus search visibility, zero leak of blocked CH-50 monographs,
+--     and live Mifepristona x Prednisona / Cosintropina x Hidrocortisona Guardia alerts.
+DO $approve_ch50$
+DECLARE
+  v_r50 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r50 := public.approve_vademecum_publication('CH-50', 'approved_published', 'CI contract test CH-50', NULL);
+
+  IF (v_r50 -> 'updated_counts' ->> 'families')::int <> 6
+     OR (v_r50 -> 'updated_counts' ->> 'active_ingredients')::int <> 19
+     OR (v_r50 -> 'updated_counts' ->> 'interactions')::int <> 52
+     OR (v_r50 -> 'updated_counts' ->> 'patient_context_rules')::int <> 24
+     OR (v_r50 -> 'updated_counts' ->> 'adverse_reactions')::int <> 17
+     OR (v_r50 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 13
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-50 unexpected approval counts: %', v_r50;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 283 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-50 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-RELACORILANT', 'DRG-MIRICORILANT')
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing IS NULL
+  ) <> 2 THEN
+    RAISE EXCEPTION 'FAIL: 2 CH-50 blocked drugs must remain pending with NULL dosing';
+  END IF;
+END $approve_ch50$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch50$
+DECLARE
+  v_beta_n int;
+  v_fludro_n int;
+  v_acth_n int;
+  v_levoketo_n int;
+  v_crh_n int;
+  v_ch50_blocked_leak int;
+  v_eval_mife jsonb;
+  v_eval_cosyn jsonb;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_beta_n
+  FROM public.search_vademecum_ingredients('betametasona', 10, false)
+  WHERE id = 'DRG-BETAMETASONA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_fludro_n
+  FROM public.search_vademecum_ingredients('fludrocortisona', 10, false)
+  WHERE id = 'DRG-FLUDROCORTISONA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_acth_n
+  FROM public.search_vademecum_ingredients('corticotropina', 10, false)
+  WHERE id = 'DRG-CORTICOTROPINA' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_levoketo_n
+  FROM public.search_vademecum_ingredients('levoketoconazol', 10, false)
+  WHERE id = 'DRG-LEVOKETOCONAZOL' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_crh_n
+  FROM public.search_vademecum_ingredients('corticorrelina', 10, false)
+  WHERE id = 'DRG-CORTICORRELINA' AND dosing_source = 'DailyMed';
+
+  SELECT count(*) INTO v_ch50_blocked_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('relacorilant', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('miricorilant', 20, false)
+  ) s
+  WHERE s.id IN ('DRG-RELACORILANT', 'DRG-MIRICORILANT')
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_beta_n <> 1 OR v_fludro_n <> 1 OR v_acth_n <> 1 OR v_levoketo_n <> 1 OR v_crh_n <> 1 OR v_ch50_blocked_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-50 search check failed beta=%, fludro=%, acth=%, levoketo=%, crh=%, blocked_leak=%',
+      v_beta_n, v_fludro_n, v_acth_n, v_levoketo_n, v_crh_n, v_ch50_blocked_leak;
+  END IF;
+
+  v_eval_mife := public.evaluate_treatment_guardia(
+    '["DRG-MIFEPRISTONA"]'::jsonb,
+    '["DRG-PREDNISONA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_mife -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH50-031'
+      AND i ->> 'severity_tier' = 'contraindicated'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Mifepristona + Prednisona must trigger INT-CH50-031 contraindicated (eval=%)', v_eval_mife;
+  END IF;
+
+  v_eval_cosyn := public.evaluate_treatment_guardia(
+    '["DRG-COSINTROPINA"]'::jsonb,
+    '["DRG-HIDROCORTISONA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_cosyn -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH50-028'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Cosintropina + Hidrocortisona must trigger INT-CH50-028 major_action_required (eval=%)', v_eval_cosyn;
+  END IF;
+END $search_checks_post_ch50$;
+
+RESET ROLE;
+
+-- 7g. Approve CH-44 as service_role inside rollback-only test transaction and verify exact 30 published
+--     (9 reused Goodman + 10 new Goodman + 11 new FDA label; excluding 16 NULL-dosing blocked rows),
+--     plus search visibility, zero leak of blocked CH-44 monographs, and live Zafirlukast x Warfarina
+--     and Roflumilast x Fluvoxamina Guardia alerts.
+DO $approve_ch44$
+DECLARE
+  v_r44 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r44 := public.approve_vademecum_publication('CH-44', 'approved_published', 'CI contract test CH-44', NULL);
+
+  IF (v_r44 -> 'updated_counts' ->> 'families')::int <> 10
+     OR (v_r44 -> 'updated_counts' ->> 'active_ingredients')::int <> 30
+     OR (v_r44 -> 'updated_counts' ->> 'interactions')::int <> 50
+     OR (v_r44 -> 'updated_counts' ->> 'patient_context_rules')::int <> 26
+     OR (v_r44 -> 'updated_counts' ->> 'adverse_reactions')::int <> 21
+     OR (v_r44 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 12
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-44 unexpected approval counts: %', v_r44;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 313 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-44 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN (
+      'DRG-FLUNISOLIDA', 'DRG-SULFATO-MAGNESIO', 'DRG-NEDOCROMIL', 'DRG-DOXOFILINA',
+      'DRG-ENPROFILINA', 'DRG-PRANLUKAST', 'DRG-BAMBUTEROL', 'DRG-TULOBUTEROL',
+      'DRG-RIMITEROL', 'DRG-CARBOCISTEINA', 'DRG-METILCISTEINA', 'DRG-ERDOSTEINA',
+      'DRG-BROMHEXINA', 'DRG-MOGUISTEINA', 'DRG-GEFAPIXANT', 'DRG-ALMITRINA'
+    )
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing IS NULL
+  ) <> 16 THEN
+    RAISE EXCEPTION 'FAIL: 16 CH-44 blocked drugs must remain pending with NULL dosing';
+  END IF;
+END $approve_ch44$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch44$
+DECLARE
+  v_tiotrop_n int;
+  v_roflu_n int;
+  v_omali_n int;
+  v_tezep_n int;
+  v_ch44_blocked_leak int;
+  v_eval_zaf_warf jsonb;
+  v_eval_rof_fluv jsonb;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_tiotrop_n
+  FROM public.search_vademecum_ingredients('tiotropio', 10, false)
+  WHERE id = 'DRG-TIOTROPIO' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_roflu_n
+  FROM public.search_vademecum_ingredients('roflumilast', 10, false)
+  WHERE id = 'DRG-ROFLUMILAST' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_omali_n
+  FROM public.search_vademecum_ingredients('omalizumab', 10, false)
+  WHERE id = 'DRG-OMALIZUMAB' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_tezep_n
+  FROM public.search_vademecum_ingredients('tezepelumab', 10, false)
+  WHERE id = 'DRG-TEZEPELUMAB' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_ch44_blocked_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('flunisolida', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('doxofilina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('gefapixant', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('almitrina', 20, false)
+  ) s
+  WHERE s.id IN ('DRG-FLUNISOLIDA', 'DRG-DOXOFILINA', 'DRG-GEFAPIXANT', 'DRG-ALMITRINA')
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_tiotrop_n <> 1 OR v_roflu_n <> 1 OR v_omali_n <> 1 OR v_tezep_n <> 1 OR v_ch44_blocked_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-44 search check failed tiotrop=%, roflu=%, omali=%, tezep=%, blocked_leak=%',
+      v_tiotrop_n, v_roflu_n, v_omali_n, v_tezep_n, v_ch44_blocked_leak;
+  END IF;
+
+  v_eval_zaf_warf := public.evaluate_treatment_guardia(
+    '["DRG-ZAFIRLUKAST"]'::jsonb,
+    '["DRG-WARFARINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_zaf_warf -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH44-012'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Zafirlukast + Warfarina must trigger INT-CH44-012 major_action_required (eval=%)', v_eval_zaf_warf;
+  END IF;
+
+  v_eval_rof_fluv := public.evaluate_treatment_guardia(
+    '["DRG-ROFLUMILAST"]'::jsonb,
+    '["DRG-FLUVOXAMINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_rof_fluv -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH44-004'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Roflumilast + Fluvoxamina must trigger INT-CH44-004 major_action_required (eval=%)', v_eval_rof_fluv;
+  END IF;
+END $search_checks_post_ch44$;
+
+RESET ROLE;
+
+-- 7h. Approve CH-53 as service_role inside rollback-only test transaction and verify exact 18 published
 --     (8 previously published + 8 new Goodman + 2 FDA label; excluding 4 NULL-dosing blocked rows),
 --     plus search visibility, zero leak of blocked CH-53 monographs, and live Sucralfato/IBP/NaHCO3 Guardia alerts.
 DO $approve_ch53$
@@ -1320,7 +1675,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 282 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 323 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-53 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -1505,6 +1860,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-59 (#1358) + CH-60 (#1359) + CH-53 (#1357) seed & PK engine counts (474 entries: 472 validated_monograph + 2 interaction_trigger; 299 approved / 175 pending [124 dose-completed pending approval + 51 blocked; 0 CH-14/CH-18/CH-53/CH-59/CH-60 published]; 427 nonblank dosing / 45 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (311 Goodman + 106 FDA + 6 DailyMed + 4 ANVISA bula + 47 NULL), INT-T181-A5-065 QTc fix, CH-14 Bisoprolol, CH-18 Escitalopram, CH-59 approval/search, CH-60 Linezolid/IMAO/ATC gaps, CH-53 Famotidina/Vonoprazan/Sucralfato/NaHCO3/CaCO3, PK families & triggers verified' AS result;
+SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-44 (#1356) + CH-59 (#1358) + CH-60 (#1359) + CH-50 (#1354) + CH-53 (#1357) seed & PK engine counts (528 entries: 526 validated_monograph + 2 interaction_trigger; 299 approved / 229 pending [160 dose-completed pending approval + 69 blocked; 0 CH-14/CH-18/CH-44/CH-53/CH-59/CH-60/CH-50 published]; 463 nonblank dosing / 63 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (333 Goodman + 119 FDA + 7 DailyMed + 4 ANVISA bula + 65 NULL), INT-T181-A5-065 QTc fix, CH-14 Bisoprolol, CH-18 Escitalopram, CH-59 approval/search, CH-60 Linezolid/IMAO/ATC, CH-44 LAMA/Roflumilast/Biologics/Zafirlukast-Warfarina, CH-50 Betametasona/Mifepristona/Cosintropina & CH-53 Famotidina/Vonoprazan/Sucralfato/NaHCO3/CaCO3 gaps, PK families & triggers verified' AS result;
 
 ROLLBACK;

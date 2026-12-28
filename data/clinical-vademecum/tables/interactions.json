@@ -8517,6 +8517,2340 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH50-001",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1896",
+    "source_section": "Toxicidad: efectos gastrointestinales",
+    "drug_a_id": "DRG-BETAMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento sinérgico marcado del riesgo de gastritis, úlcera péptica, hemorragia digestiva alta y perforación intestinal enmascarada por la potente acción antiinflamatoria prolongada (36-72 h) de betametasona.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración sistémica; preferir paracetamol si solo se requiere analgesia o añadir gastroprotección con IBP (omeprazol/pantoprazol) a la mínima dosis/duración.",
+    "monitoring_required": "Síntomas abdominales incluso leves (pueden estar enmascarados), hemoglobina y signos de sangrado GI.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Antecedente de úlcera péptica o diverticulosis",
+      "Anticoagulación o antiagregación concomitante"
+    ],
+    "mechanism": "Inhibición sinérgica de prostaglandinas citoprotectoras gástricas (COX-1 por AINE + transrepresión de COX-2 y reparación mucosa por glucocorticoide de alta potencia 25x).",
+    "aucr_or_magnitude": "Aumento sinérgico clínico de úlcera/hemorragia GI",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Analgésico sin sinergismo ulcerogénico con glucocorticoides."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-002",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1896",
+    "source_section": "Toxicidad: efectos gastrointestinales",
+    "drug_a_id": "DRG-PREDNISOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento sinérgico de úlcera péptica, hemorragia digestiva alta y perforación diverticular o gastrointestinal.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar combinación prolongada; si es imprescindible, emplear gastroprotección con IBP y la menor dosis y duración posibles.",
+    "monitoring_required": "Hemograma, síntomas epigástricos y signos de perforación oculta.",
+    "patient_risk_modifiers": [
+      "Antecedente ulceroso",
+      "Edad avanzada",
+      "Uso simultáneo de anticoagulantes"
+    ],
+    "mechanism": "Sinergismo gastrolesivo por supresión dual de prostaglandinas gástricas y enmascaramiento de síntomas inflamatorios peritoneales.",
+    "aucr_or_magnitude": "Aumento sinérgico clínico GI",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Evita lesión mucosa aditiva cuando no se requiere AINE."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-003",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1896",
+    "source_section": "Toxicidad: efectos gastrointestinales",
+    "drug_a_id": "DRG-TRIAMCINOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento sinérgico de gastritis, úlcera péptica y sangrado gastrointestinal con triamcinolona sistémica o por absorción tras inyecciones locales/repetidas.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración rutinaria con AINE; indicar gastroprotección con IBP en pacientes de riesgo que reciban triamcinolona parenteral/sistémica.",
+    "monitoring_required": "Dolor abdominal, melena y hemoglobina en tratamientos repetidos.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Historia de úlcera péptica",
+      "Uso crónico de AINE en osteoartritis/AR"
+    ],
+    "mechanism": "Inhibición combinada de la barrera mucosa dependiente de prostaglandinas.",
+    "aucr_or_magnitude": "Aumento sinérgico clínico GI",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Alternativa analgésica sin sinergismo ulcerogénico."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-004",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1896",
+    "source_section": "Toxicidad: efectos gastrointestinales",
+    "drug_a_id": "DRG-CORTISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento sinérgico de lesión mucosa gastroduodenal, úlcera péptica y hemorragia digestiva.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar AINE concomitantes o prescribir gastroprotección con IBP en pacientes con sustitución crónica por cortisona que requieran antiinflamatorios.",
+    "monitoring_required": "Síntomas digestivos y hemoglobina.",
+    "patient_risk_modifiers": [
+      "Antecedente de úlcera péptica",
+      "Edad avanzada",
+      "Dosis suprafisiológicas"
+    ],
+    "mechanism": "Sinergismo gastrolesivo entre cortisol generado por 11β-HSD1 y AINE inhibidores de COX.",
+    "aucr_or_magnitude": "Aumento sinérgico clínico GI",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Opción analgésica segura en sustitución suprarrenal crónica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-005",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1896",
+    "source_section": "Toxicidad: efectos gastrointestinales",
+    "drug_a_id": "DRG-HIDROCORTISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento sinérgico de gastritis, úlcera péptica, hemorragia digestiva alta y perforación GI, especialmente con dosis de estrés o antiinflamatorias de hidrocortisona.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar AINE concomitantes durante pulsos o dosis de estrés de hidrocortisona; añadir IBP si no puede evitarse.",
+    "monitoring_required": "Signos de sangrado GI, hemoglobina y exploración abdominal.",
+    "patient_risk_modifiers": [
+      "Dosis de estrés (100-300 mg/día)",
+      "Úlcera péptica previa",
+      "Edad >65 años"
+    ],
+    "mechanism": "Inhibición sinérgica de prostaglandinas citoprotectoras y enmascaramiento de inflamación GI.",
+    "aucr_or_magnitude": "Aumento sinérgico clínico GI",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Evita toxicidad mucosa aditiva."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-006",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1899-1900",
+    "source_section": "Insuficiencia suprarrenal crónica / Interacciones metabólicas",
+    "drug_a_id": "DRG-BETAMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aceleración del metabolismo hepático de betametasona por difenilhidantoinato, barbitúricos, carbamazepina o rifampicina, con pérdida de eficacia antiinflamatoria o fracaso parcial en maduración pulmonar fetal.",
+    "onset_window": "days_weeks",
+    "action_now": "Ajustar la dosis de betametasona al alza bajo vigilancia clínica si el inductor CYP es imprescindible, o seleccionar un antiepiléptico no inductor.",
+    "monitoring_required": "Respuesta clínica inflamatoria o endocrina; signos de insuficiencia suprarrenal si es paciente dependiente.",
+    "patient_risk_modifiers": [
+      "Terapia crónica con rifampicina, fenitoína, carbamazepina o fenobarbital",
+      "Embarazo con epilepsia tratada con inductores"
+    ],
+    "mechanism": "Inducción enzimática CYP3A4 hepática que incrementa la depuración metabólica del corticoesteroide (p. 1899).",
+    "aucr_or_magnitude": "Reducción clínicamente significativa de exposición sistémica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVETIRACETAM",
+        "inn_es": "Levetiracetam",
+        "rationale": "Antiepiléptico sin inducción enzimática CYP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1899-1900.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-007",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1899-1900",
+    "source_section": "Insuficiencia suprarrenal crónica / Interacciones metabólicas",
+    "drug_a_id": "DRG-PREDNISOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución marcada de concentraciones plasmáticas de prednisolona con pérdida de control de enfermedad autoinmunitaria, rechazo de trasplante o precipitación de crisis suprarrenal.",
+    "onset_window": "days_weeks",
+    "action_now": "Incrementar la dosis de prednisolona (a menudo hasta duplicarla) mientras dure el inductor CYP y reajustar a la baja al suspender el inductor.",
+    "monitoring_required": "Actividad clínica de la enfermedad base, cortisol/síntomas suprarrenales y recaída al iniciar rifampicina/fenitoína.",
+    "patient_risk_modifiers": [
+      "Insuficiencia suprarrenal",
+      "Trasplante de órganos",
+      "Tuberculosis tratada con rifampicina"
+    ],
+    "mechanism": "Inducción potente de CYP3A4 que acelera el aclaramiento metabólico hepático de prednisolona (p. 1899).",
+    "aucr_or_magnitude": "Reducción marcada de AUC de prednisolona",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVETIRACETAM",
+        "inn_es": "Levetiracetam",
+        "rationale": "Evita inducción CYP cuando el inductor es un anticonvulsivante."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1899-1900.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-008",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1899-1900",
+    "source_section": "Insuficiencia suprarrenal crónica / Interacciones metabólicas",
+    "drug_a_id": "DRG-PREDNISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aceleración del metabolismo de prednisona/prednisolona por inductores CYP fuertes (rifampicina, fenitoína, carbamazepina, fenobarbital) con fracaso terapéutico o crisis suprarrenal.",
+    "onset_window": "days_weeks",
+    "action_now": "Aumentar la dosis de prednisona de forma escalonada bajo monitorización clínica estrecha durante la coadministración y reducir al retirar el inductor.",
+    "monitoring_required": "Síntomas de insuficiencia suprarrenal, actividad de enfermedad inflamatoria/autoinmunitaria.",
+    "patient_risk_modifiers": [
+      "Tuberculosis con rifampicina",
+      "Epilepsia con inductores",
+      "Insuficiencia suprarrenal crónica"
+    ],
+    "mechanism": "Inducción enzimática hepática CYP3A4 que acelera la eliminación metabólica del glucocorticoide (p. 1899).",
+    "aucr_or_magnitude": "Disminución marcada de exposición de prednisolona activa",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVETIRACETAM",
+        "inn_es": "Levetiracetam",
+        "rationale": "Anticonvulsivo no inductor enzimático."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1899-1900.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-009",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1899-1900",
+    "source_section": "Insuficiencia suprarrenal crónica / Interacciones metabólicas",
+    "drug_a_id": "DRG-METILPREDNISOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento pronunciado del aclaramiento hepático de metilprednisolona con pérdida de respuesta en crisis inflamatorias, autoinmunes o rechazo agudo.",
+    "onset_window": "days_weeks",
+    "action_now": "Ajustar al alza la dosis de metilprednisolona o sustituir el inductor CYP si existe alternativa clínica segura.",
+    "monitoring_required": "Respuesta clínica y signos de recaída inflamatoria o hipocortisolismo.",
+    "patient_risk_modifiers": [
+      "Uso de rifampicina o fenitoína/fenobarbital",
+      "Trasplante de órganos"
+    ],
+    "mechanism": "Inducción hepática CYP3A4 que acelera la biotransformación de metilprednisolona (p. 1899).",
+    "aucr_or_magnitude": "Aumento sustancial del aclaramiento sistémico",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LEVETIRACETAM",
+        "inn_es": "Levetiracetam",
+        "rationale": "No induce CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1899-1900.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-010",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1899-1900",
+    "source_section": "Insuficiencia suprarrenal crónica / Interacciones metabólicas",
+    "drug_a_id": "DRG-CORTISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aceleración del metabolismo del cortisol derivado de cortisona con riesgo de descompensación y crisis suprarrenal aguda en pacientes con enfermedad de Addison.",
+    "onset_window": "days_weeks",
+    "action_now": "Ajustar la dosis de sustitución glucocorticoide al alza (p. ej., aumentar cortisona o pasar a hidrocortisona ajustada) y educar sobre signos de alarma de crisis suprarrenal.",
+    "monitoring_required": "Presión arterial, electrolitos (Na+/K+), fatiga, náuseas e hipotensión ortostática.",
+    "patient_risk_modifiers": [
+      "Insuficiencia suprarrenal primaria/secundaria",
+      "Tuberculosis suprarrenal tratada con rifampicina"
+    ],
+    "mechanism": "Inducción hepática CYP3A4 que incrementa la depuración metabólica de los corticoesteroides (p. 1899).",
+    "aucr_or_magnitude": "Riesgo elevado de infradosificación suprarrenal",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-HIDROCORTISONA",
+        "inn_es": "Hidrocortisona",
+        "rationale": "Facilita titulación directa sin depender de activación 11β-HSD1, requiriendo igualmente ajuste al alza."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1899-1900.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-011",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1899-1900",
+    "source_section": "Insuficiencia suprarrenal crónica / Interacciones metabólicas",
+    "drug_a_id": "DRG-TRIAMCINOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución de la eficacia sistémica de triamcinolona al acelerarse su aclaramiento metabólico hepático por inductores CYP fuertes.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar respuesta clínica antiinflamatoria y ajustar dosis si se requiere tratamiento sistémico sostenido.",
+    "monitoring_required": "Control sintomático de la inflamación.",
+    "patient_risk_modifiers": [
+      "Coadministración crónica con rifampicina, fenitoína o carbamazepina"
+    ],
+    "mechanism": "Inducción de enzimas hepáticas CYP3A4 que aceleran la eliminación de glucocorticoides (p. 1899).",
+    "aucr_or_magnitude": "Menor exposición sistémica de triamcinolona",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1899-1900.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-012",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1892, 1905",
+    "source_section": "Inhibidores CYP3A4 y metabolismo de glucocorticoides",
+    "drug_a_id": "DRG-DEXAMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento marcado de la exposición sistémica a dexametasona con riesgo de síndrome de Cushing yatrógeno, supresión prolongada del eje HPA, psicosis e hiperglucemia grave.",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir dosis de dexametasona o emplear un antiinfeccioso/alternativa que no inhiba fuertemente CYP3A4; vigilar toxicidad esteroidea.",
+    "monitoring_required": "Glucemia, presión arterial, signos cushingoides y función HPA al suspender.",
+    "patient_risk_modifiers": [
+      "Tratamiento con ritonavir, itraconazol, ketoconazol, voriconazol o posaconazol",
+      "Dosis altas en edema cerebral/oncología"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 y P-gp que bloquea el metabolismo hepático de dexametasona (p. 1905; Cap. 5).",
+    "aucr_or_magnitude": "Aumento sustancial del AUC y semivida de dexametasona",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "inn_es": "Azitromicina",
+        "rationale": "Macrólido sin inhibición potente de CYP3A4 cuando el inhibidor es claritromicina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1892, 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-013",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1892, 1905",
+    "source_section": "Inhibidores CYP3A4 y metabolismo de glucocorticoides",
+    "drug_a_id": "DRG-BETAMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento de concentraciones sistémicas de betametasona (glucocorticoide de acción prolongada 36-72 h) con supresión intensa del eje HPA y síndrome de Cushing yatrógeno.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración prolongada con inhibidores potentes de CYP3A4 (ritonavir, azoles); si es indispensable, reducir dosis y vigilar signos de hipercortisolismo.",
+    "monitoring_required": "Glucemia, presión arterial, cortisol matutino al suspender.",
+    "patient_risk_modifiers": [
+      "Uso repetido o sistémico con ritonavir, ketoconazol o itraconazol"
+    ],
+    "mechanism": "Inhibición potente del metabolismo hepático vía CYP3A4 de betametasona (pp. 1892, 1905).",
+    "aucr_or_magnitude": "Mayor exposición y supresión HPA prolongada",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PREDNISOLONA",
+        "inn_es": "Prednisolona",
+        "rationale": "Acción intermedia (12-36 h) con menor riesgo de acumulación sostenida que betametasona."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1892, 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-014",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1892, 1905",
+    "source_section": "Inhibidores CYP3A4 y metabolismo de glucocorticoides",
+    "drug_a_id": "DRG-PREDNISOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento moderado de la exposición sistémica a prednisolona con mayor riesgo de hiperglucemia, hipertensión y supresión del eje HPA.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar signos de toxicidad glucocorticoide y ajustar dosis de prednisolona a la baja si se coadministra de forma crónica con inhibidores fuertes de CYP3A4.",
+    "monitoring_required": "Glucemia, presión arterial y rasgos cushingoides.",
+    "patient_risk_modifiers": [
+      "Tratamiento prolongado >2 semanas",
+      "Hepatopatía concomitante"
+    ],
+    "mechanism": "Inhibición del metabolismo hepático CYP3A4 de prednisolona (p. 1905; APP-01 p. 2944).",
+    "aucr_or_magnitude": "Incremento moderado del AUC de prednisolona",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1892, 1905; Apéndice I, p. 2944.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-015",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1892, 1905",
+    "source_section": "Inhibidores CYP3A4 y metabolismo de glucocorticoides",
+    "drug_a_id": "DRG-TRIAMCINOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica intensa de triamcinolona (incluso tras administración intraarticular, nasal o inhalada) con síndrome de Cushing yatrógeno y supresión grave del eje HPA.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR inyecciones intraarticulares/parenterales de acetónido de triamcinolona en pacientes tratados con ritonavir o azoles inhibidores potentes de CYP3A4.",
+    "monitoring_required": "Signos cushingoides, glucemia y cortisol/ACTH basales ante sospecha de supresión HPA.",
+    "patient_risk_modifiers": [
+      "Pacientes con VIH en régimen potenciado con ritonavir",
+      "Infecciones micóticas tratadas con itraconazol/ketoconazol/voriconazol"
+    ],
+    "mechanism": "Bloqueo potente de CYP3A4 que impide el aclaramiento sistémico de la triamcinolona absorbida desde depósitos locales (pp. 1892, 1905).",
+    "aucr_or_magnitude": "Aumento severo de exposición sistémica y supresión HPA",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BECLOMETASONA",
+        "inn_es": "Beclometasona",
+        "rationale": "En vía inhalada/nasal presenta menor dependencia exclusiva de CYP3A4 que triamcinolona o fluticasona."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1892, 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-016",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1892, 1905",
+    "source_section": "Inhibidores CYP3A4 y metabolismo de glucocorticoides",
+    "drug_a_id": "DRG-METILPREDNISOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento pronunciado de concentraciones plasmáticas de metilprednisolona con síndrome de Cushing yatrógeno, hiperglucemia, hipertensión y supresión HPA.",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir la dosis de metilprednisolona durante coadministración con inhibidores potentes de CYP3A4 (itraconazol, ritonavir, voriconazol, posaconazol, jugo de toronja) y monitorizar toxicidad.",
+    "monitoring_required": "Glucemia, presión arterial y clínica cushingoide.",
+    "patient_risk_modifiers": [
+      "Regímenes de pulsos IV o terapia oral prolongada",
+      "VIH con ritonavir"
+    ],
+    "mechanism": "Inhibición potente del metabolismo CYP3A4 y transporte P-gp que eleva el AUC y t1/2 de metilprednisolona (p. 1905).",
+    "aucr_or_magnitude": "Aumento sustancial del AUC de metilprednisolona",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PREDNISOLONA",
+        "inn_es": "Prednisolona",
+        "rationale": "Menor sensibilidad a la inhibición aislada de CYP3A4 que metilprednisolona."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1892, 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-017",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896",
+    "source_section": "Metabolismo de carbohidratos / Cambios metabólicos",
+    "drug_a_id": "DRG-BETAMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hiperglucemia sostenida (hasta 48-72 h tras cada dosis por t1/2 prolongada) con pérdida del control glucémico en gestantes o adultos diabéticos; riesgo de hipoglucemia al cesar el esteroide.",
+    "onset_window": "hours_days",
+    "action_now": "Intensificar controles de glucemia capilar (en especial posprandial) y ajustar al alza la insulina durante el ciclo de betametasona; reajustar a la baja al finalizar.",
+    "monitoring_required": "Glucemia capilar 4 veces/día y cetonemia en DM1 o diabetes gestacional.",
+    "patient_risk_modifiers": [
+      "Diabetes gestacional en maduración pulmonar fetal",
+      "Diabetes mellitus tipo 1 o 2"
+    ],
+    "mechanism": "Estimulación hepática de gluconeogénesis y resistencia periférica a la insulina inducida por glucocorticoide de potencia 25x (pp. 1889, 1896).",
+    "aucr_or_magnitude": "Elevación marcada de requerimientos de insulina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-018",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896",
+    "source_section": "Metabolismo de carbohidratos / Cambios metabólicos",
+    "drug_a_id": "DRG-DEXAMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Descompensación hiperglucémica importante (incluso estado hiperosmolar o cetoacidosis) durante terapia con dexametasona, y riesgo agudo de hipoglucemia al reducir o suspenderla.",
+    "onset_window": "hours_days",
+    "action_now": "Aumentar vigilancia glucémica y titular dosis de insulina basal/prandial; disminuir insulina de forma coordinada al retirar dexametasona.",
+    "monitoring_required": "Glucemia capilar seriada, electrolitos y cetonas si glucemia >250 mg/dL.",
+    "patient_risk_modifiers": [
+      "Dosis altas (edema cerebral, COVID-19 grave, oncología)",
+      "DM1/DM2"
+    ],
+    "mechanism": "Inducción de PEPCK/gluconeogénesis hepática y disminución de captación periférica de glucosa (pp. 1887, 1889, 1896).",
+    "aucr_or_magnitude": "Antagonismo farmacodinámico marcado de insulina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-019",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896",
+    "source_section": "Metabolismo de carbohidratos / Cambios metabólicos",
+    "drug_a_id": "DRG-METILPREDNISOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hiperglucemia aguda pronunciada (especialmente con pulsos IV de 125 mg a 1.5 g/día) y riesgo de hipoglucemia de rebote al suspender pulsos.",
+    "onset_window": "hours_days",
+    "action_now": "Monitorizar glucemia capilar estrechamente y ajustar insulina prandial/correccional; reducir insulina inmediatamente al terminar pulsos IV.",
+    "monitoring_required": "Glucemia capilar cada 4-6 h durante pulsos IV.",
+    "patient_risk_modifiers": [
+      "Pulsos IV de metilprednisolona",
+      "Diabetes previa o predisposición metabólica"
+    ],
+    "mechanism": "Gluconeogénesis hepática aumentada, proteólisis/lipólisis y menor utilización periférica de glucosa (pp. 1889, 1896).",
+    "aucr_or_magnitude": "Antagonismo clínico dosis-dependiente",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-020",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896",
+    "source_section": "Metabolismo de carbohidratos / Cambios metabólicos",
+    "drug_a_id": "DRG-PREDNISOLONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Deterioro del control glucémico (pico hiperglucémico vespertino tras dosis matutina) y riesgo de hipoglucemia al disminuir dosis.",
+    "onset_window": "hours_days",
+    "action_now": "Ajustar pauta de insulina (frecuentemente insulina NPH matutina o bolos prandiales) y vigilar glucemias en cada cambio de dosis.",
+    "monitoring_required": "Glucemia capilar preprandial y vespertina.",
+    "patient_risk_modifiers": [
+      "Diabetes mellitus previa",
+      "Dosis ≥20 mg/día"
+    ],
+    "mechanism": "Aumento de gluconeogénesis hepática y resistencia periférica a la insulina por receptor GR (pp. 1889, 1896).",
+    "aucr_or_magnitude": "Elevación dosis-dependiente de glucemia",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-021",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896",
+    "source_section": "Metabolismo de carbohidratos / Cambios metabólicos",
+    "drug_a_id": "DRG-HIDROCORTISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hiperglucemia durante dosis de estrés IV de hidrocortisona (150-300 mg/día en crisis suprarrenal o CIRCI) y riesgo de hipoglucemia al descender a mantenimiento.",
+    "onset_window": "hours_days",
+    "action_now": "Vigilar glucemia durante perfusión o bolos de estrés y ajustar insulina sin suspender la sustitución suprarrenal vital.",
+    "monitoring_required": "Glucemia capilar frecuente durante estabilización hospitalaria.",
+    "patient_risk_modifiers": [
+      "Insuficiencia suprarrenal aguda/CIRCI con diabetes",
+      "Estrés quirúrgico mayor"
+    ],
+    "mechanism": "Efecto hiperglucemiante fisiológico/farmacológico del cortisol sobre gluconeogénesis y sensibilidad insulínica (pp. 1889, 1896).",
+    "aucr_or_magnitude": "Antagonismo clínico dosis-dependiente",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-022",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896, 1899",
+    "source_section": "Equilibrio de electrolitos y agua / Mineralocorticoides",
+    "drug_a_id": "DRG-FLUDROCORTISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipopotasemia grave, alcalosis metabólica hipopotasémica y riesgo de arritmias ventriculares o debilidad muscular severa.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración innecesaria; si es imprescindible, monitorizar potasio sérico frecuentemente y suplementar K+ o ajustar dosis de fludrocortisona.",
+    "monitoring_required": "Potasio sérico, bicarbonato, presión arterial y ECG si K+ <3.0 mEq/L.",
+    "patient_risk_modifiers": [
+      "Uso simultáneo de digoxina o fármacos que prolongan QT",
+      "Edad avanzada",
+      "Diarrea/vómitos"
+    ],
+    "mechanism": "Excreción urinaria aditiva de K+ e H+: fludrocortisona activa MR/ENaC en túbulo colector (potencia Na+ 125x) mientras diuréticos de asa/tiazidas aumentan la entrega distal de Na+ (pp. 1888-1889, 1896).",
+    "aucr_or_magnitude": "Depleción aditiva intensa de potasio",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896, 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-023",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1895-1896, 1899",
+    "source_section": "Toxicidad: líquidos y electrolitos",
+    "drug_a_id": "DRG-FLUDROCORTISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor incidencia de alcalosis hipopotasémica, retención de sodio/edema e hipertensión arterial cuando se combinan glucocorticoides suprafisiológicos con mineralocorticoides.",
+    "onset_window": "days_weeks",
+    "action_now": "Cuando se administran dosis altas de hidrocortisona (p. ej., crisis suprarrenal 100 mg IV bolo + 50-100 mg c/8 h), la propia hidrocortisona aporta suficiente efecto mineralocorticoide y debe suspenderse temporalmente la fludrocortisona (p. 1899).",
+    "monitoring_required": "Presión arterial, potasio sérico, edemas y peso corporal.",
+    "patient_risk_modifiers": [
+      "Dosis de estrés de hidrocortisona",
+      "Hipertensión arterial o insuficiencia cardiaca"
+    ],
+    "mechanism": "Activación aditiva de receptores MR y efectos vasculares/renales hipertensivos combinados (pp. 1889, 1896, 1899).",
+    "aucr_or_magnitude": "Sinergismo en retención de Na+ y pérdida de K+",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1895-1896, 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-024",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1895, 1899, 1906",
+    "source_section": "Insuficiencia suprarrenal / Antagonistas MR",
+    "drug_a_id": "DRG-FLUDROCORTISONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ESPIRONOLACTONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Antagonismo directo del efecto mineralocorticoide de fludrocortisona con pérdida de sodio, hipovolemia, hipotensión ortostática, hiperpotasemia y descompensación de insuficiencia suprarrenal primaria.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar espironolactona en pacientes con enfermedad de Addison o CAH perdedora de sal que requieren sustitución con fludrocortisona.",
+    "monitoring_required": "Sodio, potasio, presión arterial ortostática y actividad de renina plasmática.",
+    "patient_risk_modifiers": [
+      "Insuficiencia suprarrenal primaria (Addison)",
+      "CAH clásica con pérdida de sal"
+    ],
+    "mechanism": "Bloqueo competitivo directo del receptor nuclear de mineralocorticoides (MR) en túbulo distal y conducto colector (pp. 1889, 1899, 1906; Cap. 29).",
+    "aucr_or_magnitude": "Antagonismo farmacodinámico directo en MR",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1895, 1899, 1906; Cap. 29.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-025",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1895, 1899, 1906",
+    "source_section": "Insuficiencia suprarrenal / Antagonistas MR",
+    "drug_a_id": "DRG-FLUDROCORTISONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-EPLERENONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Anulación de la reposición mineralocorticoide con hiponatremia, hiperpotasemia, contracción de volumen e hipotensión en insuficiencia suprarrenal primaria.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar eplerenona en pacientes dependientes de fludrocortisona por insuficiencia suprarrenal primaria.",
+    "monitoring_required": "Electrolitos séricos (Na+/K+), presión arterial en decúbito/bipedestación y renina plasmática.",
+    "patient_risk_modifiers": [
+      "Enfermedad de Addison",
+      "CAH perdedora de sal"
+    ],
+    "mechanism": "Antagonismo selectivo directo sobre el receptor MR anulando la acción de fludrocortisona (pp. 1889, 1899, 1906; Cap. 29).",
+    "aucr_or_magnitude": "Antagonismo farmacodinámico directo en MR",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1895, 1899, 1906; Cap. 29.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-026",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1896, 1899",
+    "source_section": "Equilibrio de electrolitos y agua",
+    "drug_a_id": "DRG-FLUDROCORTISONA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DIGOXINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Intoxicación digitálica y arritmias ventriculares/auriculares graves precipitadas por hipopotasemia inducida por mineralocorticoides.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar potasio sérico estrechamente, corregir hipopotasemia de forma inmediata y mantener la dosis mínima necesaria de fludrocortisona.",
+    "monitoring_required": "Potasio sérico, digoxinemia y ECG.",
+    "patient_risk_modifiers": [
+      "Insuficiencia cardiaca",
+      "Uso concomitante de diuréticos de asa/tiazidas",
+      "Edad avanzada"
+    ],
+    "mechanism": "La hipopotasemia secundaria a activación MR por fludrocortisona incrementa la afinidad y toxicidad miocárdica de la digoxina sobre la Na+/K+-ATPasa (pp. 1889, 1896).",
+    "aucr_or_magnitude": "Riesgo elevado de arritmias por toxicidad digitálica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1896, 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-027",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1889, 1895-1896",
+    "source_section": "Toxicidad: líquidos y electrolitos",
+    "drug_a_id": "DRG-HIDROCORTISONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hipopotasemia y alcalosis metabólica aditivas por la actividad mineralocorticoide intrínseca (1x) de la hidrocortisona, especialmente a dosis de estrés.",
+    "onset_window": "hours_days",
+    "action_now": "Vigilar potasio sérico y suplementar K+ si se administran diuréticos perdedores de potasio junto con dosis altas de hidrocortisona.",
+    "monitoring_required": "Electrolitos séricos (K+, Na+, HCO3-) y presión arterial.",
+    "patient_risk_modifiers": [
+      "Dosis de estrés (150-300 mg/día)",
+      "Digoxina concomitante"
+    ],
+    "mechanism": "Efecto mineralocorticoide del cortisol a dosis altas sumado a caliuresis inducida por diuréticos de asa o tiazidas (pp. 1889, 1893, 1895-1896).",
+    "aucr_or_magnitude": "Pérdida aditiva de potasio",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1889, 1895-1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-028",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1882, 1899",
+    "source_section": "Uso diagnóstico de cosintropina / Insuficiencia suprarrenal aguda",
+    "drug_a_id": "DRG-COSINTROPINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-HIDROCORTISONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Interferencia analítica directa en el inmunoanálisis de cortisol sérico (falsos resultados elevados) que impide confirmar o descartar insuficiencia suprarrenal durante la prueba de estimulación con cosintropina.",
+    "onset_window": "immediate",
+    "action_now": "En crisis suprarrenal aguda NO confirmada diagnósticamente, sustituir la dosis inicial de hidrocortisona por 4 mg IV de fosfato sódico de dexametasona antes de realizar la prueba con cosintropina (p. 1899).",
+    "monitoring_required": "Cortisol basal y post-cosintropina (30-60 min) y estabilidad hemodinámica.",
+    "patient_risk_modifiers": [
+      "Sospecha de insuficiencia suprarrenal aguda sin diagnóstico previo"
+    ],
+    "mechanism": "La hidrocortisona es químicamente idéntica al cortisol endógeno y reacciona de forma cruzada en los ensayos de cortisol, a diferencia de la dexametasona (p. 1899).",
+    "aucr_or_magnitude": "Invalida la lectura diagnóstica de cortisol sérico",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEXAMETASONA",
+        "inn_es": "Dexametasona",
+        "rationale": "4 mg IV cubren la emergencia sin reaccionar de forma cruzada en el análisis de cortisol (p. 1899)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1882, 1899.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-029",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1906",
+    "source_section": "Inhibidores de esteroidogénesis y adrenolíticos: Mitotano",
+    "drug_a_id": "DRG-MITOTANO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ESPIRONOLACTONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Bloqueo o interferencia directa con la supresión suprarrenal y el efecto adrenolítico terapéutico producido por mitotano en el carcinoma corticosuprarrenal.",
+    "onset_window": "days_weeks",
+    "action_now": "NO administrar espironolactona simultáneamente con mitotano (contraindicación explícita en Goodman Cap. 70 p. 2570); usar otra estrategia antihipertensiva o correctora de potasio.",
+    "monitoring_required": "Cortisol sérico/urinario y control tumoral en carcinoma suprarrenocortical.",
+    "patient_risk_modifiers": [
+      "Carcinoma corticosuprarrenal inoperable en tratamiento con mitotano"
+    ],
+    "mechanism": "La espironolactona antagoniza la acción adrenolítica/supresora suprarrenal del mitotano (Cap. 70 p. 2570).",
+    "aucr_or_magnitude": "Anulación de la supresión suprarrenal por mitotano",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1906; Cap. 70, p. 2570.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-030",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1906",
+    "source_section": "Inhibidores de esteroidogénesis y adrenolíticos: Mitotano",
+    "drug_a_id": "DRG-MITOTANO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Insuficiencia suprarrenal primaria inevitable inducida por mitotano sumada a mayores requerimientos de glucocorticoides de sustitución (riesgo de crisis suprarrenal si se emplean dosis estándar).",
+    "onset_window": "weeks",
+    "action_now": "Instaurar sustitución glucocorticoide obligatoria con dosis más altas de lo habitual (p. 1906) y ajustar según clínica, recordando que el mitotano persiste en plasma 6 a 9 semanas tras suspenderse.",
+    "monitoring_required": "Signos clínicos de insuficiencia suprarrenal, presión arterial, electrolitos y bienestar clínico.",
+    "patient_risk_modifiers": [
+      "Carcinoma corticosuprarrenal tratado con mitotano",
+      "Intercurrencias infecciosas o quirúrgicas"
+    ],
+    "mechanism": "Destrucción citolítica corticosuprarrenal más aceleración metabólica de glucocorticoides por mitotano (p. 1906; Cap. 70 p. 2570).",
+    "aucr_or_magnitude": "Requerimiento significativamente aumentado de dosis de sustitución",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1906; Cap. 70, p. 2570.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-031",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1906, 1910",
+    "source_section": "Antagonistas de receptores de glucocorticoides: Mifepristona",
+    "drug_a_id": "DRG-MIFEPRISTONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Antagonismo directo de la acción glucocorticoide de corticoesteroides sistémicos exógenos, anulando su eficacia terapéutica (inmunosupresión, antiinflamatorio o sustitución suprarrenal).",
+    "onset_window": "hours_days",
+    "action_now": "EVITAR mifepristona en pacientes que requieran corticoesteroides sistémicos por enfermedades graves (trasplante, autoinmunidad); si ocurre insuficiencia suprarrenal clínica por sobredosis de mifepristona, suspenderla y rescatar con dosis elevadas de dexametasona.",
+    "monitoring_required": "Síntomas de insuficiencia suprarrenal (fatiga, náuseas, hipotensión, hipoglucemia) y actividad de la enfermedad dependiente de esteroides.",
+    "patient_risk_modifiers": [
+      "Enfermedades autoinmunes o trasplante dependientes de glucocorticoides",
+      "Uso en síndrome de Cushing"
+    ],
+    "mechanism": "Bloqueo competitivo de alta afinidad (IC50 ~2.2 nM) sobre el receptor nuclear GR que impide la señalización de glucocorticoides endógenos y exógenos (pp. 1906, 1910).",
+    "aucr_or_magnitude": "Bloqueo farmacodinámico completo a dosis terapéuticas",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OSILODROSTAT",
+        "inn_es": "Osilodrostat",
+        "rationale": "Inhibidor de esteroidogénesis en enfermedad de Cushing que no bloquea el receptor GR."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1906, 1910.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-032",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1906",
+    "source_section": "Antagonistas de receptores de glucocorticoides: Mifepristona",
+    "drug_a_id": "DRG-MIFEPRISTONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipopotasemia grave y riesgo de arritmias ventriculares al sumarse la caliuresis diurética con la hiperactivación mineralocorticoide inducida por mifepristona.",
+    "onset_window": "days_weeks",
+    "action_now": "Corregir hipopotasemia antes de iniciar mifepristona, evitar diuréticos perdedores de potasio siempre que sea posible y monitorizar K+ frecuentemente.",
+    "monitoring_required": "Potasio sérico, presión arterial y ECG.",
+    "patient_risk_modifiers": [
+      "Síndrome de Cushing con hipertensión/edema",
+      "Fármacos que prolongan QT"
+    ],
+    "mechanism": "Mifepristona eleva paradójicamente cortisol y 11-desoxicortisol que saturan la 11β-HSD2 y activan receptores MR renales causando hipertensión e hipopotasemia, potenciadas por diuréticos de asa/tiazidas (p. 1906).",
+    "aucr_or_magnitude": "Hipopotasemia aditiva grave",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ESPIRONOLACTONA",
+        "inn_es": "Espironolactona",
+        "rationale": "Antagonista MR que contrarresta directamente la hipopotasemia e hipertensión mediadas por MR."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1906.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-033",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1905",
+    "source_section": "Inhibidores de esteroidogénesis: Metirapona",
+    "drug_a_id": "DRG-METIRAPONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipopotasemia severa y alcalosis metabólica durante el tratamiento crónico con metirapona en síndrome de Cushing.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar potasio sérico y presión arterial estrechamente; preferir antagonistas de MR o suplementación de potasio frente a diuréticos perdedores de K+.",
+    "monitoring_required": "Potasio sérico, presión arterial y bicarbonato.",
+    "patient_risk_modifiers": [
+      "Uso crónico de metirapona en hipercorticalismo (hasta 4 g/día)",
+      "Arritmias o digoxina"
+    ],
+    "mechanism": "La inhibición de CYP11B1 acumula 11-desoxicortisol y 11-desoxicorticosterona con potente actividad mineralocorticoide causando hipopotasemia e hipertensión (p. 1905), agravada por diuréticos caliuréticos.",
+    "aucr_or_magnitude": "Hipopotasemia aditiva clínicamente grave",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ESPIRONOLACTONA",
+        "inn_es": "Espironolactona",
+        "rationale": "Bloquea el receptor MR evitando la hipopotasemia por exceso de 11-desoxicorticosterona."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-034",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1899, 1905",
+    "source_section": "Inhibidores de esteroidogénesis: Metirapona",
+    "drug_a_id": "DRG-METIRAPONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aceleración del metabolismo hepático de metirapona con bloqueo incompleto de CYP11B1, produciendo resultados falsamente anormales en la prueba diagnóstica del eje HPA o pérdida de control del hipercorticalismo.",
+    "onset_window": "days_weeks",
+    "action_now": "No interpretar prueba de metirapona sin suspender previamente inductores CYP (fenitoína, fenobarbital, carbamazepina, rifampicina) o utilizar prueba alternativa con cosintropina; en Cushing terapéutico vigilar cortisol urinario.",
+    "monitoring_required": "Cortisol (<8 mcg/100 mL para validar inhibición CYP11B1) y 11-desoxicortisol a las 8:00 AM.",
+    "patient_risk_modifiers": [
+      "Epilepsia tratada con fenitoína/fenobarbital/carbamazepina",
+      "Tuberculosis con rifampicina"
+    ],
+    "mechanism": "Inducción enzimática hepática que reduce las concentraciones plasmáticas de metirapona por debajo del umbral inhibitorio de CYP11B1 (pp. 1899, 1905).",
+    "aucr_or_magnitude": "Inhibición insuficiente de CYP11B1 e invalidación diagnóstica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-COSINTROPINA",
+        "inn_es": "Cosintropina",
+        "rationale": "Prueba diagnóstica directa de reserva suprarrenal sin metabolismo CYP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1899, 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-035",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1905",
+    "source_section": "Inhibidores de esteroidogénesis: Metirapona",
+    "drug_a_id": "DRG-METIRAPONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Los glucocorticoides exógenos suprimen el eje HPA e invalidan la prueba diagnóstica de metirapona; inversamente, durante terapia crónica con metirapona la sobredosificación puede precipitar insuficiencia suprarrenal que exige rescate glucocorticoide.",
+    "onset_window": "immediate",
+    "action_now": "Suspender corticoesteroides exógenos antes de la prueba diagnóstica de metirapona (salvo protocolos de bloqueo-sustitución supervisados por endocrinología en Cushing).",
+    "monitoring_required": "Cortisol, 11-desoxicortisol y síntomas de insuficiencia suprarrenal.",
+    "patient_risk_modifiers": [
+      "Uso reciente o crónico de glucocorticoides sistémicos/tópicos potentes"
+    ],
+    "mechanism": "Supresión por retroalimentación negativa del eje HPA por glucocorticoides que bloquea la elevación compensatoria de ACTH y 11-desoxicortisol (pp. 1881, 1905).",
+    "aucr_or_magnitude": "Invalida la prueba diagnóstica HPA",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-036",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1905",
+    "source_section": "Inhibidores de esteroidogénesis: Osilodrostat",
+    "drug_a_id": "DRG-OSILODROSTAT",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipopotasemia marcada (con riesgo secundario de prolongación QT y arritmias) e hipertensión al sumarse la acumulación de precursores suprarrenales mineralocorticoides con diuréticos caliuréticos.",
+    "onset_window": "days_weeks",
+    "action_now": "Corregir hipopotasemia e hipomagnesemia antes de iniciar osilodrostat, vigilar K+ periódicamente y evitar diuréticos perdedores de potasio si es posible.",
+    "monitoring_required": "Potasio, magnesio sérico, presión arterial y ECG basal/seriado.",
+    "patient_risk_modifiers": [
+      "Titulación de osilodrostat en enfermedad de Cushing",
+      "Fármacos prolongadores de QT"
+    ],
+    "mechanism": "La inhibición selectiva de CYP11B1 acumula precursores suprarrenales con actividad mineralocorticoide (p. 1905), agravando la depleción de K+ por diuréticos de asa/tiazidas.",
+    "aucr_or_magnitude": "Hipopotasemia aditiva con riesgo arrítmico",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-037",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1905",
+    "source_section": "Inhibidores de esteroidogénesis: Levoketoconazol",
+    "drug_a_id": "DRG-LEVOKETOCONAZOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Inhibición potente de CYP3A4 y P-gp por levoketoconazol (enantiómero 2S,4R del ketoconazol) que eleva la exposición sistémica de glucocorticoides exógenos coadministrados, a la vez que la supresión endógena puede desencadenar hipocortisolismo.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar glucocorticoides exógenos metabolizados por CYP3A4 salvo protocolos controlados de rescate por hipocortisolismo, reduciendo la dosis del esteroide y vigilando toxicidad.",
+    "monitoring_required": "Cortisol libre urinario, signos de hipocortisolismo o Cushing yatrógeno y hepatograma.",
+    "patient_risk_modifiers": [
+      "Protocolos de bloqueo-sustitución en síndrome de Cushing",
+      "Rescate con glucocorticoides"
+    ],
+    "mechanism": "Bloqueo simultáneo de CYP3A4/P-gp (aumento de exposición exógena) y de CYP11A1/CYP17A1 suprarrenales (p. 1905).",
+    "aucr_or_magnitude": "Aumento pronunciado de exposición de corticoides sustratos CYP3A4",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1905.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-038",
+    "source_chapter_id": "CH-50",
+    "source_pages": "p. 1904",
+    "source_section": "Inhibidores de la secreción de ACTH: Pasireotida",
+    "drug_a_id": "DRG-PASIREOTIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hiperglucemia frecuente y de rápida aparición inducida por pasireotida que antagoniza el control glucémico en pacientes con diabetes mellitus y requiere ajuste significativo de insulina o antidiabéticos.",
+    "onset_window": "hours_days",
+    "action_now": "Evaluar glucemia en ayunas y HbA1c antes de iniciar pasireotida, intensificar automonitoreo glucémico y ajustar dosis de insulina/antidiabéticos; reducir insulina si se suspende pasireotida.",
+    "monitoring_required": "Glucemia capilar semanal al inicio y HbA1c periódica.",
+    "patient_risk_modifiers": [
+      "Síndrome de Cushing con diabetes o prediabetes previa"
+    ],
+    "mechanism": "Activación de receptores SSTR5 en células beta pancreáticas e intestinales que inhibe la secreción de insulina e incretinas (p. 1904).",
+    "aucr_or_magnitude": "Hiperglucemia clínicamente frecuente y significativa",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MIFEPRISTONA",
+        "inn_es": "Mifepristona",
+        "rationale": "Aprobada específicamente para mejorar la hiperglucemia en síndrome de Cushing con diabetes tipo 2 (p. 1906)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), p. 1904.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-039",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1904-1905, 1909",
+    "source_section": "Inhibidores de la secreción de ACTH: Cabergolina",
+    "drug_a_id": "DRG-CABERGOLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIPSICOTICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Pérdida de eficacia terapéutica de cabergolina para suprimir prolactina o ACTH (y potencial exacerbación psicótica por estimulación dopaminérgica en sentido inverso).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar combinación de cabergolina con antipsicóticos bloqueadores D2; coordinar con psiquiatría/endocrinología alternativa terapéutica.",
+    "monitoring_required": "Prolactina sérica, cortisol libre urinario (en Cushing) y estado psiquiátrico.",
+    "patient_risk_modifiers": [
+      "Enfermedad de Cushing o prolactinoma en pacientes tratados con antipsicóticos"
+    ],
+    "mechanism": "Antagonismo farmacodinámico directo en los receptores dopaminérgicos D2 hipofisarios y centrales (pp. 1904-1905, 1909; Cap. 46 p. 1737).",
+    "aucr_or_magnitude": "Antagonismo farmacodinámico recíproco en receptor D2",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PASIREOTIDA",
+        "inn_es": "Pasireotida",
+        "rationale": "Actúa sobre receptores SSTR5 sin interferencia dopaminérgica D2 en enfermedad de Cushing (p. 1904)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1905, 1909; Cap. 46, p. 1737.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-040",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1904-1905",
+    "source_section": "Inhibidores de la secreción de ACTH: Cabergolina",
+    "drug_a_id": "DRG-CABERGOLINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-METOCLOPRAMIDA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción o abolición de la eficacia de cabergolina para inhibir la secreción hipofisaria de prolactina y ACTH.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar metoclopramida como antiemético en pacientes en tratamiento con cabergolina; emplear antiemético antagonista 5-HT3 (ondansetrón).",
+    "monitoring_required": "Prolactina/cortisol urinario y control de náuseas.",
+    "patient_risk_modifiers": [
+      "Tratamiento de prolactinoma o enfermedad de Cushing"
+    ],
+    "mechanism": "Metoclopramida bloquea receptores dopaminérgicos D2 antagonizando directamente al agonista D2 cabergolina (pp. 1904-1905; Cap. 46 p. 1737).",
+    "aucr_or_magnitude": "Antagonismo directo en receptor D2",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Antiemético 5-HT3 sin bloqueo dopaminérgico D2."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1905; Cap. 46, p. 1737.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-041",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1882, 1896",
+    "source_section": "Usos y toxicidad de ACTH",
+    "drug_a_id": "DRG-CORTICOTROPINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Hipopotasemia grave, alcalosis metabólica y retención de sodio/agua por estimulación aguda de mineralocorticoides endógenos por ACTH sumada a caliuresis diurética.",
+    "onset_window": "hours_days",
+    "action_now": "Vigilar estrechamente electrolitos séricos y presión arterial; suplementar potasio o preferir un glucocorticoide sintético sin retención de sodio si no es espasmo infantil.",
+    "monitoring_required": "Potasio sérico, presión arterial y balance hídrico.",
+    "patient_risk_modifiers": [
+      "Hipertensión arterial",
+      "Insuficiencia cardiaca",
+      "Uso de digoxina"
+    ],
+    "mechanism": "La ACTH estimula agudamente la secreción de mineralocorticoides y glucocorticoides suprarrenales (p. 1882), potenciando la pérdida renal de potasio inducida por diuréticos.",
+    "aucr_or_magnitude": "Depleción aditiva de potasio y retención hidrosalina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-METILPREDNISOLONA",
+        "inn_es": "Metilprednisolona",
+        "rationale": "Control más predecible con mínima actividad mineralocorticoide (pp. 1881-1882, 1893)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1882, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-042",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1882, 1889, 1896",
+    "source_section": "Usos y toxicidad de ACTH",
+    "drug_a_id": "DRG-CORTICOTROPINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hiperglucemia secundaria al aumento impredecible de cortisol endógeno estimulado por ACTH, reduciendo el efecto hipoglucemiante de la insulina.",
+    "onset_window": "hours_days",
+    "action_now": "Monitorizar glucemia capilar con mayor frecuencia y ajustar insulina durante el ciclo de corticotropina.",
+    "monitoring_required": "Glucemia capilar diaria.",
+    "patient_risk_modifiers": [
+      "Diabetes mellitus previa"
+    ],
+    "mechanism": "Aumento endógeno de glucocorticoides suprarrenales que promueven gluconeogénesis y resistencia periférica a la insulina (pp. 1882, 1889, 1896).",
+    "aucr_or_magnitude": "Antagonismo clínico de la insulina",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1882, 1889, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-043",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1882, 1896",
+    "source_section": "Usos y toxicidad de ACTH",
+    "drug_a_id": "DRG-CORTICOTROPINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor riesgo de gastritis, úlcera péptica y hemorragia gastrointestinal al sumarse el hipercortisolismo inducido por ACTH con la gastrolesividad de los AINE.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar AINE concomitantes o añadir gastroprotección con IBP; en adultos preferir manejo estándar con glucocorticoides o analgésicos no ulcerogénicos.",
+    "monitoring_required": "Síntomas digestivos y hemoglobina.",
+    "patient_risk_modifiers": [
+      "Edad >65 años",
+      "Úlcera péptica previa"
+    ],
+    "mechanism": "Toxicidad atribuible a la secreción elevada de corticoesteroides endógenos (p. 1882) en sinergia con inhibición COX por AINE (p. 1896).",
+    "aucr_or_magnitude": "Aumento sinérgico de toxicidad GI",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-PARACETAMOL",
+        "inn_es": "Paracetamol",
+        "rationale": "Analgésico sin sinergismo ulcerogénico."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1882, 1896.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH50-044",
+    "source_chapter_id": "CH-50",
+    "source_pages": "pp. 1881-1882, 1900-1901",
+    "source_section": "Retroalimentación negativa HPA / Prueba diagnóstica de CRH",
+    "drug_a_id": "DRG-CORTICORRELINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Supresión de la respuesta hipofisaria de ACTH y cortisol a corticorrelina (CRH) por retroalimentación negativa glucocorticoide, invalidando la prueba diagnóstica estándar (salvo en el protocolo específico combinado dexametasona-CRH para diferenciar seudo-Cushing).",
+    "onset_window": "immediate",
+    "action_now": "Suspender corticoesteroides exógenos antes de la prueba diagnóstica de estimulación con CRH, excepto cuando se ejecute intencionalmente el protocolo estandarizado dexametasona-CRH (p. 1882).",
+    "monitoring_required": "ACTH y cortisol basales y seriados (15-120 min post-CRH).",
+    "patient_risk_modifiers": [
+      "Pacientes en tratamiento glucocorticoide reciente o crónico"
+    ],
+    "mechanism": "Los glucocorticoides inhiben la capacidad de respuesta de las células corticotrofas a CRH (efecto rápido) y suprimen la transcripción de POMC (efecto tardío; p. 1881).",
+    "aucr_or_magnitude": "Abolición de la respuesta corticotropa a CRH",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1881-1882, 1900-1901.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-001",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1646, 1671",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo del AUC y la exposición sistémica de roflumilast, incrementando diarrea, náusea, cefalea e intolerancia por inhibición de PDE4.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración rutinaria con inhibidores potentes de CYP3A4 o valorar cuidadosamente riesgo-beneficio; considerar suspender roflumilast si aparecen efectos adversos intolerables.",
+    "monitoring_required": "Vigilar diarrea intensa, náusea persistente, cefalea, pérdida de peso y tolerabilidad clínica durante el tratamiento concomitante.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "elderly",
+      "low_body_weight"
+    ],
+    "mechanism": "Roflumilast se metaboliza ampliamente por CYP3A4 y CYP1A2 a su metabolito activo N-óxido; los inhibidores de CYP3A4 elevan el AUC sistémico (p. 1646; nota: p. 1671 imprime errata 'CYP4A3').",
+    "aucr_or_magnitude": "Incremento clínicamente relevante del AUC de roflumilast (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIOTROPIO",
+        "rationale": "Optimizar terapia broncodilatadora inhalada LAMA/LABA en EPOC sin interacción CYP3A4 (pp. 1644-1646)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1646, 1671.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-002",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ERITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Eritromicina incrementa el AUC de roflumilast y potencia reacciones adversas gastrointestinales y del SNC mediadas por PDE4.",
+    "onset_window": "days_weeks",
+    "action_now": "Sopesar cuidadosamente riesgo-beneficio durante el ciclo con eritromicina o seleccionar un antibiótico sin inhibición de CYP3A4 (p. ej., azitromicina si está indicada).",
+    "monitoring_required": "Controlar diarrea, náusea, cefalea e intolerancia digestiva durante la coadministración.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "elderly"
+    ],
+    "mechanism": "Eritromicina inhibe CYP3A4, reduciendo la depuración metabólica de roflumilast y aumentando su AUC (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Aumento del AUC de roflumilast citado explícitamente (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "rationale": "Macrólido sin inhibición relevante de CYP3A4 cuando se requiere cobertura macrólida en exacerbación de EPOC."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-003",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-KETOCONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Ketoconazol incrementa marcadamente el AUC de roflumilast y eleva el riesgo de efectos adversos limitantes de dosis (diarrea, náusea, cefalea).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración siempre que existan alternativas antifúngicas sin inhibición fuerte de CYP3A4 o suspender temporalmente roflumilast.",
+    "monitoring_required": "Vigilar toxicidad gastrointestinal, cefalea y función hepática si el uso combinado es inevitable.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "elderly"
+    ],
+    "mechanism": "Inhibición potente de CYP3A4 por ketoconazol que incrementa el AUC sistémico de roflumilast (citado explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Incremento del AUC de roflumilast citado explícitamente (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-004",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUVOXAMINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Fluvoxamina inhibe simultáneamente CYP1A2 y CYP3A4, provocando un aumento sustancial de la exposición sistémica de roflumilast y mayor toxicidad PDE4.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la combinación con fluvoxamina; preferir un ISRS sin inhibición dual potente de CYP1A2/CYP3A4 (p. ej., sertralina o escitalopram).",
+    "monitoring_required": "Vigilar diarrea grave, náusea, cefalea, insomnio y pérdida de peso si no puede evitarse.",
+    "patient_risk_modifiers": [
+      "hepatic_impairment",
+      "psychiatric_history"
+    ],
+    "mechanism": "Inhibición dual de CYP1A2 y CYP3A4 por fluvoxamina sobre ambas vías metabólicas principales de roflumilast (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Elevación marcada del AUC por bloqueo dual CYP1A2/CYP3A4 (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SERTRALINA",
+        "rationale": "ISRS sin inhibición potente de CYP1A2 ni CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-005",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CIMETIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Cimetidina aumenta el AUC de roflumilast y potencia la intolerancia gastrointestinal y la cefalea.",
+    "onset_window": "days_weeks",
+    "action_now": "Sustituir cimetidina por famotidina o un inhibidor de la bomba de protones sin inhibición dual de CYP1A2/CYP3A4.",
+    "monitoring_required": "Vigilar diarrea, náusea y cefalea si se coadministran.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Inhibición enzimática de CYP1A2 y CYP3A4 por cimetidina que incrementa el AUC de roflumilast (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Aumento del AUC de roflumilast citado explícitamente (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FAMOTIDINA",
+        "rationale": "Antagonista H2 sin inhibición clínicamente significativa de CYP1A2/CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-006",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1646",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIFAMPICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Rifampicina disminuye la Cmáx y el AUC de roflumilast, comprometiendo su eficacia preventiva sobre las exacerbaciones de la EPOC.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la coadministración con rifampicina; no recomendar roflumilast mientras dure la inducción enzimática potente.",
+    "monitoring_required": "Reevaluar control de agudizaciones de EPOC y optimizar triple terapia inhalada ICS/LABA/LAMA.",
+    "patient_risk_modifiers": [
+      "copd_frequent_exacerbations"
+    ],
+    "mechanism": "Inducción potente de CYP3A4 por rifampicina que acelera el aclaramiento y reduce Cmáx y AUC de roflumilast (citada explícitamente en p. 1646).",
+    "aucr_or_magnitude": "Disminución marcada de Cmáx y AUC (p. 1646)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-007",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1646, 1671",
+    "source_section": "Roflumilast — Absorción, distribución, metabolismo y excreción",
+    "drug_a_id": "DRG-ROFLUMILAST",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Los inductores fuertes de CYP disminuyen significativamente la exposición de roflumilast y reducen su eficacia clínica en EPOC.",
+    "onset_window": "days_weeks",
+    "action_now": "No coadministrar roflumilast con inductores enzimáticos potentes (carbamazepina, fenitoína, fenobarbital, rifampicina); utilizar alternativas sin inducción CYP.",
+    "monitoring_required": "Controlar frecuencia de exacerbaciones de EPOC si existió exposición a inductores CYP.",
+    "patient_risk_modifiers": [
+      "copd_frequent_exacerbations",
+      "epilepsy"
+    ],
+    "mechanism": "Inducción de CYP3A4 y CYP1A2 que reduce Cmáx, AUC y eficacia terapéutica de roflumilast (pp. 1646, 1671).",
+    "aucr_or_magnitude": "Reducción sustancial de AUC y eficacia terapéutica (pp. 1646, 1671)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1646, 1671.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-008",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina",
+    "drug_a_id": "DRG-TEOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZILEUTON",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zileutón reduce la eliminación de teofilina elevando su concentración plasmática (>15-20 mg/L), con riesgo de vómitos incoercibles, arritmias cardiacas y convulsiones.",
+    "onset_window": "days_weeks",
+    "action_now": "Reducir la dosis de teofilina a la mitad al iniciar zileutón (o sustituir zileutón por montelukast) y medir niveles séricos de teofilina.",
+    "monitoring_required": "Determinación seriada de teofilinemia (meta 5-15 mg/L), ECG y vigilancia clínica de náusea, temblor o taquicardia.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP1A2 hepático de la teofilina por zileutón (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Disminución marcada de la depuración de teofilina; requiere reducir dosis ~50% (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MONTELUKAST",
+        "rationale": "Antileucotrieno sin inhibición relevante de CYP1A2 sobre teofilina (pp. 1649, 1659)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-009",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina",
+    "drug_a_id": "DRG-TEOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZAFIRLUKAST",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zafirlukast disminuye la eliminación hepática de teofilina, aumentando el riesgo de toxicidad xantínica (arritmias, convulsiones, vómitos).",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la combinación o reducir dosis de teofilina y monitorizar estrechamente niveles plasmáticos; preferir montelukast si se requiere LTRA.",
+    "monitoring_required": "Control de teofilinemia (meta 5-15 mg/L) tras iniciar o ajustar zafirlukast y vigilancia de signos de toxicidad.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP de la teofilina por zafirlukast (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Disminución de la depuración de teofilina (Cuadro 44-2, p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MONTELUKAST",
+        "rationale": "LTRA sin inhibición CYP de la depuración de teofilina (pp. 1649, 1659)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-010",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZILEUTON",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zileutón reduce la eliminación de aminofilina (sal de teofilina), predisponiendo a toxicidad grave (arritmias ventriculares y convulsiones) durante infusión IV u oral.",
+    "onset_window": "hours_days",
+    "action_now": "Reducir a la mitad la dosis de carga/mantenimiento de aminofilina si el paciente recibe zileutón y medir concentraciones séricas frecuentes (p. 1649).",
+    "monitoring_required": "Teofilinemia seriada, monitorización electrocardiográfica continua en administración IV y control neurológico.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "elderly",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP1A2 de la fracción activa de teofilina liberada por aminofilina (p. 1649).",
+    "aucr_or_magnitude": "Reducción de dosis a la mitad recomendada ante factores que disminuyen la eliminación (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Los agonistas β2 nebulizados son más eficaces y seguros que aminofilina IV en agudizaciones (p. 1649)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-011",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ZAFIRLUKAST",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Zafirlukast disminuye la eliminación de aminofilina, elevando la concentración plasmática de teofilina hacia el rango tóxico.",
+    "onset_window": "hours_days",
+    "action_now": "Reducir a la mitad la dosis de aminofilina si existe uso concomitante de zafirlukast y controlar niveles séricos de teofilina.",
+    "monitoring_required": "Teofilinemia seriada y monitorización cardiaca en administración intravenosa.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "elderly",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición del metabolismo CYP hepático de la teofilina derivada de aminofilina por zafirlukast (p. 1649).",
+    "aucr_or_magnitude": "Reducción de dosis a la mitad ante inhibición de depuración (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Broncodilatador nebulizado de primera línea en exacerbaciones sin interacción CYP (p. 1649)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-012",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1649, 1659; Cap. 36 p. 1332",
+    "source_section": "Antileucotrienos / Interacciones de warfarina por inhibición CYP2C9",
+    "drug_a_id": "DRG-ZAFIRLUKAST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Agravamiento del riesgo de hemorragia grave y elevación del INR por menor metabolismo de warfarina.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar la combinación prefiriendo montelukast o ICS; si es imprescindible, monitorizar estrechamente el INR y reducir dosis de warfarina según respuesta.",
+    "monitoring_required": "Control seriado de INR al iniciar, ajustar o suspender zafirlukast y vigilancia clínica de signos de sangrado.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "bleeding_history",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Zafirlukast inhibe la enzima CYP2C9 responsable del metabolismo de S-warfarina (citado explícitamente en Cap. 36 p. 1332).",
+    "aucr_or_magnitude": "Aumento clínicamente significativo de exposición a warfarina y riesgo hemorrágico (Cap. 36 p. 1332)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-MONTELUKAST",
+        "rationale": "LTRA sin inhibición de CYP2C9 sobre el metabolismo de warfarina (Cap. 36 p. 1332; Cap. 44 p. 1659)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1649, 1659; Cap. 36 p. 1332; Cap. 36 p. 1332.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-013",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ERITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Eritromicina inhibe el metabolismo de aminofilina, elevando la concentración plasmática de teofilina con riesgo de arritmias y convulsiones.",
+    "onset_window": "hours_days",
+    "action_now": "Reducir dosis de aminofilina a la mitad y monitorizar niveles plasmáticos, o sustituir eritromicina por azitromicina.",
+    "monitoring_required": "Teofilinemia seriada (meta 5-15 mg/L) y monitorización ECG durante administración parenteral.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición de CYP hepático por eritromicina que reduce la depuración de aminofilina/teofilina (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Reducción de depuración que exige disminuir dosis ~50% (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "rationale": "Macrólido sin inhibición relevante del metabolismo de teofilina/aminofilina."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-014",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649; Cap. 60 p. 2212",
+    "source_section": "Cuadro 44-2 / Interacciones de macrólidos con metilxantinas",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CLARITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Claritromicina reduce la depuración hepática de aminofilina, aumentando el riesgo de intoxicación por teofilina (arritmias, convulsiones, vómitos).",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración seleccionando azitromicina o reducir a la mitad la dosis de aminofilina con medición frecuente de teofilinemia.",
+    "monitoring_required": "Concentraciones séricas de teofilina y monitorización electrocardiográfica.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "hepatic_impairment",
+      "heart_failure"
+    ],
+    "mechanism": "Inhibición enzimática hepática por claritromicina sobre el metabolismo de teofilina/aminofilina (p. 1649; Cap. 60 p. 2212).",
+    "aucr_or_magnitude": "Disminución clínicamente relevante de la eliminación de teofilina (p. 1649; Cap. 60 p. 2212)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-AZITROMICINA",
+        "rationale": "Macrólido sin inhibición significativa de CYP."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649; Cap. 60 p. 2212; Cap. 60 p. 2212.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-015",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ALOPURINOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Alopurinol disminuye la depuración de aminofilina y puede incrementar la teofilinemia hacia niveles tóxicos.",
+    "onset_window": "days_weeks",
+    "action_now": "Ajustar la dosis de aminofilina y verificar concentraciones plasmáticas de teofilina, especialmente con dosis altas de alopurinol.",
+    "monitoring_required": "Teofilinemia al iniciar o modificar dosis y vigilancia de náusea, taquicardia o inquietud.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "renal_impairment"
+    ],
+    "mechanism": "Inhibición del metabolismo oxidativo hepático de teofilina por alopurinol (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Disminución de depuración de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-016",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIFAMPICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Rifampicina acelera la eliminación hepática de aminofilina y reduce sus niveles séricos, causando pérdida de eficacia broncodilatadora.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar respuesta clínica y teofilinemia; ajustar dosis durante el tratamiento con rifampicina y reducirla al suspender el inductor para evitar toxicidad de rebote.",
+    "monitoring_required": "Teofilinemia (meta 5-15 mg/L) al iniciar y al retirar rifampicina.",
+    "patient_risk_modifiers": [
+      "copd",
+      "severe_asthma"
+    ],
+    "mechanism": "Inducción enzimática hepática (principalmente CYP1A2) por rifampicina (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Aumento significativo de la eliminación de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-017",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTICONVULSIVOS-INDUCTORES",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Barbitúricos y anticonvulsivos inductores aceleran la depuración de aminofilina, produciendo concentraciones subterapéuticas.",
+    "onset_window": "days_weeks",
+    "action_now": "Controlar concentraciones plasmáticas de teofilina y ajustar dosis si hay pérdida de respuesta; vigilar toxicidad si se suspende el inductor.",
+    "monitoring_required": "Teofilinemia y control de síntomas broncoespásticos.",
+    "patient_risk_modifiers": [
+      "epilepsy",
+      "severe_asthma"
+    ],
+    "mechanism": "Inducción enzimática hepática (CYP1A2 y otras isoformas) por barbitúricos/anticonvulsivos inductores (Cuadro 44-2, p. 1649).",
+    "aucr_or_magnitude": "Aumento de eliminación de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-018",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1649",
+    "source_section": "Cuadro 44-2: Factores que afectan la eliminación de la teofilina / aminofilina",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "El consumo de etanol modifica la depuración de aminofilina por inducción enzimática CYP1A2 (uso crónico) o alteración de su metabolismo/toxicidad digestiva.",
+    "onset_window": "days_weeks",
+    "action_now": "Desaconsejar el consumo de alcohol durante tratamiento con aminofilina y vigilar concentraciones plasmáticas si existe alcoholismo crónico o hepatopatía.",
+    "monitoring_required": "Teofilinemia y evaluación de función hepática.",
+    "patient_risk_modifiers": [
+      "chronic_ethanol",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Inducción de CYP1A2 documentada por etanol en Cuadro 44-2 (p. 1649); en hepatopatía alcohólica establecida predomina la reducción de depuración.",
+    "aucr_or_magnitude": "Variación clínicamente relevante de la eliminación de teofilina/aminofilina (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1649.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-019",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1649-1650",
+    "source_section": "Metilxantinas — Uso clínico",
+    "drug_a_id": "DRG-AMINOFILINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-AGONISTAS-BETA2",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La adición sistemática de aminofilina IV a agonistas β2 nebulizados en asma aguda no mejora la respuesta broncodilatadora y aumenta los efectos adversos (taquicardia, arritmias, hipopotasemia, náusea).",
+    "onset_window": "immediate_minutes_hours",
+    "action_now": "No añadir aminofilina IV de forma sistemática a los agonistas β2 nebulizados; reservarla solo para pacientes que no responden o no toleran agonistas β2.",
+    "monitoring_required": "Monitorización ECG continua, frecuencia cardiaca, potasio sérico y teofilinemia si se requiere asociación en crisis refractaria.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "hypoxia",
+      "hypokalemia",
+      "cardiovascular_disease"
+    ],
+    "mechanism": "Sinergia tóxica cardiovascular y metabólica (hipopotasemia, taquicardia por inhibición PDE3/antagonismo A1 y estimulación β2) sin ganancia broncodilatadora adicional en crisis aguda (pp. 1640, 1649-1650).",
+    "aucr_or_magnitude": "Mayor incidencia de efectos secundarios sin beneficio broncodilatador añadido en crisis aguda (p. 1649)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-IPRATROPIO",
+        "rationale": "Los anticolinérgicos nebulizados ofrecen efecto broncodilatador aditivo más seguro junto a agonistas β2 en asma aguda grave (p. 1642)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1649-1650.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-020",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1654, 1657; Cap. 50 p. 1908",
+    "source_section": "Corticoesteroides — Farmacocinética y opciones terapéuticas",
+    "drug_a_id": "DRG-MOMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación marcada de la exposición sistémica a mometasona con riesgo de supresión del eje HPA, síndrome de Cushing iatrogénico e insuficiencia suprarrenal.",
+    "onset_window": "days_weeks",
+    "action_now": "Evitar coadministración prolongada con inhibidores potentes de CYP3A4 (ritonavir, ketoconazol, itraconazol, claritromicina) o sustituir por beclometasona a la dosis mínima eficaz.",
+    "monitoring_required": "Vigilar signos de hipercortisolismo, cortisol matutino y control glucémico/tensional si la asociación es necesaria.",
+    "patient_risk_modifiers": [
+      "high_dose_ics",
+      "hiv_on_ritonavir",
+      "pediatric"
+    ],
+    "mechanism": "La seguridad sistémica de mometasona depende de su elevado metabolismo hepático de primer paso mediado por CYP3A4 (pp. 1654, 1657; Cap. 50 p. 1908).",
+    "aucr_or_magnitude": "Aumento significativo de biodisponibilidad sistémica y riesgo de supresión HPA (pp. 1654, 1657)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BECLOMETASONA",
+        "rationale": "Menor dependencia exclusiva de CYP3A4 frente a fluticasona/mometasona bajo inhibidores potentes de CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657; Cap. 50 p. 1908; Cap. 50 p. 1908.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-021",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1635, 1654, 1657, 1670; Cap. 50 p. 1908",
+    "source_section": "Corticoesteroides — Farmacocinética y opciones terapéuticas",
+    "drug_a_id": "DRG-CICLESONIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los inhibidores potentes de CYP3A4 pueden elevar las concentraciones sistémicas del metabolito activo desciclesonida, aumentando el riesgo de efectos esteroideos sistémicos.",
+    "onset_window": "days_weeks",
+    "action_now": "Usar la dosis mínima eficaz de ciclesonida con espaciador y monitorizar signos de exposición sistémica si se coadministra de forma crónica con inhibidores fuertes de CYP3A4.",
+    "monitoring_required": "Vigilancia clínica de signos de Cushing/supresión suprarrenal en uso crónico a dosis altas.",
+    "patient_risk_modifiers": [
+      "high_dose_ics",
+      "hiv_on_ritonavir",
+      "hepatic_impairment"
+    ],
+    "mechanism": "Ciclesonida se activa por esterasas pulmonares a desciclesonida, cuya inactivación hepática depende de CYP3A4 (pp. 1635, 1654, 1657; Cap. 50 p. 1908).",
+    "aucr_or_magnitude": "Elevación de exposición sistémica de desciclesonida ante inhibición fuerte CYP3A4 (menor impacto oral basal que BDP)",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1635, 1654, 1657, 1670; Cap. 50 p. 1908; Cap. 50 p. 1908.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-022",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1654, 1657",
+    "source_section": "Corticoesteroides — Farmacocinética",
+    "drug_a_id": "DRG-FLUTICASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los inductores fuertes de CYP3A4 aceleran el metabolismo hepático de fluticasona y pueden atenuar su control antiinflamatorio en algunos pacientes.",
+    "onset_window": "days_weeks",
+    "action_now": "Monitorizar el control de síntomas asmáticos y necesidad de broncodilatador de rescate al iniciar inductores enzimáticos potentes.",
+    "monitoring_required": "Evaluación clínica de síntomas, flujo espiratorio máximo (PEF) y frecuencia de uso de SABA.",
+    "patient_risk_modifiers": [
+      "severe_asthma"
+    ],
+    "mechanism": "Aceleración del metabolismo hepático CYP3A4 de fluticasona por inductores fuertes (pp. 1654, 1657).",
+    "aucr_or_magnitude": "Disminución de exposición sistémica y posible reducción de eficacia",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-023",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1654, 1657",
+    "source_section": "Corticoesteroides — Farmacocinética",
+    "drug_a_id": "DRG-MOMETASONA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Los inductores potentes de CYP3A4 aceleran el aclaramiento metabólico hepático de mometasona.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar pérdida de control del asma durante la coadministración con inductores potentes de CYP3A4 y ajustar manejo antiinflamatorio si se deteriora el control.",
+    "monitoring_required": "Seguimiento de síntomas respiratorios y necesidad de terapia de rescate.",
+    "patient_risk_modifiers": [
+      "severe_asthma"
+    ],
+    "mechanism": "Inducción del metabolismo hepático de primer paso (CYP3A4) de mometasona (pp. 1654, 1657).",
+    "aucr_or_magnitude": "Reducción de exposición por inducción CYP3A4",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1654, 1657.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-024",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 377-380",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Efectos anticolinérgicos periféricos aditivos: xerostomía intensa, retención urinaria, visión borrosa, estreñimiento y precipitación de glaucoma de ángulo estrecho.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar coadministración innecesaria con otros antimuscarínicos sistémicos o inhalados; si es imprescindible, vigilar síntomas urinarios y oculares.",
+    "monitoring_required": "Control de diuresis en varones mayores/HPB, síntomas visuales/dolor ocular y sequedad bucal.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo competitivo aditivo de receptores muscarínicos periféricos M3/M1 (pp. 1644-1645, 1669; Cap. 11 pp. 377-380).",
+    "aucr_or_magnitude": "Potenciación farmacodinámica de efectos anticolinérgicos periféricos",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 377-380; Cap. 11 pp. 377-380.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-025",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 377-380",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-UMECLIDINIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Antagonismo muscarínico aditivo con mayor riesgo de retención urinaria, xerostomía, taquicardia y exacerbación de glaucoma de ángulo estrecho.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar la coadministración con otros LAMA/SAMA o antimuscarínicos sistémicos; revisar conciliación terapéutica en adultos mayores.",
+    "monitoring_required": "Vigilar síntomas urinarios obstructivos, visión borrosa y sequedad bucal.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo muscarínico aditivo sobre músculo detrusor, esfínter pupilar y glándulas salivales (pp. 1644-1645, 1669; Cap. 11 pp. 377-380).",
+    "aucr_or_magnitude": "Aumento de carga anticolinérgica periférica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 377-380; Cap. 11 pp. 377-380.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-026",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 377-380",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-ACLIDINIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de efectos adversos anticolinérgicos (xerostomía, retención urinaria, glaucoma) al combinar con otros antagonistas muscarínicos.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar duplicación con otros anticolinérgicos inhalados o sistémicos; educar sobre técnica inhalatoria para evitar contacto ocular.",
+    "monitoring_required": "Vigilancia de retención urinaria en pacientes de edad avanzada y síntomas oculares.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo competitivo aditivo de receptores muscarínicos periféricos (pp. 1644-1645, 1669; Cap. 11 pp. 377-380).",
+    "aucr_or_magnitude": "Efecto anticolinérgico aditivo (menor exposición sistémica basal por hidrólisis plasmática rápida)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 377-380; Cap. 11 pp. 377-380.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-027",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669; Cap. 11 pp. 382-384",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-GLUCOPIRROLATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIMUSCARINICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de bloqueo muscarínico periférico con retención urinaria, xerostomía, constipación y precipitación de glaucoma de ángulo estrecho.",
+    "onset_window": "hours_days",
+    "action_now": "Evitar duplicar terapia anticolinérgica inhalada o asociar innecesariamente con antimuscarínicos sistémicos.",
+    "monitoring_required": "Vigilar micción, motilidad intestinal y síntomas oculares en pacientes mayores.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Antagonismo muscarínico periférico aditivo sobre receptores M3/M1 (pp. 1644-1645; Cap. 11 pp. 382-384).",
+    "aucr_or_magnitude": "Carga anticolinérgica periférica aumentada",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669; Cap. 11 pp. 382-384; Cap. 11 pp. 382-384.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-028",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Opciones terapéuticas",
+    "drug_a_id": "DRG-IPRATROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTICOLINERGICOS-INHALADOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Duplicación terapéutica SAMA + LAMA sin beneficio broncodilatador crónico claro y con incremento de xerostomía, retención urinaria y riesgo de glaucoma agudo.",
+    "onset_window": "hours_days",
+    "action_now": "Suspender ipratropio regular de mantenimiento cuando se inicia un LAMA (tiotropio, umeclidinio, aclidinio o glucopirrolato); usar SABA como rescate.",
+    "monitoring_required": "Revisar inhaladores activos del paciente para evitar duplicación involuntaria y vigilar síntomas anticolinérgicos.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo competitivo redundante de los mismos receptores muscarínicos M3 bronquiales y oculares/vesicales (pp. 1644-1645, 1669).",
+    "aucr_or_magnitude": "Duplicación de clase SAMA/LAMA con mayor toxicidad anticolinérgica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Utilizar SABA inhalado como rescate sobre terapia de mantenimiento con LAMA en lugar de duplicar anticolinérgicos (pp. 1638, 1644)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-029",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645, 1669",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Opciones terapéuticas",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-IPRATROPIO",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Duplicación directa de antagonismo muscarínico (tiotropio sustituye al ipratropio de mantenimiento), aumentando sequedad bucal, retención urinaria y riesgo de glaucoma agudo.",
+    "onset_window": "hours_days",
+    "action_now": "Retirar ipratropio pautado al iniciar tiotropio una vez al día; si se precisa rescate agudo en domicilio, preferir SABA inhalado.",
+    "monitoring_required": "Conciliar dispositivos inhaladores en cada consulta y vigilar retención urinaria o dolor ocular.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Ambos compiten por receptores muscarínicos M3 bronquiales y M2 presinápticos; ipratropio ha sido sustituido en gran parte por tiotropio (pp. 1644, 1669).",
+    "aucr_or_magnitude": "Duplicación farmacodinámica sin beneficio de mantenimiento añadido (pp. 1644, 1669)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "rationale": "Broncodilatador β2 de acción corta con mecanismo complementario para alivio sintomático agudo."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645, 1669.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-030",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645; Cap. 11 pp. 380-383",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de efectos anticolinérgicos periféricos (xerostomía, retención urinaria, estreñimiento, taquicardia, visión borrosa) especialmente en adultos mayores.",
+    "onset_window": "days_weeks",
+    "action_now": "Vigilar estrechamente carga anticolinérgica total; en pacientes con HPB o glaucoma, considerar alternativas antidepresivas sin actividad antimuscarínica (p. ej., ISRS).",
+    "monitoring_required": "Evaluación clínica de retención urinaria, visión borrosa, frecuencia cardiaca y xerostomía.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Bloqueo muscarínico periférico aditivo entre tiotropio y la actividad anticolinérgica intrínseca de los antidepresivos tricíclicos (pp. 1644-1645; Cap. 11 pp. 380-383).",
+    "aucr_or_magnitude": "Aumento de carga anticolinérgica periférica",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 380-383; Cap. 11 pp. 380-383.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-031",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645; Cap. 11 pp. 382-383",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-GLUCOPIRROLATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de efectos anticolinérgicos periféricos (xerostomía, retención urinaria, estreñimiento y visión borrosa).",
+    "onset_window": "days_weeks",
+    "action_now": "Valorar carga anticolinérgica en adultos mayores y evitar en obstrucción urinaria o glaucoma de ángulo estrecho no controlado.",
+    "monitoring_required": "Vigilancia de síntomas urinarios, oculares y digestivos.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Antagonismo muscarínico periférico aditivo entre glucopirrolato y antidepresivos tricíclicos (pp. 1644-1645; Cap. 11 pp. 382-383).",
+    "aucr_or_magnitude": "Carga anticolinérgica periférica aditiva",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645; Cap. 11 pp. 382-383; Cap. 11 pp. 382-383.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-032",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1644-1645",
+    "source_section": "Antagonistas colinérgicos muscarínicos — Efectos adversos",
+    "drug_a_id": "DRG-TIOTROPIO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de efectos anticolinérgicos periféricos (sequedad de boca, retención urinaria, visión borrosa) al combinar tiotropio con antihistamínicos H1 de primera generación.",
+    "onset_window": "hours_days",
+    "action_now": "Preferir antihistamínicos H1 de segunda generación (p. ej., cetirizina o loratadina) sin actividad antimuscarínica relevante.",
+    "monitoring_required": "Vigilar síntomas urinarios y xerostomía en adultos mayores.",
+    "patient_risk_modifiers": [
+      "elderly",
+      "benign_prostatic_hyperplasia",
+      "narrow_angle_glaucoma"
+    ],
+    "mechanism": "Efecto antimuscarínico aditivo periférico (pp. 1644-1645).",
+    "aucr_or_magnitude": "Potenciación anticolinérgica periférica",
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "rationale": "Antihistamínico H1 de segunda generación con mínima actividad anticolinérgica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1644-1645.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-033",
+    "source_chapter_id": "CH-44",
+    "source_pages": "pp. 1637-1640; Cap. 14 pp. 488-490",
+    "source_section": "Agonistas adrenérgicos β2 — Modo de acción y uso clínico",
+    "drug_a_id": "DRG-FORMOTEROL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BETABLOQUEANTES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Antagonismo broncodilatador del formoterol y riesgo de broncoespasmo grave o potencialmente letal, especialmente con betabloqueantes no selectivos (propranolol, nadolol, timolol).",
+    "onset_window": "immediate_minutes_hours",
+    "action_now": "Evitar betabloqueantes no selectivos en pacientes con asma o EPOC tratados con formoterol; si existe indicación cardiovascular estricta (p. ej., IC o cardiopatía isquémica), emplear un β1-selectivo a la dosis mínima con estrecha vigilancia respiratoria.",
+    "monitoring_required": "Control de sibilancias, disnea, FEV1/PEF y respuesta al rescate tras iniciar o titular cualquier betabloqueante.",
+    "patient_risk_modifiers": [
+      "asthma",
+      "copd",
+      "severe_airway_hyperresponsiveness"
+    ],
+    "mechanism": "Antagonismo competitivo sobre los receptores adrenérgicos β2 del músculo liso bronquial que bloquea la vía Gs-cAMP-PKA activada por formoterol (pp. 1637-1639).",
+    "aucr_or_magnitude": "Bloqueo funcional directo de la broncodilatación y riesgo de broncoespasmo agudo",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BISOPROLOL",
+        "rationale": "Betabloqueante β1-selectivo preferido con precaución estricta cuando un betabloqueante es indispensable por comorbilidad cardiaca."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1637-1640; Cap. 14 pp. 488-490; Cap. 14 pp. 488-490.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-034",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1640, Cuadro 44-1",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios",
+    "drug_a_id": "DRG-FORMOTEROL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hipopotasemia aditiva potencialmente grave, con mayor riesgo de arritmias cardiacas especialmente durante exacerbaciones hipóxicas de asma o EPOC.",
+    "onset_window": "hours_days",
+    "action_now": "Monitorizar potasio sérico y corregir hipopotasemia oportunamente, sobre todo cuando se emplean dosis elevadas o frecuentes de formoterol (rescate + mantenimiento).",
+    "monitoring_required": "Ionograma (K+ sérico) y ECG en pacientes con exacerbación aguda, hipoxia o cardiopatía.",
+    "patient_risk_modifiers": [
+      "hypoxia",
+      "acute_severe_asthma",
+      "cardiovascular_disease",
+      "qtc_prolongation"
+    ],
+    "mechanism": "Formoterol estimula la entrada de K+ al músculo estriado mediada por receptores β2 e insulina, sumándose a la caliuresis renal de diuréticos de asa y tiazidas (p. 1640, Cuadro 44-1).",
+    "aucr_or_magnitude": "Descenso aditivo del K+ sérico con predisposición a arritmias en presencia de hipoxia (p. 1640)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1640, Cuadro 44-1.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-035",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1640, Cuadro 44-1",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios",
+    "drug_a_id": "DRG-FORMOTEROL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de hipopotasemia e hiperglucemia cuando se asocian dosis altas de formoterol con corticoesteroides sistémicos en exacerbaciones graves de asma o EPOC.",
+    "onset_window": "hours_days",
+    "action_now": "Mantener el tratamiento antiinflamatorio esteroideo indicado (beneficio terapéutico sinérgico), pero monitorizar activamente potasio sérico y glucemia durante ciclos sistémicos.",
+    "monitoring_required": "Potasio sérico, glucemia capilar/plasmática y ECG en exacerbaciones graves con hipoxia.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "diabetes_mellitus",
+      "hypoxia",
+      "cardiovascular_disease"
+    ],
+    "mechanism": "Desplazamiento intracelular de K+ mediado por receptores β2 sumado al efecto mineralocorticoide/caliurético e hiperglucemiante de corticoesteroides sistémicos (pp. 1640, 1656).",
+    "aucr_or_magnitude": "Hipopotasemia y alteraciones metabólicas aditivas en dosis sistémicas/altas (p. 1640)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1640, Cuadro 44-1.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH44-036",
+    "source_chapter_id": "CH-44",
+    "source_pages": "p. 1640, Cuadro 44-1",
+    "source_section": "Agonistas adrenérgicos β2 — Efectos secundarios",
+    "drug_a_id": "DRG-SALBUTAMOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hipopotasemia aditiva y elevación de glucemia/lactato durante el tratamiento de crisis asmáticas graves con salbutamol nebulizado repetido y corticoesteroides sistémicos.",
+    "onset_window": "immediate_minutes_hours",
+    "action_now": "No omitir corticoides sistémicos en crisis grave, pero controlar K+ sérico y suplementar oxígeno y potasio según necesidad clínica.",
+    "monitoring_required": "Potasio sérico, glucemia, oximetría y monitorización ECG en crisis asmática grave.",
+    "patient_risk_modifiers": [
+      "acute_severe_asthma",
+      "hypoxia",
+      "diabetes_mellitus",
+      "cardiovascular_disease"
+    ],
+    "mechanism": "Entrada de K+ al músculo estriado mediada por salbutamol (β2) potenciada por pérdida renal de K+ inducida por corticoesteroides sistémicos (pp. 1640, 1655-1656).",
+    "aucr_or_magnitude": "Hipopotasemia clínicamente relevante en nebulizaciones repetidas + esteroides sistémicos (p. 1640)",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), p. 1640, Cuadro 44-1.",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-CH53-001",
     "source_chapter_id": "CH-53",
     "source_pages": "p. 2008",
