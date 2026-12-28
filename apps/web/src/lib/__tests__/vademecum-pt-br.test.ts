@@ -199,7 +199,7 @@ describe('vademecum PT-BR curated catalog & hreflang (#1367)', () => {
     try {
       const response = await getSitemap({ site, locals: {} } as Parameters<typeof getSitemap>[0]);
       const xml = await response.text();
-      const blocks = xml.match(/<url>[\s\S]*?<\/url>/g) ?? [];
+      const blocks: string[] = xml.match(/<url>[\s\S]*?<\/url>/g) ?? [];
       const pairs = [
         ['/vademecum', '/br/vademecum'],
         ['/vademecum/metodologia', '/br/vademecum/metodologia'],
