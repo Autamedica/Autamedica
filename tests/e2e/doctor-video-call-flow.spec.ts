@@ -5,6 +5,8 @@ import { writeFile } from 'node:fs/promises';
 const DOCTOR_EMAIL = process.env.DOCTOR_DEMO_EMAIL ?? '';
 const DOCTOR_PASSWORD = process.env.DOCTOR_DEMO_PASSWORD ?? '';
 const E2E_PATIENT_NAME = process.env.E2E_PATIENT_NAME?.trim() ?? '';
+const PATIENT_EMAIL = process.env.E2E_PATIENT_EMAIL ?? '';
+const PATIENT_PASSWORD = process.env.E2E_PATIENT_PASSWORD ?? '';
 const APP_BASE_URL = process.env.BASE_URL ?? 'https://www.autamedica.com'
 const DOCTOR_PORTAL_URL = process.env.DOCTORS_URL ?? 'https://doctor.autamedica.com'
 const PATIENT_PORTAL_URL = process.env.PATIENTS_URL ?? 'https://paciente.autamedica.com'
@@ -32,6 +34,7 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     test.skip(!SUPABASE_ANON_KEY, 'Supabase anon key required to validate doctor identity.');
     test.skip(!DOCTOR_EMAIL || !DOCTOR_PASSWORD, 'DOCTOR_DEMO_EMAIL and DOCTOR_DEMO_PASSWORD env vars required.');
     test.skip(!E2E_PATIENT_NAME, 'Dedicated E2E_PATIENT_NAME required: never call an arbitrary production patient.');
+    test.skip(!PATIENT_EMAIL || !PATIENT_PASSWORD, 'Dedicated E2E patient login required: patient call route requires a patient session.');
 
     test.setTimeout(180_000);
 
@@ -68,8 +71,6 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     `);
 
       const doctorPage = await doctorContext.newPage();
-      const doctorConsole: string[] = [];
-      doctorPage.on('console', (message) => doctorConsole.push(message.text()));
 
       await doctorPage.goto(new URL('/auth/login?role=doctor', APP_BASE_URL).toString(), { waitUntil: 'networkidle' });
 
@@ -103,103 +104,72 @@ test.describe('Doctor Portal – Login + Video Call', () => {
       return { name };
     });
 
-    const authDetails = await doctorPage.evaluate(async ({ supabaseUrl, supabaseAnonKey }) => {
-      const tokenString = window.localStorage.getItem('supabase.auth.token');
-      if (!tokenString) {
-        return { hasToken: false };
+    // @supabase/ssr persists the session in chunked cookies
+    // (sb-<project-ref>-auth-token[.N], base64url JSON), not in
+    // localStorage under the legacy 'supabase.auth.token' key.
+    // Reassemble it in Node and validate against Supabase directly;
+    // the token itself never enters logs or the report.
+    const authCookies = (await doctorContext.cookies())
+      .filter((cookie) => /^sb-.+-auth-token(\.\d+)?$/.test(cookie.name))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const rawSession = authCookies.map((cookie) => cookie.value).join('');
+    let accessToken: string | null = null;
+    try {
+      const encoded = rawSession.startsWith('base64-') ? rawSession.slice('base64-'.length) : rawSession;
+      const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+      accessToken = parsed?.access_token ?? parsed?.currentSession?.access_token ?? parsed?.session?.access_token ?? null;
+    } catch {
+      accessToken = null;
+    }
+
+    const authDetails: {
+      hasToken: boolean;
+      rpcRole: string | null;
+      profileRole: string | null;
+      fullName: string | null;
+    } = { hasToken: Boolean(accessToken), rpcRole: null, profileRole: null, fullName: null };
+
+    if (accessToken) {
+      const headers = {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      };
+      const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers });
+      const user = userResponse.ok ? await userResponse.json() : null;
+      const roleResponse = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_user_role`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({}),
+      });
+      if (roleResponse.ok) {
+        authDetails.rpcRole = await roleResponse.json();
       }
-
-      let parsedToken: Record<string, unknown> | null = null;
-      try {
-        parsedToken = JSON.parse(tokenString);
-      } catch (error) {
-        return { hasToken: true, parseError: String(error) };
-      }
-
-      const session = (parsedToken as any)?.currentSession ?? (parsedToken as any)?.session ?? null;
-      const user = session?.user ?? null;
-      const accessToken = session?.access_token ?? null;
-      const roleFromMetadata = user?.app_metadata?.role ?? null;
-
-      let rpcRole: string | null = null;
-      let profileRole: string | null = null;
-      let fullName: string | null = null;
-      let specialties: string[] = [];
-      let fetchError: string | null = null;
-
-      if (accessToken) {
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${accessToken}`,
-        };
-
-        try {
-          const roleResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/get_user_role`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({}),
-          });
-
-          if (roleResponse.ok) {
-            rpcRole = await roleResponse.json();
+      if (user?.id) {
+        const profileResponse = await fetch(
+          `${SUPABASE_URL}/rest/v1/profiles?user_id=eq.${user.id}&select=first_name,last_name,role`,
+          { headers },
+        );
+        if (profileResponse.ok) {
+          const data = await profileResponse.json();
+          if (Array.isArray(data) && data.length > 0) {
+            authDetails.profileRole = data[0].role ?? null;
+            authDetails.fullName = [data[0].first_name, data[0].last_name]
+              .filter(Boolean)
+              .join(' ')
+              .trim() || null;
           }
-
-          if (user?.id) {
-            const profileResponse = await fetch(`${supabaseUrl}/rest/v1/profiles?user_id=eq.${user.id}&select=first_name,last_name,role`, {
-              method: 'GET',
-              headers,
-            });
-
-            if (profileResponse.ok) {
-              const data = await profileResponse.json();
-              if (Array.isArray(data) && data.length > 0) {
-                profileRole = data[0].role ?? null;
-                fullName = [data[0].first_name, data[0].last_name]
-                  .filter(Boolean)
-                  .join(' ')
-                  .trim() || null;
-                specialties = [];
-              }
-            }
-          }
-        } catch (error) {
-          fetchError = String(error);
         }
       }
-
-      return {
-        hasToken: true,
-        session,
-        user,
-        rpcRole,
-        profileRole,
-        roleFromMetadata,
-        fullName,
-        specialties,
-        fetchError,
-      };
-    }, { supabaseUrl: SUPABASE_URL, supabaseAnonKey: SUPABASE_ANON_KEY });
+    }
 
     expect(authDetails.hasToken).toBeTruthy();
-    expect(authDetails.session).toBeTruthy();
 
-    const resolvedRole = authDetails.rpcRole ?? authDetails.roleFromMetadata ?? authDetails.profileRole ?? null;
+    const resolvedRole = authDetails.rpcRole ?? authDetails.profileRole ?? null;
     expect(resolvedRole).toBe('doctor');
 
-    const doctorFullName = authDetails.fullName ?? headerSnapshot.name ?? authDetails.user?.email ?? 'Doctor';
-    const doctorSpecialty = authDetails.specialties && authDetails.specialties.length > 0 ? authDetails.specialties[0] : null;
-
-    if (doctorFullName) {
-      await expect(doctorBanner).toContainText(
-        new RegExp(doctorFullName.split(' ')[0], 'i'),
-        { timeout: 30_000 },
-      );
-    }
-
-    if (doctorSpecialty) {
-      await expect(doctorPage.locator('body')).toContainText(new RegExp(doctorSpecialty.split(' ')[0], 'i'));
-    }
+    const doctorFullName = authDetails.fullName ?? headerSnapshot.name ?? 'Doctor';
+    await expect(doctorBanner).toContainText(new RegExp(doctorFullName.split(' ')[0], 'i'), { timeout: 30_000 });
 
     // Only the designated synthetic test patient may receive an E2E video call.
     // Never fall back to the first patient displayed in a doctor's clinical list.
@@ -221,12 +191,14 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     const roomId = doctorCallUrl.pathname.split('/').filter(Boolean).pop() ?? 'doctor_patient_001';
     const callId = doctorCallUrl.searchParams.get('callId');
 
-    const doctorStartButton = doctorPage.locator('button[title="Iniciar videollamada"]');
-    await expect(doctorStartButton).toBeVisible({ timeout: 60_000 });
-    await doctorStartButton.click();
-
-    const doctorStatusLocator = doctorPage.locator('text=/Estableciendo conexión|Videollamada activa/');
-    await expect(doctorStatusLocator).toBeVisible({ timeout: 60_000 });
+    // GreenRoom entry is "Ingresar a la consulta"; autoStart may move
+    // straight to connecting, so accept either state and click if shown.
+    const doctorEnterButton = doctorPage.getByRole('button', { name: /Ingresar a la consulta/i });
+    const doctorConnecting = doctorPage.getByText(/Conectando a la consulta|Conectado a la consulta/i);
+    await expect(doctorEnterButton.or(doctorConnecting).first()).toBeAttached({ timeout: 60_000 });
+    if (await doctorEnterButton.isVisible().catch(() => false)) {
+      await doctorEnterButton.click();
+    }
 
       patientContext = await browser.newContext({
         permissions: ['camera', 'microphone'],
@@ -258,21 +230,36 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     `);
 
       const patientPage = await patientContext.newPage();
-      const patientConsole: string[] = [];
-      patientPage.on('console', (message) => patientConsole.push(message.text()));
 
-      await patientPage.goto(new URL('/test-call', PATIENT_PORTAL_URL).toString(), { waitUntil: 'networkidle' });
-    await patientPage.getByLabel('Room ID (Código de Consulta)').fill(roomId);
-    await patientPage.getByRole('button', { name: /Unirse a Consulta Médica/i }).click();
+      // Real patient route; without a patient session it redirects to
+      // login with returnTo back to this room. Log in as the dedicated
+      // synthetic patient only.
+      const patientCallPath = `/patients/call/${encodeURIComponent(roomId)}${callId ? `?callId=${encodeURIComponent(callId)}` : ''}`;
+      await patientPage.goto(new URL(patientCallPath, PATIENT_PORTAL_URL).toString(), { waitUntil: 'networkidle' });
+      if (new URL(patientPage.url()).pathname.includes('/auth/login')) {
+        await patientPage.locator('input#email').fill(PATIENT_EMAIL);
+        await patientPage.locator('input#password').fill(PATIENT_PASSWORD);
+        await Promise.all([
+          patientPage.waitForURL((url) => url.pathname.includes('/patients/call/'), { timeout: 60_000 }),
+          patientPage.locator('form button[type="submit"]').first().click(),
+        ]);
+        await patientPage.waitForLoadState('networkidle');
+      }
+      expect(new URL(patientPage.url()).pathname).toContain('/patients/call/');
 
-    const patientStartButton = patientPage.locator('button[title="Iniciar videollamada"]');
-    await expect(patientStartButton).toBeVisible({ timeout: 60_000 });
-    await patientStartButton.click();
+      const patientEnterButton = patientPage.getByRole('button', { name: /Ingresar a la consulta/i });
+      const patientConnecting = patientPage.getByText(/Conectando a la consulta|Conectado a la consulta/i);
+      await expect(patientEnterButton.or(patientConnecting).first()).toBeAttached({ timeout: 60_000 });
+      if (await patientEnterButton.isVisible().catch(() => false)) {
+        await patientEnterButton.click();
+      }
 
     const callStartAt = Date.now();
 
-    await expect(doctorPage.locator('text=/Videollamada activa/')).toBeVisible({ timeout: 60_000 });
-    await expect(patientPage.locator('text=/Videollamada activa/')).toBeVisible({ timeout: 60_000 });
+    await expect(doctorPage.getByText(/Conectado a la consulta/i)).toBeAttached({ timeout: 60_000 });
+    await expect(patientPage.getByText(/Conectado a la consulta/i)).toBeAttached({ timeout: 60_000 });
+    await expect(doctorPage.getByText(/participante.* en la sala/i)).toBeAttached({ timeout: 60_000 });
+    await expect(patientPage.getByText(/participante.* en la sala/i)).toBeAttached({ timeout: 60_000 });
 
     const doctorPeerStates = await doctorPage.evaluate(() => {
       return (window as any).__autamedicaPeerConnections?.map((pc: RTCPeerConnection) => ({
@@ -300,7 +287,6 @@ test.describe('Doctor Portal – Login + Video Call', () => {
       return Array.from(document.querySelectorAll('video')).map((video) => ({
         muted: video.muted,
         readyState: video.readyState,
-        currentSrc: video.currentSrc,
         hasVideoTrack: Boolean(video.srcObject?.getVideoTracks().some((track) => track.readyState === 'live')),
         hasAudioTrack: Boolean(video.srcObject?.getAudioTracks().some((track) => track.readyState === 'live')),
       }));
@@ -310,7 +296,6 @@ test.describe('Doctor Portal – Login + Video Call', () => {
       return Array.from(document.querySelectorAll('video')).map((video) => ({
         muted: video.muted,
         readyState: video.readyState,
-        currentSrc: video.currentSrc,
         hasVideoTrack: Boolean(video.srcObject?.getVideoTracks().some((track) => track.readyState === 'live')),
         hasAudioTrack: Boolean(video.srcObject?.getAudioTracks().some((track) => track.readyState === 'live')),
       }));
@@ -322,51 +307,15 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     expect(doctorVideoOk).toBeTruthy();
     expect(patientVideoOk).toBeTruthy();
 
-    const doctorHangup = doctorPage.locator('button[title="Terminar videollamada"]');
-    const patientHangup = patientPage.locator('button[title="Terminar videollamada"]');
-
+    const doctorHangup = doctorPage.getByRole('button', { name: /Finalizar llamada/i });
     await expect(doctorHangup).toBeVisible({ timeout: 15_000 });
-    await expect(patientHangup).toBeVisible({ timeout: 15_000 });
-
     await doctorHangup.click();
-    await patientHangup.click();
 
-    await expect(doctorPage.locator('text=Presiona el botón para iniciar la videollamada')).toBeVisible({ timeout: 30_000 });
-    await expect(patientPage.locator('text=Presiona el botón para iniciar la videollamada')).toBeVisible({ timeout: 30_000 });
+    // Doctor lands on the call report; patient returns to dashboard.
+    await doctorPage.waitForURL((url) => /\/report$/.test(url.pathname) || url.pathname === '/doctors', { timeout: 60_000 });
+    await patientPage.waitForURL((url) => url.pathname.includes('/dashboard'), { timeout: 60_000 });
 
     const callEndAt = Date.now();
-
-    await doctorPage.evaluate(async ({ supabaseUrl, supabaseAnonKey }) => {
-      const tokenString = window.localStorage.getItem('supabase.auth.token');
-      if (!tokenString) {
-        return false;
-      }
-
-      let parsedToken: Record<string, unknown> | null = null;
-      try {
-        parsedToken = JSON.parse(tokenString);
-      } catch (_error) {
-        return false;
-      }
-
-      const session = (parsedToken as any)?.currentSession ?? (parsedToken as any)?.session ?? null;
-      const accessToken = session?.access_token ?? null;
-
-      if (!accessToken) {
-        return false;
-      }
-
-      await fetch(`${supabaseUrl}/auth/v1/logout`, {
-        method: 'POST',
-        headers: {
-          apikey: supabaseAnonKey,
-          Authorization: `Bearer ${accessToken}`,
-        },
-      });
-
-      window.localStorage.removeItem('supabase.auth.token');
-      return true;
-    }, { supabaseUrl: SUPABASE_URL, supabaseAnonKey: SUPABASE_ANON_KEY });
 
     const callDurationSeconds = Math.max(1, Math.round((callEndAt - callStartAt) / 1000));
 
@@ -380,8 +329,6 @@ test.describe('Doctor Portal – Login + Video Call', () => {
       call_id: callId,
       doctor_video_state: doctorVideoState,
       patient_video_state: patientVideoState,
-      doctor_console: doctorConsole.slice(-10),
-      patient_console: patientConsole.slice(-10),
     };
 
       await writeFile(REPORT_PATH, JSON.stringify(report, null, 2), 'utf8');
