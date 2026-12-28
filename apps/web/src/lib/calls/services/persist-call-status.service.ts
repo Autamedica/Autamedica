@@ -83,6 +83,28 @@ function matchesParticipant(
 }
 
 export const persistCallStatusService = {
+  async getStatus(
+    admin: Db,
+    input: { callId: string; viewer: CallStatusViewer },
+  ): Promise<PersistCallStatusOutcome> {
+    const call = await callResponseRepo.findById(admin, input.callId)
+    if (!call) {
+      return { kind: 'not_found', message: 'call_not_found' }
+    }
+
+    const isDoctor = matchesParticipant(input.viewer.doctorProfileId, call.doctor_id, input.viewer.userId)
+    const isPatient = matchesParticipant(input.viewer.patientProfileId, call.patient_id, input.viewer.userId)
+
+    if (!isDoctor && !isPatient) {
+      return { kind: 'forbidden', message: 'call_access_denied' }
+    }
+
+    return {
+      kind: 'ok',
+      data: { callId: call.id, roomId: call.room_id, status: call.status, changed: false },
+    }
+  },
+
   async persist(
     admin: Db,
     actorSupabase: Db,

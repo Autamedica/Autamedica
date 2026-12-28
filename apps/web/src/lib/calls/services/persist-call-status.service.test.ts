@@ -176,3 +176,39 @@ describe('persistCallStatusService — call.ended emit', () => {
 
 })
 
+
+describe('persistCallStatusService.getStatus', () => {
+  beforeEach(() => {
+    mockFindById.mockReset()
+  })
+
+  it('returns the persisted status to a participant', async () => {
+    mockFindById.mockResolvedValue({ ...BASE_CALL, status: 'ended' })
+    const result = await persistCallStatusService.getStatus(fakeDb, {
+      callId: 'call-1',
+      viewer: { userId: 'patient-user-1', doctorProfileId: null, patientProfileId: 'patient-1' },
+    })
+    expect(result).toEqual({
+      kind: 'ok',
+      data: { callId: 'call-1', roomId: 'room-1', status: 'ended', changed: false },
+    })
+  })
+
+  it('forbids non-participants', async () => {
+    mockFindById.mockResolvedValue(BASE_CALL)
+    const result = await persistCallStatusService.getStatus(fakeDb, {
+      callId: 'call-1',
+      viewer: { userId: 'stranger', doctorProfileId: null, patientProfileId: null },
+    })
+    expect(result.kind).toBe('forbidden')
+  })
+
+  it('returns not_found for a missing call', async () => {
+    mockFindById.mockResolvedValue(null)
+    const result = await persistCallStatusService.getStatus(fakeDb, {
+      callId: 'missing',
+      viewer: VIEWER,
+    })
+    expect(result.kind).toBe('not_found')
+  })
+})

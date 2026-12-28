@@ -271,7 +271,11 @@ test.describe('Doctor Portal – Login + Video Call', () => {
         patientPage.waitForURL((url) => url.origin === new URL(PATIENT_PORTAL_URL).origin, { timeout: 60_000 }),
         patientPage.locator('form button[type="submit"]').first().click(),
       ]);
-      await patientPage.goto(new URL(patientCallPath, PATIENT_PORTAL_URL).toString(), { waitUntil: 'networkidle' });
+      // domcontentloaded, not networkidle: the room may redirect (auth guard or
+      // terminal call) while long-lived requests are still open, and
+      // networkidle then aborts the goto with ERR_ABORTED (run 52236469908
+      // retry #1) instead of letting the route poll below judge the outcome.
+      await patientPage.goto(new URL(patientCallPath, PATIENT_PORTAL_URL).toString(), { waitUntil: 'domcontentloaded' });
       await expect.poll(
         () => new URL(patientPage.url()).pathname,
         { timeout: 60_000, message: `patient did not stay on call route; diagnostics: ${callDiagnostics.join(' | ')}` },
@@ -348,7 +352,10 @@ test.describe('Doctor Portal – Login + Video Call', () => {
 
     // Doctor lands on the call report; patient returns to dashboard.
     await doctorPage.waitForURL((url) => /\/report$/.test(url.pathname) || url.pathname === '/doctors', { timeout: 60_000 });
-    await patientPage.waitForURL((url) => url.pathname.includes('/dashboard'), { timeout: 60_000 });
+    await expect.poll(
+      () => new URL(patientPage.url()).pathname,
+      { timeout: 60_000, message: `patient did not return to dashboard after hangup; diagnostics: ${callDiagnostics.join(' | ')}` },
+    ).toContain('/dashboard');
 
     const callEndAt = Date.now();
 
