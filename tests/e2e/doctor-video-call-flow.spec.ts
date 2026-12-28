@@ -85,11 +85,21 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     await doctorPage.waitForLoadState('networkidle');
 
     expect(new URL(doctorPage.url()).origin).toBe(DOCTOR_PORTAL_ORIGIN);
-    await expect(doctorPage.locator('header')).toContainText(/Conectado/i, { timeout: 30_000 });
+    // The doctor home has two <header> elements (portal banner + pharmacy
+    // on-duty widget) and the banner no longer shows a "Conectado" label.
+    // Assert on the banner role and its current portal identity instead.
+    const doctorBanner = doctorPage.getByRole('banner');
+    await expect(doctorBanner).toContainText(/Portal Médico/i, { timeout: 30_000 });
+    await expect(doctorBanner).toContainText(/Cerrar sesión/i, { timeout: 30_000 });
 
-    const headerSnapshot = await doctorPage.evaluate(() => {
-      const header = document.querySelector('header');
-      const name = header?.querySelector('p.text-xs, p.text-sm, span')?.textContent?.trim() ?? null;
+    const headerSnapshot = await doctorBanner.evaluate((banner) => {
+      const paragraphs = Array.from(banner.querySelectorAll('p'))
+        .map((paragraph) => paragraph.textContent?.trim() ?? '')
+        .filter(Boolean);
+      // Banner paragraphs: brand/portal labels first, doctor name after them.
+      const name = paragraphs.find(
+        (text) => !/^(AutaMedica|Portal Médico)$/i.test(text),
+      ) ?? null;
       return { name };
     });
 
@@ -136,7 +146,7 @@ test.describe('Doctor Portal – Login + Video Call', () => {
           }
 
           if (user?.id) {
-            const profileResponse = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${user.id}&select=full_name,role,specialties`, {
+            const profileResponse = await fetch(`${supabaseUrl}/rest/v1/profiles?user_id=eq.${user.id}&select=first_name,last_name,role`, {
               method: 'GET',
               headers,
             });
@@ -145,8 +155,11 @@ test.describe('Doctor Portal – Login + Video Call', () => {
               const data = await profileResponse.json();
               if (Array.isArray(data) && data.length > 0) {
                 profileRole = data[0].role ?? null;
-                fullName = data[0].full_name ?? null;
-                specialties = Array.isArray(data[0].specialties) ? data[0].specialties : [];
+                fullName = [data[0].first_name, data[0].last_name]
+                  .filter(Boolean)
+                  .join(' ')
+                  .trim() || null;
+                specialties = [];
               }
             }
           }
@@ -178,7 +191,10 @@ test.describe('Doctor Portal – Login + Video Call', () => {
     const doctorSpecialty = authDetails.specialties && authDetails.specialties.length > 0 ? authDetails.specialties[0] : null;
 
     if (doctorFullName) {
-      await expect(doctorPage.locator('body')).toContainText(new RegExp(doctorFullName.split(' ')[0], 'i'));
+      await expect(doctorBanner).toContainText(
+        new RegExp(doctorFullName.split(' ')[0], 'i'),
+        { timeout: 30_000 },
+      );
     }
 
     if (doctorSpecialty) {
