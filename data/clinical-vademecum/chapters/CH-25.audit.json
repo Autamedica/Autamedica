@@ -1,37 +1,37 @@
 {
   "chapter_id": "CH-25",
-  "completed_at": "2026-12-28T16:33:41.435275+00:00",
+  "completed_at": "2026-12-28T19:00:22.898318+00:00",
   "validation_notes": "Extracción completa verificada de Cap. 25 (pp. 905-933, William A. Catterall; Kenneth Mackie): inventario real congelado en 15 principios activos primarios (2 previos sin modificar publicados: DRG-BUPIVACAINA, DRG-LIDOCAINA; + 13 nuevos: 4 con dosis adulta numérica en Goodman 14e [Cocaína, Mepivacaína, Ropivacaína, Tetracaína], 5 con NULL en Goodman rellenados estrictamente desde etiquetas oficiales humanas Rx en openFDA con setid/fecha [Articaína, Cloroprocaína, Prilocaína, Diclonina, Proparacaína], y 4 bloqueados explícitamente en NULL [Procaína, Dibucaína, Pramoxina, Benzocaína] sin pauta numérica adulta en Goodman ni etiqueta humana Rx cuantitativa monofármaco activa en openFDA/DailyMed), 3 familias (1 previa FAM-ANESTESICOS-LOCALES + 2 nuevas: FAM-ANESTESICOS-LOCALES-ESTER, FAM-ANESTESICOS-LOCALES-TOPICOS-NO-ESTER), 40 interacciones (2 previas de CH-25 + 38 nuevas sin duplicar ninguno de los 4 pares previos que tocan CH-25 y con 0 stubs de otros capítulos), 20 reglas de contexto (2 previas + 18 nuevas), 15 RAM (1 previa + 14 nuevas) y 11 alternativas terapéuticas (1 previa + 10 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
   "merge_stats": {
     "families.json": {
       "added": 2,
       "updated": 0,
-      "total_in_table": 144
+      "total_in_table": 149
     },
     "active_ingredients.json": {
       "added": 13,
       "updated": 0,
-      "total_in_table": 541
+      "total_in_table": 572
     },
     "interactions.json": {
       "added": 38,
       "updated": 0,
-      "total_in_table": 868
+      "total_in_table": 940
     },
     "patient_context_rules.json": {
       "added": 18,
       "updated": 0,
-      "total_in_table": 461
+      "total_in_table": 487
     },
     "adverse_reactions.json": {
       "added": 14,
       "updated": 0,
-      "total_in_table": 309
+      "total_in_table": 325
     },
     "therapeutic_alternatives.json": {
       "added": 10,
       "updated": 0,
-      "total_in_table": 199
+      "total_in_table": 211
     }
   },
   "issue_ref": "#1379",

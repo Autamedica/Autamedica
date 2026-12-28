@@ -10,29 +10,29 @@
     "appendices_count": 2
   },
   "coverage": {
-    "completed_units": 14,
-    "pending_units": 64,
-    "completed_pages": 476,
+    "completed_units": 15,
+    "pending_units": 63,
+    "completed_pages": 530,
     "indexed_chapter_pages": 2982,
-    "unit_coverage_pct": 17.95,
-    "page_coverage_pct": 15.96,
-    "wave_1_completed": 13,
+    "unit_coverage_pct": 19.23,
+    "page_coverage_pct": 17.77,
+    "wave_1_completed": 14,
     "wave_1_total": 25,
-    "validated_monograph_drugs": 539,
+    "validated_monograph_drugs": 570,
     "interaction_trigger_drugs": 2,
     "extracted_pending_review_drugs": 0,
     "cross_ref_stub_drugs": 0,
-    "publication_approved_published": 447,
-    "publication_pending_no_adult_dosing": 94,
+    "publication_approved_published": 465,
+    "publication_pending_no_adult_dosing": 107,
     "publication_pending_extracted_review": 0,
-    "publication_pending_total": 94,
+    "publication_pending_total": 107,
     "publication_appendix_only_pending": 3,
     "publication_curator": "Eduardo Marques",
-    "families_count": 144,
-    "interactions_count": 868,
-    "patient_context_rules_count": 461,
-    "adverse_reactions_count": 309,
-    "therapeutic_alternatives_count": 199,
+    "families_count": 149,
+    "interactions_count": 940,
+    "patient_context_rules_count": 487,
+    "adverse_reactions_count": 325,
+    "therapeutic_alternatives_count": 211,
     "presentations_count": 171,
     "patient_faq_count": 80
   },
@@ -646,13 +646,13 @@
         "cardiorenal_guardia",
         "diuréticos_electrolitos_triple_whammy"
       ],
-      "status": "in_progress",
-      "drugs_extracted": 5,
-      "interactions_count": 14,
-      "context_rules_count": 4,
-      "adverse_rx_count": 5,
-      "alternatives_count": 1,
-      "validation_notes": "Extracción parcial verificada en Goodman & Gilman 14e (PR Top-181 uso frecuente): 5 principios activos validados cargados en pending_clinical_approval; capítulo en progreso hasta completar el inventario total del capítulo.",
+      "status": "completed_validated",
+      "drugs_extracted": 36,
+      "interactions_count": 86,
+      "context_rules_count": 30,
+      "adverse_rx_count": 21,
+      "alternatives_count": 13,
+      "validation_notes": "Extracción completa verificada de Cap. 29 (pp. 1028-1081, Edwin K. Jackson; Ap. I pp. 2899, 2910; Cap. 20 p. 717; Cap. 32 pp. 1172-1175, 1192-1193; Cap. 33 pp. 1217-1219, 1233; Cap. 74 pp. 2738-2739): inventario real congelado en 36 principios activos primarios (5 previos sin modificar publicados [DRG-FUROSEMIDA, DRG-HIDROCLOROTIAZIDA, DRG-ESPIRONOLACTONA, DRG-EPLERENONA, DRG-CLORURO-POTASIO]; + 31 nuevos: 7 con dosis adulta numérica en Goodman 14e [DRG-BUMETANIDA, DRG-TORSEMIDA, DRG-CLORTALIDONA, DRG-AMILORIDA, DRG-TRIAMTERENO, DRG-FINERENONA, DRG-DESMOPRESINA], 11 con NULL en Goodman rellenados estrictamente desde openFDA monofármaco humano con setid/fecha [DRG-ACETAZOLAMIDA, DRG-DICLORFENAMIDA, DRG-METAZOLAMIDA, DRG-MANITOL, DRG-ACIDO-ETACRINICO, DRG-CLOROTIAZIDA, DRG-INDAPAMIDA, DRG-METOLAZONA, DRG-PAMABROM, DRG-VASOPRESINA, DRG-TOLVAPTAN], y 13 bloqueados explícitamente en NULL [DRG-GLICERINA, DRG-ISOSORBIDA-OSMOTICA, DRG-UREA, DRG-AZOSEMIDA, DRG-PIRETANIDA, DRG-BENDROFLUMETIAZIDA, DRG-METICLOTIAZIDA, DRG-CANRENONA, DRG-CANRENOATO-POTASIO, DRG-NESIRITIDA, DRG-CARPERITIDA, DRG-LIPRESINA, DRG-CONIVAPTAN] sin pauta adulta completa en Goodman ni etiqueta monofármaco humana en openFDA/DailyMed), 7 familias (2 previas + 5 nuevas: FAM-INHIBIDORES-ANHIDRASA-CARBONICA, FAM-DIURETICOS-OSMOTICOS, FAM-PEPTIDOS-NATRIURETICOS, FAM-AGONISTAS-VASOPRESINA, FAM-ANTAGONISTAS-VASOPRESINA), 86 interacciones (14 previas + 72 nuevas sin duplicar ninguno de los pares previos ni usar stubs de otros capítulos), 30 reglas de contexto (4 previas + 26 nuevas), 21 RAM (5 previas + 16 nuevas) y 13 alternativas terapéuticas (1 previa + 12 nuevas). Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 29: Fármacos que afectan la función excretora renal, pp. PDF 1028–1081."
     },
     {
@@ -1702,5 +1702,5 @@
       "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., APÉNDICE II: Interacciones farmacológicas, pp. PDF 2977–2983."
     }
   ],
-  "validated_at": "2026-12-28T16:33:41.531578+00:00"
+  "validated_at": "2026-12-28T19:00:23.141747+00:00"
 }
