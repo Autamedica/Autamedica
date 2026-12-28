@@ -963,7 +963,7 @@ BEGIN
 
   IF (v_r58 -> 'updated_counts' ->> 'families')::int <> 7
      OR (v_r58 -> 'updated_counts' ->> 'active_ingredients')::int <> 43
-     OR (v_r58 -> 'updated_counts' ->> 'interactions')::int <> 27
+     OR (v_r58 -> 'updated_counts' ->> 'interactions')::int <> 29
      OR (v_r58 -> 'updated_counts' ->> 'patient_context_rules')::int <> 23
      OR (v_r58 -> 'updated_counts' ->> 'adverse_reactions')::int <> 17
      OR (v_r58 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 15
@@ -1738,7 +1738,7 @@ BEGIN
      OR (v_r44 -> 'updated_counts' ->> 'active_ingredients')::int <> 30
      OR (v_r44 -> 'updated_counts' ->> 'interactions')::int <> 50
      OR (v_r44 -> 'updated_counts' ->> 'patient_context_rules')::int <> 26
-     OR (v_r44 -> 'updated_counts' ->> 'adverse_reactions')::int <> 21
+     OR (v_r44 -> 'updated_counts' ->> 'adverse_reactions')::int <> 23
      OR (v_r44 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 12
   THEN
     RAISE EXCEPTION 'FAIL: CH-44 unexpected approval counts: %', v_r44;
