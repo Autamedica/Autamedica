@@ -475,3 +475,17 @@ describe('Embeddable vademecum widget CSP, rate limit, and zero-cookie middlewar
     expect(source).not.toContain('Access-Control-Allow-Origin');
   });
 });
+
+describe('SEO indexation headers for pages.dev and showcase in middleware.ts (#1365)', () => {
+  it('applies X-Robots-Tag noindex and canonical Link header on pages.dev hosts and noindex on showcase routes', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(path.resolve(__dirname, 'middleware.ts'), 'utf8');
+
+    expect(source).toContain('applySeoIndexationHeaders(response, requestUrl);');
+    expect(source).toContain('if (isPagesDevHostname(hostname))');
+    expect(source).toContain('response.headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);');
+    expect(source).toContain('response.headers.set("Link", buildCanonicalHostLinkHeader(requestUrl));');
+    expect(source).toContain('if (isNoindexShowcasePath(pathname))');
+  });
+});

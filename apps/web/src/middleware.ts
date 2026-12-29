@@ -20,6 +20,12 @@ import { AUDITOR_PATH, AUDITOR_ROLE } from "./lib/mfa/session";
 import { checkRateLimit } from "./lib/rate-limit";
 import { primeRuntimeEnv, resolvePublicSupabaseEnv } from "./lib/runtime-env";
 import {
+  NOINDEX_DIRECTIVE,
+  buildCanonicalHostLinkHeader,
+  isNoindexShowcasePath,
+  isPagesDevHostname,
+} from "./lib/seo-indexation";
+import {
   ADMIN_LAST_ACTIVE_COOKIE,
   isAdminSessionIdleExpired,
   isAdminSurfacePath,
@@ -320,6 +326,31 @@ function applySecurityHeaders(response: Response, pathname?: string): void {
   }
 }
 
+function applySeoIndexationHeaders(
+  response: Response,
+  requestUrl: URL,
+): void {
+  const { hostname, pathname } = requestUrl;
+  if (isPagesDevHostname(hostname)) {
+    response.headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
+    const isDocumentSurface =
+      pathname !== "/api" &&
+      !pathname.startsWith("/api/") &&
+      !pathname.startsWith("/_astro/") &&
+      pathname !== "/robots.txt" &&
+      pathname !== "/sitemap.xml" &&
+      !pathname.startsWith("/sitemaps/");
+    if (isDocumentSurface && !response.headers.has("Link")) {
+      response.headers.set("Link", buildCanonicalHostLinkHeader(requestUrl));
+    }
+    return;
+  }
+
+  if (isNoindexShowcasePath(pathname)) {
+    response.headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
+  }
+}
+
 /** Role → redirect URL. Prod uses subdomains, dev uses ?portal= query param. */
 function getRoleRedirect(role: string): string {
   if (role === AUDITOR_ROLE) return AUDITOR_PATH;
@@ -505,6 +536,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const blocked = await guardAccess(context.request, context.locals, context.routePattern);
     const response = blocked ?? await next();
     applySecurityHeaders(response, pathname);
+    applySeoIndexationHeaders(response, requestUrl);
     return response;
   };
 
@@ -723,7 +755,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   ) {
     const canonicalUrl = new URL(requestUrl.toString());
     canonicalUrl.hostname = "www.autamedica.com";
-    return context.redirect(canonicalUrl.toString(), 308);
+    const redirectResponse = context.redirect(canonicalUrl.toString(), 308);
+    if (isPagesDevHostname(requestUrl.hostname)) {
+      redirectResponse.headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
+    }
+    return redirectResponse;
   }
 
   // Admin host enforcement: route browser navigation on admin subdomain / pages.dev alias to real /admin portal.

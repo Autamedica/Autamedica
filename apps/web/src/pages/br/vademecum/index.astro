@@ -21,16 +21,19 @@ import {
   formatTargetKindLabelPt,
   listCuratedPtInteractions,
 } from '@/lib/vademecum-pt-br';
+import { resolveFilteredHubRobots } from '@/lib/seo-indexation';
 
 export const prerender = false;
 
 const canonicalUrl = `${SITE_ORIGIN}/br/vademecum`;
-const hreflangAlternates = buildVademecumHubHreflangAlternates('index');
 
 const searchQuery = Astro.url.searchParams.get('q')?.trim() ?? '';
 const severityFilter = Astro.url.searchParams.get('gravidade')?.trim() ?? '';
 const targetTypeFilter = Astro.url.searchParams.get('tipo')?.trim() ?? '';
 const categoryFilter = Astro.url.searchParams.get('categoria')?.trim() ?? '';
+const hasActiveFilters = Boolean(searchQuery || severityFilter || targetTypeFilter || categoryFilter);
+const hreflangAlternates = hasActiveFilters ? [] : buildVademecumHubHreflangAlternates('index');
+const pageRobots = resolveFilteredHubRobots(hasActiveFilters);
 
 const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, {
   limit: 100,
@@ -105,7 +108,7 @@ const pageSchema = {
   seoKeywords="interações medicamentosas, vademécum clínico, bulário, álcool e medicamentos, varfarina interações, sinvastatina interações, AutaMedica Brasil"
   hreflangAlternates={hreflangAlternates}
   ogImage="/images/seo/og-main.png"
-  robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+  robots={pageRobots}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
   <Navbar localeOverride="pt" showLanguageSwitcher={false} />
