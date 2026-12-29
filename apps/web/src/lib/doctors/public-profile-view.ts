@@ -80,6 +80,24 @@ export type PublicDoctorHreflangAlternate = {
   href: string;
 };
 
+// The shortest configured dispatch heartbeat window is 30 s (#1048).
+// Only the country RPC determines whether the service has capacity.
+const LIVE_PRESENCE_WINDOW_MS = 30_000;
+
+export type PublicDoctorDutyStatusRow = {
+  is_on_duty?: boolean | null;
+  last_heartbeat_at?: string | null;
+};
+
+export type PublicDoctorPresenceRow = {
+  last_seen_at?: string | null;
+};
+
+export type PublicDoctorLiveStatus = {
+  badgeLabel: string;
+  expiresAt: number;
+};
+
 export function slugifyDoctorSegment(value: string): string {
   return value
     .normalize('NFD')
@@ -412,6 +430,9 @@ export function toVerifiedTestimonials(value: unknown): PublicTestimonial[] {
   return objectEntries(value).flatMap((item): PublicTestimonial[] => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
     const record = item as Record<string, unknown>;
+    // The public profile RPC filters for approved reviews of completed visits.
+    // Its legacy {comment, created_at} payload has no individual publication consent.
+    if (record.public_consent !== true) return [];
     const comment = typeof record.comment === 'string' ? record.comment.trim() : '';
     if (!comment) return [];
     return [{
@@ -432,8 +453,78 @@ export function shouldShowTestimonials(
   profile: PublicProfileViewData,
   flags: Partial<Record<'AR' | 'BR', boolean>>,
 ): boolean {
-  return isTestimonialsEnabled(profile.care_country, flags)
-    && toVerifiedTestimonials(profile.testimonials).length > 0;
+  return getPublicDoctorTestimonials({ profile, testimonialFlags: flags }).length > 0;
+}
+
+/** Shared allowlist for the visible comments and the Physician JSON-LD. */
+export function getPublicDoctorTestimonials(input: {
+  profile: PublicProfileViewData;
+  testimonialFlags?: Partial<Record<'AR' | 'BR', boolean>>;
+  isFounderCurator?: boolean;
+}): PublicTestimonial[] {
+  const { profile, testimonialFlags = {}, isFounderCurator } = input;
+  if (isFounderCurator || !isTestimonialsEnabled(profile.care_country, testimonialFlags)) return [];
+  return toVerifiedTestimonials(profile.testimonials);
+}
+
+export function formatPublicReviewDate(iso?: string, isPortuguese = false): string {
+  if (typeof iso !== 'string' || !iso.trim()) return '';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return parsed.toLocaleDateString(isPortuguese ? 'pt-BR' : 'es-AR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function liveExpiry(iso: string | null | undefined, nowMs: number): number | null {
+  if (typeof iso !== 'string') return null;
+  const timestamp = Date.parse(iso);
+  const expiresAt = timestamp + LIVE_PRESENCE_WINDOW_MS;
+  return timestamp <= nowMs && expiresAt > nowMs ? expiresAt : null;
+}
+
+/** Presence describes the doctor. Country capacity never implies an individual booking. */
+export function resolvePublicDoctorLiveAvailability(input: {
+  careCountry: 'AR' | 'BR';
+  acceptsConsultations: boolean;
+  isFounderCurator?: boolean;
+  dutyStatus?: PublicDoctorDutyStatusRow | null;
+  presence?: PublicDoctorPresenceRow | null;
+  countryOnDutyCapacity?: unknown;
+  nowMs?: number;
+}): PublicDoctorLiveStatus[] {
+  if (!input.acceptsConsultations || input.isFounderCurator) return [];
+
+  const nowMs = input.nowMs ?? Date.now();
+  const isPt = input.careCountry === 'BR';
+  const statuses: PublicDoctorLiveStatus[] = [];
+  const dutyExpiry = input.dutyStatus?.is_on_duty === true
+    ? liveExpiry(input.dutyStatus.last_heartbeat_at, nowMs)
+    : null;
+  const presenceExpiry = liveExpiry(input.presence?.last_seen_at, nowMs);
+
+  if (dutyExpiry !== null) {
+    statuses.push({
+      badgeLabel: isPt ? 'Profissional de plantão' : 'Profesional de guardia',
+      expiresAt: dutyExpiry,
+    });
+  } else if (presenceExpiry !== null) {
+    statuses.push({
+      badgeLabel: isPt ? 'Profissional online' : 'Profesional en línea',
+      expiresAt: presenceExpiry,
+    });
+  }
+
+  const capacity = input.countryOnDutyCapacity;
+  if (typeof capacity === 'number' && Number.isInteger(capacity) && capacity > 0) {
+    statuses.push({
+      badgeLabel: isPt ? 'Plantão ativo no Brasil' : 'Guardia activa en Argentina',
+      expiresAt: nowMs + LIVE_PRESENCE_WINDOW_MS,
+    });
+  }
+  return statuses;
 }
 
 export function formatJurisdictionLocation(
@@ -906,8 +997,8 @@ export function buildPublicDoctorMetaDescription(input: {
       : `${cleanName} atua em ${cleanSpecialty || cleanHeadline || 'Medicina'} em ${input.locationLabel} com perfil verificado na AutaMedica.`;
     const closing = input.acceptsConsultations
       ? (offerPrice
-          ? `Consulte sua trajetória e inicie atendimento online (${offerPrice}).`
-          : 'Consulte sua trajetória e inicie atendimento médico online na AutaMedica.')
+          ? `Solicite uma consulta no plantão online por ${offerPrice}.`
+          : 'Solicite uma consulta por vídeo na AutaMedica.')
       : 'Consulte suas credenciais verificadas e contribuições clínicas na AutaMedica.';
     return truncateAtWordBoundary(`${opening} ${closing}`, 160);
   }
@@ -917,8 +1008,8 @@ export function buildPublicDoctorMetaDescription(input: {
     : `${cleanName} ejerce en ${cleanSpecialty || cleanHeadline || 'Medicina'} en ${input.locationLabel} con perfil verificado en AutaMedica.`;
   const closing = input.acceptsConsultations
     ? (offerPrice
-        ? `Consultá su trayectoria y solicitá atención online (${offerPrice}).`
-        : 'Consultá su trayectoria y solicitá atención médica online en AutaMedica.')
+        ? `Solicitá una consulta de guardia online por ${offerPrice}.`
+        : 'Solicitá una consulta por videollamada en AutaMedica.')
     : 'Consultá su matrícula verificada y sus contribuciones clínicas en AutaMedica.';
   return truncateAtWordBoundary(`${opening} ${closing}`, 160);
 }
@@ -1005,16 +1096,16 @@ export function buildPublicDoctorEditorialSummary(input: {
     }
 
     const development = signals.length > 0
-      ? `Como a decisão de cuidado exige informações verificáveis antes da consulta, o perfil reúne ${joinNaturalList(signals, true)}, permitindo compreender com clareza o escopo de atendimento do profissional.`
-      : 'Como a confiança clínica começa pela transparência das credenciais, todas as informações apresentadas nesta página provêm do registro profissional verificado na AutaMedica.';
+      ? `Para ajudar você a avaliar se o atendimento corresponde ao que procura, o perfil informa ${joinNaturalList(signals, true)}.`
+      : '';
 
     const proposal = input.acceptsConsultations
       ? (offerPrice
-          ? `Por isso, pacientes que precisam de avaliação médica ambulatorial podem iniciar uma consulta por vídeo na AutaMedica, com tarifa vigente de plantão online de ${offerPrice}, recebendo orientação clínica e documentação digital quando houver indicação.`
-          : 'Por isso, pacientes que precisam de avaliação médica ambulatorial podem iniciar uma consulta por vídeo na AutaMedica e receber orientação clínica e documentação digital quando houver indicação.')
-      : 'Assim, este perfil funciona como referência pública verificada para consultar a habilitação profissional e os registros clínicos publicados na AutaMedica.';
+          ? `A consulta no plantão online custa ${offerPrice}. Solicite atendimento por vídeo para confirmar a disponibilidade.`
+          : 'Como a disponibilidade pode mudar, solicite uma consulta por vídeo para confirmar o atendimento.')
+      : 'Consulte as credenciais profissionais neste perfil.';
 
-    return [thesis, development, proposal];
+    return [thesis, development, proposal].filter(Boolean);
   }
 
   const specialtyClause = cleanSpecialty
@@ -1040,16 +1131,16 @@ export function buildPublicDoctorEditorialSummary(input: {
   }
 
   const development = signals.length > 0
-    ? `Dado que elegir atención médica requiere datos comprobables antes de consultar, este perfil integra ${joinNaturalList(signals, false)}, lo que permite conocer con precisión el alcance profesional verificado.`
-    : 'Dado que la confianza clínica se construye sobre credenciales verificables, los datos publicados en esta ficha provienen directamente del registro profesional validado en AutaMedica.';
+    ? `Para que puedas evaluar si la atención se ajusta a lo que necesitás, el perfil detalla ${joinNaturalList(signals, false)}.`
+    : '';
 
   const proposal = input.acceptsConsultations
     ? (offerPrice
-        ? `Por eso, quienes necesitan evaluación médica ambulatoria pueden iniciar una consulta por videollamada en AutaMedica, con tarifa vigente de guardia online de ${offerPrice}, para recibir orientación clínica y documentación digital cuando corresponda.`
-        : 'Por eso, quienes necesitan evaluación médica ambulatoria pueden iniciar una consulta por videollamada en AutaMedica para recibir orientación clínica y documentación digital cuando corresponda.')
-    : 'En consecuencia, este perfil funciona como referencia institucional verificada para consultar su matrícula habilitante y sus aportes clínicos publicados en AutaMedica.';
+        ? `La consulta de guardia online cuesta ${offerPrice}. Solicitá una videollamada para confirmar la disponibilidad.`
+        : 'Como la disponibilidad puede cambiar, solicitá una videollamada para confirmar la atención.')
+    : 'Consultá las credenciales profesionales en esta ficha.';
 
-  return [thesis, development, proposal];
+  return [thesis, development, proposal].filter(Boolean);
 }
 
 export function toPublicDoctorValidations(value: unknown): PublicDoctorValidationsSummary {
@@ -1130,6 +1221,7 @@ export interface PublicPhysicianSchemaInput {
   consultationOffer?: PublicDoctorConsultationOffer | null;
   openingHoursSpecification?: SchemaOpeningHoursSpecification[];
   sameAs?: string[];
+  testimonialFlags?: Partial<Record<'AR' | 'BR', boolean>>;
 }
 
 function uniqueNonEmptyStrings(values: readonly string[]): string[] {
@@ -1315,6 +1407,15 @@ export function buildPublicPhysicianEntityFields(
       }
     : undefined;
 
+  const reviewNodes = getPublicDoctorTestimonials(input).map((entry) => {
+    const datePublished = resolveLatestIsoTimestamp([entry.created_at])?.slice(0, 10);
+    return {
+      '@type': 'Review',
+      reviewBody: entry.comment,
+      ...(datePublished ? { datePublished } : {}),
+    };
+  });
+
   return {
     '@id': `${input.canonicalUrl}#physician`,
     name: cleanName,
@@ -1343,6 +1444,7 @@ export function buildPublicPhysicianEntityFields(
     },
     ...(availableService ? { availableService } : {}),
     ...(makesOffer ? { makesOffer } : {}),
+    ...(reviewNodes.length > 0 ? { review: reviewNodes } : {}),
   };
 }
 
