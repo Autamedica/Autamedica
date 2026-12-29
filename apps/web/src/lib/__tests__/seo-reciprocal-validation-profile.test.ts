@@ -613,8 +613,23 @@ describe('SEO reciprocal validation-profile links, anchor quality, and Physician
       path.join(webSrc, 'pages/[country]/medicos/[doctorSlug].astro'),
       'utf8',
     );
-    expect(profileSource).toContain('formatValidationPairAnchorLabel');
-    expect(profileSource).toMatch(/<h3[^>]*>\s*<a[^>]*href=\{buildInteractionHref\(entry\.slug\)\}[^>]*>\s*\{pairLabel\}\s*<\/a>\s*<\/h3>/s);
+    const validationsLibraryComponentSource = readFileSync(
+      path.join(webSrc, 'components/seo/DoctorValidationsLibrary.astro'),
+      'utf8',
+    );
+    const validationsLibraryModuleSource = readFileSync(
+      path.join(webSrc, 'lib/doctor-validations-library.ts'),
+      'utf8',
+    );
+    expect(profileSource).toContain('DoctorValidationsLibrary');
+    expect(profileSource).toContain('organizeDoctorValidationsLibrary');
+    expect(validationsLibraryModuleSource).toContain('formatValidationPairAnchorLabel');
+    expect(validationsLibraryComponentSource).toMatch(
+      /<h3[^>]*>\s*<a[^>]*href=\{buildInteractionHref\(entry\.slug\)\}[^>]*>\s*\{entry\.pair_anchor_label\}\s*<\/a>\s*<\/h3>/s,
+    );
+    expect(validationsLibraryComponentSource).not.toMatch(
+      /<a[^>]*href=\{buildInteractionHref\(entry\.slug\)\}[^>]*>(?:(?!<\/a>)[\s\S])*?nuance_comment(?:(?!<\/a>)[\s\S])*?<\/a>/,
+    );
     expect(profileSource).not.toMatch(
       /<a[^>]*href=\{buildInteractionHref\(entry\.slug\)\}[^>]*>(?:(?!<\/a>)[\s\S])*?nuance_comment(?:(?!<\/a>)[\s\S])*?<\/a>/,
     );
