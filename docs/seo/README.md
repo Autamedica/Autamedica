@@ -20,6 +20,7 @@ El paquete de metadatos localizado está en google-play-listing-2026-11.md. Requ
 El plan y los mensajes de contacto están en partner-link-acquisition.md. No se crean backlinks por código. Cada oportunidad debe registrarse y solo contarse como conseguida después de verificar el enlace público.
 
 ## Medición
+- Perfiles e interacciones en Search Console (#1404) · [Guía para Eduardo](search-console-perfiles-interacciones.md) · [Plantilla semanal](reporte-semanal-search-console.md)
 - Google Search Console: inspeccionar las cuatro landings y los diez artículos, comprobar indexación, canonicals, alternates y sitemap.
 - Search Console: crear segmentos de rendimiento por /ar/ y /br/, consultas, dispositivo y país.
 - GA4: diferenciar eventos de alta médica, alta de paciente y flujo de prescripción solo si ya están implementados y consentidos.
