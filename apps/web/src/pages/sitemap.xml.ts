@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { CANONICAL_PUBLIC_ORIGIN } from '@/lib/seo-indexation';
-import { fetchIngredientHubs } from '@/lib/vademecum-hubs';
+import { fetchChapterHubs, fetchIngredientHubs } from '@/lib/vademecum-hubs';
 import {
   fetchPublicVademecumSitemapEntries,
   resolveCleanDoctorSlugs,
@@ -72,6 +72,7 @@ const ROUTE_DEFINITIONS: StaticRouteDefinition[] = [
   // Core & Vademecum hubs
   { path: '/', section: 'pages', priority: '1.0', changefreq: 'daily', lastmod: '2026-12-23T14:43:54.000Z' },
   { path: '/vademecum', section: 'vademecum', priority: '0.90', changefreq: 'daily', lastmod: '2026-12-29T00:22:22.000Z', alternates: VADEMECUM_INDEX_ALTERNATES },
+  { path: '/vademecum/capitulos', section: 'vademecum', priority: '0.85', changefreq: 'weekly', lastmod: '2026-12-29T05:45:00.000Z' },
   { path: '/vademecum/metodologia', section: 'vademecum', priority: '0.80', changefreq: 'weekly', lastmod: '2026-12-29T00:22:22.000Z', alternates: VADEMECUM_METHODOLOGY_ALTERNATES },
   { path: '/vademecum/datos', section: 'vademecum', priority: '0.85', changefreq: 'weekly', lastmod: '2026-12-29T00:22:22.000Z', alternates: VADEMECUM_DATA_ALTERNATES },
   { path: '/vademecum/embeber', section: 'vademecum', priority: '0.85', changefreq: 'weekly', lastmod: '2026-12-28T23:00:54.000Z' },
@@ -267,10 +268,17 @@ export async function buildSectionSitemapEntries(
     fetchPublicVademecumSitemapEntries(env),
     fetchIngredientHubs(env),
   ]);
+  const chapterHubs = await fetchChapterHubs(env);
   const vademecumStatic = ROUTES.filter((route) => route.section === 'vademecum').map(toSitemapEntry);
   return {
     entries: [
       ...vademecumStatic,
+      ...(chapterHubs ?? []).map((chapter) => ({
+        urlPath: chapter.href,
+        priority: '0.85',
+        changefreq: 'weekly',
+        lastmod: chapter.lastmod,
+      })),
       ...(hubs ?? []).map((hub) => ({
         urlPath: hub.href,
         priority: '0.85',
@@ -279,7 +287,7 @@ export async function buildSectionSitemapEntries(
       })),
       ...buildVademecumDynamicSitemapEntries(dynamicEntries.interactions),
     ],
-    cacheable: Boolean(hubs),
+    cacheable: Boolean(hubs && chapterHubs),
   };
 }
 
@@ -294,9 +302,16 @@ export const GET: APIRoute = async ({ site, locals }) => {
     fetchPublicVademecumSitemapEntries(env),
     fetchIngredientHubs(env),
   ]);
+  const chapterHubs = await fetchChapterHubs(env);
 
   const staticEntries: SitemapUrlEntry[] = ROUTES.map(toSitemapEntry);
   const dynamicUrls: SitemapUrlEntry[] = [
+    ...(chapterHubs ?? []).map((chapter) => ({
+      urlPath: chapter.href,
+      priority: '0.85',
+      changefreq: 'weekly',
+      lastmod: chapter.lastmod,
+    })),
     ...(hubs ?? []).map((hub) => ({
       urlPath: hub.href,
       priority: '0.85',
@@ -318,7 +333,7 @@ export const GET: APIRoute = async ({ site, locals }) => {
   return new Response(buildSitemapXmlDocument(siteUrl, allEntries, fallbackLastmod), {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': hubs ? 'public, max-age=900, s-maxage=1800, stale-while-revalidate=3600' : 'no-store',
+      'Cache-Control': hubs && chapterHubs ? 'public, max-age=900, s-maxage=1800, stale-while-revalidate=3600' : 'no-store',
     },
   });
 };

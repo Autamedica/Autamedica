@@ -1,0 +1,304 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  DEFAULT_INDEX_ROBOTS,
+  NOINDEX_FOLLOW_DIRECTIVE,
+} from '@/lib/seo-indexation';
+import { buildChaptersIndexIntro } from '@/lib/vademecum-editorial';
+import {
+  buildHubReviewedBySchema,
+  fetchChapterHubs,
+  fetchHubAuthorityContext,
+  type HubInteractionValidatorRef,
+} from '@/lib/vademecum-hubs';
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  SITE_ORIGIN,
+  fetchPublicVademecumValidators,
+  formatIsoDateEs,
+} from '@/lib/vademecum-public';
+
+export const prerender = false;
+
+const env = Astro.locals.runtime?.env;
+const [chapters, publicValidators] = await Promise.all([
+  fetchChapterHubs(env),
+  fetchPublicVademecumValidators(env, 200),
+]);
+
+const unavailable = chapters === null;
+if (unavailable) {
+  Astro.response.status = 503;
+}
+Astro.response.headers.set(
+  'Cache-Control',
+  chapters ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
+
+const publishedChapters = chapters ?? [];
+const allInteractionIds = publishedChapters.flatMap((chapter) => [...chapter.interactionIds]);
+const authority = publishedChapters.length > 0
+  ? await fetchHubAuthorityContext(env, allInteractionIds, publicValidators)
+  : { validatorsByInteractionId: new Map<string, HubInteractionValidatorRef[]>(), hubValidators: [] };
+
+const validatorsByChapterId = new Map<string, HubInteractionValidatorRef[]>();
+for (const chapter of publishedChapters) {
+  const seen = new Map<string, HubInteractionValidatorRef>();
+  for (const interactionId of chapter.interactionIds) {
+    const refs = authority.validatorsByInteractionId.get(interactionId) ?? [];
+    for (const ref of refs) {
+      if (!seen.has(ref.doctorId)) {
+        seen.set(ref.doctorId, ref);
+      }
+    }
+  }
+  validatorsByChapterId.set(chapter.id, [...seen.values()]);
+}
+
+const canonicalUrl = `${SITE_ORIGIN}/vademecum/capitulos`;
+const title = 'Capítulos clínicos de interacciones medicamentosas | Vademécum AutaMedica';
+const description = 'Recorré los capítulos publicados del vademécum clínico de AutaMedica con sus interacciones aprobadas, principios activos y médicos validadores verificados.';
+const robotsDirective = chapters ? DEFAULT_INDEX_ROBOTS : NOINDEX_FOLLOW_DIRECTIVE;
+const introParagraphs = buildChaptersIndexIntro();
+const reviewedBy = buildHubReviewedBySchema(authority.hubValidators);
+
+const pageSchema: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: canonicalUrl,
+  inLanguage: 'es-AR',
+  ...(reviewedBy.length > 0 ? { reviewedBy } : {}),
+  publisher: {
+    '@type': 'Organization',
+    name: 'AutaMedica',
+    url: SITE_ORIGIN,
+  },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: publishedChapters.length,
+    itemListElement: publishedChapters.map((chapter, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: chapter.title,
+      url: `${SITE_ORIGIN}${chapter.href}`,
+    })),
+  },
+};
+---
+
+<Layout
+  localeOverride="es"
+  title={title}
+  description={description}
+  canonical={canonicalUrl}
+  ogImage="/images/seo/og-main.png"
+  robots={robotsDirective}
+>
+  {chapters && (
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')}
+    />
+  )}
+  <Navbar localeOverride="es" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Migas de pan" class="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--au-text-muted)]">
+        <a href="/vademecum" class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]">
+          Vademécum
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="font-medium text-[var(--au-text-secondary)]" aria-current="page">Capítulos clínicos</span>
+      </nav>
+
+      <header class="rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-6 sm:p-8">
+        <p class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--au-accent-text)]">
+          Vademécum clínico · Goodman &amp; Gilman 14ª ed.
+        </p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-[var(--au-text-primary)] sm:text-4xl">
+          Capítulos clínicos publicados
+        </h1>
+        <div class="mt-4 max-w-3xl space-y-2.5 text-sm leading-7 text-[var(--au-text-secondary)] sm:text-base">
+          {introParagraphs.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a
+            href="/vademecum"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-surface-hover)]"
+          >
+            Buscar en todas las interacciones
+          </a>
+          <a
+            href="/vademecum/metodologia"
+            class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] px-4 py-2 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)]"
+          >
+            Ver metodología y validadores →
+          </a>
+        </div>
+      </header>
+
+      {unavailable ? (
+        <section
+          role="status"
+          aria-live="polite"
+          class="mt-8 rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-6 text-sm text-[var(--au-text-primary)]"
+        >
+          El índice de capítulos está temporalmente no disponible. Volvé a intentar en unos minutos.
+        </section>
+      ) : publishedChapters.length === 0 ? (
+        <section class="mt-8 rounded-2xl border border-dashed border-[var(--au-border-strong)] bg-[var(--au-surface)] p-8 text-center text-sm text-[var(--au-text-secondary)]">
+          Todavía no hay capítulos publicados disponibles en esta vista.
+        </section>
+      ) : (
+        <div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <section aria-labelledby="capitulos-publicados" class="min-w-0 lg:col-span-8">
+            <h2 id="capitulos-publicados" class="text-xl font-bold text-[var(--au-text-primary)]">
+              Capítulos con interacciones aprobadas
+            </h2>
+            <ul class="mt-4 grid grid-cols-1 gap-4">
+              {publishedChapters.map((chapter) => {
+                const chapterValidators = validatorsByChapterId.get(chapter.id) ?? [];
+                return (
+                  <li>
+                    <article class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] transition-colors hover:border-[var(--au-brand-primary)]">
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="inline-flex items-center rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-2.5 py-0.5 font-bold text-[var(--au-accent-text)]">
+                          {chapter.shortLabel}
+                        </span>
+                        <span class="text-[var(--au-text-muted)]">
+                          Actualizado el <time datetime={chapter.lastmod}>{formatIsoDateEs(chapter.lastmod)}</time>
+                        </span>
+                      </div>
+
+                      <h3 class="mt-3 break-words text-lg font-bold leading-snug text-[var(--au-text-primary)]">
+                        <a
+                          href={chapter.href}
+                          class="au-link au-focus-ring rounded text-[var(--au-text-primary)] hover:text-[var(--au-accent-text)]"
+                        >
+                          {chapter.title}
+                        </a>
+                      </h3>
+
+                      {chapter.bibliographicRef && (
+                        <p class="mt-2 text-xs leading-5 text-[var(--au-text-muted)]">
+                          {chapter.bibliographicRef}
+                        </p>
+                      )}
+
+                      {chapterValidators.length > 0 && (
+                        <div class="mt-4 border-t border-[#E2E8F0] pt-3">
+                          <p class="text-[11px] font-semibold uppercase tracking-wide text-[var(--au-text-muted)]">
+                            Médicos validadores en este capítulo
+                          </p>
+                          <ul class="mt-2 flex flex-wrap gap-2">
+                            {chapterValidators.slice(0, 4).map((validator) => (
+                              <li class="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[var(--au-surface)] px-3 py-1 text-xs">
+                                <a
+                                  href={validator.profileHref}
+                                  class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]"
+                                >
+                                  {validator.fullName}
+                                </a>
+                                {!validator.isFounderCurator && validator.verifiedLicenseLabel && (
+                                  <span class="tabular-nums text-[11px] text-[var(--au-success-text)]">
+                                    · {validator.verifiedLicenseLabel}
+                                  </span>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      <div class="mt-4 flex justify-end">
+                        <a
+                          href={chapter.href}
+                          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-sm font-semibold text-[var(--au-accent-text)]"
+                        >
+                          Explorar {chapter.shortLabel} →
+                        </a>
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <aside class="min-w-0 space-y-5 lg:col-span-4">
+            {authority.hubValidators.length > 0 && (
+              <section class="rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+                <h2 class="text-base font-bold text-[var(--au-text-primary)]">
+                  Médicos validadores activos
+                </h2>
+                <p class="mt-2 text-xs leading-6 text-[var(--au-text-secondary)]">
+                  Cada profesional con perfil público y matrícula verificada vincula sus revisiones con los capítulos que auditó.
+                </p>
+                <ul class="mt-4 space-y-3">
+                  {authority.hubValidators.slice(0, 8).map((validator) => (
+                    <li class="rounded-xl border border-[#E2E8F0] bg-[var(--au-surface)] p-3">
+                      <a
+                        href={validator.profileHref}
+                        class="au-link au-focus-ring block break-words rounded text-sm font-semibold text-[var(--au-accent-text)]"
+                      >
+                        {validator.fullName}
+                      </a>
+                      {validator.isFounderCurator ? (
+                        <p class="mt-1 text-xs font-medium text-[var(--au-text-secondary)]">
+                          {validator.roleLabel} · {validator.location}
+                        </p>
+                      ) : (
+                        <>
+                          {validator.verifiedLicenseLabel && (
+                            <p class="mt-1 text-xs font-semibold tabular-nums text-[var(--au-success-text)]">
+                              {validator.verifiedLicenseLabel}
+                            </p>
+                          )}
+                          <p class="mt-0.5 text-xs text-[var(--au-text-muted)]">
+                            {validator.specialty ? `${validator.specialty} · ` : ''}{validator.location}
+                          </p>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section class="rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+              <h2 class="text-lg font-bold text-[var(--au-text-primary)]">
+                ¿Necesitás revisar tu medicación?
+              </h2>
+              <p class="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                Esta biblioteca ordena evidencia publicada para consulta abierta, pero cada indicación requiere evaluación médica individual. Solicitá una videoconsulta para revisar tu esquema terapéutico.
+              </p>
+              <a
+                href="/consulta-medica-online"
+                class="au-interactive-strong au-press au-focus-ring mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-4 py-3 text-sm font-semibold text-[var(--au-brand-on-primary)] hover:bg-[var(--au-brand-primary-pressed)]"
+              >
+                Solicitar consulta online
+              </a>
+              <a
+                href="/doctors/vademecum"
+                class="au-link au-focus-ring mt-2 inline-flex min-h-[44px] items-center rounded text-sm font-semibold text-[var(--au-accent-text)]"
+              >
+                Soy médico verificado: validar fichas →
+              </a>
+            </section>
+          </aside>
+        </div>
+      )}
+    </div>
+  </main>
+
+  <Footer localeOverride="es" />
+</Layout>

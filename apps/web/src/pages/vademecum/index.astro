@@ -11,11 +11,17 @@ import {
   buildInteractionHref,
   buildInteractionQuestionTitle,
   fetchPublicVademecumList,
+  fetchPublicVademecumValidators,
   formatIsoDateEs,
   formatSeverityMeta,
   formatTargetKindLabel,
+  formatValidatorVerifiedLicenseLabel,
+  isFounderCuratorPresentation,
   isTriggerInteraction,
 } from '@/lib/vademecum-public';
+import { buildVademecumIndexIntro } from '@/lib/vademecum-editorial';
+import { fetchChapterHubs } from '@/lib/vademecum-hubs';
+import { formatValidationPairAnchorLabel } from '@/lib/doctors/public-profile-view';
 import { buildVademecumHubHreflangAlternates } from '@/lib/vademecum-pt-br';
 import { resolveVademecumIndexSeo } from '@/lib/seo-indexation';
 
@@ -32,13 +38,23 @@ const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
 const offset = (page - 1) * PAGE_SIZE;
 const hasActiveFilters = Boolean(searchQuery || severityFilter || targetTypeFilter);
 
-const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, {
-  search: searchQuery || null,
-  severity: severityFilter || null,
-  targetType: targetTypeFilter || null,
-  limit: PAGE_SIZE,
-  offset,
-});
+const env = Astro.locals.runtime?.env;
+const [result, publicValidators, chapterHubs] = await Promise.all([
+  fetchPublicVademecumList(env, {
+    search: searchQuery || null,
+    severity: severityFilter || null,
+    targetType: targetTypeFilter || null,
+    limit: PAGE_SIZE,
+    offset,
+  }),
+  fetchPublicVademecumValidators(env, 200),
+  fetchChapterHubs(env),
+]);
+const validatorDirectoryById = new Map(
+  publicValidators.map((validator) => [validator.doctor_id, validator]),
+);
+const featuredChapters = (chapterHubs ?? []).slice(0, 6);
+const indexIntro = buildVademecumIndexIntro();
 
 Astro.response.headers.set(
   'Cache-Control',
@@ -152,9 +168,7 @@ const pageSchema = {
         </h1>
 
         <p class="mt-4 max-w-3xl text-base leading-7 text-[var(--au-text-secondary)]">
-          Información clínica de consulta pública sobre combinaciones entre fármacos, familias terapéuticas y
-          disparadores cotidianos como alcohol o jugo de toronja. Cada ficha muestra el consenso entre pares,
-          los matices clínicos y también cualquier desacuerdo registrado.
+          {indexIntro}
         </p>
 
         {coverage && (
@@ -231,6 +245,12 @@ const pageSchema = {
 
               <div class="flex flex-wrap gap-2">
                 <a
+                  href="/vademecum/capitulos"
+                  class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] px-4 py-2 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-surface-hover)]"
+                >
+                  Explorar por capítulo →
+                </a>
+                <a
                   href="/vademecum/metodologia"
                   class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] shrink-0 items-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] px-4 py-2 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-surface-hover)]"
                 >
@@ -267,6 +287,33 @@ const pageSchema = {
             Soy médico verificado: validar interacciones
           </a>
         </div>
+        {featuredChapters.length > 0 && (
+          <nav aria-label="Capítulos clínicos publicados" class="mt-6 border-t border-[#E2E8F0] pt-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-bold uppercase tracking-[0.12em] text-[var(--au-text-muted)]">
+                Explorar por capítulo clínico
+              </p>
+              <a
+                href="/vademecum/capitulos"
+                class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-xs font-semibold text-[var(--au-accent-text)]"
+              >
+                Ver todos los capítulos publicados →
+              </a>
+            </div>
+            <ul class="mt-2.5 flex flex-wrap gap-2">
+              {featuredChapters.map((chapter) => (
+                <li>
+                  <a
+                    href={chapter.href}
+                    class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)]"
+                  >
+                    {chapter.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
 
       <section class="vdm-reveal vdm-reveal-delay-1 mt-8" aria-label="Buscar y filtrar interacciones">
@@ -368,7 +415,17 @@ const pageSchema = {
               const targetLabel = item.target_type === 'family'
                 ? (item.target_family_name_es ?? item.target_family_id ?? 'Familia')
                 : (item.target_drug_name_es ?? item.target_drug_id ?? 'Fármaco');
+              const pairLabel = formatValidationPairAnchorLabel({
+                drug_a_name_es: item.drug_a_name_es,
+                target_name_es: targetLabel,
+              }) || `${item.drug_a_name_es} + ${targetLabel}`;
               const featuredValidator = item.featured_validator?.full_name ? item.featured_validator : null;
+              const directoryValidator = featuredValidator
+                ? validatorDirectoryById.get(featuredValidator.doctor_id)
+                : undefined;
+              const featuredLicenseLabel = directoryValidator && !isFounderCuratorPresentation(directoryValidator)
+                ? formatValidatorVerifiedLicenseLabel(directoryValidator, false)
+                : '';
               const kindBadgeClass = isTrigger
                 ? 'border-[#F0ABFC] bg-[#FDF4FF] text-[#86198F]'
                 : item.target_type === 'family'
@@ -451,6 +508,11 @@ const pageSchema = {
                             >
                               {featuredValidator.full_name}
                             </a>
+                            {featuredLicenseLabel && (
+                              <span class="tabular-nums text-[11px] font-medium text-[var(--au-success-text)]">
+                                {' '}({featuredLicenseLabel})
+                              </span>
+                            )}
                           </>
                         )}
                         {item.incorrect_count > 0 && (
@@ -462,7 +524,7 @@ const pageSchema = {
                       href={buildInteractionHref(item.slug)}
                       class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
                     >
-                      Ver ficha →
+                      Ver {pairLabel} →
                     </a>
                   </div>
                 </article>

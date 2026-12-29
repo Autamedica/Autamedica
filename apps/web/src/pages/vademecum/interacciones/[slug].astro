@@ -4,6 +4,11 @@ import Navbar from '@/components/Navbar.astro';
 import Footer from '@/components/Footer.astro';
 import { fetchInteractionHubs } from '@/lib/vademecum-hubs';
 import {
+  buildChapterHubHref,
+  formatChapterLabels,
+  isValidChapterId,
+} from '@/lib/vademecum-editorial';
+import {
   NO_STORE_CACHE_CONTROL,
   PUBLIC_SEO_CACHE_CONTROL,
   SITE_ORIGIN,
@@ -55,6 +60,12 @@ const relatedInteractions = detail?.related_interactions ?? [];
 const hubs = interaction ? await fetchInteractionHubs(Astro.locals.runtime?.env, interaction) : [];
 if (!hubs) Astro.response.headers.set('Cache-Control', NO_STORE_CACHE_CONTROL);
 const ingredientLinks = hubs ?? [];
+const chapterLink = interaction && isValidChapterId(interaction.source_chapter_id)
+  ? {
+      href: buildChapterHubHref(interaction.source_chapter_id),
+      ...formatChapterLabels(interaction.source_chapter_id, interaction.source_chapter_title),
+    }
+  : null;
 
 const canonicalUrl = detail ? `${SITE_ORIGIN}${buildInteractionHref(detail.canonical_slug)}` : undefined;
 const questionTitle = interaction ? buildInteractionQuestionTitle(interaction) : 'Interacción no encontrada';
@@ -176,13 +187,18 @@ function getVerdictBadgeClass(verdict: string): string {
                   {interaction.drug_a_name_es} ↔ {targetLabel} · Interacción {interaction.interaction_type === 'pharmacokinetic' ? 'farmacocinética' : interaction.interaction_type === 'pharmacodynamic' ? 'farmacodinámica' : 'mixta'}
                 </p>
 
-                {ingredientLinks.length > 0 && (
-                  <nav aria-label="Todas las interacciones por sustancia" class="mt-3 flex flex-wrap gap-2">
+                {(ingredientLinks.length > 0 || chapterLink) && (
+                  <nav aria-label="Hubs de sustancias y capítulo clínico" class="mt-3 flex flex-wrap gap-2">
                     {ingredientLinks.map(hub => (
                       <a href={hub.href} class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-2 text-sm font-semibold text-[var(--au-accent-text)]">
                         Interacciones de {hub.name}
                       </a>
                     ))}
+                    {chapterLink && (
+                      <a href={chapterLink.href} class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-xl border border-[#E2E8F0] bg-[var(--au-surface)] px-3 py-2 text-sm font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)]">
+                        {chapterLink.fullTitle}
+                      </a>
+                    )}
                   </nav>
                 )}
 
@@ -264,7 +280,15 @@ function getVerdictBadgeClass(verdict: string): string {
                     <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
                   </svg>
                   <span>
-                    Fuente bibliográfica: {interaction.bibliographic_ref} ({interaction.source_chapter_id}: {interaction.source_chapter_title}, {interaction.source_pages}). Nivel de evidencia: {interaction.evidence_level}.
+                    Fuente bibliográfica: {interaction.bibliographic_ref} (
+                    {chapterLink ? (
+                      <a href={chapterLink.href} class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                        {chapterLink.fullTitle}
+                      </a>
+                    ) : (
+                      `${interaction.source_chapter_id}: ${interaction.source_chapter_title}`
+                    )}
+                    , {interaction.source_pages}). Nivel de evidencia: {interaction.evidence_level}.
                   </span>
                 </p>
               </section>
