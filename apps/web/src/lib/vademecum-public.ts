@@ -2,10 +2,15 @@ import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
 import {
   buildCleanDoctorProfileHref,
+  buildPublicPhysicianEntityId,
+  formatValidationPairAnchorLabel,
+  hasCompleteDrugPairAnchor,
+  hasDoctorProfileUuidHref,
   resolveCleanDoctorSlugs,
+  type PublicDoctorValidationsSummary,
 } from '@/lib/doctors/public-profile-view';
 
-export { resolveCleanDoctorSlugs };
+export { buildPublicPhysicianEntityId, resolveCleanDoctorSlugs };
 
 export const SITE_ORIGIN = 'https://www.autamedica.com';
 export const PUBLIC_SEO_CACHE_CONTROL = 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600';
@@ -486,6 +491,26 @@ export function isFounderCuratorPresentation(validator: {
   });
 }
 
+export function formatValidatorVerifiedLicenseLabel(
+  validator: {
+    doctor_id?: string | null;
+    full_name?: string | null;
+    care_country: string;
+    uf_brazil?: string | null;
+    licenses?: PublicValidatorLicense[] | null;
+  },
+  isPortuguese = false,
+): string {
+  if (isFounderCuratorPresentation(validator)) return '';
+  const licenses = formatValidatorLicenses(validator);
+  if (licenses.length > 0) {
+    return isPortuguese
+      ? `${licenses.join(' · ')} · Registro verificado`
+      : `${licenses.join(' · ')} · Matrícula verificada`;
+  }
+  return isPortuguese ? 'Registro verificado' : 'Matrícula verificada';
+}
+
 export function getFounderCuratorRoleLabel(_isPortuguese = false): string {
   return 'Curador editorial · Fundador';
 }
@@ -508,17 +533,19 @@ function buildValidatorReviewedByEntry(validator: {
   const jobTitle = isFounderCurator
     ? getFounderCuratorRoleLabel(false)
     : validator.specialty;
+  const profileUrl = `${SITE_ORIGIN}${buildDoctorProfileHref({
+    id: validator.doctor_id,
+    care_country: validator.care_country,
+    public_profile_slug: validator.public_profile_slug,
+    first_name: validator.first_name,
+    last_name: validator.last_name,
+    full_name: validator.full_name,
+  })}`;
   return {
-    '@type': 'Person',
+    '@type': 'Physician',
+    '@id': buildPublicPhysicianEntityId(profileUrl),
     name: validator.full_name,
-    url: `${SITE_ORIGIN}${buildDoctorProfileHref({
-      id: validator.doctor_id,
-      care_country: validator.care_country,
-      public_profile_slug: validator.public_profile_slug,
-      first_name: validator.first_name,
-      last_name: validator.last_name,
-      full_name: validator.full_name,
-    })}`,
+    url: profileUrl,
     ...(safeAvatar ? { image: safeAvatar } : {}),
     ...(jobTitle ? { jobTitle } : {}),
     ...(formattedLicenses.length > 0
@@ -530,6 +557,217 @@ function buildValidatorReviewedByEntry(validator: {
           })),
         }
       : {}),
+  };
+}
+
+export interface ReciprocalDoctorProfileAuditInput {
+  id: string;
+  care_country: 'AR' | 'BR';
+  public_profile_slug?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name?: string | null;
+  validations: PublicDoctorValidationsSummary;
+}
+
+export interface ReciprocalPerDoctorAuditSummary {
+  doctorHref: string;
+  physicianEntityId: string;
+  fullName: string;
+  validationsTotal: number;
+  interactionToProfileOk: number;
+  profileToInteractionOk: number;
+  anchorsWithPairOk: number;
+  reviewedByIdOk: number;
+  uuidHrefs: number;
+}
+
+export interface ReciprocalValidationAuditReport {
+  total_public_validations: number;
+  interaction_to_profile_clean_links: number;
+  profile_to_interaction_clean_links: number;
+  uuid_profile_hrefs: string[];
+  profile_anchors_without_pair: string[];
+  interaction_links_without_verified_license: string[];
+  missing_interaction_to_profile: string[];
+  missing_profile_to_interaction: string[];
+  per_doctor: ReciprocalPerDoctorAuditSummary[];
+  passed: boolean;
+}
+
+export function auditValidationProfileReciprocity(input: {
+  interactions: readonly PublicVademecumDetail[];
+  doctorProfiles: readonly ReciprocalDoctorProfileAuditInput[];
+}): ReciprocalValidationAuditReport {
+  const uuidProfileHrefs: string[] = [];
+  const profileAnchorsWithoutPair: string[] = [];
+  const interactionLinksWithoutVerifiedLicense: string[] = [];
+  const missingInteractionToProfile: string[] = [];
+  const missingProfileToInteraction: string[] = [];
+
+  const profileByHref = new Map<string, ReciprocalDoctorProfileAuditInput>();
+  const profileByDoctorId = new Map<string, { href: string; profile: ReciprocalDoctorProfileAuditInput }>();
+
+  for (const profile of input.doctorProfiles) {
+    const href = buildDoctorProfileHref({
+      id: profile.id,
+      care_country: profile.care_country,
+      public_profile_slug: profile.public_profile_slug,
+      first_name: profile.first_name,
+      last_name: profile.last_name,
+      full_name: profile.full_name,
+    });
+    if (hasDoctorProfileUuidHref(href)) {
+      uuidProfileHrefs.push(`profile:${profile.id}:${href}`);
+    }
+    profileByHref.set(href, profile);
+    profileByDoctorId.set(profile.id, { href, profile });
+  }
+
+  const perDoctorMap = new Map<string, ReciprocalPerDoctorAuditSummary>();
+  const ensureDoctorStats = (
+    doctorHref: string,
+    fullName: string,
+  ): ReciprocalPerDoctorAuditSummary => {
+    const existing = perDoctorMap.get(doctorHref);
+    if (existing) return existing;
+    const created: ReciprocalPerDoctorAuditSummary = {
+      doctorHref,
+      physicianEntityId: buildPublicPhysicianEntityId(`${SITE_ORIGIN}${doctorHref}`),
+      fullName,
+      validationsTotal: 0,
+      interactionToProfileOk: 0,
+      profileToInteractionOk: 0,
+      anchorsWithPairOk: 0,
+      reviewedByIdOk: 0,
+      uuidHrefs: 0,
+    };
+    perDoctorMap.set(doctorHref, created);
+    return created;
+  };
+
+  let totalPublicValidations = 0;
+  let interactionToProfileCleanLinks = 0;
+  let profileToInteractionCleanLinks = 0;
+
+  for (const detail of input.interactions) {
+    const interactionHref = buildInteractionHref(detail.canonical_slug);
+    const canonicalUrl = `${SITE_ORIGIN}${interactionHref}`;
+    const structuredData = buildInteractionStructuredData(detail, canonicalUrl) as {
+      '@graph'?: Array<Record<string, unknown>>;
+    };
+    const medicalWebPage = structuredData['@graph']?.find(
+      (node) => node['@type'] === 'MedicalWebPage',
+    );
+    const reviewedByList = Array.isArray(medicalWebPage?.reviewedBy)
+      ? (medicalWebPage.reviewedBy as Array<Record<string, unknown>>)
+      : [];
+
+    for (const validator of detail.featured_validators) {
+      totalPublicValidations += 1;
+      const validatorHref = buildDoctorProfileHref({
+        id: validator.doctor_id,
+        care_country: validator.care_country,
+        public_profile_slug: validator.public_profile_slug,
+        first_name: validator.first_name,
+        last_name: validator.last_name,
+        full_name: validator.full_name,
+      });
+      const stats = ensureDoctorStats(validatorHref, validator.full_name);
+      stats.validationsTotal += 1;
+
+      const expectedProfileUrl = `${SITE_ORIGIN}${validatorHref}`;
+      const expectedEntityId = buildPublicPhysicianEntityId(expectedProfileUrl);
+
+      const hasUuid = hasDoctorProfileUuidHref(validatorHref);
+      if (hasUuid) {
+        stats.uuidHrefs += 1;
+        uuidProfileHrefs.push(`interaction:${detail.canonical_slug}:${validatorHref}`);
+      }
+
+      const matchingReviewNode = reviewedByList.find(
+        (node) => node['@id'] === expectedEntityId && node.url === expectedProfileUrl,
+      );
+      if (matchingReviewNode) {
+        stats.reviewedByIdOk += 1;
+      }
+
+      if (!hasUuid && validator.full_name.trim().length > 0 && Boolean(matchingReviewNode)) {
+        interactionToProfileCleanLinks += 1;
+        stats.interactionToProfileOk += 1;
+      } else {
+        missingInteractionToProfile.push(`${detail.canonical_slug}->${validatorHref}`);
+      }
+
+      if (!isFounderCuratorPresentation(validator)) {
+        const verifiedLabel = formatValidatorVerifiedLicenseLabel(validator, false);
+        const formattedLicenses = formatValidatorLicenses(validator);
+        if (!verifiedLabel || formattedLicenses.length === 0) {
+          interactionLinksWithoutVerifiedLicense.push(`${detail.canonical_slug}:${validator.full_name}`);
+        }
+      }
+
+      const matchedProfile = profileByHref.get(validatorHref)
+        ?? profileByDoctorId.get(validator.doctor_id)?.profile;
+      const reciprocalEntry = matchedProfile?.validations.recent.find(
+        (entry) => entry.slug === detail.canonical_slug,
+      );
+
+      if (!reciprocalEntry) {
+        missingProfileToInteraction.push(`${validatorHref}->${detail.canonical_slug}`);
+      } else {
+        profileToInteractionCleanLinks += 1;
+        stats.profileToInteractionOk += 1;
+        const pairAnchor = formatValidationPairAnchorLabel(reciprocalEntry);
+        if (hasCompleteDrugPairAnchor(pairAnchor, reciprocalEntry)) {
+          stats.anchorsWithPairOk += 1;
+        } else {
+          profileAnchorsWithoutPair.push(`${validatorHref}:${reciprocalEntry.slug}:${pairAnchor}`);
+        }
+      }
+    }
+  }
+
+  for (const profile of input.doctorProfiles) {
+    const profileHref = buildDoctorProfileHref({
+      id: profile.id,
+      care_country: profile.care_country,
+      public_profile_slug: profile.public_profile_slug,
+      first_name: profile.first_name,
+      last_name: profile.last_name,
+      full_name: profile.full_name,
+    });
+    for (const entry of profile.validations.recent) {
+      const pairAnchor = formatValidationPairAnchorLabel(entry);
+      if (!hasCompleteDrugPairAnchor(pairAnchor, entry)) {
+        const key = `${profileHref}:${entry.slug}:${pairAnchor}`;
+        if (!profileAnchorsWithoutPair.includes(key)) {
+          profileAnchorsWithoutPair.push(key);
+        }
+      }
+    }
+  }
+
+  const passed = totalPublicValidations > 0
+    && interactionToProfileCleanLinks === totalPublicValidations
+    && profileToInteractionCleanLinks === totalPublicValidations
+    && uuidProfileHrefs.length === 0
+    && profileAnchorsWithoutPair.length === 0
+    && interactionLinksWithoutVerifiedLicense.length === 0
+    && missingInteractionToProfile.length === 0
+    && missingProfileToInteraction.length === 0;
+
+  return {
+    total_public_validations: totalPublicValidations,
+    interaction_to_profile_clean_links: interactionToProfileCleanLinks,
+    profile_to_interaction_clean_links: profileToInteractionCleanLinks,
+    uuid_profile_hrefs: uuidProfileHrefs,
+    profile_anchors_without_pair: profileAnchorsWithoutPair,
+    interaction_links_without_verified_license: interactionLinksWithoutVerifiedLicense,
+    missing_interaction_to_profile: missingInteractionToProfile,
+    missing_profile_to_interaction: missingProfileToInteraction,
+    per_doctor: [...perDoctorMap.values()],
+    passed,
   };
 }
 

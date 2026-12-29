@@ -17,8 +17,8 @@ import {
   formatIsoDateEs,
   formatSeverityMeta,
   formatTargetKindLabel,
-  formatValidatorLicenses,
   formatValidatorLocation,
+  formatValidatorVerifiedLicenseLabel,
   formatVerdictLabel,
   getFounderCuratorRoleLabel,
   isFounderCuratorPresentation,
@@ -313,9 +313,8 @@ function getVerdictBadgeClass(verdict: string): string {
                   </div>
                 </div>
 
-                <p class="mt-4 text-xs text-[var(--au-text-muted)]">
-                  Última validación registrada: {formatIsoDateEs(consensus.last_validated_at)}.
-                  La validación es abierta sin cupo para el consenso; se destacan hasta {consensus.featured_validators_limit} médicos con perfil público activo.
+                <p class="mt-4 text-xs leading-5 text-[var(--au-text-muted)]">
+                  Última validación registrada: {formatIsoDateEs(consensus.last_validated_at)}. Como el consenso clínico se construye de manera abierta y trazable, cualquier médico con matrícula verificada puede aportar su evaluación, de modo que tanto las coincidencias como los matices permanezcan visibles para el lector. En esta ficha se destacan hasta {consensus.featured_validators_limit} profesionales con perfil público activo; podés ingresar al perfil verificado de cada validador para consultar su matrícula y el resto de sus revisiones.
                 </p>
 
                 {disagreementNotes.length > 0 && (
@@ -330,13 +329,15 @@ function getVerdictBadgeClass(verdict: string): string {
                           full_name: note.full_name,
                           licenses: note.licenses,
                         });
-                      const noteLicenses = note.is_public_validator && !noteIsFounderCurator
-                        ? formatValidatorLicenses({
+                      const noteLicenseLabel = note.is_public_validator && !noteIsFounderCurator
+                        ? formatValidatorVerifiedLicenseLabel({
+                            doctor_id: note.doctor_id,
+                            full_name: note.full_name,
                             care_country: note.care_country ?? 'AR',
                             uf_brazil: note.uf_brazil,
                             licenses: note.licenses,
-                          })
-                        : [];
+                          }, false)
+                        : '';
                       const noteHref = note.is_public_validator && note.doctor_id && note.care_country
                         ? buildDoctorProfileHref({
                             id: note.doctor_id,
@@ -363,7 +364,7 @@ function getVerdictBadgeClass(verdict: string): string {
                             <span class="text-[var(--au-text-muted)]">{formatIsoDateEs(note.updated_at)}</span>
                           </div>
                           <p class="mt-2 leading-6 text-[var(--au-text-primary)]">{note.nuance_comment}</p>
-                          <p class="mt-2 text-xs text-[var(--au-text-secondary)]">
+                          <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--au-text-secondary)]">
                             {noteHref && note.full_name ? (
                               <a href={noteHref} class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
                                 {note.full_name}
@@ -371,9 +372,11 @@ function getVerdictBadgeClass(verdict: string): string {
                             ) : (
                               <span>Médico verificado (perfil privado)</span>
                             )}
-                            {noteIsFounderCurator
-                              ? ` · ${getFounderCuratorRoleLabel(false)}`
-                              : noteLicenses.length > 0 && ` · ${noteLicenses[0]}`}
+                            {noteIsFounderCurator ? (
+                              <span>· {getFounderCuratorRoleLabel(false)}</span>
+                            ) : noteLicenseLabel ? (
+                              <span class="tabular-nums">· {noteLicenseLabel}</span>
+                            ) : null}
                           </p>
                         </article>
                       );
@@ -389,7 +392,9 @@ function getVerdictBadgeClass(verdict: string): string {
                     <ul class="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                       {featuredValidators.map((validator, index) => {
                         const isFounderCurator = isFounderCuratorPresentation(validator);
-                        const valLicenses = isFounderCurator ? [] : formatValidatorLicenses(validator);
+                        const valLicenseLabel = isFounderCurator
+                          ? ''
+                          : formatValidatorVerifiedLicenseLabel(validator, false);
                         const valLocation = formatValidatorLocation(validator);
                         const valAvatarUrl = sanitizePublicAvatarUrl(validator.avatar_url);
                         const valInitials = computeValidatorInitials(validator.full_name);
@@ -407,7 +412,7 @@ function getVerdictBadgeClass(verdict: string): string {
                             style={`--vdm-stagger-index: ${Math.min(index, 8)};`}
                           >
                             <div class="flex items-start gap-3">
-                              <a href={valHref} class="au-focus-ring shrink-0 rounded-full" aria-label={validator.full_name}>
+                              <div class="shrink-0">
                                 {valAvatarUrl ? (
                                   <img
                                     src={valAvatarUrl}
@@ -430,14 +435,24 @@ function getVerdictBadgeClass(verdict: string): string {
                                     {valInitials}
                                   </span>
                                 )}
-                              </a>
+                              </div>
                               <div class="min-w-0 flex-1">
-                                <a
-                                  href={valHref}
-                                  class="au-focus-ring break-words rounded text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:text-[var(--au-accent-text)]"
-                                >
-                                  {validator.full_name}
-                                </a>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <a
+                                    href={valHref}
+                                    class="au-link au-focus-ring break-words rounded text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:text-[var(--au-accent-text)]"
+                                  >
+                                    {validator.full_name}
+                                  </a>
+                                  {!isFounderCurator && valLicenseLabel && (
+                                    <span class="inline-flex items-center gap-1 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[var(--au-success-text)]">
+                                      <svg class="h-3 w-3 shrink-0 text-[var(--au-icon-success)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m20 6-11 11-5-5" />
+                                      </svg>
+                                      <span>{valLicenseLabel}</span>
+                                    </span>
+                                  )}
+                                </div>
                                 {isFounderCurator ? (
                                   <>
                                     <div class="mt-1">
@@ -453,10 +468,10 @@ function getVerdictBadgeClass(verdict: string): string {
                                 ) : (
                                   <>
                                     {validator.specialty && (
-                                      <p class="mt-0.5 text-xs text-[var(--au-text-secondary)]">{validator.specialty}</p>
+                                      <p class="mt-1 text-xs text-[var(--au-text-secondary)]">{validator.specialty}</p>
                                     )}
-                                    <p class="mt-1.5 break-words text-xs font-medium text-[var(--au-text-secondary)]">
-                                      {valLicenses.join(' · ') || 'Matrícula verificada'} · {valLocation}
+                                    <p class="mt-1 break-words text-xs font-medium text-[var(--au-text-muted)]">
+                                      {valLocation}
                                     </p>
                                   </>
                                 )}
@@ -496,7 +511,7 @@ function getVerdictBadgeClass(verdict: string): string {
                 </div>
                 <h2 class="mt-3 text-lg font-bold text-[var(--au-text-primary)]">¿Tomás estos medicamentos?</h2>
                 <p class="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
-                  Un médico puede evaluar tu caso completo, dosis y alternativas seguras por videoconsulta.
+                  Cada combinación farmacológica depende de tus dosis, antecedentes y tratamientos simultáneos, por lo que no conviene suspender ni ajustar un medicamento sin criterio profesional. Solicitá una videoconsulta para que un médico verifique tu esquema y defina alternativas seguras.
                 </p>
                 <a
                   href="/consulta-medica-online"
@@ -523,7 +538,7 @@ function getVerdictBadgeClass(verdict: string): string {
                   <h2 class="text-base font-bold text-[var(--au-text-primary)]">Para médicos verificados</h2>
                 </div>
                 <p class="mt-2.5 text-sm leading-6 text-[var(--au-text-secondary)]">
-                  Podés validar esta interacción, sumar matices clínicos o registrar un desacuerdo trazable.
+                  La validación clínica entre pares mejora la precisión de cada ficha al incorporar experiencia real de consulta. Ingresá al portal médico para confirmar el criterio vigente, sumar matices terapéuticos o registrar un desacuerdo trazable vinculado a tu perfil profesional.
                 </p>
                 <a
                   href="/doctors/vademecum"

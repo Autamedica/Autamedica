@@ -107,6 +107,48 @@ export function slugifyDoctorSegment(value: string): string {
     .replace(/^-|-$/g, '');
 }
 
+export function buildPublicPhysicianEntityId(canonicalUrl: string): string {
+  const cleanUrl = canonicalUrl.trim().replace(/#.*$/, '');
+  return cleanUrl ? `${cleanUrl}#physician` : '';
+}
+
+export function hasDoctorProfileUuidHref(href: string): boolean {
+  const candidate = href.trim();
+  if (!candidate) return false;
+  return /(?:^|\/)(?:ar|br)\/medicos\/[^/?#]*[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?:$|[/?#])/i.test(
+    candidate,
+  );
+}
+
+export function formatValidationPairAnchorLabel(
+  entry: Pick<PublicDoctorValidationEntry, 'drug_a_name_es' | 'target_name_es'>,
+): string {
+  const drugA = entry.drug_a_name_es.replace(/\s+/g, ' ').trim();
+  const target = entry.target_name_es.replace(/\s+/g, ' ').trim();
+  if (!drugA || !target) return '';
+  return `${drugA} + ${target}`;
+}
+
+export function hasCompleteDrugPairAnchor(
+  anchorText: string,
+  expectedPair?: Pick<PublicDoctorValidationEntry, 'drug_a_name_es' | 'target_name_es'>,
+): boolean {
+  const normalized = anchorText.replace(/\s+/g, ' ').trim();
+  if (!normalized) return false;
+  const parts = normalized
+    .split(/\s*(?:\+|↔)\s*/)
+    .map((part) => part.trim())
+    .filter((part) => part.length >= 2);
+  if (parts.length < 2) return false;
+
+  if (!expectedPair) return true;
+  const expectedA = expectedPair.drug_a_name_es.replace(/\s+/g, ' ').trim().toLocaleLowerCase('es-AR');
+  const expectedTarget = expectedPair.target_name_es.replace(/\s+/g, ' ').trim().toLocaleLowerCase('es-AR');
+  if (!expectedA || !expectedTarget) return false;
+  const lowerAnchor = normalized.toLocaleLowerCase('es-AR');
+  return lowerAnchor.includes(expectedA) && lowerAnchor.includes(expectedTarget);
+}
+
 export function extractLegacyDoctorUuid(rawSlug: string): string | null {
   const match = rawSlug.trim().match(DOCTOR_UUID_SUFFIX_REGEX);
   return match?.[1] ? match[1].toLowerCase() : null;
@@ -1161,8 +1203,8 @@ export function toPublicDoctorValidations(value: unknown): PublicDoctorValidatio
     const row = item as Record<string, unknown>;
     const interactionId = typeof row.interaction_id === 'string' ? row.interaction_id.trim() : '';
     const slug = typeof row.slug === 'string' ? row.slug.trim() : '';
-    const drugA = typeof row.drug_a_name_es === 'string' ? row.drug_a_name_es.trim() : '';
-    const targetName = typeof row.target_name_es === 'string' ? row.target_name_es.trim() : '';
+    const drugA = typeof row.drug_a_name_es === 'string' ? row.drug_a_name_es.replace(/\s+/g, ' ').trim() : '';
+    const targetName = typeof row.target_name_es === 'string' ? row.target_name_es.replace(/\s+/g, ' ').trim() : '';
     const targetType = row.target_type === 'family' ? 'family' : 'drug';
     const severityTier = typeof row.severity_tier === 'string' ? row.severity_tier.trim() : 'minor';
     const verdict = row.verdict === 'incorrect'
@@ -1417,7 +1459,7 @@ export function buildPublicPhysicianEntityFields(
   });
 
   return {
-    '@id': `${input.canonicalUrl}#physician`,
+    '@id': buildPublicPhysicianEntityId(input.canonicalUrl),
     name: cleanName,
     url: input.canonicalUrl,
     description: input.description,
@@ -1493,7 +1535,7 @@ export function buildPublicPhysicianStructuredData(
         name: input.pageTitle,
         inLanguage: input.isPortuguese ? 'pt-BR' : 'es-AR',
         mainEntity: {
-          '@id': `${input.canonicalUrl}#physician`,
+          '@id': buildPublicPhysicianEntityId(input.canonicalUrl),
         },
         ...(dateModified ? { dateModified } : {}),
         ...(significantLinks.length > 0 ? { significantLink: significantLinks } : {}),
