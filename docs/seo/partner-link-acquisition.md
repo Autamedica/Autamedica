@@ -1,5 +1,7 @@
 # Adquisición de enlaces institucionales y de socios — AutaMedica
 
+> **Actualización Visibilidad nivel 5/6 (Ref `#1403`, 2026-12-29):** el mapa verificable con denominador (`18` fuentes), el kit de enlaces limpios (perfiles médicos, vademécum ES/PT-BR, API/datos citables `CC BY 4.0` y widget embebible), los borradores con armonía ENEM, el registro sincronizado y la ruta de reclamo de fichas contradictorias como Receto (pendiente de autorización de Eduardo) están documentados en [autoridad-externa-enlaces-institucionales.md](autoridad-externa-enlaces-institucionales.md) y [autoridad-externa-registro-enlaces.csv](autoridad-externa-registro-enlaces.csv).
+
 ## Objetivo
 Conseguir enlaces editoriales relevantes hacia las páginas de AutaMedica en Argentina y Brasil. El objetivo es aportar contexto, referencias y tráfico cualificado; no comprar autoridad artificial.
 

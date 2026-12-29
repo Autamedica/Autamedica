@@ -69,6 +69,12 @@ Navigation index for contributors. For runtime feature/flow activation state, `p
 - [JORDAN_RELEASE_EVIDENCE.md](releases/JORDAN_RELEASE_EVIDENCE.md) — Technical and clinical release evidence and production gates.
 - [auth-preview-url-2025-10-01.txt](releases/auth-preview-url-2025-10-01.txt) — Historical auth preview deployment URL (`2025-10-01`).
 
+### `seo/`
+- [README.md](seo/README.md) — Binational SEO overview, editorial clusters, regulatory claims guardrails, and external links entry point.
+- [autoridad-externa-enlaces-institucionales.md](seo/autoridad-externa-enlaces-institucionales.md) — Visibilidad nivel 5/6 (`#1403`): verifiable source map with denominator, clean link kit, ENEM-harmonized outreach drafts (inactive), contradictory-listing correction route (Receto, pending Eduardo's authorization), and verification protocol.
+- [autoridad-externa-registro-enlaces.csv](seo/autoridad-externa-registro-enlaces.csv) — Synchronized ledger of external link opportunities and contradictory-listing claims (`18` entries, `0` external contacts sent).
+- [partner-link-acquisition.md](seo/partner-link-acquisition.md) — Foundational institutional link-acquisition principles and initial AR/BR prospect categories.
+
 ---
 
 ## Historical Snapshots vs. Current References
