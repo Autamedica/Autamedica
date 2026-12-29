@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
 import { fetchIngredientHubs } from '@/lib/vademecum-hubs';
 import {
-  buildDoctorProfileHref,
   fetchPublicVademecumSitemapEntries,
+  resolveCleanDoctorSlugs,
 } from '@/lib/vademecum-public';
 import {
   buildSitemapXmlDocument,
@@ -197,8 +197,8 @@ export const GET: APIRoute = async ({ site, locals }) => {
       lastmod: hub.lastmod,
     })),
     ...buildVademecumDynamicSitemapEntries(dynamicEntries.interactions),
-    ...dynamicEntries.doctors.map((doctor) => ({
-      urlPath: buildDoctorProfileHref(doctor),
+    ...resolveCleanDoctorSlugs(dynamicEntries.doctors).map((doctor) => ({
+      urlPath: doctor.href,
       priority: '0.75',
       changefreq: 'weekly',
       lastmod: doctor.lastmod,

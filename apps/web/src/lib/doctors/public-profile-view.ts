@@ -1,19 +1,44 @@
+export const PUBLIC_SITE_ORIGIN = 'https://www.autamedica.com';
+
+export const DOCTOR_UUID_SUFFIX_REGEX =
+  /(?:^|-)([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
+
+export const RESERVED_DOCTOR_SLUGS = new Set([
+  'receta-electronica',
+  'prescricao-eletronica',
+  'index',
+  'directorio',
+  'buscar',
+  'nuevo',
+  'editar',
+]);
+
 export type PublicLicense = {
   license_type?: string | null;
   license_number?: string | null;
 };
 
 export type PublicProfileViewData = {
+  id?: string;
   care_country: 'AR' | 'BR';
+  first_name?: string | null;
+  last_name?: string | null;
+  avatar_url?: string | null;
+  specialty?: string | null;
+  subspecialty?: string | null;
   bio?: string | null;
   years_experience?: number | null;
   public_profile_accepts_consultations?: boolean | null;
   public_profile_headline?: string | null;
+  public_profile_slug?: string | null;
+  public_profile_published_at?: string | null;
+  public_profile_updated_at?: string | null;
   education?: unknown;
   certifications?: unknown;
   clinical_focus_areas?: unknown;
   professional_experience?: unknown;
   academic_activity?: unknown;
+  languages?: unknown;
   uf_brazil?: string | null;
   enrollment_jurisdiction?: string | null;
   rqe_number?: string | null;
@@ -21,6 +46,118 @@ export type PublicProfileViewData = {
   testimonials?: unknown;
   vademecum_validations?: unknown;
 };
+
+export function slugifyDoctorSegment(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export function extractLegacyDoctorUuid(rawSlug: string): string | null {
+  const match = rawSlug.trim().match(DOCTOR_UUID_SUFFIX_REGEX);
+  return match?.[1] ? match[1].toLowerCase() : null;
+}
+
+export function isValidCleanDoctorSlug(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 120) return false;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmed)) return false;
+  if (RESERVED_DOCTOR_SLUGS.has(trimmed)) return false;
+  return !DOCTOR_UUID_SUFFIX_REGEX.test(trimmed);
+}
+
+export function buildCleanDoctorBaseSlug(doctor: {
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name?: string | null;
+}): string {
+  const rawName = (doctor.full_name ?? '').trim()
+    || [doctor.first_name, doctor.last_name]
+      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+      .map((part) => part.trim())
+      .join(' ');
+  let slug = slugifyDoctorSegment(rawName).slice(0, 108).replace(/-+$/g, '');
+  if (!slug) slug = 'medico';
+  if (RESERVED_DOCTOR_SLUGS.has(slug)) slug = `${slug}-medico`;
+  if (DOCTOR_UUID_SUFFIX_REGEX.test(slug)) slug = 'medico';
+  return slug;
+}
+
+export function buildCleanDoctorProfileHref(doctor: {
+  care_country: 'AR' | 'BR';
+  public_profile_slug?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name?: string | null;
+}): string {
+  const slug = isValidCleanDoctorSlug(doctor.public_profile_slug)
+    ? doctor.public_profile_slug.trim()
+    : buildCleanDoctorBaseSlug(doctor);
+  return `/${doctor.care_country.toLowerCase()}/medicos/${slug}`;
+}
+
+export function resolveCleanDoctorSlugs<
+  T extends {
+    id: string;
+    care_country: 'AR' | 'BR';
+    public_profile_slug?: string | null;
+    first_name?: string | null;
+    last_name?: string | null;
+    full_name?: string | null;
+  },
+>(doctors: readonly T[]): Array<T & { clean_slug: string; href: string }> {
+  const usedByCountry: Record<'AR' | 'BR', Set<string>> = {
+    AR: new Set(),
+    BR: new Set(),
+  };
+
+  for (const doctor of doctors) {
+    if (isValidCleanDoctorSlug(doctor.public_profile_slug)) {
+      usedByCountry[doctor.care_country].add(doctor.public_profile_slug.trim());
+    }
+  }
+
+  const assignedByCountry: Record<'AR' | 'BR', Set<string>> = {
+    AR: new Set(),
+    BR: new Set(),
+  };
+
+  return doctors.map((doctor) => {
+    const country = doctor.care_country;
+    const assigned = assignedByCountry[country];
+    const persisted = isValidCleanDoctorSlug(doctor.public_profile_slug)
+      ? doctor.public_profile_slug.trim()
+      : null;
+
+    let cleanSlug: string;
+    if (persisted && !assigned.has(persisted)) {
+      cleanSlug = persisted;
+    } else {
+      const reserved = usedByCountry[country];
+      const base = persisted ?? buildCleanDoctorBaseSlug(doctor);
+      cleanSlug = base;
+      let suffixNum = 1;
+      while (assigned.has(cleanSlug) || (!persisted && reserved.has(cleanSlug)) || RESERVED_DOCTOR_SLUGS.has(cleanSlug)) {
+        suffixNum += 1;
+        const suffix = `-${suffixNum}`;
+        const head = base.slice(0, 120 - suffix.length).replace(/-+$/g, '') || 'medico';
+        cleanSlug = `${head}${suffix}`;
+      }
+      reserved.add(cleanSlug);
+    }
+
+    assigned.add(cleanSlug);
+    return {
+      ...doctor,
+      clean_slug: cleanSlug,
+      href: `/${country.toLowerCase()}/medicos/${cleanSlug}`,
+    };
+  });
+}
 
 export type PublicDoctorValidationEntry = {
   interaction_id: string;
@@ -330,5 +467,246 @@ export function toPublicDoctorValidations(value: unknown): PublicDoctorValidatio
     total_active: Math.max(rawTotal, recent.length),
     last_validated_at: lastValidatedAt,
     recent,
+  };
+}
+
+export interface PublicPhysicianSchemaInput {
+  profile: PublicProfileViewData;
+  canonicalUrl: string;
+  pageTitle: string;
+  description: string;
+  name: string;
+  specialty: string;
+  subspecialty?: string;
+  headline?: string;
+  avatarUrl?: string;
+  locationRegion?: string;
+  licenses: string[];
+  rqeNumber?: string;
+  authorityLabel: string;
+  acceptsConsultations: boolean;
+  isPortuguese: boolean;
+  isFounderCurator?: boolean;
+  founderCuratorRoleLabel?: string;
+  clinicalFocusAreas: string[];
+  education: EditorialEntry[];
+  languages: string[];
+  validations: PublicDoctorValidationsSummary;
+}
+
+function uniqueNonEmptyStrings(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of values) {
+    const trimmed = typeof raw === 'string' ? raw.trim() : '';
+    if (!trimmed) continue;
+    const key = trimmed.toLocaleLowerCase('es-AR');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
+function resolveLatestIsoTimestamp(candidates: Array<string | null | undefined>): string | undefined {
+  let latestMs = Number.NEGATIVE_INFINITY;
+  let latestIso: string | undefined;
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string' || !candidate.trim()) continue;
+    const ms = Date.parse(candidate);
+    if (!Number.isFinite(ms)) continue;
+    if (ms > latestMs) {
+      latestMs = ms;
+      latestIso = new Date(ms).toISOString();
+    }
+  }
+  return latestIso;
+}
+
+/**
+ * Builds the non-type fields of a Schema.org `Physician` node from verified
+ * public profile fields, omitting empty/unverified properties.
+ */
+export function buildPublicPhysicianEntityFields(
+  input: PublicPhysicianSchemaInput,
+): Record<string, unknown> {
+  const cleanName = input.name.trim();
+  const cleanSpecialty = input.specialty.trim();
+  const cleanSubspecialty = (input.subspecialty ?? '').trim();
+  const cleanHeadline = (input.headline ?? '').trim();
+  const cleanAvatar = (input.avatarUrl ?? '').trim();
+  const cleanRegion = (input.locationRegion ?? '').trim();
+  const cleanRqe = (input.rqeNumber ?? '').trim();
+  const isFounder = Boolean(input.isFounderCurator);
+
+  const medicalSpecialty = !isFounder && cleanSpecialty
+    ? (cleanSubspecialty && cleanSubspecialty.toLocaleLowerCase('es-AR') !== cleanSpecialty.toLocaleLowerCase('es-AR')
+        ? [cleanSpecialty, cleanSubspecialty]
+        : cleanSpecialty)
+    : undefined;
+
+  const jobTitle = isFounder
+    ? (input.founderCuratorRoleLabel?.trim() || 'Curador editorial · Fundador')
+    : (cleanHeadline || undefined);
+
+  const cleanLicenses = isFounder ? [] : uniqueNonEmptyStrings(input.licenses);
+  const identifier = [
+    ...cleanLicenses.map((license) => ({
+      '@type': 'PropertyValue',
+      name: license.split(' ')[0],
+      value: license,
+    })),
+    ...(!isFounder && cleanRqe
+      ? [{ '@type': 'PropertyValue', name: 'RQE', value: cleanRqe }]
+      : []),
+  ];
+
+  const hasCredential = [
+    ...cleanLicenses.map((license) => ({
+      '@type': 'EducationalOccupationalCredential',
+      credentialCategory: 'license',
+      name: license,
+      recognizedBy: {
+        '@type': 'Organization',
+        name: input.authorityLabel,
+      },
+    })),
+    ...(!isFounder && cleanRqe
+      ? [{
+          '@type': 'EducationalOccupationalCredential',
+          credentialCategory: 'specialty_registration',
+          name: `RQE ${cleanRqe}`,
+          recognizedBy: {
+            '@type': 'Organization',
+            name: input.authorityLabel,
+          },
+        }]
+      : []),
+  ];
+
+  const knowsAbout = uniqueNonEmptyStrings(input.clinicalFocusAreas);
+  const knowsLanguage = uniqueNonEmptyStrings(input.languages);
+  const alumniInstitutions = uniqueNonEmptyStrings(
+    input.education.map((entry) => entry.institution ?? ''),
+  );
+  const alumniOf = alumniInstitutions.map((institution) => ({
+    '@type': 'EducationalOrganization',
+    name: institution,
+  }));
+
+  const availableService = input.acceptsConsultations && !isFounder
+    ? {
+        '@type': 'Service',
+        name: input.isPortuguese ? 'Atendimento médico online' : 'Atención médica online',
+        url: `${PUBLIC_SITE_ORIGIN}/consulta-medica-online`,
+        areaServed: {
+          '@type': 'Country',
+          name: input.profile.care_country === 'BR' ? 'Brasil' : 'Argentina',
+        },
+      }
+    : undefined;
+
+  return {
+    '@id': `${input.canonicalUrl}#physician`,
+    name: cleanName,
+    url: input.canonicalUrl,
+    description: input.description,
+    ...(cleanAvatar ? { image: cleanAvatar } : {}),
+    ...(medicalSpecialty ? { medicalSpecialty } : {}),
+    ...(jobTitle ? { jobTitle } : {}),
+    address: {
+      '@type': 'PostalAddress',
+      addressCountry: input.profile.care_country,
+      ...(cleanRegion ? { addressRegion: cleanRegion } : {}),
+    },
+    ...(identifier.length > 0 ? { identifier } : {}),
+    ...(hasCredential.length > 0 ? { hasCredential } : {}),
+    ...(knowsAbout.length > 0 ? { knowsAbout } : {}),
+    ...(knowsLanguage.length > 0 ? { knowsLanguage } : {}),
+    ...(alumniOf.length > 0 ? { alumniOf } : {}),
+    worksFor: {
+      '@type': 'Organization',
+      name: 'AutaMedica',
+      url: PUBLIC_SITE_ORIGIN,
+    },
+    ...(availableService ? { availableService } : {}),
+  };
+}
+
+/**
+ * Builds the Schema.org `@graph` (`ProfilePage`, `Physician`, `BreadcrumbList`)
+ * for public physician pages with clean canonical URLs and linked validations.
+ */
+export function buildPublicPhysicianStructuredData(
+  input: PublicPhysicianSchemaInput,
+  physicianEntityOverride?: Record<string, unknown>,
+): Record<string, unknown> {
+  const dateModified = resolveLatestIsoTimestamp([
+    input.validations.last_validated_at,
+    input.profile.public_profile_updated_at,
+    input.profile.public_profile_published_at,
+  ]);
+
+  const significantLinks = uniqueNonEmptyStrings(
+    input.validations.recent.map(
+      (entry) => `${PUBLIC_SITE_ORIGIN}/vademecum/interacciones/${encodeURIComponent(entry.slug)}`,
+    ),
+  );
+
+  const physicianNode = physicianEntityOverride ?? {
+    '@type': 'Physician',
+    ...buildPublicPhysicianEntityFields(input),
+  };
+
+  const sectionBreadcrumb = input.validations.total_active > 0
+    ? {
+        name: 'Vademécum',
+        item: `${PUBLIC_SITE_ORIGIN}/vademecum/metodologia`,
+      }
+    : {
+        name: input.isPortuguese ? 'Profissionais' : 'Médicos',
+        item: `${PUBLIC_SITE_ORIGIN}/doctors`,
+      };
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ProfilePage',
+        '@id': `${input.canonicalUrl}#profilepage`,
+        url: input.canonicalUrl,
+        name: input.pageTitle,
+        inLanguage: input.isPortuguese ? 'pt-BR' : 'es-AR',
+        mainEntity: {
+          '@id': `${input.canonicalUrl}#physician`,
+        },
+        ...(dateModified ? { dateModified } : {}),
+        ...(significantLinks.length > 0 ? { significantLink: significantLinks } : {}),
+      },
+      physicianNode,
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'AutaMedica',
+            item: `${PUBLIC_SITE_ORIGIN}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: sectionBreadcrumb.name,
+            item: sectionBreadcrumb.item,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: input.name.trim(),
+            item: input.canonicalUrl,
+          },
+        ],
+      },
+    ],
   };
 }

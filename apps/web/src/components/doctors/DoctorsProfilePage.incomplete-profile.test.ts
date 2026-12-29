@@ -136,7 +136,7 @@ describe('DoctorsProfilePage with an incomplete doctor profile', () => {
     expect(container.querySelector('[data-testid="profile-section-error"]')).toBeNull()
   })
 
-  it('builds the public preview link once the credential country exists', async () => {
+  it('builds the clean public preview link once the credential country exists', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(
         publicProfilePayload({ id: 'doc-br-1', care_country: 'BR', public_profile_enabled: true }),
@@ -147,7 +147,29 @@ describe('DoctorsProfilePage with an incomplete doctor profile', () => {
     })
     await flush()
 
-    expect(container.querySelector('a[href="/br/medicos/qa-doctor-doc-br-1"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/br/medicos/qa-doctor"]')).not.toBeNull()
+    expect(container.querySelector('a[href*="doc-br-1"]')).toBeNull()
+
+    await act(async () => {
+      root.unmount()
+    })
+    root = createRoot(container)
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        publicProfilePayload({
+          id: 'doc-br-2',
+          care_country: 'BR',
+          public_profile_enabled: true,
+          public_profile_slug: 'qa-doctor-2',
+        }),
+      ),
+    )
+    await act(async () => {
+      root.render(React.createElement(DoctorsProfilePage))
+    })
+    await flush()
+
+    expect(container.querySelector('a[href="/br/medicos/qa-doctor-2"]')).not.toBeNull()
   })
 
   it('shows a visible error with retry when the doctor profile fails to load', async () => {
