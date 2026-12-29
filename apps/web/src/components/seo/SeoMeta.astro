@@ -5,8 +5,11 @@ interface Props {
   canonical?: string;
   robots?: string;
   ogImage?: string;
-  ogType?: 'website' | 'article';
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article' | 'profile';
   publishedTime?: string;
+  profileFirstName?: string;
+  profileLastName?: string;
   siteName?: string;
   locale?: string;
   twitterCard?: 'summary' | 'summary_large_image';
@@ -22,8 +25,11 @@ const {
   canonical,
   robots = 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1',
   ogImage,
+  ogImageAlt,
   ogType = 'website',
   publishedTime,
+  profileFirstName,
+  profileLastName,
   siteName = 'AutaMedica',
   locale = 'es_AR',
   twitterCard = 'summary_large_image',
@@ -53,6 +59,13 @@ const resolvedOgImage = ogImage?.replace(/^\/images\/seo\/(.+)\.webp$/, '/images
 const socialImageUrl = resolvedOgImage
   ? (resolvedOgImage.startsWith('http') ? resolvedOgImage : new URL(resolvedOgImage, siteUrl).toString())
   : undefined;
+const resolvedOgImageAlt = ogImageAlt?.trim() || title;
+const isDefaultSiteOgImage = Boolean(
+  resolvedOgImage && (
+    resolvedOgImage.startsWith('/images/seo/')
+    || resolvedOgImage.startsWith(`${siteUrl.origin}/images/seo/`)
+  ),
+);
 ---
 
 <title>{title}</title>
@@ -63,6 +76,8 @@ const socialImageUrl = resolvedOgImage
 <meta property="og:type" content={ogType} />
 {ogType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
 {ogType === 'article' && publishedTime && <meta property="article:modified_time" content={publishedTime} />}
+{ogType === 'profile' && profileFirstName && <meta property="profile:first_name" content={profileFirstName} />}
+{ogType === 'profile' && profileLastName && <meta property="profile:last_name" content={profileLastName} />}
 <meta property="og:locale" content={locale} />
 <meta property="og:url" content={canonicalUrl} />
 <meta property="og:site_name" content={siteName} />
@@ -70,9 +85,9 @@ const socialImageUrl = resolvedOgImage
 <meta property="og:description" content={description} />
 {socialImageUrl && <meta property="og:image" content={socialImageUrl} />}
 {socialImageUrl && <meta property="og:image:secure_url" content={socialImageUrl} />}
-{socialImageUrl && <meta property="og:image:width" content="1200" />}
-{socialImageUrl && <meta property="og:image:height" content="630" />}
-{socialImageUrl && <meta property="og:image:alt" content={title} />}
+{socialImageUrl && isDefaultSiteOgImage && <meta property="og:image:width" content="1200" />}
+{socialImageUrl && isDefaultSiteOgImage && <meta property="og:image:height" content="630" />}
+{socialImageUrl && <meta property="og:image:alt" content={resolvedOgImageAlt} />}
 
 <meta name="twitter:card" content={twitterCard} />
 {twitterSite && <meta name="twitter:site" content={twitterSite} />}
@@ -81,6 +96,7 @@ const socialImageUrl = resolvedOgImage
 <meta name="twitter:description" content={description} />
 <meta name="twitter:url" content={canonicalUrl} />
 {socialImageUrl && <meta name="twitter:image" content={socialImageUrl} />}
+{socialImageUrl && <meta name="twitter:image:alt" content={resolvedOgImageAlt} />}
 
 {keywords && <meta name="keywords" content={keywords} />}
 

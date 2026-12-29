@@ -5,20 +5,33 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCleanDoctorBaseSlug,
   buildCleanDoctorProfileHref,
+  buildPublicDoctorEditorialSummary,
+  buildPublicDoctorHreflangAlternates,
+  buildPublicDoctorMetaDescription,
   buildPublicPhysicianEntityFields,
   buildPublicPhysicianStructuredData,
+  buildRealOpeningHoursSpecification,
   dedupeCertificationsAgainstFocus,
   extractLegacyDoctorUuid,
+  formatConsultationOfferPrice,
   formatDisplayName,
   formatJurisdictionLocation,
+  formatOpeningHoursSummary,
+  formatSchemaDecimalPrice,
   formatSpecialtyLabel,
+  formatYearsExperienceBadge,
+  formatYearsExperiencePill,
   getPublicProfileCredentials,
   getVisibleProfileSections,
   isTestimonialsEnabled,
   isValidCleanDoctorSlug,
+  normalizeRealLanguages,
   resolveCleanDoctorSlugs,
+  resolvePublicConsultationOffer,
+  sanitizeVerifiedSameAsUrls,
   shouldShowConsultationCta,
   shouldShowTestimonials,
+  splitBioParagraphs,
   toPublicDoctorValidations,
   toVerifiedTestimonials,
   toEditorialEntries,
@@ -458,5 +471,294 @@ describe('Schema.org Physician & Figma Design System + Motion contract (#1368)',
     expect(source).toContain('au-link');
     expect(source).toContain("'@type': 'Physician'");
     expect(source).toContain("robots={profile ? 'index, follow' : 'noindex, nofollow'}");
+    expect(source).toContain('hreflangAlternates={hreflangAlternates}');
+    expect(source).toContain("ogType={profile ? 'profile' : 'website'}");
+    expect(source).toContain('ogImageAlt={ogImageAlt}');
+    expect(source).not.toContain('Credencial pública estruturada para LinkedIn, currículum');
+    expect(source).not.toContain('`${yearsExperience} años`');
+    expect(source).not.toContain('`${yearsExperience}+ años de trayectoria`');
+
+    const seoMetaPath = path.resolve(testDir, '../../components/seo/SeoMeta.astro');
+    const seoMetaSource = readFileSync(seoMetaPath, 'utf8');
+    expect(seoMetaSource).toContain('property="profile:first_name"');
+    expect(seoMetaSource).toContain('property="profile:last_name"');
+    expect(seoMetaSource).toContain('name="twitter:image:alt"');
+  });
+});
+
+describe('complete Physician entity, pricing offer, real availability, sameAs, hreflang, and ENEM copy (#1400)', () => {
+  it('normalizes real languages without inventing additional languages', () => {
+    expect(normalizeRealLanguages(['Spanish', 'Portuguese', 'es-AR', 'English'], false)).toEqual([
+      'Español',
+      'Portugués',
+      'Inglés',
+    ]);
+    expect(normalizeRealLanguages(['Spanish', 'pt-BR', 'Francês'], true)).toEqual([
+      'Espanhol',
+      'Português',
+      'Francês',
+    ]);
+    expect(normalizeRealLanguages([], false)).toEqual([]);
+    expect(normalizeRealLanguages(null, true)).toEqual([]);
+  });
+
+  it('formats singular and plural years of experience cleanly in ES and PT', () => {
+    expect(formatYearsExperienceBadge(1, false)).toBe('1 año');
+    expect(formatYearsExperienceBadge(1, true)).toBe('1 ano');
+    expect(formatYearsExperienceBadge(5, false)).toBe('5 años');
+    expect(formatYearsExperienceBadge(5, true)).toBe('5 anos');
+    expect(formatYearsExperienceBadge(0, false)).toBe('');
+
+    expect(formatYearsExperiencePill(1, false)).toBe('1 año de trayectoria');
+    expect(formatYearsExperiencePill(1, true)).toBe('1 ano de atuação');
+    expect(formatYearsExperiencePill(8, false)).toBe('8 años de trayectoria');
+    expect(formatYearsExperiencePill(8, true)).toBe('8 anos de atuação');
+    expect(formatYearsExperiencePill(0, true)).toBe('');
+  });
+
+  it('resolves vigente guardia offer strictly from existing country pricing source and fails closed otherwise', () => {
+    const arOffer = resolvePublicConsultationOffer({
+      careCountry: 'AR',
+      acceptsConsultations: true,
+      isPortuguese: false,
+      pricingRow: {
+        country_code: 'AR',
+        currency: 'ARS',
+        consultation_price_minor: 3800000,
+      },
+    });
+    expect(arOffer).toEqual({
+      priceMinor: 3800000,
+      currency: 'ARS',
+      serviceName: 'Consulta médica de guardia online',
+      url: 'https://www.autamedica.com/consulta-medica-online',
+    });
+    expect(arOffer ? formatConsultationOfferPrice(arOffer) : '').toBe('ARS 38.000');
+    expect(formatSchemaDecimalPrice(3800000)).toBe('38000');
+
+    const brOffer = resolvePublicConsultationOffer({
+      careCountry: 'BR',
+      acceptsConsultations: true,
+      isPortuguese: true,
+      pricingRow: {
+        country_code: 'BR',
+        currency: 'BRL',
+        consultation_price_minor: 7900,
+      },
+    });
+    expect(brOffer ? formatConsultationOfferPrice(brOffer) : '').toBe('R$ 79');
+
+    // Must fail closed when booking is disabled, founder curator, missing row, or currency mismatch
+    expect(resolvePublicConsultationOffer({
+      careCountry: 'AR',
+      acceptsConsultations: false,
+      pricingRow: { country_code: 'AR', currency: 'ARS', consultation_price_minor: 3800000 },
+    })).toBeNull();
+    expect(resolvePublicConsultationOffer({
+      careCountry: 'AR',
+      acceptsConsultations: true,
+      isFounderCurator: true,
+      pricingRow: { country_code: 'AR', currency: 'ARS', consultation_price_minor: 3800000 },
+    })).toBeNull();
+    expect(resolvePublicConsultationOffer({
+      careCountry: 'AR',
+      acceptsConsultations: true,
+      pricingRow: null,
+    })).toBeNull();
+    expect(resolvePublicConsultationOffer({
+      careCountry: 'AR',
+      acceptsConsultations: true,
+      pricingRow: { country_code: 'BR', currency: 'BRL', consultation_price_minor: 7900 },
+    })).toBeNull();
+  });
+
+  it('emits OpeningHoursSpecification only from real doctor-saved schedules and rejects the 24/7 default template', () => {
+    const autoTemplate = Array.from({ length: 7 }, (_, day) => ({
+      day_of_week: day,
+      start_time: '00:00:00',
+      end_time: '23:59:00',
+      slot_duration: 30,
+    }));
+    expect(buildRealOpeningHoursSpecification(autoTemplate)).toEqual([]);
+
+    const realSchedule = buildRealOpeningHoursSpecification([
+      { day_of_week: 3, start_time: '14:00:00', end_time: '18:00:00', slot_duration: 30 },
+      { day_of_week: 1, start_time: '09:00:00', end_time: '13:00:00', slot_duration: 30 },
+      { day_of_week: 1, start_time: '09:00:00', end_time: '13:00:00', slot_duration: 30 },
+      { day_of_week: 2, start_time: '18:00:00', end_time: '10:00:00', slot_duration: 30 },
+    ]);
+    expect(realSchedule).toEqual([
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: 'https://schema.org/Monday',
+        opens: '09:00',
+        closes: '13:00',
+      },
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: 'https://schema.org/Wednesday',
+        opens: '14:00',
+        closes: '18:00',
+      },
+    ]);
+    expect(formatOpeningHoursSummary(realSchedule, false)).toEqual([
+      { dayLabel: 'Lunes', range: '09:00–13:00' },
+      { dayLabel: 'Miércoles', range: '14:00–18:00' },
+    ]);
+  });
+
+  it('sanitizes sameAs strictly to verified HTTPS professional/academic URLs and strips tracking params', () => {
+    expect(sanitizeVerifiedSameAsUrls([
+      'https://www.linkedin.com/in/matheus-castro-neves/?utm_source=share&trk=profile-badge',
+      'https://orcid.org/0000-0002-1825-0097',
+      'http://www.linkedin.com/in/insecure',
+      'https://www.autamedica.com/ar/medicos/matheus-castro-neves',
+      'https://example.com/fake-profile',
+      'javascript:alert(1)',
+    ])).toEqual([
+      'https://www.linkedin.com/in/matheus-castro-neves/',
+      'https://orcid.org/0000-0002-1825-0097',
+    ]);
+    expect(sanitizeVerifiedSameAsUrls(null)).toEqual([]);
+  });
+
+  it('emits hreflang pt-BR only where real Portuguese content exists and never on AR-only Spanish profiles', () => {
+    const arAlternates = buildPublicDoctorHreflangAlternates({
+      careCountry: 'AR',
+      canonicalUrl: 'https://www.autamedica.com/ar/medicos/matheus-castro-neves',
+    });
+    expect(arAlternates).toEqual([
+      { lang: 'es-AR', href: 'https://www.autamedica.com/ar/medicos/matheus-castro-neves' },
+    ]);
+    expect(arAlternates.some((entry) => entry.lang === 'pt-BR')).toBe(false);
+
+    const brAlternates = buildPublicDoctorHreflangAlternates({
+      careCountry: 'BR',
+      canonicalUrl: 'https://www.autamedica.com/br/medicos/ana-silva',
+    });
+    expect(brAlternates).toEqual([
+      { lang: 'pt-BR', href: 'https://www.autamedica.com/br/medicos/ana-silva' },
+    ]);
+  });
+
+  it('builds complete AR Physician entity (Matheus Castro Neves, MN 210910, CABA, ARS 38.000) without invented fields', () => {
+    const canonicalUrl = 'https://www.autamedica.com/ar/medicos/matheus-castro-neves';
+    const offer = resolvePublicConsultationOffer({
+      careCountry: 'AR',
+      acceptsConsultations: true,
+      isPortuguese: false,
+      pricingRow: { country_code: 'AR', currency: 'ARS', consultation_price_minor: 3800000 },
+    });
+    const description = buildPublicDoctorMetaDescription({
+      name: 'Matheus Castro Neves',
+      specialty: 'Clínica Médica',
+      licenses: ['MN 210910'],
+      locationLabel: 'CABA, Argentina',
+      acceptsConsultations: true,
+      isPortuguese: false,
+      consultationOffer: offer,
+    });
+
+    expect(description.length).toBeLessThanOrEqual(160);
+    expect(description).toContain('Matheus Castro Neves');
+    expect(description).toContain('MN 210910');
+    expect(description).toContain('CABA, Argentina');
+
+    const input = {
+      profile: {
+        id: '550e8400-e29b-41d4-a716-446655440099',
+        care_country: 'AR' as const,
+        public_profile_slug: 'matheus-castro-neves',
+      },
+      canonicalUrl,
+      pageTitle: 'Matheus Castro Neves · Clínica Médica | AutaMedica',
+      description,
+      name: 'Matheus Castro Neves',
+      specialty: 'Clínica Médica',
+      avatarUrl: 'https://qxjjrpksmwwrmubhvjew.supabase.co/storage/v1/object/public/avatars/matheus.jpg',
+      locationRegion: 'CABA',
+      licenses: ['MN 210910'],
+      authorityLabel: 'SISA · Ministerio de Salud',
+      acceptsConsultations: true,
+      isPortuguese: false,
+      clinicalFocusAreas: [],
+      education: [],
+      languages: ['Spanish', 'Portuguese'],
+      validations: { total_active: 9, last_validated_at: '2026-12-28T10:00:00Z', recent: [] },
+      consultationOffer: offer,
+      openingHoursSpecification: [],
+      sameAs: [],
+    };
+
+    const entity = buildPublicPhysicianEntityFields(input);
+    expect(entity.identifier).toEqual([
+      {
+        '@type': 'PropertyValue',
+        propertyID: 'MN',
+        name: 'Matrícula Nacional',
+        value: 'MN 210910',
+      },
+    ]);
+    expect(entity.medicalSpecialty).toBe('Clínica Médica');
+    expect(entity.knowsLanguage).toEqual(['Español', 'Portugués']);
+    expect(entity.areaServed).toEqual([
+      { '@type': 'AdministrativeArea', name: 'CABA' },
+      { '@type': 'Country', name: 'Argentina' },
+    ]);
+    expect(entity.makesOffer).toEqual({
+      '@type': 'Offer',
+      name: 'Consulta médica de guardia online',
+      url: 'https://www.autamedica.com/consulta-medica-online',
+      priceCurrency: 'ARS',
+      price: '38000',
+      itemOffered: {
+        '@type': 'Service',
+        name: 'Atención médica online',
+        serviceType: 'Telemedicina',
+        areaServed: [
+          { '@type': 'AdministrativeArea', name: 'CABA' },
+          { '@type': 'Country', name: 'Argentina' },
+        ],
+      },
+    });
+    expect('sameAs' in entity).toBe(false);
+    expect('openingHoursSpecification' in entity).toBe(false);
+  });
+
+  it('builds cohesive ENEM-structured overview strictly from verified fields and preserves custom bios cleanly', () => {
+    expect(splitBioParagraphs('Primer párrafo.\n\nSegundo párrafo.')).toEqual([
+      'Primer párrafo.',
+      'Segundo párrafo.',
+    ]);
+
+    const offer = resolvePublicConsultationOffer({
+      careCountry: 'AR',
+      acceptsConsultations: true,
+      isPortuguese: false,
+      pricingRow: { country_code: 'AR', currency: 'ARS', consultation_price_minor: 3800000 },
+    });
+
+    const summary = buildPublicDoctorEditorialSummary({
+      name: 'Matheus Castro Neves',
+      specialty: 'Clínica Médica',
+      licenses: ['MN 210910'],
+      authorityLabel: 'SISA · Ministerio de Salud',
+      locationLabel: 'CABA, Argentina',
+      yearsExperience: 1,
+      languages: ['Spanish', 'Portuguese'],
+      clinicalFocusAreas: [],
+      validationsCount: 9,
+      acceptsConsultations: true,
+      isPortuguese: false,
+      consultationOffer: offer,
+    });
+
+    expect(summary).toHaveLength(3);
+    expect(summary[0]).toContain('Matheus Castro Neves');
+    expect(summary[0]).toContain('MN 210910');
+    expect(summary[1]).toContain('1 año de trayectoria declarada');
+    expect(summary[1]).not.toContain('1 años');
+    expect(summary[1]).toContain('9 validaciones clínicas publicadas');
+    expect(summary[2]).toContain('ARS 38.000');
   });
 });

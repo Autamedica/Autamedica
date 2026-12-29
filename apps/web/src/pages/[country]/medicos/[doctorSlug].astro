@@ -4,23 +4,37 @@ import { createAstroAdminClient } from '@/lib/supabase';
 import {
   PUBLIC_SITE_ORIGIN,
   buildCleanDoctorBaseSlug,
+  buildPublicDoctorEditorialSummary,
+  buildPublicDoctorHreflangAlternates,
+  buildPublicDoctorMetaDescription,
   buildPublicPhysicianEntityFields,
   buildPublicPhysicianStructuredData,
+  buildRealOpeningHoursSpecification,
   dedupeCertificationsAgainstFocus,
   extractLegacyDoctorUuid,
+  formatConsultationOfferPrice,
   formatDisplayName,
   formatJurisdictionLocation,
+  formatOpeningHoursSummary,
   formatSpecialtyLabel,
+  formatYearsExperienceBadge,
+  formatYearsExperiencePill,
   getPublicProfileCredentials,
   getVisibleProfileSections,
   isValidCleanDoctorSlug,
+  normalizeRealLanguages,
   resolveCleanDoctorSlugs,
+  resolvePublicConsultationOffer,
+  sanitizeVerifiedSameAsUrls,
   shouldShowConsultationCta,
   shouldShowTestimonials,
+  splitBioParagraphs,
   toEditorialEntries,
   toPublicDoctorValidations,
   toStringEntries,
   toVerifiedTestimonials,
+  type PublicDoctorAvailabilitySlot,
+  type PublicDoctorPricingRow,
 } from '@/lib/doctors/public-profile-view';
 import {
   NO_STORE_CACHE_CONTROL,
@@ -63,23 +77,28 @@ type PublicProfile = {
   uf_brazil?: string | null;
   enrollment_jurisdiction?: string | null;
   licenses?: unknown;
+  same_as?: unknown;
   testimonials?: unknown;
   vademecum_validations?: unknown;
 };
 
+type QueryResult<T> = Promise<{ data: T | null; error: unknown }>;
+
+type AdminQueryFilter<T> = {
+  eq: (column: string, value: string | boolean) => AdminQueryFilter<T>;
+  maybeSingle: () => QueryResult<T>;
+  then: QueryResult<T>['then'];
+};
+
 type AdminRpcClient = {
   rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
-  from: (table: string) => {
-    select: (columns: string) => {
-      eq: (column: string, value: string) => {
-        maybeSingle: () => Promise<{
-          data: { public_doctor_testimonials_enabled?: boolean } | null;
-          error: unknown;
-        }>;
-      };
-    };
+  from: <T = unknown>(table: string) => {
+    select: (columns: string) => AdminQueryFilter<T>;
   };
 };
+
+const FOUNDER_CURATOR_DOCTOR_ID = '080fb7ae-92b4-44d4-8941-a6db65004b9f';
+const FOUNDER_VERIFIED_LINKEDIN_URL = 'https://www.linkedin.com/in/eduardo-marques-b00739249/';
 
 function stringValue(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -212,19 +231,70 @@ if (profile && canonicalSlug && rawSlug !== canonicalSlug) {
 }
 
 const avatarUrl = publicAvatarUrl(profile?.avatar_url);
+const acceptsConsultations = profile ? shouldShowConsultationCta(profile) : false;
+const isFounderCurator = profile
+  ? isFounderCuratorPresentation({
+      doctor_id: profile.id,
+      full_name: name,
+      licenses: Array.isArray(profile.licenses) ? profile.licenses : [],
+    })
+  : false;
+
 let testimonialsEnabled = false;
+let pricingRow: PublicDoctorPricingRow | null = null;
+let availabilityRows: PublicDoctorAvailabilitySlot[] = [];
+
 if (profile) {
-  try {
-    const admin = createAstroAdminClient(Astro.locals.runtime?.env) as unknown as AdminRpcClient;
-    const { data: flag } = await admin
-      .from('platform_operational_domains')
-      .select('public_doctor_testimonials_enabled')
-      .eq('scope_key', country)
-      .maybeSingle();
-    testimonialsEnabled = flag?.public_doctor_testimonials_enabled === true;
-  } catch {
-    testimonialsEnabled = false;
-  }
+  const activeProfileId = profile.id;
+  const admin = createAstroAdminClient(Astro.locals.runtime?.env) as unknown as AdminRpcClient;
+  const shouldFetchConsultationData = acceptsConsultations && !isFounderCurator;
+
+  const [flagData, pricingData, availabilityData] = await Promise.all([
+    (async () => {
+      try {
+        const { data } = await admin
+          .from<{ public_doctor_testimonials_enabled?: boolean }>('platform_operational_domains')
+          .select('public_doctor_testimonials_enabled')
+          .eq('scope_key', country)
+          .maybeSingle();
+        return data;
+      } catch {
+        return null;
+      }
+    })(),
+    shouldFetchConsultationData
+      ? (async () => {
+          try {
+            const { data } = await admin
+              .from<PublicDoctorPricingRow>('pharmacy_dispatch_pricing_configs')
+              .select('country_code,currency,consultation_price_minor')
+              .eq('country_code', country)
+              .maybeSingle();
+            return data;
+          } catch {
+            return null;
+          }
+        })()
+      : Promise.resolve(null),
+    shouldFetchConsultationData
+      ? (async () => {
+          try {
+            const { data, error } = await admin
+              .from<PublicDoctorAvailabilitySlot[]>('doctor_availability')
+              .select('day_of_week,start_time,end_time,slot_duration')
+              .eq('doctor_id', activeProfileId)
+              .eq('is_active', true);
+            return !error && Array.isArray(data) ? data : [];
+          } catch {
+            return [];
+          }
+        })()
+      : Promise.resolve([]),
+  ]);
+
+  testimonialsEnabled = flagData?.public_doctor_testimonials_enabled === true;
+  pricingRow = pricingData;
+  availabilityRows = availabilityData;
 }
 
 const testimonials = toVerifiedTestimonials(profile?.testimonials);
@@ -234,7 +304,6 @@ const testimonialFlags: Partial<Record<'AR' | 'BR', boolean>> = country === 'AR'
     ? { BR: testimonialsEnabled }
     : {};
 const showTestimonials = Boolean(profile && shouldShowTestimonials(profile, testimonialFlags));
-const acceptsConsultations = profile ? shouldShowConsultationCta(profile) : false;
 const consultationHref = profile
   ? '/consulta-medica-online?doctor_id=' + encodeURIComponent(profile.id) + '&care_country=' + country
   : '/consulta-medica-online';
@@ -245,32 +314,28 @@ Astro.response.headers.set(
   profile ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
 );
 
-const isFounderCurator = profile
-  ? isFounderCuratorPresentation({
-      doctor_id: profile.id,
-      full_name: name,
-      licenses: Array.isArray(profile.licenses) ? profile.licenses : [],
-    })
-  : false;
 const founderCuratorRoleLabel = getFounderCuratorRoleLabel(isPortuguese);
 
 const specialty = formatSpecialtyLabel(profile?.specialty, isPortuguese);
 const subspecialty = stringValue(profile?.subspecialty);
 const headline = stringValue(profile?.public_profile_headline);
 const bio = stringValue(profile?.bio);
+const bioParagraphs = splitBioParagraphs(bio);
 const clinicalFocusAreas = toStringEntries(profile?.clinical_focus_areas);
 const education = toEditorialEntries(profile?.education);
 const rawCertifications = toEditorialEntries(profile?.certifications);
 const certifications = dedupeCertificationsAgainstFocus(rawCertifications, clinicalFocusAreas);
 const experience = toEditorialEntries(profile?.professional_experience);
 const academicActivity = toEditorialEntries(profile?.academic_activity);
-const languages = toStringEntries(profile?.languages);
+const languages = normalizeRealLanguages(profile?.languages, isPortuguese);
 const credentials = profile && !isFounderCurator
   ? getPublicProfileCredentials(profile)
   : { licenses: [], rqe: '', verified: false };
 const licenses = credentials.licenses;
 const rqeNumber = credentials.rqe;
 const yearsExperience = Number.isFinite(profile?.years_experience) ? Number(profile?.years_experience) : 0;
+const yearsExperiencePill = formatYearsExperiencePill(yearsExperience, isPortuguese);
+const yearsExperienceBadge = formatYearsExperienceBadge(yearsExperience, isPortuguese);
 const baseSections = profile
   ? getVisibleProfileSections({
       ...profile,
@@ -295,6 +360,53 @@ const authorityLabel = country === 'BR'
   ? (isPortuguese ? 'CFM · Conselho Federal de Medicina' : 'CFM · Consejo Federal de Medicina')
   : (isPortuguese ? 'SISA · Ministério da Saúde' : 'SISA · Ministerio de Salud');
 
+const consultationOffer = profile
+  ? resolvePublicConsultationOffer({
+      careCountry: profile.care_country,
+      acceptsConsultations,
+      isFounderCurator,
+      isPortuguese,
+      pricingRow,
+    })
+  : null;
+const consultationOfferPriceLabel = consultationOffer
+  ? formatConsultationOfferPrice(consultationOffer)
+  : '';
+const openingHoursSpecification = profile && acceptsConsultations && !isFounderCurator
+  ? buildRealOpeningHoursSpecification(availabilityRows)
+  : [];
+const openingHoursSummary = formatOpeningHoursSummary(openingHoursSpecification, isPortuguese);
+const verifiedSameAs = profile
+  ? sanitizeVerifiedSameAsUrls([
+      ...toStringEntries(profile.same_as),
+      ...(isFounderCurator && profile.id === FOUNDER_CURATOR_DOCTOR_ID
+        ? [FOUNDER_VERIFIED_LINKEDIN_URL]
+        : []),
+    ])
+  : [];
+
+const editorialSummaryParagraphs = profile && bioParagraphs.length === 0
+  ? buildPublicDoctorEditorialSummary({
+      name,
+      specialty,
+      subspecialty,
+      licenses,
+      rqeNumber,
+      authorityLabel,
+      locationLabel,
+      yearsExperience,
+      languages,
+      clinicalFocusAreas,
+      validationsCount: vademecumValidations.total_active,
+      acceptsConsultations,
+      isPortuguese,
+      isFounderCurator,
+      founderCuratorRoleLabel,
+      consultationOffer,
+    })
+  : [];
+const showPracticeSection = sections.practice || editorialSummaryParagraphs.length > 0;
+
 function validationVerdictBadgeClass(verdict: string): string {
   if (verdict === 'incorrect') {
     return 'border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] text-[var(--au-danger-text)]';
@@ -309,14 +421,33 @@ const title = profile
   ? `${name} · ${headline || (isFounderCurator ? founderCuratorRoleLabel : specialty)} | AutaMedica`
   : (isPortuguese ? 'Perfil profissional não disponível' : 'Perfil profesional no disponible');
 const description = profile
-  ? (bio || headline || (isPortuguese
-      ? `${specialty} · Credencial profissional verificada em AutaMedica.`
-      : `${specialty} · Matrícula profesional verificada en AutaMedica.`)).slice(0, 160)
+  ? buildPublicDoctorMetaDescription({
+      name,
+      specialty,
+      headline,
+      bio,
+      licenses,
+      locationLabel,
+      acceptsConsultations,
+      isPortuguese,
+      isFounderCurator,
+      founderCuratorRoleLabel,
+      consultationOffer,
+    })
   : (isPortuguese ? 'Este perfil profissional não está disponível.' : 'Este perfil profesional no está disponible.');
 const canonicalPath = profile && canonicalSlug
   ? '/' + country.toLowerCase() + '/medicos/' + canonicalSlug
   : undefined;
 const canonical = canonicalPath ? `${PUBLIC_SITE_ORIGIN}${canonicalPath}` : undefined;
+const hreflangAlternates = profile && canonical
+  ? buildPublicDoctorHreflangAlternates({
+      careCountry: profile.care_country,
+      canonicalUrl: canonical,
+    })
+  : [];
+const ogImageAlt = profile && avatarUrl
+  ? (isPortuguese ? `Foto profissional de ${name}` : `Foto profesional de ${name}`)
+  : title;
 
 const physicianSchemaInput = profile && canonical
   ? {
@@ -341,6 +472,9 @@ const physicianSchemaInput = profile && canonical
       education,
       languages,
       validations: vademecumValidations,
+      consultationOffer,
+      openingHoursSpecification,
+      sameAs: verifiedSameAs,
     }
   : null;
 
@@ -367,7 +501,12 @@ const copyLabels = {
   title={title}
   description={description}
   canonical={profile ? canonical : undefined}
+  hreflangAlternates={hreflangAlternates}
   ogImage={avatarUrl || '/images/seo/og-main.png'}
+  ogImageAlt={ogImageAlt}
+  ogType={profile ? 'profile' : 'website'}
+  profileFirstName={profile ? stringValue(profile.first_name) || undefined : undefined}
+  profileLastName={profile ? stringValue(profile.last_name) || undefined : undefined}
   robots={profile ? 'index, follow' : 'noindex, nofollow'}
 >
   {physicianJsonLd && (
@@ -535,9 +674,9 @@ const copyLabels = {
                 <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[var(--au-bg)] px-3 py-1 text-xs font-semibold text-[var(--au-text-secondary)]">
                   {locationLabel}
                 </span>
-                {yearsExperience > 0 && (
+                {yearsExperiencePill && (
                   <span class="inline-flex items-center rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--au-accent-text)]">
-                    {isPortuguese ? `${yearsExperience}+ anos de atuação` : `${yearsExperience}+ años de trayectoria`}
+                    {yearsExperiencePill}
                   </span>
                 )}
                 {vademecumValidations.total_active > 0 && (
@@ -583,7 +722,7 @@ const copyLabels = {
         <main class="mt-8">
           <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
             <div class="min-w-0 space-y-6">
-              {sections.practice && (
+              {showPracticeSection && (
                 <section class="doc-reveal doc-reveal-delay-1 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="practice-heading">
                   <div class="flex items-start gap-3">
                     <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-icon-rx)]" aria-hidden="true">
@@ -604,7 +743,19 @@ const copyLabels = {
                       </h2>
                     </div>
                   </div>
-                  {bio && <p class="mt-4 whitespace-pre-line text-sm leading-7 text-[var(--au-text-secondary)] sm:text-[15px]">{bio}</p>}
+                  {bioParagraphs.length > 0 ? (
+                    <div class="mt-4 space-y-3.5 text-sm leading-7 text-[var(--au-text-secondary)] sm:text-[15px]">
+                      {bioParagraphs.map((paragraph) => (
+                        <p>{paragraph}</p>
+                      ))}
+                    </div>
+                  ) : editorialSummaryParagraphs.length > 0 && (
+                    <div class="mt-4 space-y-3.5 text-sm leading-7 text-[var(--au-text-secondary)] sm:text-[15px]">
+                      {editorialSummaryParagraphs.map((paragraph) => (
+                        <p>{paragraph}</p>
+                      ))}
+                    </div>
+                  )}
                   {clinicalFocusAreas.length > 0 && (
                     <ul class="mt-5 flex flex-wrap gap-2">
                       {clinicalFocusAreas.map((area) => (
@@ -636,9 +787,9 @@ const copyLabels = {
                         </h2>
                       </div>
                     </div>
-                    {yearsExperience > 0 && (
+                    {yearsExperienceBadge && (
                       <span class="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-xs font-bold tabular-nums text-[#5B21B6]">
-                        {isPortuguese ? `${yearsExperience} anos` : `${yearsExperience} años`}
+                        {yearsExperienceBadge}
                       </span>
                     )}
                   </div>
@@ -790,8 +941,8 @@ const copyLabels = {
 
                   <p class="mt-4 text-sm leading-relaxed text-[var(--au-text-secondary)]">
                     {isPortuguese
-                      ? 'Contribuições públicas registradas por matrícula verificada em interações publicadas do Vademécum AutaMedica.'
-                      : 'Validaciones públicas registradas con matrícula verificada en interacciones publicadas del Vademécum AutaMedica.'}
+                      ? 'Cada revisão publicada corresponde a um profissional com registro verificado e acrescenta critério clínico real sobre interações medicamentosas do Vademécum AutaMedica. Abra cada ficha para consultar o veredicto e o fundamento terapêutico.'
+                      : 'Cada revisión publicada corresponde a un profesional con matrícula verificada y aporta criterio clínico real sobre interacciones farmacológicas del Vademécum AutaMedica. Abrí cada ficha para consultar el veredicto y el fundamento terapéutico.'}
                   </p>
 
                   <ul class="mt-4 space-y-3">
@@ -909,8 +1060,18 @@ const copyLabels = {
                       </dt>
                       <dd class="mt-0.5 font-semibold text-[var(--au-text-primary)]">{locationLabel}</dd>
                     </div>
+                    {languages.length > 0 && (
+                      <div class="py-3">
+                        <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">
+                          Idiomas
+                        </dt>
+                        <dd class="mt-0.5 font-semibold text-[var(--au-text-primary)]">{languages.join(' · ')}</dd>
+                      </div>
+                    )}
                     <div class="pt-3">
-                      <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">Status</dt>
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">
+                        {isPortuguese ? 'Situação' : 'Estado'}
+                      </dt>
                       <dd class="mt-1">
                         <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-2.5 py-0.5 text-xs font-bold text-[var(--au-success-text)]">
                           <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-icon-success)]" aria-hidden="true" />
@@ -922,8 +1083,8 @@ const copyLabels = {
 
                   <p class="px-5 pb-5 text-xs leading-relaxed text-[var(--au-text-muted)]">
                     {isPortuguese
-                      ? 'A AutaMedica verificou a habilitação profissional vigente para a jurisdição de exercício declarada.'
-                      : 'AutaMedica verificó la habilitación profesional vigente para la jurisdicción de ejercicio declarada.'}
+                      ? 'A AutaMedica verificou a habilitação profissional vigente junto ao órgão regulador correspondente para a jurisdição declarada, assegurando respaldo clínico comprovável em cada atendimento.'
+                      : 'AutaMedica verificó la habilitación profesional vigente ante el organismo regulador correspondiente para la jurisdicción declarada, de modo que cada consulta cuente con respaldo clínico comprobable.'}
                   </p>
                 </section>
               )}
@@ -934,8 +1095,8 @@ const copyLabels = {
                 </h3>
                 <p class="mt-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
                   {isPortuguese
-                    ? 'Credencial pública estruturada para LinkedIn, currículo institucional e assinatura profissional.'
-                    : 'Credencial pública estruturada para LinkedIn, currículum institucional y firma profesional.'}
+                    ? 'Este link público reúne registro verificado, especialidade e trajetória em um endereço estável, pronto para compartilhar no LinkedIn, currículo institucional ou assinatura profissional.'
+                    : 'Este enlace público reúne matrícula verificada, especialidad y trayectoria en una dirección estable, lista para compartir en LinkedIn, currículum institucional o firma profesional.'}
                 </p>
                 {canonicalPath && (
                   <p class="mt-3 truncate rounded-lg border border-[#E2E8F0] bg-[var(--au-surface)] px-3 py-1.5 font-mono text-[11px] text-[var(--au-accent-text)]">
@@ -963,9 +1124,34 @@ const copyLabels = {
                   </h3>
                   <p class="mt-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
                     {isPortuguese
-                      ? 'Solicite consulta por vídeo com emissão de receita e documentação clínica digital.'
-                      : 'Solicitá consulta por videollamada con emisión de receta y documentación clínica digital.'}
+                      ? 'O atendimento por vídeo permite avaliar quadros ambulatoriais com profissional habilitado e emitir receita ou documentação clínica digital quando indicado. Inicie seu atendimento pelo fluxo oficial da AutaMedica.'
+                      : 'La consulta por videollamada permite evaluar cuadros ambulatorios con un profesional matriculado y emitir receta o documentación clínica digital cuando corresponda. Iniciá tu consulta desde el flujo oficial de AutaMedica.'}
                   </p>
+                  {consultationOfferPriceLabel && (
+                    <div class="mt-3 rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] px-3.5 py-2.5">
+                      <span class="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">
+                        {isPortuguese ? 'Tarifa vigente de plantão online' : 'Tarifa vigente de guardia online'}
+                      </span>
+                      <span class="mt-0.5 block text-sm font-bold tabular-nums text-[var(--au-text-primary)]">
+                        {consultationOfferPriceLabel}
+                      </span>
+                    </div>
+                  )}
+                  {openingHoursSummary.length > 0 && (
+                    <div class="mt-3 rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] px-3.5 py-2.5">
+                      <span class="block text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">
+                        {isPortuguese ? 'Horários declarados' : 'Horarios declarados'}
+                      </span>
+                      <dl class="mt-1.5 space-y-1 text-xs">
+                        {openingHoursSummary.map((item) => (
+                          <div class="flex items-center justify-between gap-2">
+                            <dt class="font-medium text-[var(--au-text-secondary)]">{item.dayLabel}</dt>
+                            <dd class="font-semibold tabular-nums text-[var(--au-text-primary)]">{item.range}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
                   <a
                     href={consultationHref}
                     class="au-interactive-strong au-press au-focus-ring mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
