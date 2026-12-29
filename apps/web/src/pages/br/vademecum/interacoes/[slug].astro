@@ -1,0 +1,661 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  SITE_ORIGIN,
+  buildDoctorProfileHref,
+  buildInteractionHref,
+  computeValidatorInitials,
+  fetchPublicVademecumDetail,
+  formatValidatorLicenses,
+  getFounderCuratorRoleLabel,
+  isFounderCuratorPresentation,
+  sanitizePublicAvatarUrl,
+} from '@/lib/vademecum-public';
+import {
+  buildPtInteractionHref,
+  buildPtInteractionStructuredData,
+  buildVademecumInteractionHreflangAlternates,
+  formatInteractionTypePt,
+  formatIsoDatePt,
+  formatSeverityMetaPt,
+  formatTargetKindLabelPt,
+  formatValidatorLocationPt,
+  formatVerdictLabelPt,
+  getCuratedPtInteractionBySlugOrId,
+  getCuratedRelatedPtInteractions,
+} from '@/lib/vademecum-pt-br';
+
+export const prerender = false;
+
+const rawSlug = String(Astro.params.slug ?? '').trim();
+const curated = rawSlug ? getCuratedPtInteractionBySlugOrId(rawSlug) : null;
+
+if (!curated) {
+  Astro.response.status = 404;
+  Astro.response.headers.set('Cache-Control', NO_STORE_CACHE_CONTROL);
+} else if (rawSlug !== curated.ptSlug) {
+  return Astro.redirect(buildPtInteractionHref(curated.ptSlug), 301);
+}
+
+const published = curated
+  ? await fetchPublicVademecumDetail(Astro.locals.runtime?.env, curated.interactionId)
+  : null;
+const detail = published && curated && published.interaction.id === curated.interactionId
+  && published.canonical_slug === curated.esSlug
+  ? published
+  : null;
+
+if (curated && !detail) {
+  Astro.response.status = 404;
+  Astro.response.headers.set('Cache-Control', NO_STORE_CACHE_CONTROL);
+} else if (curated && detail) {
+  Astro.response.headers.set('Cache-Control', PUBLIC_SEO_CACHE_CONTROL);
+}
+
+const activeCurated = curated && detail ? curated : null;
+const consensus = detail?.consensus ?? null;
+const featuredValidators = detail?.featured_validators ?? [];
+const disagreementNotes = detail?.disagreement_notes ?? [];
+const relatedPtInteractions = activeCurated
+  ? getCuratedRelatedPtInteractions(
+      activeCurated,
+      (detail?.related_interactions ?? []).map((rel) => rel.slug),
+      6,
+    )
+  : [];
+
+const canonicalUrl = activeCurated
+  ? `${SITE_ORIGIN}${buildPtInteractionHref(activeCurated.ptSlug)}`
+  : undefined;
+const esCanonicalHref = activeCurated ? buildInteractionHref(activeCurated.esSlug) : null;
+const sev = activeCurated ? formatSeverityMetaPt(activeCurated.severityTier) : null;
+const kindLabel = activeCurated ? formatTargetKindLabelPt(activeCurated) : '';
+const kindBadgeClass = activeCurated?.isTrigger
+  ? 'border-[#F0ABFC] bg-[#FDF4FF] text-[#86198F]'
+  : activeCurated?.targetType === 'family'
+    ? 'border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]'
+    : 'border-[#E2E8F0] bg-[#F8FAFC] text-[var(--au-text-muted)]';
+
+const pageTitle = activeCurated
+  ? `${activeCurated.questionTitlePt} | Vademécum AutaMedica`
+  : 'Interação não disponível em português | Vademécum AutaMedica';
+const pageDescription = activeCurated
+  ? `${activeCurated.shortAnswerPt} ${activeCurated.clinicalConsequencePt}`.slice(0, 160)
+  : 'Esta interação ainda não possui tradução clínica curada em português do Brasil.';
+const jsonLd = activeCurated && detail && canonicalUrl
+  ? buildPtInteractionStructuredData(activeCurated, detail, canonicalUrl)
+  : null;
+const hreflangAlternates = activeCurated
+  ? buildVademecumInteractionHreflangAlternates(activeCurated.esSlug)
+  : [];
+
+function getVerdictBadgeClass(verdict: string): string {
+  if (verdict === 'correct') {
+    return 'border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-success-text)]';
+  }
+  if (verdict === 'correct_with_nuance') {
+    return 'border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]';
+  }
+  if (verdict === 'incorrect') {
+    return 'border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] text-[var(--au-danger-text)]';
+  }
+  return 'border-[#E2E8F0] bg-[#F8FAFC] text-[var(--au-text-secondary)]';
+}
+---
+
+<Layout
+  localeOverride="pt"
+  title={pageTitle}
+  description={pageDescription}
+  canonical={canonicalUrl}
+  seoKeywords={activeCurated ? `${activeCurated.drugANamePt}, ${activeCurated.targetNamePt}, interação medicamentosa, vademécum clínico, AutaMedica Brasil` : undefined}
+  ogImage="/images/seo/og-main.png"
+  hreflangAlternates={hreflangAlternates}
+  robots={activeCurated ? 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1' : 'noindex, nofollow'}
+>
+  {jsonLd && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
+  <Navbar localeOverride="pt" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      {activeCurated && detail && consensus && sev ? (
+        <>
+          <div class="vdm-reveal mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--au-text-muted)]">
+            <nav aria-label="Navegação estrutural" class="flex flex-wrap items-center gap-1.5">
+              <a href="/br/vademecum" class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]">
+                Vademécum (Brasil)
+              </a>
+              <span aria-hidden="true">/</span>
+              <span>Interações</span>
+              <span aria-hidden="true">/</span>
+              <span class="break-words font-medium text-[var(--au-text-secondary)]">{activeCurated.drugANamePt} + {activeCurated.targetNamePt}</span>
+            </nav>
+            {esCanonicalHref && (
+              <a
+                href={esCanonicalHref}
+                hreflang="es-AR"
+                class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+              >
+                Ler em espanhol (es-AR) →
+              </a>
+            )}
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <article class="min-w-0 space-y-6 lg:col-span-8">
+              <header class="vdm-reveal vdm-reveal-delay-1 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${sev.badgeClass}`}>
+                    {activeCurated.severityTier === 'contraindicated' ? (
+                      <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2" />
+                        <line x1="12" x2="12" y1="8" y2="12" />
+                        <line x1="12" x2="12.01" y1="16" y2="16" />
+                      </svg>
+                    ) : activeCurated.severityTier === 'major_action_required' ? (
+                      <svg class="h-3.5 w-3.5 shrink-0 text-[var(--au-icon-danger)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                        <line x1="12" x2="12" y1="9" y2="13" />
+                        <line x1="12" x2="12.01" y1="17" y2="17" />
+                      </svg>
+                    ) : activeCurated.severityTier === 'moderate_monitor' ? (
+                      <svg class="h-3.5 w-3.5 shrink-0 text-[var(--au-icon-rx)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" x2="12" y1="16" y2="12" />
+                        <line x1="12" x2="12.01" y1="8" y2="8" />
+                      </svg>
+                    ) : (
+                      <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-text-muted)]" aria-hidden="true" />
+                    )}
+                    {sev.label}
+                  </span>
+                  <span class={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${kindBadgeClass}`}>
+                    {kindLabel}
+                  </span>
+                </div>
+
+                <h1 class="mt-4 break-words text-2xl font-bold leading-tight tracking-tight text-[var(--au-text-primary)] sm:text-3xl">
+                  {activeCurated.questionTitlePt}
+                </h1>
+
+                <p class="mt-2 break-words text-sm text-[var(--au-text-muted)]">
+                  {activeCurated.drugANamePt} ↔ {activeCurated.targetNamePt} · Interação {formatInteractionTypePt(activeCurated.interactionType)}
+                </p>
+
+                <div class={`mt-5 rounded-2xl border p-4 sm:p-5 ${sev.borderClass}`}>
+                  <p class="text-xs font-bold uppercase tracking-wide text-[var(--au-text-secondary)]">Resposta rápida</p>
+                  <p class="mt-1.5 text-sm font-medium leading-6 text-[var(--au-text-primary)]">{activeCurated.shortAnswerPt}</p>
+                </div>
+              </header>
+
+              <section class="vdm-reveal vdm-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8">
+                <div class="flex items-center gap-3">
+                  <span
+                    class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-icon-rx)]"
+                    aria-hidden="true"
+                  >
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
+                      <path d="m8.5 8.5 7 7" />
+                    </svg>
+                  </span>
+                  <h2 class="text-xl font-bold text-[var(--au-text-primary)]">O que pode acontecer e qual conduta adotar</h2>
+                </div>
+
+                <dl class="mt-6 space-y-5 text-sm leading-6">
+                  <div class="rounded-2xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)]/50 p-4">
+                    <dt class="flex items-center gap-2 font-semibold text-[var(--au-danger-text)]">
+                      <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--au-icon-cardio)]" aria-hidden="true" />
+                      Consequência clínica
+                    </dt>
+                    <dd class="mt-1.5 text-[var(--au-text-primary)]">{activeCurated.clinicalConsequencePt}</dd>
+                  </div>
+
+                  <div class="rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)]/70 p-4">
+                    <dt class="flex items-center gap-2 font-semibold text-[var(--au-accent-text)]">
+                      <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--au-icon-rx)]" aria-hidden="true" />
+                      Conduta recomendada
+                    </dt>
+                    <dd class="mt-1.5 text-[var(--au-text-primary)]">{activeCurated.actionNowPt}</dd>
+                  </div>
+
+                  <div class="rounded-2xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)]/70 p-4">
+                    <dt class="flex items-center gap-2 font-semibold text-[var(--au-success-text)]">
+                      <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--au-icon-success)]" aria-hidden="true" />
+                      Monitorização e controles
+                    </dt>
+                    <dd class="mt-1.5 text-[var(--au-text-primary)]">{activeCurated.monitoringRequiredPt}</dd>
+                  </div>
+
+                  {activeCurated.patientRiskModifiersPt.length > 0 && (
+                    <div>
+                      <dt class="font-semibold text-[var(--au-text-primary)]">Fatores que aumentam o risco</dt>
+                      <dd class="mt-2 flex flex-wrap gap-2">
+                        {activeCurated.patientRiskModifiersPt.map((modifier) => (
+                          <span class="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-xs font-medium text-[#5B21B6]">
+                            {modifier}
+                          </span>
+                        ))}
+                      </dd>
+                    </div>
+                  )}
+
+                  <div class="grid grid-cols-1 gap-4 border-t border-[#E2E8F0] pt-5 sm:grid-cols-2">
+                    <div class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                      <dt class="text-xs font-semibold uppercase tracking-wide text-[#5B21B6]">Mecanismo farmacológico</dt>
+                      <dd class="mt-1.5 text-[var(--au-text-secondary)]">{activeCurated.mechanismPt}</dd>
+                    </div>
+                    <div class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                      <dt class="text-xs font-semibold uppercase tracking-wide text-[var(--au-accent-text)]">Início / magnitude</dt>
+                      <dd class="mt-1.5 text-[var(--au-text-secondary)]">
+                        {activeCurated.onsetWindowPt}
+                        {activeCurated.aucrOrMagnitudePt ? ` · ${activeCurated.aucrOrMagnitudePt}` : ''}
+                      </dd>
+                    </div>
+                  </div>
+                </dl>
+
+                <p class="mt-6 flex items-start gap-2.5 border-t border-[#E2E8F0] pt-4 text-xs leading-5 text-[var(--au-text-muted)]">
+                  <svg class="mt-0.5 h-4 w-4 shrink-0 text-[var(--au-icon-orders)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                  </svg>
+                  <span>
+                    Fonte bibliográfica: {activeCurated.bibliographicRefPt} ({activeCurated.sourceChapterId}: {activeCurated.sourceChapterTitlePt}, {activeCurated.sourcePagesPt}). Nível de evidência: {activeCurated.evidenceLevelPt}.
+                  </span>
+                </p>
+              </section>
+
+              <section id="consenso" class="vdm-reveal vdm-reveal-delay-3 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="flex items-start gap-3">
+                    <span
+                      class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success)]"
+                      aria-hidden="true"
+                    >
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <path d="m9 12 2 2 4-4" />
+                      </svg>
+                    </span>
+                    <div>
+                      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--au-accent-text)]">Revisão aberta entre pares</p>
+                      <h2 class="mt-1 text-xl font-bold text-[var(--au-text-primary)]">
+                        {consensus.total_validations > 0
+                          ? `Revisada por ${consensus.total_validations} ${consensus.total_validations === 1 ? 'médico verificado' : 'médicos verificados'}`
+                          : 'Ainda sem validações registradas'}
+                      </h2>
+                    </div>
+                  </div>
+                  <a
+                    href="/br/vademecum/metodologia"
+                    class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-xs font-semibold text-[var(--au-accent-text)]"
+                  >
+                    Como funciona →
+                  </a>
+                </div>
+
+                <div class="mt-5 grid grid-cols-3 gap-3 text-center">
+                  <div class="au-interactive rounded-2xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] p-3.5">
+                    <p class="text-xl font-bold tabular-nums text-[var(--au-success-text)]">{consensus.correct_count}</p>
+                    <p class="mt-0.5 text-xs font-medium text-[var(--au-text-secondary)]">Correta</p>
+                  </div>
+                  <div class="au-interactive rounded-2xl border border-[#DDD6FE] bg-[#F5F3FF] p-3.5">
+                    <p class="text-xl font-bold tabular-nums text-[#5B21B6]">{consensus.correct_with_nuance_count}</p>
+                    <p class="mt-0.5 text-xs font-medium text-[var(--au-text-secondary)]">Com ressalva</p>
+                  </div>
+                  <div class="au-interactive rounded-2xl border border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] p-3.5">
+                    <p class="text-xl font-bold tabular-nums text-[var(--au-danger-text)]">{consensus.incorrect_count}</p>
+                    <p class="mt-0.5 text-xs font-medium text-[var(--au-text-secondary)]">Incorreta</p>
+                  </div>
+                </div>
+
+                <p class="mt-4 text-xs text-[var(--au-text-muted)]">
+                  Os pareceres se referem à interação original em espanhol.
+                  {consensus.last_validated_at && ` Última revisão em ${formatIsoDatePt(consensus.last_validated_at)}.`}{' '}
+                  Todos os médicos verificados podem participar. Até {consensus.featured_validators_limit} médicos com perfil público ativo aparecem em destaque.
+                </p>
+
+                {disagreementNotes.length > 0 && (
+                  <div class="mt-6 space-y-3 border-t border-[#E2E8F0] pt-5">
+                    <h3 class="text-sm font-bold text-[var(--au-text-primary)]">
+                      Ressalvas clínicas e desacordos visíveis ({disagreementNotes.length})
+                    </h3>
+                    {disagreementNotes.map((note) => {
+                      const noteIsFounderCurator = note.is_public_validator
+                        && isFounderCuratorPresentation({
+                          doctor_id: note.doctor_id,
+                          full_name: note.full_name,
+                          licenses: note.licenses,
+                        });
+                      const noteLicenses = note.is_public_validator && !noteIsFounderCurator
+                        ? formatValidatorLicenses({
+                            care_country: note.care_country ?? 'BR',
+                            uf_brazil: note.uf_brazil,
+                            licenses: note.licenses,
+                          })
+                        : [];
+                      const noteHref = note.is_public_validator && note.doctor_id && note.care_country
+                        ? buildDoctorProfileHref({
+                            id: note.doctor_id,
+                            care_country: note.care_country,
+                            first_name: note.first_name,
+                            last_name: note.last_name,
+                            full_name: note.full_name,
+                          })
+                        : null;
+
+                      return (
+                        <article
+                          class={`rounded-2xl border p-4 text-sm ${
+                            note.verdict === 'incorrect'
+                              ? 'border-[var(--au-danger-border)] bg-[var(--au-danger-surface)]'
+                              : 'border-[#DDD6FE] bg-[#F5F3FF]'
+                          }`}
+                        >
+                          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class={`font-bold ${note.verdict === 'incorrect' ? 'text-[var(--au-danger-text)]' : 'text-[#5B21B6]'}`}>
+                              {formatVerdictLabelPt(note.verdict)}
+                            </span>
+                            <span class="text-[var(--au-text-muted)]">{formatIsoDatePt(note.updated_at)}</span>
+                          </div>
+                          <p class="mt-2 leading-6 text-[var(--au-text-primary)]">{note.nuance_comment}</p>
+                          <p class="mt-2 text-xs text-[var(--au-text-secondary)]">
+                            {noteHref && note.full_name ? (
+                              <a href={noteHref} class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                                {note.full_name}
+                              </a>
+                            ) : (
+                              <span>Médico verificado (perfil privado)</span>
+                            )}
+                            {noteIsFounderCurator
+                              ? ` · ${getFounderCuratorRoleLabel(true)}`
+                              : noteLicenses.length > 0 && ` · ${noteLicenses[0]}`}
+                          </p>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {featuredValidators.length > 0 && (
+                  <div class="mt-6 border-t border-[#E2E8F0] pt-5">
+                    <h3 class="text-sm font-bold text-[var(--au-text-primary)]">
+                      Médicos verificados em destaque ({featuredValidators.length} / {consensus.featured_validators_limit})
+                    </h3>
+                    <ul class="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                      {featuredValidators.map((validator, index) => {
+                        const isFounderCurator = isFounderCuratorPresentation(validator);
+                        const valLicenses = isFounderCurator ? [] : formatValidatorLicenses(validator);
+                        const valLocation = formatValidatorLocationPt(validator);
+                        const valAvatarUrl = sanitizePublicAvatarUrl(validator.avatar_url);
+                        const valInitials = computeValidatorInitials(validator.full_name);
+                        const valHref = buildDoctorProfileHref({
+                          id: validator.doctor_id,
+                          care_country: validator.care_country,
+                          first_name: validator.first_name,
+                          last_name: validator.last_name,
+                          full_name: validator.full_name,
+                        });
+                        return (
+                          <li
+                            class="vdm-card-reveal au-interactive rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 shadow-[var(--au-elevation-card)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-surface)]"
+                            style={`--vdm-stagger-index: ${Math.min(index, 8)};`}
+                          >
+                            <div class="flex items-start gap-3">
+                              <a href={valHref} class="au-focus-ring shrink-0 rounded-full" aria-label={validator.full_name}>
+                                {valAvatarUrl ? (
+                                  <img
+                                    src={valAvatarUrl}
+                                    alt={`Foto profissional de ${validator.full_name}`}
+                                    width="44"
+                                    height="44"
+                                    loading="lazy"
+                                    decoding="async"
+                                    class="h-11 w-11 rounded-full border border-[#E2E8F0] bg-[var(--au-bg)] object-cover"
+                                  />
+                                ) : (
+                                  <span
+                                    aria-hidden="true"
+                                    class={`inline-flex h-11 w-11 items-center justify-center rounded-full border text-xs font-bold ${
+                                      isFounderCurator
+                                        ? 'border-[#F0ABFC] bg-[#FDF4FF] text-[#86198F]'
+                                        : 'border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-accent-text)]'
+                                    }`}
+                                  >
+                                    {valInitials}
+                                  </span>
+                                )}
+                              </a>
+                              <div class="min-w-0 flex-1">
+                                <a
+                                  href={valHref}
+                                  class="au-focus-ring break-words rounded text-sm font-semibold text-[var(--au-text-primary)] transition-colors motion-reduce:transition-none hover:text-[var(--au-accent-text)]"
+                                >
+                                  {validator.full_name}
+                                </a>
+                                {isFounderCurator ? (
+                                  <>
+                                    <div class="mt-1">
+                                      <span class="inline-flex items-center gap-1.5 rounded-full border border-[#F0ABFC] bg-[#FDF4FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#86198F]">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-icon-other)]" aria-hidden="true" />
+                                        {getFounderCuratorRoleLabel(true)}
+                                      </span>
+                                    </div>
+                                    <p class="mt-1 text-xs font-medium text-[var(--au-text-muted)]">
+                                      {valLocation}
+                                    </p>
+                                  </>
+                                ) : (
+                                  <>
+                                    {validator.specialty && (
+                                      <p class="mt-0.5 text-xs text-[var(--au-text-secondary)]">{validator.specialty}</p>
+                                    )}
+                                    <p class="mt-1.5 break-words text-xs font-medium text-[var(--au-text-secondary)]">
+                                      {valLicenses.join(' · ') || 'Registro verificado'} · {valLocation}
+                                    </p>
+                                  </>
+                                )}
+                                <p class="mt-2">
+                                  <span class={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${getVerdictBadgeClass(validator.verdict)}`}>
+                                    {formatVerdictLabelPt(validator.verdict)}
+                                  </span>
+                                </p>
+                                {validator.nuance_comment && (
+                                  <p class="mt-1.5 text-xs leading-5 text-[var(--au-text-secondary)]">“{validator.nuance_comment}”</p>
+                                )}
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            </article>
+
+            <aside class="min-w-0 space-y-5 lg:col-span-4">
+              <section class="vdm-reveal vdm-reveal-delay-1 rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-icon-rx)]"
+                    aria-hidden="true"
+                  >
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3" />
+                      <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4" />
+                      <circle cx="20" cy="10" r="2" />
+                    </svg>
+                  </span>
+                  <p class="text-xs font-bold uppercase tracking-wide text-[var(--au-accent-text)]">Orientação médica</p>
+                </div>
+                <h2 class="mt-3 text-lg font-bold text-[var(--au-text-primary)]">Você faz uso desses medicamentos?</h2>
+                <p class="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                  Um médico habilitado pode avaliar seu caso completo, horários, doses e alternativas seguras por videoconsulta.
+                </p>
+                <a
+                  href="/consulta-medica-online"
+                  class="au-interactive-strong au-press au-focus-ring mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-4 py-3 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+                >
+                  Solicitar consulta online
+                </a>
+                <p class="mt-3 text-xs leading-5 text-[var(--au-text-muted)]">
+                  Esta página tem caráter informativo e não substitui a conduta médica individualizada nem garante emissão de receita.
+                </p>
+              </section>
+
+              <section class="vdm-reveal vdm-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success)]"
+                    aria-hidden="true"
+                  >
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <h2 class="text-base font-bold text-[var(--au-text-primary)]">Para médicos verificados</h2>
+                </div>
+                <p class="mt-2.5 text-sm leading-6 text-[var(--au-text-secondary)]">
+                  Médicos com CRM validado podem revisar esta interação, acrescentar ressalvas clínicas ou registrar um desacordo rastreável.
+                </p>
+                <a
+                  href="/doctors/vademecum"
+                  class="au-interactive au-press au-focus-ring mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+                >
+                  Validar no portal médico
+                </a>
+              </section>
+
+              {relatedPtInteractions.length > 0 && (
+                <section class="vdm-reveal vdm-reveal-delay-3 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+                  <div class="flex items-center gap-2.5">
+                    <span
+                      class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[var(--au-icon-orders)]"
+                      aria-hidden="true"
+                    >
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                        <polyline points="2 17 12 22 22 17" />
+                        <polyline points="2 12 12 17 22 12" />
+                      </svg>
+                    </span>
+                    <h2 class="text-base font-bold text-[var(--au-text-primary)]">Interações relacionadas em português</h2>
+                  </div>
+                  <ul class="mt-3.5 space-y-2.5">
+                    {relatedPtInteractions.map((rel) => {
+                      const relSev = formatSeverityMetaPt(rel.severityTier);
+                      return (
+                        <li>
+                          <a
+                            href={buildPtInteractionHref(rel.ptSlug)}
+                            class="au-interactive au-focus-ring flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] p-3 text-sm hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+                          >
+                            <span class="min-w-0 break-words font-semibold text-[var(--au-text-primary)]">{rel.drugANamePt} + {rel.targetNamePt}</span>
+                            <span class={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold ${relSev.badgeClass}`}>
+                              {relSev.shortLabel}
+                            </span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <div class="mt-4 flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-3 text-xs">
+                    <a href="/br/vademecum" class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                      Ver todas em PT-BR →
+                    </a>
+                    <a href="/br/vademecum/dados" class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]">
+                      Dados citáveis e API →
+                    </a>
+                  </div>
+                </section>
+              )}
+            </aside>
+          </div>
+        </>
+      ) : (
+        <section class="vdm-reveal mx-auto max-w-xl rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-8 text-center shadow-[var(--au-elevation-card)]">
+          <div class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] text-[var(--au-icon-rx)]" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" x2="12" y1="16" y2="12" />
+              <line x1="12" x2="12.01" y1="8" y2="8" />
+            </svg>
+          </div>
+          <h1 class="mt-4 text-2xl font-bold text-[var(--au-text-primary)]">Interação não disponível em português</h1>
+          <p class="mt-3 text-sm leading-6 text-[var(--au-text-secondary)]">
+            Esta ficha não está disponível na seleção de interações com tradução curada em português do Brasil.
+          </p>
+          <div class="mt-6 flex flex-wrap justify-center gap-3">
+            <a
+              href="/br/vademecum"
+              class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+            >
+              Voltar ao índice PT-BR
+            </a>
+            <a
+              href="/vademecum"
+              hreflang="es-AR"
+              class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-5 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+            >
+              Ver catálogo completo em espanhol
+            </a>
+          </div>
+        </section>
+      )}
+    </div>
+  </main>
+
+  <style>
+    @keyframes vdm-clinical-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .vdm-reveal {
+      animation: vdm-clinical-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+    }
+
+    .vdm-reveal-delay-1 {
+      animation-delay: 50ms;
+    }
+
+    .vdm-reveal-delay-2 {
+      animation-delay: 100ms;
+    }
+
+    .vdm-reveal-delay-3 {
+      animation-delay: 150ms;
+    }
+
+    .vdm-card-reveal {
+      animation: vdm-clinical-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+      animation-delay: calc(80ms + var(--vdm-stagger-index, 0) * 35ms);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vdm-reveal,
+      .vdm-reveal-delay-1,
+      .vdm-reveal-delay-2,
+      .vdm-reveal-delay-3,
+      .vdm-card-reveal {
+        animation: none;
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+
+  <Footer localeOverride="pt" />
+</Layout>
