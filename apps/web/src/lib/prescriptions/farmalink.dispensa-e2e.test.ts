@@ -1172,9 +1172,9 @@ describe('Farmalink 6/6: E2E emisión-consulta-dispensa supervisado (offline, mo
   });
 
   it('blocks pharmacy dispensation on failed validation, missing controlled check, foreign pharmacist or unverified commit', async () => {
-    // Farmacéutico extranjero (BR) no puede reclamar orden AR
+    // Farmacéutico extranjero (BR) en farmacia AR es rechazado primero como not_pharmacist (fail-closed)
     const foreignClaim = await dispensationService.claimOrder(db, BR_PHARMACIST_USER_ID, ORDER_ID);
-    expect(foreignClaim).toEqual({ ok: false, error: { code: 'order_not_in_pharmacy' } });
+    expect(foreignClaim).toEqual({ ok: false, error: { code: 'not_pharmacist' } });
 
     // Medicación controlada exige validación adicional controlled_substance
     store.dispensationOrders[0].medication = 'ALPRAZOLAM 0.5 MG';
