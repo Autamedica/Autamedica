@@ -337,9 +337,9 @@ export async function fetchDoctorValidationsLibraryEntries(
     const libraryEntries: DoctorValidationLibraryEntry[] = [];
     for (const row of rows) {
       const interaction = unwrapSingle(row.interaction);
+      if (!interaction) continue;
       if (
-        !interaction
-        || interaction.publication_status !== 'approved_published'
+        interaction.publication_status !== 'approved_published'
         || interaction.validation_status !== 'validated'
       ) {
         continue;
