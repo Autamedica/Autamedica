@@ -253,8 +253,8 @@ export async function buildSectionSitemapEntries(
   if (section === 'medicos') {
     const dynamicEntries = await fetchPublicVademecumSitemapEntries(env);
     return {
-      entries: dynamicEntries.doctors.map((doctor) => ({
-        urlPath: buildDoctorProfileHref(doctor),
+      entries: resolveCleanDoctorSlugs(dynamicEntries.doctors).map((doctor) => ({
+        urlPath: doctor.href,
         priority: '0.75',
         changefreq: 'weekly',
         lastmod: doctor.lastmod,

@@ -256,7 +256,8 @@ describe('SEO P0 indexation controls (#1365)', () => {
         locals: {},
       } as unknown as Parameters<typeof getSectionSitemap>[0]);
       const medicosXml = await medicosRes.text();
-      expect(medicosXml).toContain('/ar/medicos/');
+      expect(medicosXml).toContain('<loc>https://www.autamedica.com/ar/medicos/ana-gomez</loc>');
+      expect(medicosXml).not.toContain('11111111-1111-4111-8111-111111111111');
 
       const invalidRes = await getSectionSitemap({
         params: { section: 'unknown' },
