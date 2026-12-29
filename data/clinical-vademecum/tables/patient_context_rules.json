@@ -5067,6 +5067,161 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH36-021",
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1344-1345, 1352",
+    "source_section": "Eptifibatida en insuficiencia renal moderada-grave (CrCl <50 mL/min sin diálisis)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EPTIFIBATIDA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "eptifibatide_crcl_lt_50_halve_infusion",
+    "condition_label_es": "Insuficiencia renal con CrCl <50 mL/min sin diálisis (eptifibatida: reducir infusión a 1 mcg/kg/min)",
+    "threshold_spec": "CrCl <50 mL/min sin dependencia de diálisis: reducir infusión de mantenimiento de 2 a 1 mcg/kg/min (DailyMed §§2.1-2.2)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación plasmática por eliminación renal predominante con mayor riesgo de hemorragia mayor si se mantiene la infusión plena de 2 mcg/kg/min.",
+    "mechanism": "Eliminación renal predominante de eptifibatida (~50% del aclaramiento total).",
+    "dose_adjustment_rule": "En CrCl <50 mL/min (sin dependencia de diálisis), reducir la infusión de mantenimiento a 1 mcg/kg/min (verificar esquema de bolo según indicación SCA/ICP; DailyMed Eptifibatide §§2.1-2.2, setid c0781dae-3ef6-4cab-b084-01d2e45f3764).",
+    "action_now": "Calcular CrCl antes de iniciar eptifibatida; reducir infusión continua a 1 mcg/kg/min si CrCl <50 mL/min y confirmar ausencia de diálisis.",
+    "monitoring_required": "Creatinina/CrCl, hemoglobina, signos de sangrado y recuento plaquetario.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1344-1345, 1352; DailyMed Eptifibatide §§2.1 y 2.2 (setid c0781dae-3ef6-4cab-b084-01d2e45f3764, eff. 2026-10-02).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH36-022",
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1335-1336, 1350",
+    "source_section": "Edoxabán - Ajuste a 30 mg/día (CrCl 15-50 en FA/TEV; peso <=60 kg o P-gp en TVP/EP)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EDOXABAN",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "edoxaban_renal_weight_pgp_adjust",
+    "condition_label_es": "Ajuste de dosis de edoxabán (CrCl 15-50 mL/min en FA/TEV; peso <=60 kg o P-gp en TVP/EP; evitar CrCl <15)",
+    "threshold_spec": "FA y TVP/EP: CrCl 15-50 mL/min reducir 60->30 mg VO/día, CrCl <15 mL/min evitar; TVP/EP (prospecto EE.UU. SAVAYSA §2.2): reducir 60->30 mg VO/día también si peso <=60 kg o inhibidores seleccionados de P-gp (verificar criterios regionales para FA en AR/BR)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Exposición aumentada por menor eliminación renal (~50%), bajo peso corporal o inhibición de P-gp con mayor riesgo hemorrágico.",
+    "mechanism": "Aclaramiento renal directo (~50%) y transporte dependiente de glicoproteína P (P-gp).",
+    "dose_adjustment_rule": "Prospecto EE.UU. SAVAYSA §§2.1-2.2 (setid e77d3400-56ad-11e3-949a-0800200c9a66): reducir de 60 a 30 mg VO cada 24 h en FA no valvular y TVP/EP si CrCl 15-50 mL/min, y en TVP/EP si peso <=60 kg o uso de inhibidores seleccionados de P-gp; evitar si CrCl <15 mL/min o diálisis (verificar prospecto local si la jurisdicción extiende peso/P-gp a FA).",
+    "action_now": "Confirmar indicación (FA vs TVP/EP), CrCl, peso corporal y comedicación P-gp; ajustar a 30 mg/día o evitar si CrCl <15 mL/min.",
+    "monitoring_required": "CrCl basal y periódico, signos de sangrado y hemoglobina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-APIXABAN",
+        "inn_es": "Apixabán",
+        "rationale": "Menor excreción renal (~27%) cuando se requiere anticoagulación oral en deterioro renal avanzado."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "weight_le_60kg",
+      "pgp_inhibitor",
+      "dialysis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1335-1336, 1350; DailyMed SAVAYSA §§2.1-2.2 (setid e77d3400-56ad-11e3-949a-0800200c9a66, eff. 2025-07-10).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH36-023",
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1341, 1351",
+    "source_section": "Prasugrel en edad >=75 años (generalmente desaconsejado salvo alto riesgo)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PRASUGREL",
+    "family_id": null,
+    "context_domain": "age_elderly",
+    "condition_key": "prasugrel_age_ge_75_avoid",
+    "condition_label_es": "Edad >=75 años con prasugrel (generalmente desaconsejado salvo alto riesgo)",
+    "threshold_spec": "Edad >=75 años: generalmente desaconsejado salvo excepciones de alto riesgo (diabetes o IAM previo; DailyMed Recuadro y §2)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor incidencia de hemorragia fatal e intracraneal y beneficio clínico neto incierto en adultos >=75 años.",
+    "mechanism": "Inhibición irreversible potente de P2Y12 con mayor fragilidad vascular y riesgo hemorrágico en edad >=75 años.",
+    "dose_adjustment_rule": "Uso generalmente desaconsejado desde los 75 años (frontera >=75 años), salvo en pacientes de alto riesgo (diabetes mellitus o antecedente de IAM) en quienes el beneficio isquémico pueda superar el riesgo hemorrágico (DailyMed Prasugrel Recuadro y §2, setid f51e64e0-f556-65d0-a876-fb709aaeefea).",
+    "action_now": "En pacientes >=75 años preferir clopidogrel o ticagrelor (si sin HIC previa); reservar prasugrel solo a excepciones de alto riesgo bajo criterio cardiológico.",
+    "monitoring_required": "Signos de sangrado intracraneal o gastrointestinal y hemoglobina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CLOPIDOGREL",
+        "inn_es": "Clopidogrel",
+        "rationale": "Menor tasa de hemorragias graves/letales en adultos >=75 años."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 75.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly",
+      "age_ge_75"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1341, 1351; DailyMed Prasugrel Recuadro y §2 (setid f51e64e0-f556-65d0-a876-fb709aaeefea, eff. 2026-11-06).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH36-024",
+    "source_chapter_id": "CH-36",
+    "source_pages": "pp. 1341, 1351",
+    "source_section": "Prasugrel en peso corporal <60 kg (considerar 5 mg/día)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PRASUGREL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "prasugrel_weight_lt_60kg_reduce",
+    "condition_label_es": "Peso corporal <60 kg con prasugrel (considerar mantenimiento 5 mg/día)",
+    "threshold_spec": "Peso <60 kg: considerar reducir mantenimiento de 10 mg a 5 mg VO cada 24 h (DailyMed Prasugrel §2)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor exposición al metabolito activo con incremento del riesgo hemorrágico en pacientes <60 kg.",
+    "mechanism": "Mayor concentración sistémica del metabolito activo de prasugrel por menor volumen de distribución.",
+    "dose_adjustment_rule": "En pacientes con peso <60 kg considerar reducir la dosis de mantenimiento de 10 mg a 5 mg VO cada 24 h (no constituye contraindicación; DailyMed Prasugrel §2, setid f51e64e0-f556-65d0-a876-fb709aaeefea).",
+    "action_now": "Verificar peso corporal; en pacientes <60 kg valorar reducir mantenimiento a 5 mg VO cada 24 h y vigilar sangrado.",
+    "monitoring_required": "Signos clínicos de sangrado y hemoglobina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "weight_kg",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "weight_lt_60kg"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1341, 1351; DailyMed Prasugrel §2 (setid f51e64e0-f556-65d0-a876-fb709aaeefea, eff. 2026-11-06).",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-CH42-001",
     "source_chapter_id": "CH-42",
     "source_pages": "pp. 1544, 1552",
@@ -6254,6 +6409,774 @@
     ],
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), pp. 1538, 1553, 1555; DailyMed Ibuprofen Fetal Toxicity Warning (setid 898a1aed-336f-4208-9e0b-b89c48407c27, eff. 2026-10-09).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-001",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1610",
+    "source_section": "Poblaciones pediátrica y geriátrica",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "context_domain": "age_pediatric",
+    "condition_key": "pediatric_first_gen_h1_otc_under_4y_avoid",
+    "condition_label_es": "Niños pequeños (<4 años; alerta FDA <2 años) y edad escolar: evitar H1 de 1.ª generación y mezclas OTC",
+    "threshold_spec": "Edad <4 años (FDA recomienda no usar mezclas OTC para tos/resfriado en <2 años; fabricantes etiquetan no usar en <4 años; p. 1610)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Eventos adversos graves y defunciones asociados a mezclas OTC con antihistamínicos en niños pequeños; en niños escolares deterioran el aprendizaje y rendimiento escolar y en sobredosis provocan excitación central y convulsiones (pp. 1605, 1610).",
+    "mechanism": "Alta penetración en el SNC, inmadurez metabólica y susceptibilidad pediátrica a excitación paradójica/convulsiones y depresión respiratoria.",
+    "dose_adjustment_rule": "Evitar mezclas OTC para tos/resfriado en <4 años (estrictamente <2 años) y evitar H1 de 1.ª generación en población pediátrica; emplear H1 de 2.ª generación en formulaciones pediátricas aprobadas.",
+    "action_now": "Reemplazar por antagonista H1 de segunda generación apropiado para la edad (cetirizina, levocetirizina, loratadina o fexofenadina en jarabe/masticables).",
+    "monitoring_required": "Signos de excitación paradójica, somnolencia o depresión respiratoria.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "H1 de 2.ª generación aprobado por FDA en formulaciones pediátricas sin sedación escolar (p. 1610)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 4.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pediatric"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1610.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-002",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1624; Cap. 54 p. 2079",
+    "source_section": "Cuadro resumen: Prometazina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PROMETAZINA",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "promethazine_under_2y_respiratory_depression_contra",
+    "condition_label_es": "Contraindicación absoluta de prometazina en niños menores de 2 años",
+    "threshold_spec": "Edad <2 años (p. 1624; Cap. 54 p. 2079)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de depresión respiratoria letal en niños pequeños, especialmente menores de 2 años.",
+    "mechanism": "Potente depresión central respiratoria mediada por fenotiazina sedante con bloqueo H1/muscarínico.",
+    "dose_adjustment_rule": "CONTRAINDICADO en niños <2 años; en >=2 años utilizar la dosis mínima eficaz y evitar combinación con otros depresores respiratorios.",
+    "action_now": "Suspender o rechazar la prescripción de prometazina en <2 años y utilizar alternativa antiemética o antialérgica segura.",
+    "monitoring_required": "Frecuencia respiratoria y oximetría si hubo exposición accidental.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Antiemético 5-HT3 sin riesgo de depresión respiratoria pediátrica letal."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 2.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pediatric"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1624; Cap. 54 p. 2079; Cap. 54 p. 2079.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-003",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1624",
+    "source_section": "Cuadro resumen: Meclizina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-MECLIZINA",
+    "family_id": null,
+    "context_domain": "age_pediatric",
+    "condition_key": "meclizine_children_avoid",
+    "condition_label_es": "Meclizina: no usar en niños (<12 años)",
+    "threshold_spec": "Población pediátrica (<12 años; Cuadro Resumen p. 1624 indica 'no usar en niños')",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Seguridad y eficacia no establecidas en niños; riesgo de sedación prolongada (12-24 h) y efectos anticolinérgicos/excitación paradójica.",
+    "mechanism": "Penetración central prolongada y bloqueo antimuscarínico en población pediátrica.",
+    "dose_adjustment_rule": "No prescribir meclizina en niños.",
+    "action_now": "Evitar meclizina en pediatría y evaluar medidas no farmacológicas o alternativas pediátricas apropiadas.",
+    "monitoring_required": "Estado neurológico si existe exposición accidental.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Alternativa antiemética estudiada en pediatría cuando se trata de emesis aguda."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": "<",
+    "rule_min_value": 12.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pediatric"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-004",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1610",
+    "source_section": "Población geriátrica y riesgo acumulado de demencia",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "context_domain": "age_elderly",
+    "condition_key": "elderly_ge_65y_anticholinergic_dementia_risk",
+    "condition_label_es": "Adultos mayores (>=65 años): riesgo acumulado de demencia/Alzheimer con H1 de 1.ª generación",
+    "threshold_spec": "Edad >=65 años (estudio prospectivo a 10 años, Gray et al., 2015; p. 1610)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Relación dosis-respuesta acumulada significativa entre el uso de anticolinérgicos fuertes (entre los más comunes, los antagonistas H1 de 1.ª generación) y el desarrollo de demencia incidente, especialmente enfermedad de Alzheimer (p. 1610).",
+    "mechanism": "Bloqueo muscarínico central sostenido y sedación en cerebro envejecido con reserva colinérgica reducida.",
+    "dose_adjustment_rule": "Evitar antagonistas H1 de primera generación en >=65 años (especialmente si hay deterioro cognitivo); preferir H1 de segunda generación.",
+    "action_now": "Sustituir cualquier H1 de primera generación (incluidos inductores del sueño OTC con difenhidramina/doxilamina) por H1 de segunda generación si la indicación es alergia.",
+    "monitoring_required": "Función cognitiva, caídas y revisión de carga anticolinérgica total.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Sin actividad anticolinérgica ni penetración cerebral (p. 1610-1611)."
+      },
+      {
+        "drug_id": "DRG-DESLORATADINA",
+        "inn_es": "Desloratadina",
+        "rationale": "Antagonista H1 de 2.ª generación seguro en mayores de 65 años."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "age_years",
+    "rule_operator": ">=",
+    "rule_min_value": 65.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "elderly"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "F03",
+      "G30"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1610.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-005",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: lactancia materna",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "context_domain": "lactation",
+    "condition_key": "first_gen_h1_lactation_infant_sedation",
+    "condition_label_es": "Lactancia materna: sedación, irritabilidad o depresión respiratoria neonatal con H1 de 1.ª generación",
+    "threshold_spec": "Lactancia materna activa (p. 1609)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Los antihistamínicos de primera generación excretados en leche materna pueden provocar irritabilidad, somnolencia o depresión respiratoria en el lactante (p. 1609).",
+    "mechanism": "Paso a leche materna de moléculas lipófilas capaces de atravesar la barrera hematoencefálica inmadura del lactante.",
+    "dose_adjustment_rule": "Evitar antagonistas H1 de primera generación durante la lactancia; preferir H1 de segunda generación con baja penetración central (loratadina o cetirizina).",
+    "action_now": "Cambiar a loratadina o cetirizina si la madre lactante requiere tratamiento antihistamínico.",
+    "monitoring_required": "Signos de sedación, rechazo del alimento o irritabilidad en el lactante.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "H1 de 2.ª generación no sedante con perfil más favorable en lactancia."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "lactation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-006",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608",
+    "source_section": "ADME: enfermedad hepática grave",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "context_domain": "hepatic",
+    "condition_key": "first_gen_h1_severe_liver_disease_accumulation",
+    "condition_label_es": "Enfermedad hepática grave: eliminación enlentecida de antagonistas H1 metabolizados por CYP",
+    "threshold_spec": "Hepatopatía grave / cirrosis (p. 1608)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica por disminución del aclaramiento CYP hepático, precipitando sedación profunda, confusión o encefalopatía hepática.",
+    "mechanism": "Todos los antagonistas H1 de primera generación se metabolizan extensamente por CYP y se eliminan más lentamente en enfermedad hepática grave (p. 1608).",
+    "dose_adjustment_rule": "Evitar o reducir sustancialmente la dosis de H1 de primera generación en hepatopatía grave; elegir fexofenadina o levocetirizina (<10% metabolismo hepático).",
+    "action_now": "Sustituir por antagonista H1 de segunda generación con metabolismo hepático mínimo.",
+    "monitoring_required": "Nivel de conciencia y signos precoces de encefalopatía hepática.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Metabolismo hepático insignificante (~8%), excretada inalterada en heces (pp. 1608, 1625)."
+      },
+      {
+        "drug_id": "DRG-LEVOCETIRIZINA",
+        "inn_es": "Levocetirizina",
+        "rationale": "Metabolismo hepático ~1% (p. 1624)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-007",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1608; APP-01 p. 2894",
+    "source_section": "ADME: excreción renal de levocetirizina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-LEVOCETIRIZINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "levocetirizine_renal_impairment_dose_reduction",
+    "condition_label_es": "Insuficiencia renal: reducción obligatoria de dosis de levocetirizina",
+    "threshold_spec": "CLcr <50 mL/min o enfermedad renal moderada a grave (APP-01 p. 2894: ↓ CL/F y ↑ t1/2 en RD)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación del fármaco inalterado con somnolencia, fatiga y sequedad bucal.",
+    "mechanism": "Levocetirizina tiene <10% de metabolismo (~1% CYP) y 68.1 ± 10.2% de excreción urinaria inalterada (p. 1608; APP-01 p. 2894).",
+    "dose_adjustment_rule": "Reducir dosis (2.5 mg VO/día en IR leve-moderada o 2.5 mg en días alternos en IR moderada-grave) y evitar en nefropatía terminal; considerar fexofenadina/loratadina.",
+    "action_now": "Ajustar la dosis según depuración de creatinina o sustituir por fexofenadina.",
+    "monitoring_required": "Función renal (CLcr/TFGe) y somnolencia.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Eliminación predominantemente fecal (85% inalterada en heces vs 68% renal en levocetirizina; APP-01 pp. 2894, 2913)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608; APP-01 p. 2894; APP-01 p. 2894.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-008",
+    "source_chapter_id": "CH-43",
+    "source_pages": "APP-01 p. 2913",
+    "source_section": "ADME: insuficiencia renal y fexofenadina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FEXOFENADINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "fexofenadine_renal_impairment_prolonged_t12",
+    "condition_label_es": "Insuficiencia renal: prolongación de semivida de fexofenadina",
+    "threshold_spec": "CLcr <50 mL/min (APP-01 p. 2913 documenta ↑ t1/2 incluso en deterioro renal leve)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Incremento de la semivida y acumulación plasmática moderada pese a su excreción predominantemente fecal (12% urinaria inalterada).",
+    "mechanism": "Reducción del componente renal de eliminación y cambios de transporte en enfermedad renal (APP-01 p. 2913).",
+    "dose_adjustment_rule": "Iniciar con dosis menor de 60 mg VO una vez al día en pacientes con deterioro renal.",
+    "action_now": "Ajustar pauta inicial a 60 mg/día en insuficiencia renal.",
+    "monitoring_required": "Tolerancia clínica y función renal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Excreción urinaria inalterada insignificante (espaciar solo en IR grave)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), APP-01 p. 2913; APP-01 p. 2913.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-009",
+    "source_chapter_id": "CH-43",
+    "source_pages": "APP-01 p. 2929",
+    "source_section": "ADME: aclaramiento de desloratadina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DESLORATADINA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "desloratadine_hepatic_renal_reduced_clearance",
+    "condition_label_es": "Hepatopatía o insuficiencia renal: reducción del aclaramiento de desloratadina",
+    "threshold_spec": "Hepatopatía crónica o enfermedad renal (APP-01 p. 2929: ↓ CL/F en RD y hepatopatía)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento de exposición de desloratadina (t1/2 basal 21-24 h), acentuado en el 7%-20% de individuos metabolizadores lentos.",
+    "mechanism": "Eliminación dependiente de metabolismo hepático hacia 3-hidroxidesloratadina y excreción posterior de conjugados (APP-01 p. 2929).",
+    "dose_adjustment_rule": "Iniciar con pauta espaciada (5 mg VO en días alternos) en hepatopatía crónica o insuficiencia renal significativa.",
+    "action_now": "Espaciar dosificación a días alternos o vigilar somnolencia y fatiga.",
+    "monitoring_required": "Somnolencia y perfil hepático/renal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-FEXOFENADINA",
+        "inn_es": "Fexofenadina",
+        "rationale": "Metabolismo hepático mínimo (~8%)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "ckd"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K74",
+      "N18"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), APP-01 p. 2929; APP-01 p. 2929.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-010",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-AZELASTINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "azelastine_pregnancy_animal_teratogenicity",
+    "condition_label_es": "Embarazo: señal de teratogenicidad animal con azelastina",
+    "threshold_spec": "Embarazo confirmado o sospechado (p. 1609)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Goodman 14e p. 1609 señala que azelastina presentó efectos teratogénicos en estudios animales (aunque revisiones sistemáticas en humanos no muestran un riesgo mayor de defectos congénitos mayores).",
+    "mechanism": "Paso placentario potencial de antihistamínicos H1 con señal preclínica en animales (p. 1609).",
+    "dose_adjustment_rule": "Evitar azelastina durante el embarazo salvo beneficio claro; preferir loratadina, cetirizina o clorfenamina (sin teratogenicidad animal citada en p. 1609).",
+    "action_now": "Reemplazar por loratadina o cetirizina si se requiere terapia antihistamínica en gestante.",
+    "monitoring_required": "Evaluación obstétrica beneficio-riesgo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "Sin efectos teratogénicos en estudios animales ni señales mayores en humanos (p. 1609)."
+      },
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "Sin teratogenicidad animal reportada en Goodman p. 1609."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-011",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1609",
+    "source_section": "Efectos adversos: embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-FEXOFENADINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "fexofenadine_pregnancy_animal_teratogenicity",
+    "condition_label_es": "Embarazo: señal de teratogenicidad animal con fexofenadina",
+    "threshold_spec": "Embarazo confirmado o sospechado (p. 1609)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Fexofenadina presentó efectos teratogénicos en estudios animales (p. 1609), a diferencia de loratadina y cetirizina.",
+    "mechanism": "Paso placentario con señal preclínica en modelos animales (p. 1609).",
+    "dose_adjustment_rule": "Preferir loratadina o cetirizina cuando se requiera un antagonista H1 de segunda generación durante el embarazo.",
+    "action_now": "Sustituir fexofenadina por loratadina o cetirizina en pacientes embarazadas.",
+    "monitoring_required": "Seguimiento obstétrico habitual.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LORATADINA",
+        "inn_es": "Loratadina",
+        "rationale": "H1 de 2.ª generación sin señal teratogénica animal (p. 1609)."
+      },
+      {
+        "drug_id": "DRG-CETIRIZINA",
+        "inn_es": "Cetirizina",
+        "rationale": "H1 de 2.ª generación sin señal teratogénica animal (p. 1609)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-012",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1624",
+    "source_section": "Cuadro resumen: Prometazina y umbral convulsivo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PROMETAZINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "promethazine_seizure_disorder_threshold_lowering",
+    "condition_label_es": "Epilepsia o antecedente de convulsiones: descenso del umbral convulsivo por prometazina",
+    "threshold_spec": "Antecedente de epilepsia o crisis convulsivas (p. 1624)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Prometazina puede reducir el umbral convulsivo y precipitar crisis comiciales (p. 1624).",
+    "mechanism": "Actividad fenotiazínica central que disminuye el umbral de descarga epileptiforme.",
+    "dose_adjustment_rule": "Evitar prometazina en pacientes con epilepsia o predisposición a convulsiones; emplear ondansetrón o H1 de segunda generación.",
+    "action_now": "Reemplazar prometazina por alternativa sin descenso del umbral convulsivo.",
+    "monitoring_required": "Vigilancia neurológica y actividad comicial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ONDANSETRON",
+        "inn_es": "Ondansetrón",
+        "rationale": "Antiemético de elección sin efecto fenotiazínico proconvulsivante."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "epilepsy",
+      "seizure_history"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "G40"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1624.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-013",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1604, 1608",
+    "source_section": "Anafilaxia sistémica, angioedema laríngeo y asma",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
+    "context_domain": "comorbidity",
+    "condition_key": "anaphylaxis_or_asthma_h1_not_first_line",
+    "condition_label_es": "Anafilaxia sistémica, angioedema laríngeo o asma agudo: H1 NO son tratamiento de primera línea",
+    "threshold_spec": "Anafilaxia, angioedema laríngeo o broncoespasmo asmático agudo (pp. 1604, 1608)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Retrasar la epinefrina en anafilaxia/angioedema grave o usar antihistamínicos H1 como monoterapia en asma bronquial conlleva riesgo vital por persistencia de hipotensión y broncoconstricción mediadas por leucotrienos, PAF y otros autacoides.",
+    "mechanism": "La histamina es solo uno de múltiples mediadores liberados por mastocitos; los antagonistas H1 no revierten eficazmente la hipotensión anafiláctica ni el broncoespasmo asmático (pp. 1604, 1608).",
+    "dose_adjustment_rule": "En anafilaxia/angioedema laríngeo administrar EPINEFRINA IM de inmediato (los H1 son solo adyuvantes subordinados); en asma usar broncodilatadores β2 y corticoides.",
+    "action_now": "Indicar epinefrina IM inmediata en anafilaxia y salbutamol/corticoides en crisis asmática; nunca retrasarlos por administrar un antihistamínico H1.",
+    "monitoring_required": "Vía aérea, presión arterial, saturación de oxígeno y broncoespasmo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ADRENALINA",
+        "inn_es": "Adrenalina (epinefrina)",
+        "rationale": "Base obligatoria del tratamiento de anafilaxia sistémica y angioedema laríngeo grave (p. 1608)."
+      },
+      {
+        "drug_id": "DRG-SALBUTAMOL",
+        "inn_es": "Salbutamol",
+        "rationale": "Broncodilatador β2 de rescate eficaz en asma agudo."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "anaphylaxis",
+      "severe_angioedema",
+      "acute_asthma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "T78.2",
+      "T78.3",
+      "J45"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1604, 1608.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-014",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1612",
+    "source_section": "Antagonistas H3: disfunción hepática",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PITOLISANT",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "pitolisant_moderate_severe_hepatic_impairment",
+    "condition_label_es": "Insuficiencia hepática moderada (ajuste) y grave Child-Pugh C (contraindicado) con pitolisant",
+    "threshold_spec": "Child-Pugh C (contraindicado); Child-Pugh B (máx. 17.8 mg/día tras 14 días; FDA label Wakix sec. 2.4)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Aumento pronunciado de la exposición sistémica a pitolisant con riesgo elevado de prolongación del intervalo QTc y arritmias.",
+    "mechanism": "Eliminación predominantemente metabólica hepática (CYP2D6/CYP3A4).",
+    "dose_adjustment_rule": "CONTRAINDICADO en Child-Pugh C; en Child-Pugh B iniciar 8.9 mg/día y escalar como máximo a 17.8 mg/día después de 14 días.",
+    "action_now": "Evitar pitolisant en hepatopatía grave (Child-Pugh C) y limitar estrictamente a 17.8 mg/día en Child-Pugh B.",
+    "monitoring_required": "Pruebas hepáticas y ECG (QTc).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-015",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1612",
+    "source_section": "Antagonistas H3: insuficiencia renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PITOLISANT",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "pitolisant_renal_impairment_egfr_lt_60",
+    "condition_label_es": "Insuficiencia renal (TFGe <60 mL/min): reducción de dosis máxima de pitolisant",
+    "threshold_spec": "eGFR <60 mL/min/1.73 m2 (máx. 17.8 mg/día); evitar en eGFR <15 mL/min (FDA label Wakix sec. 2.5)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor exposición sistémica de pitolisant con incremento del riesgo de prolongación del QTc.",
+    "mechanism": "Excreción urinaria predominante de metabolitos y alteración del aclaramiento en insuficiencia renal.",
+    "dose_adjustment_rule": "Iniciar 8.9 mg/día y limitar máximo a 17.8 mg/día tras 7 días si eGFR 15-59 mL/min; no recomendado en enfermedad renal terminal (eGFR <15 mL/min).",
+    "action_now": "Ajustar techo posológico a 17.8 mg/día y evitar en diálisis/ESRD.",
+    "monitoring_required": "TFGe y ECG (QTc).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-016",
+    "source_chapter_id": "CH-43",
+    "source_pages": "pp. 1620-1621, 1626",
+    "source_section": "Inhibidores de la calicreína: anafilaxia por ecalantida",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ECALANTIDA",
+    "family_id": null,
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "ecallantide_anaphylaxis_and_ada_hypersensitivity",
+    "condition_label_es": "Hipersensibilidad previa o riesgo de anafilaxia con ecalantida (~4% anafilaxia; ~20% anticuerpos)",
+    "threshold_spec": "Hipersensibilidad conocida a ecalantida o ausencia de soporte sanitario para anafilaxia (pp. 1620-1621, 1626)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Anafilaxia grave en ~4% de los pacientes dentro de la primera hora tras la inyección; ~20% desarrollan anticuerpos anti-fármaco con mayor riesgo en exposiciones subsiguientes (pp. 1621, 1626).",
+    "mechanism": "Reacción inmunológica de hipersensibilidad inmediata dirigida contra el inhibidor peptídico recombinante.",
+    "dose_adjustment_rule": "CONTRAINDICADO en hipersensibilidad previa a ecalantida; nunca permitir autoadministración domiciliaria (administrar solo por profesional sanitario con soporte médico para anafilaxia).",
+    "action_now": "Ante antecedente de reacción a ecalantida o necesidad de autoadministración, cambiar a icatibant o concentrado de inhibidor de C1.",
+    "monitoring_required": "Observación estrecha durante al menos 1 hora post-administración con epinefrina disponible.",
+    "cross_reactivity_evidence": "Reacción específica contra la proteína recombinante ecalantida (~4% anafilaxia, ~20% anticuerpos anti-fármaco, pp. 1620-1621, 1626); sin reactividad cruzada documentada con icatibant (antagonista B2) ni concentrados de inhibidor de C1.",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ICATIBANT",
+        "inn_es": "Icatibant",
+        "rationale": "Antagonista B2 autoadministrable SC en >=18 años sin riesgo del 4% de anafilaxia de ecalantida (p. 1622)."
+      },
+      {
+        "drug_id": "DRG-INHIBIDOR-C1-HUMANO",
+        "inn_es": "Inhibidor de la C1 esterasa (humano derivado de plasma)",
+        "rationale": "Reemplazo fisiológico con reacciones alérgicas extremadamente raras (p. 1621)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ecallantide_hypersensitivity",
+      "anaphylaxis_history"
+    ],
+    "match_allergy_classes": [
+      "ecallantide",
+      "ecalantida"
+    ],
+    "cie10_codes": [
+      "T78.2",
+      "T88.6"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1620-1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-017",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1622",
+    "source_section": "Antagonistas de receptores de cinina: embarazo y lactancia",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ICATIBANT",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "icatibant_pregnancy_lactation_unestablished",
+    "condition_label_es": "Embarazo o lactancia: seguridad de icatibant no comprobada",
+    "threshold_spec": "Embarazo o lactancia activa (p. 1622)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "No se ha comprobado la seguridad clínica de icatibant en mujeres embarazadas o lactantes (p. 1622).",
+    "mechanism": "Ausencia de datos clínicos concluyentes y participación fisiológica de cininas en la transición circulatoria fetal-neonatal (pp. 1619, 1622).",
+    "dose_adjustment_rule": "Preferir concentrados de inhibidor de C1 derivados de plasma humano (Berinert IV a demanda) para crisis de AEH durante embarazo y lactancia.",
+    "action_now": "Priorizar reemplazo con inhibidor de C1 humano derivado de plasma en gestantes con AEH.",
+    "monitoring_required": "Control materno-fetal y resolución del angioedema.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-INHIBIDOR-C1-HUMANO",
+        "inn_es": "Inhibidor de la C1 esterasa (humano derivado de plasma)",
+        "rationale": "Terapia de sustitución fisiológica segura y bien tolerada en adultos y niños (p. 1621)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy",
+      "lactation"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1622.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH43-018",
+    "source_chapter_id": "CH-43",
+    "source_pages": "p. 1621",
+    "source_section": "Berotralstat: prolongación del intervalo QT",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-BEROTRALSTAT",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "berotralstat_qt_prolongation_above_150mg",
+    "condition_label_es": "Síndrome de QT largo o alteraciones electrolíticas: riesgo de prolongación QT con berotralstat",
+    "threshold_spec": "Dosis >150 mg/día o exposición aumentada (P-gp/BCRP) en pacientes con riesgo de QT largo (p. 1621)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Berotralstat puede prolongar el intervalo QT a dosis superiores a los 150 mg diarios recomendados (p. 1621), favoreciendo arritmias ventriculares si coexisten hipopotasemia o QT largo basal.",
+    "mechanism": "Efecto electrofisiológico concentración-dependiente sobre la repolarización ventricular.",
+    "dose_adjustment_rule": "Nunca exceder 150 mg/día; reducir a 110 mg/día ante inhibidores de P-gp/BCRP o considerar profilaxis biológica alternativa (lanadelumab o C1-INH).",
+    "action_now": "Corregir K+/Mg2+, revisar inhibidores de P-gp/BCRP y monitorizar ECG (QTc); si existe QT largo significativo, preferir lanadelumab.",
+    "monitoring_required": "ECG (QTc), potasio y magnesio séricos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LANADELUMAB",
+        "inn_es": "Lanadelumab",
+        "rationale": "Anticuerpo monoclonal profiláctico para AEH sin riesgo de prolongación QT (p. 1621)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "long_qt",
+      "hypokalemia",
+      "hypomagnesemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I45.8"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1621.",
     "validation_status": "validated"
   },
   {
@@ -7828,6 +8751,907 @@
       "I50"
     ],
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1881-1882.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-001",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1930, 1950",
+    "source_section": "Insulina inhalada: contraindicación pulmonar y tabaquismo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-INSULINA-INHALADA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "inhaled_insulin_lung_disease_or_smoking_contraindicated",
+    "condition_label_es": "Enfermedad pulmonar crónica (asma, EPOC) o tabaquismo activo con insulina inhalada",
+    "threshold_spec": "Asma, EPOC, enfermedad pulmonar crónica o tabaquismo activo (espirometría FEV1 obligatoria previa)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de broncoespasmo agudo grave (advertencia en recuadro FDA), tos, irritación faríngea y absorción pulmonar errática.",
+    "mechanism": "Depósito alveolar del polvo inhalado que desencadena hiperreactividad bronquial y se altera por inflamación de vía aérea o tabaquismo (pp. 1930, 1950; FDA label Afrezza).",
+    "dose_adjustment_rule": "Contraindicación absoluta; no iniciar ni continuar insulina humana inhalada.",
+    "action_now": "Reemplazar por un análogo prandial subcutáneo (insulina lispro, aspártica o glulisina).",
+    "monitoring_required": "Evaluación clínica respiratoria y espirometría FEV1 antes y durante uso en pacientes elegibles.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-INSULINA-LISPRO",
+        "inn_es": "Insulina lispro",
+        "rationale": "Análogo prandial SC sin riesgo de broncoespasmo."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "asthma",
+      "copd",
+      "chronic_lung_disease",
+      "active_smoker"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "J44",
+      "J45",
+      "F17"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1930, 1950; FDA label Afrezza (set_id 29f4637b-e204-425b-b89c-7238008d8c10, 2026-05-30).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-002",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1929, 1931",
+    "source_section": "Insulina regular U-500: restricción de vía subcutánea",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-INSULINA-REGULAR",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "insulin_regular_u500_never_iv_im",
+    "condition_label_es": "Uso de insulina regular concentrada U-500 (500 unidades/mL)",
+    "threshold_spec": "Formulación concentrada 500 unidades/mL destinada a resistencia grave a insulina",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Error de vía (IV o IM) o de jeringa provoca sobredosis quíntuple con hipoglucemia catastrófica y prolongada.",
+    "mechanism": "La insulina ordinaria sin amortiguador de 500 unidades/mL es EXCLUSIVAMENTE para inyección subcutánea y nunca debe administrarse por vía IV ni IM (p. 1929).",
+    "dose_adjustment_rule": "Reservar U-100 (100 unidades/mL) para toda administración IV o IM (CAD, HHS, UCI, perioperatorio).",
+    "action_now": "Verificar concentración (U-100 vs U-500) y dispositivo dedicado antes de cada administración.",
+    "monitoring_required": "Doble verificación de concentración y glucemia capilar frecuente.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "insulin_u500_formulation",
+      "iv_insulin_required"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E11",
+      "E10"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1929, 1931.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-003",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1931",
+    "source_section": "Insulinas de acción prolongada: prohibición de vía IV/IM/CSII",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-INSULINAS",
+    "context_domain": "comorbidity",
+    "condition_key": "long_acting_insulin_never_iv_im_csii",
+    "condition_label_es": "Requerimiento de insulina IV o bomba CSII (insulinas basales NPH, glargina, detemir, degludec)",
+    "threshold_spec": "Uso de insulina IV (CAD/HHS/UCI) o bomba CSII",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de absorción impredecible, precipitación, oclusión de bomba o hipoglucemia prolongada grave.",
+    "mechanism": "La insulina de acción prolongada no debe administrarse por vía IV ni IM ni en un dispositivo de infusión subcutánea continua (CSII); solo las insulinas de acción corta se utilizan en bombas CSII y solo insulina regular U-100 es el estándar IV (pp. 1929, 1931).",
+    "dose_adjustment_rule": "Utilizar exclusivamente insulina regular U-100 para vía IV y análogos de acción corta (lispro, aspártica, glulisina) para bomba CSII.",
+    "action_now": "Confirmar preparación antes de cargar infusión IV o bomba; administrar basal SC antes de suspender infusión IV en CAD resuelta (p. 1932).",
+    "monitoring_required": "Glucemia capilar horaria durante infusión IV y transición basal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-INSULINA-REGULAR",
+        "inn_es": "Insulina regular",
+        "rationale": "Única insulina humana estándar U-100 para infusión IV en CAD/HHS/UCI (pp. 1929, 1931-1932)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "iv_insulin_required",
+      "csii_insulin_pump",
+      "dka",
+      "hhs"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E10.1",
+      "E11.0",
+      "E11.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1931.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-004",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1936, 1949, 1955",
+    "source_section": "Nateglinida: hepatopatía",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NATEGLINIDA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "nateglinide_hepatic_impairment",
+    "condition_label_es": "Insuficiencia hepática con nateglinida",
+    "threshold_spec": "Disfunción hepática moderada a grave (metabolismo 70% CYP2C9 / 30% CYP3A4)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de la exposición sistémica de nateglinida y mayor riesgo de hipoglucemia por metabolismo hepático reducido y menor reserva gluconeogénica.",
+    "mechanism": "Nateglinida se metaboliza principalmente en hígado por CYP2C9 (70%) y CYP3A4 (30%) (p. 1936).",
+    "dose_adjustment_rule": "Utilizar con precaución, iniciar en extremo inferior del rango y evitar en insuficiencia hepática grave.",
+    "action_now": "Intensificar control glucémico o preferir insulina titulada en hepatopatía avanzada.",
+    "monitoring_required": "Glucemia capilar pre y posprandial y perfil hepático.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1936, 1949, 1955.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-005",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1936, 1949, 1955",
+    "source_section": "Nateglinida: insuficiencia renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-NATEGLINIDA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "nateglinide_renal_impairment",
+    "condition_label_es": "Insuficiencia renal con nateglinida",
+    "threshold_spec": "ERC moderada a grave (eGFR <30 mL/min/1.73 m²; ~15% excreción renal inalterada)",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Acumulación parcial de fármaco y metabolitos activos con mayor riesgo de hipoglucemia.",
+    "mechanism": "Aproximadamente 15% de la dosis de nateglinida se excreta sin cambios por vía renal (p. 1936; Cuadro 51-6 p. 1949).",
+    "dose_adjustment_rule": "Ajustar dosis a la baja y extremar precaución en enfermedad renal avanzada y adultos mayores.",
+    "action_now": "Monitorizar glucemia capilar o considerar linagliptina (eliminación biliar) si no se requiere secretagogo.",
+    "monitoring_required": "Glucemia capilar y creatinina/eGFR.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINAGLIPTINA",
+        "inn_es": "Linagliptina",
+        "rationale": "Eliminación biliar sin ajuste renal ni riesgo de hipoglucemia (p. 1944)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1936, 1949, 1955.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-006",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1939, 1949, 1956",
+    "source_section": "Tiazolidinedionas: insuficiencia cardiaca moderada a grave",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-TIAZOLIDINEDIONAS",
+    "context_domain": "comorbidity",
+    "condition_key": "tzd_moderate_severe_heart_failure_contraindicated",
+    "condition_label_es": "Insuficiencia cardiaca congestiva moderada a grave con tiazolidinedionas",
+    "threshold_spec": "Insuficiencia cardiaca moderada a grave (NYHA III-IV o descompensada)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Aumento de hasta 2 veces en la incidencia de insuficiencia cardiaca y descompensación aguda por expansión de volumen plasmático y retención hidrosalina dosis-dependiente.",
+    "mechanism": "Activación PPARγ en túbulo colector renal con retención de Na+ y agua y expansión del volumen plasmático (p. 1939).",
+    "dose_adjustment_rule": "Contraindicación absoluta en insuficiencia cardiaca moderada a grave; precaución estrecha en IC compensada.",
+    "action_now": "No iniciar o suspender inmediatamente la tiazolidinediona; preferir un inhibidor de SGLT2 con beneficio demostrado en insuficiencia cardiaca.",
+    "monitoring_required": "Peso corporal, disnea, edemas periféricos y signos de congestión pulmonar.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-EMPAGLIFLOZINA",
+        "inn_es": "Empagliflozina",
+        "rationale": "Reduce hospitalizaciones por insuficiencia cardiaca en DM2 (pp. 1945, 1948)."
+      },
+      {
+        "drug_id": "DRG-DAPAGLIFLOZINA",
+        "inn_es": "Dapagliflozina",
+        "rationale": "Reduce hospitalizaciones por IC y muerte CV en IC con FE reducida (p. 1945)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "heart_failure",
+      "hfref",
+      "decompensated_hf"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I50"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1939, 1949, 1956.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-007",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1939-1940, 1949, 1956",
+    "source_section": "Tiazolidinedionas: hepatopatía activa",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-TIAZOLIDINEDIONAS",
+    "context_domain": "hepatic",
+    "condition_key": "tzd_active_liver_disease_contraindicated",
+    "condition_label_es": "Enfermedad hepática activa con tiazolidinedionas",
+    "threshold_spec": "Hepatopatía clínicamente aparente o elevación relevante de transaminasas",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación metabólica hepática y riesgo de lesión hepática aguda rara (antecedente de retiro de troglitazona por hepatotoxicidad grave).",
+    "mechanism": "Las tiazolidinedionas se metabolizan extensamente en hígado y deben evitarse en enfermedad hepática clínicamente aparente (pp. 1939-1940).",
+    "dose_adjustment_rule": "No administrar si existe hepatopatía activa.",
+    "action_now": "Suspender ante elevación significativa de transaminasas o ictericia y cambiar de clase antidiabética.",
+    "monitoring_required": "Transaminasas basales y ante síntomas hepáticos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "active_liver_disease",
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1939-1940, 1949, 1956.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-008",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1939-1940, 1949",
+    "source_section": "Tiazolidinedionas: osteoporosis y riesgo de fractura ósea",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-TIAZOLIDINEDIONAS",
+    "context_domain": "comorbidity",
+    "condition_key": "tzd_osteoporosis_fracture_risk",
+    "condition_label_es": "Osteoporosis o alto riesgo de fracturas (en especial mujeres posmenopáusicas)",
+    "threshold_spec": "Osteoporosis diagnosticada o factores mayores de riesgo de fractura",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento demostrado del riesgo de fracturas óseas periféricas en mujeres (y descrito en algunos estudios en varones).",
+    "mechanism": "La activación de PPARγ desvía la diferenciación de células madre mesenquimales de osteoblastos hacia adipocitos, debilitando la masa ósea (pp. 1939-1940).",
+    "dose_adjustment_rule": "Evitar iniciar tiazolidinedionas en pacientes con osteoporosis o antecedentes de fracturas por fragilidad.",
+    "action_now": "Evaluar densidad mineral ósea/riesgo de fractura antes de iniciar y considerar alternativa sin pérdida ósea.",
+    "monitoring_required": "Valoración de riesgo de fracturas y salud ósea.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "osteoporosis",
+      "high_fracture_risk"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "M80",
+      "M81"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1939-1940, 1949.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-009",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1939",
+    "source_section": "Tiazolidinedionas: contraindicación en diabetes tipo 1",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-TIAZOLIDINEDIONAS",
+    "context_domain": "comorbidity",
+    "condition_key": "tzd_type1_diabetes_ineffective",
+    "condition_label_es": "Diabetes mellitus tipo 1 con tiazolidinedionas",
+    "threshold_spec": "Diagnóstico de diabetes mellitus tipo 1 (deficiencia absoluta de insulina)",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Ineficacia terapéutica y riesgo de descompensación metabólica/cetoacidosis si sustituye insulina.",
+    "mechanism": "Las tiazolidinedionas requieren presencia de insulina endógena para su actividad farmacológica y no se utilizan en diabetes tipo 1 (p. 1939).",
+    "dose_adjustment_rule": "No prescribir en diabetes tipo 1.",
+    "action_now": "Tratar la diabetes tipo 1 con regímenes fisiológicos de insulina basal-bolo o bomba CSII.",
+    "monitoring_required": "Control glucémico con insulina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-INSULINA-GLARGINA",
+        "inn_es": "Insulina glargina",
+        "rationale": "Base de sustitución insulínica en diabetes tipo 1 (pp. 1930-1931)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "type_1_diabetes"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E10"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1939.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-010",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1943; Apéndice I p. 2911",
+    "source_section": "Exenatida: contraindicación en insuficiencia renal <30 mL/min",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EXENATIDA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "exenatide_crcl_lt_30_contraindicated",
+    "condition_label_es": "Insuficiencia renal moderada a grave (CrCl <30 mL/min) con exenatida",
+    "threshold_spec": "Depuración de creatinina <30 mL/min",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación sistémica del péptido con náuseas/vómitos intensos, deshidratación y riesgo de lesión renal aguda.",
+    "mechanism": "Exenatida depende fundamentalmente de filtración glomerular y proteólisis tubular renal para su eliminación (p. 1943; Apéndice I p. 2911).",
+    "dose_adjustment_rule": "No administrar exenatida cuando CrCl <30 mL/min.",
+    "action_now": "Sustituir por dulaglutida, liraglutida o semaglutida cuya eliminación no se ve afectada por insuficiencia renal (p. 1943).",
+    "monitoring_required": "Creatinina sérica, eGFR y estado de hidratación.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DULAGLUTIDA",
+        "inn_es": "Dulaglutida",
+        "rationale": "Sin efecto de la insuficiencia renal sobre su eliminación (p. 1943)."
+      },
+      {
+        "drug_id": "DRG-LIRAGLUTIDA",
+        "inn_es": "Liraglutida",
+        "rationale": "Catabolismo proteico sin eliminación renal relevante (p. 1943)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1943; Apéndice I p. 2911; Apéndice I p. 2911.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-011",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1943",
+    "source_section": "Lixisenatida: restricción en insuficiencia renal <30 mL/min",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-LIXISENATIDA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "lixisenatide_crcl_lt_30_avoid",
+    "condition_label_es": "Insuficiencia renal moderada a grave (CrCl <30 mL/min) con lixisenatida",
+    "threshold_spec": "Depuración de creatinina <30 mL/min",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación por eliminación renal significativa con mayor toxicidad gastrointestinal y deterioro renal por depleción de volumen.",
+    "mechanism": "Lixisenatida, derivada de exendina-4, presenta un grado significativo de eliminación renal y no debe administrarse con CrCl <30 mL/min (p. 1943).",
+    "dose_adjustment_rule": "No administrar con depuración de creatinina <30 mL/min.",
+    "action_now": "Elegir dulaglutida, liraglutida o semaglutida en pacientes con enfermedad renal avanzada (p. 1943).",
+    "monitoring_required": "Creatinina sérica y eGFR.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DULAGLUTIDA",
+        "inn_es": "Dulaglutida",
+        "rationale": "Eliminación independiente de función renal (p. 1943)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1943.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-012",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1944, 1949",
+    "source_section": "Alogliptina: ajuste renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ALOGLIPTINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "alogliptin_renal_dose_reduction",
+    "condition_label_es": "Función renal reducida con alogliptina",
+    "threshold_spec": "CrCl <60 mL/min (reducción escalonada en IR moderada y grave)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de la exposición plasmática por excreción urinaria predominante sin cambios.",
+    "mechanism": "Alogliptina circula mayoritariamente libre y se excreta sin cambios en la orina (p. 1944).",
+    "dose_adjustment_rule": "Administrar dosis más bajas que 25 mg/día según el grado de insuficiencia renal o cambiar a linagliptina.",
+    "action_now": "Verificar eGFR/CrCl antes de prescribir y ajustar dosis periódicamente.",
+    "monitoring_required": "Creatinina sérica y eGFR.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINAGLIPTINA",
+        "inn_es": "Linagliptina",
+        "rationale": "Eliminación biliar sin ajuste en insuficiencia renal (p. 1944)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1944, 1949.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-013",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1944, 1949",
+    "source_section": "Saxagliptina: ajuste renal a 2.5 mg/día",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-SAXAGLIPTINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "saxagliptin_renal_dose_reduction",
+    "condition_label_es": "Función renal reducida con saxagliptina",
+    "threshold_spec": "Insuficiencia renal moderada a grave (CrCl <50 mL/min)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica de saxagliptina y su metabolito activo por excreción renal relevante.",
+    "mechanism": "Saxagliptina se elimina en gran medida por vía renal (p. 1944).",
+    "dose_adjustment_rule": "Reducir la dosis de 5 mg/día a 2.5 mg VO una vez al día (pp. 1934, 1944).",
+    "action_now": "Confirmar reducción a 2.5 mg/día o cambiar a linagliptina sin ajuste renal.",
+    "monitoring_required": "Creatinina sérica y eGFR.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINAGLIPTINA",
+        "inn_es": "Linagliptina",
+        "rationale": "No requiere ajuste en insuficiencia renal (p. 1944)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1944, 1949.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-014",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1944",
+    "source_section": "Saxagliptina: riesgo de hospitalización por insuficiencia cardiaca",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-SAXAGLIPTINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "saxagliptin_heart_failure_risk",
+    "condition_label_es": "Insuficiencia cardiaca o alto riesgo de insuficiencia cardiaca con saxagliptina",
+    "threshold_spec": "Antecedente de insuficiencia cardiaca o cardiopatía estructural con riesgo de descompensación",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo de hospitalizaciones por insuficiencia cardiaca observado en ensayo clínico cardiovascular de saxagliptina.",
+    "mechanism": "Mecanismo no completamente dilucidado pero documentado en estudio clínico aleatorizado de seguridad CV de saxagliptina (p. 1944).",
+    "dose_adjustment_rule": "Evitar iniciar saxagliptina en pacientes con insuficiencia cardiaca; suspender si aparece descompensación.",
+    "action_now": "Elegir un inhibidor SGLT2 (empagliflozina/dapagliflozina) o sitagliptina/linagliptina si se requiere un inhibidor DPP-4.",
+    "monitoring_required": "Signos y síntomas de insuficiencia cardiaca (disnea, edemas, ganancia ponderal rápida).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-EMPAGLIFLOZINA",
+        "inn_es": "Empagliflozina",
+        "rationale": "Reduce hospitalizaciones por insuficiencia cardiaca (p. 1945)."
+      },
+      {
+        "drug_id": "DRG-SITAGLIPTINA",
+        "inn_es": "Sitagliptina",
+        "rationale": "Sin aumento de hospitalizaciones por IC en ensayo de seguridad CV (p. 1944)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "heart_failure",
+      "hfref"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "I50"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1944.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-015",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1944, 1949",
+    "source_section": "Vildagliptina: ajuste renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-VILDAGLIPTINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "vildagliptin_renal_dose_reduction",
+    "condition_label_es": "Función renal reducida con vildagliptina",
+    "threshold_spec": "Insuficiencia renal moderada a grave (CrCl <50 mL/min)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor exposición sistémica de vildagliptina por excreción renal importante.",
+    "mechanism": "Vildagliptina circula sobre todo libre y se excreta en gran medida por vía renal (p. 1944).",
+    "dose_adjustment_rule": "Reducir a la dosis baja (50 mg VO una vez al día) en función renal reducida (pp. 1934, 1944).",
+    "action_now": "Ajustar a 50 mg/día o sustituir por linagliptina (eliminación biliar).",
+    "monitoring_required": "Creatinina sérica y eGFR.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINAGLIPTINA",
+        "inn_es": "Linagliptina",
+        "rationale": "Eliminación predominantemente biliar sin ajuste renal (p. 1944)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "crcl_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 50.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1944, 1949.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-016",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1945, 1949",
+    "source_section": "Inhibidores de α-glucosidasa: contraindicación en ERC estadio 4",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-INHIBIDORES-ALFA-GLUCOSIDASA",
+    "context_domain": "renal",
+    "condition_key": "agi_ckd_stage4_contraindicated",
+    "condition_label_es": "Enfermedad renal crónica estadio 4 o superior (eGFR <30 mL/min/1.73 m²) con inhibidores de α-glucosidasa",
+    "threshold_spec": "ERC estadio 4 (eGFR <30 mL/min/1.73 m²); miglitol requiere reducción de dosis con CrCl <30 mL/min",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación sistémica de miglitol (eliminación casi exclusivamente renal) y de la fracción absorbida/metabolitos de acarbosa.",
+    "mechanism": "Miglitol se absorbe 50%-100% y se elimina casi por completo por riñón; la clase está contraindicada en ERC estadio 4 (p. 1945).",
+    "dose_adjustment_rule": "Contraindicados en enfermedad renal estadio 4 (eGFR <30 mL/min/1.73 m²).",
+    "action_now": "Suspender o evitar iniciar acarbosa/miglitol y optar por linagliptina o insulina ajustada.",
+    "monitoring_required": "Creatinina sérica y eGFR.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LINAGLIPTINA",
+        "inn_es": "Linagliptina",
+        "rationale": "Opción oral sin acumulación renal (p. 1944)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 30.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.4",
+      "N18.5"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1945, 1949.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-017",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1945, 1949",
+    "source_section": "Acarbosa: hepatopatía y transaminasas",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-ACARBOSA",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "acarbose_hepatic_impairment_transaminases",
+    "condition_label_es": "Insuficiencia hepática o elevación de transaminasas con acarbosa",
+    "threshold_spec": "Hepatopatía activa o elevación moderada-grave de transaminasas hepáticas",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevaciones leves o moderadas de transaminasas (con raros casos de hepatopatía sintomática) y descompensación en cirrosis.",
+    "mechanism": "Efecto hepático documentado de acarbosa con advertencia de clase en insuficiencia hepática (pp. 1945, 1949).",
+    "dose_adjustment_rule": "Evitar en insuficiencia hepática significativa y suspender si aparecen elevaciones persistentes de transaminasas.",
+    "action_now": "Controlar transaminasas en uso crónico a dosis altas y elegir alternativa si existe hepatopatía.",
+    "monitoring_required": "AST/ALT séricas periódicas.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K71",
+      "K72",
+      "K74"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1945, 1949.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-018",
+    "source_chapter_id": "CH-51",
+    "source_pages": "pp. 1947, 1950, 1956",
+    "source_section": "Pramlintida: contraindicación en gastroparesia",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PRAMLINTIDA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "pramlintide_gastroparesis_contraindicated",
+    "condition_label_es": "Gastroparesia o trastornos de la motilidad gastrointestinal con pramlintida",
+    "threshold_spec": "Gastroparesia diabética confirmada o trastorno de vaciamiento gástrico",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Agravamiento grave de la gastroparesia con vómitos persistentes, absorción errática de nutrientes y alto riesgo de hipoglucemia grave.",
+    "mechanism": "Pramlintida retrasa de forma importante el vaciamiento gástrico a través de receptores de amilina en el rombencéfalo (pp. 1946-1947).",
+    "dose_adjustment_rule": "Contraindicación absoluta en gastroparesia o trastornos de motilidad GI.",
+    "action_now": "No prescribir pramlintida; en gastroparesia considerar inyección posprandial de análogo insulínico de acción corta ajustado a ingesta real (p. 1931).",
+    "monitoring_required": "Síntomas de saciedad precoz, vómitos y glucemia posprandial.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-INSULINA-LISPRO",
+        "inn_es": "Insulina lispro",
+        "rationale": "Puede administrarse posprandialmente en gastroparesia según ingesta real (p. 1931)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "gastroparesis",
+      "gi_motility_disorder"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K31.8"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1947, 1950, 1956.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-019",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1947",
+    "source_section": "Pramlintida: embarazo categoría C",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PRAMLINTIDA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "pramlintide_pregnancy_category_c",
+    "condition_label_es": "Embarazo con pramlintida",
+    "threshold_spec": "Gestación confirmada (categoría C en embarazo)",
+    "severity_tier": "precaution",
+    "clinical_consequence": "Falta de estudios adecuados en gestantes y riesgo de hipoglucemia materna grave.",
+    "mechanism": "Pramlintida se clasifica como categoría C para el embarazo en CH-51 (p. 1947).",
+    "dose_adjustment_rule": "Evitar uso rutinario durante la gestación y optimizar control glucémico con insulina.",
+    "action_now": "Suspender y ajustar el esquema de insulina con vigilancia obstétrica estrecha.",
+    "monitoring_required": "Glucemia capilar y control obstétrico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-INSULINA-REGULAR",
+        "inn_es": "Insulina regular",
+        "rationale": "Estándar terapéutico consolidado durante embarazo."
+      }
+    ],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O24",
+      "Z34"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1947.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-020",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1947",
+    "source_section": "Colesevelam: precaución en hipertrigliceridemia",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-COLESEVELAM",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "colesevelam_hypertriglyceridemia_gt_200",
+    "condition_label_es": "Hipertrigliceridemia basal >200 mg/100 mL con colesevelam",
+    "threshold_spec": "Triglicéridos plasmáticos >200 mg/100 mL (riesgo de elevación adicional y pancreatitis en hipertrigliceridemia grave)",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento adicional de los triglicéridos plasmáticos en individuos predispuestos (contraindicado en hipertrigliceridemia grave; Cap. 37 p. 1385).",
+    "mechanism": "Las resinas fijadoras de ácidos biliares estimulan secundariamente la síntesis hepática de VLDL/triglicéridos (p. 1947; Cap. 37 p. 1375).",
+    "dose_adjustment_rule": "Usar con precaución si triglicéridos >200 mg/100 mL y evitar si hay hipertrigliceridemia grave.",
+    "action_now": "Controlar triglicéridos en ayuno cada 1-2 semanas al iniciar o elegir otro antidiabético (p. ej., metformina, SGLT2i o pioglitazona que reduce TG).",
+    "monitoring_required": "Perfil lipídico (triglicéridos en ayuno).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hypertriglyceridemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E78.1",
+      "E78.2"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1947; Cap. 37 pp. 1375, 1385.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-021",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1953",
+    "source_section": "Glucagón y análogos: agotamiento de reservas hepáticas de glucógeno",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-AGONISTAS-GLUCAGON",
+    "context_domain": "hepatic",
+    "condition_key": "glucagon_depleted_hepatic_glycogen",
+    "condition_label_es": "Ayuno prolongado, hepatopatía grave o etilismo crónico (reservas de glucógeno agotadas)",
+    "threshold_spec": "Estados con depleción de glucógeno hepático en hipoglucemia grave",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Respuesta hiperglucémica atenuada o ausente tras glucagón o dasiglucagón con persistencia de neuroglucopenia potencialmente letal.",
+    "mechanism": "El glucagón eleva la glucemia principalmente estimulando la glucogenólisis hepática (vía Gs-cAMP-PKA); sin glucógeno almacenado no puede liberar glucosa (p. 1953).",
+    "dose_adjustment_rule": "No confiar exclusivamente en glucagón/dasiglucagón; administrar glucosa (dextrosa) intravenosa en cuanto se disponga de acceso venoso.",
+    "action_now": "Asegurar acceso IV para dextrosa hipertónica y administrar carbohidratos orales en cuanto el paciente recupere conciencia segura.",
+    "monitoring_required": "Glucemia capilar a los 10-15 min y estado neurológico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "prolonged_fasting",
+      "hepatic_impairment",
+      "chronic_ethanol"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K70",
+      "K72",
+      "E16.2"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1953.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH51-022",
+    "source_chapter_id": "CH-51",
+    "source_pages": "p. 1953",
+    "source_section": "Dasiglucagón / Glucagón: contraindicación en feocromocitoma e insulinoma",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-AGONISTAS-GLUCAGON",
+    "context_domain": "comorbidity",
+    "condition_key": "glucagon_pheochromocytoma_or_insulinoma_contraindicated",
+    "condition_label_es": "Feocromocitoma o insulinoma con glucagón / dasiglucagón",
+    "threshold_spec": "Diagnóstico o sospecha de feocromocitoma o insulinoma",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "En feocromocitoma puede precipitar liberación masiva de catecolaminas y crisis hipertensiva grave; en insulinoma puede estimular secreción paradójica de insulina con hipoglucemia de rebote.",
+    "mechanism": "Estimulación adrenomedular e hiperestimulación insulínica tumoral mediadas por receptores de glucagón (FDA label Zegalogue; p. 1953).",
+    "dose_adjustment_rule": "Contraindicado en feocromocitoma e insulinoma; utilizar glucosa oral o dextrosa IV para rescate hipoglucémico.",
+    "action_now": "Administrar dextrosa IV ante hipoglucemia grave y monitorizar presión arterial y glucemia seriada.",
+    "monitoring_required": "Presión arterial y glucemia capilar estrecha.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pheochromocytoma",
+      "insulinoma"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D35.0",
+      "D13.7",
+      "C74.1"
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1953; FDA label Zegalogue (set_id 14704879-872c-4967-8779-04a3bbdfb4e6, 2023-01-01).",
     "validation_status": "validated"
   },
   {
@@ -18502,929 +20326,6 @@
     "justified_alternatives": [],
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14ª ed., Cap. 31 p. 1143 (GG14-CH31-PDF1143-E062).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-001",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1610",
-    "source_section": "Poblaciones pediátrica y geriátrica",
-    "applies_to_type": "family",
-    "drug_id": null,
-    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
-    "context_domain": "age_pediatric",
-    "condition_key": "pediatric_first_gen_h1_otc_under_4y_avoid",
-    "condition_label_es": "Niños pequeños (<4 años; alerta FDA <2 años) y edad escolar: evitar H1 de 1.ª generación y mezclas OTC",
-    "threshold_spec": "Edad <4 años (FDA recomienda no usar mezclas OTC para tos/resfriado en <2 años; fabricantes etiquetan no usar en <4 años; p. 1610)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Eventos adversos graves y defunciones asociados a mezclas OTC con antihistamínicos en niños pequeños; en niños escolares deterioran el aprendizaje y rendimiento escolar y en sobredosis provocan excitación central y convulsiones (pp. 1605, 1610).",
-    "mechanism": "Alta penetración en el SNC, inmadurez metabólica y susceptibilidad pediátrica a excitación paradójica/convulsiones y depresión respiratoria.",
-    "dose_adjustment_rule": "Evitar mezclas OTC para tos/resfriado en <4 años (estrictamente <2 años) y evitar H1 de 1.ª generación en población pediátrica; emplear H1 de 2.ª generación en formulaciones pediátricas aprobadas.",
-    "action_now": "Reemplazar por antagonista H1 de segunda generación apropiado para la edad (cetirizina, levocetirizina, loratadina o fexofenadina en jarabe/masticables).",
-    "monitoring_required": "Signos de excitación paradójica, somnolencia o depresión respiratoria.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-CETIRIZINA",
-        "inn_es": "Cetirizina",
-        "rationale": "H1 de 2.ª generación aprobado por FDA en formulaciones pediátricas sin sedación escolar (p. 1610)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "age_years",
-    "rule_operator": "<",
-    "rule_min_value": 4.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "pediatric"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1610.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-002",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1624; Cap. 54 p. 2079",
-    "source_section": "Cuadro resumen: Prometazina",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-PROMETAZINA",
-    "family_id": null,
-    "context_domain": "age_pediatric",
-    "condition_key": "promethazine_under_2y_respiratory_depression_contra",
-    "condition_label_es": "Contraindicación absoluta de prometazina en niños menores de 2 años",
-    "threshold_spec": "Edad <2 años (p. 1624; Cap. 54 p. 2079)",
-    "severity_tier": "contraindicated",
-    "clinical_consequence": "Riesgo de depresión respiratoria letal en niños pequeños, especialmente menores de 2 años.",
-    "mechanism": "Potente depresión central respiratoria mediada por fenotiazina sedante con bloqueo H1/muscarínico.",
-    "dose_adjustment_rule": "CONTRAINDICADO en niños <2 años; en >=2 años utilizar la dosis mínima eficaz y evitar combinación con otros depresores respiratorios.",
-    "action_now": "Suspender o rechazar la prescripción de prometazina en <2 años y utilizar alternativa antiemética o antialérgica segura.",
-    "monitoring_required": "Frecuencia respiratoria y oximetría si hubo exposición accidental.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-ONDANSETRON",
-        "inn_es": "Ondansetrón",
-        "rationale": "Antiemético 5-HT3 sin riesgo de depresión respiratoria pediátrica letal."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "age_years",
-    "rule_operator": "<",
-    "rule_min_value": 2.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "pediatric"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1624; Cap. 54 p. 2079; Cap. 54 p. 2079.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-003",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1624",
-    "source_section": "Cuadro resumen: Meclizina",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-MECLIZINA",
-    "family_id": null,
-    "context_domain": "age_pediatric",
-    "condition_key": "meclizine_children_avoid",
-    "condition_label_es": "Meclizina: no usar en niños (<12 años)",
-    "threshold_spec": "Población pediátrica (<12 años; Cuadro Resumen p. 1624 indica 'no usar en niños')",
-    "severity_tier": "contraindicated",
-    "clinical_consequence": "Seguridad y eficacia no establecidas en niños; riesgo de sedación prolongada (12-24 h) y efectos anticolinérgicos/excitación paradójica.",
-    "mechanism": "Penetración central prolongada y bloqueo antimuscarínico en población pediátrica.",
-    "dose_adjustment_rule": "No prescribir meclizina en niños.",
-    "action_now": "Evitar meclizina en pediatría y evaluar medidas no farmacológicas o alternativas pediátricas apropiadas.",
-    "monitoring_required": "Estado neurológico si existe exposición accidental.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-ONDANSETRON",
-        "inn_es": "Ondansetrón",
-        "rationale": "Alternativa antiemética estudiada en pediatría cuando se trata de emesis aguda."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "age_years",
-    "rule_operator": "<",
-    "rule_min_value": 12.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "pediatric"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1624.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-004",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1610",
-    "source_section": "Población geriátrica y riesgo acumulado de demencia",
-    "applies_to_type": "family",
-    "drug_id": null,
-    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
-    "context_domain": "age_elderly",
-    "condition_key": "elderly_ge_65y_anticholinergic_dementia_risk",
-    "condition_label_es": "Adultos mayores (>=65 años): riesgo acumulado de demencia/Alzheimer con H1 de 1.ª generación",
-    "threshold_spec": "Edad >=65 años (estudio prospectivo a 10 años, Gray et al., 2015; p. 1610)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Relación dosis-respuesta acumulada significativa entre el uso de anticolinérgicos fuertes (entre los más comunes, los antagonistas H1 de 1.ª generación) y el desarrollo de demencia incidente, especialmente enfermedad de Alzheimer (p. 1610).",
-    "mechanism": "Bloqueo muscarínico central sostenido y sedación en cerebro envejecido con reserva colinérgica reducida.",
-    "dose_adjustment_rule": "Evitar antagonistas H1 de primera generación en >=65 años (especialmente si hay deterioro cognitivo); preferir H1 de segunda generación.",
-    "action_now": "Sustituir cualquier H1 de primera generación (incluidos inductores del sueño OTC con difenhidramina/doxilamina) por H1 de segunda generación si la indicación es alergia.",
-    "monitoring_required": "Función cognitiva, caídas y revisión de carga anticolinérgica total.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-FEXOFENADINA",
-        "inn_es": "Fexofenadina",
-        "rationale": "Sin actividad anticolinérgica ni penetración cerebral (p. 1610-1611)."
-      },
-      {
-        "drug_id": "DRG-DESLORATADINA",
-        "inn_es": "Desloratadina",
-        "rationale": "Antagonista H1 de 2.ª generación seguro en mayores de 65 años."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "age_years",
-    "rule_operator": ">=",
-    "rule_min_value": 65.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "elderly"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "F03",
-      "G30"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1610.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-005",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1609",
-    "source_section": "Efectos adversos: lactancia materna",
-    "applies_to_type": "family",
-    "drug_id": null,
-    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
-    "context_domain": "lactation",
-    "condition_key": "first_gen_h1_lactation_infant_sedation",
-    "condition_label_es": "Lactancia materna: sedación, irritabilidad o depresión respiratoria neonatal con H1 de 1.ª generación",
-    "threshold_spec": "Lactancia materna activa (p. 1609)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Los antihistamínicos de primera generación excretados en leche materna pueden provocar irritabilidad, somnolencia o depresión respiratoria en el lactante (p. 1609).",
-    "mechanism": "Paso a leche materna de moléculas lipófilas capaces de atravesar la barrera hematoencefálica inmadura del lactante.",
-    "dose_adjustment_rule": "Evitar antagonistas H1 de primera generación durante la lactancia; preferir H1 de segunda generación con baja penetración central (loratadina o cetirizina).",
-    "action_now": "Cambiar a loratadina o cetirizina si la madre lactante requiere tratamiento antihistamínico.",
-    "monitoring_required": "Signos de sedación, rechazo del alimento o irritabilidad en el lactante.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-LORATADINA",
-        "inn_es": "Loratadina",
-        "rationale": "H1 de 2.ª generación no sedante con perfil más favorable en lactancia."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "boolean_flag",
-    "rule_operator": "equals",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "lactation"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-006",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1608",
-    "source_section": "ADME: enfermedad hepática grave",
-    "applies_to_type": "family",
-    "drug_id": null,
-    "family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
-    "context_domain": "hepatic",
-    "condition_key": "first_gen_h1_severe_liver_disease_accumulation",
-    "condition_label_es": "Enfermedad hepática grave: eliminación enlentecida de antagonistas H1 metabolizados por CYP",
-    "threshold_spec": "Hepatopatía grave / cirrosis (p. 1608)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Acumulación sistémica por disminución del aclaramiento CYP hepático, precipitando sedación profunda, confusión o encefalopatía hepática.",
-    "mechanism": "Todos los antagonistas H1 de primera generación se metabolizan extensamente por CYP y se eliminan más lentamente en enfermedad hepática grave (p. 1608).",
-    "dose_adjustment_rule": "Evitar o reducir sustancialmente la dosis de H1 de primera generación en hepatopatía grave; elegir fexofenadina o levocetirizina (<10% metabolismo hepático).",
-    "action_now": "Sustituir por antagonista H1 de segunda generación con metabolismo hepático mínimo.",
-    "monitoring_required": "Nivel de conciencia y signos precoces de encefalopatía hepática.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-FEXOFENADINA",
-        "inn_es": "Fexofenadina",
-        "rationale": "Metabolismo hepático insignificante (~8%), excretada inalterada en heces (pp. 1608, 1625)."
-      },
-      {
-        "drug_id": "DRG-LEVOCETIRIZINA",
-        "inn_es": "Levocetirizina",
-        "rationale": "Metabolismo hepático ~1% (p. 1624)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "hepatic_child_pugh",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "hepatic_impairment",
-      "cirrhosis"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "K72",
-      "K74"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-007",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1608; APP-01 p. 2894",
-    "source_section": "ADME: excreción renal de levocetirizina",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-LEVOCETIRIZINA",
-    "family_id": null,
-    "context_domain": "renal",
-    "condition_key": "levocetirizine_renal_impairment_dose_reduction",
-    "condition_label_es": "Insuficiencia renal: reducción obligatoria de dosis de levocetirizina",
-    "threshold_spec": "CLcr <50 mL/min o enfermedad renal moderada a grave (APP-01 p. 2894: ↓ CL/F y ↑ t1/2 en RD)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Acumulación del fármaco inalterado con somnolencia, fatiga y sequedad bucal.",
-    "mechanism": "Levocetirizina tiene <10% de metabolismo (~1% CYP) y 68.1 ± 10.2% de excreción urinaria inalterada (p. 1608; APP-01 p. 2894).",
-    "dose_adjustment_rule": "Reducir dosis (2.5 mg VO/día en IR leve-moderada o 2.5 mg en días alternos en IR moderada-grave) y evitar en nefropatía terminal; considerar fexofenadina/loratadina.",
-    "action_now": "Ajustar la dosis según depuración de creatinina o sustituir por fexofenadina.",
-    "monitoring_required": "Función renal (CLcr/TFGe) y somnolencia.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-FEXOFENADINA",
-        "inn_es": "Fexofenadina",
-        "rationale": "Eliminación predominantemente fecal (85% inalterada en heces vs 68% renal en levocetirizina; APP-01 pp. 2894, 2913)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "crcl_ml_min",
-    "rule_operator": "<",
-    "rule_min_value": 50.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "N18.3",
-      "N18.4",
-      "N18.5"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1608; APP-01 p. 2894; APP-01 p. 2894.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-008",
-    "source_chapter_id": "CH-43",
-    "source_pages": "APP-01 p. 2913",
-    "source_section": "ADME: insuficiencia renal y fexofenadina",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-FEXOFENADINA",
-    "family_id": null,
-    "context_domain": "renal",
-    "condition_key": "fexofenadine_renal_impairment_prolonged_t12",
-    "condition_label_es": "Insuficiencia renal: prolongación de semivida de fexofenadina",
-    "threshold_spec": "CLcr <50 mL/min (APP-01 p. 2913 documenta ↑ t1/2 incluso en deterioro renal leve)",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Incremento de la semivida y acumulación plasmática moderada pese a su excreción predominantemente fecal (12% urinaria inalterada).",
-    "mechanism": "Reducción del componente renal de eliminación y cambios de transporte en enfermedad renal (APP-01 p. 2913).",
-    "dose_adjustment_rule": "Iniciar con dosis menor de 60 mg VO una vez al día en pacientes con deterioro renal.",
-    "action_now": "Ajustar pauta inicial a 60 mg/día en insuficiencia renal.",
-    "monitoring_required": "Tolerancia clínica y función renal.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-LORATADINA",
-        "inn_es": "Loratadina",
-        "rationale": "Excreción urinaria inalterada insignificante (espaciar solo en IR grave)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "crcl_ml_min",
-    "rule_operator": "<",
-    "rule_min_value": 50.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "N18.3",
-      "N18.4",
-      "N18.5"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), APP-01 p. 2913; APP-01 p. 2913.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-009",
-    "source_chapter_id": "CH-43",
-    "source_pages": "APP-01 p. 2929",
-    "source_section": "ADME: aclaramiento de desloratadina",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-DESLORATADINA",
-    "family_id": null,
-    "context_domain": "hepatic",
-    "condition_key": "desloratadine_hepatic_renal_reduced_clearance",
-    "condition_label_es": "Hepatopatía o insuficiencia renal: reducción del aclaramiento de desloratadina",
-    "threshold_spec": "Hepatopatía crónica o enfermedad renal (APP-01 p. 2929: ↓ CL/F en RD y hepatopatía)",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Aumento de exposición de desloratadina (t1/2 basal 21-24 h), acentuado en el 7%-20% de individuos metabolizadores lentos.",
-    "mechanism": "Eliminación dependiente de metabolismo hepático hacia 3-hidroxidesloratadina y excreción posterior de conjugados (APP-01 p. 2929).",
-    "dose_adjustment_rule": "Iniciar con pauta espaciada (5 mg VO en días alternos) en hepatopatía crónica o insuficiencia renal significativa.",
-    "action_now": "Espaciar dosificación a días alternos o vigilar somnolencia y fatiga.",
-    "monitoring_required": "Somnolencia y perfil hepático/renal.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-FEXOFENADINA",
-        "inn_es": "Fexofenadina",
-        "rationale": "Metabolismo hepático mínimo (~8%)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "hepatic_child_pugh",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "hepatic_impairment",
-      "ckd"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "K74",
-      "N18"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), APP-01 p. 2929; APP-01 p. 2929.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-010",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1609",
-    "source_section": "Efectos adversos: embarazo",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-AZELASTINA",
-    "family_id": null,
-    "context_domain": "pregnancy",
-    "condition_key": "azelastine_pregnancy_animal_teratogenicity",
-    "condition_label_es": "Embarazo: señal de teratogenicidad animal con azelastina",
-    "threshold_spec": "Embarazo confirmado o sospechado (p. 1609)",
-    "severity_tier": "precaution",
-    "clinical_consequence": "Goodman 14e p. 1609 señala que azelastina presentó efectos teratogénicos en estudios animales (aunque revisiones sistemáticas en humanos no muestran un riesgo mayor de defectos congénitos mayores).",
-    "mechanism": "Paso placentario potencial de antihistamínicos H1 con señal preclínica en animales (p. 1609).",
-    "dose_adjustment_rule": "Evitar azelastina durante el embarazo salvo beneficio claro; preferir loratadina, cetirizina o clorfenamina (sin teratogenicidad animal citada en p. 1609).",
-    "action_now": "Reemplazar por loratadina o cetirizina si se requiere terapia antihistamínica en gestante.",
-    "monitoring_required": "Evaluación obstétrica beneficio-riesgo.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-LORATADINA",
-        "inn_es": "Loratadina",
-        "rationale": "Sin efectos teratogénicos en estudios animales ni señales mayores en humanos (p. 1609)."
-      },
-      {
-        "drug_id": "DRG-CETIRIZINA",
-        "inn_es": "Cetirizina",
-        "rationale": "Sin teratogenicidad animal reportada en Goodman p. 1609."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "boolean_flag",
-    "rule_operator": "equals",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "pregnancy"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "Z34"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-011",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1609",
-    "source_section": "Efectos adversos: embarazo",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-FEXOFENADINA",
-    "family_id": null,
-    "context_domain": "pregnancy",
-    "condition_key": "fexofenadine_pregnancy_animal_teratogenicity",
-    "condition_label_es": "Embarazo: señal de teratogenicidad animal con fexofenadina",
-    "threshold_spec": "Embarazo confirmado o sospechado (p. 1609)",
-    "severity_tier": "precaution",
-    "clinical_consequence": "Fexofenadina presentó efectos teratogénicos en estudios animales (p. 1609), a diferencia de loratadina y cetirizina.",
-    "mechanism": "Paso placentario con señal preclínica en modelos animales (p. 1609).",
-    "dose_adjustment_rule": "Preferir loratadina o cetirizina cuando se requiera un antagonista H1 de segunda generación durante el embarazo.",
-    "action_now": "Sustituir fexofenadina por loratadina o cetirizina en pacientes embarazadas.",
-    "monitoring_required": "Seguimiento obstétrico habitual.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-LORATADINA",
-        "inn_es": "Loratadina",
-        "rationale": "H1 de 2.ª generación sin señal teratogénica animal (p. 1609)."
-      },
-      {
-        "drug_id": "DRG-CETIRIZINA",
-        "inn_es": "Cetirizina",
-        "rationale": "H1 de 2.ª generación sin señal teratogénica animal (p. 1609)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "boolean_flag",
-    "rule_operator": "equals",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "pregnancy"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "Z34"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1609.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-012",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1624",
-    "source_section": "Cuadro resumen: Prometazina y umbral convulsivo",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-PROMETAZINA",
-    "family_id": null,
-    "context_domain": "comorbidity",
-    "condition_key": "promethazine_seizure_disorder_threshold_lowering",
-    "condition_label_es": "Epilepsia o antecedente de convulsiones: descenso del umbral convulsivo por prometazina",
-    "threshold_spec": "Antecedente de epilepsia o crisis convulsivas (p. 1624)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Prometazina puede reducir el umbral convulsivo y precipitar crisis comiciales (p. 1624).",
-    "mechanism": "Actividad fenotiazínica central que disminuye el umbral de descarga epileptiforme.",
-    "dose_adjustment_rule": "Evitar prometazina en pacientes con epilepsia o predisposición a convulsiones; emplear ondansetrón o H1 de segunda generación.",
-    "action_now": "Reemplazar prometazina por alternativa sin descenso del umbral convulsivo.",
-    "monitoring_required": "Vigilancia neurológica y actividad comicial.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-ONDANSETRON",
-        "inn_es": "Ondansetrón",
-        "rationale": "Antiemético de elección sin efecto fenotiazínico proconvulsivante."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "boolean_flag",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "epilepsy",
-      "seizure_history"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "G40"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1624.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-013",
-    "source_chapter_id": "CH-43",
-    "source_pages": "pp. 1604, 1608",
-    "source_section": "Anafilaxia sistémica, angioedema laríngeo y asma",
-    "applies_to_type": "family",
-    "drug_id": null,
-    "family_id": "FAM-ANTAGONISTAS-H1-SEGUNDA-GEN",
-    "context_domain": "comorbidity",
-    "condition_key": "anaphylaxis_or_asthma_h1_not_first_line",
-    "condition_label_es": "Anafilaxia sistémica, angioedema laríngeo o asma agudo: H1 NO son tratamiento de primera línea",
-    "threshold_spec": "Anafilaxia, angioedema laríngeo o broncoespasmo asmático agudo (pp. 1604, 1608)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Retrasar la epinefrina en anafilaxia/angioedema grave o usar antihistamínicos H1 como monoterapia en asma bronquial conlleva riesgo vital por persistencia de hipotensión y broncoconstricción mediadas por leucotrienos, PAF y otros autacoides.",
-    "mechanism": "La histamina es solo uno de múltiples mediadores liberados por mastocitos; los antagonistas H1 no revierten eficazmente la hipotensión anafiláctica ni el broncoespasmo asmático (pp. 1604, 1608).",
-    "dose_adjustment_rule": "En anafilaxia/angioedema laríngeo administrar EPINEFRINA IM de inmediato (los H1 son solo adyuvantes subordinados); en asma usar broncodilatadores β2 y corticoides.",
-    "action_now": "Indicar epinefrina IM inmediata en anafilaxia y salbutamol/corticoides en crisis asmática; nunca retrasarlos por administrar un antihistamínico H1.",
-    "monitoring_required": "Vía aérea, presión arterial, saturación de oxígeno y broncoespasmo.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-ADRENALINA",
-        "inn_es": "Adrenalina (epinefrina)",
-        "rationale": "Base obligatoria del tratamiento de anafilaxia sistémica y angioedema laríngeo grave (p. 1608)."
-      },
-      {
-        "drug_id": "DRG-SALBUTAMOL",
-        "inn_es": "Salbutamol",
-        "rationale": "Broncodilatador β2 de rescate eficaz en asma agudo."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "boolean_flag",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "anaphylaxis",
-      "severe_angioedema",
-      "acute_asthma"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "T78.2",
-      "T78.3",
-      "J45"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1604, 1608.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-014",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1612",
-    "source_section": "Antagonistas H3: disfunción hepática",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-PITOLISANT",
-    "family_id": null,
-    "context_domain": "hepatic",
-    "condition_key": "pitolisant_moderate_severe_hepatic_impairment",
-    "condition_label_es": "Insuficiencia hepática moderada (ajuste) y grave Child-Pugh C (contraindicado) con pitolisant",
-    "threshold_spec": "Child-Pugh C (contraindicado); Child-Pugh B (máx. 17.8 mg/día tras 14 días; FDA label Wakix sec. 2.4)",
-    "severity_tier": "contraindicated",
-    "clinical_consequence": "Aumento pronunciado de la exposición sistémica a pitolisant con riesgo elevado de prolongación del intervalo QTc y arritmias.",
-    "mechanism": "Eliminación predominantemente metabólica hepática (CYP2D6/CYP3A4).",
-    "dose_adjustment_rule": "CONTRAINDICADO en Child-Pugh C; en Child-Pugh B iniciar 8.9 mg/día y escalar como máximo a 17.8 mg/día después de 14 días.",
-    "action_now": "Evitar pitolisant en hepatopatía grave (Child-Pugh C) y limitar estrictamente a 17.8 mg/día en Child-Pugh B.",
-    "monitoring_required": "Pruebas hepáticas y ECG (QTc).",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [],
-    "evidence_level": "clinical",
-    "rule_metric": "hepatic_child_pugh",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "hepatic_impairment",
-      "cirrhosis"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "K72",
-      "K74"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-015",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1612",
-    "source_section": "Antagonistas H3: insuficiencia renal",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-PITOLISANT",
-    "family_id": null,
-    "context_domain": "renal",
-    "condition_key": "pitolisant_renal_impairment_egfr_lt_60",
-    "condition_label_es": "Insuficiencia renal (TFGe <60 mL/min): reducción de dosis máxima de pitolisant",
-    "threshold_spec": "eGFR <60 mL/min/1.73 m2 (máx. 17.8 mg/día); evitar en eGFR <15 mL/min (FDA label Wakix sec. 2.5)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Mayor exposición sistémica de pitolisant con incremento del riesgo de prolongación del QTc.",
-    "mechanism": "Excreción urinaria predominante de metabolitos y alteración del aclaramiento en insuficiencia renal.",
-    "dose_adjustment_rule": "Iniciar 8.9 mg/día y limitar máximo a 17.8 mg/día tras 7 días si eGFR 15-59 mL/min; no recomendado en enfermedad renal terminal (eGFR <15 mL/min).",
-    "action_now": "Ajustar techo posológico a 17.8 mg/día y evitar en diálisis/ESRD.",
-    "monitoring_required": "TFGe y ECG (QTc).",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [],
-    "evidence_level": "clinical",
-    "rule_metric": "egfr_ml_min",
-    "rule_operator": "<",
-    "rule_min_value": 60.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "N18.3",
-      "N18.4",
-      "N18.5"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1612; FDA label Wakix (setid 8daa5562-824e-476c-9652-26ceef3d4b0e, pub. 2026-02-13).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-016",
-    "source_chapter_id": "CH-43",
-    "source_pages": "pp. 1620-1621, 1626",
-    "source_section": "Inhibidores de la calicreína: anafilaxia por ecalantida",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-ECALANTIDA",
-    "family_id": null,
-    "context_domain": "allergy_cross_reactivity",
-    "condition_key": "ecallantide_anaphylaxis_and_ada_hypersensitivity",
-    "condition_label_es": "Hipersensibilidad previa o riesgo de anafilaxia con ecalantida (~4% anafilaxia; ~20% anticuerpos)",
-    "threshold_spec": "Hipersensibilidad conocida a ecalantida o ausencia de soporte sanitario para anafilaxia (pp. 1620-1621, 1626)",
-    "severity_tier": "contraindicated",
-    "clinical_consequence": "Anafilaxia grave en ~4% de los pacientes dentro de la primera hora tras la inyección; ~20% desarrollan anticuerpos anti-fármaco con mayor riesgo en exposiciones subsiguientes (pp. 1621, 1626).",
-    "mechanism": "Reacción inmunológica de hipersensibilidad inmediata dirigida contra el inhibidor peptídico recombinante.",
-    "dose_adjustment_rule": "CONTRAINDICADO en hipersensibilidad previa a ecalantida; nunca permitir autoadministración domiciliaria (administrar solo por profesional sanitario con soporte médico para anafilaxia).",
-    "action_now": "Ante antecedente de reacción a ecalantida o necesidad de autoadministración, cambiar a icatibant o concentrado de inhibidor de C1.",
-    "monitoring_required": "Observación estrecha durante al menos 1 hora post-administración con epinefrina disponible.",
-    "cross_reactivity_evidence": "Reacción específica contra la proteína recombinante ecalantida (~4% anafilaxia, ~20% anticuerpos anti-fármaco, pp. 1620-1621, 1626); sin reactividad cruzada documentada con icatibant (antagonista B2) ni concentrados de inhibidor de C1.",
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-ICATIBANT",
-        "inn_es": "Icatibant",
-        "rationale": "Antagonista B2 autoadministrable SC en >=18 años sin riesgo del 4% de anafilaxia de ecalantida (p. 1622)."
-      },
-      {
-        "drug_id": "DRG-INHIBIDOR-C1-HUMANO",
-        "inn_es": "Inhibidor de la C1 esterasa (humano derivado de plasma)",
-        "rationale": "Reemplazo fisiológico con reacciones alérgicas extremadamente raras (p. 1621)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "allergy_class",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "ecallantide_hypersensitivity",
-      "anaphylaxis_history"
-    ],
-    "match_allergy_classes": [
-      "ecallantide",
-      "ecalantida"
-    ],
-    "cie10_codes": [
-      "T78.2",
-      "T88.6"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1620-1621, 1626.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-017",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1622",
-    "source_section": "Antagonistas de receptores de cinina: embarazo y lactancia",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-ICATIBANT",
-    "family_id": null,
-    "context_domain": "pregnancy",
-    "condition_key": "icatibant_pregnancy_lactation_unestablished",
-    "condition_label_es": "Embarazo o lactancia: seguridad de icatibant no comprobada",
-    "threshold_spec": "Embarazo o lactancia activa (p. 1622)",
-    "severity_tier": "precaution",
-    "clinical_consequence": "No se ha comprobado la seguridad clínica de icatibant en mujeres embarazadas o lactantes (p. 1622).",
-    "mechanism": "Ausencia de datos clínicos concluyentes y participación fisiológica de cininas en la transición circulatoria fetal-neonatal (pp. 1619, 1622).",
-    "dose_adjustment_rule": "Preferir concentrados de inhibidor de C1 derivados de plasma humano (Berinert IV a demanda) para crisis de AEH durante embarazo y lactancia.",
-    "action_now": "Priorizar reemplazo con inhibidor de C1 humano derivado de plasma en gestantes con AEH.",
-    "monitoring_required": "Control materno-fetal y resolución del angioedema.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-INHIBIDOR-C1-HUMANO",
-        "inn_es": "Inhibidor de la C1 esterasa (humano derivado de plasma)",
-        "rationale": "Terapia de sustitución fisiológica segura y bien tolerada en adultos y niños (p. 1621)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "boolean_flag",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "pregnancy",
-      "lactation"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "Z34"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1622.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH43-018",
-    "source_chapter_id": "CH-43",
-    "source_pages": "p. 1621",
-    "source_section": "Berotralstat: prolongación del intervalo QT",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-BEROTRALSTAT",
-    "family_id": null,
-    "context_domain": "comorbidity",
-    "condition_key": "berotralstat_qt_prolongation_above_150mg",
-    "condition_label_es": "Síndrome de QT largo o alteraciones electrolíticas: riesgo de prolongación QT con berotralstat",
-    "threshold_spec": "Dosis >150 mg/día o exposición aumentada (P-gp/BCRP) en pacientes con riesgo de QT largo (p. 1621)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Berotralstat puede prolongar el intervalo QT a dosis superiores a los 150 mg diarios recomendados (p. 1621), favoreciendo arritmias ventriculares si coexisten hipopotasemia o QT largo basal.",
-    "mechanism": "Efecto electrofisiológico concentración-dependiente sobre la repolarización ventricular.",
-    "dose_adjustment_rule": "Nunca exceder 150 mg/día; reducir a 110 mg/día ante inhibidores de P-gp/BCRP o considerar profilaxis biológica alternativa (lanadelumab o C1-INH).",
-    "action_now": "Corregir K+/Mg2+, revisar inhibidores de P-gp/BCRP y monitorizar ECG (QTc); si existe QT largo significativo, preferir lanadelumab.",
-    "monitoring_required": "ECG (QTc), potasio y magnesio séricos.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-LANADELUMAB",
-        "inn_es": "Lanadelumab",
-        "rationale": "Anticuerpo monoclonal profiláctico para AEH sin riesgo de prolongación QT (p. 1621)."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "boolean_flag",
-    "rule_operator": "any_match",
-    "rule_min_value": null,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "long_qt",
-      "hypokalemia",
-      "hypomagnesemia"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "I45.8"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), p. 1621.",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH36-021",
-    "source_chapter_id": "CH-36",
-    "source_pages": "pp. 1344-1345, 1352",
-    "source_section": "Eptifibatida en insuficiencia renal moderada-grave (CrCl <50 mL/min sin diálisis)",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-EPTIFIBATIDA",
-    "family_id": null,
-    "context_domain": "renal",
-    "condition_key": "eptifibatide_crcl_lt_50_halve_infusion",
-    "condition_label_es": "Insuficiencia renal con CrCl <50 mL/min sin diálisis (eptifibatida: reducir infusión a 1 mcg/kg/min)",
-    "threshold_spec": "CrCl <50 mL/min sin dependencia de diálisis: reducir infusión de mantenimiento de 2 a 1 mcg/kg/min (DailyMed §§2.1-2.2)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Acumulación plasmática por eliminación renal predominante con mayor riesgo de hemorragia mayor si se mantiene la infusión plena de 2 mcg/kg/min.",
-    "mechanism": "Eliminación renal predominante de eptifibatida (~50% del aclaramiento total).",
-    "dose_adjustment_rule": "En CrCl <50 mL/min (sin dependencia de diálisis), reducir la infusión de mantenimiento a 1 mcg/kg/min (verificar esquema de bolo según indicación SCA/ICP; DailyMed Eptifibatide §§2.1-2.2, setid c0781dae-3ef6-4cab-b084-01d2e45f3764).",
-    "action_now": "Calcular CrCl antes de iniciar eptifibatida; reducir infusión continua a 1 mcg/kg/min si CrCl <50 mL/min y confirmar ausencia de diálisis.",
-    "monitoring_required": "Creatinina/CrCl, hemoglobina, signos de sangrado y recuento plaquetario.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [],
-    "evidence_level": "clinical",
-    "rule_metric": "crcl_ml_min",
-    "rule_operator": "<",
-    "rule_min_value": 50.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "ckd"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "N18.3",
-      "N18.4",
-      "N18.5"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1344-1345, 1352; DailyMed Eptifibatide §§2.1 y 2.2 (setid c0781dae-3ef6-4cab-b084-01d2e45f3764, eff. 2026-10-02).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH36-022",
-    "source_chapter_id": "CH-36",
-    "source_pages": "pp. 1335-1336, 1350",
-    "source_section": "Edoxabán - Ajuste a 30 mg/día (CrCl 15-50 en FA/TEV; peso <=60 kg o P-gp en TVP/EP)",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-EDOXABAN",
-    "family_id": null,
-    "context_domain": "renal",
-    "condition_key": "edoxaban_renal_weight_pgp_adjust",
-    "condition_label_es": "Ajuste de dosis de edoxabán (CrCl 15-50 mL/min en FA/TEV; peso <=60 kg o P-gp en TVP/EP; evitar CrCl <15)",
-    "threshold_spec": "FA y TVP/EP: CrCl 15-50 mL/min reducir 60->30 mg VO/día, CrCl <15 mL/min evitar; TVP/EP (prospecto EE.UU. SAVAYSA §2.2): reducir 60->30 mg VO/día también si peso <=60 kg o inhibidores seleccionados de P-gp (verificar criterios regionales para FA en AR/BR)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Exposición aumentada por menor eliminación renal (~50%), bajo peso corporal o inhibición de P-gp con mayor riesgo hemorrágico.",
-    "mechanism": "Aclaramiento renal directo (~50%) y transporte dependiente de glicoproteína P (P-gp).",
-    "dose_adjustment_rule": "Prospecto EE.UU. SAVAYSA §§2.1-2.2 (setid e77d3400-56ad-11e3-949a-0800200c9a66): reducir de 60 a 30 mg VO cada 24 h en FA no valvular y TVP/EP si CrCl 15-50 mL/min, y en TVP/EP si peso <=60 kg o uso de inhibidores seleccionados de P-gp; evitar si CrCl <15 mL/min o diálisis (verificar prospecto local si la jurisdicción extiende peso/P-gp a FA).",
-    "action_now": "Confirmar indicación (FA vs TVP/EP), CrCl, peso corporal y comedicación P-gp; ajustar a 30 mg/día o evitar si CrCl <15 mL/min.",
-    "monitoring_required": "CrCl basal y periódico, signos de sangrado y hemoglobina.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-APIXABAN",
-        "inn_es": "Apixabán",
-        "rationale": "Menor excreción renal (~27%) cuando se requiere anticoagulación oral en deterioro renal avanzado."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "crcl_ml_min",
-    "rule_operator": "<",
-    "rule_min_value": 50.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "weight_le_60kg",
-      "pgp_inhibitor",
-      "dialysis"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [
-      "N18.3",
-      "N18.4",
-      "N18.5"
-    ],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1335-1336, 1350; DailyMed SAVAYSA §§2.1-2.2 (setid e77d3400-56ad-11e3-949a-0800200c9a66, eff. 2025-07-10).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH36-023",
-    "source_chapter_id": "CH-36",
-    "source_pages": "pp. 1341, 1351",
-    "source_section": "Prasugrel en edad >=75 años (generalmente desaconsejado salvo alto riesgo)",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-PRASUGREL",
-    "family_id": null,
-    "context_domain": "age_elderly",
-    "condition_key": "prasugrel_age_ge_75_avoid",
-    "condition_label_es": "Edad >=75 años con prasugrel (generalmente desaconsejado salvo alto riesgo)",
-    "threshold_spec": "Edad >=75 años: generalmente desaconsejado salvo excepciones de alto riesgo (diabetes o IAM previo; DailyMed Recuadro y §2)",
-    "severity_tier": "major_action_required",
-    "clinical_consequence": "Mayor incidencia de hemorragia fatal e intracraneal y beneficio clínico neto incierto en adultos >=75 años.",
-    "mechanism": "Inhibición irreversible potente de P2Y12 con mayor fragilidad vascular y riesgo hemorrágico en edad >=75 años.",
-    "dose_adjustment_rule": "Uso generalmente desaconsejado desde los 75 años (frontera >=75 años), salvo en pacientes de alto riesgo (diabetes mellitus o antecedente de IAM) en quienes el beneficio isquémico pueda superar el riesgo hemorrágico (DailyMed Prasugrel Recuadro y §2, setid f51e64e0-f556-65d0-a876-fb709aaeefea).",
-    "action_now": "En pacientes >=75 años preferir clopidogrel o ticagrelor (si sin HIC previa); reservar prasugrel solo a excepciones de alto riesgo bajo criterio cardiológico.",
-    "monitoring_required": "Signos de sangrado intracraneal o gastrointestinal y hemoglobina.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [
-      {
-        "drug_id": "DRG-CLOPIDOGREL",
-        "inn_es": "Clopidogrel",
-        "rationale": "Menor tasa de hemorragias graves/letales en adultos >=75 años."
-      }
-    ],
-    "evidence_level": "clinical",
-    "rule_metric": "age_years",
-    "rule_operator": ">=",
-    "rule_min_value": 75.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "elderly",
-      "age_ge_75"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1341, 1351; DailyMed Prasugrel Recuadro y §2 (setid f51e64e0-f556-65d0-a876-fb709aaeefea, eff. 2026-11-06).",
-    "validation_status": "validated"
-  },
-  {
-    "id": "CTX-CH36-024",
-    "source_chapter_id": "CH-36",
-    "source_pages": "pp. 1341, 1351",
-    "source_section": "Prasugrel en peso corporal <60 kg (considerar 5 mg/día)",
-    "applies_to_type": "drug",
-    "drug_id": "DRG-PRASUGREL",
-    "family_id": null,
-    "context_domain": "comorbidity",
-    "condition_key": "prasugrel_weight_lt_60kg_reduce",
-    "condition_label_es": "Peso corporal <60 kg con prasugrel (considerar mantenimiento 5 mg/día)",
-    "threshold_spec": "Peso <60 kg: considerar reducir mantenimiento de 10 mg a 5 mg VO cada 24 h (DailyMed Prasugrel §2)",
-    "severity_tier": "moderate_monitor",
-    "clinical_consequence": "Mayor exposición al metabolito activo con incremento del riesgo hemorrágico en pacientes <60 kg.",
-    "mechanism": "Mayor concentración sistémica del metabolito activo de prasugrel por menor volumen de distribución.",
-    "dose_adjustment_rule": "En pacientes con peso <60 kg considerar reducir la dosis de mantenimiento de 10 mg a 5 mg VO cada 24 h (no constituye contraindicación; DailyMed Prasugrel §2, setid f51e64e0-f556-65d0-a876-fb709aaeefea).",
-    "action_now": "Verificar peso corporal; en pacientes <60 kg valorar reducir mantenimiento a 5 mg VO cada 24 h y vigilar sangrado.",
-    "monitoring_required": "Signos clínicos de sangrado y hemoglobina.",
-    "cross_reactivity_evidence": null,
-    "justified_alternatives": [],
-    "evidence_level": "clinical",
-    "rule_metric": "weight_kg",
-    "rule_operator": "<",
-    "rule_min_value": 60.0,
-    "rule_max_value": null,
-    "match_clinical_flags": [
-      "weight_lt_60kg"
-    ],
-    "match_allergy_classes": [],
-    "cie10_codes": [],
-    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1341, 1351; DailyMed Prasugrel §2 (setid f51e64e0-f556-65d0-a876-fb709aaeefea, eff. 2026-11-06).",
     "validation_status": "validated"
   }
 ]

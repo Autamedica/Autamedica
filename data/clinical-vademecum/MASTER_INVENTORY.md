@@ -1,14 +1,13 @@
 # Inventario Maestro — Vademécum Clínico de Guardia (Goodman & Gilman 14ª ed.)
 
-- **Última validación:** `2026-12-28T22:01:32.855043+00:00`
-- **Unidades completadas y validadas:** `17 / 78` (`21.79%`)
-- **Cobertura real por páginas:** `595 / 2982` págs (`19.95%`)
-- **Oleada 1 (Guardia Crítica):** `16 / 25` capítulos
-- **Principios activos:** `633` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
-- **Cobertura de dosis** — `526` registros con dosis adulta cuantificada o clasificados como disparadores de interacción (`2`) y `109` pendientes (`109` sin dosis cuantificada, incluidos `3` solo de apéndice, y `0` en revisión). La aprobación clínica se controla por separado.
+- **Última validación:** `2026-12-29T07:15:32.857014+00:00`
+- **Unidades completadas y validadas:** `18 / 78` (`23.08%`)
+- **Cobertura real por páginas:** `643 / 2982` págs (`21.56%`)
+- **Oleada 1 (Guardia Crítica):** `17 / 25` capítulos
+- **Principios activos:** `666` completos + `0` extraídos pendientes de revisión + `0` stubs de referencia cruzada
+- **Publicación:** `554` aprobados por curaduría + `114` pendientes (`114` sin dosis adulta cuantificada, incluidos `3` solo de apéndice; `0` en revisión)
 - **Curador de la publicación:** `Eduardo Marques`
-- **Registros clínicos activos:** `158` familias · `1036` interacciones · `528` reglas de contexto paciente · `357` RAM · `232` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
-- **Registros clínicos activos:** `158` familias · `1036` interacciones · `531` reglas de contexto paciente · `356` RAM · `233` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
+- **Registros clínicos activos:** `164` familias · `1110` interacciones · `554` reglas de contexto paciente · `374` RAM · `244` alternativas justificadas · `171` presentaciones comerciales · `80` preguntas frecuentes paciente
 
 ## Estado por Oleada y Capítulo
 
@@ -29,14 +28,12 @@
 | `CH-32` | `wave_1_guardia_critical` | 1159–1198 (40p) | `in_progress` | 0 | 1 | 4 | 0 | 0 | CAPÍTULO 32: Tratamiento de la hipertensión |
 | `CH-33` | `wave_1_guardia_critical` | 1199–1239 (41p) | `in_progress` | 2 | 2 | 7 | 2 | 2 | CAPÍTULO 33: Tratamiento de la insuficiencia cardiaca |
 | `CH-34` | `wave_1_guardia_critical` | 1240–1288 (49p) | `in_progress` | 3 | 12 | 5 | 5 | 1 | CAPÍTULO 34: Fármacos antiarrítmicos |
-| `CH-36` | `wave_1_guardia_critical` | 1316–1354 (39p) | `completed_validated` | 36 | 52 | 20 | 10 | 12 | CAPÍTULO 36: Coagulación sanguínea y fármacos anticoagulantes, fibrinolíticos y antiagregantes plaquetarios |
-| `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 34 | 77 | 45 | 22 | 12 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
 | `CH-36` | `wave_1_guardia_critical` | 1316–1354 (39p) | `completed_validated` | 36 | 52 | 24 | 10 | 12 | CAPÍTULO 36: Coagulación sanguínea y fármacos anticoagulantes, fibrinolíticos y antiagregantes plaquetarios |
-| `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 34 | 77 | 44 | 22 | 13 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
+| `CH-42` | `wave_1_guardia_critical` | 1537–1593 (57p) | `completed_validated` | 34 | 77 | 45 | 22 | 12 | CAPÍTULO 42: Farmacoterapia de la inflamación, fiebre, dolor y gota |
 | `CH-43` | `wave_1_guardia_critical` | 1594–1629 (36p) | `completed_validated` | 39 | 48 | 22 | 15 | 12 | CAPÍTULO 43: Histamina, bradicinina y sus antagonistas |
 | `CH-44` | `wave_1_guardia_critical` | 1630–1679 (50p) | `completed_validated` | 46 | 50 | 26 | 23 | 12 | CAPÍTULO 44: Farmacología pulmonar |
 | `CH-50` | `wave_1_guardia_critical` | 1874–1911 (38p) | `completed_validated` | 21 | 52 | 24 | 17 | 13 | CAPÍTULO 50: Hormona adrenocorticotrópica, esteroides suprarrenales y corteza suprarrenal |
-| `CH-51` | `wave_1_guardia_critical` | 1912–1959 (48p) | `in_progress` | 10 | 21 | 24 | 12 | 6 | CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia |
+| `CH-51` | `wave_1_guardia_critical` | 1912–1959 (48p) | `completed_validated` | 43 | 93 | 46 | 28 | 18 | CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia |
 | `CH-53` | `wave_1_guardia_critical` | 2003–2027 (25p) | `completed_validated` | 22 | 61 | 24 | 18 | 16 | CAPÍTULO 53: Farmacología del tubo digestivo |
 | `CH-54` | `wave_1_guardia_critical` | 2028–2084 (57p) | `in_progress` | 5 | 5 | 9 | 6 | 1 | CAPÍTULO 54: Motilidad gastrointestinal y flujo del agua, vómito y enfermedad biliar y pancreática |
 | `CH-57` | `wave_1_guardia_critical` | 2127–2142 (16p) | `completed_validated` | 17 | 29 | 21 | 16 | 10 | CAPÍTULO 57: Fármacos que alteran el DNA,  sulfonamidas, quinolonas y nitroimidazoles |

@@ -1,0 +1,396 @@
+{
+  "chapter_id": "CH-51",
+  "completed_at": "2026-12-29T07:15:32.697924+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 51 (pp. 1912-1959, Alvin C. Powers; David D'Alessio; APP-01 pp. 2890, 2911, 2917, 2918, 2942, 2943; Cap. 32 p. 1188; Cap. 37 pp. 1374-1376, 1385): inventario real congelado en 43 principios activos primarios (10 previos sin modificar publicados: DRG-DAPAGLIFLOZINA, DRG-EMPAGLIFLOZINA, DRG-GLIBENCLAMIDA, DRG-INSULINA-GLARGINA, DRG-INSULINA-NPH, DRG-LIRAGLUTIDA, DRG-METFORMINA, DRG-REPAGLINIDA, DRG-SEMAGLUTIDA, DRG-SITAGLIPTINA; + 33 nuevos: 26 con dosis adulta numérica en Goodman 14e [Insulina regular, Insulina lispro, Insulina aspártica, Insulina glulisina, Insulina detemir, Insulina degludec, Glimepirida, Glipizida, Nateglinida, Pioglitazona, Rosiglitazona, Exenatida, Dulaglutida, Lixisenatida, Alogliptina, Linagliptina, Saxagliptina, Vildagliptina, Acarbosa, Miglitol, Canagliflozina, Ertugliflozina, Pramlintida, Colesevelam, Glucagón, Diazóxido], 2 con NULL en Goodman rellenados estrictamente desde openFDA con setid/fecha [Insulina humana inhalada (Afrezza), Dasiglucagón (Zegalogue)], y 5 retirados/discontinuados o no comercializados en EE. UU. bloqueados explícitamente en NULL [Fenformina, Buformina, Troglitazona, Albiglutida, Voglibosa] sin dosis adulta en Goodman ni etiqueta activa en openFDA/DailyMed), 12 familias (6 previas + 6 nuevas: FAM-MEGLITINIDAS, FAM-TIAZOLIDINEDIONAS, FAM-INHIBIDORES-ALFA-GLUCOSIDASA, FAM-ANALOGOS-AMILINA, FAM-AGONISTAS-GLUCAGON, FAM-ACTIVADORES-KATP; reutilizando FAM-RESINAS-ACIDOS-BILIARES de CH-37 para Colesevelam), 93 interacciones (21 previas + 72 nuevas sin duplicar ninguno de los pares previos que tocan CH-51 y con 0 stubs de otros capítulos), 46 reglas de contexto (24 previas + 22 nuevas), 28 RAM (12 previas + 16 nuevas) y 18 alternativas terapéuticas (6 previas + 12 nuevas). Pasireotida (CH-50) se preserva en su capítulo primario; Bromocriptina (CH-15/CH-21/CH-46), Octreótido/Lanreótido (CH-46/CH-54) y Teduglutida (CH-54) quedan diferidos a sus capítulos primarios sin duplicar. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 6,
+      "updated": 0,
+      "total_in_table": 164
+    },
+    "active_ingredients.json": {
+      "added": 33,
+      "updated": 0,
+      "total_in_table": 668
+    },
+    "interactions.json": {
+      "added": 72,
+      "updated": 0,
+      "total_in_table": 1110
+    },
+    "patient_context_rules.json": {
+      "added": 22,
+      "updated": 0,
+      "total_in_table": 554
+    },
+    "adverse_reactions.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 374
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 244
+    }
+  },
+  "issue_ref": "#1333",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 51: Páncreas endocrino y farmacoterapia de la diabetes mellitus y la hipoglucemia",
+    "authors": "Alvin C. Powers; David D'Alessio",
+    "pages_pdf": "1912-1959",
+    "page_count": 48,
+    "appendix_i_pages_used": [
+      2890,
+      2911,
+      2917,
+      2918,
+      2942,
+      2943
+    ],
+    "cross_chapter_pages_consulted": [
+      1184,
+      1185,
+      1188,
+      1374,
+      1375,
+      1376,
+      1385,
+      1735,
+      1736,
+      1737,
+      1755,
+      1756
+    ],
+    "page_allocation_note": "De las 48 páginas PDF, 15 págs cubren fisiología de islotes, señalización de insulina, fisiopatología, diagnóstico y metas ADA (pp. 1912-1926), 7 págs la farmacología clínica de insulinas, CSII, CAD y hospitalizados (pp. 1927-1933), 19 págs los hipoglucemiantes orales, incretinas, SGLT2i, amilina, resinas, algoritmos y costos (pp. 1934-1952), 2 págs el tratamiento de la hipoglucemia y otros fármacos pancreáticos (pp. 1953-1954), 3 págs el cuadro resumen de medicamentos (pp. 1954-1957) y 3 págs bibliografía (pp. 1957-1959). El inventario real congelado asciende a 43 principios activos (10 previos + 33 nuevos) y 93 interacciones (21 previas + 72 nuevas) frente a la estimación paramétrica previa +29/+34 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 29,
+      "interactions": 34,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 6,
+      "active_ingredients": 10,
+      "interactions": 21,
+      "patient_context_rules": 24,
+      "adverse_reactions": 12,
+      "therapeutic_alternatives": 6
+    },
+    "new_added_ch51": {
+      "families": 6,
+      "active_ingredients": 33,
+      "interactions": 72,
+      "patient_context_rules": 22,
+      "adverse_reactions": 16,
+      "therapeutic_alternatives": 12
+    },
+    "frozen_total_ch51": {
+      "families": 12,
+      "active_ingredients": 43,
+      "interactions": 93,
+      "patient_context_rules": 46,
+      "adverse_reactions": 28,
+      "therapeutic_alternatives": 18
+    }
+  },
+  "dosing_breakdown_new_33": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-INSULINA-REGULAR",
+        "inn_es": "Insulina regular (humana ordinaria de acción corta)",
+        "source_pages": "pp. 1927-1933, 1951, 1954"
+      },
+      {
+        "drug_id": "DRG-INSULINA-LISPRO",
+        "inn_es": "Insulina lispro",
+        "source_pages": "pp. 1927-1931, 1951, 1954"
+      },
+      {
+        "drug_id": "DRG-INSULINA-ASPARTICA",
+        "inn_es": "Insulina aspártica",
+        "source_pages": "pp. 1928-1931, 1951, 1954"
+      },
+      {
+        "drug_id": "DRG-INSULINA-GLULISINA",
+        "inn_es": "Insulina glulisina",
+        "source_pages": "pp. 1928-1931, 1951, 1954"
+      },
+      {
+        "drug_id": "DRG-INSULINA-DETEMIR",
+        "inn_es": "Insulina detemir",
+        "source_pages": "pp. 1928-1931, 1951, 1954"
+      },
+      {
+        "drug_id": "DRG-INSULINA-DEGLUDEC",
+        "inn_es": "Insulina degludec",
+        "source_pages": "pp. 1927-1931, 1942, 1951, 1954"
+      },
+      {
+        "drug_id": "DRG-GLIMEPIRIDA",
+        "inn_es": "Glimepirida",
+        "source_pages": "pp. 1934-1936, 1948, 1951; Apéndice I p. 2917"
+      },
+      {
+        "drug_id": "DRG-GLIPIZIDA",
+        "inn_es": "Glipizida",
+        "source_pages": "pp. 1934-1937, 1951, 1955; Apéndice I p. 2918"
+      },
+      {
+        "drug_id": "DRG-NATEGLINIDA",
+        "inn_es": "Nateglinida",
+        "source_pages": "pp. 1934-1936, 1949, 1951, 1955"
+      },
+      {
+        "drug_id": "DRG-PIOGLITAZONA",
+        "inn_es": "Pioglitazona",
+        "source_pages": "pp. 1937-1940, 1949, 1951, 1956; Apéndice I p. 2942"
+      },
+      {
+        "drug_id": "DRG-ROSIGLITAZONA",
+        "inn_es": "Rosiglitazona",
+        "source_pages": "pp. 1938-1940, 1949, 1951, 1956"
+      },
+      {
+        "drug_id": "DRG-EXENATIDA",
+        "inn_es": "Exenatida",
+        "source_pages": "pp. 1934, 1941-1943, 1951, 1956; Apéndice I p. 2911"
+      },
+      {
+        "drug_id": "DRG-DULAGLUTIDA",
+        "inn_es": "Dulaglutida",
+        "source_pages": "pp. 1934, 1941-1943, 1951, 1956"
+      },
+      {
+        "drug_id": "DRG-LIXISENATIDA",
+        "inn_es": "Lixisenatida",
+        "source_pages": "pp. 1934, 1941-1943, 1951, 1956"
+      },
+      {
+        "drug_id": "DRG-ALOGLIPTINA",
+        "inn_es": "Alogliptina",
+        "source_pages": "pp. 1934, 1937, 1939, 1944, 1951, 1955"
+      },
+      {
+        "drug_id": "DRG-LINAGLIPTINA",
+        "inn_es": "Linagliptina",
+        "source_pages": "pp. 1934, 1937, 1944, 1951, 1955"
+      },
+      {
+        "drug_id": "DRG-SAXAGLIPTINA",
+        "inn_es": "Saxagliptina",
+        "source_pages": "pp. 1934, 1937, 1944, 1951, 1955"
+      },
+      {
+        "drug_id": "DRG-VILDAGLIPTINA",
+        "inn_es": "Vildagliptina",
+        "source_pages": "pp. 1934, 1944, 1951, 1955"
+      },
+      {
+        "drug_id": "DRG-ACARBOSA",
+        "inn_es": "Acarbosa",
+        "source_pages": "pp. 1944-1945, 1949, 1951, 1955"
+      },
+      {
+        "drug_id": "DRG-MIGLITOL",
+        "inn_es": "Miglitol",
+        "source_pages": "pp. 1944-1945, 1949, 1951, 1955"
+      },
+      {
+        "drug_id": "DRG-CANAGLIFLOZINA",
+        "inn_es": "Canagliflozina",
+        "source_pages": "pp. 1937, 1945-1946, 1949, 1951, 1955-1956; Apéndice I p. 2890"
+      },
+      {
+        "drug_id": "DRG-ERTUGLIFLOZINA",
+        "inn_es": "Ertugliflozina",
+        "source_pages": "pp. 1945-1946, 1949, 1951, 1955-1956"
+      },
+      {
+        "drug_id": "DRG-PRAMLINTIDA",
+        "inn_es": "Pramlintida",
+        "source_pages": "pp. 1915, 1946-1947, 1950-1951, 1956; Apéndice I p. 2943"
+      },
+      {
+        "drug_id": "DRG-COLESEVELAM",
+        "inn_es": "Colesevelam",
+        "source_pages": "p. 1947; Cap. 37 pp. 1374-1376, 1385"
+      },
+      {
+        "drug_id": "DRG-GLUCAGON",
+        "inn_es": "Glucagón",
+        "source_pages": "pp. 1914, 1917, 1953, 1956"
+      },
+      {
+        "drug_id": "DRG-DIAZOXIDO",
+        "inn_es": "Diazóxido",
+        "source_pages": "pp. 1917, 1936, 1953, 1956; Cap. 32 p. 1188"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-INSULINA-INHALADA",
+        "inn_es": "Insulina humana inhalada",
+        "label_drug": "AFREZZA (insulin human inhalation powder, metered)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 1928, 1930, 1950-1951 (describe inicio <0.5 h, pico 1-2 h, duración 3 h y contraindicación en fumadores/neumopatía sin dosis numérica por cartucho)",
+        "set_id": "29f4637b-e204-425b-b89c-7238008d8c10",
+        "published_date": "2026-05-30",
+        "dailymed_published_date": "2026-06-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:29f4637b-e204-425b-b89c-7238008d8c10"
+      },
+      {
+        "drug_id": "DRG-DASIGLUCAGON",
+        "inn_es": "Dasiglucagón",
+        "label_drug": "ZEGALOGUE (dasiglucagon injection, solution)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 1953 (describe análogo de glucagón con 7 sustituciones en jeringa precargada/autoinyector sin indicar la cifra 0.6 mg SC)",
+        "set_id": "14704879-872c-4967-8779-04a3bbdfb4e6",
+        "published_date": "2023-01-01",
+        "dailymed_published_date": "2026-06-17",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:14704879-872c-4967-8779-04a3bbdfb4e6"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-FENFORMINA",
+        "inn_es": "Fenformina",
+        "goodman_pages": "pp. 1936-1938",
+        "reason": "Biguanida retirada del mercado en la década de 1970 por tasas inaceptables de acidosis láctica (Goodman 14e pp. 1936-1938); sin dosis adulta en Goodman, HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-BUFORMINA",
+        "inn_es": "Buformina",
+        "goodman_pages": "pp. 1936-1938",
+        "reason": "Biguanida retirada del mercado en la década de 1970 por tasas inaceptables de acidosis láctica (Goodman 14e pp. 1936-1938); sin dosis adulta en Goodman, HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-TROGLITAZONA",
+        "inn_es": "Troglitazona",
+        "goodman_pages": "pp. 1938, 1940",
+        "reason": "Tiazolidinediona retirada del comercio en el año 2000 por hepatotoxicidad grave (Goodman 14e pp. 1938, 1940); sin dosis adulta en Goodman, HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ALBIGLUTIDA",
+        "inn_es": "Albiglutida",
+        "goodman_pages": "p. 1941",
+        "reason": "Agonista del receptor GLP-1 previamente aprobado por FDA pero ya no comercializado en Estados Unidos (Goodman 14e p. 1941; ausente del Cuadro 51-5 sin cifra posológica); HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-VOGLIBOSA",
+        "inn_es": "Voglibosa",
+        "goodman_pages": "pp. 1944, 1955",
+        "reason": "Inhibidor de la α-glucosidasa citado en Goodman 14e (pp. 1944, 1955) como no disponible en Estados Unidos sin aportar dosis numérica adulta; HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL para preservar el dose gate."
+      }
+    ]
+  },
+  "existing_ch51_untouched": {
+    "published_drugs_10": [
+      "DRG-DAPAGLIFLOZINA",
+      "DRG-EMPAGLIFLOZINA",
+      "DRG-GLIBENCLAMIDA",
+      "DRG-INSULINA-GLARGINA",
+      "DRG-INSULINA-NPH",
+      "DRG-LIRAGLUTIDA",
+      "DRG-METFORMINA",
+      "DRG-REPAGLINIDA",
+      "DRG-SEMAGLUTIDA",
+      "DRG-SITAGLIPTINA"
+    ],
+    "families_6": [
+      "FAM-AGONISTAS-GLP1",
+      "FAM-BIGUANIDAS",
+      "FAM-INHIBIDORES-DPP4",
+      "FAM-INHIBIDORES-SGLT2",
+      "FAM-INSULINAS",
+      "FAM-SULFONILUREAS"
+    ],
+    "interactions_21": [
+      "INT-T181-A1-001",
+      "INT-T181-A1-002",
+      "INT-T181-A1-003",
+      "INT-T181-A1-005",
+      "INT-T181-A1-006",
+      "INT-T181-A1-007",
+      "INT-T181-A1-008",
+      "INT-T181-A1-009",
+      "INT-T181-A1-010",
+      "INT-T181-A1-011",
+      "INT-T181-A1-012",
+      "INT-T181-A1-013",
+      "INT-T181-A1-014",
+      "INT-T181-A1-015",
+      "INT-T181-A1-016",
+      "INT-T181-A1-017",
+      "INT-T181-A1-018",
+      "INT-T181-A1-019",
+      "INT-T181-A1-020",
+      "INT-T181-A1-021",
+      "INT-T181-A1-022"
+    ],
+    "cross_chapter_interactions_preserving_ch51_23": [
+      "INT-APP02-014",
+      "INT-APP02-027",
+      "INT-CH14-025",
+      "INT-CH14-066",
+      "INT-CH14-067",
+      "INT-CH14-068",
+      "INT-CH30-011",
+      "INT-CH36-013",
+      "INT-CH42-013",
+      "INT-CH50-017",
+      "INT-CH50-018",
+      "INT-CH50-019",
+      "INT-CH50-020",
+      "INT-CH50-021",
+      "INT-CH50-038",
+      "INT-CH50-042",
+      "INT-CH57-003",
+      "INT-CH57-004",
+      "INT-CH57-005",
+      "INT-T181-A1-004",
+      "INT-T181-A1-039",
+      "INT-T181-A2-044",
+      "INT-T181-A5-031"
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "DRG-PASIREOTIDA -> CH-50 (análogo de somatostatina explícitamente remitido al Cap. 50, pp. 1954, 1957)",
+      "DRG-RIFAMPICINA -> CH-65; DRG-GEMFIBROZILO, DRG-SIMVASTATINA, DRG-COLESTIRAMINA, DRG-NIACINA -> CH-37",
+      "DRG-WARFARINA, DRG-CLOPIDOGREL -> CH-36; DRG-FENITOINA -> CH-20; DRG-VERAPAMILO, DRG-NIFEDIPINO -> CH-31",
+      "DRG-LEVOTIROXINA -> CH-47; DRG-DIGOXINA -> CH-33; DRG-PROPRANOLOL, DRG-METILDOPA -> CH-14",
+      "DRG-CIMETIDINA, DRG-RANITIDINA -> CH-53; DRG-FUROSEMIDA -> CH-29; DRG-PROBENECID -> CH-42",
+      "DRG-CLORANFENICOL, DRG-CLARITROMICINA, DRG-TELITROMICINA -> CH-60; DRG-ITRACONAZOL, DRG-KETOCONAZOL -> CH-61",
+      "DRG-TRIMETOPRIMA -> CH-57; DRG-CICLOSPORINA -> CH-39; DRG-NEFAZODONA -> CH-18; DRG-RITONAVIR, DRG-ATAZANAVIR -> CH-64"
+    ],
+    "other_primary_chapters_pending": [
+      "Bromocriptina -> CH-15/CH-21/CH-46 (agonista dopaminérgico D2 con indicación principal en Parkinson e hiperprolactinemia; CH-51 p. 1947 remite explícitamente a caps. 15, 21 y 46 y resume formulación de dosis baja 0.8 mg [1.6-4.8 mg/día] para DM2, ausente del Cuadro Resumen CH-51)",
+      "Octreótido, Lanreótido -> CH-46/CH-54 (análogos de somatostatina explícitamente remitidos a cap. 54 en CH-51 p. 1954 y sin pauta numérica en CH-51; su monografía completa reside en CH-46 pp. 1735-1736, 1755 y CH-54 pp. 2055-2056, 2083)",
+      "Teduglutida -> CH-54 (análogo de GLP-2 para síndrome de intestino corto, explícitamente remitido al Cap. 54 en p. 1940)"
+    ],
+    "excluded_experimental_or_non_monograph": [
+      "Hormonas/péptidos endógenos sin preparado terapéutico en CH-51: Amilina endógena (IAPP), Péptido C, Proinsulina, GIP, GLP-1 nativo, GLP-2, Grelina, Somatostatina nativa (t1/2 3-6 min impide uso terapéutico, p. 1954), Polipéptido pancreático.",
+      "Compuesto natural preclínico/experimental: Florizina (inhibidor SGLT no selectivo de prueba de principio animal, p. 1945).",
+      "Clases en investigación sin molécula nombrada ni posología en CH-51 p. 1952: anticuerpos anti-CD3, coagonistas GLP-1/GIP o GLP-1/glucagón, activadores de glucocinasa, inhibidores de 11β-HSD1, agonistas GPR40, inhibidores duales SGLT1/SGLT2.",
+      "Tóxico histórico no terapéutico: Piriminil (raticida mencionado en Cuadro 51-2 p. 1921)."
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Colesevelam x Etinilestradiol / anticonceptivos orales (reducción de absorción GI, p. 1947) — pendiente PR CH-48",
+    "Agonistas GLP-1 x Anticonceptivos orales (retraso de vaciamiento gástrico que altera absorción rápida, p. 1943) — pendiente PR CH-48",
+    "Sulfonilureas x Isoniazida / Estrógenos / Andrógenos / Fenotiazinas (alteración de control glucémico, p. 1936) — pendiente PRs CH-65, CH-48, CH-49, CH-19"
+  ],
+  "migration_file": "supabase/migrations/20261229133300_vademecum_ch51.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}
