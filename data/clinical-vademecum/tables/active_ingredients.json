@@ -33,6 +33,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ACARBOSA",
+    "inn_es": "Acarbosa",
+    "inn_en": "Acarbose",
+    "dcb_pt": "Acarbose",
+    "synonyms": [
+      "Acarbosa",
+      "Acarbose"
+    ],
+    "family_id": "FAM-INHIBIDORES-ALFA-GLUCOSIDASA",
+    "pk_classifier_families": [],
+    "category": "Inhibidor oral de la α-glucosidasa intestinal",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1944-1945, 1949, 1951, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 para reducir hiperglucemia posprandial (monoterapia o combinada con otros antidiabéticos orales o insulina; ↓ HbA1c 0.5% a 0.8%)"
+    ],
+    "mechanism_of_action": "Inhibe de forma competitiva la α-glucosidasa del borde en cepillo intestinal, retrasando la digestión y absorción de almidón, dextrina y disacáridos; además incrementa la liberación circulante de GLP-1 sin causar ganancia ponderal (pp. 1944-1945).",
+    "pk_oral_bioavailability": "Absorción sistémica muy escasa (<2% de fármaco intacto; acción predominantemente luminal intestinal, p. 1944)",
+    "pk_half_life": "Acción local luminal durante la absorción posprandial; administrar antes de cada comida (p. 1944)",
+    "pk_protein_binding": "No relevante (absorción sistémica mínima)",
+    "metabolism_pathway": "Degradación intraluminal por bacterias intestinales y amilasas digestivas.",
+    "elimination_route": "Eliminación predominantemente fecal; la pequeña fracción absorbida a circulación sistémica se elimina por vía renal (p. 1944).",
+    "guardia_adult_dosing": "Comprimidos de 25, 50 o 100 mg VO tomados antes de las comidas (iniciar con dosis bajas de 25 mg y ajustar según glucemia posprandial, HbA1c y tolerabilidad gastrointestinal; p. 1944).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "CONTRAINDICADA en enfermedad renal en estadio 4 (acumulación de la pequeña fracción absorbida/metabolitos; p. 1945; Cuadro 51-6 p. 1949).",
+    "hepatic_adjustment_summary": "Se han notificado elevaciones leves o moderadas de transaminasas hepáticas (hepatopatía sintomática poco frecuente); precaución/evitar en insuficiencia hepática (pp. 1945, 1949).",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; preferir insulina en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1944-1945, 1949, 1951, 1955.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ACEBUTOLOL",
     "inn_es": "Acebutolol",
     "inn_en": "Acebutolol",
@@ -638,6 +672,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ALBIGLUTIDA",
+    "inn_es": "Albiglutida",
+    "inn_en": "Albiglutide",
+    "dcb_pt": "Albiglutida",
+    "synonyms": [
+      "Albiglutida",
+      "Albiglutide"
+    ],
+    "family_id": "FAM-AGONISTAS-GLP1",
+    "pk_classifier_families": [],
+    "category": "Agonista del receptor de GLP-1 discontinuado comercialmente en EE. UU.",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "p. 1941",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Agonista del receptor de GLP-1 previamente aprobado por la FDA para diabetes mellitus tipo 2, actualmente discontinuado/no comercializado en Estados Unidos (p. 1941)"
+    ],
+    "mechanism_of_action": "Agonista peptídico de acción prolongada del receptor de GLP-1 resistente a DPP-4 que estimulaba la secreción de insulina dependiente de glucosa, suprimía glucagón y retrasaba el vaciamiento gástrico (pp. 1941, 1943).",
+    "pk_oral_bioavailability": "Administración SC (sin datos numéricos en CH-51; discontinuada en EE. UU.)",
+    "pk_half_life": "Acción prolongada (sin cifra específica en CH-51; discontinuada en EE. UU.)",
+    "pk_protein_binding": "Fusión con albúmina humana (sin cifra específica en CH-51)",
+    "metabolism_pathway": "Catabolismo proteico general.",
+    "elimination_route": "Discontinuada comercialmente en EE. UU. (p. 1941).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Discontinuada en EE. UU.; sin pauta adulta en Goodman 14e ni etiqueta activa en openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Discontinuada en EE. UU.; no disponible para prescripción activa.",
+    "pregnancy_lactation_summary": "Discontinuada en EE. UU.; no utilizar en embarazo ni lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1941.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ALCAFTADINA",
     "inn_es": "Alcaftadina",
     "inn_en": "Alcaftadine",
@@ -773,6 +841,40 @@
     "pregnancy_lactation_summary": "Sin datos en embarazo/lactancia en Cap. 44; restringida por neuropatía periférica (p. 1668).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 44 (Peter J. Barnes), pp. 1667-1668.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-ALOGLIPTINA",
+    "inn_es": "Alogliptina",
+    "inn_en": "Alogliptin",
+    "dcb_pt": "Benzoato de alogliptina",
+    "synonyms": [
+      "Alogliptina",
+      "Alogliptin"
+    ],
+    "family_id": "FAM-INHIBIDORES-DPP4",
+    "pk_classifier_families": [],
+    "category": "Inhibidor competitivo oral de la dipeptidil peptidasa 4 (DPP-4)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1937, 1939, 1944, 1951, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina, pioglitazona o sulfonilureas; reducción HbA1c 0.4% a 0.8%, sin hipoglucemia aislada ni aumento de peso)"
+    ],
+    "mechanism_of_action": "Inhibidor competitivo de la ectoenzima DPP-4 (>95% de inhibición durante 12 h) que duplica las concentraciones de GLP-1 y GIP intactos posprandiales, aumentando la secreción de insulina dependiente de glucosa y reduciendo glucagón (p. 1944).",
+    "pk_oral_bioavailability": "Absorción eficaz en el intestino delgado (p. 1944)",
+    "pk_half_life": "Apta para dosificación oral una vez al día con inhibición >95% de DPP-4 durante ≥12 h (p. 1944)",
+    "pk_protein_binding": "Circula sobre todo en forma libre (baja unión a proteínas plasmáticas, p. 1944)",
+    "metabolism_pathway": "Metabolismo hepático mínimo; no depende de CYP3A4 como saxagliptina (p. 1944).",
+    "elimination_route": "Excreción mayoritariamente sin cambios en la orina (p. 1944).",
+    "guardia_adult_dosing": "25 mg VO una vez al día en adultos con función renal normal; administrar dosis más bajas en pacientes con función renal reducida (Cuadro 51-5 p. 1934; p. 1944).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Se excreta en gran medida sin cambios por orina; requiere reducción de dosis en pacientes con función renal reducida (pp. 1944, 1949).",
+    "hepatic_adjustment_summary": "Metabolismo hepático mínimo; sin ajuste específico en CH-51.",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; preferir insulina en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1937, 1939, 1944, 1951, 1955.",
     "validation_status": "validated"
   },
   {
@@ -2961,6 +3063,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-BUFORMINA",
+    "inn_es": "Buformina",
+    "inn_en": "Buformin",
+    "dcb_pt": "Buformina",
+    "synonyms": [
+      "Buformina",
+      "Buformin"
+    ],
+    "family_id": "FAM-BIGUANIDAS",
+    "pk_classifier_families": [],
+    "category": "Biguanida hipoglucemiante retirada (riesgo inaceptable de acidosis láctica)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1936-1938",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Fármaco retirado del mercado en la década de 1970 (antecedente histórico de biguanida hipoglucemiante sustituida por metformina)"
+    ],
+    "mechanism_of_action": "Biguanida hipoglucemiante estructuralmente relacionada con fenformina y metformina que inhibía la gluconeogénesis y la respiración mitocondrial; retirada del comercio en la década de 1970 por tasas inaceptables de acidosis láctica (pp. 1936-1938).",
+    "pk_oral_bioavailability": "Absorción oral (sin datos numéricos en CH-51; retirada en años 1970)",
+    "pk_half_life": "No especificada en CH-51 (retirada del comercio)",
+    "pk_protein_binding": "No especificada en CH-51",
+    "metabolism_pathway": "Inhibición mitocondrial y acumulación de lactato (pp. 1936-1938).",
+    "elimination_route": "Excreción predominantemente renal (retirada del comercio en la década de 1970).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Retirada del comercio; riesgo inaceptable de acidosis láctica en insuficiencia renal (pp. 1936-1938).",
+    "hepatic_adjustment_summary": "Retirada del comercio; evitar en disfunción hepática.",
+    "pregnancy_lactation_summary": "Retirada del comercio; no utilizar en embarazo ni lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1936-1938.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-BUMETANIDA",
     "inn_es": "Bumetanida",
     "inn_en": "Bumetanide",
@@ -3206,6 +3342,42 @@
     "pregnancy_lactation_summary": "Alivia la infertilidad por hiperprolactinemia permitiendo el embarazo (Cap. 46 p. 1737); suspender al confirmar embarazo salvo indicación por macroadenoma y evitar durante la lactancia (inhibe secreción de prolactina).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1904-1905, 1909; Cap. 46, pp. 1737-1738, 1756.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-CANAGLIFLOZINA",
+    "inn_es": "Canagliflozina",
+    "inn_en": "Canagliflozin",
+    "dcb_pt": "Canagliflozina",
+    "synonyms": [
+      "Canagliflozina",
+      "Canagliflozin"
+    ],
+    "family_id": "FAM-INHIBIDORES-SGLT2",
+    "pk_classifier_families": [],
+    "category": "Inhibidor del cotransportador sodio-glucosa 2 (SGLT2 / gliflozina)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1937, 1945-1946, 1949, 1951, 1955-1956; Apéndice I p. 2890",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina, DPP-4i, otros orales o insulina)",
+      "Reducción de eventos cardiovasculares mayores y hospitalizaciones por insuficiencia cardiaca en DM2 con alto riesgo CV o nefropatía diabética (p. 1945)",
+      "Nefroprotección: reduce progresión de enfermedad renal diabética con albuminuria y caída de GFR (p. 1946)"
+    ],
+    "mechanism_of_action": "Inhibe selectivamente el cotransportador SGLT2 en el túbulo contorneado proximal renal, reduciendo el umbral renal de excreción de glucosa (~180 a 50 mg/100 mL) y promoviendo glucosuria y diuresis osmótica leve; reduce HbA1c 0.7% a 1%, peso 2 a 4 kg y presión arterial 2 a 4 mmHg sin causar hipoglucemia aislada (p. 1945).",
+    "pk_oral_bioavailability": "65% VO (Apéndice I p. 2890; 60% a 80% de clase no afectada por alimentos, p. 1946); Tmax 1.5 h (1-5 h)",
+    "pk_half_life": "11 a 13 h tras dosis oral (6.9 h IV en Apéndice I p. 2890; ~12 h de clase, p. 1946)",
+    "pk_protein_binding": "98% a 99% a proteínas plasmáticas (Apéndice I p. 2890; ~90% de clase, p. 1946)",
+    "metabolism_pathway": "Glucuronidación hepática por UGT1A9 y UGT2B4 a metabolitos inactivos (Apéndice I p. 2890; p. 1946).",
+    "elimination_route": "Excreción renal de metabolitos glucuronidados inactivos (<1% fármaco original en orina; Apéndice I p. 2890; p. 1946).",
+    "guardia_adult_dosing": "100 mg o 300 mg VO una vez al día; el comprimido de 300 mg corresponde a la dosis máxima recomendada (p. 1946).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La potencia hipoglucemiante disminuye 40% a 80% en ERC estadio 3 (GFR 60 a 30 mL/min), aunque demostró beneficio nefroprotector en nefropatía diabética con albuminuria; vigilar descenso inicial transitorio de GFR y evitar inicio para control glucémico en IR avanzada (pp. 1945-1946, 1949).",
+    "hepatic_adjustment_summary": "Glucuronidación hepática; sin contraindicación en hepatopatía leve-moderada, precaución en insuficiencia hepática grave.",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; preferir insulina durante gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1937, 1945-1946, 1949, 1951, 1955-1956; Apéndice I p. 2890; Apéndice I (Ragueneau-Majlessi, Yu, Isoherranen), p. 2890.",
     "validation_status": "validated"
   },
   {
@@ -5716,6 +5888,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-COLESEVELAM",
+    "inn_es": "Colesevelam",
+    "inn_en": "Colesevelam",
+    "dcb_pt": "Cloridrato de colesevelam",
+    "synonyms": [
+      "Colesevelam",
+      "Clorhidrato de colesevelam"
+    ],
+    "family_id": "FAM-RESINAS-ACIDOS-BILIARES",
+    "pk_classifier_families": [],
+    "category": "Resina fijadora de ácidos biliares (complemento oral en DM2 e hipercolesterolemia)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "p. 1947; Cap. 37 pp. 1374-1376, 1385",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento complementario de la diabetes mellitus tipo 2 junto con dieta, ejercicio y metformina, sulfonilureas o insulina (↓ HbA1c ~0.5%)",
+      "Tratamiento de la hipercolesterolemia (reducción de LDL-C hasta ~18% a dosis máxima, Cap. 37 p. 1375)"
+    ],
+    "mechanism_of_action": "Resina polimérica no absorbible que fija ácidos biliares en el intestino e interrumpe su circulación enterohepática; reduce LDL-C y disminuye moderadamente la glucemia en DM2 mediante modulación de receptores nucleares sensibles a ácidos biliares y posible reducción de absorción intestinal de glucosa (p. 1947).",
+    "pk_oral_bioavailability": "Absorción gastrointestinal mínima (distribución limitada a la luz del tubo digestivo, p. 1947)",
+    "pk_half_life": "No aplica (polímero intraluminal no absorbible)",
+    "pk_protein_binding": "No aplica (sin absorción sistémica significativa)",
+    "metabolism_pathway": "No se metaboliza sistémicamente; actúa localmente en la luz intestinal (p. 1947).",
+    "elimination_route": "Excreción fecal completa junto con ácidos biliares fijados (p. 1947).",
+    "guardia_adult_dosing": "Comprimidos de 625 mg (o polvo para solución oral): 3 comprimidos (1 875 mg) VO dos veces al día antes de la comida y la cena, o 6 comprimidos (3 750 mg) VO una vez al día antes de la comida más abundante del paciente (p. 1947).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin contraindicaciones ni ajuste requerido en enfermedad renal (absorción sistémica mínima; p. 1947).",
+    "hepatic_adjustment_summary": "Sin contraindicaciones en enfermedad hepática según CH-51 (p. 1947), pero vigilar triglicéridos basales (>200 mg/100 mL).",
+    "pregnancy_lactation_summary": "Categoría B para el embarazo en CH-51 (p. 1947); considerado entre las opciones más seguras por ausencia de absorción sistémica (vigilar vitaminas liposolubles).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1947; Cap. 37 pp. 1374-1376, 1385; Cap. 37 (Ruiz-Negrón; Blumenthal), pp. 1374-1376, 1385.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-COLESTIRAMINA",
     "inn_es": "Colestiramina",
     "inn_en": "Cholestyramine",
@@ -6303,6 +6510,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-DASIGLUCAGON",
+    "inn_es": "Dasiglucagón",
+    "inn_en": "Dasiglucagon",
+    "dcb_pt": "Dasiglucagon",
+    "synonyms": [
+      "Dasiglucagón",
+      "Dasiglucagon",
+      "Zegalogue"
+    ],
+    "family_id": "FAM-AGONISTAS-GLUCAGON",
+    "pk_classifier_families": [],
+    "category": "Análogo peptídico estable del glucagón en solución lista para usar",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "p. 1953",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento de urgencia de la hipoglucemia grave en adultos y niños ≥6 años con diabetes (autoinyector o jeringa precargada lista para inyección SC)"
+    ],
+    "mechanism_of_action": "Análogo sintético del glucagón con 7 sustituciones de aminoácidos que mejoran la solubilidad acuosa y evitan la formación de fibrillas, permitiendo una formulación líquida estable lista para usar con farmacodinámica hiperglucemiante (vía GPCR glucagón/Gs-cAMP-PKA hepática) similar a la del glucagón natural (p. 1953).",
+    "pk_oral_bioavailability": "Inyección SC (autoinyector o jeringa precargada de dosis única; p. 1953; FDA label Zegalogue)",
+    "pk_half_life": "Farmacodinámica hiperglucemiante rápida y breve similar a glucagón natural (inicio ~5 a 10 min; p. 1953)",
+    "pk_protein_binding": "Mínima (péptido sintético soluble)",
+    "metabolism_pathway": "Degradación proteolítica en sangre, hígado y riñón similar a péptidos endógenos.",
+    "elimination_route": "Catabolismo proteolítico sistémico.",
+    "guardia_adult_dosing": "Relleno FDA label (Zegalogue, set_id 14704879-872c-4967-8779-04a3bbdfb4e6, 2023-01-01; Goodman 14e p. 1953 no indica dosis numérica de dasiglucagón): hipoglucemia grave en adultos y pacientes pediátricos ≥6 años: 0.6 mg por inyección SC (abdomen inferior, glúteo, muslo o cara externa del brazo). Llamar a urgencias inmediatamente; si no hay respuesta tras 15 min puede administrarse una segunda dosis de 0.6 mg SC con un dispositivo nuevo; aportar carbohidratos orales tras la recuperación.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Sin ajuste de dosis en urgencia hipoglucémica por insuficiencia renal.",
+    "hepatic_adjustment_summary": "Requiere reservas hepáticas de glucógeno suficientes para revertir la hipoglucemia; eficacia reducida en ayuno prolongado, insuficiencia suprarrenal o hipoglucemia crónica (p. 1953).",
+    "pregnancy_lactation_summary": "Rescate de urgencia ante hipoglucemia grave; contraindicado en feocromocitoma (riesgo de crisis hipertensiva) e insulinoma (riesgo de hipoglucemia de rebote) (FDA label Zegalogue).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), p. 1953; FDA label Zegalogue (dasiglucagon injection), set_id 14704879-872c-4967-8779-04a3bbdfb4e6 (2023-01-01).",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DELAFLOXACINA",
     "inn_es": "Delafloxacina",
     "inn_en": "Delafloxacin",
@@ -6808,6 +7050,42 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 22 (Hipnóticos y sedantes), pp. 782-790; CH-13 p. 431; CH-20 p. 735-736; APP-01 pp. 2901-2902.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-DIAZOXIDO",
+    "inn_es": "Diazóxido",
+    "inn_en": "Diazoxide",
+    "dcb_pt": "Diazóxido",
+    "synonyms": [
+      "Diazóxido",
+      "Diazoxide"
+    ],
+    "family_id": "FAM-ACTIVADORES-KATP",
+    "pk_classifier_families": [],
+    "category": "Activador de conductos KATP (inhibidor de secreción de insulina / hiperglucemiante)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1917, 1936, 1953, 1956; Cap. 32 p. 1188",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento oral de la hipoglucemia hiperinsulinémica en pacientes con insulinomas no susceptibles de tratamiento quirúrgico",
+      "Tratamiento oral del hiperinsulinismo neonatal/pediátrico refractario",
+      "Uso histórico parenteral en emergencias hipertensivas desplazado por agentes más seguros (Cap. 32 p. 1188)"
+    ],
+    "mechanism_of_action": "Derivado de benzotiadiazina con potente acción hiperglucemiante oral y efecto antidiurético; se une a la subunidad SUR1 del conducto KATP de la célula β pancreática impidiendo su cierre o prolongando su apertura (efecto opuesto a sulfonilureas), lo que hiperpolariza la célula e inhibe la secreción de insulina (pp. 1917, 1953).",
+    "pk_oral_bioavailability": "Absorción oral eficaz (administrar en dosis divididas con comidas para reducir náuseas/vómitos, p. 1953)",
+    "pk_half_life": "48 h (p. 1953)",
+    "pk_protein_binding": "Circula en gran parte unido a proteínas plasmáticas (p. 1953)",
+    "metabolism_pathway": "Metabolismo hepático parcial y eliminación lenta.",
+    "elimination_route": "Excreción renal lenta (t1/2 ~48 h; p. 1953).",
+    "guardia_adult_dosing": "Dosis oral habitual en hiperinsulinismo: 3 a 8 mg/kg/día VO en adultos y niños, y 8 a 15 mg/kg/día VO en lactantes y recién nacidos, administrados en dosis divididas con las comidas para mitigar náuseas y vómitos (p. 1953).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Puede causar retención marcada de Na+ y líquidos (efecto antidiurético, Cap. 32 p. 1185; p. 1953) y prolongación de exposición en enfermedad renal; vigilar sobrecarga hídrica e hiperuricemia.",
+    "hepatic_adjustment_summary": "Precaución en hepatopatía avanzada y vigilancia de glucemia/electrolitos.",
+    "pregnancy_lactation_summary": "Evitar salvo indicación vital por hiperinsulinismo refractario; en neonatos se emplea específicamente en hiperinsulinismo congénito (8 a 15 mg/kg/día, p. 1953).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1917, 1936, 1953, 1956; Cap. 32 p. 1188; Cap. 32 (Escobar; Escobedo), pp. 1184-1185, 1188.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-DIBUCAINA",
@@ -7725,6 +8003,41 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-DULAGLUTIDA",
+    "inn_es": "Dulaglutida",
+    "inn_en": "Dulaglutide",
+    "dcb_pt": "Dulaglutida",
+    "synonyms": [
+      "Dulaglutida",
+      "Dulaglutide"
+    ],
+    "family_id": "FAM-AGONISTAS-GLP1",
+    "pk_classifier_families": [],
+    "category": "Agonista del receptor de GLP-1 semanal (proteína de fusión GLP-1-Fc)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1941-1943, 1951, 1956",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con otros antidiabéticos orales o insulina basal)",
+      "Reducción comprobada de eventos cardiovasculares mayores (muerte CV, IAM o ACV) en DM2 con alto riesgo CV (p. 1942)"
+    ],
+    "mechanism_of_action": "Proteína de fusión formada por dos moléculas de GLP-1 modificado (resistente a DPP-4) unidas a la fracción Fc de inmunoglobulina humana; activa el receptor de GLP-1 aumentando secreción de insulina dependiente de glucosa, suprimiendo glucagón, retrasando vaciamiento gástrico y reduciendo peso (pp. 1942-1943).",
+    "pk_oral_bioavailability": "Administración SC semanal (alcanza estado de equilibrio en 1 a 2 meses, p. 1943)",
+    "pk_half_life": "Aproximadamente 5 días (p. 1942); permite dosificación SC una vez por semana",
+    "pk_protein_binding": "Proteína de fusión de alto peso molecular (sin unión clásica relevante a albúmina)",
+    "metabolism_pathway": "Catabolismo proteico general (vías de degradación de inmunoglobulinas y grandes proteínas).",
+    "elimination_route": "Sin efecto demostrado de insuficiencia renal ni hepática sobre su eliminación (p. 1943).",
+    "guardia_adult_dosing": "0.75 a 4.5 mg SC una vez por semana (iniciar con la dosis baja de 0.75 mg/semana y escalar gradualmente hasta dosis terapéuticas para mitigar náuseas; Cuadro 51-5 p. 1934; p. 1942).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No se ha demostrado ningún efecto de la insuficiencia renal sobre su eliminación (p. 1943), pero vigilar hidratación si ocurren náuseas/vómitos intensos (Cuadro 51-6 p. 1950).",
+    "hepatic_adjustment_summary": "No se ha demostrado ningún efecto de la insuficiencia hepática sobre su eliminación (p. 1943).",
+    "pregnancy_lactation_summary": "No recomendada en embarazo ni lactancia en CH-51; preferir insulina en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1941-1943, 1951, 1956.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-DULOXETINA",
     "inn_es": "Duloxetina",
     "inn_en": "Duloxetine",
@@ -8498,6 +8811,40 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-ERTUGLIFLOZINA",
+    "inn_es": "Ertugliflozina",
+    "inn_en": "Ertugliflozin",
+    "dcb_pt": "Ertugliflozina",
+    "synonyms": [
+      "Ertugliflozina",
+      "Ertugliflozin"
+    ],
+    "family_id": "FAM-INHIBIDORES-SGLT2",
+    "pk_classifier_families": [],
+    "category": "Inhibidor del cotransportador sodio-glucosa 2 (SGLT2 / gliflozina)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1945-1946, 1949, 1951, 1955-1956",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina, inhibidores DPP-4 u otros antidiabéticos; reduce hospitalizaciones por insuficiencia cardiaca y tiene perfil CV seguro)"
+    ],
+    "mechanism_of_action": "Inhibe el cotransportador SGLT2 en el túbulo proximal renal bloqueando la reabsorción de glucosa filtrada y promoviendo excreción urinaria de glucosa, pérdida ponderal leve (2 a 4 kg) y reducción de presión arterial (2 a 4 mmHg) sin causar hipoglucemia aislada (pp. 1945-1946).",
+    "pk_oral_bioavailability": "60% a 80% VO no afectada por alimentos; Tmax 1 a 2 h (propiedades de clase SGLT2, p. 1946)",
+    "pk_half_life": "Aproximadamente 12 h, adecuada para una dosis diaria (propiedades de clase SGLT2, p. 1946)",
+    "pk_protein_binding": "Aproximadamente 90% a proteínas plasmáticas (propiedades de clase SGLT2, p. 1946)",
+    "metabolism_pathway": "Metabolismo hepático principalmente por glucuronidación a metabolitos inactivos (p. 1946).",
+    "elimination_route": "Excreción renal de metabolitos inactivos, prácticamente sin excreción renal del fármaco original (p. 1946).",
+    "guardia_adult_dosing": "5 mg o 15 mg VO una vez al día; el comprimido de 15 mg corresponde a la dosis máxima recomendada (p. 1946).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La eficacia hipoglucemiante cae 40% a 80% en ERC estadio 3 (GFR 60 a 30 mL/min); vigilar deterioro leve y transitorio inicial de función renal y evitar en insuficiencia renal avanzada (pp. 1946, 1949).",
+    "hepatic_adjustment_summary": "Metabolismo por glucuronidación; precaución en insuficiencia hepática grave.",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; preferir insulina durante gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1945-1946, 1949, 1951, 1955-1956.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ESCITALOPRAM",
     "inn_es": "Escitalopram",
     "inn_en": "Escitalopram",
@@ -8991,6 +9338,44 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-EXENATIDA",
+    "inn_es": "Exenatida",
+    "inn_en": "Exenatide",
+    "dcb_pt": "Exenatida",
+    "synonyms": [
+      "Exenatida",
+      "Exenatide",
+      "Exendina-4 sintética",
+      "Exenatida ER",
+      "Exenatida semanal"
+    ],
+    "family_id": "FAM-AGONISTAS-GLP1",
+    "pk_classifier_families": [],
+    "category": "Agonista del receptor de GLP-1 (incretinomimético derivado de exendina-4)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1941-1943, 1951, 1956; Apéndice I p. 2911",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina, sulfonilureas, tiazolidinedionas o insulina basal)",
+      "Reducción ponderal complementaria (~2.5 a 4 kg) y control glucémico con perfil cardiovascular neutro"
+    ],
+    "mechanism_of_action": "Exendina-4 sintética (péptido de 39 aminoácidos con 53% de homología con GLP-1 humano) resistente a DPP-4; activa el GPCR de GLP-1 (vía cAMP-PKA/PI3K) estimulando secreción de insulina dependiente de glucosa, inhibiendo glucagón, retrasando vaciamiento gástrico y reduciendo el apetito central (pp. 1941, 1943).",
+    "pk_oral_bioavailability": "Casi 100% tras inyección SC (Apéndice I p. 2911); Tmax ~2 h (IR) y 5 a 6 dosis semanales para equilibrio en ER (p. 1943)",
+    "pk_half_life": "2 a 3 h en Cap. 51 (p. 1943) / 1.5 h (0.9-2.0 h) en Apéndice I (p. 2911); microesferas poliméricas ER permiten administración 1 vez/semana (p. 1943)",
+    "pk_protein_binding": "No relevante (péptido sintético libre; Apéndice I p. 2911)",
+    "metabolism_pathway": "Degradación proteolítica tubular renal tras filtración glomerular (p. 1943; Apéndice I p. 2911).",
+    "elimination_route": "Eliminación predominantemente renal por filtración glomerular con proteólisis tubular y reabsorción mínima; aclaramiento reducido y t1/2 prolongada en enfermedad renal (p. 1943; Apéndice I p. 2911).",
+    "guardia_adult_dosing": "Liberación inmediata (IR): iniciar con 5 mcg (0.005 mg) SC dos veces al día antes de las comidas y aumentar a 10 mcg (0.010 mg) SC dos veces al día según necesidad. Liberación prolongada (ER en microesferas): 2 mg SC una vez por semana (Cuadro 51-5 p. 1934; p. 1943).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "CONTRAINDICADA / NO administrar en insuficiencia renal moderada a grave (depuración de creatinina <30 mL/min) por dependencia de eliminación renal (p. 1943; Apéndice I p. 2911).",
+    "hepatic_adjustment_summary": "Sin impacto hepático relevante en eliminación; precaución si coexisten trastornos biliares/pancreáticos.",
+    "pregnancy_lactation_summary": "Sin respaldo de uso en embarazo o lactancia en CH-51; preferir insulina durante gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1941-1943, 1951, 1956; Apéndice I p. 2911; Apéndice I (Ragueneau-Majlessi, Yu, Isoherranen), p. 2911.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-EZETIMIBA",
     "inn_es": "Ezetimiba",
     "inn_en": "Ezetimibe",
@@ -9129,6 +9514,40 @@
     "pregnancy_lactation_summary": "Evitar si es posible en embarazo/lactancia; dieta estricta baja en tiramina, riesgo de crisis hipertensiva y síndrome serotoninérgico (pp. 632-633, 635).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), pp. 623, 626-627, 630, 632-633, 635.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-FENFORMINA",
+    "inn_es": "Fenformina",
+    "inn_en": "Phenformin",
+    "dcb_pt": "Fenformina",
+    "synonyms": [
+      "Fenformina",
+      "Phenformin"
+    ],
+    "family_id": "FAM-BIGUANIDAS",
+    "pk_classifier_families": [],
+    "category": "Biguanida hipoglucemiante retirada (riesgo inaceptable de acidosis láctica)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1936-1938",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Fármaco retirado del mercado en la década de 1970 (antecedente histórico de biguanida hipoglucemiante sustituida por metformina)"
+    ],
+    "mechanism_of_action": "Biguanida hipoglucemiante que reducía la producción hepática de glucosa e interfería intensamente con la respiración mitocondrial, generando tasas inaceptables de acidosis láctica que motivaron su retiro del mercado en la década de 1970 (pp. 1936-1938).",
+    "pk_oral_bioavailability": "Absorción oral (sin datos numéricos en CH-51; retirada en años 1970)",
+    "pk_half_life": "No especificada en CH-51 (retirada del comercio)",
+    "pk_protein_binding": "No especificada en CH-51",
+    "metabolism_pathway": "Metabolismo hepático e inhibición mitocondrial intensa con acumulación de lactato (pp. 1936-1938).",
+    "elimination_route": "Eliminación renal y hepática (retirada del comercio en la década de 1970).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Retirada del comercio; contraindicación histórica absoluta en enfermedad renal por riesgo letal de acidosis láctica (pp. 1936-1938).",
+    "hepatic_adjustment_summary": "Retirada del comercio; alto riesgo de acidosis láctica en hepatopatía (pp. 1936-1938).",
+    "pregnancy_lactation_summary": "Retirada del comercio; no utilizar en embarazo ni lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1936-1938.",
     "validation_status": "validated"
   },
   {
@@ -10479,6 +10898,115 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-GLIMEPIRIDA",
+    "inn_es": "Glimepirida",
+    "inn_en": "Glimepiride",
+    "dcb_pt": "Glimepirida",
+    "synonyms": [
+      "Glimepirida",
+      "Glimepiride"
+    ],
+    "family_id": "FAM-SULFONILUREAS",
+    "pk_classifier_families": [],
+    "category": "Sulfonilurea de segunda generación (secretagogo de insulina)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934-1936, 1948, 1951; Apéndice I p. 2917",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la hiperglucemia en diabetes mellitus tipo 2 (monoterapia o combinada con metformina u otros antidiabéticos)",
+      "Diabetes monogénica sensible a sulfonilureas (p. ej., MODY-3 y diabetes neonatal por mutación KATP)"
+    ],
+    "mechanism_of_action": "Sulfonilurea de segunda generación que se une al receptor SUR1 del complejo de conductos KATP de la célula β pancreática e inhibe la salida de K+, causando despolarización, apertura de conductos de Ca2+ dependientes de voltaje y exocitosis de insulina (pp. 1917, 1935).",
+    "pk_oral_bioavailability": "Casi 100% VO (Apéndice I p. 2917); Tmax 2 a 3 h; alimentos e hiperglucemia pueden reducir la absorción (p. 1935)",
+    "pk_half_life": "3.4 ± 2.0 h en Apéndice I (p. 2917); duración del efecto hipoglucemiante 24 h permitiendo 1 dosis diaria (Cuadro 51-5 p. 1934; p. 1936)",
+    "pk_protein_binding": ">99.5% a proteínas plasmáticas, principalmente albúmina (p. 1935; Apéndice I p. 2917)",
+    "metabolism_pathway": "Metabolismo hepático extenso por CYP2C9 a metabolito activo M1 (~1/3 de potencia hipoglucemiante) y metabolito inactivo M2 (Apéndice I p. 2917; p. 1935).",
+    "elimination_route": "Excreción urinaria de metabolitos (<0.5% fármaco inalterado en orina; Apéndice I p. 2917; p. 1935).",
+    "guardia_adult_dosing": "1 a 8 mg VO una vez al día (iniciar en el extremo inferior del rango y titular según respuesta glucémica; duración de acción 24 h; Cuadro 51-5 p. 1934 y texto p. 1936).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Contraindicada en insuficiencia renal significativa; en IR moderada a grave aumenta fracción libre y se acumula metabolito activo M1 elevando riesgo de hipoglucemia (p. 1935; Apéndice I p. 2917).",
+    "hepatic_adjustment_summary": "Contraindicada en insuficiencia hepática significativa por metabolismo hepático CYP2C9 y menor gluconeogénesis de rescate (p. 1935).",
+    "pregnancy_lactation_summary": "Contraindicada en embarazo y lactancia (p. 1935); la insulina es el tratamiento de elección en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934-1936, 1948, 1951; Apéndice I p. 2917; Apéndice I (Ragueneau-Majlessi, Yu, Isoherranen), p. 2917.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-GLIPIZIDA",
+    "inn_es": "Glipizida",
+    "inn_en": "Glipizide",
+    "dcb_pt": "Glipizida",
+    "synonyms": [
+      "Glipizida",
+      "Glipizide",
+      "Glipizida ER",
+      "Glipizida liberación prolongada"
+    ],
+    "family_id": "FAM-SULFONILUREAS",
+    "pk_classifier_families": [],
+    "category": "Sulfonilurea de segunda generación (secretagogo de insulina)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934-1937, 1951, 1955; Apéndice I p. 2918",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la hiperglucemia en diabetes mellitus tipo 2 (monoterapia o combinación, incluso combinación fija con metformina)",
+      "Sulfonilurea preferida frente a glibenclamida en adultos mayores cuando se requiere un secretagogo, manteniendo precaución estricta"
+    ],
+    "mechanism_of_action": "Sulfonilurea de segunda generación que inhibe el conducto KATP (subunidad SUR1) de la célula β pancreática, despolarizando la membrana y estimulando la secreción endógena de insulina (pp. 1917, 1935).",
+    "pk_oral_bioavailability": "95% VO (Apéndice I p. 2918); Tmax 2.1 ± 0.9 h (IR) y 6 a 12 h (ER); alimentos pueden reducir absorción (p. 1935)",
+    "pk_half_life": "3.4 ± 0.7 h en Apéndice I (p. 2918); duración efectiva 12 a 18 h (IR) o 24 h (liberación prolongada) (Cuadro 51-5 p. 1934)",
+    "pk_protein_binding": "98.4% a proteínas plasmáticas (albúmina) (p. 1935; Apéndice I p. 2918)",
+    "metabolism_pathway": "Metabolismo hepático extenso a metabolitos inactivos eliminados por orina (p. 1935; Apéndice I p. 2918).",
+    "elimination_route": "Eliminación renal de metabolitos (<5% fármaco inalterado en orina; Apéndice I p. 2918).",
+    "guardia_adult_dosing": "Liberación inmediata (IR): 5 a 40 mg/día VO (duración 12 a 18 h); liberación prolongada (ER): 5 a 20 mg/día VO una vez al día (duración 24 h). Iniciar en el extremo inferior y titular según glucemia (Cuadro 51-5 p. 1934; p. 1936).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Usar con precaución y evitar en insuficiencia renal significativa; preferible a glibenclamida cuando se requiere sulfonilurea por ausencia de metabolitos activos acumulables (pp. 1935-1936).",
+    "hepatic_adjustment_summary": "Contraindicada en insuficiencia hepática significativa por metabolismo hepático exclusivo y alto riesgo de hipoglucemia prolongada (p. 1935).",
+    "pregnancy_lactation_summary": "Contraindicada en embarazo y lactancia (p. 1935).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934-1937, 1951, 1955; Apéndice I p. 2918; Apéndice I (Ragueneau-Majlessi, Yu, Isoherranen), p. 2918.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-GLUCAGON",
+    "inn_es": "Glucagón",
+    "inn_en": "Glucagon",
+    "dcb_pt": "Glucagon",
+    "synonyms": [
+      "Glucagón",
+      "Glucagon",
+      "Glucagón nasal",
+      "Glucagón líquido estable"
+    ],
+    "family_id": "FAM-AGONISTAS-GLUCAGON",
+    "pk_classifier_families": [],
+    "category": "Hormona peptídica hiperglucemiante de rescate en hipoglucemia grave",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1914, 1917, 1953, 1956",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Tratamiento de urgencia de la hipoglucemia grave cuando el paciente no puede ingerir glucosa oral de forma segura y no se dispone de dextrosa IV",
+      "Disponible en estuche liofilizado (IV/IM/SC), solución líquida estable en DMSO (autoinyector/jeringa precargada) y dispositivo intranasal unidosis de 3 mg"
+    ],
+    "mechanism_of_action": "Polipéptido monocatenario de 29 aminoácidos (recombinante) que activa el receptor GPCR del glucagón en los hepatocitos (vía Gs-cAMP-PKA), produciendo glucogenólisis aguda y elevación rápida de la glucemia; también relaja músculo liso GI y ejerce inotropismo y cronotropismo positivos cardiacos (pp. 1953, 1956).",
+    "pk_oral_bioavailability": "Inyección IM (preferida en urgencia), SC o IV; también absorción mucosa intranasal (p. 1953)",
+    "pk_half_life": "Inicio hiperglucémico en 5 a 10 min tras inyección, efecto máximo a 15 a 20 min; efecto relativamente breve (p. 1953)",
+    "pk_protein_binding": "Mínima (péptido circulante libre)",
+    "metabolism_pathway": "Degradación proteolítica rápida en hígado, riñón y plasma.",
+    "elimination_route": "Catabolismo proteolítico hepático y renal.",
+    "guardia_adult_dosing": "Hipoglucemia grave: 1 mg por vía IV, IM o SC (la vía IM es la más aplicable en urgencia; disponible en polvo liofilizado con diluyente o solución líquida estable en DMSO en autoinyector/jeringa precargada). Formulación intranasal: 3 mg en dispositivo de un solo uso. Tras la respuesta inicial, administrar carbohidratos orales para prevenir hipoglucemia recurrente (p. 1953).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Sin ajuste de dosis en urgencia hipoglucémica por insuficiencia renal.",
+    "hepatic_adjustment_summary": "Eficacia hiperglucémica atenuada o nula si las reservas hepáticas de glucógeno están agotadas (hepatopatía grave, ayuno prolongado, desnutrición, etilismo); usar dextrosa IV (p. 1953).",
+    "pregnancy_lactation_summary": "Utilizado como rescate de urgencia vital en hipoglucemia grave durante el embarazo (no atraviesa significativamente la placenta; la hipoglucemia grave materna es emergencia prioritaria).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1914, 1917, 1953, 1956.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-GLUCOPIRROLATO",
     "inn_es": "Glucopirrolato",
     "inn_en": "Glycopyrrolate",
@@ -11272,6 +11800,118 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-INSULINA-ASPARTICA",
+    "inn_es": "Insulina aspártica",
+    "inn_en": "Insulin aspart",
+    "dcb_pt": "Insulina asparte",
+    "synonyms": [
+      "Insulina aspártica",
+      "Insulina aspart",
+      "Insulina asparte",
+      "Insulin aspart",
+      "Insulina aspártica con niacinamida"
+    ],
+    "family_id": "FAM-INSULINAS",
+    "pk_classifier_families": [],
+    "category": "Análogo de insulina de acción ultrarrápida (corta prandial)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1928-1931, 1951, 1954",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Control de la elevación posprandial de glucosa en diabetes mellitus tipo 1 y tipo 2 (SC ≤15 min antes de las comidas)",
+      "Infusión subcutánea continua de insulina (bomba CSII)",
+      "Bolo prandial y dosis de corrección en régimen basal-bolo con menores tasas de hipoglucemia que insulina regular"
+    ],
+    "mechanism_of_action": "Análogo recombinante de insulina humana formado por sustitución de prolina B28 por ácido aspártico, lo que reduce la autoasociación en hexámeros y permite disociación rápida en monómeros activos tras inyección SC; activa el receptor tirosina cinasa de insulina (pp. 1928-1930).",
+    "pk_oral_bioavailability": "No aplica (vía SC o IM; apta para bomba CSII; existe formulación acelerada con niacinamida/vitamina B3)",
+    "pk_half_life": "Inicio 5 a 15 min tras inyección SC (más rápido con niacinamida), pico 1 a 2 h, duración efectiva 3 a 5 h (Cuadro 51-4 p. 1928; p. 1954)",
+    "pk_protein_binding": "Mínima/nula en circulación sistémica",
+    "metabolism_pathway": "Catabolismo proteolítico hepático, renal y periférico mediado por receptor de insulina.",
+    "elimination_route": "Degradación metabólica hepática y renal.",
+    "guardia_adult_dosing": "Régimen basal-bolo adulto en CH-51 (pp. 1928-1931, 1954): dosis diaria total de insulina 0.4 a 0.7 unidades/kg/día en DM1 (1 a 2 unidades/kg/día en obesidad o DM2 por resistencia a insulina), destinando 50% a 60% a cobertura prandial y bolos de corrección (inyectar SC ≤15 min antes de las comidas o mediante bomba CSII; presentación estándar 100 unidades/mL).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Reducción de requerimientos en enfermedad renal crónica por menor degradación renal de insulina; ajustar dosis y vigilar hipoglucemia.",
+    "hepatic_adjustment_summary": "Ajustar a la baja en hepatopatía avanzada por deterioro de gluconeogénesis y aclaramiento hepático.",
+    "pregnancy_lactation_summary": "Individualizar esquema basal-bolo con monitoreo glucémico estricto en embarazo y ajuste rápido posparto (pp. 1929-1931).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1928-1931, 1951, 1954.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-INSULINA-DEGLUDEC",
+    "inn_es": "Insulina degludec",
+    "inn_en": "Insulin degludec",
+    "dcb_pt": "Insulina degludeca",
+    "synonyms": [
+      "Insulina degludec",
+      "Insulina degludeca",
+      "Insulin degludec",
+      "Degludec U-100",
+      "Degludec U-200"
+    ],
+    "family_id": "FAM-INSULINAS",
+    "pk_classifier_families": [],
+    "category": "Análogo de insulina basal de acción ultraprolongada",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1927-1931, 1942, 1951, 1954",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Cobertura basal de insulina una vez al día en diabetes mellitus tipo 1 y tipo 2 (>24 h en estado de equilibrio)",
+      "Alternativa basal con menor riesgo de hipoglucemia grave en comparación con insulina glargina"
+    ],
+    "mechanism_of_action": "Análogo de insulina humana sin treonina B30 (desB30) conjugado en LysB29 con ácido hexadecanodioico mediante espaciador γ-L-glutamil; activo a pH fisiológico, forma complejos multihexaméricos subcutáneos y se une bien a albúmina, generando liberación ultraprolongada y plana sobre el receptor de insulina (pp. 1929-1930).",
+    "pk_oral_bioavailability": "No aplica (vía SC exclusivamente; concentraciones 100 U/mL y 200 U/mL; NUNCA IV, IM ni bomba CSII)",
+    "pk_half_life": "Inicio 1 a 9 h, sin pico notable en estado de equilibrio ('0 h' en Cuadro 51-4), duración efectiva 42 h (>24 h en equilibrio) (pp. 1928-1930, 1954)",
+    "pk_protein_binding": "Alta unión reversible a albúmina plasmática por conjugación con diácido graso C16 (p. 1929)",
+    "metabolism_pathway": "Degradación proteolítica tisular, hepática y renal similar a insulina humana.",
+    "elimination_route": "Catabolismo proteolítico hepático y renal.",
+    "guardia_adult_dosing": "Régimen basal adulto en CH-51 (pp. 1927, 1930-1931, 1942, 1954): dosis diaria total de insulina 0.4 a 0.7 unidades/kg/día en DM1 (1 a 2 unidades/kg/día en obesidad o DM2 por resistencia a insulina), correspondiendo 40% a 50% a insulina basal. Degludec se administra por vía SC una vez al día (presentaciones 100 unidades/mL y 200 unidades/mL; en combinación fija con liraglutida aporta hasta 50 unidades con 1.8 mg de liraglutida, p. 1942). NO administrar IV, IM ni en bomba CSII (p. 1931).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Menor degradación renal en enfermedad renal crónica incrementa riesgo de hipoglucemia; vigilar glucemia capilar/CGM y reducir dosis si corresponde.",
+    "hepatic_adjustment_summary": "Precaución y ajuste descendente en insuficiencia hepática avanzada.",
+    "pregnancy_lactation_summary": "CH-51 describe uso general de insulina en embarazo sin datos diferenciados para degludec; extremar monitorización glucémica.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1927-1931, 1942, 1951, 1954.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-INSULINA-DETEMIR",
+    "inn_es": "Insulina detemir",
+    "inn_en": "Insulin detemir",
+    "dcb_pt": "Insulina detemir",
+    "synonyms": [
+      "Insulina detemir",
+      "Insulin detemir"
+    ],
+    "family_id": "FAM-INSULINAS",
+    "pk_classifier_families": [],
+    "category": "Análogo de insulina basal de acción prolongada acilado",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1928-1931, 1951, 1954",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Cobertura basal de insulina en diabetes mellitus tipo 1 (habitualmente 2 veces al día) y tipo 2 (1 a 2 veces al día)",
+      "Alternativa basal con perfil tiempo-acción más suave y menor hipoglucemia que insulina NPH"
+    ],
+    "mechanism_of_action": "Análogo de insulina humana con deleción de ThrB30 y adición de un ácido graso saturado (grupo miristoilo) al grupo ε-amino de LysB29; tras inyección SC se une reversiblemente a la albúmina plasmática e intersticial, frenando el transporte transendotelial y prolongando su acción sobre el receptor de insulina (pp. 1929-1930).",
+    "pk_oral_bioavailability": "No aplica (vía SC exclusivamente; NUNCA administrar IV, IM ni en bomba CSII)",
+    "pk_half_life": "Inicio 1 a 4 h, escasa actividad máxima en estado de equilibrio ('0 h' en Cuadro 51-4), duración efectiva 12 a 24 h (pp. 1928, 1930)",
+    "pk_protein_binding": "Alta unión reversible a albúmina plasmática e intersticial mediante cadena de ácido mirístico (pp. 1929-1930)",
+    "metabolism_pathway": "Degradación proteolítica hepática, renal y periférica tras liberación desde albúmina.",
+    "elimination_route": "Catabolismo proteolítico hepático y renal.",
+    "guardia_adult_dosing": "Régimen basal adulto en CH-51 (pp. 1930-1931, 1954): dosis diaria total de insulina 0.4 a 0.7 unidades/kg/día en DM1 (1 a 2 unidades/kg/día en obesidad o DM2 por resistencia a insulina), correspondiendo 40% a 50% a insulina basal. Detemir suele requerir administración SC dos veces al día en DM1 (1 a 2 veces/día en DM2; 100 unidades/mL). NO administrar por vía IV, IM ni bomba CSII (pp. 1930-1931).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "En insuficiencia renal crónica disminuye la degradación renal de insulina; vigilar glucemia y reducir dosis según necesidad.",
+    "hepatic_adjustment_summary": "En hepatopatía avanzada ajustar a la baja por menor gluconeogénesis y aclaramiento insulínico.",
+    "pregnancy_lactation_summary": "CH-51 describe uso general de insulina basal en diabetes; vigilar glucemia estrechamente durante embarazo y ajustar en posparto (pp. 1930-1931).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1928-1931, 1951, 1954.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-INSULINA-GLARGINA",
     "inn_es": "Insulina glargina",
     "inn_en": "Insulin glargine",
@@ -11310,6 +11950,116 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-INSULINA-GLULISINA",
+    "inn_es": "Insulina glulisina",
+    "inn_en": "Insulin glulisine",
+    "dcb_pt": "Insulina glulisina",
+    "synonyms": [
+      "Insulina glulisina",
+      "Insulin glulisine"
+    ],
+    "family_id": "FAM-INSULINAS",
+    "pk_classifier_families": [],
+    "category": "Análogo de insulina de acción ultrarrápida (corta prandial)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1928-1931, 1951, 1954",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Control de la elevación posprandial de glucosa en diabetes mellitus tipo 1 y tipo 2 (SC ≤15 min antes de las comidas)",
+      "Infusión subcutánea continua de insulina (bomba CSII) y esquemas basal-bolo"
+    ],
+    "mechanism_of_action": "Análogo recombinante de insulina humana con sustitución de asparagina B3 por lisina y lisina B29 por ácido glutámico, lo que reduce la agregación molecular y acelera la disociación en monómeros activos tras inyección SC; activa el receptor tirosina cinasa de insulina (pp. 1929-1930).",
+    "pk_oral_bioavailability": "No aplica (vía SC o IM; apta para bomba CSII)",
+    "pk_half_life": "Inicio 5 a 15 min tras inyección SC, concentración máxima 1 a 2 h, duración efectiva 3 a 5 h (pp. 1928, 1930, 1954)",
+    "pk_protein_binding": "Mínima/nula en circulación sistémica",
+    "metabolism_pathway": "Degradación proteolítica hepática, renal y en tejidos periféricos sensibles a insulina.",
+    "elimination_route": "Catabolismo proteolítico hepático y renal.",
+    "guardia_adult_dosing": "Régimen basal-bolo adulto en CH-51 (pp. 1929-1931, 1954): dosis diaria total de insulina 0.4 a 0.7 unidades/kg/día en DM1 (1 a 2 unidades/kg/día en obesidad o DM2 por resistencia a insulina), correspondiendo 50% a 60% a dosis prandial/corrección administrada por vía SC ≤15 min antes de las comidas o mediante bomba CSII (presentación estándar 100 unidades/mL).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Disminución del aclaramiento renal en insuficiencia renal crónica eleva riesgo de hipoglucemia; ajustar dosis con monitoreo capilar.",
+    "hepatic_adjustment_summary": "Mayor susceptibilidad a hipoglucemia en hepatopatía avanzada; reducir dosis y monitorizar glucemia.",
+    "pregnancy_lactation_summary": "Datos comparativos específicos limitados en CH-51; ajustar esquemas intensivos de insulina bajo control estricto en embarazo.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1928-1931, 1951, 1954.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-INSULINA-INHALADA",
+    "inn_es": "Insulina humana inhalada",
+    "inn_en": "Insulin human inhaled",
+    "dcb_pt": "Insulina humana inalatória",
+    "synonyms": [
+      "Insulina inhalada",
+      "Insulina humana inhalada",
+      "Afrezza",
+      "Technosphere insulin"
+    ],
+    "family_id": "FAM-INSULINAS",
+    "pk_classifier_families": [],
+    "category": "Insulina humana prandial de acción ultrarrápida por vía inhalatoria",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1928, 1930, 1950-1951",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Control de la elevación prandial de glucosa en adultos con diabetes mellitus tipo 1 (siempre combinada con insulina basal de acción prolongada) o tipo 2"
+    ],
+    "mechanism_of_action": "Polvo seco de insulina humana recombinante formulado para inhalación oral mediante dispositivo específico del fabricante; absorción pulmonar ultrarrápida con inicio más rápido y duración más corta que análogos subcutáneos, activando el receptor tirosina cinasa de insulina (pp. 1928, 1930, 1950).",
+    "pk_oral_bioavailability": "Inhalación oral con absorción alveolar ultrarrápida (no biodisponible vía digestiva)",
+    "pk_half_life": "Inicio <0.5 h, concentración máxima 1 a 2 h, duración efectiva 3 h (Cuadro 51-4 p. 1928)",
+    "pk_protein_binding": "Mínima/nula en circulación sistémica",
+    "metabolism_pathway": "Catabolismo proteolítico hepático, renal y periférico idéntico a la insulina humana endógena.",
+    "elimination_route": "Degradación metabólica hepática y renal.",
+    "guardia_adult_dosing": "Relleno FDA label (Afrezza, set_id 29f4637b-e204-425b-b89c-7238008d8c10, 2026-05-30; Goodman 14e pp. 1928, 1930, 1950 no aporta dosis numérica inhalada): en pacientes sin insulina previa iniciar con 4 unidades inhaladas al comienzo de cada comida mediante inhalador Afrezza (cartuchos de 4, 8 y 12 unidades; al cambiar desde insulina prandial SC: ≤3 U → 4 unidades, 4–5 U → 8 unidades, 6–7 U → 12 unidades, ≥8 U → 16 unidades). Combinar siempre con insulina basal en DM1; realizar espirometría (FEV1) previa y contraindicar en asma, EPOC o tabaquismo.",
+    "dosing_source": "FDA label",
+    "renal_adjustment_summary": "Menor aclaramiento renal de insulina en enfermedad renal crónica aumenta riesgo de hipoglucemia; ajustar dosis prandial según glucemia.",
+    "hepatic_adjustment_summary": "Precaución y ajuste descendente en hepatopatía avanzada por riesgo aumentado de hipoglucemia.",
+    "pregnancy_lactation_summary": "Experiencia clínica limitada (p. 1950); evaluar riesgo/beneficio y preferir insulinas SC con mayor experiencia clínica en embarazo.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1928, 1930, 1950-1951; FDA label Afrezza (insulin human inhalation powder), set_id 29f4637b-e204-425b-b89c-7238008d8c10 (2026-05-30).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-INSULINA-LISPRO",
+    "inn_es": "Insulina lispro",
+    "inn_en": "Insulin lispro",
+    "dcb_pt": "Insulina lispro",
+    "synonyms": [
+      "Insulina lispro",
+      "Insulin lispro",
+      "Lispro U-100",
+      "Lispro U-200",
+      "Lispro-aabc"
+    ],
+    "family_id": "FAM-INSULINAS",
+    "pk_classifier_families": [],
+    "category": "Análogo de insulina de acción ultrarrápida (corta prandial)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1927-1931, 1951, 1954",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Control de la elevación posprandial de glucosa en diabetes mellitus tipo 1 y tipo 2 (SC ≤15 min antes de las comidas)",
+      "Infusión subcutánea continua de insulina (bomba CSII / sistemas de asa abierta y cerrada)",
+      "Bolo prandial y de corrección en regímenes basal-bolo (incluso posprandial en gastroparesia o ingesta incierta)"
+    ],
+    "mechanism_of_action": "Análogo recombinante de insulina humana con inversión de los aminoácidos prolina y lisina en posiciones B28 y B29; se disocia casi de inmediato en monómeros activos tras la inyección SC, logrando absorción más rápida y duración más corta que la insulina regular al activar el receptor tirosina cinasa de insulina (pp. 1928-1930).",
+    "pk_oral_bioavailability": "No aplica (vía SC o IM; apta para bomba CSII; concentraciones 100 U/mL y 200 U/mL)",
+    "pk_half_life": "Inicio 5 a 15 min tras inyección SC (aún más rápido en formulación lispro-aabc), pico 1 a 2 h, duración efectiva 3 a 5 h (pp. 1928, 1930, 1954)",
+    "pk_protein_binding": "Mínima/nula en circulación sistémica",
+    "metabolism_pathway": "Degradación proteolítica tisular, hepática y renal comparable a la insulina humana natural (pp. 1915, 1928-1930).",
+    "elimination_route": "Catabolismo proteolítico hepático y renal.",
+    "guardia_adult_dosing": "Régimen basal-bolo adulto en CH-51 (pp. 1927, 1929, 1931): dosis diaria total de insulina 0.4 a 0.7 unidades/kg/día en DM1 (1 a 2 unidades/kg/día en obesidad o DM2 por resistencia a insulina), correspondiendo 50% a 60% a insulina prandial/corrección repartida antes de las comidas (inyectar SC ≤15 min antes de comer, o en bomba CSII). Disponible en 100 unidades/mL y 200 unidades/mL (pp. 1927-1931, 1954).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Menor aclaramiento renal de insulina en enfermedad renal crónica aumenta el riesgo de hipoglucemia; reducir dosis y titular con glucemia capilar o CGM (pp. 1915, 1931).",
+    "hepatic_adjustment_summary": "Precaución y ajuste a la baja en insuficiencia hepática por menor gluconeogénesis y aclaramiento insulínico.",
+    "pregnancy_lactation_summary": "Insulina de acción rápida utilizada en regímenes intensivos; individualizar metas y ajustar dosis estrechamente durante embarazo y posparto (pp. 1929-1931).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1927-1931, 1951, 1954.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-INSULINA-NPH",
     "inn_es": "Insulina NPH (isófana con protamina)",
     "inn_en": "Insulin NPH",
@@ -11346,6 +12096,48 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers, David D’Alessio), pp. 1912–1959. [Páginas PDF: 1927–1932, 1951, 1954]",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-INSULINA-REGULAR",
+    "inn_es": "Insulina regular (humana ordinaria de acción corta)",
+    "inn_en": "Insulin regular",
+    "dcb_pt": "Insulina humana regular",
+    "synonyms": [
+      "Insulina regular",
+      "Insulina ordinaria",
+      "Insulina cristalina",
+      "Regular human insulin",
+      "Humulin R",
+      "Novolin R",
+      "Insulina U-500"
+    ],
+    "family_id": "FAM-INSULINAS",
+    "pk_classifier_families": [],
+    "category": "Insulina humana recombinante de acción corta (prandial e intravenosa)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1927-1933, 1951, 1954",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "critical",
+    "guardia_clinical_indications": [
+      "Control de la elevación posprandial de glucosa en diabetes mellitus tipo 1 y tipo 2 (SC 30 a 45 min antes de comidas)",
+      "Corrección aguda de hiperglucemia y tratamiento intravenoso de cetoacidosis diabética (CAD) y estado hiperglucémico hiperosmolar (HHS)",
+      "Control glucémico intravenoso en pacientes hospitalizados críticos, UCI, periodo perioperatorio y trabajo de parto",
+      "Resistencia grave a insulina con formulación concentrada U-500 (exclusivamente SC)"
+    ],
+    "mechanism_of_action": "Insulina humana recombinante soluble en solución acuosa a pH neutro que se asocia en hexámeros (lo que retrasa levemente su absorción SC respecto a análogos monoméricos). Activa el receptor de insulina tirosina cinasa (PI3K/Akt2/GLUT4), inhibiendo la producción hepática de glucosa y la lipólisis y estimulando la captación periférica de glucosa y la Na+/K+-ATPasa (pp. 1918-1919, 1927-1929).",
+    "pk_oral_bioavailability": "No aplica (SC, IM o IV para 100 U/mL; solo SC para U-500; degradación proteolítica oral)",
+    "pk_half_life": "t1/2 plasmática IV de insulina: 5 a 6 min (p. 1915); tras inyección SC: inicio 30 a 45 min, pico 2 a 4 h, duración efectiva 4 a 6 h (Cuadro 51-4 p. 1928; p. 1954)",
+    "pk_protein_binding": "Mínima/nula en circulación sistémica",
+    "metabolism_pathway": "Captación mediada por receptor y degradación proteolítica en hígado (~50% de aclaramiento), riñón y músculo (pp. 1915, 1927).",
+    "elimination_route": "Catabolismo proteolítico hepático y renal (p. 1915).",
+    "guardia_adult_dosing": "Régimen basal-bolo adulto en CH-51 (pp. 1929, 1931): dosis diaria total de insulina 0.4 a 0.7 unidades/kg/día en DM1 (1 a 2 unidades/kg/día en obesidad, DM2 con resistencia a insulina o adolescentes púberes), correspondiendo 50% a 60% a insulina prandial/corrección (inyectar SC 30 a 45 min antes de comidas). Formulación 100 unidades/mL (U-100) apta para vía SC, IM o IV (elección IV en CAD, HHS, UCI, perioperatorio y parto; en CAD la glucemia desciende ~10%/h). Formulación concentrada 500 unidades/mL (U-500) es EXCLUSIVAMENTE SC (nunca IV ni IM) (pp. 1927, 1929, 1931-1933).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "La eliminación renal disminuye en insuficiencia renal crónica, reduciendo requerimientos y elevando el riesgo de hipoglucemia; disminuir dosis y vigilar glucemia capilar (pp. 1915, 1927).",
+    "hepatic_adjustment_summary": "En hepatopatía avanzada disminuye el aclaramiento hepático y la capacidad gluconeogénica; ajustar dosis a la baja y monitorizar por hipoglucemia (pp. 1915, 1927).",
+    "pregnancy_lactation_summary": "Insulina humana es pilar terapéutico en diabetes durante embarazo y parto (vía IV en parto); vigilar glucemia estrechamente y reducir requerimientos en posparto (pp. 1931, 1933).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1927-1933, 1951, 1954.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-IPRATROPIO",
@@ -12515,6 +13307,41 @@
     "pk_classifier_families": []
   },
   {
+    "id": "DRG-LINAGLIPTINA",
+    "inn_es": "Linagliptina",
+    "inn_en": "Linagliptin",
+    "dcb_pt": "Linagliptina",
+    "synonyms": [
+      "Linagliptina",
+      "Linagliptin"
+    ],
+    "family_id": "FAM-INHIBIDORES-DPP4",
+    "pk_classifier_families": [],
+    "category": "Inhibidor competitivo oral de DPP-4 de eliminación biliar",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1937, 1944, 1951, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina, tiazolidinedionas o sulfonilureas)",
+      "Inhibidor DPP-4 de elección en enfermedad renal crónica por eliminación predominantemente biliar sin necesidad de ajuste renal"
+    ],
+    "mechanism_of_action": "Inhibidor competitivo potente de la serina proteasa DPP-4 (>95% de inhibición durante 12 h) que prolonga la vida media de GLP-1 y GIP endógenos, aumentando secreción glucosa-dependiente de insulina y reduciendo glucagón sin modificar peso corporal (p. 1944).",
+    "pk_oral_bioavailability": "Absorción eficaz en el intestino delgado (p. 1944)",
+    "pk_half_life": "Apta para dosificación oral una vez al día (p. 1944)",
+    "pk_protein_binding": "Se une ampliamente a las proteínas plasmáticas (p. 1944)",
+    "metabolism_pathway": "Metabolismo mínimo; eliminación biliar directa sin dependencia relevante de CYP3A4 (p. 1944).",
+    "elimination_route": "Eliminación principalmente a través de la bilis, con muy poca eliminación renal (p. 1944).",
+    "guardia_adult_dosing": "5 mg VO una vez al día (Cuadro 51-5 p. 1934; p. 1944).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Eliminación principalmente biliar con escasa excreción renal; NO requiere reducción de dosis en enfermedad renal a diferencia de otros inhibidores DPP-4 (p. 1944).",
+    "hepatic_adjustment_summary": "Eliminación biliar predominante; usar con precaución en disfunción hepática/biliar grave.",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; la insulina es el tratamiento estándar en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1937, 1944, 1951, 1955.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-LINCOMICINA",
     "inn_es": "Lincomicina",
     "inn_en": "Lincomycin",
@@ -12766,6 +13593,40 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 19 (Farmacoterapia de la psicosis y la manía), pp. 676-682, 688; APP-01 p. 2929.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-LIXISENATIDA",
+    "inn_es": "Lixisenatida",
+    "inn_en": "Lixisenatide",
+    "dcb_pt": "Lixisenatida",
+    "synonyms": [
+      "Lixisenatida",
+      "Lixisenatide"
+    ],
+    "family_id": "FAM-AGONISTAS-GLP1",
+    "pk_classifier_families": [],
+    "category": "Agonista del receptor de GLP-1 de acción corta (derivado de exendina-4)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1941-1943, 1951, 1956",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con insulina glargina u otros antidiabéticos; perfil CV neutro)"
+    ],
+    "mechanism_of_action": "Derivado modificado de exendina-4 con extensión C-terminal de polilisina resistente a DPP-4; activa el receptor de GLP-1 con farmacodinámica comparable a exenatida (efecto glucémico global más débil entre los GLP-1RA, p. 1942) y marcado retraso del vaciamiento gástrico (pp. 1942-1943).",
+    "pk_oral_bioavailability": "Absorción SC rápida con Tmax de 2 h (p. 1942)",
+    "pk_half_life": "t1/2 plasmática de 2 a 3 h (pp. 1942-1943); administración SC diaria",
+    "pk_protein_binding": "Péptido sintético de bajo peso molecular",
+    "metabolism_pathway": "Filtración glomerular y degradación proteolítica renal (p. 1943).",
+    "elimination_route": "Grado significativo de eliminación renal (p. 1943).",
+    "guardia_adult_dosing": "10 a 20 mcg (0.010 a 0.020 mg) SC una vez al día (Cuadro 51-5 p. 1934; disponible también en combinación fija con insulina glargina: 5 a 20 mcg con 15 a 60 unidades de insulina, p. 1942).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "No debe administrarse en insuficiencia renal moderada a grave (depuración de creatinina <30 mL/min) por dependencia significativa de eliminación renal (p. 1943).",
+    "hepatic_adjustment_summary": "Sin ajuste hepático específico documentado en CH-51; vigilar si hay patología biliar o pancreática.",
+    "pregnancy_lactation_summary": "No recomendada en embarazo ni lactancia en CH-51; preferir insulina en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1941-1943, 1951, 1956.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-LOPERAMIDA",
@@ -14426,6 +15287,39 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-MIGLITOL",
+    "inn_es": "Miglitol",
+    "inn_en": "Miglitol",
+    "dcb_pt": "Miglitol",
+    "synonyms": [
+      "Miglitol"
+    ],
+    "family_id": "FAM-INHIBIDORES-ALFA-GLUCOSIDASA",
+    "pk_classifier_families": [],
+    "category": "Inhibidor oral de la α-glucosidasa intestinal (absorción saturable)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1944-1945, 1949, 1951, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 para atenuar hiperglucemia posprandial (monoterapia o combinada con antidiabéticos orales o insulina)"
+    ],
+    "mechanism_of_action": "Inhibe las α-glucosidasas del borde en cepillo del intestino delgado, reduciendo la absorción intestinal de carbohidratos complejos y disacáridos y aumentando la liberación de GLP-1 sin causar aumento de peso (pp. 1944-1945).",
+    "pk_oral_bioavailability": "Absorción intestinal saturable: entre 50% y 100% de la dosis alcanza la circulación sistémica (p. 1945)",
+    "pk_half_life": "Acción luminal prandial; administrar antes de las comidas (p. 1944)",
+    "pk_protein_binding": "Mínima (no cuantificada en CH-51)",
+    "metabolism_pathway": "No sufre metabolismo hepático significativo; circula inalterado.",
+    "elimination_route": "Eliminación casi por completo por vía renal sin cambios (p. 1945).",
+    "guardia_adult_dosing": "Comprimidos de 25, 50 o 100 mg VO antes de las comidas (iniciar con dosis bajas y ajustar según glucemia posprandial, HbA1c y tolerancia GI; reducir dosis si CrCl <30 mL/min y contraindicar en ERC estadio 4; pp. 1944-1945).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Eliminación casi exclusivamente renal: reducir dosis cuando CrCl <30 mL/min y CONTRAINDICAR en enfermedad renal estadio 4 (p. 1945; Cuadro 51-6 p. 1949).",
+    "hepatic_adjustment_summary": "No metabolizado en hígado, pero Cuadro 51-6 (p. 1949) consigna precaución de clase en insuficiencia hepática.",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; preferir insulina en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1944-1945, 1949, 1951, 1955.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-MILNACIPRAN",
     "inn_es": "Milnaciprán",
     "inn_en": "Milnacipran",
@@ -15234,6 +16128,40 @@
     "validation_status": "validated",
     "dosing_source": "Goodman 14e",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-NATEGLINIDA",
+    "inn_es": "Nateglinida",
+    "inn_en": "Nateglinide",
+    "dcb_pt": "Nateglinida",
+    "synonyms": [
+      "Nateglinida",
+      "Nateglinide"
+    ],
+    "family_id": "FAM-MEGLITINIDAS",
+    "pk_classifier_families": [],
+    "category": "Meglitinida (secretagogo oral no sulfonilurea de acción ultracorta)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934-1936, 1949, 1951, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Reducción de las elevaciones glucémicas posprandiales en diabetes mellitus tipo 2"
+    ],
+    "mechanism_of_action": "Secretagogo oral no sulfonilurea que bloquea los conductos KATP de las células β pancreáticas, promoviendo una secreción de insulina más rápida pero menos sostenida que otros secretagogos orales, con menor incidencia de hipoglucemia incluso frente a repaglinida (pp. 1936, 1955).",
+    "pk_oral_bioavailability": "Absorción oral rápida antes de las comidas (administrar 1 a 10 min preprandiales, p. 1936)",
+    "pk_half_life": "Duración de acción 2 a 4 h (Cuadro 51-5 p. 1934)",
+    "pk_protein_binding": "Alta unión a proteínas plasmáticas (no cuantificada en CH-51; p. 1936)",
+    "metabolism_pathway": "Metabolismo hepático principalmente por CYP2C9 (70%) y CYP3A4 (30%) (p. 1936).",
+    "elimination_route": "Aproximadamente 15% de la dosis se excreta por vía renal como fármaco inalterado y el resto como metabolitos tras biotransformación hepática (p. 1936).",
+    "guardia_adult_dosing": "120 mg VO tres veces al día, administrados de 1 a 10 minutos antes de las comidas (rango total 180 a 360 mg/día divididos en 3 a 4 tomas preprandiales; duración 2 a 4 h; Cuadro 51-5 pp. 1934-1935 y texto p. 1936).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Aproximadamente 15% se excreta inalterado por riñón; usar con precaución y ajustar en insuficiencia renal (Cuadro 51-6 p. 1949; pp. 1936, 1955).",
+    "hepatic_adjustment_summary": "Metabolizada por CYP2C9 (70%) y CYP3A4 (30%); utilizar con precaución y ajustar en insuficiencia hepática (pp. 1936, 1949, 1955).",
+    "pregnancy_lactation_summary": "Sin datos de seguridad en embarazo ni lactancia en CH-51; la insulina es el tratamiento estándar durante la gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934-1936, 1949, 1951, 1955.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-NEBIVOLOL",
@@ -16966,6 +17894,42 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-PIOGLITAZONA",
+    "inn_es": "Pioglitazona",
+    "inn_en": "Pioglitazone",
+    "dcb_pt": "Cloridrato de pioglitazona",
+    "synonyms": [
+      "Pioglitazona",
+      "Pioglitazone"
+    ],
+    "family_id": "FAM-TIAZOLIDINEDIONAS",
+    "pk_classifier_families": [],
+    "category": "Tiazolidinediona (sensibilizador a la insulina agonista PPARγ)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1937-1940, 1949, 1951, 1956; Apéndice I p. 2942",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "high",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina, sulfonilureas, insulina o combinación fija con alogliptina)",
+      "Esteatohepatitis no alcohólica (NASH): reduce acumulación lipídica hepática e inflamación (p. 1940)",
+      "Prevención secundaria cardiovascular en resistencia a la insulina con antecedente de ACV isquémico/AIT (p. 1939)"
+    ],
+    "mechanism_of_action": "Agonista selectivo del receptor nuclear PPARγ que promueve diferenciación adipocitaria, redistribuye triglicéridos hacia grasa subcutánea y aumenta en 30% a 50% la captación de glucosa mediada por insulina sin provocar hipoglucemia aislada; reduce triglicéridos (10% a 15%) y eleva HDL-C (pp. 1938-1939).",
+    "pk_oral_bioavailability": "Absorción oral rápida en 2 a 3 h no afectada por alimentos (Tmax 3.5 h en Apéndice I p. 2942; p. 1939)",
+    "pk_half_life": "11 ± 6 h para fármaco original; metabolitos activos M-III y M-IV con t1/2 de 29 h y 27 h en equilibrio (Apéndice I p. 2942); efecto glucémico máximo en 1 a 3 meses (p. 1939)",
+    "pk_protein_binding": ">99% a proteínas plasmáticas (Apéndice I p. 2942)",
+    "metabolism_pathway": "Metabolismo hepático extenso por CYP2C8, CYP3A4 y otras isoenzimas CYP a metabolitos activos M-III y M-IV; inducido por rifampicina e inhibido por gemfibrozilo (~2× exposición) (p. 1939; Apéndice I p. 2942).",
+    "elimination_route": "Eliminación fundamentalmente biliar/fecal tras metabolismo hepático; excreción renal de fármaco inalterado insignificante (Apéndice I p. 2942).",
+    "guardia_adult_dosing": "Dosis inicial: 15 a 30 mg VO una vez al día, incrementando según respuesta glucémica hasta una dosis máxima de 45 mg/día (inicio de acción lento: 1 a 3 meses para efecto máximo; p. 1939). Reducir dosis si se coadministra con gemfibrozilo (p. 1939).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Puede administrarse en insuficiencia renal sin acumulación renal directa del fármaco original, aunque se debe vigilar estrechamente retención hídrica y edema (pp. 1939, 1949).",
+    "hepatic_adjustment_summary": "Evitar si existe enfermedad hepática activa clínicamente aparente (p. 1939-1940); aunque mejora transaminasas en NASH, requiere vigilancia hepática.",
+    "pregnancy_lactation_summary": "No indicada en diabetes tipo 1 ni como tratamiento estándar del embarazo (preferir insulina); sin respaldo de seguridad gestacional en CH-51 (p. 1939).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1937-1940, 1949, 1951, 1956; Apéndice I p. 2942; Apéndice I (Ragueneau-Majlessi, Yu, Isoherranen), p. 2942.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-PIPERACILINA-TAZOBACTAM",
     "inn_es": "Piperacilina/tazobactam",
     "inn_en": "Piperacillin/tazobactam",
@@ -17347,6 +18311,41 @@
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 21 (Tratamiento de los trastornos degenerativos del SNC), pp. 761-763; APP-01 p. 2943.",
     "validation_status": "validated",
     "pk_classifier_families": []
+  },
+  {
+    "id": "DRG-PRAMLINTIDA",
+    "inn_es": "Pramlintida",
+    "inn_en": "Pramlintide",
+    "dcb_pt": "Acetato de pranlintida",
+    "synonyms": [
+      "Pramlintida",
+      "Pramlintide",
+      "Análogo de amilina"
+    ],
+    "family_id": "FAM-ANALOGOS-AMILINA",
+    "pk_classifier_families": [],
+    "category": "Análogo sintético de amilina (IAPP) inyectable",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1915, 1946-1947, 1950-1951, 1956; Apéndice I p. 2943",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento complementario en adultos con diabetes mellitus tipo 1 o tipo 2 que reciben insulina prandial y no logran control glucémico posprandial óptimo"
+    ],
+    "mechanism_of_action": "Análogo sintético modificado de la amilina humana (IAPP, péptido de 37 aminoácidos) que activa receptores de amilina en el rombencéfalo, reduciendo la secreción de glucagón, retrasando el vaciamiento gástrico y promoviendo la saciedad y pérdida de peso (pp. 1915, 1946, 1950).",
+    "pk_oral_bioavailability": "30% a 40% tras inyección SC (mayor variabilidad en brazo que en abdomen o muslo; Apéndice I p. 2943); Tmax SC 0.32 a 0.35 h",
+    "pk_half_life": "50 min en Cap. 51 (p. 1946) / 0.5 a 0.83 h SC (0.4 a 0.75 h IV) en Apéndice I (p. 2943)",
+    "pk_protein_binding": "Casi 60% (no se une extensamente a albúmina ni células sanguíneas; p. 1946; Apéndice I p. 2943)",
+    "metabolism_pathway": "Metabolismo principalmente renal al metabolito activo primario des-lys(1)pramlintida con t1/2 similar al fármaco original (p. 1946; Apéndice I p. 2943).",
+    "elimination_route": "Eliminación predominantemente renal (p. 1946).",
+    "guardia_adult_dosing": "Inyección SC inmediatamente antes de las comidas (NUNCA en la misma jeringa que la insulina): en DM1 iniciar con 15 mcg y titular hasta un máximo de 60 mcg; en DM2 iniciar con 60 mcg hasta un máximo de 120 mcg. Reducir la insulina prandial 30% a 50% al iniciar pramlintida y reajustar posteriormente (pp. 1946-1947).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Puede utilizarse en enfermedad renal moderada (depuración de creatinina >20 mL/min); sin respaldo en enfermedad renal terminal/diálisis (p. 1947).",
+    "hepatic_adjustment_summary": "Metabolismo y eliminación principalmente renales; sin ajuste hepático documentado en CH-51.",
+    "pregnancy_lactation_summary": "Categoría C para el embarazo en CH-51 (p. 1947); evaluar riesgo/beneficio y priorizar optimización de insulina.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1915, 1946-1947, 1950-1951, 1956; Apéndice I p. 2943; Apéndice I (Ragueneau-Majlessi, Yu, Isoherranen), p. 2943.",
+    "validation_status": "validated"
   },
   {
     "id": "DRG-PRAMOXINA",
@@ -19036,6 +20035,40 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-ROSIGLITAZONA",
+    "inn_es": "Rosiglitazona",
+    "inn_en": "Rosiglitazone",
+    "dcb_pt": "Maleato de rosiglitazona",
+    "synonyms": [
+      "Rosiglitazona",
+      "Rosiglitazone"
+    ],
+    "family_id": "FAM-TIAZOLIDINEDIONAS",
+    "pk_classifier_families": [],
+    "category": "Tiazolidinediona (sensibilizador a la insulina agonista PPARγ)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1938-1940, 1949, 1951, 1956",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 en adultos (monoterapia o combinada con metformina, sulfonilureas o insulina cuando no hay insuficiencia cardiaca ni hepatopatía)"
+    ],
+    "mechanism_of_action": "Agonista del receptor nuclear PPARγ que sensibiliza tejido adiposo, músculo estriado e hígado a la insulina (↑ 30% a 50% captación de glucosa) sin provocar hipoglucemia por sí sola; a diferencia de pioglitazona, tiene efecto mínimo sobre triglicéridos y tiende a elevar colesterol LDL (pp. 1938-1939).",
+    "pk_oral_bioavailability": "Absorción oral en 2 a 3 h no afectada por los alimentos (p. 1939)",
+    "pk_half_life": "Apta para dosificación una vez al día; efecto glucémico máximo gradual en 1 a 3 meses (p. 1939)",
+    "pk_protein_binding": "Alta unión a proteínas plasmáticas (no cuantificada en CH-51)",
+    "metabolism_pathway": "Metabolismo hepático extenso por CYP (incluyendo CYP2C8); rifampicina disminuye significativamente sus niveles y gemfibrozilo duplica (~2×) su exposición plasmática (p. 1939).",
+    "elimination_route": "Eliminación de metabolitos tras biotransformación hepática (p. 1939).",
+    "guardia_adult_dosing": "Dosis inicial: 4 mg VO una vez al día; dosis máxima NO debe superar 8 mg/día (inicio de acción lento: efecto máximo en 1 a 3 meses; p. 1939). Reducir dosis si se combina con gemfibrozilo (p. 1939).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Puede administrarse en pacientes con insuficiencia renal (metabolismo hepático), vigilando retención de líquidos y riesgo de edema/insuficiencia cardiaca (pp. 1939, 1949).",
+    "hepatic_adjustment_summary": "No utilizar si existe enfermedad hepática activa clínicamente aparente (pp. 1939-1940).",
+    "pregnancy_lactation_summary": "No utilizada en diabetes tipo 1 ni recomendada durante embarazo o lactancia en CH-51.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1938-1940, 1949, 1951, 1956.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-ROSUVASTATINA",
     "inn_es": "Rosuvastatina",
     "inn_en": "Rosuvastatin",
@@ -19213,6 +20246,40 @@
     "pregnancy_lactation_summary": "Sin datos específicos de embarazo o lactancia documentados en Goodman 14e Cap. 14 (pp. 471, 499); verificar prospecto regulatorio vigente antes de prescribir en gestación o lactancia (contraindicación como monoterapia en asma sin ICS registrada en CTX-CH14-010).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 14 (Douglas G. Tilley; Steven R. Houser; Walter J. Koch), pp. 471, 499.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-SAXAGLIPTINA",
+    "inn_es": "Saxagliptina",
+    "inn_en": "Saxagliptin",
+    "dcb_pt": "Cloridrato de saxagliptina",
+    "synonyms": [
+      "Saxagliptina",
+      "Saxagliptin"
+    ],
+    "family_id": "FAM-INHIBIDORES-DPP4",
+    "pk_classifier_families": [],
+    "category": "Inhibidor covalente oral de la dipeptidil peptidasa 4 (DPP-4)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1937, 1944, 1951, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina u otros antidiabéticos orales)"
+    ],
+    "mechanism_of_action": "Inhibidor de unión covalente a la enzima DPP-4 (>95% de inhibición durante 12 h) que aumenta >2× las concentraciones de GLP-1 y GIP bioactivos, estimulando secreción glucosa-dependiente de insulina y suprimiendo glucagón (p. 1944).",
+    "pk_oral_bioavailability": "Absorción eficaz en el intestino delgado (p. 1944)",
+    "pk_half_life": "Apta para dosificación oral una vez al día (p. 1944)",
+    "pk_protein_binding": "Circula principalmente en forma libre (p. 1944)",
+    "metabolism_pathway": "Único inhibidor de DPP-4 metabolizado significativamente por enzimas microsómicas hepáticas CYP3A4 (p. 1944).",
+    "elimination_route": "Excreción renal importante tanto de fármaco inalterado como de metabolitos (p. 1944).",
+    "guardia_adult_dosing": "5 mg VO una vez al día; reducir obligatoriamente a 2.5 mg VO una vez al día en insuficiencia renal o cuando se coadministra con inhibidores potentes de CYP3A4 (ketoconazol, itraconazol, claritromicina, ritonavir, atazanavir, nefazodona, telitromicina) (Cuadro 51-5 p. 1934; p. 1944).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Requiere reducción de dosis (2.5 mg/día) en pacientes con función renal reducida (pp. 1934, 1944, 1949).",
+    "hepatic_adjustment_summary": "Metabolismo hepático CYP3A4; vigilar exposición en hepatopatía e interacciones CYP3A4 (p. 1944).",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; preferir insulina en gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1937, 1944, 1951, 1955.",
     "validation_status": "validated"
   },
   {
@@ -21537,6 +22604,40 @@
     "validation_status": "validated"
   },
   {
+    "id": "DRG-TROGLITAZONA",
+    "inn_es": "Troglitazona",
+    "inn_en": "Troglitazone",
+    "dcb_pt": "Troglitazona",
+    "synonyms": [
+      "Troglitazona",
+      "Troglitazone"
+    ],
+    "family_id": "FAM-TIAZOLIDINEDIONAS",
+    "pk_classifier_families": [],
+    "category": "Tiazolidinediona retirada del comercio por hepatotoxicidad grave",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1938, 1940",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Fármaco retirado del comercio en el año 2000 por hepatotoxicidad idiosincrásica grave (antecedente histórico de la clase tiazolidinedionas)"
+    ],
+    "mechanism_of_action": "Primera tiazolidinediona agonista PPARγ introducida para diabetes tipo 2; retirada del mercado en el año 2000 debido a hepatotoxicidad idiosincrásica grave y potencialmente mortal (pp. 1938, 1940).",
+    "pk_oral_bioavailability": "No especificada en CH-51 (retirada del comercio en 2000)",
+    "pk_half_life": "No especificada en CH-51 (retirada del comercio en 2000)",
+    "pk_protein_binding": "No especificada en CH-51",
+    "metabolism_pathway": "Metabolismo hepático asociado a lesión hepatocelular idiosincrásica grave (pp. 1938, 1940).",
+    "elimination_route": "Retirada del comercio en 2000.",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Retirada del comercio; no prescribir.",
+    "hepatic_adjustment_summary": "Retirada del comercio en 2000 específicamente por hepatotoxicidad grave (pp. 1938, 1940).",
+    "pregnancy_lactation_summary": "Retirada del comercio; no utilizar en embarazo ni lactancia.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1938, 1940.",
+    "validation_status": "validated"
+  },
+  {
     "id": "DRG-TULOBUTEROL",
     "inn_es": "Tulobuterol",
     "inn_en": "Tulobuterol",
@@ -22059,6 +23160,74 @@
     "pregnancy_lactation_summary": "Tercer trimestre puede aumentar riesgo de hipertensión pulmonar persistente neonatal y síndrome de adaptación/abstinencia neonatal (p. 632; FDA label setid 061efdcc-40ea-4647-8cc8-01cd1ccca68b).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 18 (James M. O'Donnell, Robert R. Bies, Aislinn J. Williams), p. 635; FDA label setid 061efdcc-40ea-4647-8cc8-01cd1ccca68b (pub. 2026-11-02).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-VILDAGLIPTINA",
+    "inn_es": "Vildagliptina",
+    "inn_en": "Vildagliptin",
+    "dcb_pt": "Vildagliptina",
+    "synonyms": [
+      "Vildagliptina",
+      "Vildagliptin"
+    ],
+    "family_id": "FAM-INHIBIDORES-DPP4",
+    "pk_classifier_families": [],
+    "category": "Inhibidor covalente oral de la dipeptidil peptidasa 4 (DPP-4)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1934, 1944, 1951, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "medium",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (monoterapia o combinada con metformina, sulfonilureas o tiazolidinedionas; disponible en Unión Europea y LATAM, no comercializada en EE. UU.)"
+    ],
+    "mechanism_of_action": "Inhibidor de unión covalente a la ectoenzima DPP-4 (>95% de inhibición durante 12 h) que prolonga la actividad de GLP-1 y GIP endógenos, aumentando la secreción de insulina dependiente de glucosa y disminuyendo glucagón (p. 1944).",
+    "pk_oral_bioavailability": "Absorción eficaz en el intestino delgado (p. 1944)",
+    "pk_half_life": "Requiere administración una o dos veces al día según esquema (pp. 1934, 1944)",
+    "pk_protein_binding": "Circula sobre todo en forma libre (p. 1944)",
+    "metabolism_pathway": "Hidrólisis metabólica no dependiente de CYP3A4 (p. 1944).",
+    "elimination_route": "Excreción urinaria relevante; requiere ajuste en insuficiencia renal (p. 1944).",
+    "guardia_adult_dosing": "50 mg VO una o dos veces al día (rango diario 50 a 100 mg/día; administrar dosis más bajas en pacientes con función renal reducida; Cuadro 51-5 p. 1934 y texto p. 1944).",
+    "dosing_source": "Goodman 14e",
+    "renal_adjustment_summary": "Se excreta en gran medida por orina; administrar dosis más bajas en pacientes con función renal reducida (pp. 1944, 1949).",
+    "hepatic_adjustment_summary": "Precaución en disfunción hepática; evaluar transaminasas si hay síntomas.",
+    "pregnancy_lactation_summary": "Sin respaldo en embarazo o lactancia en CH-51; preferir insulina durante gestación.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1934, 1944, 1951, 1955.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "DRG-VOGLIBOSA",
+    "inn_es": "Voglibosa",
+    "inn_en": "Voglibose",
+    "dcb_pt": "Voglibose",
+    "synonyms": [
+      "Voglibosa",
+      "Voglibose"
+    ],
+    "family_id": "FAM-INHIBIDORES-ALFA-GLUCOSIDASA",
+    "pk_classifier_families": [],
+    "category": "Inhibidor oral de la α-glucosidasa intestinal (no disponible en EE. UU.)",
+    "primary_chapter_id": "CH-51",
+    "source_pages": "pp. 1944, 1955",
+    "monograph_status": "validated_monograph",
+    "guardia_priority": "low",
+    "guardia_clinical_indications": [
+      "Tratamiento de la diabetes mellitus tipo 2 (hiperglucemia posprandial; mencionada en CH-51 como no disponible en Estados Unidos, sin pauta numérica en Goodman 14e)"
+    ],
+    "mechanism_of_action": "Inhibidor de la α-glucosidasa del borde en cepillo intestinal que reduce la hidrólisis y absorción de carbohidratos complejos y disacáridos, atenuando la excursión glucémica posprandial (pp. 1944, 1955).",
+    "pk_oral_bioavailability": "Acción local intestinal (no cuantificada en CH-51)",
+    "pk_half_life": "No especificada en CH-51",
+    "pk_protein_binding": "No especificada en CH-51",
+    "metabolism_pathway": "Acción intraluminal intestinal; metabolismo sistémico mínimo.",
+    "elimination_route": "Eliminación predominantemente fecal (sin datos numéricos en CH-51).",
+    "guardia_adult_dosing": null,
+    "dosing_source": null,
+    "renal_adjustment_summary": "Contraindicación de clase de inhibidores de α-glucosidasa en enfermedad renal estadio 4 (p. 1945); sin dosis adulta en Goodman 14e ni registro openFDA/DailyMed.",
+    "hepatic_adjustment_summary": "Precaución de clase en insuficiencia hepática (Cuadro 51-6 p. 1949).",
+    "pregnancy_lactation_summary": "Sin datos en embarazo ni lactancia en CH-51.",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1944, 1955.",
     "validation_status": "validated"
   },
   {
