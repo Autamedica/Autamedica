@@ -588,6 +588,7 @@ describe('Visibility level 3/6: scaled content hubs linked to verified profiles 
       'pages/vademecum/capitulos/index.astro',
       'pages/vademecum/capitulos/[slug].astro',
       'components/seo/DoctorValidationsLibrary.astro',
+      'pages/[country]/medicos/[doctorSlug].astro',
     ];
 
     for (const relPath of surfaces) {
@@ -639,5 +640,15 @@ describe('Visibility level 3/6: scaled content hubs linked to verified profiles 
     );
     // Parity script rejects hardcoded robots="...noindex..." literals on sitemap routes
     expect(chaptersIndexSource).not.toMatch(/robots\s*=\s*['"`][^'"`]*noindex/i);
+
+    const doctorProfileSource = readFileSync(
+      path.join(webSrc, 'pages/[country]/medicos/[doctorSlug].astro'),
+      'utf8',
+    );
+    expect(doctorProfileSource).toContain('DoctorValidationsLibrary');
+    expect(doctorProfileSource).toContain('fetchDoctorValidationsLibraryEntries');
+    expect(doctorProfileSource).toContain('organizeDoctorValidationsLibrary');
+    expect(doctorProfileSource).toContain("searchParams.get('capitulo')");
+    expect(doctorProfileSource).toContain("searchParams.get('val_pagina')");
   });
 });
