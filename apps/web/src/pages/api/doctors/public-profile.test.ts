@@ -395,4 +395,252 @@ describe('/api/doctors/public-profile (#1327)', () => {
     expect(fbBody.data.public_profile_slug).toBeNull();
     expect(fbBody.data.public_profile_opt_out).toBe(false);
   });
+
+  describe('social links validation, persistence, consent, and ownership (#1407)', () => {
+    function buildSocialAdminMock(options: {
+      doctor?: Record<string, unknown>;
+      existingAppMetadata?: Record<string, unknown>;
+    } = {}) {
+      const doctor = options.doctor ?? buildDoctorRow({ id: 'doc-own-1' });
+      const appMetadataState: Record<string, unknown> = {
+        role: 'doctor',
+        provider: 'email',
+        ...(options.existingAppMetadata ?? {}),
+      };
+      const updateUserCalls: Array<{ userId: string; payload: Record<string, unknown> }> = [];
+      const doctorUpdateCalls: Array<Record<string, unknown>> = [];
+      const auditInserts: Array<Record<string, unknown>> = [];
+
+      const admin = {
+        auth: {
+          admin: {
+            getUserById: vi.fn(async () => ({
+              data: { user: { id: 'user-sint-1', app_metadata: { ...appMetadataState } } },
+              error: null,
+            })),
+            updateUserById: vi.fn(async (userId: string, payload: Record<string, unknown>) => {
+              updateUserCalls.push({ userId, payload });
+              if (payload.app_metadata && typeof payload.app_metadata === 'object') {
+                Object.assign(appMetadataState, payload.app_metadata);
+              }
+              return { data: { user: { id: userId, app_metadata: { ...appMetadataState } } }, error: null };
+            }),
+          },
+        },
+        from: vi.fn((table: string) => {
+          if (table === 'doctors') {
+            return {
+              select: vi.fn(() => ({
+                eq: vi.fn(() => ({
+                  maybeSingle: vi.fn(async () => ({ data: doctor, error: null })),
+                })),
+              })),
+              update: vi.fn((patch: Record<string, unknown>) => {
+                doctorUpdateCalls.push(patch);
+                return {
+                  eq: vi.fn(() => ({
+                    eq: vi.fn(() => ({
+                      select: vi.fn(() => ({
+                        single: vi.fn(async () => ({ data: { ...doctor, ...patch }, error: null })),
+                      })),
+                    })),
+                  })),
+                };
+              }),
+            };
+          }
+          if (table === 'profiles') {
+            return {
+              select: vi.fn(() => ({
+                eq: vi.fn(() => ({
+                  maybeSingle: vi.fn(async () => ({
+                    data: { first_name: 'Ana', last_name: 'López', avatar_url: null },
+                    error: null,
+                  })),
+                })),
+              })),
+            };
+          }
+          if (table === 'doctor_licenses') {
+            return {
+              select: vi.fn(() => ({
+                eq: vi.fn(() => ({
+                  eq: vi.fn(async () => ({ data: [], error: null })),
+                })),
+              })),
+            };
+          }
+          if (table === 'vademecum_interaction_validations') {
+            return {
+              select: vi.fn(() => ({
+                eq: vi.fn(() => ({
+                  eq: vi.fn(() => ({
+                    eq: vi.fn(async () => ({ count: 0, error: null })),
+                  })),
+                })),
+              })),
+            };
+          }
+          if (table === 'audit_logs') {
+            return {
+              insert: vi.fn(async (row: Record<string, unknown>) => {
+                auditInserts.push(row);
+                return { error: null };
+              }),
+            };
+          }
+          throw new Error(`unexpected table ${table}`);
+        }),
+      };
+
+      return { admin, updateUserCalls, doctorUpdateCalls, auditInserts };
+    }
+
+    it('loads, saves, normalizes, edits, and deletes Facebook, LinkedIn, and Instagram links with consent', async () => {
+      const { admin, updateUserCalls, auditInserts } = buildSocialAdminMock();
+      mockCreateAstroAdminClient.mockReturnValue(admin);
+
+      const saveRes = await PATCH({
+        request: new Request('https://doctor.autamedica.com/api/doctors/public-profile', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            social_links: {
+              facebook: 'https://m.facebook.com/dra.ana.lopez/?fbclid=123',
+              linkedin: 'linkedin.com/in/dra-ana-lopez/?utm_source=share',
+              instagram: 'https://www.instagram.com/Dra.Ana.Lopez/?igsh=abc',
+            },
+            social_links_public_consent: true,
+          }),
+        }),
+        locals: {},
+      } as never);
+
+      expect(saveRes.status).toBe(200);
+      const saveBody = (await saveRes.json()) as {
+        data: {
+          social_links: { facebook: string | null; linkedin: string | null; instagram: string | null };
+          social_links_public_consent: boolean;
+        };
+      };
+      expect(saveBody.data.social_links).toEqual({
+        facebook: 'https://www.facebook.com/dra.ana.lopez',
+        linkedin: 'https://www.linkedin.com/in/dra-ana-lopez',
+        instagram: 'https://www.instagram.com/dra.ana.lopez',
+      });
+      expect(saveBody.data.social_links_public_consent).toBe(true);
+      expect(updateUserCalls).toHaveLength(1);
+      expect(updateUserCalls[0]?.userId).toBe('user-sint-1');
+      expect((updateUserCalls[0]?.payload.app_metadata as Record<string, unknown>).role).toBe('doctor');
+      expect(auditInserts).toHaveLength(1);
+
+      const getRes = await GET({
+        request: new Request('https://doctor.autamedica.com/api/doctors/public-profile'),
+        locals: {},
+      } as never);
+      expect(getRes.status).toBe(200);
+      const getBody = (await getRes.json()) as {
+        data: {
+          social_links: { facebook: string | null; linkedin: string | null; instagram: string | null };
+          social_links_public_consent: boolean;
+        };
+      };
+      expect(getBody.data.social_links).toEqual({
+        facebook: 'https://www.facebook.com/dra.ana.lopez',
+        linkedin: 'https://www.linkedin.com/in/dra-ana-lopez',
+        instagram: 'https://www.instagram.com/dra.ana.lopez',
+      });
+      expect(getBody.data.social_links_public_consent).toBe(true);
+
+      const deleteRes = await PATCH({
+        request: new Request('https://doctor.autamedica.com/api/doctors/public-profile', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            social_links: {
+              facebook: '',
+              instagram: null,
+            },
+            social_links_public_consent: false,
+          }),
+        }),
+        locals: {},
+      } as never);
+      expect(deleteRes.status).toBe(200);
+      const deleteBody = (await deleteRes.json()) as {
+        data: {
+          social_links: { facebook: string | null; linkedin: string | null; instagram: string | null };
+          social_links_public_consent: boolean;
+        };
+      };
+      expect(deleteBody.data.social_links).toEqual({
+        facebook: null,
+        linkedin: 'https://www.linkedin.com/in/dra-ana-lopez',
+        instagram: null,
+      });
+      expect(deleteBody.data.social_links_public_consent).toBe(false);
+    });
+
+    it('rejects invalid or foreign-domain social URLs with 400 and performs zero writes', async () => {
+      const { admin, updateUserCalls, doctorUpdateCalls } = buildSocialAdminMock();
+      mockCreateAstroAdminClient.mockReturnValue(admin);
+
+      const res = await PATCH({
+        request: new Request('https://doctor.autamedica.com/api/doctors/public-profile', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            bio: 'No debe guardarse si falla una red social',
+            social_links: {
+              linkedin: 'https://evil-linkedin.com/in/dra-ana',
+            },
+            social_links_public_consent: true,
+          }),
+        }),
+        locals: {},
+      } as never);
+
+      expect(res.status).toBe(400);
+      const body = (await res.json()) as { error: string; network: string; code: string; message: string };
+      expect(body.error).toBe('invalid_social_link_linkedin');
+      expect(body.network).toBe('linkedin');
+      expect(body.code).toBe('domain_mismatch');
+      expect(body.message).toContain('LinkedIn');
+      expect(doctorUpdateCalls).toHaveLength(0);
+      expect(updateUserCalls).toHaveLength(0);
+    });
+
+    it('blocks another doctor from editing foreign links via doctor_id or user_id tampering', async () => {
+      const { admin, updateUserCalls, doctorUpdateCalls } = buildSocialAdminMock({
+        doctor: buildDoctorRow({ id: 'doc-own-1' }),
+      });
+      mockCreateAstroAdminClient.mockReturnValue(admin);
+
+      const foreignDoctorRes = await PATCH({
+        request: new Request('https://doctor.autamedica.com/api/doctors/public-profile', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            doctor_id: 'doc-other-999',
+            social_links: { linkedin: 'https://www.linkedin.com/in/otro-medico' },
+            social_links_public_consent: true,
+          }),
+        }),
+        locals: {},
+      } as never);
+
+      expect(foreignDoctorRes.status).toBe(403);
+      const foreignUserRes = await PATCH({
+        request: new Request('https://doctor.autamedica.com/api/doctors/public-profile', {
+          method: 'PATCH',
+          body: JSON.stringify({
+            user_id: 'user-other-999',
+            social_links: { instagram: 'https://www.instagram.com/otro.medico' },
+            social_links_public_consent: true,
+          }),
+        }),
+        locals: {},
+      } as never);
+
+      expect(foreignUserRes.status).toBe(403);
+      expect(doctorUpdateCalls).toHaveLength(0);
+      expect(updateUserCalls).toHaveLength(0);
+    });
+  });
 });
