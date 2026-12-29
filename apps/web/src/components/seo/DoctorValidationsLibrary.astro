@@ -1,0 +1,244 @@
+---
+import {
+  buildDoctorValidationsPageHref,
+  type OrganizedDoctorValidationsLibrary,
+} from '@/lib/doctor-validations-library';
+import { buildDoctorValidationsLibraryIntro } from '@/lib/vademecum-editorial';
+import {
+  buildInteractionHref,
+  formatIsoDateEs,
+  formatSeverityMeta,
+  formatVerdictLabel,
+} from '@/lib/vademecum-public';
+
+interface Props {
+  library: OrganizedDoctorValidationsLibrary;
+  baseProfilePath: string;
+  doctorName: string;
+  isPortuguese: boolean;
+  isFounderCurator: boolean;
+}
+
+const {
+  library,
+  baseProfilePath,
+  doctorName,
+  isPortuguese,
+  isFounderCurator,
+} = Astro.props;
+
+const introParagraphs = buildDoctorValidationsLibraryIntro({
+  doctorName,
+  isPortuguese,
+  isFounderCurator,
+  chaptersCount: library.chapters.length,
+});
+
+function validationVerdictBadgeClass(verdict: string): string {
+  if (verdict === 'incorrect') {
+    return 'border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] text-[var(--au-danger-text)]';
+  }
+  if (verdict === 'correct_with_nuance') {
+    return 'border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]';
+  }
+  return 'border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-success-text)]';
+}
+
+const activeChapterSlug = library.activeChapterGroup?.chapterSlug ?? null;
+---
+
+{library.totalActive > 0 && (
+  <section
+    class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8"
+    aria-labelledby="vademecum-validations-heading"
+  >
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <span
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success)]"
+          aria-hidden="true"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
+        <div class="min-w-0">
+          <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--au-success-text)]">
+            {isPortuguese ? 'VADEMÉCUM CLÍNICO · REVISÃO POR PARES' : 'VADEMÉCUM CLÍNICO · REVISIÓN ENTRE PARES'}
+          </span>
+          <h2 id="vademecum-validations-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+            {isPortuguese
+              ? `Interações clínicas validadas (${library.totalActive})`
+              : `Interacciones clínicas validadas (${library.totalActive})`}
+          </h2>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <a
+          href="/vademecum/capitulos"
+          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+        >
+          {isPortuguese ? 'Capítulos publicados' : 'Capítulos publicados'}
+        </a>
+        <a
+          href="/vademecum/metodologia"
+          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+        >
+          {isPortuguese ? 'Ver metodologia' : 'Ver metodología'}
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-4 space-y-2.5 text-sm leading-relaxed text-[var(--au-text-secondary)]">
+      {introParagraphs.map((paragraph) => (
+        <p>{paragraph}</p>
+      ))}
+    </div>
+
+    {library.chapters.length > 0 && (
+      <nav
+        aria-label={isPortuguese ? 'Filtrar validações por capítulo' : 'Filtrar validaciones por capítulo'}
+        class="mt-5 flex flex-wrap items-center gap-2"
+      >
+        <a
+          href={buildDoctorValidationsPageHref(baseProfilePath, {})}
+          aria-current={library.activeChapterId === null ? 'page' : undefined}
+          class={`au-focus-ring inline-flex min-h-[36px] items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+            library.activeChapterId === null
+              ? 'border-[var(--au-brand-primary)] bg-[var(--au-brand-primary)] text-[var(--au-brand-on-primary)]'
+              : 'border-[#E2E8F0] bg-[var(--au-surface)] text-[var(--au-text-secondary)] hover:border-[var(--au-brand-primary)] hover:text-[var(--au-accent-text)]'
+          }`}
+        >
+          {isPortuguese ? `Todos (${library.totalActive})` : `Todos (${library.totalActive})`}
+        </a>
+
+        {library.chapters.map((group) => {
+          const isActive = library.activeChapterId === group.chapterId;
+          return group.chapterSlug ? (
+            <a
+              href={buildDoctorValidationsPageHref(baseProfilePath, { chapterSlug: group.chapterSlug })}
+              aria-current={isActive ? 'page' : undefined}
+              class={`au-focus-ring inline-flex min-h-[36px] items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                isActive
+                  ? 'border-[var(--au-brand-primary)] bg-[var(--au-brand-primary)] text-[var(--au-brand-on-primary)]'
+                  : 'border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)]'
+              }`}
+            >
+              {group.shortLabel} ({group.count})
+            </a>
+          ) : null;
+        })}
+      </nav>
+    )}
+
+    {library.activeChapterGroup && (
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-4 py-3 text-xs">
+        <span class="font-semibold text-[var(--au-text-primary)]">
+          {library.activeChapterGroup.title}
+        </span>
+        {library.activeChapterGroup.href && (
+          <a
+            href={library.activeChapterGroup.href}
+            class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]"
+          >
+            {isPortuguese ? 'Abrir capítulo no Vademécum →' : 'Abrir capítulo en el Vademécum →'}
+          </a>
+        )}
+      </div>
+    )}
+
+    <ul class="mt-4 space-y-3">
+      {library.pageEntries.map((entry, index) => {
+        const sev = formatSeverityMeta(entry.severity_tier);
+        return (
+          <li
+            class="doc-card-reveal"
+            style={`--doc-stagger-index: ${Math.min(index, 8)};`}
+          >
+            <article class="au-interactive rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-surface)]">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="min-w-0 text-sm font-semibold text-[var(--au-text-primary)] sm:text-base">
+                  <a
+                    href={buildInteractionHref(entry.slug)}
+                    class="au-link au-focus-ring break-words rounded"
+                  >
+                    {entry.pair_anchor_label}
+                  </a>
+                </h3>
+                <span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${sev.badgeClass}`}>
+                  {sev.shortLabel}
+                </span>
+              </div>
+
+              <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold ${validationVerdictBadgeClass(entry.verdict)}`}>
+                  {formatVerdictLabel(entry.verdict)}
+                </span>
+                {entry.source_chapter_href && (
+                  <a
+                    href={entry.source_chapter_href}
+                    class="au-link au-focus-ring inline-flex items-center rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-2.5 py-0.5 font-semibold text-[var(--au-accent-text)]"
+                  >
+                    {entry.source_chapter_short_label}
+                  </a>
+                )}
+                {entry.updated_at && (
+                  <span class="text-[var(--au-text-muted)]">{formatIsoDateEs(entry.updated_at)}</span>
+                )}
+              </div>
+
+              {entry.nuance_comment && (
+                <p class="mt-2.5 text-sm leading-relaxed text-[var(--au-text-secondary)]">“{entry.nuance_comment}”</p>
+              )}
+            </article>
+          </li>
+        );
+      })}
+    </ul>
+
+    {library.hasPagination && (
+      <nav
+        aria-label={isPortuguese ? 'Paginação de validações' : 'Paginación de validaciones'}
+        class="mt-5 flex items-center justify-between rounded-2xl border border-[#E2E8F0] bg-[var(--au-surface)] px-4 py-2 text-xs sm:text-sm"
+      >
+        {library.page > 1 ? (
+          <a
+            href={buildDoctorValidationsPageHref(baseProfilePath, {
+              chapterSlug: activeChapterSlug,
+              page: library.page - 1,
+            })}
+            class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-lg px-2 font-semibold text-[var(--au-accent-text)]"
+          >
+            {isPortuguese ? '← Anterior' : '← Anterior'}
+          </a>
+        ) : (
+          <span class="inline-flex min-h-[44px] items-center px-2 text-[var(--au-disabled-text)]">← Anterior</span>
+        )}
+
+        <span class="tabular-nums text-[var(--au-text-secondary)]">
+          {isPortuguese
+            ? `Página ${library.page} de ${library.totalPages}`
+            : `Página ${library.page} de ${library.totalPages}`}
+        </span>
+
+        {library.page < library.totalPages ? (
+          <a
+            href={buildDoctorValidationsPageHref(baseProfilePath, {
+              chapterSlug: activeChapterSlug,
+              page: library.page + 1,
+            })}
+            class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-lg px-2 font-semibold text-[var(--au-accent-text)]"
+          >
+            {isPortuguese ? 'Próxima →' : 'Siguiente →'}
+          </a>
+        ) : (
+          <span class="inline-flex min-h-[44px] items-center px-2 text-[var(--au-disabled-text)]">
+            {isPortuguese ? 'Próxima →' : 'Siguiente →'}
+          </span>
+        )}
+      </nav>
+    )}
+  </section>
+)}

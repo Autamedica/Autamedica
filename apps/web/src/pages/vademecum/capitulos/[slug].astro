@@ -1,0 +1,369 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import {
+  DEFAULT_INDEX_ROBOTS,
+  NOINDEX_FOLLOW_DIRECTIVE,
+} from '@/lib/seo-indexation';
+import {
+  DEFAULT_HUB_PAGE_SIZE,
+  fetchChapterHubPage,
+  paginateHubItems,
+} from '@/lib/vademecum-hubs';
+import {
+  NO_STORE_CACHE_CONTROL,
+  PUBLIC_SEO_CACHE_CONTROL,
+  computeValidatorInitials,
+  formatIsoDateEs,
+  formatSeverityMeta,
+} from '@/lib/vademecum-public';
+
+export const prerender = false;
+
+const rawPage = Number.parseInt(Astro.url.searchParams.get('pagina') ?? '1', 10);
+const requestedPage = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+
+const page = await fetchChapterHubPage(Astro.locals.runtime?.env, Astro.params.slug ?? '');
+const unavailable = page === null;
+const errorTitle = unavailable
+  ? 'Vademécum temporalmente no disponible'
+  : 'No encontramos este capítulo publicado';
+const errorDescription = unavailable
+  ? 'Volvé a intentar en unos minutos.'
+  : 'Este capítulo no existe o todavía no tiene interacciones publicadas en el vademécum.';
+
+if (!page) {
+  Astro.response.status = unavailable ? 503 : 404;
+}
+Astro.response.headers.set(
+  'Cache-Control',
+  page ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+);
+
+const pagination = page
+  ? paginateHubItems(page.interactions, requestedPage, DEFAULT_HUB_PAGE_SIZE)
+  : null;
+
+const isPaginatedCanonical = Boolean(page && pagination && !pagination.outOfRange && pagination.page > 1);
+const pageCanonical = page
+  ? (isPaginatedCanonical && pagination ? `${page.canonical}?pagina=${pagination.page}` : page.canonical)
+  : undefined;
+const prevUrl = page && pagination && !pagination.outOfRange && pagination.page > 1
+  ? (pagination.page === 2 ? page.canonical : `${page.canonical}?pagina=${pagination.page - 1}`)
+  : undefined;
+const nextUrl = page && pagination && !pagination.outOfRange && pagination.page < pagination.totalPages
+  ? `${page.canonical}?pagina=${pagination.page + 1}`
+  : undefined;
+const robotsDirective = !page
+  ? 'noindex, nofollow'
+  : pagination?.outOfRange
+    ? NOINDEX_FOLLOW_DIRECTIVE
+    : DEFAULT_INDEX_ROBOTS;
+
+const resolvedTitle = page
+  ? (isPaginatedCanonical && pagination
+      ? `${page.shortLabel}: ${page.topicTitle} — Página ${pagination.page} de ${pagination.totalPages} | Vademécum AutaMedica`
+      : page.pageTitle)
+  : errorTitle;
+
+function chapterPageHref(nextPage: number): string {
+  if (!page) return '/vademecum/capitulos';
+  return nextPage > 1 ? `${page.href}?pagina=${nextPage}` : page.href;
+}
+---
+
+<Layout
+  localeOverride="es"
+  title={resolvedTitle}
+  description={page?.description ?? errorDescription}
+  canonical={pageCanonical}
+  prevUrl={prevUrl}
+  nextUrl={nextUrl}
+  ogImage="/images/seo/og-main.png"
+  robots={robotsDirective}
+>
+  {page && (
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(page.schema).replace(/</g, '\\u003c')}
+    />
+  )}
+  <Navbar localeOverride="es" showLanguageSwitcher={false} />
+
+  <main class="min-h-screen bg-[var(--au-bg)] pb-20 pt-24 text-[var(--au-text-primary)]">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Migas de pan" class="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--au-text-muted)]">
+        <a href="/vademecum" class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]">
+          Vademécum
+        </a>
+        <span aria-hidden="true">/</span>
+        <a href="/vademecum/capitulos" class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]">
+          Capítulos
+        </a>
+        {page && (
+          <>
+            <span aria-hidden="true">/</span>
+            <span class="font-medium text-[var(--au-text-secondary)]" aria-current="page">{page.shortLabel}</span>
+          </>
+        )}
+      </nav>
+
+      {page && pagination ? (
+        <>
+          <header class="rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-6 sm:p-8">
+            <p class="text-xs font-bold uppercase tracking-[0.14em] text-[var(--au-accent-text)]">
+              {page.shortLabel} · Goodman &amp; Gilman 14ª ed.
+            </p>
+            <h1 class="mt-2 break-words text-3xl font-bold tracking-tight text-[var(--au-text-primary)] sm:text-4xl">
+              {page.heading}
+            </h1>
+            <div class="mt-4 max-w-3xl space-y-2.5 text-sm leading-7 text-[var(--au-text-secondary)] sm:text-base">
+              {page.introParagraphs.map((paragraph) => (
+                <p>{paragraph}</p>
+              ))}
+            </div>
+            <p class="mt-4 text-xs text-[var(--au-text-muted)]">
+              Actualizado el <time datetime={page.lastmod}>{formatIsoDateEs(page.lastmod)}</time>
+              {page.bibliographicRef ? ` · ${page.bibliographicRef}` : ''}
+            </p>
+          </header>
+
+          <div class="mt-8 grid items-start gap-6 lg:grid-cols-12">
+            <section aria-labelledby="interacciones-capitulo" class="min-w-0 lg:col-span-8">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="interacciones-capitulo" class="text-xl font-bold text-[var(--au-text-primary)]">
+                  Combinaciones publicadas por gravedad
+                </h2>
+                {pagination.totalPages > 1 && (
+                  <p class="text-xs font-medium tabular-nums text-[var(--au-text-muted)]">
+                    Página {pagination.page} de {pagination.totalPages}
+                  </p>
+                )}
+              </div>
+
+              <ul class="mt-4 space-y-3.5">
+                {pagination.items.map((item) => {
+                  const severity = formatSeverityMeta(item.severity);
+                  return (
+                    <li>
+                      <article class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)] transition-colors hover:border-[var(--au-brand-primary)]">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <h3 class="min-w-0 break-words text-base font-bold text-[var(--au-text-primary)] sm:text-lg">
+                            <a
+                              href={item.href}
+                              class="au-link au-focus-ring rounded text-[var(--au-accent-text)]"
+                            >
+                              {item.name}
+                            </a>
+                          </h3>
+                          <span class={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${severity.badgeClass}`}>
+                            {severity.shortLabel}
+                          </span>
+                        </div>
+
+                        <p class="mt-2 break-words text-sm leading-6 text-[var(--au-text-secondary)]">
+                          {item.consequence}
+                        </p>
+
+                        <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3 text-xs">
+                          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--au-text-secondary)]">
+                            {item.validators.length > 0 ? (
+                              <>
+                                <span class="font-medium text-[var(--au-text-muted)]">Validada por:</span>
+                                {item.validators.map((validator, idx) => (
+                                  <span class="inline-flex flex-wrap items-center gap-1">
+                                    {idx > 0 && <span aria-hidden="true">·</span>}
+                                    <a
+                                      href={validator.profileHref}
+                                      class="au-link au-focus-ring rounded font-semibold text-[var(--au-accent-text)]"
+                                    >
+                                      {validator.fullName}
+                                    </a>
+                                    {!validator.isFounderCurator && validator.verifiedLicenseLabel && (
+                                      <span class="tabular-nums text-[11px] font-medium text-[var(--au-success-text)]">
+                                        ({validator.verifiedLicenseLabel})
+                                      </span>
+                                    )}
+                                  </span>
+                                ))}
+                              </>
+                            ) : (
+                              <span class="text-[var(--au-text-muted)]">Abierta a revisión entre pares</span>
+                            )}
+                          </div>
+
+                          <a
+                            href={item.href}
+                            class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+                          >
+                            Ver {item.name} →
+                          </a>
+                        </div>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {pagination.totalPages > 1 && (
+                <nav aria-label="Paginación del capítulo" class="mt-6 flex items-center justify-between rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] px-4 py-2 text-sm shadow-[var(--au-elevation-card)]">
+                  {pagination.page > 1 ? (
+                    <a
+                      href={chapterPageHref(pagination.page - 1)}
+                      class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-lg px-2 font-semibold text-[var(--au-accent-text)]"
+                    >
+                      ← Anterior
+                    </a>
+                  ) : (
+                    <span class="inline-flex min-h-[44px] items-center px-2 text-[var(--au-disabled-text)]">← Anterior</span>
+                  )}
+                  <span class="tabular-nums text-[var(--au-text-secondary)]">
+                    Página {pagination.page} de {pagination.totalPages}
+                  </span>
+                  {pagination.page < pagination.totalPages ? (
+                    <a
+                      href={chapterPageHref(pagination.page + 1)}
+                      class="au-link au-focus-ring inline-flex min-h-[44px] items-center rounded-lg px-2 font-semibold text-[var(--au-accent-text)]"
+                    >
+                      Siguiente →
+                    </a>
+                  ) : (
+                    <span class="inline-flex min-h-[44px] items-center px-2 text-[var(--au-disabled-text)]">Siguiente →</span>
+                  )}
+                </nav>
+              )}
+            </section>
+
+            <aside class="min-w-0 space-y-5 lg:col-span-4">
+              {page.validators.length > 0 && (
+                <section class="rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+                  <h2 class="text-base font-bold text-[var(--au-text-primary)]">
+                    Médicos validadores del {page.shortLabel}
+                  </h2>
+                  <p class="mt-1.5 text-xs leading-5 text-[var(--au-text-secondary)]">
+                    Profesionales con perfil público activo que revisaron interacciones de este capítulo.
+                  </p>
+                  <ul class="mt-4 space-y-3">
+                    {page.validators.map((validator) => {
+                      const initials = computeValidatorInitials(validator.fullName);
+                      return (
+                        <li class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-surface)] p-3.5">
+                          <div class="flex items-start gap-3">
+                            {validator.avatarUrl ? (
+                              <img
+                                src={validator.avatarUrl}
+                                alt={`Foto profesional de ${validator.fullName}`}
+                                width="40"
+                                height="40"
+                                loading="lazy"
+                                decoding="async"
+                                class="h-10 w-10 shrink-0 rounded-full border border-[#E2E8F0] object-cover"
+                              />
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-xs font-bold text-[var(--au-accent-text)]"
+                              >
+                                {initials}
+                              </span>
+                            )}
+                            <div class="min-w-0 flex-1">
+                              <a
+                                href={validator.profileHref}
+                                class="au-link au-focus-ring block break-words rounded text-sm font-semibold text-[var(--au-accent-text)]"
+                              >
+                                {validator.fullName}
+                              </a>
+                              {validator.isFounderCurator ? (
+                                <p class="mt-1 text-xs font-medium text-[var(--au-text-secondary)]">
+                                  {validator.roleLabel} · {validator.location}
+                                </p>
+                              ) : (
+                                <>
+                                  {validator.verifiedLicenseLabel && (
+                                    <p class="mt-1 text-xs font-semibold tabular-nums text-[var(--au-success-text)]">
+                                      {validator.verifiedLicenseLabel}
+                                    </p>
+                                  )}
+                                  <p class="mt-0.5 text-xs text-[var(--au-text-muted)]">
+                                    {validator.specialty ? `${validator.specialty} · ` : ''}{validator.location}
+                                  </p>
+                                </>
+                              )}
+                              <p class="mt-1.5 text-[11px] font-medium tabular-nums text-[var(--au-text-muted)]">
+                                {validator.validatedCountInHub === 1
+                                  ? '1 interacción validada en este capítulo'
+                                  : `${validator.validatedCountInHub} interacciones validadas en este capítulo`}
+                              </p>
+                            </div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {page.ingredientHubs.length > 0 && (
+                <section class="rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+                  <h2 class="text-base font-bold text-[var(--au-text-primary)]">
+                    Principios activos del capítulo
+                  </h2>
+                  <p class="mt-1.5 text-xs leading-5 text-[var(--au-text-secondary)]">
+                    Abrí un principio activo para ver todas sus combinaciones publicadas en el vademécum.
+                  </p>
+                  <ul class="mt-3.5 flex flex-wrap gap-2">
+                    {page.ingredientHubs.map((hub) => (
+                      <li>
+                        <a
+                          href={hub.href}
+                          class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--au-accent-text)] hover:border-[var(--au-brand-primary)]"
+                        >
+                          Interacciones de {hub.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              <section class="rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)]">
+                <h2 class="text-lg font-bold text-[var(--au-text-primary)]">¿Tenés dudas sobre una combinación?</h2>
+                <p class="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">
+                  Esta información no reemplaza una evaluación médica individual. Solicitá una videoconsulta para revisar tu tratamiento con un profesional verificado.
+                </p>
+                <a
+                  href="/consulta-medica-online"
+                  class="au-interactive-strong au-press au-focus-ring mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-4 py-3 text-sm font-semibold text-[var(--au-brand-on-primary)] hover:bg-[var(--au-brand-primary-pressed)]"
+                >
+                  Solicitar consulta online
+                </a>
+                <a
+                  href="/vademecum/metodologia"
+                  class="au-link au-focus-ring mt-2 inline-flex min-h-[44px] items-center rounded text-sm font-semibold text-[var(--au-accent-text)]"
+                >
+                  Cómo se revisan las interacciones →
+                </a>
+              </section>
+            </aside>
+          </div>
+        </>
+      ) : (
+        <section class="mx-auto max-w-xl rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-8 text-center shadow-[var(--au-elevation-card)]">
+          <h1 class="text-2xl font-bold text-[var(--au-text-primary)]">{errorTitle}</h1>
+          <p class="mt-2 text-sm leading-6 text-[var(--au-text-secondary)]">{errorDescription}</p>
+          <a
+            href="/vademecum/capitulos"
+            class="au-interactive-strong au-press au-focus-ring mt-5 inline-flex min-h-[48px] items-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)]"
+          >
+            Ver capítulos publicados
+          </a>
+        </section>
+      )}
+    </div>
+  </main>
+
+  <Footer localeOverride="es" />
+</Layout>
