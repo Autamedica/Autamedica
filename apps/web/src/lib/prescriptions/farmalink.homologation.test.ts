@@ -66,6 +66,27 @@ describe('Farmalink homologation regression (mock only)', () => {
     );
   });
 
+  it('normalizes mocked consultaReceta code 33 into no_encontrada via consultaRecetaResult', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'dummy-test-token', expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({
+        consultaRecetaElectRs: {
+          respuesta: { codigo: '33', descripcion: 'NUMERO DE RECETA INVALIDO' },
+        },
+      }));
+    const client = new FarmalinkClient({ ...config, fetch: fetchMock });
+    const result = await client.consultaRecetaResult(buildFarmalinkConsultaRecetaRequest(reference));
+
+    expect(result).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'no_encontrada',
+      responseCode: '33',
+      responseDescription: 'NUMERO DE RECETA INVALIDO',
+      items: [],
+    });
+  });
+
   it('forms a bajaReceta request but executes only a mocked call (no real cancellation)', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(jsonResponse({ access_token: 'dummy-test-token', expires_in: 3600 }))

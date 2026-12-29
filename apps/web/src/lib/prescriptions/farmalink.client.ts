@@ -6,7 +6,12 @@ import type {
   FarmalinkAltaResult,
   FarmalinkBajaRecetaRequest,
   FarmalinkClientConfig,
+  FarmalinkConsultaEstado,
+  FarmalinkConsultaItemSummary,
+  FarmalinkConsultaRecetaBodyRs,
   FarmalinkConsultaRecetaRequest,
+  FarmalinkConsultaRecetaResponse,
+  FarmalinkConsultaResult,
   FarmalinkOAuthTokenRequest,
   FarmalinkResolvedConfig,
   FarmalinkTokenResponse,
@@ -191,6 +196,219 @@ export function extractFarmalinkAltaResult(raw: FarmalinkAltaRecetaResponse): Fa
   };
 }
 
+function trimmedString(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    const normalized = value.trim();
+    return normalized.length > 0 ? normalized : undefined;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
+  }
+  return undefined;
+}
+
+function optionalFiniteNumber(value: unknown): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
+function asArray<T>(value: T | T[] | undefined): T[] {
+  if (Array.isArray(value)) return value;
+  return value !== undefined && value !== null ? [value] : [];
+}
+
+function normalizeStateToken(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
+}
+
+export function normalizeFarmalinkConsultaState(
+  rawState: string | undefined,
+  flags?: { anulada?: boolean; dispensada?: boolean; vencida?: boolean },
+): FarmalinkConsultaEstado {
+  if (flags?.anulada === true) return 'anulada';
+  if (flags?.vencida === true) return 'vencida';
+  if (flags?.dispensada === true) return 'dispensada';
+
+  if (!rawState) return 'desconocido';
+  const token = normalizeStateToken(rawState);
+  if (!token) return 'desconocido';
+
+  if (['VIGENTE', 'ACTIVA', 'ACTIVO', 'EMITIDA', 'HABILITADA', 'DISPONIBLE', 'PENDIENTE'].includes(token)) {
+    return 'vigente';
+  }
+  if ([
+    'DISPENSADA_PARCIAL',
+    'DISPENSADO_PARCIAL',
+    'PARCIALMENTE_DISPENSADA',
+    'PARCIALMENTE_DISPENSADO',
+    'PARCIAL',
+  ].includes(token)) {
+    return 'dispensada_parcial';
+  }
+  if (['DISPENSADA', 'DISPENSADO', 'DISPENSADA_TOTAL', 'DISPENSADO_TOTAL', 'UTILIZADA', 'CONSUMIDA'].includes(token)) {
+    return 'dispensada';
+  }
+  if (['ANULADA', 'ANULADO', 'CANCELADA', 'CANCELADO', 'BAJA', 'REVOCADA', 'REVOCADO'].includes(token)) {
+    return 'anulada';
+  }
+  if (['VENCIDA', 'VENCIDO', 'EXPIRADA', 'EXPIRADO', 'CADUCADA', 'CADUCADO'].includes(token)) {
+    return 'vencida';
+  }
+  return 'desconocido';
+}
+
+function isNotFoundRejection(code: string | undefined, description: string | undefined): boolean {
+  if (code === '33') return true;
+  if (!description) return false;
+  const normalized = normalizeStateToken(description);
+  return normalized.includes('NUMERO_DE_RECETA_INVALIDO')
+    || normalized.includes('NO_EXISTE')
+    || normalized.includes('NO_ENCONTRAD')
+    || normalized.includes('RECETA_INEXISTENTE');
+}
+
+function extractConsultaItems(body: FarmalinkConsultaRecetaBodyRs | undefined): FarmalinkConsultaItemSummary[] {
+  const detail = body?.recElectronica?.detalleRecElectronica;
+  if (!detail) return [];
+
+  const references = asArray(detail.referenciaRx);
+  if (references.length > 0) {
+    return references.map((ref) => {
+      const products = asArray(ref.items?.item);
+      const firstProduct = products[0];
+      const recommended = trimmedString(firstProduct?.recomendacionMedica)?.toUpperCase();
+      return {
+        lineNumber: optionalFiniteNumber(ref.nroLinea),
+        quantity: optionalFiniteNumber(ref.cantidad),
+        drugCode: trimmedString(ref.droga?.codigo),
+        drugName: trimmedString(ref.droga?.nombre),
+        productCode: trimmedString(firstProduct?.codProducto),
+        productName: trimmedString(firstProduct?.nombre),
+        ...(recommended === 'S' || recommended === 'N' ? { brandRecommended: recommended === 'S' } : {}),
+      };
+    });
+  }
+
+  return asArray(detail.item).map((item) => {
+    const recommended = trimmedString(item.recomendacionMedica)?.toUpperCase();
+    return {
+      lineNumber: optionalFiniteNumber(item.nroItem),
+      quantity: optionalFiniteNumber(item.cantidad),
+      drugCode: trimmedString(item.codDroga),
+      drugName: trimmedString(item.textoGenerico),
+      productCode: trimmedString(item.codProducto),
+      productName: trimmedString(item.nombre),
+      ...(recommended === 'S' || recommended === 'N' ? { brandRecommended: recommended === 'S' } : {}),
+    };
+  });
+}
+
+export function extractFarmalinkConsultaResult(
+  raw: FarmalinkConsultaRecetaResponse,
+  expectedNroReceta?: string,
+): FarmalinkConsultaResult {
+  const safeRaw: FarmalinkConsultaRecetaResponse =
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const body = safeRaw.consultaRecetaElectRs;
+  const respuesta = body?.respuesta;
+  const responseCode = trimmedString(
+    respuesta?.codigo ?? safeRaw.error?.errorInterno?.codigo ?? safeRaw.error?.codigo,
+  );
+  const responseDescription = trimmedString(
+    respuesta?.descripcion ?? safeRaw.error?.errorInterno?.descripcion ?? safeRaw.error?.descripcion,
+  );
+  const reference = trimmedString(respuesta?.referencia);
+
+  const approvedCode = responseCode === '00' || responseCode === '0';
+  if (!body || !approvedCode) {
+    const state: FarmalinkConsultaEstado = isNotFoundRejection(responseCode, responseDescription)
+      ? 'no_encontrada'
+      : responseCode
+        ? 'rechazada'
+        : 'desconocido';
+    return {
+      found: false,
+      ok: false,
+      state,
+      responseCode,
+      responseDescription,
+      reference,
+      items: [],
+      raw: safeRaw,
+    };
+  }
+
+  const receta = body.receta ?? body.recElectronica?.receta;
+  const recElectronica = body.recElectronica;
+  const nroRecElectronica = trimmedString(
+    receta?.nroRecElectronica ?? recElectronica?.nroRecElectronica,
+  );
+  const expectedNumber = trimmedString(expectedNroReceta);
+  if (expectedNumber && nroRecElectronica && nroRecElectronica !== expectedNumber) {
+    return {
+      found: false,
+      ok: false,
+      state: 'desconocido',
+      responseCode,
+      responseDescription,
+      reference,
+      nroRecElectronica,
+      items: [],
+      raw: safeRaw,
+    };
+  }
+
+  const cuir = trimmedString(receta?.cuir ?? recElectronica?.cuir);
+  const validFrom = trimmedString(receta?.fechaVigenciaDesde ?? recElectronica?.fechaVigenciaDesde);
+  const validTo = trimmedString(receta?.fechaVigenciaHasta ?? recElectronica?.fechaVigenciaHasta);
+  const items = extractConsultaItems(body);
+
+  if (!receta && !recElectronica && items.length === 0) {
+    return {
+      found: false,
+      ok: false,
+      state: 'desconocido',
+      responseCode,
+      responseDescription,
+      reference,
+      items: [],
+      raw: safeRaw,
+    };
+  }
+
+  const rawState = trimmedString(receta?.estado ?? recElectronica?.estado ?? body.estado);
+  const state = normalizeFarmalinkConsultaState(rawState, {
+    anulada: receta?.anulada === true || recElectronica?.anulada === true,
+    dispensada: receta?.dispensada === true || recElectronica?.dispensada === true,
+    vencida: receta?.vencida === true || recElectronica?.vencida === true,
+  });
+
+  return {
+    found: true,
+    ok: true,
+    state,
+    rawState,
+    responseCode,
+    responseDescription,
+    reference,
+    nroRecElectronica,
+    cuir,
+    validFrom,
+    validTo,
+    items,
+    raw: safeRaw,
+  };
+}
+
 export class FarmalinkClient {
   private readonly fetchImpl: typeof fetch;
   private tokenCache: { token: string; expiresAt: number } | null = null;
@@ -266,9 +484,9 @@ export class FarmalinkClient {
     return extractFarmalinkAltaResult(raw);
   }
 
-  async consultaReceta(request: FarmalinkConsultaRecetaRequest): Promise<unknown> {
+  async consultaReceta(request: FarmalinkConsultaRecetaRequest): Promise<FarmalinkConsultaRecetaResponse> {
     const accessToken = await this.generateAccessToken();
-    return this.requestJson(
+    return this.requestJson<FarmalinkConsultaRecetaResponse>(
       joinUrl(this.config.baseUrl, `${this.config.recetaBasePath}/consultaReceta`),
       {
         method: 'POST',
@@ -278,6 +496,14 @@ export class FarmalinkClient {
         },
         body: JSON.stringify(request),
       },
+    );
+  }
+
+  async consultaRecetaResult(request: FarmalinkConsultaRecetaRequest): Promise<FarmalinkConsultaResult> {
+    const raw = await this.consultaReceta(request);
+    return extractFarmalinkConsultaResult(
+      raw,
+      request.consultaRecetaElectRq.recElectronica.receta.nroRecElectronica,
     );
   }
 

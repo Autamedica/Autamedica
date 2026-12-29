@@ -129,6 +129,132 @@ export interface FarmalinkAltaRecetaResponse {
   };
 }
 
+export type FarmalinkConsultaEstado =
+  | 'vigente'
+  | 'dispensada_parcial'
+  | 'dispensada'
+  | 'anulada'
+  | 'vencida'
+  | 'rechazada'
+  | 'no_encontrada'
+  | 'desconocido';
+
+export interface FarmalinkConsultaDrogaRs {
+  codigo?: string;
+  nombre?: string;
+}
+
+export interface FarmalinkConsultaProductoItemRs {
+  nroItem?: number | string;
+  codBarras?: string;
+  codTroquel?: string;
+  codProducto?: string;
+  nombre?: string;
+  importeUnitario?: number | string;
+  recomendacionMedica?: FarmalinkBooleanFlag | string;
+  generico?: FarmalinkBooleanFlag | string;
+  cantidad?: number;
+  codDroga?: string;
+  textoGenerico?: string;
+}
+
+export interface FarmalinkConsultaReferenciaRxRs {
+  nroLinea?: number | string;
+  cantidad?: number;
+  estado?: string;
+  droga?: FarmalinkConsultaDrogaRs;
+  items?: {
+    item?: FarmalinkConsultaProductoItemRs | FarmalinkConsultaProductoItemRs[];
+  };
+}
+
+export interface FarmalinkConsultaRecetaMetadataRs {
+  nroRecElectronica?: string;
+  cuir?: string;
+  estado?: string;
+  anulada?: boolean;
+  dispensada?: boolean;
+  vencida?: boolean;
+  fechaEmision?: string;
+  fechaVigenciaDesde?: string;
+  fechaVigenciaHasta?: string;
+}
+
+export interface FarmalinkConsultaRecetaBodyRs {
+  infoCabeceraRs?: Record<string, unknown>;
+  respuesta?: FarmalinkRespuesta;
+  tipoTratamiento?: FarmalinkTreatmentType | string;
+  estado?: string;
+  afiliado?: Partial<FarmalinkAfiliadoRq> & {
+    codEntidad?: number;
+    pan?: string;
+    plan?: string;
+  };
+  receta?: FarmalinkConsultaRecetaMetadataRs;
+  medico?: Partial<FarmalinkMedicoRq>;
+  recElectronica?: {
+    nroRecElectronica?: string;
+    cuir?: string;
+    estado?: string;
+    anulada?: boolean;
+    dispensada?: boolean;
+    vencida?: boolean;
+    fechaEmision?: string;
+    fechaVigenciaDesde?: string;
+    fechaVigenciaHasta?: string;
+    tipoTratamiento?: FarmalinkTreatmentType | string;
+    afiliado?: Partial<FarmalinkAfiliadoRq> & {
+      codEntidad?: number;
+      pan?: string;
+      plan?: string;
+    };
+    medico?: Partial<FarmalinkMedicoRq>;
+    receta?: FarmalinkConsultaRecetaMetadataRs;
+    detalleRecElectronica?: {
+      referenciaRx?: FarmalinkConsultaReferenciaRxRs | FarmalinkConsultaReferenciaRxRs[];
+      item?: FarmalinkConsultaProductoItemRs | FarmalinkConsultaProductoItemRs[];
+    };
+  };
+}
+
+export interface FarmalinkConsultaRecetaResponse {
+  consultaRecetaElectRs?: FarmalinkConsultaRecetaBodyRs;
+  error?: {
+    codigo?: string;
+    descripcion?: string;
+    errorInterno?: {
+      codigo?: string;
+      descripcion?: string;
+    };
+  };
+}
+
+export interface FarmalinkConsultaItemSummary {
+  lineNumber?: number;
+  quantity?: number;
+  drugCode?: string;
+  drugName?: string;
+  productCode?: string;
+  productName?: string;
+  brandRecommended?: boolean;
+}
+
+export interface FarmalinkConsultaResult {
+  found: boolean;
+  ok: boolean;
+  state: FarmalinkConsultaEstado;
+  rawState?: string;
+  responseCode?: string;
+  responseDescription?: string;
+  reference?: string;
+  nroRecElectronica?: string;
+  cuir?: string;
+  validFrom?: string;
+  validTo?: string;
+  items: FarmalinkConsultaItemSummary[];
+  raw: FarmalinkConsultaRecetaResponse;
+}
+
 export interface FarmalinkTokenResponse {
   access_token?: string;
   token_type?: string;

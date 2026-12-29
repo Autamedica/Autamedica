@@ -27,6 +27,8 @@ interface VerifyResult {
     integrity: 'verified';
     signatureMethod: 'electronic_verified' | 'ac_external';
     prescriberLicense: string;
+    vendorName?: 'autamedica_renapdis' | 'farmalink';
+    verificationState?: 'vigente';
   } | null;
   certificate?: {
     cuir: string;
@@ -405,6 +407,7 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
   if (!rx) return null;
   const isBr = rx.countryCode === 'BR';
   const digital = rx.signatureMethod === 'ac_external';
+  const isFarmalink = rx.vendorName === 'farmalink';
   return (
     <main lang={isBr ? 'pt-BR' : 'es-AR'} className="min-h-screen flex items-center justify-center bg-sky-50 p-6">
       <section className="w-full max-w-md rounded-3xl border border-sky-100 bg-white p-8 shadow-sm">
@@ -415,6 +418,16 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
           </svg>
           <h1 className="text-xl font-bold">{isBr ? 'Emissão verificada' : 'Emisión verificada'}</h1>
         </div>
+        {isFarmalink && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+              {rx.verificationState === 'vigente' ? 'Vigente' : 'Activa'}
+            </span>
+            <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
+              Farmalink confirmado
+            </span>
+          </div>
+        )}
         <p className="mt-5 leading-relaxed text-slate-700">
           {isBr
             ? digital ? 'Assinatura digital do PDF verificada.' : 'Assinatura eletrônica confirmada pelo profissional.'
@@ -424,7 +437,9 @@ export function PrescriptionVerifyPage({ cuir }: { cuir: string }) {
           {isBr ? 'Registro profissional' : 'Matrícula profesional'} · {rx.prescriberLicense}
         </p>
         <p className="mt-4 text-xs text-slate-600">
-          {isBr ? 'A verificação da AutaMedica não comprova registro nacional.'
+          {isFarmalink
+            ? 'Registro electrónico confirmado en Farmalink; la verificación de integridad del PDF corresponde a AutaMedica.'
+            : isBr ? 'A verificação da AutaMedica não comprova registro nacional.'
             : 'La verificación de AutaMedica no acredita registro nacional.'}
         </p>
       </section>

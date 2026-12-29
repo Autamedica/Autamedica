@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { jsPDF } from 'jspdf';
 import { generateSelfSignedCertificate } from '@/lib/doctors/services/certificate.service';
 import { signPdfWithP12 } from '@/lib/prescriptions/pdf-signer.service';
+import { isProductionFarmalinkBaseUrl } from '@/lib/prescriptions/public-prescription-verification';
 import { GET } from './[cuir]';
 
 vi.mock('@autamedica/shared', () => ({
@@ -69,6 +70,7 @@ describe('GET /api/verify/[cuir]', () => {
       signature?: Record<string, unknown>;
       fingerprint?: string;
       cert?: Record<string, unknown>;
+      farmalinkAttempt?: Record<string, unknown> | null;
     } = {}) {
       const bytes = options.bytes ?? original;
       const hash = await shaHex(bytes);
@@ -104,10 +106,14 @@ describe('GET /api/verify/[cuir]', () => {
       const query = chainOf(row);
       adminMock.from.mockImplementation((table: string) => {
         if (table === 'prescriptions') return query;
-        if (table === 'farmalink_issue_attempts') return chainOf({
-          state: 'confirmed', response_code: '00', vendor_id: row.vendor_id,
-          issue_snapshot: { providerBaseUrl: 'https://test-servicios.farmalink.com.ar' },
-        });
+        if (table === 'farmalink_issue_attempts') return chainOf(
+          options.farmalinkAttempt !== undefined
+            ? options.farmalinkAttempt
+            : {
+                state: 'confirmed', response_code: '00', vendor_id: row.vendor_id,
+                issue_snapshot: { providerBaseUrl: 'https://test-servicios.farmalink.com.ar' },
+              },
+        );
         if (table === 'memed_prescriptions') return chainOf({
           status: 'verified_at_provider', pdf_signature_verified: false,
           provider_data: { provider_reported_signed: true },
@@ -290,6 +296,201 @@ describe('GET /api/verify/[cuir]', () => {
       corrupted[offset] = corrupted[offset] === 0x30 ? 0x31 : 0x30;
       expect(await (await prepare({ bytes: corrupted, fingerprint })).verify()).toEqual(negative);
     }, 15000);
+
+    describe('production Farmalink public verification', () => {
+      const farmalinkVendorId = '9600000002762';
+      const farmalinkAttemptId = '00000000-0000-4000-8000-0000000000f1';
+      const defaultPath = 'AR/rx-1/00000000-0000-4000-8000-000000000001.pdf';
+
+      async function prepareFarmalink(options: {
+        bytes?: Uint8Array;
+        row?: Record<string, unknown>;
+        receipt?: Record<string, unknown>;
+        signature?: Record<string, unknown>;
+        fingerprint?: string;
+        cert?: Record<string, unknown>;
+        attempt?: Record<string, unknown> | null;
+      } = {}) {
+        const bytes = options.bytes ?? original;
+        const hash = await shaHex(bytes);
+        const path = typeof options.row?.pdf_storage_path === 'string'
+          ? options.row.pdf_storage_path
+          : defaultPath;
+        const vendorId = typeof options.row?.vendor_id === 'string'
+          ? options.row.vendor_id
+          : farmalinkVendorId;
+
+        return prepare({
+          bytes,
+          fingerprint: options.fingerprint,
+          cert: options.cert,
+          row: {
+            vendor_name: 'farmalink',
+            vendor_id: vendorId,
+            ...options.row,
+          },
+          receipt: {
+            operation: 'initial',
+            attempt_id: farmalinkAttemptId,
+            ...options.receipt,
+          },
+          signature: {
+            emission_mode: 'farmalink_provider_live',
+            farmalink_dispatch_status: 'farmalink_confirmed',
+            ...options.signature,
+          },
+          farmalinkAttempt: options.attempt === null
+            ? null
+            : {
+                attempt_id: farmalinkAttemptId,
+                state: 'confirmed',
+                response_code: '00',
+                vendor_id: vendorId,
+                artifact_path: path,
+                artifact_sha256: hash,
+                issue_snapshot: { providerBaseUrl: 'https://servicios.farmalink.com.ar' },
+                ...options.attempt,
+              },
+        });
+      }
+
+      it('validates isProductionFarmalinkBaseUrl strictly against production HTTPS farmalink.com.ar hosts', () => {
+        expect(isProductionFarmalinkBaseUrl('https://servicios.farmalink.com.ar')).toBe(true);
+        expect(isProductionFarmalinkBaseUrl('  https://servicios.farmalink.com.ar  ')).toBe(true);
+        expect(isProductionFarmalinkBaseUrl('https://farmalink.com.ar')).toBe(true);
+
+        for (const invalid of [
+          'https://test-servicios.farmalink.com.ar',
+          'https://sandbox.farmalink.com.ar',
+          'https://homo.farmalink.com.ar',
+          'https://homolog.farmalink.com.ar',
+          'https://qa.farmalink.com.ar',
+          'https://staging.farmalink.com.ar',
+          'https://dev.farmalink.com.ar',
+          'http://servicios.farmalink.com.ar',
+          'https://user:pass@servicios.farmalink.com.ar',
+          'https://servicios.farmalink.com.ar.evil.example',
+          'https://evilfarmalink.com.ar',
+          '',
+          '   ',
+          null,
+          undefined,
+          123,
+        ]) {
+          expect(isProductionFarmalinkBaseUrl(invalid)).toBe(false);
+        }
+      });
+
+      it('verifies confirmed production Farmalink prescriptions across initial, recovery, active, sent and code 0 without exposing PHI', async () => {
+        const initial = await prepareFarmalink();
+        expect(await initial.verify()).toEqual({
+          valid: true,
+          documentType: 'prescription',
+          prescription: {
+            integrity: 'verified',
+            countryCode: 'AR',
+            signatureMethod: 'electronic_verified',
+            prescriberLicense: 'synthetic-license',
+            vendorName: 'farmalink',
+            verificationState: 'vigente',
+          },
+        });
+        expect(adminMock.from).not.toHaveBeenCalledWith('profiles');
+        expect(adminMock.from).not.toHaveBeenCalledWith('patients');
+
+        const recovery = await prepareFarmalink({
+          row: { status: 'sent' },
+          receipt: { operation: 'recovery' },
+          attempt: { response_code: '0' },
+        });
+        expect(await recovery.verify()).toEqual({
+          valid: true,
+          documentType: 'prescription',
+          prescription: {
+            integrity: 'verified',
+            countryCode: 'AR',
+            signatureMethod: 'electronic_verified',
+            prescriberLicense: 'synthetic-license',
+            vendorName: 'farmalink',
+            verificationState: 'vigente',
+          },
+        });
+      });
+
+      it('verifies a confirmed production Farmalink prescription signed with an eligible PAdES ac_external certificate', async () => {
+        const password = crypto.randomUUID();
+        const { fingerprint, p12Buffer } = await generateSelfSignedCertificate({
+          doctorId: 'doctor-1', fullName: 'Fixture', licenseNumber: 'synthetic-license',
+        }, password);
+        const { signedPdfBuffer: bytes } = await signPdfWithP12({
+          pdfBuffer: original, p12Buffer, password,
+        });
+
+        const signed = await prepareFarmalink({ bytes, fingerprint });
+        expect(await signed.verify()).toEqual({
+          valid: true,
+          documentType: 'prescription',
+          prescription: {
+            integrity: 'verified',
+            countryCode: 'AR',
+            signatureMethod: 'ac_external',
+            prescriberLicense: 'synthetic-license',
+            vendorName: 'farmalink',
+            verificationState: 'vigente',
+          },
+        });
+      }, 15000);
+
+      it.each([
+        ['TEST providerBaseUrl', { attempt: { issue_snapshot: { providerBaseUrl: 'https://test-servicios.farmalink.com.ar' } } }],
+        ['sandbox providerBaseUrl', { attempt: { issue_snapshot: { providerBaseUrl: 'https://sandbox.farmalink.com.ar' } } }],
+        ['HTTP providerBaseUrl', { attempt: { issue_snapshot: { providerBaseUrl: 'http://servicios.farmalink.com.ar' } } }],
+        ['spoofed domain providerBaseUrl', { attempt: { issue_snapshot: { providerBaseUrl: 'https://servicios.farmalink.com.ar.evil.example' } } }],
+        ['missing issue_snapshot', { attempt: { issue_snapshot: null } }],
+        ['missing farmalink_issue_attempts row', { attempt: null }],
+        ['reserved attempt state', { attempt: { state: 'reserved' } }],
+        ['unknown attempt state', { attempt: { state: 'unknown' } }],
+        ['rejected attempt state', { attempt: { state: 'rejected' } }],
+        ['non-approved response_code', { attempt: { response_code: '33' } }],
+        ['mismatched attempt vendor_id', { attempt: { vendor_id: '9600000009999' } }],
+        ['mismatched attempt artifact_path', { attempt: { artifact_path: 'AR/rx-1/other.pdf' } }],
+        ['mismatched attempt artifact_sha256', { attempt: { artifact_sha256: '0'.repeat(64) } }],
+        ['invalid attempt_id UUID', { attempt: { attempt_id: 'not-a-uuid' } }],
+        ['historical legacy AR CUIR on Farmalink row', { row: { cuir: 'AR-20250401-A1B2C3D4' } }],
+        ['non-numeric Farmalink vendor_id', { row: { vendor_id: 'FL-ABC' } }],
+        ['dispensed_partial status', { row: { status: 'dispensed_partial' } }],
+        ['dispensed_total status', { row: { status: 'dispensed_total' } }],
+        ['cancelled status', { row: { status: 'cancelled' } }],
+        ['expired status', { row: { status: 'expired' } }],
+      ] satisfies [string, Parameters<typeof prepareFarmalink>[0]][])(
+        'rejects Farmalink %s without consulting private files',
+        async (_name, overrides) => {
+          const { verify, download } = await prepareFarmalink(overrides);
+          expect(await verify()).toEqual(negative);
+          expect(download).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each([
+        ['attempt_id mismatch between receipt and attempt', { receipt: { attempt_id: '00000000-0000-4000-8000-0000000000ff' } }],
+        ['unsupported operation in receipt', { receipt: { operation: 'manual' } }],
+        ['wrong emission_mode for Farmalink', { signature: { emission_mode: 'autamedica_renapdis' } }],
+        ['non-confirmed farmalink_dispatch_status', { signature: { farmalink_dispatch_status: 'farmalink_pending' } }],
+        ['missing farmalink_dispatch_status', { signature: { farmalink_dispatch_status: undefined } }],
+      ] satisfies [string, Parameters<typeof prepareFarmalink>[0]][])(
+        'fails closed for Farmalink %s',
+        async (_name, overrides) => {
+          const { verify } = await prepareFarmalink(overrides);
+          expect(await verify()).toEqual(negative);
+        },
+      );
+
+      it('fails closed for Farmalink when issuance proof RPC returns false (e.g. ACT_FARMALINK_BAJA)', async () => {
+        const { verify } = await prepareFarmalink();
+        adminMock.rpc.mockResolvedValueOnce({ data: false, error: null });
+        expect(await verify()).toEqual(negative);
+      });
+    });
   });
 
   it('verifies signed medical_orders by CUIR and fails closed if stored PDF hash mismatches', async () => {

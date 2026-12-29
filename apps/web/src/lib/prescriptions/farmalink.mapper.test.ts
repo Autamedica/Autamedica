@@ -181,6 +181,36 @@ describe('Farmalink mapper', () => {
       .toEqual(buildFarmalinkConsultaRecetaRequest(reference).consultaRecetaElectRq);
   });
 
+  it.each(['', '   ', 'ABC-123', '9'.repeat(33)])(
+    'rejects invalid consulta/baja recipe number %s before calling Farmalink',
+    (nroRecElectronica) => {
+      const reference = {
+        idOrganizacion: '182',
+        tipoOrganizacion: 'NMD',
+        codEntidad: 7110,
+        pan: '20123456786',
+        nroRecElectronica,
+      };
+      expect(() => buildFarmalinkConsultaRecetaRequest(reference)).toThrow(FarmalinkMappingError);
+      expect(() => buildFarmalinkBajaRecetaRequest(reference)).toThrow(FarmalinkMappingError);
+    },
+  );
+
+  it.each([0, -1, 1.5, Number.NaN])(
+    'rejects invalid consulta/baja entity code %s before calling Farmalink',
+    (codEntidad) => {
+      const reference = {
+        idOrganizacion: '182',
+        tipoOrganizacion: 'NMD',
+        codEntidad,
+        pan: '20123456786',
+        nroRecElectronica: '9600000002762',
+      };
+      expect(() => buildFarmalinkConsultaRecetaRequest(reference)).toThrow(FarmalinkMappingError);
+      expect(() => buildFarmalinkBajaRecetaRequest(reference)).toThrow(FarmalinkMappingError);
+    },
+  );
+
   it('normalizes sex values to Farmalink codes', () => {
     expect(normalizeFarmalinkSex('Masculino')).toBe('M');
     expect(normalizeFarmalinkSex('mujer')).toBe('F');
