@@ -35,7 +35,7 @@ Medición efectuada por inspección directa de los archivos versionados en `orig
 
 ### Regla de emisión Farmalink observada en código
 
-- `apps/web/src/lib/prescriptions/farmalink.mapper.ts` e `issue-prescription.service.ts` construyen `altaRecetaElectRq` tomando `codProducto` y `codDroga` desde `clinical_data.items[].farmalink` (o fallback `FARMALINK_DEFAULT_PRODUCT_CODE` / `FARMALINK_DEFAULT_DRUG_CODE`), no desde una tabla maestra AR versionada.
+- Desde PR `#1406` (`29140e91`), `apps/web/src/lib/prescriptions/issue-prescription.service.ts` mantiene `FARMALINK_AR_PRESENTATIONS` vacío (`[]`), eliminó los códigos globales por defecto en runtime (no lee `FARMALINK_DEFAULT_PRODUCT_CODE` ni `FARMALINK_DEFAULT_DRUG_CODE`) y falla cerrado devolviendo `farmalink_codes_missing` antes de reservar o contactar al proveedor cuando un ítem no tiene un par válido y verificable (`codProducto` y `codDroga`). Para datos anteriores sin referencia de catálogo (`catalog_item_id` / `catalog_version`), únicamente se aceptan pares explícitos ya presentes en el ítem.
 - Cuando se selecciona modalidad con marca recomendada (`generico=N`), `issue-prescription.service.ts` falla de forma cerrada (`FarmalinkMappingError('items.0.commercialName')`) si falta `commercial_name`, y `pdf-prescription.service.ts` rechaza emitir PDF de homologación en modo `N` sin `commercialName` (`farmalink_brand_pdf_requires_commercial_name`).
 
 ---
@@ -129,3 +129,37 @@ Se inspeccionaron los cuatro caminos de búsqueda presentes en el repositorio:
 3. **Siguientes pasos requeridos para cerrar Anexo 2 (fuera del alcance de esta auditoría):**
    - Incorporar fuente oficial/licenciada vigente para Argentina (incluyendo correspondencia `codProducto` / `codDroga` del proveedor y validación contra ANMAT VNM) mediante el proceso de alta controlada de la sección 4.2.
    - Poblar y aprobar clínicamente registros `country = 'AR'` en `vademecum_presentations` (o tabla AR dedicada tras revisión DDL) y habilitar búsqueda unificada marca + principio activo con orden genérico-primero y alfabético en backend y Android.
+
+---
+
+## 8. Auditoría de códigos AR `codProducto` / `codDroga` (Issue `#1415` — `2026-12-29`)
+
+**Commit base auditado (`origin/main`):** `29140e91884ff81910c7e5b52e0ddbaa844fa78c` (PR `#1406`).
+
+### 8.1 Denominador explícito
+
+- **Presentaciones AR auditadas en maestro regulatorio versionado:** **`0`**
+- **Pares reales `codProducto` / `codDroga` cargados en `FARMALINK_AR_PRESENTATIONS`:** **`0`**
+- **Sin par verificable:** **`0 / 0`** presentaciones AR en catálogo regulatorio versionado (`28 / 28` principios en `DRUG_CATALOG` / `WEB_DRUG_CATALOG` sin par `codProducto` / `codDroga`; `171 / 171` filas en `public.vademecum_presentations` son `BR`, no aplicables a AR).
+
+### 8.2 Detalle por fuente autorizada inspeccionada en el repositorio
+
+| Fuente inspeccionada | Presentaciones AR auditadas | Pares cargados | Sin par / motivo de exclusión |
+| --- | --- | --- | --- |
+| `FARMALINK_AR_PRESENTATIONS` (`apps/web/src/lib/prescriptions/issue-prescription.service.ts`) | `0` | `0` | Arreglo vacío (`[]`). Exige coincidencia única por `catalogItemId`, `catalogVersion`, `genericName`, `dosage`, `presentation` y `commercialName`. |
+| `public.vademecum_presentations` (`supabase/migrations/20261209080000_create_and_seed_vademecum_presentations_br_batch1.sql`, `supabase/seed_clinical_vademecum.sql` y `data/clinical-vademecum/tables/presentations.json`) | `0` (`171` filas totales: `171` `BR`, `0` `AR`) | `0` | Excluidas `171 / 171`: jurisdicción `BR` (`medicamentos.api.br` ANVISA/CMED, vigencia `2026-10-09`), sin campos `codProducto` / `codDroga`. |
+| `supabase/migrations/20261212120000_vademecum_fase_a_triage_and_review_closure.sql` | `0` | `0` | Solo contiene un check `IF EXISTS` sobre `vademecum_presentations`; no inserta filas de presentaciones. |
+| `data/clinical-vademecum/tables/active_ingredients.json` | `0` presentaciones (`635` ingredientes) | `0` | Tabla clínica de principios activos sin columnas ni pares `codProducto` / `codDroga`. |
+| `DRUG_CATALOG` / `WEB_DRUG_CATALOG` (`supabase/functions/_shared/medication-search.ts`, reexportado en `apps/web/src/components/doctors/medical/drug-selector-fuzzy.ts`) | `0` presentaciones regulatorias (`28` drogas, `50` marcas distintas) | `0` | `28 / 28` sin par `codProducto` / `codDroga` ni registro de presentación AR. |
+| `scripts/vademecum_ar/` | `0` | `0` | Solo código de pipeline offline y tests sintéticos; `0` archivos CSV/XLSX/JSON de datos AR versionados. |
+| `docs/clinical/vademecum-ar-goodman14/` y `apps/android/app/src/main/java/com/autamedica/android/domain/model/ClinicalCatalogs.kt` | `0` | `0` | `0` pares `codProducto` / `codDroga`. |
+| `docs/integrations/farmalink-homologacion.md` | **Excluida (TEST)** | `0` | Contiene únicamente 1 par de recibos **TEST** (`codProducto=56800`, `codDroga=01033`, *ESFUMEL blanqueadora cr. x 20 g*, *GLICOLICOAC.ASOC.*, runs `41703530442`, `41704314290`, `41717111174`) y 1 código rechazado (`60763`, código funcional `30`). **Prohibido poblar producción desde recibos TEST.** |
+
+### 8.3 Resultado fail-closed y pruebas asociadas
+
+- No se inventaron ni dedujeron códigos desde ATC, AlfaBeta, marcas ni `FARMALINK_DEFAULT_PRODUCT_CODE` / `FARMALINK_DEFAULT_DRUG_CODE` (estos placeholders vacíos en `.env.example`, `apps/web/.env.example` y `docs/integrations/farmalink-homologacion.md` ya no son leídos por el runtime).
+- `FARMALINK_AR_PRESENTATIONS` permanece vacío (`0` pares) y se expone vía `__testables` únicamente para verificación unitaria.
+- Se ampliaron las pruebas offline en `apps/web/src/lib/prescriptions/issue-prescription.service.test.ts` y `apps/web/src/lib/prescriptions/farmalink.issue-gate.test.ts` para demostrar:
+  1. `FARMALINK_AR_PRESENTATIONS` tiene `0` entradas en el código de producción.
+  2. Una presentación `catalog_country: 'AR'` devuelve `farmalink_codes_missing` antes de `claim_farmalink_issue`, red, PDF o commit, incluso si existen `atc_code`, `alfabeta_code`, `commercial_name`, `brand_name`, metadatos legacy en `item.farmalink` o variables globales `FARMALINK_DEFAULT_PRODUCT_CODE` / `FARMALINK_DEFAULT_DRUG_CODE`.
+- **Fuera de alcance / no realizado:** sin consultas ni envíos a Farmalink, sin correos, sin secretos/credenciales, sin producción, sin emisión real, sin merge, sin deploy y sin modificar `FARMALINK_ENABLED`. Validación exclusiva por GitHub Actions (sin build/test/lint/typecheck local).

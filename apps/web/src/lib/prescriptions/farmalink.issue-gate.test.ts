@@ -405,6 +405,29 @@ describe('AR issuance never substitutes a local PDF for a failed Farmalink alta'
     expect(finalize).not.toHaveBeenCalled();
   });
 
+  it('fails closed with farmalink_codes_missing for AR catalog items even with ATC, AlfaBeta, brand, legacy metadata or global defaults', async () => {
+    const { issue, rpc, fetchMock, pdf, finalize } = fixture({
+      ...clinical.item,
+      catalog_country: 'AR',
+      catalog_item_id: 'DRG-AMOXICILINA',
+      catalog_version: 'v1',
+      generic_name: 'AMOXICILINA',
+      dosage: '500 MG',
+      presentation: 'Comprimidos',
+      commercial_name: 'Amoxidal',
+      atc_code: 'J01CA04',
+      alfabeta_code: '12345',
+      brand_name: 'Amoxidal',
+      farmalink: { codProducto: '00123', codDroga: '00001' },
+    });
+    primeRuntimeEnv({ FARMALINK_DEFAULT_PRODUCT_CODE: '56800', FARMALINK_DEFAULT_DRUG_CODE: '01033' });
+    expect(await issue('true')).toEqual({ ok: false, error: { code: 'farmalink_codes_missing' } });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(pdf).not.toHaveBeenCalled();
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
   it('propagates a non-code mapping failure without issuing locally', async () => {
     const { issue, fetchMock, pdf, finalize } = fixture({ ...clinical.item, quantity: 0 });
     expect(await issue('true')).toEqual({
