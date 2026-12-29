@@ -869,4 +869,67 @@ describe('complete Physician entity, pricing offer, real availability, sameAs, h
     expect(summary[1]).toContain('9 validaciones clínicas publicadas');
     expect(summary[2]).toContain('ARS 38.000');
   });
+
+  it('includes consented Facebook, LinkedIn, and Instagram URLs in sameAs without duplicates or private data (#1407)', () => {
+    expect(
+      sanitizeVerifiedSameAsUrls([
+        'https://www.facebook.com/dr.matheus.castro/?fbclid=123',
+        'https://www.linkedin.com/in/matheus-castro-neves',
+        'https://www.linkedin.com/in/matheus-castro-neves/?utm_source=share',
+        'https://www.instagram.com/Dr.Matheus.Castro/?igsh=xyz',
+        'http://www.instagram.com/insecure',
+        'https://www.facebook.com/sharer/sharer.php',
+        'mailto:private@autamedica.com',
+        'tel:+5491112345678',
+      ]),
+    ).toEqual([
+      'https://www.facebook.com/dr.matheus.castro',
+      'https://www.linkedin.com/in/matheus-castro-neves',
+      'https://www.instagram.com/dr.matheus.castro',
+    ]);
+
+    const entity = buildPublicPhysicianEntityFields({
+      profile: {
+        id: '550e8400-e29b-41d4-a716-446655440099',
+        care_country: 'AR',
+        public_profile_slug: 'matheus-castro-neves',
+      },
+      canonicalUrl: 'https://www.autamedica.com/ar/medicos/matheus-castro-neves',
+      pageTitle: 'Matheus Castro Neves · Clínica Médica | AutaMedica',
+      description: 'Perfil verificado.',
+      name: 'Matheus Castro Neves',
+      specialty: 'Clínica Médica',
+      licenses: ['MN 210910'],
+      authorityLabel: 'SISA · Ministerio de Salud',
+      acceptsConsultations: true,
+      isPortuguese: false,
+      clinicalFocusAreas: [],
+      education: [],
+      languages: [],
+      validations: { total_active: 0, last_validated_at: null, recent: [] },
+      sameAs: [
+        'https://www.facebook.com/dr.matheus.castro',
+        'https://www.linkedin.com/in/matheus-castro-neves',
+        'https://www.linkedin.com/in/matheus-castro-neves/',
+        'https://www.instagram.com/dr.matheus.castro',
+      ],
+    });
+
+    expect(entity.sameAs).toEqual([
+      'https://www.facebook.com/dr.matheus.castro',
+      'https://www.linkedin.com/in/matheus-castro-neves',
+      'https://www.instagram.com/dr.matheus.castro',
+    ]);
+    expect('email' in entity).toBe(false);
+    expect('telephone' in entity).toBe(false);
+
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const astroPath = path.resolve(testDir, '../../pages/[country]/medicos/[doctorSlug].astro');
+    const source = readFileSync(astroPath, 'utf8');
+    expect(source).toContain('consentedSocialLinks.length > 0');
+    expect(source).toContain('rel="noopener noreferrer me"');
+    expect(source).toContain('target="_blank"');
+    expect(source).toContain('aria-label={item.ariaLabel}');
+    expect(source).toContain('resolveConsentedPublicSocialLinks');
+  });
 });

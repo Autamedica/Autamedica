@@ -1,6 +1,15 @@
 import type { APIRoute } from 'astro';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { DOCTOR_ROLES, isAuthed, withAuthRole } from '@/lib/api-auth';
+import {
+  DOCTOR_SOCIAL_NETWORKS,
+  formatSocialUrlErrorMessage,
+  readDoctorSocialLinksRecord,
+  validateDoctorSocialLinksInput,
+  type DoctorSocialLinks,
+  type DoctorSocialNetwork,
+  type StoredDoctorSocialLinksRecord,
+} from '@/lib/doctors/public-social-links';
 import { logger } from '@autamedica/shared';
 
 const EDITABLE_ARRAYS = [
@@ -107,6 +116,32 @@ async function getDoctor(admin: any, userId: string) {
     .maybeSingle();
 }
 
+async function readDoctorSocialMetadata(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: any,
+  authUser: { id: string; app_metadata?: Record<string, unknown> | null },
+): Promise<{
+  existingAppMetadata: Record<string, unknown>;
+  socialRecord: StoredDoctorSocialLinksRecord;
+}> {
+  let appMetadata: Record<string, unknown> =
+    authUser.app_metadata && typeof authUser.app_metadata === 'object'
+      ? { ...authUser.app_metadata }
+      : {};
+
+  if (typeof admin?.auth?.admin?.getUserById === 'function') {
+    const { data: userLookup, error: userError } = await admin.auth.admin.getUserById(authUser.id);
+    if (!userError && userLookup?.user?.app_metadata && typeof userLookup.user.app_metadata === 'object') {
+      appMetadata = { ...(userLookup.user.app_metadata as Record<string, unknown>) };
+    }
+  }
+
+  return {
+    existingAppMetadata: appMetadata,
+    socialRecord: readDoctorSocialLinksRecord(appMetadata),
+  };
+}
+
 export const GET: APIRoute = async ({ request, locals }) => {
   const auth = await withAuthRole(request, DOCTOR_ROLES, locals);
   if (!isAuthed(auth)) return auth;
@@ -167,6 +202,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
       logger.warn('[api/doctors/public-profile] vademecum count unavailable', { error: validationsError });
     }
 
+    const { socialRecord } = await readDoctorSocialMetadata(
+      admin,
+      auth.user as { id: string; app_metadata?: Record<string, unknown> | null },
+    );
+
     return jsonResponse({
       data: {
         id: data.id,
@@ -195,6 +235,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
         public_profile_headline: data.public_profile_headline,
         public_profile_published_at: data.public_profile_published_at,
         public_profile_updated_at: data.public_profile_updated_at,
+        social_links: {
+          facebook: socialRecord.facebook,
+          linkedin: socialRecord.linkedin,
+          instagram: socialRecord.instagram,
+        },
+        social_links_public_consent: socialRecord.public_consent,
       },
     });
   } catch (error) {
@@ -235,6 +281,13 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
           actor: 'doctor',
         },
       }, 404);
+    }
+
+    if (
+      ('doctor_id' in input && input.doctor_id !== undefined && input.doctor_id !== doctor.id)
+      || ('user_id' in input && input.user_id !== undefined && input.user_id !== auth.user.id)
+    ) {
+      return jsonResponse({ error: 'forbidden_doctor_scope' }, 403);
     }
 
     const patch: Record<string, unknown> = {};
@@ -318,29 +371,170 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
       patch.public_profile_accepts_consultations = input.public_profile_accepts_consultations;
     }
 
-    if (!Object.keys(patch).length) {
+    const hasSocialLinksInput = 'social_links' in input;
+    const hasSocialConsentInput = 'social_links_public_consent' in input;
+    let validatedSocialPatch: Partial<DoctorSocialLinks> | null = null;
+    let nextSocialConsent: boolean | null = null;
+
+    if (hasSocialLinksInput) {
+      if (
+        !input.social_links
+        || typeof input.social_links !== 'object'
+        || Array.isArray(input.social_links)
+      ) {
+        return jsonResponse({ error: 'invalid_social_links' }, 400);
+      }
+      const socialCheck = validateDoctorSocialLinksInput(
+        input.social_links as Record<string, unknown>,
+      );
+      if (!socialCheck.ok) {
+        const fieldErrors: Partial<Record<DoctorSocialNetwork, string>> = {};
+        for (const [net, code] of Object.entries(socialCheck.errors)) {
+          if (code) {
+            fieldErrors[net as DoctorSocialNetwork] = formatSocialUrlErrorMessage(
+              net as DoctorSocialNetwork,
+              code,
+              false,
+            );
+          }
+        }
+        return jsonResponse({
+          error: `invalid_social_link_${socialCheck.firstError.network}`,
+          code: socialCheck.firstError.code,
+          network: socialCheck.firstError.network,
+          message: formatSocialUrlErrorMessage(
+            socialCheck.firstError.network,
+            socialCheck.firstError.code,
+            false,
+          ),
+          field_errors: fieldErrors,
+        }, 400);
+      }
+      validatedSocialPatch = socialCheck.links;
+    }
+
+    if (hasSocialConsentInput) {
+      if (typeof input.social_links_public_consent !== 'boolean') {
+        return jsonResponse({ error: 'invalid_social_links_public_consent' }, 400);
+      }
+      nextSocialConsent = input.social_links_public_consent;
+    }
+
+    const hasDoctorTableChanges = Object.keys(patch).length > 0;
+    const hasSocialChanges = validatedSocialPatch !== null || nextSocialConsent !== null;
+
+    if (!hasDoctorTableChanges && !hasSocialChanges) {
       if (unchangedVisibilityOnly) {
         return jsonResponse({ data: doctor });
       }
       return jsonResponse({ error: 'no_editable_fields' }, 400);
     }
 
-    const selectColumns = supportsOptOutColumns && supportsSlugColumn
-      ? DOCTOR_PATCH_FULL_COLUMNS
-      : supportsOptOutColumns
-        ? DOCTOR_PATCH_EXTENDED_COLUMNS
-        : DOCTOR_PATCH_BASE_COLUMNS;
+    let updatedDoctor = doctor;
+    if (hasDoctorTableChanges) {
+      const selectColumns = supportsOptOutColumns && supportsSlugColumn
+        ? DOCTOR_PATCH_FULL_COLUMNS
+        : supportsOptOutColumns
+          ? DOCTOR_PATCH_EXTENDED_COLUMNS
+          : DOCTOR_PATCH_BASE_COLUMNS;
 
-    const { data: updated, error: updateError } = await admin
-      .from('doctors')
-      .update(patch)
-      .eq('id', doctor.id)
-      .eq('user_id', auth.user.id)
-      .select(selectColumns)
-      .single();
-    if (updateError) throw updateError;
+      const { data: updated, error: updateError } = await admin
+        .from('doctors')
+        .update(patch)
+        .eq('id', doctor.id)
+        .eq('user_id', auth.user.id)
+        .select(selectColumns)
+        .single();
+      if (updateError) throw updateError;
+      updatedDoctor = updated;
+    }
 
-    return jsonResponse({ data: updated });
+    let persistedSocial: StoredDoctorSocialLinksRecord | null = null;
+    if (hasSocialChanges) {
+      if (typeof admin?.auth?.admin?.updateUserById !== 'function') {
+        return jsonResponse({
+          error: 'social_links_persistence_unavailable',
+          details: 'Admin auth client updateUserById is unavailable',
+        }, 503);
+      }
+
+      const { existingAppMetadata, socialRecord: currentSocial } = await readDoctorSocialMetadata(
+        admin,
+        auth.user as { id: string; app_metadata?: Record<string, unknown> | null },
+      );
+      const nowIso = new Date().toISOString();
+      const resolvedConsent = nextSocialConsent ?? currentSocial.public_consent;
+      const consentChanged = resolvedConsent !== currentSocial.public_consent;
+      const nextRecord: StoredDoctorSocialLinksRecord = {
+        facebook: validatedSocialPatch && 'facebook' in validatedSocialPatch
+          ? (validatedSocialPatch.facebook ?? null)
+          : currentSocial.facebook,
+        linkedin: validatedSocialPatch && 'linkedin' in validatedSocialPatch
+          ? (validatedSocialPatch.linkedin ?? null)
+          : currentSocial.linkedin,
+        instagram: validatedSocialPatch && 'instagram' in validatedSocialPatch
+          ? (validatedSocialPatch.instagram ?? null)
+          : currentSocial.instagram,
+        public_consent: resolvedConsent,
+        consent_updated_at: consentChanged ? nowIso : currentSocial.consent_updated_at,
+        updated_at: nowIso,
+      };
+
+      const { error: authUpdateError } = await admin.auth.admin.updateUserById(auth.user.id, {
+        app_metadata: {
+          ...existingAppMetadata,
+          public_social_links: nextRecord,
+        },
+      });
+      if (authUpdateError) {
+        const details = `${authUpdateError.name ?? 'AuthError'}: ${authUpdateError.message ?? String(authUpdateError)}`;
+        logger.error('[api/doctors/public-profile] Failed to persist social links', {
+          userId: auth.user.id,
+          doctorId: doctor.id,
+          details,
+        });
+        return jsonResponse({ error: 'social_links_save_failed', details }, 500);
+      }
+
+      persistedSocial = nextRecord;
+
+      try {
+        const auditTable = admin.from('audit_logs');
+        if (typeof auditTable?.insert === 'function') {
+          await auditTable.insert({
+            user_id: auth.user.id,
+            action: 'doctor_public_social_links_updated',
+            resource_type: 'doctors',
+            resource_id: doctor.id,
+            metadata: {
+              networks_configured: DOCTOR_SOCIAL_NETWORKS.filter((net) => Boolean(nextRecord[net])),
+              public_consent: nextRecord.public_consent,
+              updated_at: nowIso,
+            },
+          });
+        }
+      } catch (auditErr) {
+        logger.warn('[api/doctors/public-profile] social links audit log failed', {
+          userId: auth.user.id,
+          doctorId: doctor.id,
+          error: auditErr instanceof Error ? auditErr.message : String(auditErr),
+        });
+      }
+    }
+
+    return jsonResponse({
+      data: persistedSocial
+        ? {
+            ...updatedDoctor,
+            social_links: {
+              facebook: persistedSocial.facebook,
+              linkedin: persistedSocial.linkedin,
+              instagram: persistedSocial.instagram,
+            },
+            social_links_public_consent: persistedSocial.public_consent,
+          }
+        : updatedDoctor,
+    });
   } catch (error) {
     if (isProfileSchemaPending(error)) {
       return jsonResponse({ error: 'public_profile_schema_pending' }, 503);

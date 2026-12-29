@@ -1,3 +1,5 @@
+import { validateAndNormalizeDoctorSocialUrl } from './public-social-links';
+
 export const PUBLIC_SITE_ORIGIN = 'https://www.autamedica.com';
 
 export const DOCTOR_UUID_SUFFIX_REGEX =
@@ -802,7 +804,14 @@ const TRACKING_QUERY_PARAMS = new Set([
   'gclid',
   'mc_cid',
   'mc_eid',
+  'igsh',
+  'hl',
+  'ref',
 ]);
+
+function sameAsDedupeKey(url: string): string {
+  return url.replace(/\/+$/, '').toLowerCase();
+}
 
 function isAllowedSameAsUrl(url: URL): boolean {
   if (url.protocol !== 'https:') return false;
@@ -812,10 +821,15 @@ function isAllowedSameAsUrl(url: URL): boolean {
   if (
     host === 'linkedin.com'
     || host === 'www.linkedin.com'
+    || host === 'm.linkedin.com'
     || host === 'ar.linkedin.com'
     || host === 'br.linkedin.com'
+    || host === 'es.linkedin.com'
+    || host === 'pt.linkedin.com'
   ) {
-    return /^\/in\/[^/]+/.test(url.pathname);
+    return validateAndNormalizeDoctorSocialUrl('linkedin', url.toString(), {
+      requireExplicitHttps: true,
+    }).ok;
   }
 
   if (host === 'orcid.org' || host === 'www.orcid.org') {
@@ -847,7 +861,7 @@ function isAllowedSameAsUrl(url: URL): boolean {
 
 /**
  * Keeps only verified, consented external profile URLs on allowlisted
- * professional, academic, or medical-registry domains. Never invents links.
+ * professional, academic, social, or medical-registry domains. Never invents links.
  */
 export function sanitizeVerifiedSameAsUrls(value: unknown): string[] {
   const candidates = toStringEntries(value);
@@ -857,17 +871,39 @@ export function sanitizeVerifiedSameAsUrls(value: unknown): string[] {
   for (const raw of candidates) {
     try {
       const parsed = new URL(raw);
-      if (!isAllowedSameAsUrl(parsed)) continue;
-      for (const key of [...parsed.searchParams.keys()]) {
-        const lower = key.toLowerCase();
-        if (lower.startsWith('utm_') || TRACKING_QUERY_PARAMS.has(lower)) {
-          parsed.searchParams.delete(key);
+      let normalized: string | null = null;
+
+      if (parsed.protocol === 'https:') {
+        const fb = validateAndNormalizeDoctorSocialUrl('facebook', raw, {
+          requireExplicitHttps: true,
+        });
+        if (fb.ok && fb.url) {
+          normalized = fb.url;
+        } else {
+          const ig = validateAndNormalizeDoctorSocialUrl('instagram', raw, {
+            requireExplicitHttps: true,
+          });
+          if (ig.ok && ig.url) {
+            normalized = ig.url;
+          }
         }
       }
-      parsed.hash = '';
-      const normalized = parsed.toString();
-      if (seen.has(normalized)) continue;
-      seen.add(normalized);
+
+      if (!normalized) {
+        if (!isAllowedSameAsUrl(parsed)) continue;
+        for (const key of [...parsed.searchParams.keys()]) {
+          const lower = key.toLowerCase();
+          if (lower.startsWith('utm_') || TRACKING_QUERY_PARAMS.has(lower)) {
+            parsed.searchParams.delete(key);
+          }
+        }
+        parsed.hash = '';
+        normalized = parsed.toString();
+      }
+
+      const key = sameAsDedupeKey(normalized);
+      if (seen.has(key)) continue;
+      seen.add(key);
       result.push(normalized);
     } catch {
       continue;

@@ -1,9 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { CheckCircle2, ExternalLink, Loader2, Save } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Loader2, Save, X } from 'lucide-react'
 import type { Locale } from '@/i18n/index'
 import { buildCleanDoctorProfileHref } from '@/lib/doctors/public-profile-view'
+import {
+  DOCTOR_SOCIAL_NETWORKS,
+  DOCTOR_SOCIAL_NETWORK_LABELS,
+  formatSocialUrlErrorMessage,
+  validateAndNormalizeDoctorSocialUrl,
+  validateDoctorSocialLinksInput,
+  type DoctorSocialLinks,
+  type DoctorSocialNetwork,
+  type SocialUrlValidationErrorCode,
+} from '@/lib/doctors/public-social-links'
 import { mapDoctorApiError } from '@/lib/doctors/services/doctor-link-state'
 
 type PublicProfileEditorData = {
@@ -30,6 +40,8 @@ type PublicProfileEditorData = {
   public_profile_headline?: string | null
   public_profile_published_at?: string | null
   public_profile_updated_at?: string | null
+  social_links?: Partial<DoctorSocialLinks> | null
+  social_links_public_consent?: boolean | null
 }
 
 type EditorForm = {
@@ -43,6 +55,33 @@ type EditorForm = {
   academic_activity: string
   public_profile_enabled: boolean
   public_profile_accepts_consultations: boolean
+  social_facebook: string
+  social_linkedin: string
+  social_instagram: string
+  social_links_public_consent: boolean
+}
+
+const SOCIAL_FORM_FIELD_MAP: Record<
+  DoctorSocialNetwork,
+  'social_facebook' | 'social_linkedin' | 'social_instagram'
+> = {
+  facebook: 'social_facebook',
+  linkedin: 'social_linkedin',
+  instagram: 'social_instagram',
+}
+
+function isDoctorSocialNetwork(value: unknown): value is DoctorSocialNetwork {
+  return value === 'facebook' || value === 'linkedin' || value === 'instagram'
+}
+
+function isSocialErrorCode(value: unknown): value is SocialUrlValidationErrorCode {
+  return (
+    value === 'invalid_url_format'
+    || value === 'https_required'
+    || value === 'domain_mismatch'
+    || value === 'invalid_profile_path'
+    || value === 'url_too_long'
+  )
 }
 
 function entriesToText(value: unknown): string {
@@ -81,7 +120,12 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
     academic_activity: '',
     public_profile_enabled: false,
     public_profile_accepts_consultations: true,
+    social_facebook: '',
+    social_linkedin: '',
+    social_instagram: '',
+    social_links_public_consent: false,
   })
+  const [socialErrors, setSocialErrors] = useState<Partial<Record<DoctorSocialNetwork, string>>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -131,7 +175,12 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
         academic_activity: entriesToText(data.academic_activity),
         public_profile_enabled: Boolean(data.public_profile_enabled),
         public_profile_accepts_consultations: data.public_profile_accepts_consultations !== false,
+        social_facebook: data.social_links?.facebook ?? '',
+        social_linkedin: data.social_links?.linkedin ?? '',
+        social_instagram: data.social_links?.instagram ?? '',
+        social_links_public_consent: data.social_links_public_consent === true,
       })
+      setSocialErrors({})
     } catch (cause) {
       const mapped = mapDoctorApiError(cause, uiLocale)
       setError(mapped.message)
@@ -185,9 +234,103 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
     return jur ? `${jur}, Argentina` : 'Argentina'
   }, [profile])
 
+  function handleSocialChange(network: DoctorSocialNetwork, value: string) {
+    const fieldKey = SOCIAL_FORM_FIELD_MAP[network]
+    setForm((current) => ({ ...current, [fieldKey]: value }))
+    setSocialErrors((current) => {
+      if (!current[network]) return current
+      const next = { ...current }
+      delete next[network]
+      return next
+    })
+    setSaved(false)
+  }
+
+  function handleSocialBlur(network: DoctorSocialNetwork, currentValue: string) {
+    const fieldKey = SOCIAL_FORM_FIELD_MAP[network]
+    if (!currentValue.trim()) {
+      setForm((current) => ({ ...current, [fieldKey]: '' }))
+      setSocialErrors((current) => {
+        if (!current[network]) return current
+        const next = { ...current }
+        delete next[network]
+        return next
+      })
+      return
+    }
+
+    const result = validateAndNormalizeDoctorSocialUrl(network, currentValue)
+    if (result.ok) {
+      setForm((current) => ({ ...current, [fieldKey]: result.url ?? '' }))
+      setSocialErrors((current) => {
+        if (!current[network]) return current
+        const next = { ...current }
+        delete next[network]
+        return next
+      })
+    } else {
+      setSocialErrors((current) => ({
+        ...current,
+        [network]: formatSocialUrlErrorMessage(network, result.code, isPortuguese),
+      }))
+    }
+  }
+
+  function handleSocialClear(network: DoctorSocialNetwork) {
+    const fieldKey = SOCIAL_FORM_FIELD_MAP[network]
+    setForm((current) => ({ ...current, [fieldKey]: '' }))
+    setSocialErrors((current) => {
+      if (!current[network]) return current
+      const next = { ...current }
+      delete next[network]
+      return next
+    })
+    setSaved(false)
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!profile) return
+
+    const socialValidation = validateDoctorSocialLinksInput({
+      facebook: form.social_facebook,
+      linkedin: form.social_linkedin,
+      instagram: form.social_instagram,
+    })
+
+    if (!socialValidation.ok) {
+      const nextFieldErrors: Partial<Record<DoctorSocialNetwork, string>> = {}
+      for (const network of DOCTOR_SOCIAL_NETWORKS) {
+        const code = socialValidation.errors[network]
+        if (code) {
+          nextFieldErrors[network] = formatSocialUrlErrorMessage(network, code, isPortuguese)
+        }
+      }
+      setSocialErrors(nextFieldErrors)
+      setError(
+        formatSocialUrlErrorMessage(
+          socialValidation.firstError.network,
+          socialValidation.firstError.code,
+          isPortuguese,
+        ),
+      )
+      setSaved(false)
+      return
+    }
+
+    const normalizedLinks: DoctorSocialLinks = {
+      facebook: socialValidation.links.facebook ?? null,
+      linkedin: socialValidation.links.linkedin ?? null,
+      instagram: socialValidation.links.instagram ?? null,
+    }
+
+    setForm((current) => ({
+      ...current,
+      social_facebook: normalizedLinks.facebook ?? '',
+      social_linkedin: normalizedLinks.linkedin ?? '',
+      social_instagram: normalizedLinks.instagram ?? '',
+    }))
+    setSocialErrors({})
 
     setSaving(true)
     setError(null)
@@ -208,15 +351,45 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
           academic_activity: toLines(form.academic_activity),
           public_profile_enabled: form.public_profile_enabled,
           public_profile_accepts_consultations: form.public_profile_accepts_consultations,
+          social_links: normalizedLinks,
+          social_links_public_consent: form.social_links_public_consent,
         }),
       })
       const payload = await response.json()
-      if (!response.ok) throw new Error(payload?.error || 'profile_save_failed')
+      if (!response.ok) {
+        if (isDoctorSocialNetwork(payload?.network) && isSocialErrorCode(payload?.code)) {
+          const localizedMessage = formatSocialUrlErrorMessage(
+            payload.network,
+            payload.code,
+            isPortuguese,
+          )
+          setSocialErrors({ [payload.network]: localizedMessage })
+          throw new Error(localizedMessage)
+        }
+        throw new Error(
+          typeof payload?.message === 'string' && payload.message.trim()
+            ? payload.message
+            : copy.error,
+        )
+      }
 
-      setProfile((current) => current ? { ...current, ...payload.data } : current)
+      const savedData = payload?.data as Partial<PublicProfileEditorData> | undefined
+      setProfile((current) => (current ? { ...current, ...savedData } : current))
+      if (savedData?.social_links) {
+        setForm((current) => ({
+          ...current,
+          social_facebook: savedData.social_links?.facebook ?? '',
+          social_linkedin: savedData.social_links?.linkedin ?? '',
+          social_instagram: savedData.social_links?.instagram ?? '',
+          social_links_public_consent:
+            typeof savedData.social_links_public_consent === 'boolean'
+              ? savedData.social_links_public_consent
+              : current.social_links_public_consent,
+        }))
+      }
       setSaved(true)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'profile_save_failed')
+      setError(cause instanceof Error ? cause.message : copy.error)
     } finally {
       setSaving(false)
     }
@@ -256,7 +429,44 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
     preview: isPortuguese ? 'Abrir meu perfil público' : 'Abrir mi perfil público',
     unavailable: isPortuguese ? 'Não foi possível carregar o perfil.' : 'No se pudo cargar el perfil.',
     error: isPortuguese ? 'Não foi possível salvar as alterações.' : 'No se pudieron guardar los cambios.',
+    socialTitle: isPortuguese ? 'Redes sociais profissionais (opcional)' : 'Redes sociales profesionales (opcional)',
+    socialHelp: isPortuguese
+      ? 'Informe o endereço completo com https:// do seu perfil no Facebook, LinkedIn ou Instagram. Somente os links válidos e autorizados por você aparecem na página pública.'
+      : 'Ingresá la dirección completa con https:// de tu perfil en Facebook, LinkedIn o Instagram. Solo los enlaces válidos y autorizados por vos se muestran en tu página pública.',
+    socialConsentLabel: isPortuguese
+      ? 'Autorizo exibir meus links de Facebook, LinkedIn e Instagram no meu perfil público e nos dados estruturados (sameAs).'
+      : 'Autorizo mostrar mis enlaces de Facebook, LinkedIn e Instagram en mi perfil público y en los datos estructurados (sameAs).',
+    socialConsentHint: isPortuguese
+      ? 'Sem esta autorização explícita, os links podem ficar salvos aqui, mas não serão publicados.'
+      : 'Sin esta autorización explícita, los enlaces pueden quedar guardados aquí pero no se publicarán.',
+    clearLink: isPortuguese ? 'Limpar' : 'Borrar',
   }
+
+  const socialFields: Array<{
+    network: DoctorSocialNetwork
+    label: string
+    placeholder: string
+    hint: string
+  }> = [
+    {
+      network: 'facebook',
+      label: DOCTOR_SOCIAL_NETWORK_LABELS.facebook,
+      placeholder: isPortuguese ? 'https://www.facebook.com/seu-perfil' : 'https://www.facebook.com/tu-perfil',
+      hint: isPortuguese ? 'Domínio oficial facebook.com ou fb.com.' : 'Dominio oficial facebook.com o fb.com.',
+    },
+    {
+      network: 'linkedin',
+      label: DOCTOR_SOCIAL_NETWORK_LABELS.linkedin,
+      placeholder: isPortuguese ? 'https://www.linkedin.com/in/seu-perfil' : 'https://www.linkedin.com/in/tu-perfil',
+      hint: isPortuguese ? 'Perfil pessoal em linkedin.com/in/…' : 'Perfil personal en linkedin.com/in/…',
+    },
+    {
+      network: 'instagram',
+      label: DOCTOR_SOCIAL_NETWORK_LABELS.instagram,
+      placeholder: isPortuguese ? 'https://www.instagram.com/seu.usuario' : 'https://www.instagram.com/tu.usuario',
+      hint: isPortuguese ? 'Perfil público em instagram.com/usuario.' : 'Perfil público en instagram.com/usuario.',
+    },
+  ]
 
   const fields = [
     {
@@ -398,6 +608,100 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
               </details>
             ))}
 
+            <div className="space-y-4 border-t border-am-surface-200 pt-5">
+              <div>
+                <h3 className="text-sm font-semibold text-am-surface-900">{copy.socialTitle}</h3>
+                <p className="mt-1 text-xs leading-5 text-am-surface-600">{copy.socialHelp}</p>
+              </div>
+
+              <div className="space-y-3">
+                {socialFields.map((item) => {
+                  const fieldKey = SOCIAL_FORM_FIELD_MAP[item.network]
+                  const value = form[fieldKey]
+                  const fieldError = socialErrors[item.network]
+                  const inputId = `social-${item.network}`
+                  const errorId = `social-${item.network}-error`
+                  const hintId = `social-${item.network}-hint`
+                  return (
+                    <div key={item.network}>
+                      <label htmlFor={inputId} className="block text-sm font-semibold text-am-surface-800">
+                        {item.label}
+                      </label>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <input
+                          id={inputId}
+                          name={`social_${item.network}`}
+                          type="text"
+                          inputMode="url"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          maxLength={240}
+                          value={value}
+                          onChange={(event) => handleSocialChange(item.network, event.target.value)}
+                          onBlur={(event) => handleSocialBlur(item.network, event.currentTarget.value)}
+                          placeholder={item.placeholder}
+                          aria-invalid={Boolean(fieldError)}
+                          aria-describedby={fieldError ? `${hintId} ${errorId}` : hintId}
+                          className={`block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-normal text-am-surface-900 outline-none focus:ring-2 ${
+                            fieldError
+                              ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
+                              : 'border-am-surface-300 focus:border-sky-500 focus:ring-sky-100'
+                          }`}
+                        />
+                        {value.trim().length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleSocialClear(item.network)}
+                            aria-label={
+                              isPortuguese
+                                ? `Limpar link de ${item.label}`
+                                : `Borrar enlace de ${item.label}`
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-am-surface-300 bg-white px-3 py-2.5 text-xs font-semibold text-am-surface-700 transition hover:border-sky-400 hover:bg-sky-50 hover:text-[#0284C7]"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{copy.clearLink}</span>
+                          </button>
+                        )}
+                      </div>
+                      <p id={hintId} className="mt-1 text-xs text-am-surface-500">
+                        {item.hint}
+                      </p>
+                      {fieldError && (
+                        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-red-700">
+                          {fieldError}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+
+              <label
+                htmlFor="social-links-public-consent"
+                className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 text-sm leading-6 text-am-surface-700"
+              >
+                <input
+                  id="social-links-public-consent"
+                  type="checkbox"
+                  checked={form.social_links_public_consent}
+                  onChange={(event) => {
+                    setForm((current) => ({
+                      ...current,
+                      social_links_public_consent: event.target.checked,
+                    }))
+                    setSaved(false)
+                  }}
+                  className="mt-1 h-4 w-4 rounded border-am-surface-300 accent-sky-600"
+                />
+                <span>
+                  <span className="block font-medium text-am-surface-900">{copy.socialConsentLabel}</span>
+                  <span className="block text-xs text-am-surface-600">{copy.socialConsentHint}</span>
+                </span>
+              </label>
+            </div>
+
             <div className="space-y-3 border-t border-am-surface-200 pt-4">
               <label className="flex items-start gap-3 text-sm leading-6 text-am-surface-700">
                 <input
@@ -423,7 +727,7 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
               </label>
             </div>
 
-            {error && <p role="alert" className="text-sm text-red-700">{copy.error}</p>}
+            {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
             {saved && <p role="status" className="flex items-center gap-2 text-sm text-sky-700"><CheckCircle2 className="h-4 w-4" />{copy.saved}</p>}
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
