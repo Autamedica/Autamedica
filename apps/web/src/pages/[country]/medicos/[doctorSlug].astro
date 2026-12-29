@@ -2,12 +2,19 @@
 import Layout from '@/layouts/Layout.astro';
 import { createAstroAdminClient } from '@/lib/supabase';
 import {
+  PUBLIC_SITE_ORIGIN,
+  buildCleanDoctorBaseSlug,
+  buildPublicPhysicianEntityFields,
+  buildPublicPhysicianStructuredData,
   dedupeCertificationsAgainstFocus,
+  extractLegacyDoctorUuid,
   formatDisplayName,
   formatJurisdictionLocation,
   formatSpecialtyLabel,
   getPublicProfileCredentials,
   getVisibleProfileSections,
+  isValidCleanDoctorSlug,
+  resolveCleanDoctorSlugs,
   shouldShowConsultationCta,
   shouldShowTestimonials,
   toEditorialEntries,
@@ -19,8 +26,12 @@ import {
   NO_STORE_CACHE_CONTROL,
   PUBLIC_SEO_CACHE_CONTROL,
   buildInteractionHref,
+  fetchPublicVademecumSitemapEntries,
   formatIsoDateEs,
+  formatSeverityMeta,
   formatVerdictLabel,
+  getFounderCuratorRoleLabel,
+  isFounderCuratorPresentation,
 } from '@/lib/vademecum-public';
 import { logger } from '@autamedica/shared';
 
@@ -29,6 +40,9 @@ export const prerender = false;
 type PublicProfile = {
   id: string;
   care_country: 'AR' | 'BR';
+  public_profile_slug?: string | null;
+  public_profile_published_at?: string | null;
+  public_profile_updated_at?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   avatar_url?: string | null;
@@ -53,12 +67,22 @@ type PublicProfile = {
   vademecum_validations?: unknown;
 };
 
+type AdminRpcClient = {
+  rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (column: string, value: string) => {
+        maybeSingle: () => Promise<{
+          data: { public_doctor_testimonials_enabled?: boolean } | null;
+          error: unknown;
+        }>;
+      };
+    };
+  };
+};
+
 function stringValue(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
-}
-
-function slugify(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 function publicAvatarUrl(value: unknown): string {
@@ -82,35 +106,108 @@ function computeInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-const country = String(Astro.params.country ?? '').toUpperCase();
-const slug = String(Astro.params.doctorSlug ?? '');
-const idMatch = slug.match(/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
-const doctorId = idMatch?.[1] ?? null;
-const locale = Astro.locals.locale ?? 'es';
-const isPortuguese = locale === 'pt';
-let profile: PublicProfile | null = null;
+function isRpcMissing(error: unknown, fnName: string): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: string; message?: string; details?: string };
+  const text = [candidate.message, candidate.details].filter(Boolean).join(' ').toLowerCase();
+  return candidate.code === '42883'
+    || candidate.code === 'PGRST202'
+    || (text.includes(fnName.toLowerCase()) && (text.includes('does not exist') || text.includes('could not find')));
+}
 
-if ((country === 'AR' || country === 'BR') && doctorId) {
+const country = String(Astro.params.country ?? '').toUpperCase();
+const rawSlug = String(Astro.params.doctorSlug ?? '').trim();
+const isSupportedCountry = country === 'AR' || country === 'BR';
+const pageLocale: 'es' | 'pt' = country === 'BR'
+  ? 'pt'
+  : country === 'AR'
+    ? 'es'
+    : (Astro.locals.locale === 'pt' ? 'pt' : 'es');
+const isPortuguese = pageLocale === 'pt';
+
+let profile: PublicProfile | null = null;
+let fallbackCanonicalSlug = '';
+
+if (isSupportedCountry && rawSlug && rawSlug.length <= 180) {
   try {
-    const admin = createAstroAdminClient(Astro.locals.runtime?.env) as unknown as {
-      rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
-    };
-    const { data, error } = await admin.rpc('get_public_doctor_profile', { p_doctor_id: doctorId });
-    if (error) {
-      logger.error('[medicos/doctorSlug] get_public_doctor_profile RPC failed', { doctorId, country, error });
-    } else if (data && typeof data === 'object' && !Array.isArray(data)) {
-      const candidate = data as PublicProfile;
-      if (candidate.id === doctorId && candidate.care_country === country) profile = candidate;
+    const admin = createAstroAdminClient(Astro.locals.runtime?.env) as unknown as AdminRpcClient;
+    const bySlugResult = await admin.rpc('get_public_doctor_profile_by_slug', {
+      p_care_country: country,
+      p_slug: rawSlug,
+    });
+
+    if (!bySlugResult.error) {
+      if (bySlugResult.data && typeof bySlugResult.data === 'object' && !Array.isArray(bySlugResult.data)) {
+        const candidate = bySlugResult.data as PublicProfile;
+        if (candidate.care_country === country && candidate.id) {
+          profile = candidate;
+        }
+      }
+    } else if (isRpcMissing(bySlugResult.error, 'get_public_doctor_profile_by_slug')) {
+      // Zero-downtime fallback before the clean-slug SQL migration is applied.
+      let fallbackDoctorId = extractLegacyDoctorUuid(rawSlug);
+      const entries = await fetchPublicVademecumSitemapEntries(Astro.locals.runtime?.env);
+      const resolved = resolveCleanDoctorSlugs(entries.doctors);
+
+      if (fallbackDoctorId) {
+        const legacyMatch = resolved.find(
+          (entry) => entry.id === fallbackDoctorId && entry.care_country === country,
+        );
+        if (legacyMatch) fallbackCanonicalSlug = legacyMatch.clean_slug;
+      } else {
+        const match = resolved.find(
+          (entry) => entry.care_country === country && entry.clean_slug === rawSlug.toLowerCase(),
+        );
+        if (match) {
+          fallbackDoctorId = match.id;
+          fallbackCanonicalSlug = match.clean_slug;
+        }
+      }
+      if (fallbackDoctorId) {
+        const { data: legacyData, error: legacyError } = await admin.rpc('get_public_doctor_profile', {
+          p_doctor_id: fallbackDoctorId,
+        });
+        if (legacyError) {
+          logger.error('[medicos/doctorSlug] get_public_doctor_profile fallback RPC failed', {
+            doctorId: fallbackDoctorId,
+            country,
+            error: legacyError,
+          });
+        } else if (legacyData && typeof legacyData === 'object' && !Array.isArray(legacyData)) {
+          const candidate = legacyData as PublicProfile;
+          if (candidate.id === fallbackDoctorId && candidate.care_country === country) {
+            profile = candidate;
+          }
+        }
+      }
+    } else {
+      logger.error('[medicos/doctorSlug] get_public_doctor_profile_by_slug RPC failed', {
+        rawSlug,
+        country,
+        error: bySlugResult.error,
+      });
     }
   } catch (err) {
-    logger.error('[medicos/doctorSlug] get_public_doctor_profile threw', { doctorId, country, error: err });
+    logger.error('[medicos/doctorSlug] public doctor profile lookup threw', {
+      rawSlug,
+      country,
+      error: err,
+    });
     // Fail closed if the safe read model or database is unavailable.
   }
 }
 
 const name = profile ? formatDisplayName(profile.first_name, profile.last_name) : '';
-const canonicalSlug = profile && doctorId ? (slugify(name) || 'medico') + '-' + doctorId : '';
-if (profile && canonicalSlug && slug !== canonicalSlug) {
+const canonicalSlug = profile
+  ? (isValidCleanDoctorSlug(profile.public_profile_slug)
+      ? profile.public_profile_slug.trim()
+      : (fallbackCanonicalSlug || buildCleanDoctorBaseSlug({
+          first_name: profile.first_name,
+          last_name: profile.last_name,
+        })))
+  : '';
+
+if (profile && canonicalSlug && rawSlug !== canonicalSlug) {
   return Astro.redirect('/' + country.toLowerCase() + '/medicos/' + canonicalSlug, 301);
 }
 
@@ -118,13 +215,12 @@ const avatarUrl = publicAvatarUrl(profile?.avatar_url);
 let testimonialsEnabled = false;
 if (profile) {
   try {
-    const admin = createAstroAdminClient(Astro.locals.runtime?.env) as unknown as {
-      from: (table: string) => {
-        select: (columns: string) => { eq: (column: string, value: string) => { maybeSingle: () => Promise<{ data: { public_doctor_testimonials_enabled?: boolean } | null; error: unknown }> } };
-      };
-    };
-    const { data: flag } = await admin.from('platform_operational_domains')
-      .select('public_doctor_testimonials_enabled').eq('scope_key', country).maybeSingle();
+    const admin = createAstroAdminClient(Astro.locals.runtime?.env) as unknown as AdminRpcClient;
+    const { data: flag } = await admin
+      .from('platform_operational_domains')
+      .select('public_doctor_testimonials_enabled')
+      .eq('scope_key', country)
+      .maybeSingle();
     testimonialsEnabled = flag?.public_doctor_testimonials_enabled === true;
   } catch {
     testimonialsEnabled = false;
@@ -139,13 +235,24 @@ const testimonialFlags: Partial<Record<'AR' | 'BR', boolean>> = country === 'AR'
     : {};
 const showTestimonials = Boolean(profile && shouldShowTestimonials(profile, testimonialFlags));
 const acceptsConsultations = profile ? shouldShowConsultationCta(profile) : false;
-const consultationHref = '/consulta-medica-online?doctor_id=' + encodeURIComponent(doctorId ?? '') + '&care_country=' + country;
+const consultationHref = profile
+  ? '/consulta-medica-online?doctor_id=' + encodeURIComponent(profile.id) + '&care_country=' + country
+  : '/consulta-medica-online';
 
 if (!profile) Astro.response.status = 404;
 Astro.response.headers.set(
   'Cache-Control',
   profile ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
 );
+
+const isFounderCurator = profile
+  ? isFounderCuratorPresentation({
+      doctor_id: profile.id,
+      full_name: name,
+      licenses: Array.isArray(profile.licenses) ? profile.licenses : [],
+    })
+  : false;
+const founderCuratorRoleLabel = getFounderCuratorRoleLabel(isPortuguese);
 
 const specialty = formatSpecialtyLabel(profile?.specialty, isPortuguese);
 const subspecialty = stringValue(profile?.subspecialty);
@@ -157,18 +264,24 @@ const rawCertifications = toEditorialEntries(profile?.certifications);
 const certifications = dedupeCertificationsAgainstFocus(rawCertifications, clinicalFocusAreas);
 const experience = toEditorialEntries(profile?.professional_experience);
 const academicActivity = toEditorialEntries(profile?.academic_activity);
-const credentials = profile
+const languages = toStringEntries(profile?.languages);
+const credentials = profile && !isFounderCurator
   ? getPublicProfileCredentials(profile)
   : { licenses: [], rqe: '', verified: false };
 const licenses = credentials.licenses;
 const rqeNumber = credentials.rqe;
 const yearsExperience = Number.isFinite(profile?.years_experience) ? Number(profile?.years_experience) : 0;
-const sections = profile
+const baseSections = profile
   ? getVisibleProfileSections({
       ...profile,
       certifications,
     })
   : { practice: false, education: false, experience: false, academic: false, verification: false };
+const sections = {
+  ...baseSections,
+  verification: baseSections.verification && !isFounderCurator && licenses.length > 0,
+};
+
 const initials = computeInitials(name);
 const countryLabel = country === 'BR' ? 'Brasil' : 'Argentina';
 const locationLabel = profile
@@ -182,47 +295,65 @@ const authorityLabel = country === 'BR'
   ? (isPortuguese ? 'CFM · Conselho Federal de Medicina' : 'CFM · Consejo Federal de Medicina')
   : (isPortuguese ? 'SISA · Ministério da Saúde' : 'SISA · Ministerio de Salud');
 
-function validationSeverityClass(tier: string): string {
-  if (tier === 'contraindicated') return 'vad-sev-contraindicated';
-  if (tier === 'major_action_required') return 'vad-sev-major';
-  if (tier === 'moderate_monitor') return 'vad-sev-moderate';
-  return 'vad-sev-minor';
-}
-
-function validationSeverityLabel(tier: string): string {
-  if (tier === 'contraindicated') return isPortuguese ? 'Contraindicada' : 'Contraindicada';
-  if (tier === 'major_action_required') return isPortuguese ? 'Maior' : 'Mayor';
-  if (tier === 'moderate_monitor') return isPortuguese ? 'Moderada' : 'Moderada';
-  return isPortuguese ? 'Menor' : 'Menor';
+function validationVerdictBadgeClass(verdict: string): string {
+  if (verdict === 'incorrect') {
+    return 'border-[var(--au-danger-border)] bg-[var(--au-danger-surface)] text-[var(--au-danger-text)]';
+  }
+  if (verdict === 'correct_with_nuance') {
+    return 'border-[#DDD6FE] bg-[#F5F3FF] text-[#5B21B6]';
+  }
+  return 'border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-success-text)]';
 }
 
 const title = profile
-  ? `${name} · ${headline || specialty} | AutaMedica`
+  ? `${name} · ${headline || (isFounderCurator ? founderCuratorRoleLabel : specialty)} | AutaMedica`
   : (isPortuguese ? 'Perfil profissional não disponível' : 'Perfil profesional no disponible');
 const description = profile
   ? (bio || headline || (isPortuguese
       ? `${specialty} · Credencial profissional verificada em AutaMedica.`
       : `${specialty} · Matrícula profesional verificada en AutaMedica.`)).slice(0, 160)
-  : (isPortuguese ? 'Este perfil profissional não está disponível.' : 'Este perfil profesional no está disponível.');
-const canonical = profile && canonicalSlug ? 'https://www.autamedica.com/' + country.toLowerCase() + '/medicos/' + canonicalSlug : undefined;
+  : (isPortuguese ? 'Este perfil profissional não está disponível.' : 'Este perfil profesional no está disponible.');
+const canonicalPath = profile && canonicalSlug
+  ? '/' + country.toLowerCase() + '/medicos/' + canonicalSlug
+  : undefined;
+const canonical = canonicalPath ? `${PUBLIC_SITE_ORIGIN}${canonicalPath}` : undefined;
 
-const physicianJsonLd = profile && canonical ? {
-  '@context': 'https://schema.org',
-  '@type': 'Physician',
-  name,
-  medicalSpecialty: specialty,
-  url: canonical,
-  description,
-  address: {
-    '@type': 'PostalAddress',
-    addressCountry: country,
-    ...(addressRegion ? { addressRegion } : {}),
-  },
-  identifier: [
-    ...licenses.map((license) => ({ '@type': 'PropertyValue', name: license.split(' ')[0], value: license })),
-    ...(rqeNumber ? [{ '@type': 'PropertyValue', name: 'RQE', value: rqeNumber }] : []),
-  ],
-} : null;
+const physicianSchemaInput = profile && canonical
+  ? {
+      profile,
+      canonicalUrl: canonical,
+      pageTitle: title,
+      description,
+      name,
+      specialty,
+      subspecialty,
+      headline,
+      avatarUrl,
+      locationRegion: addressRegion,
+      licenses,
+      rqeNumber,
+      authorityLabel,
+      acceptsConsultations,
+      isPortuguese,
+      isFounderCurator,
+      founderCuratorRoleLabel,
+      clinicalFocusAreas,
+      education,
+      languages,
+      validations: vademecumValidations,
+    }
+  : null;
+
+const physicianEntity = physicianSchemaInput
+  ? {
+      '@type': 'Physician',
+      ...buildPublicPhysicianEntityFields(physicianSchemaInput),
+    }
+  : null;
+
+const physicianJsonLd = physicianSchemaInput && physicianEntity
+  ? buildPublicPhysicianStructuredData(physicianSchemaInput, physicianEntity)
+  : null;
 
 const copyLabels = {
   default: isPortuguese ? 'Copiar link do perfil' : 'Copiar enlace del perfil',
@@ -232,38 +363,54 @@ const copyLabels = {
 ---
 
 <Layout
+  localeOverride={pageLocale}
   title={title}
   description={description}
   canonical={profile ? canonical : undefined}
+  ogImage={avatarUrl || '/images/seo/og-main.png'}
   robots={profile ? 'index, follow' : 'noindex, nofollow'}
 >
-  {physicianJsonLd && <script type="application/ld+json" set:html={JSON.stringify(physicianJsonLd).replace(/</g, '\\u003c')} />}
+  {physicianJsonLd && (
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(physicianJsonLd).replace(/</g, '\\u003c')}
+    />
+  )}
+
   {profile ? (
-    <div class="profile-page">
-      <nav class="topbar" aria-label="AutaMedica">
-        <div class="topbar-inner">
-          <a class="topbar-brand" href="/">
-            <span class="brand-dot" aria-hidden="true"></span>
+    <div class="min-h-screen bg-[var(--au-bg)] text-[var(--au-text-primary)]">
+      <nav
+        aria-label="AutaMedica"
+        class="sticky top-0 z-30 border-b border-[#E2E8F0] bg-[var(--au-bg)]"
+      >
+        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <a
+            href="/"
+            class="au-focus-ring inline-flex min-h-[44px] items-center gap-2.5 rounded-lg px-1 text-base font-extrabold tracking-tight text-[var(--au-text-primary)]"
+          >
+            <span class="h-2.5 w-2.5 rounded-full bg-[var(--au-brand-primary)]" aria-hidden="true" />
             <span>AutaMedica</span>
           </a>
-          <div class="topbar-actions">
+
+          <div class="flex items-center gap-2.5">
             {licenses[0] && (
-              <span class="topbar-license">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <span class="hidden items-center gap-1.5 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--au-success-text)] sm:inline-flex">
+                <svg class="h-3.5 w-3.5 shrink-0 text-[var(--au-icon-success)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                   <path d="m9 12 2 2 4-4" />
                 </svg>
-                {licenses[0]} · {locationLabel}
+                <span>{licenses[0]} · {locationLabel}</span>
               </span>
             )}
             <button
               type="button"
-              class="topbar-share"
+              class="au-interactive au-press au-focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-3.5 py-2 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
               data-copy-profile-url={canonical}
               data-label-default={copyLabels.topbarShare}
               data-label-copied={copyLabels.copied}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="h-4 w-4 text-[var(--au-icon-rx)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
@@ -273,82 +420,156 @@ const copyLabels = {
         </div>
       </nav>
 
-      <header class="hero-band">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="hero-inner">
-          <div class="hero-identity">
+      <div class="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+        <nav
+          aria-label={isPortuguese ? 'Navegação estrutural' : 'Migas de pan'}
+          class="doc-reveal mb-5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--au-text-muted)]"
+        >
+          <a
+            href="/"
+            class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+          >
+            AutaMedica
+          </a>
+          <span aria-hidden="true">/</span>
+          {vademecumValidations.total_active > 0 ? (
+            <a
+              href="/vademecum/metodologia"
+              class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+            >
+              Vademécum
+            </a>
+          ) : (
+            <a
+              href="/doctors"
+              class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 font-semibold text-[var(--au-accent-text)]"
+            >
+              {isPortuguese ? 'Profissionais' : 'Médicos'}
+            </a>
+          )}
+          <span aria-hidden="true">/</span>
+          <span class="font-medium text-[var(--au-text-secondary)]" aria-current="page">{name}</span>
+        </nav>
+
+        <header class="doc-reveal rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-9">
+          <div class="flex flex-col items-start gap-6 sm:flex-row sm:gap-8">
             {avatarUrl ? (
               <img
-                class="hero-avatar"
                 src={avatarUrl}
                 alt={isPortuguese ? `Foto profissional de ${name}` : `Foto profesional de ${name}`}
+                width="112"
+                height="112"
                 loading="eager"
+                decoding="async"
+                class="h-24 w-24 shrink-0 rounded-2xl border border-[#E2E8F0] bg-[var(--au-surface)] object-cover sm:h-28 sm:w-28"
               />
             ) : (
-              <div class="hero-monogram" aria-hidden="true">{initials}</div>
+              <div
+                aria-hidden="true"
+                class={`flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border font-heading text-3xl font-semibold sm:h-28 sm:w-28 sm:text-4xl ${
+                  isFounderCurator
+                    ? 'border-[#F0ABFC] bg-[#FDF4FF] text-[#86198F]'
+                    : 'border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-accent-text)]'
+                }`}
+              >
+                {initials}
+              </div>
             )}
 
-            <div class="hero-copy">
-              <div class="status-pill">
-                <span class="status-dot" aria-hidden="true"></span>
+            <div class="min-w-0 flex-1">
+              <div class="inline-flex flex-wrap items-center gap-2 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--au-success-text)]">
+                <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--au-icon-success)]" aria-hidden="true" />
                 <span>
                   {acceptsConsultations
-                    ? (isPortuguese ? 'PERFIL CLÍNICO VERIFICADO · AUTAMEDICA' : 'PERFIL CLÍNICO VERIFICADO · AUTAMEDICA')
-                    : (isPortuguese ? 'PERFIL INSTITUCIONAL VERIFICADO · AUTAMEDICA' : 'PERFIL INSTITUCIONAL VERIFICADO · AUTAMEDICA')}
+                    ? 'PERFIL CLÍNICO VERIFICADO · AUTAMEDICA'
+                    : 'PERFIL INSTITUCIONAL VERIFICADO · AUTAMEDICA'}
                 </span>
               </div>
 
-              <h1>{name}</h1>
+              <h1 class="mt-3.5 break-words font-heading text-3xl font-semibold leading-tight tracking-tight text-[var(--au-text-primary)] sm:text-4xl">
+                {name}
+              </h1>
 
               {headline ? (
                 <>
-                  <p class="hero-headline">{headline}</p>
-                  <p class="hero-specialty-muted">
-                    {specialty}{subspecialty ? ` · ${subspecialty}` : ''}
+                  <p class="mt-2.5 max-w-2xl text-base font-medium leading-relaxed text-[var(--au-text-primary)] sm:text-lg">
+                    {headline}
+                  </p>
+                  <p class="mt-1 text-sm font-medium text-[var(--au-text-muted)]">
+                    {isFounderCurator ? founderCuratorRoleLabel : specialty}{!isFounderCurator && subspecialty ? ` · ${subspecialty}` : ''}
                   </p>
                 </>
               ) : (
                 <>
-                  <p class="hero-headline">{specialty}</p>
-                  {subspecialty && <p class="hero-specialty-muted">{subspecialty}</p>}
+                  <p class="mt-2.5 text-base font-medium leading-relaxed text-[var(--au-text-secondary)] sm:text-lg">
+                    {isFounderCurator ? founderCuratorRoleLabel : specialty}
+                  </p>
+                  {!isFounderCurator && subspecialty && (
+                    <p class="mt-1 text-sm font-medium text-[var(--au-text-muted)]">{subspecialty}</p>
+                  )}
                 </>
               )}
 
-              <div class="hero-badges">
-                {licenses.map((license) => (
-                  <span class="hero-badge badge-verified">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="m9 12 2 2 4-4" />
-                      <circle cx="12" cy="12" r="10" />
-                    </svg>
-                    {license}
+              <div class="mt-5 flex flex-wrap gap-2">
+                {isFounderCurator ? (
+                  <span class="inline-flex items-center gap-1.5 rounded-full border border-[#F0ABFC] bg-[#FDF4FF] px-3 py-1 text-xs font-semibold text-[#86198F]">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-icon-other)]" aria-hidden="true" />
+                    {founderCuratorRoleLabel}
                   </span>
-                ))}
-                {rqeNumber && (
-                  <span class="hero-badge">RQE {rqeNumber}</span>
+                ) : (
+                  licenses.map((license) => (
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--au-success-text)]">
+                      <svg class="h-3.5 w-3.5 shrink-0 text-[var(--au-icon-success)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m9 12 2 2 4-4" />
+                        <circle cx="12" cy="12" r="10" />
+                      </svg>
+                      {license}
+                    </span>
+                  ))
                 )}
-                <span class="hero-badge">{locationLabel}</span>
+                {rqeNumber && (
+                  <span class="inline-flex items-center rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-xs font-semibold tabular-nums text-[#5B21B6]">
+                    RQE {rqeNumber}
+                  </span>
+                )}
+                <span class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[var(--au-bg)] px-3 py-1 text-xs font-semibold text-[var(--au-text-secondary)]">
+                  {locationLabel}
+                </span>
                 {yearsExperience > 0 && (
-                  <span class="hero-badge">
+                  <span class="inline-flex items-center rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--au-accent-text)]">
                     {isPortuguese ? `${yearsExperience}+ anos de atuação` : `${yearsExperience}+ años de trayectoria`}
                   </span>
                 )}
+                {vademecumValidations.total_active > 0 && (
+                  <a
+                    href="#vademecum-validations-heading"
+                    class="au-link au-focus-ring inline-flex items-center gap-1.5 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--au-success-text)]"
+                  >
+                    <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-icon-success)]" aria-hidden="true" />
+                    {isPortuguese
+                      ? `${vademecumValidations.total_active} ${vademecumValidations.total_active === 1 ? 'validação no Vademécum' : 'validações no Vademécum'}`
+                      : `${vademecumValidations.total_active} ${vademecumValidations.total_active === 1 ? 'validación en Vademécum' : 'validaciones en Vademécum'}`}
+                  </a>
+                )}
               </div>
 
-              <div class="hero-actions">
+              <div class="mt-6 flex flex-wrap items-center gap-3">
                 {acceptsConsultations && (
-                  <a class="btn-primary" href={consultationHref}>
+                  <a
+                    href={consultationHref}
+                    class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+                  >
                     {isPortuguese ? 'Iniciar atendimento' : 'Solicitar consulta'}
                   </a>
                 )}
                 <button
                   type="button"
-                  class="btn-ghost"
+                  class="au-interactive au-press au-focus-ring inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
                   data-copy-profile-url={canonical}
                   data-label-default={copyLabels.default}
                   data-label-copied={copyLabels.copied}
                 >
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="h-4 w-4 text-[var(--au-icon-rx)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
                     <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                   </svg>
@@ -357,287 +578,445 @@ const copyLabels = {
               </div>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main class="editorial-shell">
-        <div class="editorial-grid">
-          <div class="editorial-main">
-            {sections.practice && (
-              <section class="editorial-card" aria-labelledby="practice-heading">
-                <div class="card-header">
-                  <span class="card-kicker">{isPortuguese ? 'ESPECIALIZAÇÃO & FOCO' : 'ESPECIALIZACIÓN & ENFOQUE'}</span>
-                  <h2 id="practice-heading">
-                    {acceptsConsultations
-                      ? (isPortuguese ? 'Prática clínica' : 'Práctica clínica')
-                      : (isPortuguese ? 'Áreas de atuação' : 'Áreas de enfoque')}
-                  </h2>
-                </div>
-                {bio && <p class="editorial-prose">{bio}</p>}
-                {clinicalFocusAreas.length > 0 && (
-                  <ul class="focus-chips">
-                    {clinicalFocusAreas.map((area) => (
-                      <li class="focus-chip">{area}</li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            )}
-
-            {sections.experience && (
-              <section class="editorial-card" aria-labelledby="experience-heading">
-                <div class="card-header card-header-split">
-                  <div>
-                    <span class="card-kicker">{isPortuguese ? 'HISTÓRICO PROFISSIONAL' : 'HISTORIAL PROFESIONAL'}</span>
-                    <h2 id="experience-heading">{isPortuguese ? 'Trajetória' : 'Trayectoria'}</h2>
-                  </div>
-                  {yearsExperience > 0 && (
-                    <span class="years-pill">
-                      {isPortuguese ? `${yearsExperience} anos` : `${yearsExperience} años`}
+        <main class="mt-8">
+          <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
+            <div class="min-w-0 space-y-6">
+              {sections.practice && (
+                <section class="doc-reveal doc-reveal-delay-1 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="practice-heading">
+                  <div class="flex items-start gap-3">
+                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-tint)] text-[var(--au-icon-rx)]" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3" />
+                        <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4" />
+                        <circle cx="20" cy="10" r="2" />
+                      </svg>
                     </span>
+                    <div class="min-w-0">
+                      <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--au-accent-text)]">
+                        {isPortuguese ? 'ESPECIALIZAÇÃO & FOCO' : 'ESPECIALIZACIÓN & ENFOQUE'}
+                      </span>
+                      <h2 id="practice-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                        {acceptsConsultations
+                          ? (isPortuguese ? 'Prática clínica' : 'Práctica clínica')
+                          : (isPortuguese ? 'Áreas de atuação' : 'Áreas de enfoque')}
+                      </h2>
+                    </div>
+                  </div>
+                  {bio && <p class="mt-4 whitespace-pre-line text-sm leading-7 text-[var(--au-text-secondary)] sm:text-[15px]">{bio}</p>}
+                  {clinicalFocusAreas.length > 0 && (
+                    <ul class="mt-5 flex flex-wrap gap-2">
+                      {clinicalFocusAreas.map((area) => (
+                        <li class="rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3.5 py-1.5 text-xs font-semibold text-[var(--au-accent-text)]">
+                          {area}
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                </div>
-                <ol class="timeline-list">
-                  {experience.map((entry) => (
-                    <li class="timeline-item">
-                      <span class="timeline-marker" aria-hidden="true"></span>
-                      <div class="timeline-body">
-                        <h3>{entry.title}</h3>
-                        {entry.institution && <p class="entry-org">{entry.institution}</p>}
-                        {entry.period && <span class="entry-period">{entry.period}</span>}
-                        {entry.detail && <p class="entry-detail">{entry.detail}</p>}
+                </section>
+              )}
+
+              {sections.experience && (
+                <section class="doc-reveal doc-reveal-delay-1 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="experience-heading">
+                  <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                      <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[var(--au-icon-orders)]" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+                          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                        </svg>
+                      </span>
+                      <div class="min-w-0">
+                        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#5B21B6]">
+                          {isPortuguese ? 'HISTÓRICO PROFISSIONAL' : 'HISTORIAL PROFESIONAL'}
+                        </span>
+                        <h2 id="experience-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                          {isPortuguese ? 'Trajetória' : 'Trayectoria'}
+                        </h2>
                       </div>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
+                    </div>
+                    {yearsExperience > 0 && (
+                      <span class="rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-1 text-xs font-bold tabular-nums text-[#5B21B6]">
+                        {isPortuguese ? `${yearsExperience} anos` : `${yearsExperience} años`}
+                      </span>
+                    )}
+                  </div>
+                  {experience.length > 0 && (
+                    <ol class="mt-5 space-y-5">
+                      {experience.map((entry, idx) => (
+                        <li class="relative flex gap-4 pl-1">
+                          {idx < experience.length - 1 && (
+                            <span class="absolute bottom-[-20px] left-[9px] top-6 w-px bg-[#E2E8F0]" aria-hidden="true" />
+                          )}
+                          <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--au-icon-orders)] ring-4 ring-[#F5F3FF]" aria-hidden="true" />
+                          <div class="min-w-0 flex-1">
+                            <h3 class="text-base font-semibold leading-snug text-[var(--au-text-primary)]">{entry.title}</h3>
+                            {entry.institution && <p class="mt-1 text-sm font-medium text-[var(--au-text-secondary)]">{entry.institution}</p>}
+                            {entry.period && (
+                              <span class="mt-1.5 inline-block rounded-full border border-[#E2E8F0] bg-[var(--au-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--au-text-muted)]">
+                                {entry.period}
+                              </span>
+                            )}
+                            {entry.detail && <p class="mt-1.5 text-sm leading-relaxed text-[var(--au-text-muted)]">{entry.detail}</p>}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              )}
 
-            {sections.education && (
-              <section class="editorial-card" aria-labelledby="education-heading">
-                <div class="card-header">
-                  <span class="card-kicker">{isPortuguese ? 'CREDENCIAIS ACADÊMICAS' : 'CREDENCIALES ACADÉMICAS'}</span>
-                  <h2 id="education-heading">{isPortuguese ? 'Formação' : 'Formación'}</h2>
-                </div>
-                <div class="stack-list">
-                  {education.map((entry) => (
-                    <article class="stack-item">
-                      <h3>{entry.title}</h3>
-                      {entry.institution && <p class="entry-org">{entry.institution}</p>}
-                      {entry.period && <span class="entry-period">{entry.period}</span>}
-                      {entry.detail && <p class="entry-detail">{entry.detail}</p>}
-                    </article>
-                  ))}
-                </div>
-
-                {certifications.length > 0 && (
-                  <div class="sub-block">
-                    <h3>{isPortuguese ? 'Especializações e certificações' : 'Especializaciones y certificaciones'}</h3>
-                    <div class="stack-list compact">
-                      {certifications.map((entry) => (
-                        <article class="stack-item compact">
-                          <p class="stack-title">{entry.title}</p>
-                          {entry.institution && <p class="entry-org">{entry.institution}</p>}
-                          {entry.period && <span class="entry-period">{entry.period}</span>}
+              {sections.education && (
+                <section class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="education-heading">
+                  <div class="flex items-start gap-3">
+                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[var(--au-icon-orders)]" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+                      </svg>
+                    </span>
+                    <div class="min-w-0">
+                      <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#5B21B6]">
+                        {isPortuguese ? 'CREDENCIAIS ACADÊMICAS' : 'CREDENCIALES ACADÉMICAS'}
+                      </span>
+                      <h2 id="education-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                        {isPortuguese ? 'Formação' : 'Formación'}
+                      </h2>
+                    </div>
+                  </div>
+                  {education.length > 0 && (
+                    <div class="mt-5 space-y-3.5">
+                      {education.map((entry) => (
+                        <article class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-surface)] p-4">
+                          <h3 class="text-base font-semibold leading-snug text-[var(--au-text-primary)]">{entry.title}</h3>
+                          {entry.institution && <p class="mt-1 text-sm font-medium text-[var(--au-text-secondary)]">{entry.institution}</p>}
+                          {entry.period && (
+                            <span class="mt-1.5 inline-block rounded-full border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--au-text-muted)]">
+                              {entry.period}
+                            </span>
+                          )}
+                          {entry.detail && <p class="mt-1.5 text-sm leading-relaxed text-[var(--au-text-muted)]">{entry.detail}</p>}
                         </article>
                       ))}
                     </div>
-                  </div>
-                )}
-              </section>
-            )}
+                  )}
 
-            {sections.academic && (
-              <section class="editorial-card" aria-labelledby="academic-heading">
-                <div class="card-header">
-                  <span class="card-kicker">{isPortuguese ? 'PESQUISA & PRODUÇÃO' : 'INVESTIGACIÓN & PRODUCCIÓN'}</span>
-                  <h2 id="academic-heading">{isPortuguese ? 'Atuação acadêmica' : 'Actividad académica'}</h2>
-                </div>
-                <div class="academic-list">
-                  {academicActivity.map((entry) => (
-                    <article class="academic-item">
-                      <h3>{entry.title}</h3>
-                      {entry.institution && <p class="entry-org">{entry.institution}</p>}
-                      {entry.period && <span class="entry-period">{entry.period}</span>}
-                      {entry.detail && <p class="entry-detail">{entry.detail}</p>}
-                    </article>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {vademecumValidations.total_active > 0 && (
-              <section class="editorial-card" aria-labelledby="vademecum-validations-heading">
-                <div class="card-header card-header-split">
-                  <div>
-                    <span class="card-kicker">{isPortuguese ? 'VADEMÉCUM CLÍNICO · REVISÃO POR PARES' : 'VADEMÉCUM CLÍNICO · REVISIÓN ENTRE PARES'}</span>
-                    <h2 id="vademecum-validations-heading">
-                      {isPortuguese
-                        ? `Interações clínicas validadas (${vademecumValidations.total_active})`
-                        : `Interacciones clínicas validadas (${vademecumValidations.total_active})`}
-                    </h2>
-                  </div>
-                  <a class="vad-method-link" href="/vademecum/metodologia">
-                    {isPortuguese ? 'Ver metodologia' : 'Ver metodología'}
-                  </a>
-                </div>
-                <p class="vad-summary">
-                  {isPortuguese
-                    ? `Contribuições públicas registradas por matrícula verificada em interações publicadas do Vademécum AutaMedica.`
-                    : `Validaciones públicas registradas con matrícula verificada en interacciones publicadas del Vademécum AutaMedica.`}
-                </p>
-                <ul class="vad-list">
-                  {vademecumValidations.recent.map((entry) => (
-                    <li class="vad-item">
-                      <a class="vad-item-link" href={buildInteractionHref(entry.slug)}>
-                        <div class="vad-item-top">
-                          <span class="vad-pair">{entry.drug_a_name_es} + {entry.target_name_es}</span>
-                          <span class={`vad-pill ${validationSeverityClass(entry.severity_tier)}`}>
-                            {validationSeverityLabel(entry.severity_tier)}
-                          </span>
-                        </div>
-                        <div class="vad-item-meta">
-                          <span class="vad-verdict">{formatVerdictLabel(entry.verdict)}</span>
-                          {entry.updated_at && (
-                            <span class="vad-date">{formatIsoDateEs(entry.updated_at)}</span>
-                          )}
-                        </div>
-                        {entry.nuance_comment && (
-                          <p class="vad-note">“{entry.nuance_comment}”</p>
-                        )}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {showTestimonials && testimonials.length > 0 && (
-              <section class="editorial-card" aria-labelledby="testimonials-heading">
-                <div class="card-header">
-                  <span class="card-kicker">{isPortuguese ? 'AVALIAÇÕES VERIFICADAS' : 'RESEÑAS VERIFICADAS'}</span>
-                  <h2 id="testimonials-heading">{isPortuguese ? 'Experiência de atendimento' : 'Experiencia de atención'}</h2>
-                </div>
-                <div class="testimonial-list">
-                  {testimonials.map((testimonial) => (
-                    <article class="testimonial-item">
-                      <p>“{testimonial.comment}”</p>
-                      <span>{isPortuguese ? 'Atendimento concluído na AutaMedica' : 'Consulta completada en AutaMedica'}</span>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
-
-          <aside class="editorial-sidebar" aria-label={isPortuguese ? 'Verificação profissional' : 'Verificación profesional'}>
-            {sections.verification && (
-              <section class="sidebar-card credential-card" aria-labelledby="verification-heading">
-                <div class="credential-card-head">
-                  <div class="shield-badge" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                  </div>
-                  <div>
-                    <span class="sidebar-kicker">{isPortuguese ? 'CREDENCIAL DIGITAL' : 'CREDENCIAL DIGITAL'}</span>
-                    <h2 id="verification-heading">{isPortuguese ? 'Registro validado' : 'Matrícula validada'}</h2>
-                  </div>
-                </div>
-
-                <dl class="credential-meta">
-                  <div>
-                    <dt>{isPortuguese ? 'Inscrição ativa' : 'Matrícula activa'}</dt>
-                    <dd class="mono">{licenses.join(' · ')}</dd>
-                  </div>
-                  {rqeNumber && (
-                    <div>
-                      <dt>RQE</dt>
-                      <dd class="mono">{rqeNumber}</dd>
+                  {certifications.length > 0 && (
+                    <div class="mt-6 border-t border-[#E2E8F0] pt-5">
+                      <h3 class="text-xs font-bold uppercase tracking-[0.08em] text-[var(--au-text-secondary)]">
+                        {isPortuguese ? 'Especializações e certificações' : 'Especializaciones y certificaciones'}
+                      </h3>
+                      <div class="mt-3 space-y-2.5">
+                        {certifications.map((entry) => (
+                          <article class="rounded-xl border border-[#E2E8F0] bg-[var(--au-bg)] px-4 py-3">
+                            <p class="text-sm font-semibold text-[var(--au-text-primary)]">{entry.title}</p>
+                            {entry.institution && <p class="mt-0.5 text-xs font-medium text-[var(--au-text-secondary)]">{entry.institution}</p>}
+                            {entry.period && (
+                              <span class="mt-1 inline-block rounded-full border border-[#E2E8F0] bg-[var(--au-surface)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--au-text-muted)]">
+                                {entry.period}
+                              </span>
+                            )}
+                          </article>
+                        ))}
+                      </div>
                     </div>
                   )}
-                  <div>
-                    <dt>{isPortuguese ? 'Órgão regulador' : 'Organismo regulador'}</dt>
-                    <dd>{authorityLabel}</dd>
-                  </div>
-                  <div>
-                    <dt>{isPortuguese ? 'Jurisdição' : 'Jurisdicción'}</dt>
-                    <dd>{locationLabel}</dd>
-                  </div>
-                  <div>
-                    <dt>Status</dt>
-                    <dd>
-                      <span class="active-pill">
-                        {isPortuguese ? 'Ativo e verificado' : 'Activo y verificado'}
+                </section>
+              )}
+
+              {sections.academic && (
+                <section class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="academic-heading">
+                  <div class="flex items-start gap-3">
+                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDD6FE] bg-[#F5F3FF] text-[var(--au-icon-orders)]" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                      </svg>
+                    </span>
+                    <div class="min-w-0">
+                      <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#5B21B6]">
+                        {isPortuguese ? 'PESQUISA & PRODUÇÃO' : 'INVESTIGACIÓN & PRODUCCIÓN'}
                       </span>
-                    </dd>
+                      <h2 id="academic-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                        {isPortuguese ? 'Atuação acadêmica' : 'Actividad académica'}
+                      </h2>
+                    </div>
                   </div>
-                </dl>
+                  <div class="mt-5 space-y-3">
+                    {academicActivity.map((entry) => (
+                      <article class="rounded-r-2xl border border-[#E2E8F0] border-l-4 border-l-[var(--au-icon-orders)] bg-[var(--au-surface)] p-4">
+                        <h3 class="text-base font-semibold text-[var(--au-text-primary)]">{entry.title}</h3>
+                        {entry.institution && <p class="mt-1 text-sm font-medium text-[var(--au-text-secondary)]">{entry.institution}</p>}
+                        {entry.period && (
+                          <span class="mt-1.5 inline-block rounded-full border border-[#E2E8F0] bg-[var(--au-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--au-text-muted)]">
+                            {entry.period}
+                          </span>
+                        )}
+                        {entry.detail && <p class="mt-1.5 text-sm leading-relaxed text-[var(--au-text-muted)]">{entry.detail}</p>}
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
 
-                <p class="credential-note">
+              {vademecumValidations.total_active > 0 && (
+                <section class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="vademecum-validations-heading">
+                  <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                      <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-success-surface)] text-[var(--au-icon-success)]" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                          <path d="m9 12 2 2 4-4" />
+                        </svg>
+                      </span>
+                      <div class="min-w-0">
+                        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--au-success-text)]">
+                          {isPortuguese ? 'VADEMÉCUM CLÍNICO · REVISÃO POR PARES' : 'VADEMÉCUM CLÍNICO · REVISIÓN ENTRE PARES'}
+                        </span>
+                        <h2 id="vademecum-validations-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                          {isPortuguese
+                            ? `Interações clínicas validadas (${vademecumValidations.total_active})`
+                            : `Interacciones clínicas validadas (${vademecumValidations.total_active})`}
+                        </h2>
+                      </div>
+                    </div>
+                    <a
+                      href="/vademecum/metodologia"
+                      class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-xs font-semibold text-[var(--au-accent-text)]"
+                    >
+                      {isPortuguese ? 'Ver metodologia' : 'Ver metodología'}
+                    </a>
+                  </div>
+
+                  <p class="mt-4 text-sm leading-relaxed text-[var(--au-text-secondary)]">
+                    {isPortuguese
+                      ? 'Contribuições públicas registradas por matrícula verificada em interações publicadas do Vademécum AutaMedica.'
+                      : 'Validaciones públicas registradas con matrícula verificada en interacciones publicadas del Vademécum AutaMedica.'}
+                  </p>
+
+                  <ul class="mt-4 space-y-3">
+                    {vademecumValidations.recent.map((entry, index) => {
+                      const sev = formatSeverityMeta(entry.severity_tier);
+                      return (
+                        <li
+                          class="doc-card-reveal"
+                          style={`--doc-stagger-index: ${Math.min(index, 8)};`}
+                        >
+                          <a
+                            href={buildInteractionHref(entry.slug)}
+                            class="au-interactive au-focus-ring block rounded-2xl border border-[#E2E8F0] bg-[var(--au-bg)] p-4 hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-surface)]"
+                          >
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                              <span class="break-words text-sm font-semibold text-[var(--au-text-primary)] sm:text-base">
+                                {entry.drug_a_name_es} + {entry.target_name_es}
+                              </span>
+                              <span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${sev.badgeClass}`}>
+                                {sev.shortLabel}
+                              </span>
+                            </div>
+                            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                              <span class={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold ${validationVerdictBadgeClass(entry.verdict)}`}>
+                                {formatVerdictLabel(entry.verdict)}
+                              </span>
+                              {entry.updated_at && (
+                                <span class="text-[var(--au-text-muted)]">{formatIsoDateEs(entry.updated_at)}</span>
+                              )}
+                            </div>
+                            {entry.nuance_comment && (
+                              <p class="mt-2.5 text-sm leading-relaxed text-[var(--au-text-secondary)]">“{entry.nuance_comment}”</p>
+                            )}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+
+              {showTestimonials && testimonials.length > 0 && (
+                <section class="doc-reveal doc-reveal-delay-3 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="testimonials-heading">
+                  <div class="flex items-start gap-3">
+                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F0ABFC] bg-[#FDF4FF] text-[var(--au-icon-other)]" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                      </svg>
+                    </span>
+                    <div class="min-w-0">
+                      <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#86198F]">
+                        {isPortuguese ? 'AVALIAÇÕES VERIFICADAS' : 'RESEÑAS VERIFICADAS'}
+                      </span>
+                      <h2 id="testimonials-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                        {isPortuguese ? 'Experiência de atendimento' : 'Experiencia de atención'}
+                      </h2>
+                    </div>
+                  </div>
+                  <div class="mt-5 space-y-3.5">
+                    {testimonials.map((testimonial) => (
+                      <article class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-surface)] p-4">
+                        <p class="text-sm leading-7 text-[var(--au-text-primary)] sm:text-[15px]">“{testimonial.comment}”</p>
+                        <span class="mt-2 inline-block text-xs font-medium text-[var(--au-text-muted)]">
+                          {isPortuguese ? 'Atendimento concluído na AutaMedica' : 'Consulta completada en AutaMedica'}
+                        </span>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+
+            <aside class="space-y-4 lg:sticky lg:top-24" aria-label={isPortuguese ? 'Verificação profissional' : 'Verificación profesional'}>
+              {sections.verification && (
+                <section class="doc-reveal doc-reveal-delay-1 overflow-hidden rounded-3xl border border-[var(--au-success-border)] bg-[var(--au-bg)] shadow-[var(--au-elevation-card)]" aria-labelledby="verification-heading">
+                  <div class="flex items-center gap-3 border-b border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-5 py-4">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--au-success-border)] bg-[var(--au-bg)] text-[var(--au-icon-success)]" aria-hidden="true">
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        <path d="m9 12 2 2 4-4" />
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--au-success-text)]">
+                        CREDENCIAL DIGITAL
+                      </span>
+                      <h2 id="verification-heading" class="text-base font-bold text-[var(--au-text-primary)]">
+                        {isPortuguese ? 'Registro validado' : 'Matrícula validada'}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <dl class="divide-y divide-[#F1F5F9] px-5 py-4 text-sm">
+                    <div class="pb-3">
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">
+                        {isPortuguese ? 'Inscrição ativa' : 'Matrícula activa'}
+                      </dt>
+                      <dd class="mt-0.5 font-semibold tabular-nums text-[var(--au-text-primary)]">{licenses.join(' · ')}</dd>
+                    </div>
+                    {rqeNumber && (
+                      <div class="py-3">
+                        <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">RQE</dt>
+                        <dd class="mt-0.5 font-semibold tabular-nums text-[var(--au-text-primary)]">{rqeNumber}</dd>
+                      </div>
+                    )}
+                    <div class="py-3">
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">
+                        {isPortuguese ? 'Órgão regulador' : 'Organismo regulador'}
+                      </dt>
+                      <dd class="mt-0.5 font-semibold text-[var(--au-text-primary)]">{authorityLabel}</dd>
+                    </div>
+                    <div class="py-3">
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">
+                        {isPortuguese ? 'Jurisdição' : 'Jurisdicción'}
+                      </dt>
+                      <dd class="mt-0.5 font-semibold text-[var(--au-text-primary)]">{locationLabel}</dd>
+                    </div>
+                    <div class="pt-3">
+                      <dt class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--au-text-muted)]">Status</dt>
+                      <dd class="mt-1">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--au-success-border)] bg-[var(--au-success-surface)] px-2.5 py-0.5 text-xs font-bold text-[var(--au-success-text)]">
+                          <span class="h-1.5 w-1.5 rounded-full bg-[var(--au-icon-success)]" aria-hidden="true" />
+                          {isPortuguese ? 'Ativo e verificado' : 'Activo y verificado'}
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <p class="px-5 pb-5 text-xs leading-relaxed text-[var(--au-text-muted)]">
+                    {isPortuguese
+                      ? 'A AutaMedica verificou a habilitação profissional vigente para a jurisdição de exercício declarada.'
+                      : 'AutaMedica verificó la habilitación profesional vigente para la jurisdicción de ejercicio declarada.'}
+                  </p>
+                </section>
+              )}
+
+              <section class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)]">
+                <h3 class="text-sm font-bold text-[var(--au-text-primary)]">
+                  {isPortuguese ? 'Link verificável do perfil' : 'Enlace verificable del perfil'}
+                </h3>
+                <p class="mt-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
                   {isPortuguese
-                    ? 'A AutaMedica verificou a habilitação profissional vigente para a jurisdição de exercício declarada.'
-                    : 'AutaMedica verificó la habilitación profesional vigente para la jurisdicción de ejercicio declarada.'}
+                    ? 'Credencial pública estruturada para LinkedIn, currículo institucional e assinatura profissional.'
+                    : 'Credencial pública estruturada para LinkedIn, currículum institucional y firma profesional.'}
                 </p>
+                {canonicalPath && (
+                  <p class="mt-3 truncate rounded-lg border border-[#E2E8F0] bg-[var(--au-surface)] px-3 py-1.5 font-mono text-[11px] text-[var(--au-accent-text)]">
+                    {canonicalPath}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  class="au-interactive au-press au-focus-ring mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+                  data-copy-profile-url={canonical}
+                  data-label-default={copyLabels.default}
+                  data-label-copied={copyLabels.copied}
+                >
+                  <span>{copyLabels.default}</span>
+                </button>
               </section>
-            )}
 
-            <section class="sidebar-card share-card">
-              <h3>{isPortuguese ? 'Link verificável do perfil' : 'Enlace verificable del perfil'}</h3>
-              <p>
-                {isPortuguese
-                  ? 'Credencial pública estruturada para LinkedIn, currículo institucional e assinatura profissional.'
-                  : 'Credencial pública estructurada para LinkedIn, currículum institucional y firma profesional.'}
-              </p>
-              <button
-                type="button"
-                class="btn-secondary"
-                data-copy-profile-url={canonical}
-                data-label-default={copyLabels.default}
-                data-label-copied={copyLabels.copied}
-              >
-                {copyLabels.default}
-              </button>
-            </section>
-
-            {acceptsConsultations && (
-              <section class="sidebar-card consult-card">
-                <span class="sidebar-kicker-dark">{isPortuguese ? 'TELEMEDICINA AUTAMEDICA' : 'TELEMEDICINA AUTAMEDICA'}</span>
-                <h3>{isPortuguese ? 'Atendimento médico online' : 'Atención médica online'}</h3>
-                <p>
-                  {isPortuguese
-                    ? 'Solicite consulta por vídeo com emissão de receita e documentação clínica digital.'
-                    : 'Solicitá consulta por videollamada con emisión de receta y documentación clínica digital.'}
-                </p>
-                <a class="btn-primary btn-block" href={consultationHref}>
-                  {isPortuguese ? 'Iniciar atendimento' : 'Solicitar consulta'}
-                </a>
-              </section>
-            )}
-          </aside>
-        </div>
-
-        <footer class="profile-footer">
-          <div class="footer-meta">
-            <a class="footer-brand" href="/">AutaMedica</a>
-            <span>·</span>
-            <p>{isPortuguese ? 'Diretório de Profissionais Verificados.' : 'Directorio de Profesionales Verificados.'}</p>
+              {acceptsConsultations && (
+                <section class="doc-reveal doc-reveal-delay-3 rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-5 shadow-[var(--au-elevation-card)]">
+                  <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--au-accent-text)]">
+                    TELEMEDICINA AUTAMEDICA
+                  </span>
+                  <h3 class="mt-1 text-base font-bold text-[var(--au-text-primary)]">
+                    {isPortuguese ? 'Atendimento médico online' : 'Atención médica online'}
+                  </h3>
+                  <p class="mt-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
+                    {isPortuguese
+                      ? 'Solicite consulta por vídeo com emissão de receita e documentação clínica digital.'
+                      : 'Solicitá consulta por videollamada con emisión de receta y documentación clínica digital.'}
+                  </p>
+                  <a
+                    href={consultationHref}
+                    class="au-interactive-strong au-press au-focus-ring mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+                  >
+                    {isPortuguese ? 'Iniciar atendimento' : 'Solicitar consulta'}
+                  </a>
+                </section>
+              )}
+            </aside>
           </div>
-          {acceptsConsultations && (
-            <a class="footer-cta" href={consultationHref}>
-              {isPortuguese ? 'Iniciar atendimento com este médico' : 'Iniciar consulta con este médico'}
-            </a>
-          )}
-        </footer>
-      </main>
+
+          <footer class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-6">
+            <div class="flex items-center gap-2 text-xs text-[var(--au-text-muted)]">
+              <a href="/" class="au-link au-focus-ring rounded px-1 font-extrabold text-[var(--au-text-primary)]">AutaMedica</a>
+              <span aria-hidden="true">·</span>
+              <p class="m-0">{isPortuguese ? 'Diretório de Profissionais Verificados.' : 'Directorio de Profesionales Verificados.'}</p>
+            </div>
+            {acceptsConsultations && (
+              <a
+                href={consultationHref}
+                class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-sm font-semibold text-[var(--au-accent-text)]"
+              >
+                {isPortuguese ? 'Iniciar atendimento com este médico' : 'Iniciar consulta con este médico'}
+              </a>
+            )}
+          </footer>
+        </main>
+      </div>
     </div>
   ) : (
-    <main class="profile-unavailable">
-      <a class="brand-fallback" href="/">AutaMedica</a>
-      <h1>{isPortuguese ? 'Perfil profissional não disponível' : 'Perfil profesional no disponible'}</h1>
-      <p>{isPortuguese ? 'O perfil pode estar desativado ou o registro ainda não estar confirmado.' : 'El perfil puede estar desactivado o la matrícula todavía no estar confirmada.'}</p>
-      <a href="/">{isPortuguese ? 'Voltar ao início' : 'Volver al inicio'}</a>
+    <main class="min-h-screen bg-[var(--au-bg)] px-4 py-16 text-[var(--au-text-primary)] sm:px-6">
+      <div class="doc-reveal mx-auto max-w-xl rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-8 text-center shadow-[var(--au-elevation-card)]">
+        <a href="/" class="au-link au-focus-ring inline-flex items-center gap-2 rounded px-1 text-base font-extrabold tracking-tight text-[var(--au-text-primary)]">
+          <span class="h-2.5 w-2.5 rounded-full bg-[var(--au-brand-primary)]" aria-hidden="true" />
+          <span>AutaMedica</span>
+        </a>
+        <h1 class="mt-6 font-heading text-2xl font-semibold text-[var(--au-text-primary)] sm:text-3xl">
+          {isPortuguese ? 'Perfil profissional não disponível' : 'Perfil profesional no disponible'}
+        </h1>
+        <p class="mt-3 text-sm leading-relaxed text-[var(--au-text-secondary)]">
+          {isPortuguese
+            ? 'O perfil pode estar desativado ou o registro ainda não estar confirmado.'
+            : 'El perfil puede estar desactivado o la matrícula todavía no estar confirmada.'}
+        </p>
+        <a
+          href="/"
+          class="au-interactive-strong au-press au-focus-ring mt-6 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
+        >
+          {isPortuguese ? 'Voltar ao início' : 'Volver al inicio'}
+        </a>
+      </div>
     </main>
   )}
 </Layout>
@@ -666,936 +1045,53 @@ const copyLabels = {
 </script>
 
 <style>
-  .profile-page {
-    min-height: 100vh;
-    background: #F8FAFC;
-    color: #0F172A;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  }
-
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    background: rgba(9, 9, 11, 0.94);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .topbar-inner {
-    width: min(100% - 48px, 1120px);
-    margin: 0 auto;
-    height: 60px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .topbar-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    color: #FFFFFF;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    text-decoration: none;
-  }
-
-  .brand-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: #0EA5E9;
-    box-shadow: 0 0 12px rgba(14, 165, 233, 0.8);
-  }
-
-  .topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .topbar-license {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 11px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #CBD5E1;
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .topbar-license svg {
-    color: #38BDF8;
-  }
-
-  .topbar-share {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: transparent;
-    color: #F8FAFC;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-  }
-
-  .topbar-share:hover,
-  .topbar-share[data-copied="true"] {
-    background: rgba(14, 165, 233, 0.16);
-    border-color: rgba(56, 189, 248, 0.45);
-  }
-
-  .hero-band {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(180deg, #09090B 0%, #0F172A 100%);
-    color: #F8FAFC;
-    border-bottom: 1px solid #1E293B;
-  }
-
-  .hero-glow {
-    position: absolute;
-    inset: -120px -100px auto auto;
-    width: 520px;
-    height: 420px;
-    background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, rgba(14, 165, 233, 0) 68%);
-    pointer-events: none;
-  }
-
-  .hero-inner {
-    position: relative;
-    width: min(100% - 48px, 1120px);
-    margin: 0 auto;
-    padding: 48px 0 54px;
-  }
-
-  .hero-identity {
-    display: flex;
-    align-items: flex-start;
-    gap: 32px;
-  }
-
-  .hero-avatar,
-  .hero-monogram {
-    width: 124px;
-    height: 124px;
-    flex: 0 0 124px;
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-  }
-
-  .hero-avatar {
-    object-fit: cover;
-    background: #1E293B;
-  }
-
-  .hero-monogram {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, #0EA5E9 0%, #0369A1 100%);
-    color: #FFFFFF;
-    font-family: 'Source Serif 4', Georgia, serif;
-    font-size: 38px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-
-  .hero-copy {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    color: #6EE7B7;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-  }
-
-  .status-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 999px;
-    background: #10B981;
-  }
-
-  .hero-copy h1 {
-    margin: 14px 0 0;
-    font-family: 'Source Serif 4', Georgia, serif;
-    font-size: clamp(30px, 4.4vw, 46px);
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -0.03em;
-    color: #FFFFFF;
-  }
-
-  .hero-headline {
-    margin: 12px 0 0;
-    max-width: 680px;
-    color: #E2E8F0;
-    font-size: clamp(17px, 2.2vw, 20px);
-    font-weight: 500;
-    line-height: 1.45;
-  }
-
-  .hero-specialty-muted {
-    margin: 6px 0 0;
-    color: #94A3B8;
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .hero-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 20px;
-  }
-
-  .hero-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    color: #CBD5E1;
-    font-size: 12px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .badge-verified {
-    background: rgba(14, 165, 233, 0.14);
-    border-color: rgba(56, 189, 248, 0.35);
-    color: #E0F2FE;
-  }
-
-  .badge-verified svg {
-    color: #38BDF8;
-  }
-
-  .hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-    margin-top: 26px;
-  }
-
-  .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 11px 20px;
-    border-radius: 10px;
-    background: #0EA5E9;
-    color: #FFFFFF;
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
-    transition: background 0.15s ease, transform 0.15s ease;
-  }
-
-  .btn-primary:hover {
-    background: #0284C7;
-  }
-
-  .btn-block {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    background: rgba(255, 255, 255, 0.05);
-    color: #F8FAFC;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-  }
-
-  .btn-ghost:hover,
-  .btn-ghost[data-copied="true"] {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(56, 189, 248, 0.55);
-  }
-
-  .editorial-shell {
-    width: min(100% - 48px, 1120px);
-    margin: 0 auto;
-    padding: 36px 0 72px;
-  }
-
-  .editorial-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 24px;
-    align-items: start;
-  }
-
-  .editorial-main {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .editorial-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 16px;
-    padding: 28px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-  }
-
-  .card-header {
-    margin-bottom: 18px;
-  }
-
-  .card-header-split {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .card-kicker {
-    display: block;
-    margin-bottom: 6px;
-    color: #0284C7;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-  }
-
-  .editorial-card h2 {
-    margin: 0;
-    color: #0F172A;
-    font-family: 'Source Serif 4', Georgia, serif;
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-  }
-
-  .years-pill {
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: #F1F5F9;
-    border: 1px solid #E2E8F0;
-    color: #334155;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
-
-  .editorial-prose {
-    margin: 0;
-    color: #334155;
-    font-size: 15px;
-    line-height: 1.75;
-    white-space: pre-line;
-  }
-
-  .focus-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 16px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .editorial-prose + .focus-chips {
-    margin-top: 20px;
-  }
-
-  .focus-chips:first-of-type {
-    margin-top: 0;
-  }
-
-  .focus-chip {
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: #F0F9FF;
-    border: 1px solid #BAE6FD;
-    color: #0369A1;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-
-  .timeline-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .timeline-item {
-    position: relative;
-    display: flex;
-    gap: 16px;
-    padding-left: 2px;
-  }
-
-  .timeline-item:not(:last-child)::after {
-    content: '';
-    position: absolute;
-    left: 7px;
-    top: 22px;
-    bottom: -20px;
-    width: 1px;
-    background: #E2E8F0;
-  }
-
-  .timeline-marker {
-    width: 11px;
-    height: 11px;
-    margin-top: 6px;
-    flex: 0 0 11px;
-    border-radius: 999px;
-    background: #0EA5E9;
-    box-shadow: 0 0 0 4px #E0F2FE;
-  }
-
-  .timeline-body {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .timeline-body h3,
-  .stack-item h3,
-  .academic-item h3 {
-    margin: 0;
-    color: #0F172A;
-    font-size: 16px;
-    font-weight: 650;
-    line-height: 1.45;
-  }
-
-  .entry-org {
-    margin: 4px 0 0;
-    color: #475569;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.5;
-  }
-
-  .entry-detail {
-    margin: 6px 0 0;
-    color: #64748B;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  .entry-period {
-    display: inline-block;
-    margin-top: 6px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    background: #F1F5F9;
-    color: #475569;
-    font-size: 11px;
-    font-weight: 600;
-  }
-
-  .stack-list {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .stack-item {
-    padding: 16px 18px;
-    border-radius: 12px;
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-  }
-
-  .stack-item.compact {
-    padding: 12px 16px;
-  }
-
-  .stack-title {
-    margin: 0;
-    color: #0F172A;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .sub-block {
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid #E2E8F0;
-  }
-
-  .sub-block > h3 {
-    margin: 0 0 14px;
-    color: #334155;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-  }
-
-  .academic-list {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .academic-item {
-    padding: 14px 16px;
-    border-left: 3px solid #0EA5E9;
-    border-radius: 0 12px 12px 0;
-    background: #F8FAFC;
-  }
-
-  .testimonial-list {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .testimonial-item {
-    padding: 16px 18px;
-    border-radius: 12px;
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-  }
-
-  .testimonial-item p {
-    margin: 0;
-    color: #334155;
-    font-size: 15px;
-    line-height: 1.7;
-  }
-
-  .testimonial-item span {
-    display: inline-block;
-    margin-top: 8px;
-    color: #64748B;
-    font-size: 12px;
-    font-weight: 500;
-  }
-
-  .editorial-sidebar {
-    position: sticky;
-    top: 84px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .sidebar-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  }
-
-  .credential-card-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 18px 20px;
-    background: #0F172A;
-    color: #FFFFFF;
-  }
-
-  .shield-badge {
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(14, 165, 233, 0.18);
-    color: #38BDF8;
-  }
-
-  .sidebar-kicker {
-    display: block;
-    color: #38BDF8;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-  }
-
-  .credential-card-head h2 {
-    margin: 2px 0 0;
-    color: #FFFFFF;
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .credential-meta {
-    margin: 0;
-    padding: 18px 20px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .credential-meta > div {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #F1F5F9;
-  }
-
-  .credential-meta > div:last-child {
-    padding-bottom: 0;
-    border-bottom: none;
-  }
-
-  .credential-meta dt {
-    color: #64748B;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  .credential-meta dd {
-    margin: 0;
-    color: #0F172A;
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .credential-meta dd.mono {
-    font-variant-numeric: tabular-nums;
-  }
-
-  .active-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: #ECFDF5;
-    border: 1px solid #A7F3D0;
-    color: #047857;
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .credential-note {
-    margin: 0;
-    padding: 0 20px 18px;
-    color: #64748B;
-    font-size: 12px;
-    line-height: 1.6;
-  }
-
-  .share-card,
-  .consult-card {
-    padding: 20px;
-  }
-
-  .share-card h3,
-  .consult-card h3 {
-    margin: 0;
-    color: #0F172A;
-    font-size: 15px;
-    font-weight: 700;
-  }
-
-  .share-card p,
-  .consult-card p {
-    margin: 8px 0 16px;
-    color: #475569;
-    font-size: 13px;
-    line-height: 1.6;
-  }
-
-  .sidebar-kicker-dark {
-    display: block;
-    margin-bottom: 6px;
-    color: #0284C7;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-  }
-
-  .btn-secondary {
-    width: 100%;
-    padding: 10px 14px;
-    border-radius: 10px;
-    border: 1px solid #CBD5E1;
-    background: #F8FAFC;
-    color: #0F172A;
-    font-size: 13px;
-    font-weight: 650;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-  }
-
-  .btn-secondary:hover,
-  .btn-secondary[data-copied="true"] {
-    background: #F0F9FF;
-    border-color: #0EA5E9;
-    color: #0369A1;
-  }
-
-  .profile-footer {
-    margin-top: 36px;
-    padding-top: 22px;
-    border-top: 1px solid #E2E8F0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 24px;
-  }
-
-  .footer-meta {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #64748B;
-    font-size: 12px;
-  }
-
-  .footer-meta p {
-    margin: 0;
-  }
-
-  .footer-brand {
-    color: #0F172A;
-    font-weight: 800;
-    text-decoration: none;
-  }
-
-  .footer-cta {
-    color: #0284C7;
-    font-size: 13px;
-    font-weight: 650;
-    text-decoration: none;
-  }
-
-  .footer-cta:hover {
-    text-decoration: underline;
-  }
-
-  .profile-unavailable {
-    width: min(100% - 48px, 720px);
-    margin: 0 auto;
-    padding: 56px 0 96px;
-  }
-
-  .brand-fallback {
-    display: inline-block;
-    color: #0F172A;
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    text-decoration: none;
-  }
-
-  .profile-unavailable h1 {
-    margin: 64px 0 12px;
-    font-family: 'Source Serif 4', Georgia, serif;
-    font-size: clamp(28px, 5vw, 40px);
-    font-weight: 600;
-  }
-
-  .profile-unavailable p {
-    margin: 0 0 24px;
-    color: #64748B;
-    line-height: 1.7;
-  }
-
-  .profile-unavailable > a:last-child {
-    color: #0284C7;
-    font-size: 14px;
-    font-weight: 650;
-    text-decoration: none;
-  }
-
-  .vad-method-link {
-    color: #0284C7;
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .vad-method-link:hover {
-    text-decoration: underline;
-  }
-
-  .vad-summary {
-    margin: 0 0 16px;
-    color: #475569;
-    font-size: 14px;
-    line-height: 1.6;
-  }
-
-  .vad-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .vad-item-link {
-    display: block;
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    padding: 14px 16px;
-    text-decoration: none;
-    color: inherit;
-    background: #F8FAFC;
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-
-  .vad-item-link:hover {
-    border-color: #38BDF8;
-    background: #F0F9FF;
-  }
-
-  .vad-item-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .vad-pair {
-    font-size: 15px;
-    font-weight: 600;
-    color: #0F172A;
-  }
-
-  .vad-pill {
-    display: inline-flex;
-    align-items: center;
-    border-radius: 999px;
-    padding: 2px 10px;
-    font-size: 11px;
-    font-weight: 700;
-    border: 1px solid transparent;
-  }
-
-  .vad-sev-contraindicated {
-    background: #FEF2F2;
-    border-color: #FECACA;
-    color: #B91C1C;
-  }
-
-  .vad-sev-major {
-    background: #FFFBEB;
-    border-color: #FDE68A;
-    color: #92400E;
-  }
-
-  .vad-sev-moderate {
-    background: #F0F9FF;
-    border-color: #BAE6FD;
-    color: #0284C7;
-  }
-
-  .vad-sev-minor {
-    background: #F1F5F9;
-    border-color: #CBD5E1;
-    color: #334155;
-  }
-
-  .vad-item-meta {
-    margin-top: 6px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    font-size: 12px;
-    color: #64748B;
-  }
-
-  .vad-verdict {
-    font-weight: 600;
-    color: #0284C7;
-  }
-
-  .vad-note {
-    margin: 8px 0 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: #334155;
-  }
-
-  @media (max-width: 900px) {
-    .editorial-grid {
-      grid-template-columns: 1fr;
+  @keyframes doc-profile-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
     }
-    .editorial-sidebar {
-      position: static;
+    to {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 
-  @media (max-width: 640px) {
-    .topbar-inner,
-    .hero-inner,
-    .editorial-shell {
-      width: min(100% - 32px, 1120px);
-    }
-    .topbar-license {
-      display: none;
-    }
-    .hero-inner {
-      padding: 32px 0 38px;
-    }
-    .hero-identity {
-      flex-direction: column;
-      gap: 20px;
-    }
-    .hero-avatar,
-    .hero-monogram {
-      width: 92px;
-      height: 92px;
-      flex-basis: 92px;
-      border-radius: 16px;
-    }
-    .editorial-card {
-      padding: 20px;
-    }
-    .profile-footer {
-      flex-direction: column;
-      align-items: flex-start;
+  .doc-reveal {
+    animation: doc-profile-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+  }
+
+  .doc-reveal-delay-1 {
+    animation-delay: 50ms;
+  }
+
+  .doc-reveal-delay-2 {
+    animation-delay: 100ms;
+  }
+
+  .doc-reveal-delay-3 {
+    animation-delay: 150ms;
+  }
+
+  .doc-card-reveal {
+    animation: doc-profile-enter var(--au-duration-moderate) var(--au-ease-standard) both;
+    animation-delay: calc(80ms + var(--doc-stagger-index, 0) * 35ms);
+  }
+
+  [data-copy-profile-url][data-copied="true"] {
+    border-color: var(--au-brand-primary);
+    background-color: var(--au-sky-subtle);
+    color: var(--au-accent-text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .doc-reveal,
+    .doc-reveal-delay-1,
+    .doc-reveal-delay-2,
+    .doc-reveal-delay-3,
+    .doc-card-reveal {
+      animation: none;
+      opacity: 1;
+      transform: none;
     }
   }
 </style>

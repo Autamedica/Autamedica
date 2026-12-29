@@ -57,28 +57,54 @@ const DOCTOR_PROFILE_BASE_COLUMNS =
   'id,care_country,uf_brazil,enrollment_jurisdiction,specialty,subspecialty,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at';
 const DOCTOR_PROFILE_EXTENDED_COLUMNS =
   `${DOCTOR_PROFILE_BASE_COLUMNS},public_profile_opt_out,public_profile_opt_out_at`;
+const DOCTOR_PROFILE_FULL_COLUMNS =
+  `${DOCTOR_PROFILE_EXTENDED_COLUMNS},public_profile_slug`;
 const DOCTOR_PATCH_BASE_COLUMNS =
   'id,public_profile_enabled,public_profile_accepts_consultations,public_profile_headline,public_profile_published_at,public_profile_updated_at,bio,years_experience,education,certifications,clinical_focus_areas,professional_experience,academic_activity';
 const DOCTOR_PATCH_EXTENDED_COLUMNS =
   `${DOCTOR_PATCH_BASE_COLUMNS},public_profile_opt_out,public_profile_opt_out_at`;
+const DOCTOR_PATCH_FULL_COLUMNS =
+  `${DOCTOR_PATCH_EXTENDED_COLUMNS},public_profile_slug`;
+
+function errorMentionsColumn(error: unknown, columnName: string): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { message?: string; details?: string };
+  return [candidate.message, candidate.details]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .includes(columnName.toLowerCase());
+}
 
 // Supabase's generated Database types predate the additive migration on this branch.
 // The route uses a server-only admin client and a strictly allowlisted column set.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function getDoctor(admin: any, userId: string) {
-  const extended = await admin
+  const full = await admin
     .from('doctors')
-    .select(DOCTOR_PROFILE_EXTENDED_COLUMNS)
+    .select(DOCTOR_PROFILE_FULL_COLUMNS)
     .eq('user_id', userId)
     .maybeSingle();
-  if (extended.error && isProfileSchemaPending(extended.error)) {
-    return admin
+  if (!full.error || !isProfileSchemaPending(full.error)) {
+    return full;
+  }
+
+  if (errorMentionsColumn(full.error, 'public_profile_slug')) {
+    const extended = await admin
       .from('doctors')
-      .select(DOCTOR_PROFILE_BASE_COLUMNS)
+      .select(DOCTOR_PROFILE_EXTENDED_COLUMNS)
       .eq('user_id', userId)
       .maybeSingle();
+    if (!extended.error || !isProfileSchemaPending(extended.error)) {
+      return extended;
+    }
   }
-  return extended;
+
+  return admin
+    .from('doctors')
+    .select(DOCTOR_PROFILE_BASE_COLUMNS)
+    .eq('user_id', userId)
+    .maybeSingle();
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -162,6 +188,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
         professional_experience: data.professional_experience,
         academic_activity: data.academic_activity,
         public_profile_enabled: data.public_profile_enabled,
+        public_profile_slug: data.public_profile_slug ?? null,
         public_profile_opt_out: Boolean(data.public_profile_opt_out),
         public_profile_opt_out_at: data.public_profile_opt_out_at ?? null,
         public_profile_accepts_consultations: data.public_profile_accepts_consultations,
@@ -266,6 +293,7 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
     }
 
     const supportsOptOutColumns = 'public_profile_opt_out' in doctor;
+    const supportsSlugColumn = 'public_profile_slug' in doctor;
     const currentEnabled = Boolean(doctor.public_profile_enabled);
     let unchangedVisibilityOnly = false;
 
@@ -297,9 +325,11 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
       return jsonResponse({ error: 'no_editable_fields' }, 400);
     }
 
-    const selectColumns = supportsOptOutColumns
-      ? DOCTOR_PATCH_EXTENDED_COLUMNS
-      : DOCTOR_PATCH_BASE_COLUMNS;
+    const selectColumns = supportsOptOutColumns && supportsSlugColumn
+      ? DOCTOR_PATCH_FULL_COLUMNS
+      : supportsOptOutColumns
+        ? DOCTOR_PATCH_EXTENDED_COLUMNS
+        : DOCTOR_PATCH_BASE_COLUMNS;
 
     const { data: updated, error: updateError } = await admin
       .from('doctors')

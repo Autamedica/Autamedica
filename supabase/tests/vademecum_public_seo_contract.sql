@@ -32,6 +32,7 @@ DECLARE
 BEGIN
   FOREACH v_fn IN ARRAY ARRAY[
     'public.get_public_doctor_profile(uuid)'::regprocedure,
+    'public.get_public_doctor_profile_by_slug(text,text)'::regprocedure,
     'public.list_public_vademecum_interactions(text,text,text,integer,integer)'::regprocedure,
     'public.get_public_vademecum_interaction(text)'::regprocedure,
     'public.list_public_vademecum_sitemap_entries()'::regprocedure,
@@ -81,7 +82,17 @@ DECLARE
   v_priv_doc_id uuid := gen_random_uuid();
   v_unver_doc_id uuid := gen_random_uuid();
   v_nodisp_doc_id uuid := gen_random_uuid();
+  v_homonym_uid uuid := gen_random_uuid();
+  v_homonym_doc_id uuid := gen_random_uuid();
+  v_qa_uid uuid := gen_random_uuid();
+  v_qa_doc_id uuid := gen_random_uuid();
   v_nodisp_prof jsonb;
+  v_homonym_prof jsonb;
+  v_by_slug_clean jsonb;
+  v_by_slug_legacy jsonb;
+  v_ar_slug text;
+  v_homonym_slug text;
+  v_qa_slug text;
   v_validators jsonb;
 
   v_published_total int;
@@ -450,6 +461,195 @@ BEGIN
     SELECT 1 FROM jsonb_array_elements(v_validators) v WHERE (v ->> 'doctor_id')::uuid = v_unver_doc_id
   ) THEN
     RAISE EXCEPTION 'FAIL: list_public_vademecum_validators filter or payload mismatch: %', v_validators;
+  END IF;
+
+  -- 9. Clean public_profile_slug (#1368): no UUIDs, collision disambiguation, legacy UUID resolution, and QA/opt-out isolation
+  PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('request.jwt.claim.role', '', true);
+
+  v_ar_slug := v_ar_prof ->> 'public_profile_slug';
+  IF v_ar_slug IS NULL
+     OR v_ar_slug !~ '^sint-arg(-[0-9]+)?$'
+     OR v_ar_slug ~ '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' THEN
+    RAISE EXCEPTION 'FAIL: AR profile missing clean public_profile_slug: %', v_ar_prof;
+  END IF;
+
+  v_by_slug_clean := public.get_public_doctor_profile_by_slug('AR', v_ar_slug);
+  v_by_slug_legacy := public.get_public_doctor_profile_by_slug('ar', v_ar_slug || '-' || v_ar_doc_id::text);
+  IF v_by_slug_clean IS NULL
+     OR (v_by_slug_clean ->> 'id')::uuid <> v_ar_doc_id
+     OR v_by_slug_legacy IS NULL
+     OR (v_by_slug_legacy ->> 'id')::uuid <> v_ar_doc_id
+     OR (v_by_slug_legacy ->> 'public_profile_slug') <> v_ar_slug
+     OR public.get_public_doctor_profile_by_slug('BR', v_ar_slug) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: get_public_doctor_profile_by_slug clean/legacy/country mismatch: clean=% legacy=%',
+      v_by_slug_clean, v_by_slug_legacy;
+  END IF;
+
+  IF public.get_public_doctor_profile_by_slug('BR', 'sint-privado-' || v_priv_doc_id::text) IS NOT NULL
+     OR public.get_public_doctor_profile_by_slug('AR', 'sint-nover-' || v_unver_doc_id::text) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: opt-out or unverified doctor exposed by get_public_doctor_profile_by_slug';
+  END IF;
+
+  -- Homonym in AR gets deterministic -N clean slug without UUID
+  INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  ) VALUES (
+    v_homonym_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'vad-seo-hom-' || v_suffix || '@synthetic.invalid', '', now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()
+  );
+
+  UPDATE public.profiles
+  SET role = 'doctor',
+      active = true,
+      sss_validation_status = 'valid',
+      first_name = 'Sint',
+      last_name = 'Arg'
+  WHERE user_id = v_homonym_uid;
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, enrollment_jurisdiction, specialty,
+    active, public_profile_enabled, public_profile_updated_by
+  )
+  VALUES (
+    v_homonym_doc_id, v_homonym_uid, 'MN', 'V1368-HM-' || left(v_suffix, 6), NULL, 'CABA', 'Clínica Médica',
+    true, true, v_homonym_uid
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    enrollment_jurisdiction = EXCLUDED.enrollment_jurisdiction,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_homonym_doc_id;
+
+  INSERT INTO public.doctor_licenses (doctor_id, license_type, license_number, status)
+  VALUES (v_homonym_doc_id, 'MN', 'V1368-HM-' || left(v_suffix, 6), 'active');
+
+  v_homonym_prof := public.get_public_doctor_profile(v_homonym_doc_id);
+  v_homonym_slug := v_homonym_prof ->> 'public_profile_slug';
+  IF v_homonym_prof IS NULL
+     OR v_homonym_slug = v_ar_slug
+     OR v_homonym_slug !~ '^sint-arg-[0-9]+$'
+     OR (public.get_public_doctor_profile_by_slug('AR', v_homonym_slug) ->> 'id')::uuid <> v_homonym_doc_id THEN
+    RAISE EXCEPTION 'FAIL: same-country homonym clean slug disambiguation mismatch: %', v_homonym_prof;
+  END IF;
+
+  -- QA physician must never appear in profile, sitemap, or validators RPCs
+  INSERT INTO auth.users (
+    id, instance_id, aud, role, email, encrypted_password,
+    email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+  ) VALUES (
+    v_qa_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+    'vad-seo-qa-' || v_suffix || '@synthetic.invalid', '', now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{"role":"doctor"}'::jsonb, now(), now()
+  );
+
+  UPDATE public.profiles
+  SET role = 'doctor',
+      active = true,
+      first_name = 'Sint',
+      last_name = 'QaMedico'
+  WHERE user_id = v_qa_uid;
+
+  PERFORM public.admin_update_account_country_qa(
+    v_qa_uid,
+    v_admin_uid,
+    'Synthetic QA exclusion check #1368',
+    NULL,
+    NULL,
+    true,
+    NULL,
+    NULL
+  );
+
+  INSERT INTO public.doctors (
+    id, user_id, license_type, license_number, uf_brazil, enrollment_jurisdiction, specialty,
+    active, public_profile_enabled, public_profile_updated_by
+  )
+  VALUES (
+    v_qa_doc_id, v_qa_uid, 'CRM', 'V1368-QA-' || left(v_suffix, 6), 'SP', NULL, 'Clínica Médica',
+    true, true, v_admin_uid
+  )
+  ON CONFLICT (user_id) DO UPDATE SET
+    license_type = EXCLUDED.license_type,
+    license_number = EXCLUDED.license_number,
+    uf_brazil = EXCLUDED.uf_brazil,
+    specialty = EXCLUDED.specialty,
+    active = EXCLUDED.active,
+    public_profile_enabled = EXCLUDED.public_profile_enabled,
+    public_profile_updated_by = EXCLUDED.public_profile_updated_by
+  RETURNING id INTO v_qa_doc_id;
+
+  INSERT INTO public.doctor_licenses (
+    doctor_id, license_type, license_number, uf_brazil, status,
+    cfm_validation_status, cfm_evidence_path, cfm_review_notes,
+    cfm_reviewed_by, cfm_reviewed_at, cfm_last_checked_at
+  ) VALUES (
+    v_qa_doc_id, 'CRM', 'V1368-QA-' || left(v_suffix, 6), 'SP', 'active',
+    'valid', 'ci/1368/qa.pdf', 'Synthetic QA check', v_admin_uid, now(), now()
+  );
+
+  SELECT d.public_profile_slug INTO v_qa_slug FROM public.doctors d WHERE d.id = v_qa_doc_id;
+  IF public.get_public_doctor_profile(v_qa_doc_id) IS NOT NULL
+     OR (v_qa_slug IS NOT NULL AND public.get_public_doctor_profile_by_slug('BR', v_qa_slug) IS NOT NULL)
+     OR public.get_public_doctor_profile_by_slug('BR', 'qa-' || v_qa_doc_id::text) IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: QA doctor profile leaked to public RPC';
+  END IF;
+
+  v_sitemap := public.list_public_vademecum_sitemap_entries();
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_sitemap -> 'doctors') d
+    WHERE (d ->> 'id')::uuid = v_ar_doc_id
+      AND (d ->> 'public_profile_slug') = v_ar_slug
+  ) OR NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_sitemap -> 'doctors') d
+    WHERE (d ->> 'id')::uuid = v_homonym_doc_id
+      AND (d ->> 'public_profile_slug') = v_homonym_slug
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_sitemap -> 'doctors') d
+    WHERE (d ->> 'id')::uuid = v_qa_doc_id
+  ) THEN
+    RAISE EXCEPTION 'FAIL: sitemap clean slug or QA filter mismatch: %', v_sitemap -> 'doctors';
+  END IF;
+
+  v_validators := public.list_public_vademecum_validators(100);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_validators) v
+    WHERE (v ->> 'doctor_id')::uuid = v_ar_doc_id
+      AND (v ->> 'public_profile_slug') = v_ar_slug
+  ) OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_validators) v
+    WHERE (v ->> 'doctor_id')::uuid = v_qa_doc_id
+  ) THEN
+    RAISE EXCEPTION 'FAIL: validators clean slug or QA filter mismatch: %', v_validators;
+  END IF;
+
+  v_detail := public.get_public_vademecum_interaction('etanol-y-metoprolol');
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_detail -> 'featured_validators') fv
+    WHERE (fv ->> 'doctor_id')::uuid = v_ar_doc_id
+      AND (fv ->> 'public_profile_slug') = v_ar_slug
+  ) OR NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_detail -> 'disagreement_notes') dn
+    WHERE (dn ->> 'verdict') = 'incorrect'
+      AND (dn ->> 'is_public_validator')::boolean IS FALSE
+      AND (dn -> 'public_profile_slug') = 'null'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'FAIL: interaction detail validator slug or opt-out slug masking mismatch: %', v_detail;
+  END IF;
+
+  v_list := public.list_public_vademecum_interactions(NULL, NULL, 'etanol', 10, 0);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_list -> 'items') item
+    WHERE (item ->> 'id') = 'INT-CH27-ETANOL-METOPROLOL'
+      AND NULLIF(btrim(COALESCE(item -> 'featured_validator' ->> 'public_profile_slug', '')), '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: interaction list featured_validator missing clean slug: %', v_list -> 'items';
   END IF;
 END $behavior$;
 

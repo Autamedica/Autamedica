@@ -266,4 +266,133 @@ describe('/api/doctors/public-profile (#1327)', () => {
     expect(body.data.public_profile_opt_out).toBe(false);
     expect(body.data.public_profile_opt_out_at).toBeNull();
   });
+
+  it('GET returns public_profile_slug and falls back cleanly when only public_profile_slug is missing', async () => {
+    const withSlug = buildDoctorRow({ public_profile_slug: 'sint-uno' });
+    const withoutSlug = buildDoctorRow();
+
+    let calls = 0;
+    const adminWithSlug = {
+      from: vi.fn((table: string) => {
+        if (table === 'doctors') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => ({ data: withSlug, error: null })),
+              })),
+            })),
+          };
+        }
+        if (table === 'profiles') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => ({
+                  data: { first_name: 'Sint', last_name: 'Uno', avatar_url: null },
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+        if (table === 'doctor_licenses') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                eq: vi.fn(async () => ({ data: [], error: null })),
+              })),
+            })),
+          };
+        }
+        if (table === 'vademecum_interaction_validations') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                eq: vi.fn(() => ({
+                  eq: vi.fn(async () => ({ count: 0, error: null })),
+                })),
+              })),
+            })),
+          };
+        }
+        throw new Error(`unexpected table ${table}`);
+      }),
+    };
+    mockCreateAstroAdminClient.mockReturnValue(adminWithSlug);
+
+    const okRes = await GET({
+      request: new Request('https://doctor.autamedica.com/api/doctors/public-profile'),
+      locals: {},
+    } as never);
+    expect(okRes.status).toBe(200);
+    const okBody = (await okRes.json()) as { data: { public_profile_slug: string | null } };
+    expect(okBody.data.public_profile_slug).toBe('sint-uno');
+
+    const adminFallback = {
+      from: vi.fn((table: string) => {
+        if (table === 'doctors') {
+          return {
+            select: vi.fn((columns: string) => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => {
+                  calls += 1;
+                  if (columns.includes('public_profile_slug')) {
+                    return {
+                      data: null,
+                      error: { code: '42703', message: 'column doctors.public_profile_slug does not exist' },
+                    };
+                  }
+                  return { data: withoutSlug, error: null };
+                }),
+              })),
+            })),
+          };
+        }
+        if (table === 'profiles') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                maybeSingle: vi.fn(async () => ({
+                  data: { first_name: 'Sint', last_name: 'Uno', avatar_url: null },
+                  error: null,
+                })),
+              })),
+            })),
+          };
+        }
+        if (table === 'doctor_licenses') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                eq: vi.fn(async () => ({ data: [], error: null })),
+              })),
+            })),
+          };
+        }
+        if (table === 'vademecum_interaction_validations') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                eq: vi.fn(() => ({
+                  eq: vi.fn(async () => ({ count: 0, error: null })),
+                })),
+              })),
+            })),
+          };
+        }
+        throw new Error(`unexpected table ${table}`);
+      }),
+    };
+    mockCreateAstroAdminClient.mockReturnValue(adminFallback);
+
+    const fbRes = await GET({
+      request: new Request('https://doctor.autamedica.com/api/doctors/public-profile'),
+      locals: {},
+    } as never);
+    expect(fbRes.status).toBe(200);
+    expect(calls).toBe(2);
+    const fbBody = (await fbRes.json()) as { data: { public_profile_slug: string | null; public_profile_opt_out: boolean } };
+    expect(fbBody.data.public_profile_slug).toBeNull();
+    expect(fbBody.data.public_profile_opt_out).toBe(false);
+  });
 });

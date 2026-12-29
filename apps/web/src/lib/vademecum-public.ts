@@ -1,5 +1,11 @@
 import { logger } from '@autamedica/shared';
 import { createAstroAdminClient } from '@/lib/supabase';
+import {
+  buildCleanDoctorProfileHref,
+  resolveCleanDoctorSlugs,
+} from '@/lib/doctors/public-profile-view';
+
+export { resolveCleanDoctorSlugs };
 
 export const SITE_ORIGIN = 'https://www.autamedica.com';
 export const PUBLIC_SEO_CACHE_CONTROL = 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600';
@@ -30,6 +36,7 @@ export interface PublicVademecumCoverage {
 
 export interface PublicListFeaturedValidator {
   doctor_id: string;
+  public_profile_slug?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   full_name: string;
@@ -78,6 +85,7 @@ export interface PublicValidatorLicense {
 
 export interface PublicFeaturedValidator {
   doctor_id: string;
+  public_profile_slug?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   full_name: string;
@@ -97,6 +105,7 @@ export interface PublicFeaturedValidator {
 
 export interface PublicVademecumValidatorDirectoryEntry {
   doctor_id: string;
+  public_profile_slug?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   full_name: string;
@@ -116,6 +125,7 @@ export interface PublicDisagreementNote {
   updated_at: string;
   is_public_validator: boolean;
   doctor_id: string | null;
+  public_profile_slug?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   full_name: string | null;
@@ -193,6 +203,7 @@ export interface PublicSitemapInteractionEntry {
 
 export interface PublicSitemapDoctorEntry {
   id: string;
+  public_profile_slug?: string | null;
   care_country: 'AR' | 'BR';
   first_name?: string | null;
   last_name?: string | null;
@@ -242,19 +253,14 @@ export function slugifyPublicSegment(value: string): string {
 }
 
 export function buildDoctorProfileHref(doctor: {
-  id: string;
+  id?: string;
   care_country: 'AR' | 'BR';
+  public_profile_slug?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   full_name?: string | null;
 }): string {
-  const rawName = (doctor.full_name ?? '').trim()
-    || [doctor.first_name, doctor.last_name]
-      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
-      .join(' ')
-      .trim();
-  const slug = slugifyPublicSegment(rawName) || 'medico';
-  return `/${doctor.care_country.toLowerCase()}/medicos/${slug}-${doctor.id}`;
+  return buildCleanDoctorProfileHref(doctor);
 }
 
 export function sanitizePublicAvatarUrl(value: unknown): string {
@@ -479,6 +485,7 @@ export function getFounderCuratorRoleLabel(_isPortuguese = false): string {
 
 function buildValidatorReviewedByEntry(validator: {
   doctor_id: string;
+  public_profile_slug?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   full_name: string;
@@ -500,6 +507,7 @@ function buildValidatorReviewedByEntry(validator: {
     url: `${SITE_ORIGIN}${buildDoctorProfileHref({
       id: validator.doctor_id,
       care_country: validator.care_country,
+      public_profile_slug: validator.public_profile_slug,
       first_name: validator.first_name,
       last_name: validator.last_name,
       full_name: validator.full_name,
@@ -1259,6 +1267,7 @@ export function serializePublicApiInteractionDetail(
       profile_url: `${SITE_ORIGIN}${buildDoctorProfileHref({
         id: validator.doctor_id,
         care_country: validator.care_country,
+        public_profile_slug: validator.public_profile_slug,
         first_name: validator.first_name,
         last_name: validator.last_name,
         full_name: validator.full_name,
@@ -1306,6 +1315,7 @@ export function serializePublicApiInteractionDetail(
       validator_profile_url: `${SITE_ORIGIN}${buildDoctorProfileHref({
         id: note.doctor_id,
         care_country: note.care_country,
+        public_profile_slug: note.public_profile_slug,
         first_name: note.first_name,
         last_name: note.last_name,
         full_name: note.full_name,

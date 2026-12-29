@@ -46,20 +46,44 @@ describe('vademecum-public (#1093)', () => {
     expect(slugifyPublicSegment('Jugo de toronja (pomelo)')).toBe('jugo-de-toronja-pomelo');
   });
 
-  it('builds canonical doctor profile links matching [doctorSlug].astro', () => {
+  it('builds canonical clean doctor profile links without UUIDs matching [doctorSlug].astro', () => {
     const id = '550e8400-e29b-41d4-a716-446655440000';
     expect(buildDoctorProfileHref({
       id,
       care_country: 'BR',
       first_name: 'Ana',
       last_name: 'Silva',
-    })).toBe(`/br/medicos/ana-silva-${id}`);
+    })).toBe('/br/medicos/ana-silva');
 
     expect(buildDoctorProfileHref({
       id,
       care_country: 'AR',
       full_name: 'Dr. Martín Pérez',
-    })).toBe(`/ar/medicos/dr-martin-perez-${id}`);
+    })).toBe('/ar/medicos/dr-martin-perez');
+
+    expect(buildDoctorProfileHref({
+      id,
+      care_country: 'BR',
+      public_profile_slug: 'ana-silva-2',
+      first_name: 'Ana',
+      last_name: 'Silva',
+    })).toBe('/br/medicos/ana-silva-2');
+
+    expect(buildDoctorProfileHref({
+      id,
+      care_country: 'BR',
+      public_profile_slug: `ana-silva-${id}`,
+      first_name: 'Ana',
+      last_name: 'Silva',
+    })).toBe('/br/medicos/ana-silva');
+
+    expect(buildDoctorProfileHref({
+      id,
+      care_country: 'AR',
+      public_profile_slug: 'receta-electronica',
+      first_name: 'Juan',
+      last_name: 'Gómez',
+    })).toBe('/ar/medicos/juan-gomez');
   });
 
   it('formats natural patient questions for drug, family, and trigger interactions', () => {
@@ -276,7 +300,8 @@ describe('vademecum-public (#1093)', () => {
     expect(serialized).toContain('reviewedBy');
     expect(serialized).toContain('Sint Validador');
     expect(serialized).toContain('MN 90001');
-    expect(serialized).toContain(`https://www.autamedica.com/ar/medicos/sint-validador-${docId}`);
+    expect(serialized).toContain('https://www.autamedica.com/ar/medicos/sint-validador');
+    expect(serialized).not.toContain(docId);
     expect(serialized).not.toContain('aggregateRating');
     expect(serialized).not.toContain('MedicalOrganization');
 
@@ -527,6 +552,8 @@ describe('vademecum-public (#1093)', () => {
 
     const apiDetail = serializePublicApiInteractionDetail(detail, '2026-12-28T08:00:00Z');
     const detailSerialized = JSON.stringify(apiDetail);
+    expect(apiDetail.public_validators[0].profile_url).toBe('https://www.autamedica.com/br/medicos/eduardo-marques');
+    expect(detailSerialized).not.toContain('080fb7ae-92b4-44d4-8941-a6db65004b9f');
     expect(apiDetail.public_validators[0].role_or_specialty).toBe('Curador editorial · Fundador');
     expect(apiDetail.public_validators[0].licenses).toEqual([]);
     expect(detailSerialized).not.toContain('006402');
