@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isCanonicalCuir } from '@autamedica/prescriptions';
-import { loadDoctorVisualAssets } from '../doctors/services/clinical-pdf-pipeline';
+import { RENAPDIS_PLATFORM_ID, isCanonicalCuir } from '@autamedica/prescriptions';
+import { buildCanonicalVerifyUrl, loadDoctorVisualAssets } from '../doctors/services/clinical-pdf-pipeline';
 import { finalizePrescriptionPdf, prescriptionPdfUrl, sha256BytesHex } from './prescription-integrity';
 import { getRuntimeEnvValue } from '@/lib/runtime-env';
 import { generatePrescriptionPdf, type PrescriptionPdfInput } from './pdf-prescription.service';
@@ -69,7 +69,7 @@ export async function recoverFarmalinkPrescription(
         id: prescriptionId,
         status: 'active',
         cuir: snapshot.pdfInput.existingCuir,
-        qrContent: `https://www.autamedica.com/verify/${snapshot.pdfInput.existingCuir}`,
+        qrContent: buildCanonicalVerifyUrl(snapshot.pdfInput.existingCuir),
         signedPdfUrl: prescriptionPdfUrl(prescriptionId),
         issuedAt: snapshot.pdfInput.issuedAt,
         expiresAt: snapshot.pdfInput.expiresAt,
@@ -119,6 +119,12 @@ export async function recoverFarmalinkPrescription(
         legend: 'Número de receta para validación online en farmacia',
       },
     });
+    if (
+      artifacts.cuir !== snapshot.pdfInput.existingCuir ||
+      !isCanonicalCuir(artifacts.cuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID })
+    ) {
+      return { ok: false, error: 'farmalink_recovery_failed' };
+    }
 
     let bytes: Uint8Array = artifacts.pdfBuffer;
     let method: 'ac_external' | 'electronic_simple' | 'electronic_verified' = 'electronic_verified';
@@ -145,7 +151,11 @@ export async function recoverFarmalinkPrescription(
       bytes = signed.signedPdfBuffer;
       method = cert.signatureMethod === 'ac_external' ? 'ac_external' : 'electronic_simple';
       signatureMetadata = {
+        certificate_policy: requireExternalAc
+          ? 'external_ac_required'
+          : 'external_ac_not_required_by_governance',
         cert_fingerprint: cert.certFingerprint,
+        refeps_id: snapshot.pdfInput.prescriber.refeps ?? null,
         emission_mode: 'farmalink_provider_live',
         farmalink_dispatch_status: 'farmalink_confirmed',
       };

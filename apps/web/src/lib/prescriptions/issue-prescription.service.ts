@@ -5,11 +5,13 @@
  * Flow: validate → sign → store and read back → commit issuance, audit and order atomically.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { RENAPDIS_PLATFORM_ID, isCanonicalCuir } from '@autamedica/prescriptions';
 import { hasOfficialLicenseEvidence } from '../doctors/api/clinical-approval';
 import { fetchAndPersistOfficialIdentity } from '@/lib/patients/services/patient-identity.service';
 import { getServerEnvOrDefault, logger } from '@autamedica/shared';
 import { getRuntimeEnvValue, resolvePublicSupabaseEnv } from '@/lib/runtime-env';
 import {
+  buildCanonicalVerifyUrl,
   isDemoCredentialValue,
   loadDoctorVisualAssets,
   type LoadedDoctorVisualAssets,
@@ -617,6 +619,8 @@ async function registerFarmalinkIfEnabled(input: {
           },
           patient: {
             ...input.pdfInput.patient,
+            cuil: String(request.altaRecetaElectRq.recElectronica.afiliado.cuil),
+            insurancePlan: request.altaRecetaElectRq.recElectronica.afiliado.credencial.plan,
             affiliateCredential: request.altaRecetaElectRq.recElectronica.afiliado.credencial.pan,
             insuranceEntityCode: request.altaRecetaElectRq.recElectronica.afiliado.credencial.codEntidad,
           },
@@ -1084,6 +1088,9 @@ export async function issuePrescription(
         expendioType: '02',
       },
     );
+    if (!isCanonicalCuir(internalCuir.cuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID })) {
+      return fail({ code: 'missing_cuir' });
+    }
     internalRctaRegistrationId = internalCuir.registrationId;
     arPdfSnapshotInput = {
       prescriptionId,
@@ -1232,7 +1239,7 @@ export async function issuePrescription(
           commercialName: externalRegistration?.genericMode === 'S' ? undefined : item.commercial_name,
           dosage: item.dosage ?? '',
           presentation: item.presentation ?? '',
-          quantity: item.quantity ?? 0,
+          quantity: item.quantity ?? 1,
           instructions: item.instructions ?? '',
         },
         diagnosis: clinicalData.diagnosis ?? '',
@@ -1244,10 +1251,10 @@ export async function issuePrescription(
           name: patientName,
           dni: patient.dni ?? externalPatient?.dni ?? (patient as { ci?: string }).ci ?? (externalPatient as { ci?: string })?.ci ?? undefined,
           // Never mix locally modified data with the CUIL accepted by Farmalink.
-          cuil: officialIdentity?.cuil ?? externalRegistration?.affiliateCuil ?? effectivePatient.cuil ?? externalPatient?.cuil ?? undefined,
+          cuil: externalRegistration?.affiliateCuil ?? officialIdentity?.cuil ?? effectivePatient.cuil ?? externalPatient?.cuil ?? undefined,
           dateOfBirth: effectivePatient.birth_date ?? externalPatient?.birth_date ?? undefined,
           sex: effectivePatient.gender ?? externalPatient?.gender ?? undefined,
-          insurancePlan: officialIdentity?.pucoCoverage ?? externalRegistration?.affiliateCredential.plan ?? resolveInsurancePlan(patient.insurance_info),
+          insurancePlan: externalRegistration?.affiliateCredential.plan ?? officialIdentity?.pucoCoverage ?? resolveInsurancePlan(patient.insurance_info),
           affiliateCredential: externalRegistration?.affiliateCredential.pan,
           insuranceEntityCode: externalRegistration?.affiliateCredential.codEntidad,
           address: patientAddress,
@@ -1278,6 +1285,14 @@ export async function issuePrescription(
         template: doctor.care_guide_template ?? 'neutral',
       };
       artifacts = await generatePrescriptionPdf(arRenderInput);
+      if (
+        prescriptionCountry === 'AR' &&
+        (!isCanonicalCuir(artifacts.cuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID }) ||
+          artifacts.cuir !== arPdfSnapshotInput?.existingCuir ||
+          artifacts.qrContent !== buildCanonicalVerifyUrl(artifacts.cuir))
+      ) {
+        throw new Error('farmalink_canonical_cuir_0268_required');
+      }
     }
   } catch (error) {
     logger.error('[issuePrescription] PDF generation failed', {

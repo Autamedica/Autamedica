@@ -12,6 +12,7 @@ import * as pdfService from './pdf-prescription.service';
 const RX = 'bdbfd64b-4280-41b6-bb8c-630b09a0b9a5';
 const USER = 'cac6f6b3-dc8a-4f4f-8833-45207e063f65';
 const ATTEMPT = '55bb9df3-e203-42a7-bef4-8a0f9cfb53e2';
+const CANONICAL_CUIR = '02680042020102000000000000000000000010101';
 const HASH = 'a'.repeat(64);
 
 const clinical = {
@@ -335,10 +336,14 @@ describe('AR issuance never substitutes a local PDF for a failed Farmalink alta'
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(pipeline, 'loadDoctorVisualAssets').mockResolvedValue({});
     vi.spyOn(rctaService, 'registerPrescription').mockResolvedValue({
-      cuir: 'fixture', registrationId: 'fixture', timestamp: clinical.now, evidenceHash: HASH,
+      cuir: CANONICAL_CUIR, registrationId: `AR-RCTA-${CANONICAL_CUIR}`, timestamp: clinical.now, evidenceHash: HASH,
     });
     const pdf = vi.spyOn(pdfService, 'generatePrescriptionPdf').mockResolvedValue({
-      cuir: 'fixture', pdfBuffer: new Uint8Array(), pdfFilename: 'fixture.pdf', qrDataUrl: '', qrContent: 'fixture',
+      cuir: CANONICAL_CUIR,
+      pdfBuffer: new Uint8Array(),
+      pdfFilename: 'fixture.pdf',
+      qrDataUrl: '',
+      qrContent: `https://www.autamedica.com/verify/${CANONICAL_CUIR}`,
     });
     const finalize = vi.spyOn(integrity, 'finalizePrescriptionPdf').mockResolvedValue('committed');
     const rows: Record<string, unknown> = {
@@ -429,18 +434,30 @@ describe('AR issuance never substitutes a local PDF for a failed Farmalink alta'
     expect(finalize).not.toHaveBeenCalled();
   });
 
-  it('only finalizes a confirmed alta with the persisted Farmalink receipt', async () => {
+  it('only finalizes a confirmed alta with the persisted Farmalink receipt and conserved CUIR 0268', async () => {
     const { issue, fetchMock, finalize } = fixture();
     fetchMock.mockResolvedValueOnce(Response.json({ access_token: 'fixture' }))
       .mockResolvedValueOnce(Response.json({
-        altaRecetaElectRs: { respuesta: { codigo: '00' }, recElectronica: { nroRecElectronica: '12345' } },
+        altaRecetaElectRs: {
+          respuesta: { codigo: '00' },
+          recElectronica: {
+            nroRecElectronica: '12345',
+            cuir: '99990000020102000000000000000000000099999',
+          },
+        },
       }));
     const vendor = { vendorName: 'farmalink', vendorId: '12345' };
     expect(await issue('true')).toMatchObject({
-      ok: true, data: { ...vendor, farmalinkDispatchStatus: 'farmalink_confirmed' },
+      ok: true,
+      data: {
+        ...vendor,
+        cuir: CANONICAL_CUIR,
+        qrContent: `https://www.autamedica.com/verify/${CANONICAL_CUIR}`,
+        farmalinkDispatchStatus: 'farmalink_confirmed',
+      },
     });
     expect(finalize).toHaveBeenCalledWith(expect.anything(), expect.anything(),
-      expect.objectContaining({ ...vendor, attemptId: ATTEMPT }));
+      expect.objectContaining({ ...vendor, cuir: CANONICAL_CUIR, attemptId: ATTEMPT }));
   });
 
   it('allows explicitly local issuance when disabled without contacting Farmalink', async () => {

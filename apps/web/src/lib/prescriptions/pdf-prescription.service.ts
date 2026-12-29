@@ -1,3 +1,4 @@
+import { RENAPDIS_PLATFORM_ID, isCanonicalCuir } from '@autamedica/prescriptions';
 import { jsPDF } from 'jspdf';
 import {
   A4_CONTENT_WIDTH,
@@ -184,6 +185,7 @@ export async function generatePrescriptionPdf(
   };
 
   const isHomologationTest = input.homologationTest === true;
+  const isFarmalinkPdf = input.externalPrescription?.provider === 'farmalink';
   if (isHomologationTest && input.homologationMode !== 'S' && input.homologationMode !== 'N') {
     throw new Error('farmalink_homologation_mode_required');
   }
@@ -195,6 +197,16 @@ export async function generatePrescriptionPdf(
   }
   if (isHomologationTest && !/^[0-9]+$/.test(input.externalPrescription?.number ?? '')) {
     throw new Error('farmalink_homologation_requires_confirmed_numeric_vendor_id');
+  }
+  if (isFarmalinkPdf && !isHomologationTest && !/^[0-9]{1,32}$/.test(input.externalPrescription?.number ?? '')) {
+    throw new Error('farmalink_receipt_number_invalid');
+  }
+  if (
+    isFarmalinkPdf &&
+    input.existingCuir &&
+    !isCanonicalCuir(input.existingCuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID })
+  ) {
+    throw new Error('farmalink_canonical_cuir_0268_required');
   }
 
   let rctaRegistrationId: string | undefined;
@@ -212,6 +224,17 @@ export async function generatePrescriptionPdf(
     );
     cuir = registration.cuir;
     rctaRegistrationId = registration.registrationId;
+  }
+
+  // Farmalink prescriptions always keep AutaMedica's canonical ReNaPDiS 0268 CUIR
+  // separate from Farmalink's numeric nroRecElectronica receipt.
+  if (
+    isFarmalinkPdf &&
+    !isHomologationTest &&
+    (!isCanonicalCuir(cuir, { requiredPlatformId: RENAPDIS_PLATFORM_ID }) ||
+      cuir === input.externalPrescription?.number)
+  ) {
+    throw new Error('farmalink_canonical_cuir_0268_required');
   }
 
   const qrContent = cuir ? buildCanonicalVerifyUrl(cuir) : '';
@@ -268,7 +291,6 @@ export async function generatePrescriptionPdf(
 
   // Patient block
   const patientSex = formatPatientSex(input.patient.sex);
-  const isFarmalinkPdf = input.externalPrescription?.provider === 'farmalink';
   const patientMeta = [
     input.patient.dni ? `DNI: ${input.patient.dni}` : null,
     !isFarmalinkPdf && input.patient.cuil ? `CUIL: ${input.patient.cuil}` : null,
@@ -436,7 +458,12 @@ export async function generatePrescriptionPdf(
     ? (doc.splitTextToSize(`Domicilio profesional: ${input.prescriber.professionalAddress}`, contentWidth - 10) as string[])
     : [];
   const prescriberBlockHeight = 20 + licenseLines.length * 4 + profAddressLines.length * 3.8;
-  const barcodeBoxHeight = input.externalPrescription?.provider === 'farmalink' ? 16 : 19;
+  const submittedPan = isFarmalinkPdf
+    ? input.patient.affiliateCredential?.replace(/\D/g, '')
+    : undefined;
+  const renderDualFarmalinkBarcodes =
+    isFarmalinkPdf && Boolean(submittedPan && /^\d{8,19}$/.test(submittedPan));
+  const barcodeBoxHeight = renderDualFarmalinkBarcodes ? 16 : 19;
   const totalClosingHeight = barcodeBoxHeight + 4 + prescriberBlockHeight + 4 + 26;
 
   let closingY = Math.max(y, 184);
@@ -457,15 +484,7 @@ export async function generatePrescriptionPdf(
   }
 
   const barcodeOffset = template === 'female' ? 6 : 4;
-  const submittedPan =
-    input.externalPrescription?.provider === 'farmalink'
-      ? input.patient.affiliateCredential?.replace(/\D/g, '')
-      : undefined;
-  if (
-    input.externalPrescription?.provider === 'farmalink' &&
-    submittedPan &&
-    /^\d{8,19}$/.test(submittedPan)
-  ) {
+  if (renderDualFarmalinkBarcodes && submittedPan) {
     const leftX = marginLeft + barcodeOffset;
     const rightX = marginLeft + 91;
     doc.setFontSize(6.3);
@@ -572,6 +591,7 @@ export async function generatePrescriptionPdf(
       'Esta prescripción tiene validez de documento público electrónico según Ley 27.553.',
     renapdisPrefix:
       'Esta receta fue creada por un emisor inscripto y validado en el Registro de Recetarios Electrónicos del Ministerio de Salud de la Nación',
+    renapdisPlatformId: RENAPDIS_PLATFORM_ID,
   });
 
   // Page 2: Patient Care Guide
