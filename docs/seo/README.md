@@ -17,7 +17,7 @@ Se publican diez páginas informativas, cinco por país. Cada artículo incluye 
 El paquete de metadatos localizado está en google-play-listing-2026-11.md. Requiere un usuario autorizado en Play Console para cargarlo, comprobar el APK real, validar políticas y publicar. Este PR no modifica la ficha remota ni el APK Android.
 
 ## Enlaces externos
-El plan y los mensajes de contacto están en partner-link-acquisition.md. No se crean backlinks por código. Cada oportunidad debe registrarse y solo contarse como conseguida después de verificar el enlace público.
+El marco operativo de Visibilidad nivel 5/6 (Ref `#1403`), con el mapa verificable de fuentes y su denominador (`18` entradas), el kit de enlaces limpios (perfiles médicos, vademécum, API/datos citables y widget embebible), los textos institucionales con armonía ENEM y la ruta de corrección de fichas contradictorias como Receto (pendiente de autorización de Eduardo), se documenta en [autoridad-externa-enlaces-institucionales.md](autoridad-externa-enlaces-institucionales.md) y su registro sincronizado [autoridad-externa-registro-enlaces.csv](autoridad-externa-registro-enlaces.csv), complementando [partner-link-acquisition.md](partner-link-acquisition.md). No se crean backlinks por código ni se realizan envíos externos sin autorización explícita. Cada oportunidad debe registrarse y solo contarse como conseguida después de verificar el enlace público.
 
 ## Medición
 - Perfiles e interacciones en Search Console (#1404) · [Guía para Eduardo](search-console-perfiles-interacciones.md) · [Plantilla semanal](reporte-semanal-search-console.md)
