@@ -26,14 +26,49 @@ const VADEMECUM_INDEX_ALTERNATES = buildVademecumHubHreflangAlternates('index');
 const VADEMECUM_METHODOLOGY_ALTERNATES = buildVademecumHubHreflangAlternates('methodology');
 const VADEMECUM_DATA_ALTERNATES = buildVademecumHubHreflangAlternates('data');
 
-export const ROUTES: Array<{
+const BASELINE_STATIC_LASTMOD = '2026-11-26T17:47:53.000Z';
+
+type StaticRouteDefinition = {
+  path: string;
+  section?: StaticSitemapSection;
+  priority: string;
+  changefreq: string;
+  lastmod?: string;
+  alternates?: Array<{ lang: string; href: string }>;
+};
+
+type SitemapRoute = {
   path: string;
   section: StaticSitemapSection;
   priority: string;
   changefreq: string;
   lastmod: string;
   alternates?: Array<{ lang: string; href: string }>;
-}> = [
+};
+
+function resolveStaticSitemapSection(routePath: string): StaticSitemapSection {
+  if (
+    routePath === '/vademecum' ||
+    routePath.startsWith('/vademecum/') ||
+    routePath === '/br/vademecum' ||
+    routePath.startsWith('/br/vademecum/')
+  ) {
+    return 'vademecum';
+  }
+  if (
+    routePath === '/blog' ||
+    routePath.startsWith('/blog/') ||
+    routePath === '/ar/blog' ||
+    routePath.startsWith('/ar/blog/') ||
+    routePath === '/br/blog' ||
+    routePath.startsWith('/br/blog/')
+  ) {
+    return 'blog';
+  }
+  return 'pages';
+}
+
+const ROUTE_DEFINITIONS: StaticRouteDefinition[] = [
   // Core & Vademecum hubs
   { path: '/', section: 'pages', priority: '1.0', changefreq: 'daily', lastmod: '2026-12-23T14:43:54.000Z' },
   { path: '/vademecum', section: 'vademecum', priority: '0.90', changefreq: 'daily', lastmod: '2026-12-29T00:22:22.000Z', alternates: VADEMECUM_INDEX_ALTERNATES },
@@ -116,7 +151,7 @@ export const ROUTES: Array<{
   { path: '/blog/5-senales-alerta-cardiaca', section: 'blog', priority: '0.7', changefreq: 'monthly', lastmod: '2026-11-26T17:47:53.000Z' },
   { path: '/blog/ansiedad-cronica-herramientas', section: 'blog', priority: '0.7', changefreq: 'monthly', lastmod: '2026-11-26T17:47:53.000Z' },
   { path: '/blog/dermatologia-acne-adulto', section: 'blog', priority: '0.7', changefreq: 'monthly', lastmod: '2026-11-26T17:47:53.000Z' },
-  { path: '/blog/historia-clinica-digital', section: 'blog', priority: '0.7', changefreq: 'monthly', lastmod: '2026-11-26T17:47:53.000Z' },
+  { path: '/blog/historia-clinica-digital', priority: '0.7', changefreq: 'monthly' },
   { path: '/blog/certificado-medico-digital-validez', section: 'blog', priority: '0.8', changefreq: 'monthly', lastmod: '2026-12-05T22:45:38.000Z' },
   { path: '/blog/empleador-rechaza-certificado-medico-telemedicina-validez', section: 'blog', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-26T17:47:53.000Z' },
   { path: '/blog/certificados-medicos-truchos-telegram-peligros-legales', section: 'blog', priority: '0.85', changefreq: 'monthly', lastmod: '2026-11-26T17:47:53.000Z' },
@@ -169,6 +204,12 @@ export const ROUTES: Array<{
   { path: '/privacidad', section: 'pages', priority: '0.4', changefreq: 'yearly', lastmod: '2026-11-26T17:47:53.000Z' },
   { path: '/terms', section: 'pages', priority: '0.4', changefreq: 'yearly', lastmod: '2026-11-26T17:47:53.000Z' },
 ];
+
+export const ROUTES: SitemapRoute[] = ROUTE_DEFINITIONS.map((route) => ({
+  ...route,
+  section: route.section ?? resolveStaticSitemapSection(route.path),
+  lastmod: route.lastmod ?? BASELINE_STATIC_LASTMOD,
+}));
 
 export function resolveLatestLastmod(
   entries: ReadonlyArray<{ lastmod?: string }>,
