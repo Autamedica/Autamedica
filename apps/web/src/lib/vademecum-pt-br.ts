@@ -1272,6 +1272,7 @@ export function formatIsoDatePt(iso: string | null | undefined): string {
 
 function buildPtValidatorReviewedByEntry(validator: {
   doctor_id: string;
+  public_profile_slug?: string | null;
   first_name?: string | null;
   last_name?: string | null;
   full_name: string;
@@ -1293,6 +1294,7 @@ function buildPtValidatorReviewedByEntry(validator: {
     url: `${SITE_ORIGIN}${buildDoctorProfileHref({
       id: validator.doctor_id,
       care_country: validator.care_country,
+      public_profile_slug: validator.public_profile_slug,
       first_name: validator.first_name,
       last_name: validator.last_name,
       full_name: validator.full_name,

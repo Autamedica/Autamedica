@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CheckCircle2, ExternalLink, Loader2, Save } from 'lucide-react'
 import type { Locale } from '@/i18n/index'
+import { buildCleanDoctorProfileHref } from '@/lib/doctors/public-profile-view'
 import { mapDoctorApiError } from '@/lib/doctors/services/doctor-link-state'
 
 type PublicProfileEditorData = {
@@ -24,6 +25,7 @@ type PublicProfileEditorData = {
   professional_experience?: unknown
   academic_activity?: unknown
   public_profile_enabled: boolean
+  public_profile_slug?: string | null
   public_profile_accepts_consultations?: boolean | null
   public_profile_headline?: string | null
   public_profile_published_at?: string | null
@@ -64,15 +66,6 @@ function entriesToText(value: unknown): string {
 
 function toLines(value: string): string[] {
   return value.split('\n').map((entry) => entry.trim()).filter(Boolean)
-}
-
-function slugify(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
 }
 
 export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } = {}) {
@@ -157,9 +150,13 @@ export function PublicProfileEditor({ locale: propLocale }: { locale?: Locale } 
   }, [load, propLocale])
 
   const previewPath = useMemo(() => {
-    if (!profile?.care_country) return ''
-    const fullName = [profile.first_name, profile.last_name].filter(Boolean).join(' ')
-    return '/' + profile.care_country.toLowerCase() + '/medicos/' + (slugify(fullName) || 'perfil') + '-' + profile.id
+    if (profile?.care_country !== 'AR' && profile?.care_country !== 'BR') return ''
+    return buildCleanDoctorProfileHref({
+      care_country: profile.care_country,
+      public_profile_slug: profile.public_profile_slug,
+      first_name: profile.first_name,
+      last_name: profile.last_name,
+    })
   }, [profile])
 
   const formattedLicenses = useMemo(() => {

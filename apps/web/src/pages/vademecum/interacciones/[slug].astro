@@ -341,6 +341,7 @@ function getVerdictBadgeClass(verdict: string): string {
                         ? buildDoctorProfileHref({
                             id: note.doctor_id,
                             care_country: note.care_country,
+                            public_profile_slug: note.public_profile_slug,
                             first_name: note.first_name,
                             last_name: note.last_name,
                             full_name: note.full_name,
@@ -395,6 +396,7 @@ function getVerdictBadgeClass(verdict: string): string {
                         const valHref = buildDoctorProfileHref({
                           id: validator.doctor_id,
                           care_country: validator.care_country,
+                          public_profile_slug: validator.public_profile_slug,
                           first_name: validator.first_name,
                           last_name: validator.last_name,
                           full_name: validator.full_name,
