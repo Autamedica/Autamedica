@@ -4,6 +4,9 @@ import { primeRuntimeEnv, resetRuntimeEnvCache } from '@/lib/runtime-env';
 import { FarmalinkClient, FarmalinkHttpError } from './farmalink.client';
 import { claimFarmalinkIssue, recordFarmalinkIssue } from './farmalink.issue-gate';
 import { __testables, issuePrescription } from './issue-prescription.service';
+import * as pipeline from '../doctors/services/clinical-pdf-pipeline';
+import * as integrity from './prescription-integrity';
+import { rctaService } from './rcta.service';
 import * as pdfService from './pdf-prescription.service';
 
 const RX = 'bdbfd64b-4280-41b6-bb8c-630b09a0b9a5';
@@ -12,6 +15,7 @@ const ATTEMPT = '55bb9df3-e203-42a7-bef4-8a0f9cfb53e2';
 const HASH = 'a'.repeat(64);
 
 const clinical = {
+  enabled: true,
   supabase: {} as SupabaseClient,
   prescriptionId: RX,
   actorUserId: USER,
@@ -26,7 +30,10 @@ const clinical = {
     professional_address: 'CABA',
   },
   doctorName: 'Dr. Medico Prueba',
-  item: { generic_name: 'AMOXICILINA', quantity: 1, dosage: '500 MG' },
+  item: {
+    generic_name: 'AMOXICILINA', quantity: 1, dosage: '500 MG',
+    farmalink: { codProducto: '00123', codDroga: '00001' },
+  },
   patient: {
     dni: '30123456', cuil: '27301234560', birth_date: '1990-01-01', gender: 'female',
     insurance_info: { farmalink: { codEntidad: 7110, pan: '20123456786', plan: 'NO POSEE' } },
@@ -54,8 +61,7 @@ function setup() {
     FARMALINK_BASIC_PASSWORD: 'fake-pass',
     FARMALINK_ORG_ID: '182',
     FARMALINK_IP_ORIGIN: '8.8.8.8',
-    FARMALINK_DEFAULT_PRODUCT_CODE: '56800',
-    FARMALINK_DEFAULT_DRUG_CODE: '01033',
+    FARMALINK_BASE_URL: 'https://synthetic.invalid',
     FARMALINK_PRESCRIBER_DOCUMENT_NUMBER: '12345678',
     FARMALINK_PRESCRIBER_BIRTH_DATE: '1980-01-01',
   });
@@ -293,8 +299,7 @@ describe('Farmalink once-only persistent issue guard', () => {
         }),
       }),
     } as unknown as SupabaseClient;
-    vi.spyOn(FarmalinkClient, 'fromEnv').mockReturnValue(null);
-    expect(await __testables.registerFarmalinkIfEnabled({ ...clinical, supabase })).toMatchObject({
+    expect(await __testables.registerFarmalinkIfEnabled({ ...clinical, supabase, enabled: false })).toMatchObject({
       ok: false,
       error: { code: 'farmalink_idempotency_unavailable' },
     });
@@ -310,10 +315,139 @@ describe('Farmalink once-only persistent issue guard', () => {
         }),
       }),
     } as unknown as SupabaseClient;
-    vi.spyOn(FarmalinkClient, 'fromEnv').mockReturnValue(null);
-    expect(await __testables.registerFarmalinkIfEnabled({ ...clinical, supabase })).toMatchObject({
+    expect(await __testables.registerFarmalinkIfEnabled({ ...clinical, supabase, enabled: false })).toMatchObject({
       ok: false,
       error: { code: 'farmalink_pending_reconciliation' },
     });
+  });
+});
+
+describe('AR issuance never substitutes a local PDF for a failed Farmalink alta', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    resetRuntimeEnvCache();
+  });
+
+  function fixture(item: Record<string, unknown> = clinical.item) {
+    setup();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(pipeline, 'loadDoctorVisualAssets').mockResolvedValue({});
+    vi.spyOn(rctaService, 'registerPrescription').mockResolvedValue({
+      cuir: 'fixture', registrationId: 'fixture', timestamp: clinical.now, evidenceHash: HASH,
+    });
+    const pdf = vi.spyOn(pdfService, 'generatePrescriptionPdf').mockResolvedValue({
+      cuir: 'fixture', pdfBuffer: new Uint8Array(), pdfFilename: 'fixture.pdf', qrDataUrl: '', qrContent: 'fixture',
+    });
+    const finalize = vi.spyOn(integrity, 'finalizePrescriptionPdf').mockResolvedValue('committed');
+    const rows: Record<string, unknown> = {
+      doctors: { ...clinical.doctor, license_type: 'MN', care_country: 'AR' },
+      prescriptions: {
+        id: RX, doctor_id: clinical.doctor.id, patient_id: 'patient', status: 'draft',
+        country_code: 'AR', clinical_data: { ...clinical.clinicalData, items: [item] },
+      },
+      profiles: { first_name: 'Medico', last_name: 'Prueba', sss_validation_status: 'valid' },
+      patients: {
+        ...clinical.patient, care_country: 'AR', address: 'Fixture',
+        identity_status: 'verified_renaper', official_full_name: clinical.patientName,
+      },
+    };
+    const from = (table: string) => {
+      const single = async () => ({ data: rows[table] ?? null, error: null });
+      const q = {
+        select: () => q, eq: () => q, not: () => q, order: () => q, limit: () => q,
+        single, maybeSingle: single,
+      };
+      return q;
+    };
+    const rpc = vi.fn(async (name: string, _args: unknown) => {
+      if (name === 'license_evidence_status') return { data: 'verified', error: null };
+      if (name === 'claim_farmalink_issue') {
+        return { data: { claimed: true, attempt_id: ATTEMPT, state: 'reserved' }, error: null };
+      }
+      if (name === 'record_farmalink_issue') return { data: true, error: null };
+      throw new Error('unexpected RPC');
+    });
+    const supabase = { from, rpc, storage: {} } as unknown as SupabaseClient;
+    const issue = (flag?: string) => issuePrescription(supabase, RX, USER, {
+      PUBLIC_SUPABASE_URL: 'https://synthetic.invalid', FARMALINK_ENABLED: flag,
+    });
+    return { issue, rpc, fetchMock, pdf, finalize };
+  }
+
+  it.each(['true', '1', ' YES ', 'sí', undefined])('surfaces missing configuration with flag %s', async flag => {
+    const { issue, rpc, fetchMock, pdf, finalize } = fixture();
+    vi.spyOn(FarmalinkClient, 'fromEnv').mockImplementation(() => { throw new Error('missing'); });
+    expect(await issue(flag)).toEqual({ ok: false, error: { code: 'farmalink_missing_config' } });
+    expect(rpc).toHaveBeenCalledTimes(1); // license evidence only
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(pdf).not.toHaveBeenCalled();
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it('requires registration even if the client unexpectedly resolves to null', async () => {
+    const { issue, pdf, finalize } = fixture();
+    vi.spyOn(FarmalinkClient, 'fromEnv').mockReturnValue(null);
+    expect(await issue('true')).toEqual({ ok: false, error: { code: 'farmalink_registration_required' } });
+    expect(pdf).not.toHaveBeenCalled();
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, { codProducto: '00123' }, { codProducto: '1-23', codDroga: '1' },
+    { codProducto: '00123', codDroga: '00000' }])('rejects missing or invalid item codes %o before the claim', async farmalink => {
+    const { issue, rpc, fetchMock, pdf, finalize } = fixture({ ...clinical.item, farmalink });
+    primeRuntimeEnv({ FARMALINK_DEFAULT_PRODUCT_CODE: '123', FARMALINK_DEFAULT_DRUG_CODE: '1' });
+    expect(await issue('true')).toEqual({ ok: false, error: { code: 'farmalink_codes_missing' } });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(pdf).not.toHaveBeenCalled();
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it('propagates a non-code mapping failure without issuing locally', async () => {
+    const { issue, fetchMock, pdf, finalize } = fixture({ ...clinical.item, quantity: 0 });
+    expect(await issue('true')).toEqual({
+      ok: false, error: { code: 'farmalink_mapping_failed', details: 'items.0.quantity' },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(pdf).not.toHaveBeenCalled();
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['52', 'farmalink_rejected', 'rejected'],
+    ['00', 'farmalink_pending_reconciliation', 'unknown'],
+  ])('keeps %s without a receipt out of the PDF and commit paths', async (codigo, code, state) => {
+    const { issue, rpc, fetchMock, pdf, finalize } = fixture();
+    fetchMock.mockResolvedValueOnce(Response.json({ access_token: 'fixture' }))
+      .mockResolvedValueOnce(Response.json({ altaRecetaElectRs: { respuesta: { codigo } } }));
+    expect(await issue('true')).toMatchObject({ ok: false, error: { code } });
+    expect(rpc).toHaveBeenCalledWith('record_farmalink_issue', expect.objectContaining({ p_state: state }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(pdf).not.toHaveBeenCalled();
+    expect(finalize).not.toHaveBeenCalled();
+  });
+
+  it('only finalizes a confirmed alta with the persisted Farmalink receipt', async () => {
+    const { issue, fetchMock, finalize } = fixture();
+    fetchMock.mockResolvedValueOnce(Response.json({ access_token: 'fixture' }))
+      .mockResolvedValueOnce(Response.json({
+        altaRecetaElectRs: { respuesta: { codigo: '00' }, recElectronica: { nroRecElectronica: '12345' } },
+      }));
+    const vendor = { vendorName: 'farmalink', vendorId: '12345' };
+    expect(await issue('true')).toMatchObject({
+      ok: true, data: { ...vendor, farmalinkDispatchStatus: 'farmalink_confirmed' },
+    });
+    expect(finalize).toHaveBeenCalledWith(expect.anything(), expect.anything(),
+      expect.objectContaining({ ...vendor, attemptId: ATTEMPT }));
+  });
+
+  it('allows explicitly local issuance when disabled without contacting Farmalink', async () => {
+    const { issue, fetchMock } = fixture({ generic_name: 'Fixture' });
+    expect(await issue('false')).toMatchObject({
+      ok: true, data: { vendorName: 'autamedica_renapdis', farmalinkDispatchStatus: 'farmalink_disabled_local_issued' },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

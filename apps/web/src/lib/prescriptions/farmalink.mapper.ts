@@ -38,6 +38,12 @@ function digitsOnly(value: string | number | undefined): string | undefined {
   return digits || undefined;
 }
 
+function medicationCode(value: string, field: string): string {
+  const code = assertText(value, field);
+  if (!/^\d+$/.test(code) || /^0+$/.test(code)) throw new FarmalinkMappingError(field);
+  return code.padStart(5, '0');
+}
+
 function numberFromDigits(value: string | number | undefined, field: string): number {
   const digits = digitsOnly(value);
   if (!digits) throw new FarmalinkMappingError(field);
@@ -180,8 +186,8 @@ export function buildFarmalinkAltaRecetaRequest(
 
     return withoutUndefined({
       cantidad: positiveNumber(item.quantity, `items.${index}.quantity`),
-      codProducto: assertText(digitsOnly(item.productCode), `items.${index}.productCode`).padStart(5, '0'),
-      codDroga: assertText(digitsOnly(item.drugCode), `items.${index}.drugCode`).padStart(5, '0'),
+      codProducto: medicationCode(item.productCode, `items.${index}.productCode`),
+      codDroga: medicationCode(item.drugCode, `items.${index}.drugCode`),
       textoGenerico: assertText(item.genericText, `items.${index}.genericText`),
       generico: boolFlag(item.generic, 'S'),
       recomendacionMedica: boolFlag(item.brandRecommended, 'N'),

@@ -82,7 +82,7 @@ export function checkDirectPrescriptionIssuance(input: {
 
   // Argentina permits direct attributable electronic issuance through
   // AutaMedica RENAPDIS (CUIR 0268) even when Farmalink governance/integration
-  // is disabled or degraded; professional REFEPS/SSS + visual assets apply.
+  // is disabled. When enabled, issuance requires a confirmed Farmalink alta.
   return { ok: true, country };
 }
 

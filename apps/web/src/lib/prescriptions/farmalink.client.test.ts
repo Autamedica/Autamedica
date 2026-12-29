@@ -246,6 +246,12 @@ describe('FarmalinkClient', () => {
     expect(fetchMock.mock.calls[1][1].signal).toBeInstanceOf(AbortSignal);
   });
 
+  it.each(['', '  ', 'invalid', '1'.repeat(33)])('does not accept an unusable receipt %s', (number) => {
+    expect(extractFarmalinkAltaResult({
+      altaRecetaElectRs: { respuesta: { codigo: '00' }, recElectronica: { nroRecElectronica: number } },
+    }).approved).toBe(false);
+  });
+
   it('never approves a successful functional code without a recipe number', () => {
     expect(extractFarmalinkAltaResult({altaRecetaElectRs:{respuesta:{codigo:'00'}}}).approved).toBe(false);
   });

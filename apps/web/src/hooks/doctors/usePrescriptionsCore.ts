@@ -29,8 +29,7 @@ export interface IssuanceResult {
   signatureMethod?: 'ac_external' | 'electronic_simple' | 'electronic_verified';
   farmalinkDispatchStatus?:
     | 'farmalink_confirmed'
-    | 'farmalink_credentials_pending'
-    | 'farmalink_unavailable_local_issued'
+    | 'farmalink_disabled_local_issued'
     | 'not_applicable';
   farmalinkDispatchNote?: string;
 }

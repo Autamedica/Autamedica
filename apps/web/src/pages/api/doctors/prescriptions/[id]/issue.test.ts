@@ -131,6 +131,33 @@ describe('Farmalink ambiguous issuance failure contract', () => {
     expect(mocks.issue).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['farmalink_missing_config', 409, 'configuración'],
+    ['farmalink_codes_missing', 400, 'codProducto y codDroga'],
+    ['farmalink_mapping_failed', 400, 'datos de la receta'],
+    ['farmalink_rejected', 409, 'rechazó'],
+    ['farmalink_registration_required', 409, 'no confirmó'],
+    ['farmalink_idempotency_unavailable', 409, 'No vuelvas a emitirla'],
+  ] as const)('makes %s visible without provider payloads', async (code, status, message) => {
+    mocks.issue.mockResolvedValue({ ok: false, error: {
+      code, responseCode: 'synthetic-provider-detail',
+      ...(code === 'farmalink_mapping_failed' ? { details: 'affiliate.cuil' } : {}),
+    } });
+    const response = await run();
+    const body = await response.json();
+    expect(response.status).toBe(status);
+    expect(body.error.message).toContain('Farmalink');
+    expect(body.error.message).toContain(message);
+    expect(body.error.details).toEqual({
+      errorCode: code, ...(code === 'farmalink_mapping_failed' ? { detail: 'affiliate.cuil' } : {}),
+    });
+    expect(mocks.auditInsert).toHaveBeenCalledWith(expect.objectContaining({
+      metadata: expect.objectContaining({ error_code: code, provider: 'farmalink' }),
+    }));
+    expect(JSON.stringify([body, mocks.auditInsert.mock.calls, mocks.capture.mock.calls]))
+      .not.toContain('synthetic-provider-detail');
+  });
+
   it('returns an actionable message and records Sentry plus a sanitized audit event', async () => {
     const response = await run();
 

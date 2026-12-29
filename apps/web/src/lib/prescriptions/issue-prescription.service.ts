@@ -19,7 +19,7 @@ import {
   hasEligibleProfessionalPadesCertificate,
   resolveDoctorCanonicalCountry,
 } from './prescription-issuance-gate';
-import { FarmalinkClient, resolveFarmalinkConfig } from './farmalink.client';
+import { FarmalinkClient, isFarmalinkEnabled, resolveFarmalinkConfig } from './farmalink.client';
 import { finalizePrescriptionPdf, prescriptionPdfUrl, sha256BytesHex } from './prescription-integrity';
 import { claimFarmalinkIssue, recordFarmalinkIssue } from './farmalink.issue-gate';
 import { resolvePrescriptionProviderRoute } from './prescription-provider-route';
@@ -45,6 +45,10 @@ import {
 } from './strict-validation';
 
 interface ClinicalItem {
+  catalog_country?: string;
+  catalog_item_id?: string | null;
+  catalog_version?: string;
+  free_text_exception?: boolean;
   generic_name?: string;
   commercial_name?: string;
   dosage?: string;
@@ -120,8 +124,7 @@ function resolveInsurancePlan(insuranceInfo: unknown): string | undefined {
 
 export type FarmalinkDispatchStatus =
   | 'farmalink_confirmed'
-  | 'farmalink_credentials_pending'
-  | 'farmalink_unavailable_local_issued'
+  | 'farmalink_disabled_local_issued'
   | 'not_applicable';
 
 export interface IssuanceResult {
@@ -139,29 +142,15 @@ export interface IssuanceResult {
   farmalinkDispatchNote?: string;
 }
 
-function resolveFarmalinkDispatchState(input: {
-  country: string | null;
-  farmalinkEnabled: boolean;
-  externalRegistration: FarmalinkRegistration | undefined;
-  fallbackReason?: string;
-  runtimeEnv?: Record<string, unknown>;
-}): { status: FarmalinkDispatchStatus; note?: string } {
-  if (input.country !== 'AR') {
-    return { status: 'not_applicable' };
-  }
-  if (input.externalRegistration) {
-    return { status: 'farmalink_confirmed' };
-  }
-  const config = resolveFarmalinkConfig(input.runtimeEnv);
-  if (!input.farmalinkEnabled || config.missing.length > 0 || input.fallbackReason === 'farmalink_missing_config') {
-    return {
-      status: 'farmalink_credentials_pending',
-      note: 'Receta emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink producción queda pendiente porque las credenciales de producción de Farmalink todavía no fueron entregadas; la receta se conserva y podrás reintentar el envío cuando estén activas.',
-    };
-  }
+function resolveFarmalinkDispatchState(
+  country: string | null,
+  registration: FarmalinkRegistration | undefined,
+): { status: FarmalinkDispatchStatus; note?: string } {
+  if (country !== 'AR') return { status: 'not_applicable' };
+  if (registration) return { status: 'farmalink_confirmed' };
   return {
-    status: 'farmalink_unavailable_local_issued',
-    note: 'Receta emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink no pudo completarse en este intento; la receta se conserva para reintento.',
+    status: 'farmalink_disabled_local_issued',
+    note: 'Receta emitida en AutaMedica (ReNaPDiS 0268). Farmalink está deshabilitado. La receta no se envió a esa red.',
   };
 }
 
@@ -207,6 +196,7 @@ export type IssuanceError =
   | { code: 'update_failed'; details?: string }
   | { code: 'audit_log_failed'; details?: string }
   | { code: 'farmalink_missing_config' }
+  | { code: 'farmalink_codes_missing' }
   | { code: 'farmalink_mapping_failed'; details?: string }
   | { code: 'farmalink_registration_failed' }
   | { code: 'farmalink_rejected'; responseCode?: string }
@@ -282,19 +272,8 @@ function canIssueWithPrescriberValidationStatus(status?: string | null): boolean
   return status === 'valid' || status === 'exempt';
 }
 
-function shouldRegisterFarmalink(country: string | null, farmalinkEnabled = true): boolean {
-  return country === 'AR' && farmalinkEnabled;
-}
-
-function farmalinkRegistrationRequired(
-  _country: string | null,
-  _registration: FarmalinkRegistration | undefined,
-): boolean {
-  return false;
-}
-
 interface FarmalinkRegistration {
-  attemptId?: string;
+  attemptId: string;
   vendorName: 'farmalink';
   genericMode: 'S' | 'N';
   vendorId: string;
@@ -367,6 +346,51 @@ function firstText(...values: Array<string | null | undefined>): string | undefi
   return values.find((value): value is string => typeof value === 'string' && value.trim().length > 0)?.trim();
 }
 
+interface FarmalinkArPresentation {
+  catalogItemId: string;
+  catalogVersion: string;
+  genericName: string;
+  dosage: string;
+  presentation: string;
+  commercialName?: string;
+  codProducto: string;
+  codDroga: string;
+}
+
+// Populate only from the authorized AR crosswalk. The homologation examples
+// in docs/integrations/farmalink-homologacion.md are TEST receipts, not a catalog.
+const FARMALINK_AR_PRESENTATIONS: readonly FarmalinkArPresentation[] = [];
+
+function resolveFarmalinkArCodes(
+  item: ClinicalItem,
+  metadata: UnknownRecord | undefined,
+  catalog: readonly FarmalinkArPresentation[] = FARMALINK_AR_PRESENTATIONS,
+): { productCode: string; drugCode: string } {
+  if (item.catalog_country && item.catalog_country !== 'AR') {
+    throw new FarmalinkMappingError('items.0.catalogCountry');
+  }
+
+  // A catalog selection must resolve as a unit. Never substitute legacy
+  // metadata for a missing presentation or infer codes from free text.
+  if (item.free_text_exception) throw new FarmalinkMappingError('items.0.farmalinkCodes');
+  if (item.catalog_country === 'AR') {
+    const matches = catalog.filter(entry =>
+      entry.catalogItemId === item.catalog_item_id && entry.catalogVersion === item.catalog_version
+      && entry.genericName === item.generic_name && entry.dosage === item.dosage
+      && entry.presentation === item.presentation && entry.commercialName === item.commercial_name);
+    const match = matches[0];
+    if (matches.length === 1 && match) {
+      return { productCode: match.codProducto, drugCode: match.codDroga };
+    }
+  } else if (!item.catalog_item_id && !item.catalog_version) {
+    // Older prescriptions may already contain both identifiers on the item.
+    const productCode = readString(metadata, ['productCode', 'product_code', 'codProducto', 'cod_producto']);
+    const drugCode = readString(metadata, ['drugCode', 'drug_code', 'codDroga', 'cod_droga']);
+    if (productCode && drugCode) return { productCode, drugCode };
+  }
+  throw new FarmalinkMappingError('items.0.farmalinkCodes');
+}
+
 function buildFarmalinkPrescriptionMapInput(input: {
   clinicalData: ClinicalData;
   doctor: IssueDoctor;
@@ -386,8 +410,8 @@ function buildFarmalinkPrescriptionMapInput(input: {
   const credential = readRecord(farmalink, ['credential', 'credencial', 'affiliate', 'afiliado']);
   const prescriber = readRecord(farmalink, ['prescriber', 'medico']);
   const itemConfig = asRecord(input.item.farmalink)
-    ?? readRecord(farmalink, ['item', 'defaultItem', 'default_item'])
-    ?? asRecord(Array.isArray(farmalink?.items) ? farmalink?.items[0] : undefined);
+    ?? (input.item.catalog_country ? undefined : readRecord(farmalink, ['item'])
+      ?? asRecord(Array.isArray(farmalink?.items) ? farmalink?.items[0] : undefined));
 
   const insurance = asRecord(input.patient.insurance_info);
   const insuranceFarmalink = readRecord(insurance, ['farmalink', 'farmalink_credential']);
@@ -486,14 +510,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
     items: [
       {
         quantity: input.item.quantity ?? 1,
-        productCode: firstText(
-          readString(itemConfig, ['productCode', 'product_code', 'codProducto', 'cod_producto']),
-          readEnv(['FARMALINK_DEFAULT_PRODUCT_CODE']),
-        ) ?? '',
-        drugCode: firstText(
-          readString(itemConfig, ['drugCode', 'drug_code', 'codDroga', 'cod_droga']),
-          readEnv(['FARMALINK_DEFAULT_DRUG_CODE']),
-        ) ?? '',
+        ...resolveFarmalinkArCodes(input.item, itemConfig),
         genericText: firstText(
           readString(itemConfig, ['genericText', 'generic_text', 'textoGenerico', 'texto_generico']),
           [input.item.generic_name, input.item.dosage, input.item.presentation].filter(Boolean).join(' '),
@@ -507,6 +524,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
 }
 
 async function registerFarmalinkIfEnabled(input: {
+  enabled: boolean;
   supabase: SupabaseClient;
   prescriptionId: string;
   actorUserId: string;
@@ -524,17 +542,8 @@ async function registerFarmalinkIfEnabled(input: {
   registrationId?: string | null;
   dispensationOrder?: Record<string, unknown>;
 }): Promise<{ ok: true; registration: FarmalinkRegistration | null } | { ok: false; error: IssuanceError }> {
-  let client: FarmalinkClient | null;
-  try {
-    client = FarmalinkClient.fromEnv(input.runtimeEnv);
-  } catch (error) {
-    logger.error('[issuePrescription] Farmalink config missing', {
-      errorName: error instanceof Error ? error.name : 'unknown',
-    });
-    return { ok: false, error: { code: 'farmalink_missing_config' } };
-  }
-
-  if (!client) {
+  // A switch change must not turn an earlier uncertain alta into a local issue.
+  if (!input.enabled) {
     try {
       const { data: existing, error } = await input.supabase
         .from('farmalink_issue_attempts')
@@ -548,6 +557,18 @@ async function registerFarmalinkIfEnabled(input: {
       return { ok: false, error: { code: 'farmalink_idempotency_unavailable' } };
     }
   }
+
+  let client: FarmalinkClient | null;
+  try {
+    client = FarmalinkClient.fromEnv(input.runtimeEnv);
+  } catch (error) {
+    logger.error('[issuePrescription] Farmalink config missing', {
+      errorName: error instanceof Error ? error.name : 'unknown',
+    });
+    return { ok: false, error: { code: 'farmalink_missing_config' } };
+  }
+
+  if (!client) return { ok: false, error: { code: 'farmalink_registration_required' } };
 
   let request: FarmalinkAltaRecetaRequest;
   try {
@@ -564,6 +585,9 @@ async function registerFarmalinkIfEnabled(input: {
       field,
       errorName: error instanceof Error ? error.name : 'unknown',
     });
+    if (field === 'items.0.farmalinkCodes' || field === 'items.0.productCode' || field === 'items.0.drugCode') {
+      return { ok: false, error: { code: 'farmalink_codes_missing' } };
+    }
     return { ok: false, error: { code: 'farmalink_mapping_failed', details: field } };
   }
 
@@ -637,7 +661,6 @@ async function registerFarmalinkIfEnabled(input: {
       if (!explicitRejection) return { ok: false, error: { code: 'farmalink_pending_reconciliation' } };
       logger.warn('[issuePrescription] Farmalink rejected AltaReceta', {
         responseCode: result.responseCode,
-        reference: result.reference,
       });
       return {
         ok: false,
@@ -833,7 +856,7 @@ export async function issuePrescription(
     ufBrazil: doctor.uf_brazil,
   });
   
-  const farmalinkEnabled = runtimeEnv?.FARMALINK_ENABLED === 'true';
+  const farmalinkEnabled = isFarmalinkEnabled(runtimeEnv);
   const allowBrazilInternalPades = runtimeEnv?.BR_ALLOW_INTERNAL_PADES_ISSUANCE === 'true';
   const requireExternalAc = runtimeEnv?.FARMALINK_REQUIRE_EXTERNAL_AC !== 'false';
   const issuanceGate = checkDirectPrescriptionIssuance({
@@ -1111,9 +1134,9 @@ export async function issuePrescription(
   }
 
   let externalRegistration: FarmalinkRegistration | undefined;
-  let farmalinkFallbackReason: string | undefined;
-  if (shouldRegisterFarmalink(prescriptionCountry, farmalinkEnabled)) {
+  if (providerRoute.provider === 'farmalink') {
     const farmalinkRegistration = await registerFarmalinkIfEnabled({
+      enabled: farmalinkEnabled,
       supabase,
       prescriptionId,
       actorUserId: userId,
@@ -1131,33 +1154,14 @@ export async function issuePrescription(
       registrationId: internalRctaRegistrationId,
       dispensationOrder,
     });
-    if (farmalinkRegistration.ok === false) {
-      if (
-        farmalinkRegistration.error.code === 'farmalink_pending_reconciliation' ||
-        farmalinkRegistration.error.code === 'farmalink_idempotency_unavailable'
-      ) {
-        return fail(farmalinkRegistration.error);
-      }
-      farmalinkFallbackReason = farmalinkRegistration.error.code;
-      logger.warn('[issuePrescription] Farmalink pre-send unavailable, falling back to autamedica_renapdis', {
-        prescriptionId,
-        reason: farmalinkRegistration.error.code,
-      });
-    } else if (farmalinkRegistration.registration) {
-      externalRegistration = farmalinkRegistration.registration;
+    if (farmalinkRegistration.ok === false) return fail(farmalinkRegistration.error);
+    if (farmalinkEnabled && !farmalinkRegistration.registration) {
+      return fail({ code: 'farmalink_registration_required' });
     }
+    externalRegistration = farmalinkRegistration.registration ?? undefined;
   }
 
-  if (farmalinkRegistrationRequired(prescriptionCountry, externalRegistration)) {
-    return fail({ code: 'farmalink_registration_required' });
-  }
-  const farmalinkDispatch = resolveFarmalinkDispatchState({
-    country: prescriptionCountry,
-    farmalinkEnabled,
-    externalRegistration,
-    fallbackReason: farmalinkFallbackReason,
-    runtimeEnv,
-  });
+  const farmalinkDispatch = resolveFarmalinkDispatchState(prescriptionCountry, externalRegistration);
   const vendorName =
     externalRegistration?.vendorName ??
     (prescriptionCountry === 'AR' ? 'autamedica_renapdis' : 'autamedica_br_pades');
@@ -1418,8 +1422,7 @@ export async function regenerateIssuedPrescriptionPdf(
 
 export const __testables = {
   registerFarmalinkIfEnabled,
-  shouldRegisterFarmalink,
-  farmalinkRegistrationRequired,
+  resolveFarmalinkArCodes,
   resolveFarmalinkDispatchState,
   buildFarmalinkPrescriptionMapInput,
   canIssueWithPrescriberValidationStatus,

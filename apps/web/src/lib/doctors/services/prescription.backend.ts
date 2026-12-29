@@ -593,7 +593,12 @@ function buildClinicalDataFromPayload(
       }
     : null;
 
-  const resolvedVademecumRef = payload.vademecum_ref ?? (current?.vademecum_ref as Prescription["vademecum_ref"] | undefined) ?? null;
+  // A correction must not reuse a different medication's catalog reference.
+  const sameMedication = current?.medication_name === payload.medication_name
+    && (current?.dosage ?? "") === (payload.dosage ?? "");
+  const resolvedVademecumRef = payload.vademecum_ref === undefined && sameMedication
+    ? current?.vademecum_ref as Prescription["vademecum_ref"]
+    : payload.vademecum_ref;
 
   const clinicalData = {
     ...current,
@@ -622,7 +627,7 @@ function buildClinicalDataFromPayload(
           : {}),
       },
     ],
-    ...(resolvedVademecumRef ? { vademecum_ref: resolvedVademecumRef } : {}),
+    vademecum_ref: resolvedVademecumRef ?? null,
     dosage: payload.dosage ?? "",
     frequency: payload.frequency ?? "",
     duration: payload.duration ?? "",
@@ -1189,6 +1194,7 @@ export const doctorPrescriptionBackendService = {
     const mergedPayload: DoctorPrescriptionWritePayload = {
       patient_id: currentPrescription.patient_id,
       medication_name: updates.medication_name ?? currentPrescription.medication_name,
+      vademecum_ref: updates.vademecum_ref,
       dosage: updates.dosage ?? currentPrescription.dosage,
       frequency: updates.frequency ?? currentPrescription.frequency,
       duration: updates.duration ?? currentPrescription.duration,
@@ -1232,6 +1238,7 @@ export const doctorPrescriptionBackendService = {
 };
 
 export const __testables = {
+  buildClinicalDataFromPayload,
   applyFilters,
   mapCoreRowToPrescription,
   mapClinicalStatusToCoreStatus,

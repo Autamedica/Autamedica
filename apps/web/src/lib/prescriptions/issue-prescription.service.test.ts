@@ -25,6 +25,7 @@ const patient = {
 };
 
 const item = {
+  farmalink: { codProducto: '123', codDroga: '1' },
   generic_name: 'AMOXICILINA',
   commercial_name: 'Amoxidal',
   dosage: '500 MG',
@@ -48,8 +49,6 @@ describe('issuePrescription Farmalink wiring', () => {
       FARMALINK_HOMOLOGATION_PLAN: 'NO POSEE',
       FARMALINK_PRESCRIBER_BIRTH_DATE: '1980-01-01',
       FARMALINK_PRESCRIBER_DOCUMENT_NUMBER: '22333444',
-      FARMALINK_DEFAULT_PRODUCT_CODE: '123',
-      FARMALINK_DEFAULT_DRUG_CODE: '1',
     });
 
     const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
@@ -84,7 +83,7 @@ describe('issuePrescription Farmalink wiring', () => {
       });
   });
 
-  it('lets clinical Farmalink metadata override generic env defaults', () => {
+  it('maps a legacy single item and credential without overriding the server organization', () => {
     primeRuntimeEnv({
       FARMALINK_ORG_ID: '182',
       FARMALINK_IP_ORIGIN: '8.8.8.8',
@@ -92,8 +91,6 @@ describe('issuePrescription Farmalink wiring', () => {
       FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
       FARMALINK_PRESCRIBER_BIRTH_DATE: '1980-01-01',
       FARMALINK_PRESCRIBER_DOCUMENT_NUMBER: '22333444',
-      FARMALINK_DEFAULT_PRODUCT_CODE: '123',
-      FARMALINK_DEFAULT_DRUG_CODE: '1',
     });
 
     const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
@@ -108,7 +105,7 @@ describe('issuePrescription Farmalink wiring', () => {
       },
       doctor,
       doctorName: 'Dr. Eduardo Marques',
-      item,
+      item: { ...item, farmalink: undefined, generic_name: 'IBUPROFENO', dosage: '400 MG' },
       patient,
       patientName: 'Maria Gonzalez',
       now: '2026-05-18T12:00:00.000Z',
@@ -133,8 +130,6 @@ describe('issuePrescription Farmalink wiring', () => {
       FARMALINK_IP_ORIGIN: '8.8.8.8',
       FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
       FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
-      FARMALINK_DEFAULT_PRODUCT_CODE: '123',
-      FARMALINK_DEFAULT_DRUG_CODE: '1',
     });
 
     const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
@@ -168,8 +163,6 @@ describe('issuePrescription Farmalink wiring', () => {
       FARMALINK_IP_ORIGIN: '8.8.8.8',
       FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
       FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
-      FARMALINK_DEFAULT_PRODUCT_CODE: '123',
-      FARMALINK_DEFAULT_DRUG_CODE: '1',
     });
 
     const doctorWithLeakedMemedField = {
@@ -217,7 +210,7 @@ describe('Farmalink branded PDF contract', () => {
       clinicalData: { diagnosis: 'TEST' },
       doctor,
       doctorName: 'Dr. Test Prescriber',
-      item: { ...item, farmalink: { generic: true } },
+      item: { ...item, farmalink: { ...item.farmalink, generic: true } },
       patient,
       patientName: 'Test Patient',
       now: '2026-11-03T12:00:00.000Z',
@@ -227,67 +220,41 @@ describe('Farmalink branded PDF contract', () => {
   });
 });
 
-describe('prescription jurisdiction routing', () => {
-  it('keeps Farmalink registration exclusive to Argentina when enabled and permits fallback when off', () => {
-    expect(__testables.shouldRegisterFarmalink('AR')).toBe(true);
-    expect(__testables.shouldRegisterFarmalink('AR', false)).toBe(false);
-    expect(__testables.shouldRegisterFarmalink('BR')).toBe(false);
-    expect(__testables.farmalinkRegistrationRequired('BR', undefined)).toBe(false);
-    expect(__testables.farmalinkRegistrationRequired('AR', undefined)).toBe(false);
-    expect(__testables.farmalinkRegistrationRequired('AR', {
-      vendorName: 'farmalink',
-      vendorId: '12345',
-      affiliateCuil: '27-30123456-8',
-      affiliateCredential: { pan: '20123456786', plan: 'NO POSEE', codEntidad: 7110 },
-      externalPrescription: undefined,
-      genericMode: 'S',
-      result: {} as never,
-    })).toBe(false);
+describe('Farmalink AR presentation lookup', () => {
+  const ref = {
+    catalog_country: 'AR', catalog_item_id: 'fixture', catalog_version: 'v1',
+    generic_name: 'Fixture', dosage: '500 MG', presentation: 'Comprimidos',
+  };
+  const row = {
+    catalogItemId: 'fixture', catalogVersion: 'v1',
+    genericName: 'Fixture', dosage: '500 MG', presentation: 'Comprimidos',
+    codProducto: '00123', codDroga: '00001',
+  };
+
+  it('matches a single exact presentation and preserves both leading zeroes', () => {
+    expect(__testables.resolveFarmalinkArCodes(ref, undefined, [row]))
+      .toEqual({ productCode: '00123', drugCode: '00001' });
   });
 
-  it('reports honest Farmalink dispatch status without faking confirmation when production credentials are pending', () => {
-    const pendingDisabled = __testables.resolveFarmalinkDispatchState({
-      country: 'AR',
-      farmalinkEnabled: false,
-      externalRegistration: undefined,
-      runtimeEnv: {},
-    });
-    expect(pendingDisabled.status).toBe('farmalink_credentials_pending');
-    expect(pendingDisabled.note).toContain('ReNaPDiS 0268');
-    expect(pendingDisabled.note).toContain('credenciales de producción');
+  it.each([
+    { catalog_country: 'BR' }, { catalog_version: 'v2' }, { catalog_item_id: null },
+    { free_text_exception: true }, { generic_name: 'Other' }, { dosage: '250 MG' },
+    { presentation: 'Other' }, { commercial_name: 'Other' },
+  ])('does not infer Farmalink codes for %o', (change) => {
+    expect(() => __testables.resolveFarmalinkArCodes({ ...ref, ...change }, undefined, [row])).toThrow();
+  });
 
-    const pendingMissingCreds = __testables.resolveFarmalinkDispatchState({
-      country: 'AR',
-      farmalinkEnabled: true,
-      externalRegistration: undefined,
-      fallbackReason: 'farmalink_missing_config',
-      runtimeEnv: { FARMALINK_ENABLED: 'true' },
-    });
-    expect(pendingMissingCreds.status).toBe('farmalink_credentials_pending');
+  it('rejects ambiguous matches and partial pairs instead of mixing sources', () => {
+    expect(() => __testables.resolveFarmalinkArCodes(ref, undefined, [row, row])).toThrow();
+    expect(() => __testables.resolveFarmalinkArCodes({}, { codDroga: '1' }, [row])).toThrow();
+    expect(() => __testables.resolveFarmalinkArCodes(ref, item.farmalink, [])).toThrow();
+  });
 
-    const confirmed = __testables.resolveFarmalinkDispatchState({
-      country: 'AR',
-      farmalinkEnabled: true,
-      externalRegistration: {
-        vendorName: 'farmalink',
-        vendorId: '12345',
-        affiliateCuil: '27301234568',
-        affiliateCredential: { pan: '20123456786', plan: 'NO POSEE', codEntidad: 7110 },
-        externalPrescription: undefined,
-        genericMode: 'S',
-        result: {} as never,
-      },
-      runtimeEnv: {},
+  it('distinguishes local-only AR issuance from unrelated jurisdictions', () => {
+    expect(__testables.resolveFarmalinkDispatchState('AR', undefined)).toEqual({
+      status: 'farmalink_disabled_local_issued', note: expect.stringContaining('no se envió'),
     });
-    expect(confirmed).toEqual({ status: 'farmalink_confirmed' });
-
-    const brazil = __testables.resolveFarmalinkDispatchState({
-      country: 'BR',
-      farmalinkEnabled: false,
-      externalRegistration: undefined,
-      runtimeEnv: {},
-    });
-    expect(brazil).toEqual({ status: 'not_applicable' });
+    expect(__testables.resolveFarmalinkDispatchState('BR', undefined)).toEqual({ status: 'not_applicable' });
   });
 });
 
