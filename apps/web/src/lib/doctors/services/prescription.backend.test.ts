@@ -53,6 +53,23 @@ describe("doctor prescription backend mappings", () => {
     expect(prescription.artifact_warning).toBeNull();
   });
 
+  it("passes the selected AR presentation to issuance and clears stale references on correction", () => {
+    const ref = {
+      country: "AR", catalog_item_id: "fixture", catalog_version: "v1", catalog_source: "fixture",
+      effective_date: "2026-01-01", active_ingredient: "Fixture", presentation: "Tabletas",
+      sale_condition: null, atc_code: null, display_text: "Fixture", free_text_exception: false,
+    } as const;
+    const current = { medication_name: "Fixture", dosage: "500 MG", vademecum_ref: ref };
+    expect(__testables.buildClinicalDataFromPayload(current)).toMatchObject({
+      items: [expect.objectContaining({
+        catalog_country: "AR", catalog_item_id: "fixture", catalog_version: "v1", presentation: "Tabletas",
+      })],
+    });
+    const changed = __testables.buildClinicalDataFromPayload({ medication_name: "Other" }, current);
+    expect(changed).toMatchObject({ vademecum_ref: null, items: [expect.objectContaining({ generic_name: "Other" })] });
+    expect(changed).not.toHaveProperty("items.0.catalog_item_id");
+  });
+
   it("requires diagnosis and dosage before saving strict-validation medications", () => {
     expect(() =>
       __testables.assertStrictPrescriptionRequirements({

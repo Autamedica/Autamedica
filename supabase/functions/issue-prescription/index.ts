@@ -230,14 +230,20 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
           ?? 'ISSUER_REJECTED',
       );
       const resolvedMessage = typeof errorObj?.message === 'string' ? errorObj.message : undefined;
-      const resolvedDetails = typeof errorObj?.details === 'string' ? errorObj.details : undefined;
+      // The mobile client displays a scalar detail for farmalink_mapping_failed.
+      const missingCodes = resolvedCode === 'farmalink_codes_missing';
+      const resolvedDetails = missingCodes ? 'codProducto y codDroga de la presentación AR'
+        : resolvedCode === 'farmalink_mapping_failed' && typeof detailsObj?.detail === 'string'
+        ? detailsObj.detail
+        : typeof errorObj?.details === 'string' ? errorObj.details : undefined;
       console.error('[issue-prescription] country issuer rejected draft', {
         countryCode, status: issueResponse.status,
         code: resolvedCode,
       });
       const preserveDraft =
         resolvedCode === 'farmalink_pending_reconciliation'
-        || resolvedCode === 'farmalink_idempotency_unavailable';
+        || resolvedCode === 'farmalink_idempotency_unavailable'
+        || resolvedCode === 'farmalink_rejected';
       if (!preserveDraft) {
         try {
           await serviceClient.from('prescriptions').delete().eq('id', draft.id).eq('status', 'draft');
@@ -248,7 +254,7 @@ async function issuePrescriptionHandler(req: Request): Promise<Response> {
       if (issueBody?.code === 'MFA_REQUIRED') return jsonResponse(issueBody, 403, cors);
       return jsonResponse({
         success: false,
-        code: resolvedCode,
+        code: missingCodes ? 'farmalink_mapping_failed' : resolvedCode,
         ...(resolvedMessage && resolvedMessage !== resolvedCode ? { error: resolvedMessage } : {}),
         ...(resolvedDetails ? { details: resolvedDetails } : {}),
         prescriptionId: draft.id,

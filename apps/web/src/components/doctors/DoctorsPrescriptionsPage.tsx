@@ -35,6 +35,7 @@ import {
   resolvePrescriptionDisplayData,
   type PrescriptionDisplayData,
 } from "@/lib/doctors/services/prescription-patient-display";
+import type { VademecumPrescriptionRef } from "@/components/doctors/medical/drug-selector-fuzzy";
 import { PrescriptionCreateModal } from "@/components/doctors/medical/PrescriptionCreateModal";
 import {
   CertificateCreateModal,
@@ -351,9 +352,9 @@ const PRESCRIPTIONS_UI_COPY: Record<"es" | "pt", PrescriptionsUiCopy> = {
     },
     dispatchBadges: {
       farmalinkConfirmed: "Farmalink confirmado",
-      renapdisPendingFarmalink: "ReNaPDiS 0268 · Farmalink prod pendiente",
+      renapdisPendingFarmalink: "ReNaPDiS 0268 · Sin confirmación de Farmalink",
       renapdisPendingFarmalinkDetail:
-        "Receta emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink producción queda pendiente porque las credenciales de producción de Farmalink todavía no fueron entregadas.",
+        "Receta emitida en AutaMedica. No consta un registro confirmado en Farmalink.",
       memedBr: "Memed BR",
     },
     dxPrefix: "Dx:",
@@ -522,9 +523,9 @@ const PRESCRIPTIONS_UI_COPY: Record<"es" | "pt", PrescriptionsUiCopy> = {
     },
     dispatchBadges: {
       farmalinkConfirmed: "Farmalink confirmado",
-      renapdisPendingFarmalink: "ReNaPDiS 0268 · Farmalink prod pendente",
+      renapdisPendingFarmalink: "ReNaPDiS 0268 · Sem confirmação da Farmalink",
       renapdisPendingFarmalinkDetail:
-        "Receita emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à rede Farmalink produção permanece pendente porque as credenciais de produção ainda não foram entregues.",
+        "Receita emitida na AutaMedica. Não há registro confirmado na Farmalink.",
       memedBr: "Memed BR",
     },
     dxPrefix: "Dx:",
@@ -553,6 +554,7 @@ const PRESCRIPTIONS_UI_COPY: Record<"es" | "pt", PrescriptionsUiCopy> = {
 type TabType = "all" | "draft" | "active" | "dispensed" | "cancelled";
 
 interface PrescriptionDraftForm {
+  vademecum_ref?: VademecumPrescriptionRef | null;
   patient_id?: UUID;
   idempotency_key?: string;
   medication_name: string;
@@ -1236,6 +1238,7 @@ export function DoctorsPrescriptionsPage({ locale: propLocale }: { locale?: Loca
       idempotency_key: p.idempotency_key,
       external_patient: p.external_patient,
       medication_name: p.medication_name,
+      vademecum_ref: p.vademecum_ref,
       dosage: p.dosage,
       frequency: p.frequency,
       duration: p.duration,

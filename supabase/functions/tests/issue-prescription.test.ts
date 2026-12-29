@@ -319,7 +319,7 @@ Deno.test("issue-prescription - legacy AR and BR issuance never fabricate signed
   }
 });
 
-type IssuanceCase = "verified-error" | "legacy-null" | "legacy-old" | "BR";
+type IssuanceCase = "verified-error" | "missing-codes" | "legacy-null" | "legacy-old" | "BR";
 
 async function exerciseIssuer(scenario: IssuanceCase) {
   DUMMY_ENV();
@@ -416,6 +416,14 @@ async function exerciseIssuer(scenario: IssuanceCase) {
     }
     if (url === "https://web.example.com/api/doctors/prescriptions/draft-rx-1/issue") {
       assertEquals(new Headers(init?.headers).get("x-issuance-proof"), "10000000-0000-4000-8000-000000000013");
+      if (scenario === "missing-codes") {
+        return Response.json({
+          success: false, error: {
+            code: "VALIDATION", message: "Faltan códigos de Farmalink.",
+            details: { errorCode: "farmalink_codes_missing" },
+          },
+        }, { status: 400 });
+      }
       if (scenario !== "verified-error") {
         return Response.json({ success: true, data: {
           id: "draft-rx-1", status: "active", signedPdfUrl: "https://synthetic.invalid/signed",
@@ -455,7 +463,7 @@ async function exerciseIssuer(scenario: IssuanceCase) {
     });
     const res = await handler(req);
     assertEquals(evidenceCalls, countryCode === "AR" ? 1 : 0);
-    if (scenario !== "verified-error") {
+    if (scenario !== "verified-error" && scenario !== "missing-codes") {
       assertEquals(res.status, 200);
       const issued = await res.json();
       assertEquals(issued.data.status, "active");
@@ -467,7 +475,8 @@ async function exerciseIssuer(scenario: IssuanceCase) {
     const body = await res.json();
     assertEquals(body.success, false);
     assertEquals(body.code, "farmalink_mapping_failed");
-    assertEquals(body.details, "prescriber.documentNumber");
+    assertEquals(body.details, scenario === "missing-codes"
+      ? "codProducto y codDroga de la presentación AR" : "prescriber.documentNumber");
     assertEquals(body.prescriptionId, "draft-rx-1");
     assertEquals(draftDeleted, true);
   } finally {
@@ -475,6 +484,8 @@ async function exerciseIssuer(scenario: IssuanceCase) {
   }
 }
 
+Deno.test("issue-prescription - surfaces missing Farmalink codes with the mobile mapping error contract",
+  () => exerciseIssuer("missing-codes"));
 Deno.test("issue-prescription - forwards nested Astro jsonFail error code and details cleanly",
   () => exerciseIssuer("verified-error"));
 for (const scenario of ["legacy-null", "legacy-old", "BR"] as const) {
@@ -482,7 +493,7 @@ for (const scenario of ["legacy-null", "legacy-old", "BR"] as const) {
     () => exerciseIssuer(scenario));
 }
 
-Deno.test("issue-prescription - preserves draft and extracts machine code on Farmalink pending reconciliation conflict", async () => {
+async function exerciseFarmalinkConflict(errorCode: string) {
   DUMMY_ENV();
   Deno.env.set("AUTAMEDICA_WEB_URL", "https://web.example.com");
   const originalFetch = globalThis.fetch;
@@ -539,7 +550,7 @@ Deno.test("issue-prescription - preserves draft and extracts machine code on Far
         error: {
           code: "CONFLICT",
           message: "Farmalink no pudo confirmar la emisión. No vuelvas a emitirla todavía; verifica su estado antes de reintentar.",
-          details: { errorCode: "farmalink_pending_reconciliation" },
+          details: { errorCode },
         },
       }), { status: 409, headers: { "Content-Type": "application/json" } });
     }
@@ -569,13 +580,18 @@ Deno.test("issue-prescription - preserves draft and extracts machine code on Far
     assertEquals(res.status, 409);
     const body = await res.json();
     assertEquals(body.success, false);
-    assertEquals(body.code, "farmalink_pending_reconciliation");
+    assertEquals(body.code, errorCode);
     assertEquals(body.prescriptionId, "draft-rx-reconcile");
     assertEquals(draftDeleted, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
-});
+}
+
+for (const code of ["farmalink_pending_reconciliation", "farmalink_rejected"]) {
+  Deno.test(`issue-prescription - preserves draft and machine code on ${code}`,
+    () => exerciseFarmalinkConflict(code));
+}
 
 Deno.test("issue-prescription - forwards Farmalink credentials pending status and ReNaPDiS 0268 provenance on AR success", async () => {
   DUMMY_ENV();

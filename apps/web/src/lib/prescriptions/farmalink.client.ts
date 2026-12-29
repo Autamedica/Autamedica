@@ -56,7 +56,7 @@ function readEnv(source: RuntimeEnvRecord, key: string, defaultValue?: string): 
   return defaultValue;
 }
 
-function readEnabled(source: RuntimeEnvRecord): boolean {
+export function isFarmalinkEnabled(source: RuntimeEnvRecord): boolean {
   return ['true', '1', 'yes', 'si', 'sí'].includes(
     (readEnv(source, 'FARMALINK_ENABLED', 'false') ?? '').trim().toLowerCase(),
   );
@@ -76,7 +76,7 @@ export function resolveFarmalinkConfig(runtimeEnv?: RuntimeEnvRecord): Farmalink
     || readEnv(runtimeEnv, 'CF_PAGES_BRANCH') === 'main';
 
   const config = {
-    enabled: readEnabled(runtimeEnv),
+    enabled: isFarmalinkEnabled(runtimeEnv),
     baseUrl: readEnv(
       runtimeEnv,
       'FARMALINK_BASE_URL',
@@ -184,7 +184,10 @@ function requireConfig(config: FarmalinkResolvedConfig): FarmalinkClientConfig {
 export function extractFarmalinkAltaResult(raw: FarmalinkAltaRecetaResponse): FarmalinkAltaResult {
   const response = raw.altaRecetaElectRs;
   const respuesta = response?.respuesta;
-  const nroRecElectronica = response?.recElectronica?.nroRecElectronica?.trim();
+  // Match the receipt contract enforced by finalize_prescription_pdf.
+  const number = response?.recElectronica?.nroRecElectronica;
+  const nroRecElectronica = typeof number === 'string' && /^\d{1,32}$/.test(number.trim())
+    ? number.trim() : undefined;
 
   return {
     approved: (respuesta?.codigo === '00' || respuesta?.codigo === '0') && Boolean(nroRecElectronica),

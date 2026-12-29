@@ -8,16 +8,28 @@ import type { APIRoute } from 'astro';
 import { logger } from '@autamedica/shared';
 import { withAuthRole, DOCTOR_ROLES, isAuthed } from '@/lib/api-auth';
 import { jsonOk, badRequest, forbidden, internalError, conflict } from '@/lib/api-helpers';
-import { issuePrescription } from '@/lib/prescriptions/issue-prescription.service';
+import { issuePrescription, type IssuanceError } from '@/lib/prescriptions/issue-prescription.service';
 import { createAstroAdminClient } from '@/lib/supabase';
 import { captureSentryException } from '@/lib/observability/sentry';
 import { recordClinicalFailureAudit } from '@/lib/observability/clinical-failure-audit';
+
+const farmalinkMessages = {
+  farmalink_missing_config: 'Falta completar la configuración de Farmalink. No se emitió la receta.',
+  farmalink_codes_missing: 'Faltan códigos válidos de Farmalink (codProducto y codDroga) para esta presentación de Argentina. No se emitió la receta.',
+  farmalink_mapping_failed: 'Revisa los datos de la receta requeridos por Farmalink. No se emitió la receta.',
+  farmalink_registration_required: 'Farmalink no confirmó el registro. Verifica el estado antes de reintentar.',
+  farmalink_registration_failed: 'Falló el registro en Farmalink. Verifica el estado antes de reintentar.',
+  farmalink_rejected: 'Farmalink rechazó la receta. Consulta con soporte antes de volver a emitirla.',
+  farmalink_pending_reconciliation: 'Farmalink no pudo confirmar la emisión. No vuelvas a emitirla hasta verificar su estado.',
+  farmalink_idempotency_unavailable: 'No se pudo verificar si ya existe un alta en Farmalink. No vuelvas a emitirla hasta verificar su estado.',
+  farmalink_governance_disabled: 'Farmalink está deshabilitado.',
+} satisfies Record<Extract<IssuanceError['code'], `farmalink_${string}`>, string>;
 
 async function reportFarmalinkIssueFailure(
   admin: ReturnType<typeof createAstroAdminClient>,
   actorUserId: string,
   prescriptionId: string,
-  errorCode: 'farmalink_pending_reconciliation' | 'farmalink_idempotency_unavailable',
+  errorCode: keyof typeof farmalinkMessages,
   runtimeEnv?: Record<string, unknown>,
 ): Promise<void> {
   captureSentryException(new Error(errorCode), {
@@ -85,26 +97,25 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     if (code === 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED') {
       return forbidden(OFFICIAL_LICENSE_REQUIRED, { errorCode: code });
     }
-    if (code === 'farmalink_pending_reconciliation' || code === 'farmalink_idempotency_unavailable') {
-      await reportFarmalinkIssueFailure(admin, user.id, prescriptionId, code,
+    if (Object.prototype.hasOwnProperty.call(farmalinkMessages, code)) {
+      const errorCode = code as keyof typeof farmalinkMessages;
+      await reportFarmalinkIssueFailure(admin, user.id, prescriptionId, errorCode,
         locals.runtime?.env as unknown as Record<string, unknown> | undefined);
-      return conflict(
-        'Farmalink no pudo confirmar la emisión. No vuelvas a emitirla todavía; verifica su estado antes de reintentar.',
-        { errorCode: code },
-      );
+      const message = farmalinkMessages[errorCode];
+      if (errorCode === 'farmalink_mapping_failed' || errorCode === 'farmalink_codes_missing') {
+        return badRequest(message, { errorCode, ...(details ? { detail: details } : {}) });
+      }
+      return conflict(message, { errorCode });
     }
     if (code === 'doctor_not_found' || code === 'not_your_prescription') {
       return forbidden(code);
     }
     if ([
-      'farmalink_pending_reconciliation',
       'br_cfm_license_required',
       'br_doctor_cpf_required',
       'br_patient_cpf_required',
       'br_requires_memed_provider',
       'br_special_prescription_provider_required',
-      'farmalink_governance_disabled',
-      'farmalink_registration_required',
       'digital_signature_required',
       'digital_signature_failed',
       'invalid_demo_refeps',
@@ -135,10 +146,6 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
     }
     if (code === 'audit_log_failed') {
       return internalError('audit_log_failed', details);
-    }
-
-    if (code === 'farmalink_mapping_failed') {
-      return badRequest(code, details);
     }
 
     return badRequest(code);

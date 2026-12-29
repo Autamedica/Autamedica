@@ -109,6 +109,7 @@ interface ActionablePrescriptionError {
     | { kind: "focus"; label: string; target: "patient" | "medication" | "diagnosis" }
     | { kind: "retry"; label: string };
   allowRetry?: boolean;
+  blockResubmission?: boolean;
 }
 
 interface ExternalPatientForm {
@@ -243,9 +244,8 @@ interface ModalCopy {
   deliveryCopyCuir: string;
   deliveryCuirCopied: string;
   deliveryStatusIssued: string;
-  deliveryFarmalinkPendingNote: string;
+  deliveryFarmalinkLocalNote: string;
   deliveryFarmalinkConfirmedNote: string;
-  deliveryFarmalinkFallbackNote: string;
   deliveryDoneLabel: string;
   deliveryWhatsapp: string;
   deliveryEmail: string;
@@ -394,12 +394,10 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     deliveryCopyCuir: "Copiar CUIR",
     deliveryCuirCopied: "CUIR copiado",
     deliveryStatusIssued: "Emitida · Activa",
-    deliveryFarmalinkPendingNote:
-      "Emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink producción queda pendiente porque las credenciales de producción de Farmalink todavía no fueron entregadas; la receta se conserva para reintentar cuando estén activas.",
+    deliveryFarmalinkLocalNote:
+      "Emitida en AutaMedica (ReNaPDiS 0268) sin confirmación de Farmalink.",
     deliveryFarmalinkConfirmedNote:
       "Registrada en red Farmalink con PDF firmado y CUIR verificable.",
-    deliveryFarmalinkFallbackNote:
-      "Emitida en AutaMedica (ReNaPDiS 0268) con PDF firmado y CUIR verificable. El envío a Farmalink no estuvo disponible en este intento; la receta se conserva.",
     deliveryDoneLabel: "Listo, volver a recetas",
     deliveryWhatsapp: "Enviar por WhatsApp",
     deliveryEmail: "Enviar por email",
@@ -562,12 +560,10 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     deliveryCopyCuir: "Copiar código",
     deliveryCuirCopied: "Código copiado",
     deliveryStatusIssued: "Emitida · Ativa",
-    deliveryFarmalinkPendingNote:
-      "Emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à rede Farmalink produção permanece pendente porque as credenciais de produção ainda não foram entregues; a receita é preservada.",
+    deliveryFarmalinkLocalNote:
+      "Emitida na AutaMedica (ReNaPDiS 0268) sem confirmação da Farmalink.",
     deliveryFarmalinkConfirmedNote:
       "Registrada na rede Farmalink com PDF assinado e código verificável.",
-    deliveryFarmalinkFallbackNote:
-      "Emitida na AutaMedica (ReNaPDiS 0268) com PDF assinado e código verificável. O envio à Farmalink não esteve disponível nesta tentativa; a receita foi preservada.",
     deliveryDoneLabel: "Concluir e voltar às receitas",
     deliveryWhatsapp: "Enviar por WhatsApp",
     deliveryEmail: "Enviar por e-mail",
@@ -728,13 +724,14 @@ function prescriptionErrorMessage(
     ar_production_homologation_required: "Emisión AR oficial deshabilitada hasta homologación. El borrador queda guardado.",
     digital_signature_required: "No hay certificado digital disponible para firmar esta receta.",
     digital_signature_failed: "Falló la firma digital. La receta no se considera emitida.",
-    farmalink_registration_required: "Farmalink no confirmó registro de producción. Queda en borrador.",
-    farmalink_missing_config: "Falta configuración de Farmalink.",
+    farmalink_registration_required: "Farmalink no confirmó el registro. Verificá el estado con soporte.",
+    farmalink_missing_config: "Falta completar la configuración de Farmalink. Contactá a soporte.",
+    farmalink_codes_missing: "Faltan códigos válidos de Farmalink (codProducto y codDroga) para esta presentación de Argentina. Revisá la presentación o consultá a soporte.",
     farmalink_mapping_failed: "No pudimos preparar los datos para Farmalink.",
     farmalink_registration_failed: "Farmalink no registró la receta.",
-    farmalink_rejected: "Farmalink rechazó la receta.",
+    farmalink_rejected: "Farmalink rechazó la receta. Consultá a soporte antes de volver a emitirla.",
     farmalink_pending_reconciliation: "Farmalink puede haber recibido la receta. No reemitas hasta verificar con soporte.",
-    farmalink_idempotency_unavailable: "Control de duplicados no disponible. No se enviará a Farmalink.",
+    farmalink_idempotency_unavailable: "No se pudo verificar si ya existe un alta en Farmalink. No reemitas hasta verificar con soporte.",
     pdf_generation_failed: "Receta guardada, pero falló la generación del PDF.",
     update_failed: "Receta generada, pero no se marcó como emitida.",
     idempotency_key_payload_mismatch: "Hubo cambios desde el intento anterior. Reintentá guardar.",
@@ -778,13 +775,14 @@ function prescriptionErrorMessage(
     ar_production_homologation_required: "Emissão oficial AR desativada até homologação. Rascunho salvo.",
     digital_signature_required: "Sem certificado digital disponível para assinar.",
     digital_signature_failed: "Falha na assinatura digital. Receita não emitida.",
-    farmalink_registration_required: "Farmalink não confirmou registro em produção. Ficou em rascunho.",
-    farmalink_missing_config: "As credenciais de produção da Farmalink ainda não foram entregues.",
+    farmalink_registration_required: "A Farmalink não confirmou o registro. Confira a situação com o suporte.",
+    farmalink_missing_config: "Falta configurar a Farmalink. Entre em contato com o suporte.",
+    farmalink_codes_missing: "Faltam códigos válidos da Farmalink (codProducto e codDroga) para esta apresentação da Argentina. Confira a apresentação ou consulte o suporte.",
     farmalink_mapping_failed: "Falha ao preparar dados para Farmalink.",
     farmalink_registration_failed: "Farmalink não registrou a receita.",
-    farmalink_rejected: "Farmalink rejeitou a receita.",
+    farmalink_rejected: "Farmalink rejeitou a receita. Consulte o suporte antes de emitir novamente.",
     farmalink_pending_reconciliation: "Farmalink pode ter recebido a receita. Não reemita sem verificar.",
-    farmalink_idempotency_unavailable: "Controle de duplicidade indisponível. Envio bloqueado.",
+    farmalink_idempotency_unavailable: "Não foi possível verificar se já existe registro na Farmalink. Não reemita sem verificar.",
     pdf_generation_failed: "Receita salva, mas falhou ao gerar PDF.",
     update_failed: "Receita gerada, mas não marcada como emitida.",
     idempotency_key_payload_mismatch: "Houve alterações desde a tentativa anterior. Salve novamente.",
@@ -888,7 +886,7 @@ function resolveActionablePrescriptionError(
     };
   }
 
-  if (code === "no_medication") {
+  if (code === "no_medication" || code === "farmalink_codes_missing") {
     return {
       message: fullMessage,
       action: { kind: "focus", label: copy.errorActions.focusMedication, target: "medication" },
@@ -898,10 +896,14 @@ function resolveActionablePrescriptionError(
 
   if (
     code === "farmalink_pending_reconciliation" ||
-    code === "farmalink_idempotency_unavailable"
+    code === "farmalink_idempotency_unavailable" ||
+    code === "farmalink_rejected" ||
+    code === "farmalink_registration_failed" ||
+    code === "farmalink_registration_required"
   ) {
     return {
-      message: fullMessage,
+      message: baseMsg,
+      blockResubmission: true,
       allowRetry: false,
     };
   }
@@ -1375,6 +1377,7 @@ export function PrescriptionCreateModal({
   };
 
   const submitPrescription = async () => {
+    if (actionableError?.blockResubmission) return;
     setDiagnosisFieldError(false);
     if (!isBrEventualMemedHandoff && !form.medication_name.trim()) {
       setError(copy.errors.medicationRequired, {
@@ -2233,9 +2236,7 @@ export function PrescriptionCreateModal({
               (issuedConfirmation.farmalinkDispatchStatus === "farmalink_confirmed" ||
               issuedConfirmation.vendorName === "farmalink"
                 ? copy.deliveryFarmalinkConfirmedNote
-                : issuedConfirmation.farmalinkDispatchStatus === "farmalink_unavailable_local_issued"
-                  ? copy.deliveryFarmalinkFallbackNote
-                  : copy.deliveryFarmalinkPendingNote);
+                : copy.deliveryFarmalinkLocalNote);
             return (
               <section className="space-y-3 rounded-xl border border-sky-200 bg-sky-50 p-4" aria-live="polite">
                 <div className="flex items-start justify-between gap-2">
@@ -2423,7 +2424,7 @@ export function PrescriptionCreateModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || actionableError?.blockResubmission}
                   className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0EA5E9] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#0284C7] disabled:opacity-60"
                 >
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
