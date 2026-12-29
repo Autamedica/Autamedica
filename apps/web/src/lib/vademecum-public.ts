@@ -431,18 +431,25 @@ export function formatValidatorLicenses(validator: {
 }
 
 /**
- * Only emit hreflang alternates when curated, approved Portuguese copy actually exists.
+ * Only emit reciprocal hreflang alternates (es-AR, pt-BR, x-default) when a
+ * curated, approved Portuguese URL actually exists on www.autamedica.com.
  * Never advertise hreflang="pt-BR" pointing to Spanish-only text.
  */
 export function buildVademecumHreflangAlternates(
-  canonicalUrl: string,
-  hasCuratedPtTranslation: boolean,
+  esCanonicalUrl: string,
+  ptCanonicalUrlOrFlag: string | boolean | null | undefined,
 ): Array<{ lang: string; href: string }> {
-  if (!hasCuratedPtTranslation) return [];
+  if (!ptCanonicalUrlOrFlag || typeof ptCanonicalUrlOrFlag !== 'string') return [];
   try {
-    const parsed = new URL(canonicalUrl);
-    if (parsed.protocol !== 'https:' || parsed.hostname !== 'www.autamedica.com') return [];
-    return [{ lang: 'es', href: canonicalUrl }];
+    const esParsed = new URL(esCanonicalUrl);
+    const ptParsed = new URL(ptCanonicalUrlOrFlag);
+    if (esParsed.protocol !== 'https:' || esParsed.hostname !== 'www.autamedica.com') return [];
+    if (ptParsed.protocol !== 'https:' || ptParsed.hostname !== 'www.autamedica.com') return [];
+    return [
+      { lang: 'es-AR', href: esCanonicalUrl },
+      { lang: 'pt-BR', href: ptCanonicalUrlOrFlag },
+      { lang: 'x-default', href: esCanonicalUrl },
+    ];
   } catch {
     return [];
   }

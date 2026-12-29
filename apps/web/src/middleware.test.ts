@@ -444,6 +444,7 @@ describe('Public read-only vademecum API v1 middleware policy', () => {
     const source = fs.readFileSync(path.resolve(__dirname, 'middleware.ts'), 'utf8');
 
     expect(source).toContain('"/api/v1/vademecum"');
+    expect(source).toContain('"/br/vademecum"');
     expect(source).toContain('const isPublicReadOnlyVademecumApiRequest =');
     expect(source).toContain('pathname.startsWith("/api/v1/vademecum/")');
     expect(source).toContain('context.request.method === "GET"');
