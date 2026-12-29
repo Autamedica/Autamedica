@@ -99,6 +99,10 @@ type AdminQueryFilter<T> = {
   then: QueryResult<T>['then'];
 };
 
+type AuthAdminUserLookup = {
+  user?: { app_metadata?: Record<string, unknown> | null } | null;
+};
+
 type AdminRpcClient = {
   rpc: (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
   from: <T = unknown>(table: string) => {
@@ -107,7 +111,7 @@ type AdminRpcClient = {
   auth?: {
     admin?: {
       getUserById?: (userId: string) => Promise<{
-        data: { user?: { app_metadata?: Record<string, unknown> | null } | null } | null;
+        data: AuthAdminUserLookup | null;
         error: unknown;
       }>;
     };
@@ -336,8 +340,12 @@ if (profile) {
     ? doctorIdentityData.user_id.trim()
     : '';
   if (doctorUserId && authAdmin?.getUserById) {
-    const getUserById = authAdmin.getUserById.bind(authAdmin);
-    const userLookup = await optionalRead(() => getUserById(doctorUserId));
+    const userLookup = await optionalRead<AuthAdminUserLookup>(() => {
+      if (!authAdmin?.getUserById) {
+        return Promise.resolve({ data: null, error: null });
+      }
+      return authAdmin.getUserById(doctorUserId);
+    });
     socialLinksRecord = readDoctorSocialLinksRecord(userLookup?.user?.app_metadata);
   }
 }

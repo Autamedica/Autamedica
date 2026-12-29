@@ -26,13 +26,29 @@ export type SocialUrlValidationErrorCode =
   | 'url_too_long';
 
 export type SocialUrlValidationResult =
-  | { ok: true; url: string | null }
-  | { ok: false; code: SocialUrlValidationErrorCode; network: DoctorSocialNetwork };
-
-export type SocialLinksValidationResult =
-  | { ok: true; links: Partial<DoctorSocialLinks> }
+  | {
+      ok: true;
+      url: string | null;
+      code?: never;
+      network?: never;
+    }
   | {
       ok: false;
+      url?: never;
+      code: SocialUrlValidationErrorCode;
+      network: DoctorSocialNetwork;
+    };
+
+export type SocialLinksValidationResult =
+  | {
+      ok: true;
+      links: Partial<DoctorSocialLinks>;
+      errors?: never;
+      firstError?: never;
+    }
+  | {
+      ok: false;
+      links?: never;
       errors: Partial<Record<DoctorSocialNetwork, SocialUrlValidationErrorCode>>;
       firstError: { network: DoctorSocialNetwork; code: SocialUrlValidationErrorCode };
     };

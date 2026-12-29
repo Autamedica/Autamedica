@@ -389,13 +389,10 @@ export const PATCH: APIRoute = async ({ request, locals }) => {
       );
       if (!socialCheck.ok) {
         const fieldErrors: Partial<Record<DoctorSocialNetwork, string>> = {};
-        for (const [net, code] of Object.entries(socialCheck.errors)) {
+        for (const net of DOCTOR_SOCIAL_NETWORKS) {
+          const code = socialCheck.errors[net];
           if (code) {
-            fieldErrors[net as DoctorSocialNetwork] = formatSocialUrlErrorMessage(
-              net as DoctorSocialNetwork,
-              code,
-              false,
-            );
+            fieldErrors[net] = formatSocialUrlErrorMessage(net, code, false);
           }
         }
         return jsonResponse({
