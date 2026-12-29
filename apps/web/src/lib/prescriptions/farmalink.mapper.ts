@@ -5,19 +5,190 @@ import type {
   FarmalinkConsultaRecetaRequest,
   FarmalinkDiagnosticoRq,
   FarmalinkDocumentType,
+  FarmalinkItemRq,
+  FarmalinkMatriculaRq,
+  FarmalinkParticularAltaInput,
+  FarmalinkParticularConfig,
   FarmalinkPrescriptionMapInput,
   FarmalinkRecetaReferenceRequest,
   FarmalinkSex,
 } from './farmalink.types';
 
+export const FARMALINK_ASSIGNED_ORG_ID = '182';
+export const FARMALINK_PARTICULAR_PLANS = ['NO POSEE', 'No Posee'] as const;
+export const FARMALINK_DEFAULT_PARTICULAR_PLAN = 'NO POSEE';
+
+const FARMALINK_PROVINCE_ALIASES: Record<string, string> = {
+  a: 'A',
+  salta: 'A',
+  b: 'B',
+  'buenos aires': 'B',
+  'provincia de buenos aires': 'B',
+  'prov de buenos aires': 'B',
+  'bs as': 'B',
+  bsas: 'B',
+  pba: 'B',
+  c: 'C',
+  caba: 'C',
+  'ciudad autonoma de buenos aires': 'C',
+  'ciudad de buenos aires': 'C',
+  'capital federal': 'C',
+  capital: 'C',
+  d: 'D',
+  'san luis': 'D',
+  e: 'E',
+  'entre rios': 'E',
+  f: 'F',
+  'la rioja': 'F',
+  g: 'G',
+  'santiago del estero': 'G',
+  'sgo del estero': 'G',
+  h: 'H',
+  chaco: 'H',
+  j: 'J',
+  'san juan': 'J',
+  k: 'K',
+  catamarca: 'K',
+  l: 'L',
+  'la pampa': 'L',
+  m: 'M',
+  mendoza: 'M',
+  n: 'N',
+  misiones: 'N',
+  p: 'P',
+  formosa: 'P',
+  q: 'Q',
+  neuquen: 'Q',
+  r: 'R',
+  'rio negro': 'R',
+  s: 'S',
+  'santa fe': 'S',
+  t: 'T',
+  tucuman: 'T',
+  u: 'U',
+  chubut: 'U',
+  v: 'V',
+  'tierra del fuego': 'V',
+  'tierra del fuego antartida e islas del atlantico sur': 'V',
+  w: 'W',
+  corrientes: 'W',
+  x: 'X',
+  cordoba: 'X',
+  y: 'Y',
+  jujuy: 'Y',
+  z: 'Z',
+  'santa cruz': 'Z',
+};
+
+const FARMALINK_FIELD_ERROR_MESSAGES: Record<string, string> = {
+  'organization.id': `idOrganizacion inválido o faltante: AutaMedica requiere FARMALINK_ORG_ID=${FARMALINK_ASSIGNED_ORG_ID} (organization.id)`,
+  'organization.type': 'Falta el tipo de organización para Farmalink (FARMALINK_ORG_TYPE) (organization.type)',
+  'organization.ipOrigin': 'Falta la IP de origen para Farmalink (FARMALINK_IP_ORIGIN) (organization.ipOrigin)',
+  'validity.from': 'Falta o es inválida la fecha de vigencia desde en formato YYYY-MM-DD (validity.from)',
+  'validity.to': 'La fecha de vigencia hasta es inválida o anterior a la fecha de emisión (validity.to)',
+  treatmentType: 'El tipo de tratamiento Farmalink debe ser N (normal) o P (prolongado) (treatmentType)',
+  'affiliate.fullName': 'Falta el nombre completo del paciente/afiliado (affiliate.fullName)',
+  'affiliate.lastName': 'Falta el apellido del paciente/afiliado (affiliate.lastName)',
+  'affiliate.birthDate': 'Falta o es inválida la fecha de nacimiento del paciente en formato YYYY-MM-DD (affiliate.birthDate)',
+  'affiliate.documentNumber': 'Falta o es inválido el número de documento del paciente (affiliate.documentNumber)',
+  'affiliate.passportNumber': 'Falta el número de pasaporte del paciente (affiliate.passportNumber)',
+  'affiliate.cuil': 'Falta o es inválido el CUIL del paciente de 11 dígitos (affiliate.cuil)',
+  'affiliate.credential.codEntidad':
+    'Falta o es inválido el código de entidad Farmalink (codEntidad); para receta particular sin cobertura configurá FARMALINK_PARTICULAR_COD_ENTIDAD sin inventar valores productivos (affiliate.credential.codEntidad)',
+  'affiliate.credential.pan':
+    'Falta o es inválido el PAN / credencial Farmalink (pan); para receta particular sin cobertura configurá FARMALINK_PARTICULAR_PAN sin inventar valores productivos (affiliate.credential.pan)',
+  'affiliate.credential.plan':
+    'Falta o es inválido el plan Farmalink; para receta particular sin cobertura debe ser "NO POSEE" o "No Posee" (affiliate.credential.plan)',
+  'prescriber.fullName': 'Falta el nombre completo del médico prescriptor (prescriber.fullName)',
+  'prescriber.lastName': 'Falta el apellido del médico prescriptor (prescriber.lastName)',
+  'prescriber.birthDate': 'Falta o es inválida la fecha de nacimiento del médico prescriptor en formato YYYY-MM-DD (prescriber.birthDate)',
+  'prescriber.documentNumber': 'Falta o es inválido el DNI del médico prescriptor (prescriber.documentNumber)',
+  'prescriber.cuil': 'El CUIL del médico prescriptor es inválido (prescriber.cuil)',
+  'prescriber.address': 'Falta el domicilio de atención del médico prescriptor (prescriber.address)',
+  'prescriber.refeps': 'El código REFEPS del médico prescriptor es inválido (prescriber.refeps)',
+  'prescriber.license.tipo': 'Tipo de matrícula inválido o faltante para Farmalink: debe ser MN o MP (prescriber.license.tipo)',
+  'prescriber.license.provincia':
+    'Provincia de matrícula inválida o faltante para Farmalink: usar código de jurisdicción AR o nombre de provincia argentina (prescriber.license.provincia)',
+  'prescriber.license.numero': 'Falta o es inválido el número de matrícula del médico (prescriber.license.numero)',
+  'prescriber.license.especialidad': 'Falta la especialidad médica requerida por Farmalink v3 (prescriber.license.especialidad)',
+  items: 'La receta debe incluir al menos un medicamento válido para Farmalink (items)',
+  external_patient: 'Los pacientes eventuales requieren resolución de identidad antes de emitir en Farmalink (external_patient)',
+};
+
+export function formatFarmalinkFieldError(field: string): string {
+  const staticMessage = FARMALINK_FIELD_ERROR_MESSAGES[field];
+  if (staticMessage) return staticMessage;
+
+  const itemMatch = field.match(/^items\.\d+\.([a-zA-Z]+)$/);
+  if (itemMatch) {
+    switch (itemMatch[1]) {
+      case 'quantity':
+        return `Falta o es inválida la cantidad del medicamento (${field})`;
+      case 'productCode':
+        return `Falta o es inválido el código de producto Farmalink del medicamento (${field})`;
+      case 'drugCode':
+        return `Falta o es inválido el código de droga Farmalink del medicamento (${field})`;
+      case 'genericText':
+        return `Falta el texto genérico del medicamento (${field})`;
+      case 'commercialName':
+        return `Falta la marca comercial sugerida cuando generico=N (${field})`;
+    }
+  }
+
+  return `Falta o es inválido el campo requerido para Farmalink (${field})`;
+}
+
 export class FarmalinkMappingError extends Error {
+  public readonly missingFields: string[];
+
   constructor(
     public readonly field: string,
-    message = `Missing or invalid Farmalink field: ${field}`,
+    message = formatFarmalinkFieldError(field),
+    missingFields: string[] = [field],
   ) {
     super(message);
     this.name = 'FarmalinkMappingError';
+    this.missingFields = missingFields;
   }
+}
+
+export function isValidFarmalinkParticularPlan(plan: string | undefined): boolean {
+  const normalized = plan?.trim();
+  return normalized === 'NO POSEE' || normalized === 'No Posee';
+}
+
+export function normalizeFarmalinkLicenseType(value: string | undefined): 'MN' | 'MP' | undefined {
+  const normalized = value
+    ?.trim()
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[.\s]+/g, ' ')
+    .trim();
+  if (!normalized) return undefined;
+  const compact = normalized.replace(/\s+/g, '');
+  if (compact === 'MN' || normalized === 'MATRICULA NACIONAL') return 'MN';
+  if (compact === 'MP' || normalized === 'MATRICULA PROVINCIAL') return 'MP';
+  return undefined;
+}
+
+export function normalizeFarmalinkProvince(value: string | undefined): string | undefined {
+  const normalized = value
+    ?.trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[.,-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized) return undefined;
+
+  const isoMatch = normalized.match(/^ar\s+([a-z])$/);
+  if (isoMatch) {
+    return FARMALINK_PROVINCE_ALIASES[isoMatch[1]];
+  }
+
+  return FARMALINK_PROVINCE_ALIASES[normalized];
 }
 
 function assertText(value: string | undefined, field: string): string {
@@ -52,13 +223,21 @@ function numberFromDigits(value: string | number | undefined, field: string): nu
   return parsed;
 }
 
-function optionalNumberFromDigits(value: string | number | undefined): number | undefined {
+function optionalNumberFromDigits(
+  value: string | number | undefined,
+  field: string,
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'string' && value.trim() === '') return undefined;
   const digits = digitsOnly(value);
-  if (value === undefined || value === '') return undefined;
-  if (!digits || !Number.isSafeInteger(Number(digits)) || Number(digits) <= 0) {
-    throw new FarmalinkMappingError('optionalNumericIdentifier');
+  if (!digits) {
+    throw new FarmalinkMappingError(field);
   }
-  return Number(digits);
+  const parsed = Number(digits);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) {
+    throw new FarmalinkMappingError(field);
+  }
+  return parsed;
 }
 
 function positiveNumber(value: number | undefined, field: string): number {
@@ -71,7 +250,12 @@ function positiveNumber(value: number | undefined, field: string): number {
 function dateOnly(value: string, field: string): string {
   const normalized = assertText(value, field);
   const match = normalized.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) throw new FarmalinkMappingError(field, `${field} must use YYYY-MM-DD`);
+  if (!match) {
+    throw new FarmalinkMappingError(
+      field,
+      `${formatFarmalinkFieldError(field)} (formato requerido YYYY-MM-DD)`,
+    );
+  }
   const day = `${match[1]}-${match[2]}-${match[3]}`;
   const parsed = new Date(`${day}T00:00:00.000Z`);
   if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) {
@@ -86,9 +270,13 @@ function boolFlag(value: boolean | undefined, defaultValue: FarmalinkBooleanFlag
 }
 
 export function normalizeFarmalinkSex(value: string | undefined): FarmalinkSex {
-  const normalized = value?.trim().toLowerCase();
+  const normalized = value
+    ?.trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   if (!normalized) return 'X';
-  if (['m', 'male', 'masculino', 'hombre'].includes(normalized)) return 'M';
+  if (['m', 'male', 'masculino', 'hombre', 'varon'].includes(normalized)) return 'M';
   if (['f', 'female', 'femenino', 'mujer'].includes(normalized)) return 'F';
   return 'X';
 }
@@ -157,52 +345,192 @@ function withoutUndefined<T>(value: T): T {
   return value;
 }
 
+interface MappingValidationIssue {
+  field: string;
+  message: string;
+}
+
+function captureIssue<T>(
+  issues: MappingValidationIssue[],
+  fn: () => T,
+): T | undefined {
+  try {
+    return fn();
+  } catch (error) {
+    if (error instanceof FarmalinkMappingError) {
+      issues.push({ field: error.field, message: error.message });
+      return undefined;
+    }
+    throw error;
+  }
+}
+
 export function buildFarmalinkAltaRecetaRequest(
   input: FarmalinkPrescriptionMapInput,
 ): FarmalinkAltaRecetaRequest {
-  const validFrom = dateOnly(input.validity.from, 'validity.from');
-  const validTo = dateOnly(input.validity.to, 'validity.to');
-  if (validTo < validFrom) throw new FarmalinkMappingError('validity.to');
+  const issues: MappingValidationIssue[] = [];
+
+  const validFrom = captureIssue(issues, () => dateOnly(input.validity.from, 'validity.from'));
+  const validTo = captureIssue(issues, () => dateOnly(input.validity.to, 'validity.to'));
+  if (validFrom && validTo && validTo < validFrom) {
+    issues.push({ field: 'validity.to', message: formatFarmalinkFieldError('validity.to') });
+  }
+
   // Farmalink confirmed that AutaMedica's assigned organization is 182 (2026-11-03).
   // Fail closed on stale organization configuration instead of issuing as another account.
-  const organizationId = assertText(input.organization.id, 'organization.id');
-  if (organizationId !== '182') throw new FarmalinkMappingError('organization.id');
-  if (input.treatmentType !== undefined && !['N', 'P'].includes(input.treatmentType)) {
-    throw new FarmalinkMappingError('treatmentType');
+  const organizationId = captureIssue(issues, () => assertText(input.organization.id, 'organization.id'));
+  if (organizationId && organizationId !== FARMALINK_ASSIGNED_ORG_ID) {
+    issues.push({ field: 'organization.id', message: formatFarmalinkFieldError('organization.id') });
   }
-  const affiliateName = resolveName(input.affiliate, 'affiliate');
-  const prescriberName = resolveName(input.prescriber, 'prescriber');
+  const organizationType = captureIssue(issues, () => assertText(input.organization.type, 'organization.type'));
+  const ipOrigin = captureIssue(issues, () => assertText(input.organization.ipOrigin, 'organization.ipOrigin'));
+
+  if (input.treatmentType !== undefined && !['N', 'P'].includes(input.treatmentType)) {
+    issues.push({ field: 'treatmentType', message: formatFarmalinkFieldError('treatmentType') });
+  }
+
+  const affiliateName = captureIssue(issues, () => resolveName(input.affiliate, 'affiliate'));
+  const affiliateBirthDate = captureIssue(issues, () => dateOnly(input.affiliate.birthDate, 'affiliate.birthDate'));
+  const affiliateCuil = captureIssue(issues, () => optionalNumberFromDigits(input.affiliate.cuil, 'affiliate.cuil'));
+  const affiliateDoc = captureIssue(issues, () => documentFields(
+    input.affiliate.documentType,
+    input.affiliate.documentNumber,
+    input.affiliate.passportNumber,
+    'affiliate',
+  ));
+  const codEntidad = captureIssue(issues, () => positiveNumber(
+    input.affiliate.credential?.codEntidad,
+    'affiliate.credential.codEntidad',
+  ));
+  const pan = captureIssue(issues, () => assertText(
+    digitsOnly(input.affiliate.credential?.pan),
+    'affiliate.credential.pan',
+  ));
+  const plan = captureIssue(issues, () => assertText(
+    input.affiliate.credential?.plan,
+    'affiliate.credential.plan',
+  ));
+  if (plan && input.affiliate.coverageMode === 'particular' && !isValidFarmalinkParticularPlan(plan)) {
+    issues.push({
+      field: 'affiliate.credential.plan',
+      message: formatFarmalinkFieldError('affiliate.credential.plan'),
+    });
+  }
+
+  const prescriberName = captureIssue(issues, () => resolveName(input.prescriber, 'prescriber'));
+  const prescriberBirthDate = captureIssue(issues, () => dateOnly(input.prescriber.birthDate, 'prescriber.birthDate'));
+  const prescriberCuil = captureIssue(issues, () => optionalNumberFromDigits(input.prescriber.cuil, 'prescriber.cuil'));
+  const prescriberAddress = captureIssue(issues, () => assertText(input.prescriber.address, 'prescriber.address'));
+  const prescriberRefeps = captureIssue(issues, () => optionalNumberFromDigits(input.prescriber.refeps, 'prescriber.refeps'));
+  const prescriberDoc = captureIssue(issues, () => documentFields(
+    input.prescriber.documentType,
+    input.prescriber.documentNumber,
+    undefined,
+    'prescriber',
+  ));
+
+  const rawLicenseType = captureIssue(issues, () => assertText(input.prescriber.license?.tipo, 'prescriber.license.tipo'));
+  const licenseType = rawLicenseType ? normalizeFarmalinkLicenseType(rawLicenseType) : undefined;
+  if (rawLicenseType && !licenseType) {
+    issues.push({
+      field: 'prescriber.license.tipo',
+      message: formatFarmalinkFieldError('prescriber.license.tipo'),
+    });
+  }
+
+  const rawLicenseProvince = captureIssue(
+    issues,
+    () => assertText(input.prescriber.license?.provincia, 'prescriber.license.provincia'),
+  );
+  const licenseProvince = rawLicenseProvince ? normalizeFarmalinkProvince(rawLicenseProvince) : undefined;
+  if (rawLicenseProvince && !licenseProvince) {
+    issues.push({
+      field: 'prescriber.license.provincia',
+      message: formatFarmalinkFieldError('prescriber.license.provincia'),
+    });
+  }
+
+  const licenseNumber = captureIssue(
+    issues,
+    () => numberFromDigits(input.prescriber.license?.numero, 'prescriber.license.numero'),
+  );
 
   // The Farmalink v3 OpenAPI marks matricula.especialidad as required.
   // Do not send a prescription that will predictably fail schema validation.
-  const specialty = input.prescriber.license.especialidad;
-  if (!specialty || (typeof specialty === 'string' && !specialty.trim()) ||
-      (typeof specialty === 'object' && !specialty.codigo && !specialty.textoLibre)) {
-    throw new FarmalinkMappingError('prescriber.license.especialidad');
+  const specialty = input.prescriber.license?.especialidad;
+  let resolvedSpecialty: FarmalinkMatriculaRq['especialidad'];
+  if (
+    !specialty
+    || (typeof specialty === 'string' && !specialty.trim())
+    || (typeof specialty === 'object' && !specialty.codigo && !specialty.textoLibre?.trim())
+  ) {
+    issues.push({
+      field: 'prescriber.license.especialidad',
+      message: formatFarmalinkFieldError('prescriber.license.especialidad'),
+    });
+  } else {
+    resolvedSpecialty = typeof specialty === 'object'
+      ? specialty
+      : { textoLibre: specialty.trim() };
   }
 
-  const items = input.items.map((item, index) => {
-    const itemDiagnosis = input.diagnosisText ? undefined : diagnostic(item.diagnosisText);
+  const mappedItems: FarmalinkItemRq[] = [];
+  if (!input.items?.length) {
+    issues.push({ field: 'items', message: formatFarmalinkFieldError('items') });
+  } else {
+    input.items.forEach((item, index) => {
+      const cantidad = captureIssue(issues, () => positiveNumber(item.quantity, `items.${index}.quantity`));
+      const codProducto = captureIssue(issues, () => medicationCode(item.productCode, `items.${index}.productCode`));
+      const codDroga = captureIssue(issues, () => medicationCode(item.drugCode, `items.${index}.drugCode`));
+      const textoGenerico = captureIssue(issues, () => assertText(item.genericText, `items.${index}.genericText`));
+      const itemDiagnosis = input.diagnosisText ? undefined : diagnostic(item.diagnosisText);
 
-    return withoutUndefined({
-      cantidad: positiveNumber(item.quantity, `items.${index}.quantity`),
-      codProducto: medicationCode(item.productCode, `items.${index}.productCode`),
-      codDroga: medicationCode(item.drugCode, `items.${index}.drugCode`),
-      textoGenerico: assertText(item.genericText, `items.${index}.genericText`),
-      generico: boolFlag(item.generic, 'S'),
-      recomendacionMedica: boolFlag(item.brandRecommended, 'N'),
-      diagnostico: itemDiagnosis,
+      if (cantidad !== undefined && codProducto && codDroga && textoGenerico) {
+        mappedItems.push(withoutUndefined({
+          cantidad,
+          codProducto,
+          codDroga,
+          textoGenerico,
+          generico: boolFlag(item.generic, 'S'),
+          recomendacionMedica: boolFlag(item.brandRecommended, 'N'),
+          diagnostico: itemDiagnosis,
+        }));
+      }
     });
-  });
+  }
 
-  if (items.length === 0) throw new FarmalinkMappingError('items');
+  if (
+    issues.length > 0
+    || !validFrom || !validTo || !organizationId || !organizationType || !ipOrigin
+    || !affiliateName || !affiliateBirthDate || !affiliateDoc
+    || codEntidad === undefined || !pan || !plan
+    || !prescriberName || !prescriberBirthDate || !prescriberAddress || !prescriberDoc
+    || !licenseType || !licenseProvince || licenseNumber === undefined
+    || mappedItems.length === 0
+  ) {
+    const seen = new Set<string>();
+    const deduped = issues.filter((issue) => {
+      if (seen.has(issue.field)) return false;
+      seen.add(issue.field);
+      return true;
+    });
+    const uniqueFields = deduped.map((issue) => issue.field);
+    const firstIssue = deduped[0];
+    if (!firstIssue) {
+      throw new FarmalinkMappingError('items');
+    }
+    const combinedMessage = deduped.length === 1
+      ? firstIssue.message
+      : `Faltan datos obligatorios o válidos para Farmalink: ${deduped.map((issue) => issue.message).join('; ')}`;
+    throw new FarmalinkMappingError(firstIssue.field, combinedMessage, uniqueFields);
+  }
 
   const request: FarmalinkAltaRecetaRequest = {
     altaRecetaElectRq: {
       infoCabeceraRq: {
         idOrganizacion: organizationId,
-        tipoOrganizacion: assertText(input.organization.type, 'organization.type'),
-        ipOrigen: assertText(input.organization.ipOrigin, 'organization.ipOrigin'),
+        tipoOrganizacion: organizationType,
+        ipOrigen: ipOrigin,
         infoBrowser: optionalText(input.organization.browserInfo) ?? '',
       },
       recElectronica: {
@@ -215,56 +543,82 @@ export function buildFarmalinkAltaRecetaRequest(
           nombre: affiliateName.firstName,
           apellido: affiliateName.lastName,
           sexo: normalizeFarmalinkSex(input.affiliate.sex),
-          fechaNacimiento: dateOnly(input.affiliate.birthDate, 'affiliate.birthDate'),
-          cuil: optionalNumberFromDigits(input.affiliate.cuil),
+          fechaNacimiento: affiliateBirthDate,
+          cuil: affiliateCuil,
           mail: optionalText(input.affiliate.email),
           datosOfuscado: boolFlag(input.affiliate.dataObfuscated, 'N'),
           credencial: {
-            codEntidad: positiveNumber(input.affiliate.credential.codEntidad, 'affiliate.credential.codEntidad'),
-            pan: assertText(digitsOnly(input.affiliate.credential.pan), 'affiliate.credential.pan'),
-            plan: assertText(input.affiliate.credential.plan, 'affiliate.credential.plan'),
+            codEntidad,
+            pan,
+            plan,
           },
-          ...documentFields(
-            input.affiliate.documentType,
-            input.affiliate.documentNumber,
-            input.affiliate.passportNumber,
-            'affiliate',
-          ),
+          ...affiliateDoc,
         },
         medico: {
           nombre: prescriberName.firstName,
           apellido: prescriberName.lastName,
           sexo: normalizeFarmalinkSex(input.prescriber.sex),
-          fechaNacimiento: dateOnly(input.prescriber.birthDate, 'prescriber.birthDate'),
-          cuil: optionalNumberFromDigits(input.prescriber.cuil),
+          fechaNacimiento: prescriberBirthDate,
+          cuil: prescriberCuil,
           mail: optionalText(input.prescriber.email),
-          domicilioAtencion: assertText(input.prescriber.address, 'prescriber.address'),
-          codigoReFeps: optionalNumberFromDigits(input.prescriber.refeps),
+          domicilioAtencion: prescriberAddress,
+          codigoReFeps: prescriberRefeps,
           matricula: {
-            tipo: assertText(input.prescriber.license.tipo, 'prescriber.license.tipo'),
-            provincia: assertText(input.prescriber.license.provincia, 'prescriber.license.provincia'),
-            numero: numberFromDigits(input.prescriber.license.numero, 'prescriber.license.numero'),
-            especialidad: input.prescriber.license.especialidad
-              ? (typeof input.prescriber.license.especialidad === 'object'
-                ? input.prescriber.license.especialidad
-                : { textoLibre: assertText(input.prescriber.license.especialidad as string, 'prescriber.license.especialidad') })
-              : undefined,
+            tipo: licenseType,
+            provincia: licenseProvince,
+            numero: licenseNumber,
+            especialidad: resolvedSpecialty,
           },
-          ...documentFields(
-            input.prescriber.documentType,
-            input.prescriber.documentNumber,
-            undefined,
-            'prescriber',
-          ),
+          ...prescriberDoc,
         },
         detalleRecElectronica: {
-          item: items,
+          item: mappedItems,
         },
       },
     },
   };
 
   return withoutUndefined(request);
+}
+
+export function buildFarmalinkParticularAltaRecetaRequest(
+  input: FarmalinkParticularAltaInput,
+  particularConfig?: Partial<FarmalinkParticularConfig>,
+): FarmalinkAltaRecetaRequest {
+  const explicitPlan = optionalText(input.affiliate.credential?.plan);
+  const configuredPlan = optionalText(particularConfig?.plan);
+  const plan = explicitPlan ?? configuredPlan ?? FARMALINK_DEFAULT_PARTICULAR_PLAN;
+
+  return buildFarmalinkAltaRecetaRequest({
+    ...input,
+    organization: {
+      id: optionalText(input.organization?.id)
+        ?? optionalText(particularConfig?.organizationId)
+        ?? '',
+      type: optionalText(input.organization?.type)
+        ?? optionalText(particularConfig?.organizationType)
+        ?? 'NMD',
+      ipOrigin: optionalText(input.organization?.ipOrigin)
+        ?? optionalText(particularConfig?.ipOrigin)
+        ?? '',
+      browserInfo: optionalText(input.organization?.browserInfo)
+        ?? optionalText(particularConfig?.browserInfo)
+        ?? 'AutaMedica',
+    },
+    affiliate: {
+      ...input.affiliate,
+      coverageMode: 'particular',
+      credential: {
+        codEntidad: input.affiliate.credential?.codEntidad
+          ?? particularConfig?.codEntidad
+          ?? Number.NaN,
+        pan: optionalText(input.affiliate.credential?.pan)
+          ?? optionalText(particularConfig?.pan)
+          ?? '',
+        plan,
+      },
+    },
+  });
 }
 
 function recetaReferenceRequest(input: {

@@ -2,6 +2,8 @@ export type FarmalinkSex = 'M' | 'F' | 'X';
 export type FarmalinkDocumentType = 'DN' | 'LC' | 'LE' | 'CI' | 'PA';
 export type FarmalinkBooleanFlag = 'S' | 'N';
 export type FarmalinkTreatmentType = 'N' | 'P';
+export type FarmalinkCoverageMode = 'particular' | 'obra_social';
+export type FarmalinkParticularPlan = 'NO POSEE' | 'No Posee';
 
 export interface FarmalinkInfoCabeceraRq {
   idOrganizacion: string;
@@ -318,12 +320,26 @@ export interface FarmalinkResolvedConfig extends Partial<FarmalinkClientConfig> 
   missing: string[];
 }
 
+export interface FarmalinkParticularConfig {
+  organizationId?: string;
+  organizationType: string;
+  ipOrigin?: string;
+  browserInfo: string;
+  codEntidad?: number;
+  pan?: string;
+  plan: string;
+  isProductionEndpoint: boolean;
+  missing: string[];
+}
+
 export interface FarmalinkAltaResult {
   approved: boolean;
   responseCode?: string;
   responseDescription?: string;
+  responseAdditionalData?: string;
   reference?: string;
   nroRecElectronica?: string;
+  cuir?: string;
   raw: FarmalinkAltaRecetaResponse;
 }
 
@@ -355,6 +371,7 @@ export interface FarmalinkPrescriptionMapInput {
     documentNumber?: string;
     passportNumber?: string;
     dataObfuscated?: boolean;
+    coverageMode?: FarmalinkCoverageMode;
     credential: FarmalinkCredentialRq;
   };
   prescriber: {
@@ -380,4 +397,13 @@ export interface FarmalinkPrescriptionMapInput {
     brandRecommended?: boolean;
     diagnosisText?: string;
   }>;
+}
+
+export interface FarmalinkParticularAltaInput
+  extends Omit<FarmalinkPrescriptionMapInput, 'organization' | 'affiliate'> {
+  organization?: Partial<FarmalinkPrescriptionMapInput['organization']>;
+  affiliate: Omit<FarmalinkPrescriptionMapInput['affiliate'], 'credential' | 'coverageMode'> & {
+    coverageMode?: FarmalinkCoverageMode;
+    credential?: Partial<FarmalinkCredentialRq>;
+  };
 }

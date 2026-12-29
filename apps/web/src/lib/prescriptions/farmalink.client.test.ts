@@ -9,11 +9,15 @@ import {
   FarmalinkClient,
   FarmalinkHttpError,
   buildFarmalinkTokenRequest,
+  describeFarmalinkHttpError,
   extractFarmalinkAltaResult,
   extractFarmalinkConsultaResult,
+  isFarmalinkProductionBaseUrl,
   normalizeFarmalinkConsultaState,
   resolveFarmalinkConfig,
+  resolveFarmalinkParticularConfig,
 } from './farmalink.client';
+import { buildFarmalinkParticularAltaRecetaRequest } from './farmalink.mapper';
 import type {
   FarmalinkAltaRecetaRequest,
   FarmalinkClientConfig,
@@ -700,5 +704,182 @@ describe('FarmalinkClient', () => {
     });
   });
 
+  it('resolves explicit particular configuration on the production v3 host', () => {
+    expect(isFarmalinkProductionBaseUrl(FARMALINK_PRODUCTION_BASE_URL)).toBe(true);
+    expect(isFarmalinkProductionBaseUrl('https://test-servicios.farmalink.com.ar')).toBe(false);
+
+    const resolved = resolveFarmalinkParticularConfig({
+      FARMALINK_BASE_URL: FARMALINK_PRODUCTION_BASE_URL,
+      FARMALINK_ORG_ID: '182',
+      FARMALINK_IP_ORIGIN: '198.51.100.10',
+      FARMALINK_PARTICULAR_COD_ENTIDAD: '9901',
+      FARMALINK_PARTICULAR_PAN: '99001234567',
+      FARMALINK_PARTICULAR_PLAN: 'No Posee',
+    });
+
+    expect(resolved).toEqual({
+      organizationId: '182',
+      organizationType: 'NMD',
+      ipOrigin: '198.51.100.10',
+      browserInfo: 'AutaMedica',
+      codEntidad: 9901,
+      pan: '99001234567',
+      plan: 'No Posee',
+      isProductionEndpoint: true,
+      missing: [],
+    });
+  });
+
+  it('never inherits homologation codEntidad or PAN when targeting production', () => {
+    const resolved = resolveFarmalinkParticularConfig({
+      FARMALINK_BASE_URL: FARMALINK_PRODUCTION_BASE_URL,
+      FARMALINK_ORG_ID: '182',
+      FARMALINK_IP_ORIGIN: '198.51.100.10',
+      FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
+      FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
+      FARMALINK_HOMOLOGATION_PLAN: 'NO POSEE',
+    });
+
+    expect(resolved.isProductionEndpoint).toBe(true);
+    expect(resolved.codEntidad).toBeUndefined();
+    expect(resolved.pan).toBeUndefined();
+    expect(resolved.missing).toEqual([
+      'FARMALINK_PARTICULAR_COD_ENTIDAD',
+      'FARMALINK_PARTICULAR_PAN',
+    ]);
+  });
+
+  it('never inherits homologation codEntidad or PAN on Cloudflare Pages main branch without base URL', () => {
+    const resolved = resolveFarmalinkParticularConfig({
+      CF_PAGES_BRANCH: 'main',
+      FARMALINK_ORG_ID: '182',
+      FARMALINK_IP_ORIGIN: '198.51.100.10',
+      FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
+      FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
+      FARMALINK_HOMOLOGATION_PLAN: 'NO POSEE',
+    });
+
+    expect(resolved.isProductionEndpoint).toBe(true);
+    expect(resolved.codEntidad).toBeUndefined();
+    expect(resolved.pan).toBeUndefined();
+    expect(resolved.missing).toEqual([
+      'FARMALINK_PARTICULAR_COD_ENTIDAD',
+      'FARMALINK_PARTICULAR_PAN',
+    ]);
+  });
+
+  it('sends particular altaReceta JSON v3 over mocked fetch against production base URL without real network', async () => {
+    const request = buildFarmalinkParticularAltaRecetaRequest(
+      {
+        validity: { from: '2026-12-28', to: '2027-01-27' },
+        diagnosisText: 'Faringitis aguda',
+        affiliate: {
+          fullName: 'Lucia Fernandez',
+          sex: 'F',
+          birthDate: '1991-03-10',
+          cuil: '27-35111222-4',
+          documentNumber: '35111222',
+        },
+        prescriber: {
+          fullName: 'Dr. Marcos Silva',
+          sex: 'M',
+          birthDate: '1982-04-05',
+          documentNumber: '29111222',
+          address: 'Av. Cordoba 1200, CABA',
+          license: {
+            tipo: 'MN',
+            provincia: 'CABA',
+            numero: '154321',
+            especialidad: 'Clinica Medica',
+          },
+        },
+        items: [
+          {
+            quantity: 1,
+            productCode: '123',
+            drugCode: '1',
+            genericText: 'AMOXICILINA 500 MG',
+            generic: true,
+          },
+        ],
+      },
+      {
+        organizationId: '182',
+        organizationType: 'NMD',
+        ipOrigin: '198.51.100.10',
+        browserInfo: 'AutaMedica',
+        codEntidad: 9901,
+        pan: '99001234567',
+        plan: 'NO POSEE',
+      },
+    );
+
+    const fetchMock: any = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({
+        access_token: 'dummy-prod-token',
+        token_type: 'Bearer',
+        expires_in: 3600,
+      }))
+      .mockResolvedValueOnce(jsonResponse({
+        altaRecetaElectRs: {
+          respuesta: {
+            codigo: '00',
+            descripcion: 'OK',
+            datosAdicionales: 'PARTICULAR_SIN_COBERTURA',
+            referencia: '99887766',
+          },
+          recElectronica: {
+            nroRecElectronica: '9600000999001',
+            cuir: '02680042020102000000000000000000000099901',
+          },
+        },
+      }));
+
+    const client = new FarmalinkClient({
+      ...config,
+      baseUrl: FARMALINK_PRODUCTION_BASE_URL,
+      fetch: fetchMock,
+    });
+    const result = await client.altaReceta(request);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'https://servicios.farmalink.com.ar/api/recetaElect/v3/altaReceta',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer dummy-prod-token',
+          'content-type': 'application/json',
+        }),
+        body: JSON.stringify(request),
+      }),
+    );
+    expect(result).toMatchObject({
+      approved: true,
+      responseCode: '00',
+      responseDescription: 'OK',
+      responseAdditionalData: 'PARTICULAR_SIN_COBERTURA',
+      nroRecElectronica: '9600000999001',
+      cuir: '02680042020102000000000000000000000099901',
+    });
+  });
+
+  it('formats Farmalink v3 errorInterno details clearly in FarmalinkHttpError', () => {
+    const body = {
+      error: {
+        codigo: '403',
+        errorInterno: {
+          codigo: '5093',
+          descripcion: 'CANAL TECNOLOGICO NO HABILITADO',
+        },
+      },
+    };
+    expect(describeFarmalinkHttpError(403, body)).toBe(
+      'Farmalink HTTP 403: 5093 - CANAL TECNOLOGICO NO HABILITADO',
+    );
+    expect(new FarmalinkHttpError(403, body).message).toBe(
+      'Farmalink HTTP 403: 5093 - CANAL TECNOLOGICO NO HABILITADO',
+    );
+  });
 });
 

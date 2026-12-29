@@ -4,6 +4,9 @@ import {
   buildFarmalinkAltaRecetaRequest,
   buildFarmalinkBajaRecetaRequest,
   buildFarmalinkConsultaRecetaRequest,
+  buildFarmalinkParticularAltaRecetaRequest,
+  normalizeFarmalinkLicenseType,
+  normalizeFarmalinkProvince,
   normalizeFarmalinkSex,
 } from './farmalink.mapper';
 
@@ -288,6 +291,248 @@ describe('Farmalink mapper', () => {
     expect(() => buildFarmalinkAltaRecetaRequest({
       ...baseInput,affiliate:{...baseInput.affiliate,documentNumber},
     })).toThrow(FarmalinkMappingError);
+  });
+
+  it('builds a particular sin cobertura AltaReceta payload with idOrganizacion 182 and NO POSEE without puntoEmisor', () => {
+    const request = buildFarmalinkParticularAltaRecetaRequest(
+      {
+        validity: baseInput.validity,
+        prescriptionType: baseInput.prescriptionType,
+        diagnosisText: baseInput.diagnosisText,
+        affiliate: {
+          fullName: baseInput.affiliate.fullName,
+          sex: baseInput.affiliate.sex,
+          birthDate: baseInput.affiliate.birthDate,
+          cuil: baseInput.affiliate.cuil,
+          documentNumber: baseInput.affiliate.documentNumber,
+        },
+        prescriber: baseInput.prescriber,
+        items: baseInput.items,
+      },
+      {
+        organizationId: '182',
+        organizationType: 'NMD',
+        ipOrigin: '198.51.100.10',
+        browserInfo: 'AutaMedica',
+        codEntidad: 9901,
+        pan: '99001234567',
+        plan: 'NO POSEE',
+      },
+    );
+
+    expect(Object.prototype.hasOwnProperty.call(request.altaRecetaElectRq, 'puntoEmisor')).toBe(false);
+    expect(request.altaRecetaElectRq.infoCabeceraRq).toEqual({
+      idOrganizacion: '182',
+      tipoOrganizacion: 'NMD',
+      ipOrigen: '198.51.100.10',
+      infoBrowser: 'AutaMedica',
+    });
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 9901,
+      pan: '99001234567',
+      plan: 'NO POSEE',
+    });
+  });
+
+  it('preserves contract plan "No Posee" verbatim in particular sin cobertura mode', () => {
+    const request = buildFarmalinkParticularAltaRecetaRequest(
+      {
+        validity: baseInput.validity,
+        affiliate: {
+          fullName: baseInput.affiliate.fullName,
+          sex: baseInput.affiliate.sex,
+          birthDate: baseInput.affiliate.birthDate,
+          documentNumber: baseInput.affiliate.documentNumber,
+          credential: { codEntidad: 9901, pan: '99001234567', plan: 'No Posee' },
+        },
+        prescriber: baseInput.prescriber,
+        items: baseInput.items,
+      },
+      {
+        organizationId: '182',
+        organizationType: 'NMD',
+        ipOrigin: '198.51.100.10',
+        browserInfo: 'AutaMedica',
+      },
+    );
+
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial.plan).toBe('No Posee');
+  });
+
+  it('rejects a non-contract plan when mapping a particular sin cobertura prescription', () => {
+    let caught: unknown;
+    try {
+      buildFarmalinkParticularAltaRecetaRequest(
+        {
+          validity: baseInput.validity,
+          affiliate: {
+            fullName: baseInput.affiliate.fullName,
+            sex: baseInput.affiliate.sex,
+            birthDate: baseInput.affiliate.birthDate,
+            documentNumber: baseInput.affiliate.documentNumber,
+            credential: { codEntidad: 9901, pan: '99001234567', plan: 'OSDE 210' },
+          },
+          prescriber: baseInput.prescriber,
+          items: baseInput.items,
+        },
+        {
+          organizationId: '182',
+          organizationType: 'NMD',
+          ipOrigin: '198.51.100.10',
+        },
+      );
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(FarmalinkMappingError);
+    expect((caught as FarmalinkMappingError).field).toBe('affiliate.credential.plan');
+    expect((caught as FarmalinkMappingError).message).toContain('NO POSEE');
+  });
+
+  it('fails closed with explicit config guidance when particular codEntidad and pan are missing', () => {
+    let caught: unknown;
+    try {
+      buildFarmalinkParticularAltaRecetaRequest(
+        {
+          validity: baseInput.validity,
+          affiliate: {
+            fullName: baseInput.affiliate.fullName,
+            sex: baseInput.affiliate.sex,
+            birthDate: baseInput.affiliate.birthDate,
+            documentNumber: baseInput.affiliate.documentNumber,
+          },
+          prescriber: baseInput.prescriber,
+          items: baseInput.items,
+        },
+        {
+          organizationId: '182',
+          organizationType: 'NMD',
+          ipOrigin: '198.51.100.10',
+          plan: 'NO POSEE',
+        },
+      );
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(FarmalinkMappingError);
+    const mappingError = caught as FarmalinkMappingError;
+    expect(mappingError.missingFields).toEqual([
+      'affiliate.credential.codEntidad',
+      'affiliate.credential.pan',
+    ]);
+    expect(mappingError.message).toContain('FARMALINK_PARTICULAR_COD_ENTIDAD');
+    expect(mappingError.message).toContain('FARMALINK_PARTICULAR_PAN');
+  });
+
+  it('rejects zero catalog codes and aggregates multiple missing fields cleanly', () => {
+    let caught: unknown;
+    try {
+      buildFarmalinkAltaRecetaRequest({
+        ...baseInput,
+        affiliate: {
+          ...baseInput.affiliate,
+          birthDate: '',
+        },
+        prescriber: {
+          ...baseInput.prescriber,
+          address: '',
+        },
+        items: [
+          {
+            quantity: 1,
+            productCode: '00000',
+            drugCode: '0',
+            genericText: 'AMOXICILINA 500 MG',
+          },
+        ],
+      });
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(FarmalinkMappingError);
+    const mappingError = caught as FarmalinkMappingError;
+    expect(mappingError.missingFields).toEqual(
+      expect.arrayContaining([
+        'affiliate.birthDate',
+        'prescriber.address',
+        'items.0.productCode',
+        'items.0.drugCode',
+      ]),
+    );
+  });
+
+  it('normalizes Argentine license types and provinces and rejects invalid values', () => {
+    expect(normalizeFarmalinkLicenseType('Matricula Nacional')).toBe('MN');
+    expect(normalizeFarmalinkLicenseType('mp')).toBe('MP');
+    expect(normalizeFarmalinkLicenseType('CRM')).toBeUndefined();
+    expect(normalizeFarmalinkLicenseType('Ministerio de Salud')).toBeUndefined();
+
+    expect(normalizeFarmalinkProvince('CABA')).toBe('C');
+    expect(normalizeFarmalinkProvince('Ciudad Autónoma de Buenos Aires')).toBe('C');
+    expect(normalizeFarmalinkProvince('Buenos Aires')).toBe('B');
+    expect(normalizeFarmalinkProvince('Córdoba')).toBe('X');
+    expect(normalizeFarmalinkProvince('Santa Fe')).toBe('S');
+    expect(normalizeFarmalinkProvince('Tucumán')).toBe('T');
+    expect(normalizeFarmalinkProvince('AR-M')).toBe('M');
+    expect(normalizeFarmalinkProvince('SP')).toBeUndefined();
+
+    const mapped = buildFarmalinkAltaRecetaRequest({
+      ...baseInput,
+      prescriber: {
+        ...baseInput.prescriber,
+        license: {
+          tipo: 'Matricula Nacional',
+          provincia: 'Ciudad Autónoma de Buenos Aires',
+          numero: '123456',
+          especialidad: 'Clinica Medica',
+        },
+      },
+    });
+    expect(mapped.altaRecetaElectRq.recElectronica.medico.matricula).toMatchObject({
+      tipo: 'MN',
+      provincia: 'C',
+    });
+
+    expect(() => buildFarmalinkAltaRecetaRequest({
+      ...baseInput,
+      prescriber: {
+        ...baseInput.prescriber,
+        license: {
+          ...baseInput.prescriber.license,
+          tipo: 'CRM',
+          provincia: 'SP',
+        },
+      },
+    })).toThrow(FarmalinkMappingError);
+  });
+
+  it('reports exact field names for invalid optional CUIL or REFEPS identifiers', () => {
+    let cuilErr: unknown;
+    try {
+      buildFarmalinkAltaRecetaRequest({
+        ...baseInput,
+        affiliate: { ...baseInput.affiliate, cuil: 'INVALID-CUIL' },
+      });
+    } catch (error) {
+      cuilErr = error;
+    }
+    expect(cuilErr).toBeInstanceOf(FarmalinkMappingError);
+    expect((cuilErr as FarmalinkMappingError).field).toBe('affiliate.cuil');
+
+    let refepsErr: unknown;
+    try {
+      buildFarmalinkAltaRecetaRequest({
+        ...baseInput,
+        prescriber: { ...baseInput.prescriber, refeps: 'BAD' },
+      });
+    } catch (error) {
+      refepsErr = error;
+    }
+    expect(refepsErr).toBeInstanceOf(FarmalinkMappingError);
+    expect((refepsErr as FarmalinkMappingError).field).toBe('prescriber.refeps');
   });
 
 });

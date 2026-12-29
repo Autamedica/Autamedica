@@ -210,4 +210,78 @@ describe('Farmalink ambiguous issuance failure contract', () => {
       context: { errorCode: 'prescription_issue_unexpected_error' },
     }));
   });
+
+  it('returns structured 400 details when Farmalink particular mapping fails', async () => {
+    mocks.issue.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'farmalink_mapping_failed',
+        message: 'Falta codEntidad y pan (affiliate.credential.codEntidad)',
+        details: 'Falta codEntidad y pan (affiliate.credential.codEntidad)',
+        missingFields: ['affiliate.credential.codEntidad', 'affiliate.credential.pan'],
+      },
+    });
+
+    const response = await run();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: {
+        message: 'Falta codEntidad y pan (affiliate.credential.codEntidad)',
+        details: {
+          errorCode: 'farmalink_mapping_failed',
+          detail: 'Falta codEntidad y pan (affiliate.credential.codEntidad)',
+          missingFields: ['affiliate.credential.codEntidad', 'affiliate.credential.pan'],
+        },
+      },
+    });
+  });
+
+  it('returns structured 409 details when explicit Farmalink config is missing', async () => {
+    mocks.issue.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'farmalink_missing_config',
+        details: 'Faltan variables de configuración de Farmalink: FARMALINK_BASE_URL',
+        missing: ['FARMALINK_BASE_URL'],
+      },
+    });
+
+    const response = await run();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: {
+        message: 'Faltan variables de configuración de Farmalink: FARMALINK_BASE_URL',
+        details: {
+          errorCode: 'farmalink_missing_config',
+          detail: 'Faltan variables de configuración de Farmalink: FARMALINK_BASE_URL',
+          missing: ['FARMALINK_BASE_URL'],
+        },
+      },
+    });
+  });
+
+  it('returns structured 409 details when Farmalink rejects the prescription', async () => {
+    mocks.issue.mockResolvedValue({
+      ok: false,
+      error: {
+        code: 'farmalink_rejected',
+        responseCode: '52',
+        responseDescription: 'Credencial invalida',
+        details: '52 - Credencial invalida',
+      },
+    });
+
+    const response = await run();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: {
+        message: 'Farmalink rechazó la receta (52 - Credencial invalida).',
+        details: {
+          errorCode: 'farmalink_rejected',
+          responseCode: '52',
+          detail: '52 - Credencial invalida',
+        },
+      },
+    });
+  });
 });
