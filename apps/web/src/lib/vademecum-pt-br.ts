@@ -6,6 +6,7 @@ import {
   SITE_ORIGIN,
   buildDoctorProfileHref,
   buildInteractionHref,
+  buildPublicPhysicianEntityId,
   buildVademecumHreflangAlternates,
   escapeXml,
   formatValidatorLicenses,
@@ -1288,17 +1289,19 @@ function buildPtValidatorReviewedByEntry(validator: {
   const jobTitle = isFounderCurator
     ? getFounderCuratorRoleLabel(true)
     : validator.specialty;
+  const profileUrl = `${SITE_ORIGIN}${buildDoctorProfileHref({
+    id: validator.doctor_id,
+    care_country: validator.care_country,
+    public_profile_slug: validator.public_profile_slug,
+    first_name: validator.first_name,
+    last_name: validator.last_name,
+    full_name: validator.full_name,
+  })}`;
   return {
-    '@type': 'Person',
+    '@type': 'Physician',
+    '@id': buildPublicPhysicianEntityId(profileUrl),
     name: validator.full_name,
-    url: `${SITE_ORIGIN}${buildDoctorProfileHref({
-      id: validator.doctor_id,
-      care_country: validator.care_country,
-      public_profile_slug: validator.public_profile_slug,
-      first_name: validator.first_name,
-      last_name: validator.last_name,
-      full_name: validator.full_name,
-    })}`,
+    url: profileUrl,
     ...(safeAvatar ? { image: safeAvatar } : {}),
     ...(jobTitle ? { jobTitle } : {}),
     ...(formattedLicenses.length > 0

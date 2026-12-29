@@ -117,6 +117,8 @@ jobs:
           cache-actions: "true"
       - name: Verify public portal landing access policy
         run: pnpm --filter @autamedica/web exec vitest run src/middleware.test.ts
+      - name: Verify reciprocal validation-profile SEO contract
+        run: pnpm --filter @autamedica/web exec vitest run src/lib/__tests__/seo-reciprocal-validation-profile.test.ts
       - name: Install ImageMagick for reproducible social assets
         run: |
           sudo apt-get update
