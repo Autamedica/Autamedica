@@ -16,24 +16,27 @@ import {
   formatDisplayName,
   formatJurisdictionLocation,
   formatOpeningHoursSummary,
+  formatPublicReviewDate,
   formatSpecialtyLabel,
   formatYearsExperienceBadge,
   formatYearsExperiencePill,
+  getPublicDoctorTestimonials,
   getPublicProfileCredentials,
   getVisibleProfileSections,
   isValidCleanDoctorSlug,
   normalizeRealLanguages,
   resolveCleanDoctorSlugs,
   resolvePublicConsultationOffer,
+  resolvePublicDoctorLiveAvailability,
   sanitizeVerifiedSameAsUrls,
   shouldShowConsultationCta,
-  shouldShowTestimonials,
   splitBioParagraphs,
   toEditorialEntries,
   toPublicDoctorValidations,
   toStringEntries,
-  toVerifiedTestimonials,
   type PublicDoctorAvailabilitySlot,
+  type PublicDoctorDutyStatusRow,
+  type PublicDoctorPresenceRow,
   type PublicDoctorPricingRow,
 } from '@/lib/doctors/public-profile-view';
 import {
@@ -240,70 +243,94 @@ const isFounderCurator = profile
     })
   : false;
 
+// A missing signal must not take down the profile or imply availability.
+async function optionalRead<T>(query: () => PromiseLike<{ data: T | null; error: unknown }>): Promise<T | null> {
+  try {
+    const { data, error } = await query();
+    return error ? null : data;
+  } catch {
+    return null;
+  }
+}
+
 let testimonialsEnabled = false;
 let pricingRow: PublicDoctorPricingRow | null = null;
 let availabilityRows: PublicDoctorAvailabilitySlot[] = [];
+let dutyStatusRow: PublicDoctorDutyStatusRow | null = null;
+let presenceRow: PublicDoctorPresenceRow | null = null;
+let countryOnDutyCapacity: unknown;
+const shouldFetchConsultationData = acceptsConsultations && !isFounderCurator;
 
 if (profile) {
   const activeProfileId = profile.id;
   const admin = createAstroAdminClient(Astro.locals.runtime?.env) as unknown as AdminRpcClient;
-  const shouldFetchConsultationData = acceptsConsultations && !isFounderCurator;
 
-  const [flagData, pricingData, availabilityData] = await Promise.all([
-    (async () => {
-      try {
-        const { data } = await admin
-          .from<{ public_doctor_testimonials_enabled?: boolean }>('platform_operational_domains')
-          .select('public_doctor_testimonials_enabled')
-          .eq('scope_key', country)
-          .maybeSingle();
-        return data;
-      } catch {
-        return null;
-      }
-    })(),
+  const [flagData, pricingData, availabilityData, dutyData, presenceData, capacityData] = await Promise.all([
+    optionalRead(() => admin
+      .from<{ public_doctor_testimonials_enabled?: boolean }>('platform_operational_domains')
+      .select('public_doctor_testimonials_enabled')
+      .eq('scope_key', country)
+      .maybeSingle()),
     shouldFetchConsultationData
-      ? (async () => {
-          try {
-            const { data } = await admin
-              .from<PublicDoctorPricingRow>('pharmacy_dispatch_pricing_configs')
-              .select('country_code,currency,consultation_price_minor')
-              .eq('country_code', country)
-              .maybeSingle();
-            return data;
-          } catch {
-            return null;
-          }
-        })()
-      : Promise.resolve(null),
+      ? optionalRead(() => admin
+          .from<PublicDoctorPricingRow>('pharmacy_dispatch_pricing_configs')
+          .select('country_code,currency,consultation_price_minor')
+          .eq('country_code', country)
+          .maybeSingle())
+      : null,
     shouldFetchConsultationData
-      ? (async () => {
-          try {
-            const { data, error } = await admin
-              .from<PublicDoctorAvailabilitySlot[]>('doctor_availability')
-              .select('day_of_week,start_time,end_time,slot_duration')
-              .eq('doctor_id', activeProfileId)
-              .eq('is_active', true);
-            return !error && Array.isArray(data) ? data : [];
-          } catch {
-            return [];
-          }
-        })()
-      : Promise.resolve([]),
+      ? optionalRead(() => admin
+          .from<PublicDoctorAvailabilitySlot[]>('doctor_availability')
+          .select('day_of_week,start_time,end_time,slot_duration')
+          .eq('doctor_id', activeProfileId)
+          .eq('is_active', true))
+      : null,
+    shouldFetchConsultationData
+      ? optionalRead(() => admin
+          .from<PublicDoctorDutyStatusRow>('doctor_duty_status')
+          .select('is_on_duty,last_heartbeat_at')
+          .eq('doctor_id', activeProfileId)
+          .maybeSingle())
+      : null,
+    shouldFetchConsultationData
+      ? optionalRead(() => admin
+          .from<PublicDoctorPresenceRow>('doctor_presence')
+          .select('last_seen_at')
+          .eq('doctor_id', activeProfileId)
+          .maybeSingle())
+      : null,
+    shouldFetchConsultationData
+      ? optionalRead(() => admin.rpc('get_country_on_duty_capacity', { p_care_country: country }))
+      : null,
   ]);
 
   testimonialsEnabled = flagData?.public_doctor_testimonials_enabled === true;
   pricingRow = pricingData;
-  availabilityRows = availabilityData;
+  availabilityRows = Array.isArray(availabilityData) ? availabilityData : [];
+  dutyStatusRow = dutyData;
+  presenceRow = presenceData;
+  countryOnDutyCapacity = capacityData;
 }
 
-const testimonials = toVerifiedTestimonials(profile?.testimonials);
-const testimonialFlags: Partial<Record<'AR' | 'BR', boolean>> = country === 'AR'
-  ? { AR: testimonialsEnabled }
-  : country === 'BR'
-    ? { BR: testimonialsEnabled }
-    : {};
-const showTestimonials = Boolean(profile && shouldShowTestimonials(profile, testimonialFlags));
+const testimonialFlags: Partial<Record<'AR' | 'BR', boolean>> = { [country]: testimonialsEnabled };
+const displayedReviews = profile
+  ? getPublicDoctorTestimonials({ profile, testimonialFlags, isFounderCurator })
+  : [];
+const reviewCount = displayedReviews.length;
+const showTestimonials = reviewCount > 0;
+const reviewCountLabel = isPortuguese
+  ? (reviewCount === 1 ? '1 avaliação' : `${reviewCount} avaliações`)
+  : (reviewCount === 1 ? '1 reseña' : `${reviewCount} reseñas`);
+const liveAvailability = profile
+  ? resolvePublicDoctorLiveAvailability({
+      careCountry: profile.care_country,
+      acceptsConsultations,
+      isFounderCurator,
+      dutyStatus: dutyStatusRow,
+      presence: presenceRow,
+      countryOnDutyCapacity,
+    })
+  : [];
 const consultationHref = profile
   ? '/consulta-medica-online?doctor_id=' + encodeURIComponent(profile.id) + '&care_country=' + country
   : '/consulta-medica-online';
@@ -311,7 +338,9 @@ const consultationHref = profile
 if (!profile) Astro.response.status = 404;
 Astro.response.headers.set(
   'Cache-Control',
-  profile ? PUBLIC_SEO_CACHE_CONTROL : NO_STORE_CACHE_CONTROL,
+  profile && !shouldFetchConsultationData && !showTestimonials
+    ? PUBLIC_SEO_CACHE_CONTROL
+    : NO_STORE_CACHE_CONTROL,
 );
 
 const founderCuratorRoleLabel = getFounderCuratorRoleLabel(isPortuguese);
@@ -475,6 +504,7 @@ const physicianSchemaInput = profile && canonical
       consultationOffer,
       openingHoursSpecification,
       sameAs: verifiedSameAs,
+      testimonialFlags,
     }
   : null;
 
@@ -679,6 +709,23 @@ const copyLabels = {
                     {yearsExperiencePill}
                   </span>
                 )}
+                {liveAvailability.map((status) => (
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1 text-xs font-semibold text-[var(--au-accent-text)]"
+                    data-live-until={status.expiresAt}
+                  >
+                    <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--au-brand-primary)]" aria-hidden="true" />
+                    {status.badgeLabel}
+                  </span>
+                ))}
+                {showTestimonials && (
+                  <a
+                    href="#testimonials-heading"
+                    class="au-link au-focus-ring inline-flex items-center gap-1.5 rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--au-accent-text)]"
+                  >
+                    {reviewCountLabel}
+                  </a>
+                )}
                 {vademecumValidations.total_active > 0 && (
                   <a
                     href="#vademecum-validations-heading"
@@ -700,6 +747,16 @@ const copyLabels = {
                   >
                     {isPortuguese ? 'Iniciar atendimento' : 'Solicitar consulta'}
                   </a>
+                )}
+                {acceptsConsultations && consultationOfferPriceLabel && (
+                  <div class="inline-flex min-h-[48px] flex-col justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3.5 py-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--au-text-muted)]">
+                      {isPortuguese ? 'Plantão online por consulta' : 'Guardia online por consulta'}
+                    </span>
+                    <span class="text-sm font-bold tabular-nums text-[var(--au-text-primary)]">
+                      {consultationOfferPriceLabel}
+                    </span>
+                  </div>
                 )}
                 <button
                   type="button"
@@ -984,32 +1041,33 @@ const copyLabels = {
                 </section>
               )}
 
-              {showTestimonials && testimonials.length > 0 && (
+              {showTestimonials && (
                 <section class="doc-reveal doc-reveal-delay-3 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-6 shadow-[var(--au-elevation-card)] sm:p-8" aria-labelledby="testimonials-heading">
-                  <div class="flex items-start gap-3">
-                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F0ABFC] bg-[#FDF4FF] text-[var(--au-icon-other)]" aria-hidden="true">
-                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                      </svg>
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="testimonials-heading" class="font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
+                      {isPortuguese ? 'Avaliações após a consulta' : 'Reseñas después de la consulta'}
+                    </h2>
+                    <span class="rounded-full border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3 py-1 text-xs font-bold tabular-nums text-[var(--au-accent-text)]">
+                      {reviewCountLabel}
                     </span>
-                    <div class="min-w-0">
-                      <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#86198F]">
-                        {isPortuguese ? 'AVALIAÇÕES VERIFICADAS' : 'RESEÑAS VERIFICADAS'}
-                      </span>
-                      <h2 id="testimonials-heading" class="mt-0.5 font-heading text-2xl font-semibold tracking-tight text-[var(--au-text-primary)]">
-                        {isPortuguese ? 'Experiência de atendimento' : 'Experiencia de atención'}
-                      </h2>
-                    </div>
                   </div>
+                  <p class="mt-3 text-sm leading-relaxed text-[var(--au-text-secondary)]">
+                    {isPortuguese
+                      ? 'Cada paciente concluiu uma consulta na AutaMedica e autorizou a publicação da avaliação.'
+                      : 'Cada paciente completó una consulta en AutaMedica y autorizó la publicación de su reseña.'}
+                  </p>
                   <div class="mt-5 space-y-3.5">
-                    {testimonials.map((testimonial) => (
-                      <article class="rounded-2xl border border-[#E2E8F0] bg-[var(--au-surface)] p-4">
-                        <p class="text-sm leading-7 text-[var(--au-text-primary)] sm:text-[15px]">“{testimonial.comment}”</p>
-                        <span class="mt-2 inline-block text-xs font-medium text-[var(--au-text-muted)]">
-                          {isPortuguese ? 'Atendimento concluído na AutaMedica' : 'Consulta completada en AutaMedica'}
-                        </span>
-                      </article>
-                    ))}
+                    {displayedReviews.map((testimonial) => {
+                      const reviewDate = formatPublicReviewDate(testimonial.created_at, isPortuguese);
+                      return (
+                        <article class="rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-surface)] p-4">
+                          <blockquote class="break-words text-sm leading-7 text-[var(--au-text-primary)] sm:text-[15px]">
+                            “{testimonial.comment}”
+                          </blockquote>
+                          {reviewDate && <p class="mt-2 text-xs text-[var(--au-text-muted)]">{reviewDate}</p>}
+                        </article>
+                      );
+                    })}
                   </div>
                 </section>
               )}
@@ -1089,43 +1147,18 @@ const copyLabels = {
                 </section>
               )}
 
-              <section class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)]">
-                <h3 class="text-sm font-bold text-[var(--au-text-primary)]">
-                  {isPortuguese ? 'Link verificável do perfil' : 'Enlace verificable del perfil'}
-                </h3>
-                <p class="mt-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
-                  {isPortuguese
-                    ? 'Este link público reúne registro verificado, especialidade e trajetória em um endereço estável, pronto para compartilhar no LinkedIn, currículo institucional ou assinatura profissional.'
-                    : 'Este enlace público reúne matrícula verificada, especialidad y trayectoria en una dirección estable, lista para compartir en LinkedIn, currículum institucional o firma profesional.'}
-                </p>
-                {canonicalPath && (
-                  <p class="mt-3 truncate rounded-lg border border-[#E2E8F0] bg-[var(--au-surface)] px-3 py-1.5 font-mono text-[11px] text-[var(--au-accent-text)]">
-                    {canonicalPath}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  class="au-interactive au-press au-focus-ring mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
-                  data-copy-profile-url={canonical}
-                  data-label-default={copyLabels.default}
-                  data-label-copied={copyLabels.copied}
-                >
-                  <span>{copyLabels.default}</span>
-                </button>
-              </section>
-
               {acceptsConsultations && (
-                <section class="doc-reveal doc-reveal-delay-3 rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-5 shadow-[var(--au-elevation-card)]">
+                <section class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-5 shadow-[var(--au-elevation-card)]">
                   <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--au-accent-text)]">
                     TELEMEDICINA AUTAMEDICA
                   </span>
                   <h3 class="mt-1 text-base font-bold text-[var(--au-text-primary)]">
                     {isPortuguese ? 'Atendimento médico online' : 'Atención médica online'}
                   </h3>
-                  <p class="mt-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
+                  <p class="mt-3 text-sm leading-relaxed text-[var(--au-text-secondary)]">
                     {isPortuguese
-                      ? 'O atendimento por vídeo permite avaliar quadros ambulatoriais com profissional habilitado e emitir receita ou documentação clínica digital quando indicado. Inicie seu atendimento pelo fluxo oficial da AutaMedica.'
-                      : 'La consulta por videollamada permite evaluar cuadros ambulatorios con un profesional matriculado y emitir receta o documentación clínica digital cuando corresponda. Iniciá tu consulta desde el flujo oficial de AutaMedica.'}
+                      ? 'A consulta é por vídeo. Como a equipe de plantão pode mudar, solicite atendimento para confirmar quem poderá atender você.'
+                      : 'La consulta es por videollamada. Como el equipo de guardia puede cambiar, solicitá una consulta para confirmar quién puede atenderte.'}
                   </p>
                   {consultationOfferPriceLabel && (
                     <div class="mt-3 rounded-2xl border border-[var(--au-sky-border)] bg-[var(--au-bg)] px-3.5 py-2.5">
@@ -1160,6 +1193,31 @@ const copyLabels = {
                   </a>
                 </section>
               )}
+
+              <section class="doc-reveal doc-reveal-delay-3 rounded-3xl border border-[#E2E8F0] bg-[var(--au-bg)] p-5 shadow-[var(--au-elevation-card)]">
+                <h3 class="text-sm font-bold text-[var(--au-text-primary)]">
+                  {isPortuguese ? 'Link verificável do perfil' : 'Enlace verificable del perfil'}
+                </h3>
+                <p class="mt-2 text-xs leading-relaxed text-[var(--au-text-secondary)]">
+                  {isPortuguese
+                    ? 'Este link público reúne registro verificado, especialidade e trajetória em um endereço estável, pronto para compartilhar no LinkedIn, currículo institucional ou assinatura profissional.'
+                    : 'Este enlace público reúne matrícula verificada, especialidad y trayectoria en una dirección estable, lista para compartir en LinkedIn, currículum institucional o firma profesional.'}
+                </p>
+                {canonicalPath && (
+                  <p class="mt-3 truncate rounded-lg border border-[#E2E8F0] bg-[var(--au-surface)] px-3 py-1.5 font-mono text-[11px] text-[var(--au-accent-text)]">
+                    {canonicalPath}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  class="au-interactive au-press au-focus-ring mt-3 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[var(--au-border-strong)] bg-[var(--au-bg)] px-4 py-2 text-xs font-semibold text-[var(--au-text-primary)] hover:border-[var(--au-brand-primary)] hover:bg-[var(--au-sky-subtle)]"
+                  data-copy-profile-url={canonical}
+                  data-label-default={copyLabels.default}
+                  data-label-copied={copyLabels.copied}
+                >
+                  <span>{copyLabels.default}</span>
+                </button>
+              </section>
             </aside>
           </div>
 
@@ -1174,7 +1232,7 @@ const copyLabels = {
                 href={consultationHref}
                 class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-sm font-semibold text-[var(--au-accent-text)]"
               >
-                {isPortuguese ? 'Iniciar atendimento com este médico' : 'Iniciar consulta con este médico'}
+                {isPortuguese ? 'Iniciar atendimento' : 'Solicitar consulta'}
               </a>
             )}
           </footer>
@@ -1208,6 +1266,12 @@ const copyLabels = {
 </Layout>
 
 <script>
+  document.querySelectorAll<HTMLElement>('[data-live-until]').forEach((badge) => {
+    const remaining = Number(badge.dataset.liveUntil) - Date.now();
+    if (remaining > 0) window.setTimeout(() => badge.remove(), remaining);
+    else badge.remove();
+  });
+
   document.querySelectorAll<HTMLButtonElement>('[data-copy-profile-url]').forEach((button) => {
     button.addEventListener('click', async () => {
       const targetUrl = button.dataset.copyProfileUrl || window.location.href;

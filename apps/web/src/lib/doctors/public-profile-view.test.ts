@@ -21,6 +21,7 @@ import {
   formatSpecialtyLabel,
   formatYearsExperienceBadge,
   formatYearsExperiencePill,
+  getPublicDoctorTestimonials,
   getPublicProfileCredentials,
   getVisibleProfileSections,
   isTestimonialsEnabled,
@@ -28,6 +29,7 @@ import {
   normalizeRealLanguages,
   resolveCleanDoctorSlugs,
   resolvePublicConsultationOffer,
+  resolvePublicDoctorLiveAvailability,
   sanitizeVerifiedSameAsUrls,
   shouldShowConsultationCta,
   shouldShowTestimonials,
@@ -123,8 +125,8 @@ describe('public doctor profile view model', () => {
 
 describe('jurisdictional verified testimonials', () => {
   const reviews = [
-    { comment: 'Explicó el tratamiento con claridad.', created_at: '2026-11-20T12:00:00Z' },
-    { comment: 'Fue puntual y escuchó mis dudas.' },
+    { comment: 'Explicó el tratamiento con claridad.', created_at: '2026-11-20T12:00:00Z', public_consent: true },
+    { comment: 'Fue puntual y escuchó mis dudas.', public_consent: true },
   ];
 
   it('keeps AR and BR flags independent', () => {
@@ -138,8 +140,8 @@ describe('jurisdictional verified testimonials', () => {
     const br = { care_country: 'BR' as const, testimonials: reviews };
     expect(shouldShowTestimonials(ar, { AR: true, BR: false })).toBe(true);
     expect(shouldShowTestimonials(br, { AR: true, BR: false })).toBe(false);
-    expect(shouldShowTestimonials(ar, { AR: true })).toBe(true);
-    expect(shouldShowTestimonials(ar, { AR: true })).toBe(true);
+    expect(shouldShowTestimonials(br, { BR: true })).toBe(true);
+    expect(shouldShowTestimonials(ar, {})).toBe(false);
   });
 
   it('does not render a testimonial section when no completed-consultation comments are returned', () => {
@@ -148,18 +150,123 @@ describe('jurisdictional verified testimonials', () => {
       { AR: true, BR: true },
     )).toBe(false);
     expect(shouldShowTestimonials(
-      { care_country: 'BR', testimonials: [{ comment: '  ' }] },
+      { care_country: 'BR', testimonials: [{ comment: '  ', public_consent: true }] },
       { AR: true, BR: true },
     )).toBe(false);
   });
 
   it('normalizes only non-empty verified comment records', () => {
     expect(toVerifiedTestimonials([
-      { comment: '  Buen trato.  ', created_at: '2026-11-20' },
-      { comment: '' },
+      { comment: '  Buen trato.  ', created_at: '2026-11-20', public_consent: true },
+      { comment: '', public_consent: true },
       null,
-      { comment: 42 },
+      { comment: 42, public_consent: true },
     ])).toEqual([{ comment: 'Buen trato.', created_at: '2026-11-20' }]);
+  });
+
+  it('never treats approval, anonymity or country settings as individual publication consent', () => {
+    const profile = {
+      care_country: 'AR' as const,
+      testimonials: [
+        { comment: 'Legacy', created_at: '2026-11-20' },
+        { comment: 'Private', status: 'approved', is_anonymous: false, overall_rating: 5 },
+        { comment: 'Declined', public_consent: false },
+        { comment: 'Invalid', public_consent: 'true' },
+      ],
+    };
+    expect(shouldShowTestimonials(profile, { AR: true })).toBe(false);
+    expect(getPublicDoctorTestimonials({ profile, testimonialFlags: { AR: true } })).toEqual([]);
+  });
+
+  it('publishes only consented reviews in the Physician graph, with no invented authors or ratings', () => {
+    const input = {
+      profile: {
+        care_country: 'AR' as const,
+        testimonials: [
+          { ...reviews[0], overall_rating: 4, patient_id: 'private-id' },
+          reviews[1],
+          { comment: 'Private', overall_rating: 1, public_consent: false },
+        ],
+      },
+      canonicalUrl: 'https://www.autamedica.com/ar/medicos/perfil',
+      pageTitle: 'Perfil',
+      name: 'Perfil',
+      description: '',
+      specialty: '',
+      licenses: [],
+      authorityLabel: '',
+      acceptsConsultations: true,
+      isPortuguese: false,
+      clinicalFocusAreas: [],
+      education: [],
+      languages: [],
+      validations: { total_active: 0, last_validated_at: null, recent: [] },
+    };
+    const enabled = { ...input, testimonialFlags: { AR: true } };
+    const entity = buildPublicPhysicianEntityFields(enabled);
+    expect(getPublicDoctorTestimonials(enabled)).toEqual([
+      { comment: reviews[0].comment, created_at: '2026-11-20T12:00:00Z' },
+      { comment: reviews[1].comment },
+    ]);
+    expect(entity.review).toEqual([
+      { '@type': 'Review', reviewBody: reviews[0].comment, datePublished: '2026-11-20' },
+      { '@type': 'Review', reviewBody: reviews[1].comment },
+    ]);
+    expect(entity).not.toHaveProperty('aggregateRating');
+    expect(JSON.stringify(entity)).not.toContain('private-id');
+    for (const hidden of [
+      input,
+      { ...enabled, isFounderCurator: true },
+      { ...enabled, profile: { ...input.profile, testimonials: [{ comment: 'Legacy' }] } },
+    ]) {
+      const fields = buildPublicPhysicianEntityFields(hidden);
+      expect(fields).not.toHaveProperty('review');
+      expect(fields).not.toHaveProperty('aggregateRating');
+    }
+  });
+});
+
+describe('public doctor availability (#1402)', () => {
+  const nowMs = Date.parse('2026-12-29T12:00:00Z');
+  const base = { careCountry: 'AR' as const, acceptsConsultations: true, nowMs };
+  const lastSeen = new Date(nowMs - 10_000).toISOString();
+  const presence = { last_seen_at: lastSeen };
+  const dutyStatus = { is_on_duty: true, last_heartbeat_at: lastSeen };
+
+  it('distinguishes a recent session from duty and expires from the heartbeat time', () => {
+    expect(resolvePublicDoctorLiveAvailability({
+      ...base, presence, dutyStatus: { ...dutyStatus, is_on_duty: false },
+    })).toEqual([{ badgeLabel: 'Profesional en línea', expiresAt: nowMs + 20_000 }]);
+    expect(resolvePublicDoctorLiveAvailability({ ...base, presence, dutyStatus }))
+      .toEqual([{ badgeLabel: 'Profesional de guardia', expiresAt: nowMs + 20_000 }]);
+  });
+
+  it('keeps country capacity separate from individual presence', () => {
+    expect(resolvePublicDoctorLiveAvailability({ ...base, countryOnDutyCapacity: 1 }))
+      .toEqual([{ badgeLabel: 'Guardia activa en Argentina', expiresAt: nowMs + 30_000 }]);
+    expect(resolvePublicDoctorLiveAvailability({
+      ...base, careCountry: 'BR', presence, countryOnDutyCapacity: 2,
+    }).map((status) => status.badgeLabel)).toEqual(['Profissional online', 'Plantão ativo no Brasil']);
+  });
+
+  it('omits missing, stale, future and invalid signals', () => {
+    expect(resolvePublicDoctorLiveAvailability(base)).toEqual([]);
+    for (const timestamp of [null, 'bad', new Date(nowMs - 30_000).toISOString(), new Date(nowMs + 1).toISOString()]) {
+      expect(resolvePublicDoctorLiveAvailability({
+        ...base,
+        dutyStatus: { is_on_duty: true, last_heartbeat_at: timestamp },
+        presence: { last_seen_at: timestamp },
+      })).toEqual([]);
+    }
+    for (const countryOnDutyCapacity of [null, '1', 0, -1, 0.5, Number.NaN]) {
+      expect(resolvePublicDoctorLiveAvailability({ ...base, countryOnDutyCapacity })).toEqual([]);
+    }
+  });
+
+  it('omits all live claims for non-bookable and editorial profiles', () => {
+    const live = { ...base, presence, dutyStatus, countryOnDutyCapacity: 1 };
+    expect(resolvePublicDoctorLiveAvailability({ ...live, acceptsConsultations: false })).toEqual([]);
+    expect(resolvePublicDoctorLiveAvailability({ ...live, isFounderCurator: true })).toEqual([]);
   });
 });
 
@@ -663,6 +770,7 @@ describe('complete Physician entity, pricing offer, real availability, sameAs, h
     expect(description).toContain('Matheus Castro Neves');
     expect(description).toContain('MN 210910');
     expect(description).toContain('CABA, Argentina');
+    expect(description).toContain('guardia online por ARS 38.000');
 
     const input = {
       profile: {
