@@ -17,12 +17,12 @@ import {
   isTriggerInteraction,
 } from '@/lib/vademecum-public';
 import { buildVademecumHubHreflangAlternates } from '@/lib/vademecum-pt-br';
+import { resolveVademecumIndexSeo } from '@/lib/seo-indexation';
 
 export const prerender = false;
 
 const PAGE_SIZE = 30;
-const canonicalUrl = `${SITE_ORIGIN}/vademecum`;
-const hreflangAlternates = buildVademecumHubHreflangAlternates('index');
+const baseHreflangAlternates = buildVademecumHubHreflangAlternates('index');
 
 const searchQuery = Astro.url.searchParams.get('q')?.trim() ?? '';
 const severityFilter = Astro.url.searchParams.get('severidad')?.trim() ?? '';
@@ -30,6 +30,7 @@ const targetTypeFilter = Astro.url.searchParams.get('tipo')?.trim() ?? '';
 const rawPage = Number.parseInt(Astro.url.searchParams.get('pagina') ?? '1', 10);
 const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
 const offset = (page - 1) * PAGE_SIZE;
+const hasActiveFilters = Boolean(searchQuery || severityFilter || targetTypeFilter);
 
 const result = await fetchPublicVademecumList(Astro.locals.runtime?.env, {
   search: searchQuery || null,
@@ -53,6 +54,17 @@ const coveragePct = coverage && coverage.total_published_interactions > 0
   ? Math.round((coverage.validated_interactions_count / coverage.total_published_interactions) * 100)
   : 0;
 
+const seo = resolveVademecumIndexSeo({
+  page,
+  totalPages,
+  hasResult: Boolean(result),
+  hasActiveFilters,
+  baseAlternates: baseHreflangAlternates,
+  siteOrigin: SITE_ORIGIN,
+});
+const canonicalUrl = seo.canonicalUrl;
+const hreflangAlternates = seo.hreflangAlternates;
+
 function pageHref(nextPage: number): string {
   const params = new URLSearchParams();
   if (searchQuery) params.set('q', searchQuery);
@@ -68,10 +80,10 @@ const pageSchema = {
   '@graph': [
     {
       '@type': 'CollectionPage',
-      name: 'Vademécum clínico de interacciones medicamentosas | AutaMedica',
+      name: seo.collectionName,
       url: canonicalUrl,
       inLanguage: 'es',
-      description: 'Índice público de interacciones medicamentosas publicadas con revisión abierta entre médicos verificados (Goodman & Gilman 14ª ed.).',
+      description: seo.description,
       publisher: {
         '@type': 'Organization',
         name: 'AutaMedica',
@@ -80,7 +92,7 @@ const pageSchema = {
     },
     {
       '@type': 'MedicalWebPage',
-      name: 'Interacciones medicamentosas verificadas entre pares',
+      name: seo.collectionName,
       url: canonicalUrl,
       inLanguage: 'es',
       dateModified: coverage?.last_activity_at ?? '2026-12-14T00:00:00Z',
@@ -91,12 +103,14 @@ const pageSchema = {
 
 <Layout
   localeOverride="es"
-  title="Vademécum de Interacciones Medicamentosas | AutaMedica"
-  description="Consultá interacciones medicamentosas publicadas (fármaco↔fármaco, familia terapéutica y disparadores como alcohol o jugo de toronja) con revisión abierta entre médicos verificados."
+  title={seo.title}
+  description={seo.description}
   canonical={canonicalUrl}
   hreflangAlternates={hreflangAlternates}
+  prevUrl={seo.prevUrl}
+  nextUrl={seo.nextUrl}
   ogImage="/images/seo/og-main.png"
-  robots="index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1"
+  robots={seo.robots}
 >
   <script type="application/ld+json" is:inline set:html={JSON.stringify(pageSchema).replace(/</g, '\\u003c')} />
   <Navbar localeOverride="es" showLanguageSwitcher={false} />

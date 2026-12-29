@@ -1,13 +1,17 @@
 ---
 import SentryBootstrap from '@/layouts/SentryBootstrap.astro';
 import ShowcaseIsland from '@/components/portal/ShowcaseIsland';
+import { CANONICAL_PUBLIC_ORIGIN, NOINDEX_DIRECTIVE } from '@/lib/seo-indexation';
 export const prerender = false
+Astro.response.headers.set('X-Robots-Tag', NOINDEX_DIRECTIVE);
 ---
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content={NOINDEX_DIRECTIVE} />
+  <link rel="canonical" href={`${CANONICAL_PUBLIC_ORIGIN}/showcase`} />
   <title>Product Showcase | AutaMedica</title>
   <SentryBootstrap layout="standalone" role="anonymous" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />

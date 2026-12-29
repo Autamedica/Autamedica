@@ -24,6 +24,8 @@ interface Props {
   canonical?: string;
   seoKeywords?: string;
   hreflangAlternates?: Array<{ lang: string; href: string }>;
+  prevUrl?: string;
+  nextUrl?: string;
   ogImage?: string;
   ogType?: 'website' | 'article';
   publishedTime?: string;
@@ -40,6 +42,8 @@ const {
   canonical,
   seoKeywords = 'telemedicina, consulta virtual, médico online, salud digital, consultas online, AutaMedica, receta digital, historia clínica digital, telemedicina Argentina',
   hreflangAlternates = [],
+  prevUrl,
+  nextUrl,
   ogImage = '/images/seo/og-main.png',
   ogType = 'website',
   publishedTime,
@@ -100,6 +104,8 @@ const needsCareCountry = Boolean(careContext && !careContext.careCountry);
       twitterCreator="@autamedica"
       keywords={seoKeywords}
       hreflangAlternates={hreflangAlternates}
+      prevUrl={prevUrl}
+      nextUrl={nextUrl}
     />
 
     <!-- Typography -->
