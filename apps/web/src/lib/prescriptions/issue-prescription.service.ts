@@ -346,7 +346,7 @@ function firstText(...values: Array<string | null | undefined>): string | undefi
   return values.find((value): value is string => typeof value === 'string' && value.trim().length > 0)?.trim();
 }
 
-interface FarmalinkArPresentation {
+export interface FarmalinkArPresentation {
   catalogItemId: string;
   catalogVersion: string;
   genericName: string;
@@ -1421,6 +1421,7 @@ export async function regenerateIssuedPrescriptionPdf(
 }
 
 export const __testables = {
+  FARMALINK_AR_PRESENTATIONS,
   registerFarmalinkIfEnabled,
   resolveFarmalinkArCodes,
   resolveFarmalinkDispatchState,

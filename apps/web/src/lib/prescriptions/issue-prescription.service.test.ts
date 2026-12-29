@@ -231,6 +231,54 @@ describe('Farmalink AR presentation lookup', () => {
     codProducto: '00123', codDroga: '00001',
   };
 
+  it('keeps the production AR crosswalk empty until an authorized master source is loaded', () => {
+    expect(__testables.FARMALINK_AR_PRESENTATIONS).toHaveLength(0);
+  });
+
+  it('fails closed without inferring codes from ATC, AlfaBeta, brands or global default env vars', () => {
+    primeRuntimeEnv({
+      FARMALINK_DEFAULT_PRODUCT_CODE: '56800',
+      FARMALINK_DEFAULT_DRUG_CODE: '01033',
+    });
+    const arCatalogItem = {
+      ...ref,
+      generic_name: 'AMOXICILINA',
+      commercial_name: 'Amoxidal',
+      atc_code: 'J01CA04',
+      alfabeta_code: '12345',
+      brand_name: 'Amoxidal',
+    };
+    const nonCodeMetadata = {
+      atcCode: 'J01CA04',
+      alfabetaCode: '12345',
+      brandName: 'Amoxidal',
+      commercialName: 'Amoxidal',
+    };
+    const arCatalogItemWithMetadata = {
+      ...arCatalogItem,
+      farmalink: nonCodeMetadata,
+    };
+    try {
+      expect(() =>
+        __testables.resolveFarmalinkArCodes(arCatalogItem, nonCodeMetadata),
+      ).toThrow('items.0.farmalinkCodes');
+      expect(() =>
+        __testables.buildFarmalinkPrescriptionMapInput({
+          clinicalData: { diagnosis: 'Control' },
+          doctor,
+          doctorName: 'Dr. Test Prescriber',
+          item: arCatalogItemWithMetadata,
+          patient,
+          patientName: 'Test Patient',
+          now: '2026-12-29T12:00:00.000Z',
+          expiresAt: '2027-01-28T12:00:00.000Z',
+        }),
+      ).toThrow('items.0.farmalinkCodes');
+    } finally {
+      resetRuntimeEnvCache();
+    }
+  });
+
   it('matches a single exact presentation and preserves both leading zeroes', () => {
     expect(__testables.resolveFarmalinkArCodes(ref, undefined, [row]))
       .toEqual({ productCode: '00123', drugCode: '00001' });
