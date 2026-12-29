@@ -76,14 +76,21 @@ No se enviaron correos y no hubo acciones sobre producción.
 
 ## Contrato OAuth
 
-La generacion del token usa headers:
+Contrato verificado contra Farmalink producción el **2026-12-28** con respuesta **HTTP 200** (`POST https://servicios.farmalink.com.ar/api/oauth/token/generate`, cuerpo vacío).
+
+> **Atención — no invertir los pares de credenciales:** en la carga inicial los dos pares se invirtieron por similitud de nombres. La semántica correcta y obligatoria en código y secretos es:
+> - `FARMALINK_BASIC_USER` / `FARMALINK_BASIC_PASSWORD` = **OAuth Client** (header `Authorization: Basic`)
+> - `FARMALINK_OAUTH_USERNAME` / `FARMALINK_OAUTH_PASSWORD` = **usuario OID** (headers `username` / `password`)
+
+La generación del token envía `POST` con **cuerpo vacío** (`""`) y headers:
 
 ```http
-Authorization: Basic <base64 basicUser:basicPassword>
-grant_type: PASSWORD
-username: <oauth username>
-password: <oauth password>
-scope: Switch.RecetaElectRest
+Authorization: Basic <base64(FARMALINK_BASIC_USER:FARMALINK_BASIC_PASSWORD)>   # OAuth Client
+grant_type: PASSWORD                                                            # FARMALINK_GRANT_TYPE
+username: <FARMALINK_OAUTH_USERNAME>                                            # Usuario OID
+password: <FARMALINK_OAUTH_PASSWORD>                                            # Password usuario OID
+scope: Switch.RecetaElectRest                                                   # FARMALINK_SCOPE
+Accept: application/json
 ```
 
 La API de receta usa:
@@ -93,17 +100,22 @@ Authorization: Bearer <access_token>
 content-type: application/json
 ```
 
+Ver el registry completo de variables y secretos por plataforma (Cloudflare Pages / GitHub Actions / Supabase, sin valores) en [`docs/integrations/farmalink-secrets-registry.md`](./farmalink-secrets-registry.md).
+
 ## Variables
 
 ```bash
 FARMALINK_ENABLED=false
+# TEST: https://test-servicios.farmalink.com.ar | Produccion (obligatorio explicito): https://servicios.farmalink.com.ar
 FARMALINK_BASE_URL=https://test-servicios.farmalink.com.ar
 FARMALINK_TOKEN_PATH=/api/oauth/token/generate
 FARMALINK_RECETA_BASE_PATH=/api/recetaElect/v3
 FARMALINK_GRANT_TYPE=PASSWORD
 FARMALINK_SCOPE=Switch.RecetaElectRest
+# Usuario OID (headers HTTP username / password — NO cargar OAuth Client aqui)
 FARMALINK_OAUTH_USERNAME=
 FARMALINK_OAUTH_PASSWORD=
+# OAuth Client (Authorization: Basic — NO cargar usuario OID aqui)
 FARMALINK_BASIC_USER=
 FARMALINK_BASIC_PASSWORD=
 FARMALINK_ORG_ID=182
@@ -125,7 +137,7 @@ FARMALINK_PRESCRIBER_LICENSE_TYPE=MN
 FARMALINK_PRESCRIBER_LICENSE_PROVINCE=C
 ```
 
-No cargar en el repo las credenciales del catalogo ni las credenciales OAuth.
+No cargar en el repo las credenciales del catalogo ni valores reales de secretos OAuth/OID. Mantener `FARMALINK_ENABLED=false` hasta habilitación explícita del founder.
 
 ## Alta de receta
 

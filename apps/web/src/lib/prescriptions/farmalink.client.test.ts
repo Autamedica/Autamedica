@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { primeRuntimeEnv, resetRuntimeEnvCache } from '@/lib/runtime-env';
 import {
+  FARMALINK_DEFAULT_GRANT_TYPE,
+  FARMALINK_DEFAULT_RECETA_BASE_PATH,
+  FARMALINK_DEFAULT_SCOPE,
+  FARMALINK_DEFAULT_TOKEN_PATH,
+  FARMALINK_PRODUCTION_BASE_URL,
   FarmalinkClient,
   FarmalinkHttpError,
+  buildFarmalinkTokenRequest,
   extractFarmalinkAltaResult,
   resolveFarmalinkConfig,
 } from './farmalink.client';
@@ -248,6 +254,148 @@ describe('FarmalinkClient', () => {
 
   it('never approves a successful functional code without a recipe number', () => {
     expect(extractFarmalinkAltaResult({altaRecetaElectRs:{respuesta:{codigo:'00'}}}).approved).toBe(false);
+  });
+
+  it('maps OAuth Client to Authorization Basic and OID user to username/password headers with empty body for production', async () => {
+    const syntheticOAuthClient = 'synthetic-oauth-client-id';
+    const syntheticOAuthClientSecret = 'synthetic-oauth-client-secret';
+    const syntheticOidUser = 'synthetic-oid-user';
+    const syntheticOidPassword = 'synthetic-oid-password';
+
+    const resolved = resolveFarmalinkConfig({
+      NODE_ENV: 'production',
+      FARMALINK_ENABLED: 'true',
+      FARMALINK_BASE_URL: `  ${FARMALINK_PRODUCTION_BASE_URL}  `,
+      FARMALINK_TOKEN_PATH: FARMALINK_DEFAULT_TOKEN_PATH,
+      FARMALINK_RECETA_BASE_PATH: FARMALINK_DEFAULT_RECETA_BASE_PATH,
+      FARMALINK_BASIC_USER: ` ${syntheticOAuthClient}\n`,
+      FARMALINK_BASIC_PASSWORD: `${syntheticOAuthClientSecret}\r\n`,
+      FARMALINK_OAUTH_USERNAME: ` ${syntheticOidUser} `,
+      FARMALINK_OAUTH_PASSWORD: `${syntheticOidPassword}\n`,
+      FARMALINK_SCOPE: FARMALINK_DEFAULT_SCOPE,
+      FARMALINK_GRANT_TYPE: FARMALINK_DEFAULT_GRANT_TYPE,
+    });
+
+    expect(resolved.missing).toEqual([]);
+    expect(resolved.baseUrl).toBe('https://servicios.farmalink.com.ar');
+    expect(resolved.basicUser).toBe(syntheticOAuthClient);
+    expect(resolved.basicPassword).toBe(syntheticOAuthClientSecret);
+    expect(resolved.oauthUsername).toBe(syntheticOidUser);
+    expect(resolved.oauthPassword).toBe(syntheticOidPassword);
+    expect(resolved.scope).toBe('Switch.RecetaElectRest');
+    expect(resolved.grantType).toBe('PASSWORD');
+
+    const tokenRequest = buildFarmalinkTokenRequest({
+      baseUrl: resolved.baseUrl ?? '',
+      tokenPath: resolved.tokenPath ?? '',
+      basicUser: resolved.basicUser ?? '',
+      basicPassword: resolved.basicPassword ?? '',
+      oauthUsername: resolved.oauthUsername ?? '',
+      oauthPassword: resolved.oauthPassword ?? '',
+      scope: resolved.scope ?? '',
+      grantType: resolved.grantType,
+    });
+
+    expect(tokenRequest.url).toBe('https://servicios.farmalink.com.ar/api/oauth/token/generate');
+    expect(tokenRequest.init.method).toBe('POST');
+    expect(tokenRequest.init.body).toBe('');
+
+    const decodedBasic = Buffer.from(
+      tokenRequest.init.headers.Authorization.replace(/^Basic /, ''),
+      'base64',
+    ).toString('utf8');
+    expect(decodedBasic).toBe(`${syntheticOAuthClient}:${syntheticOAuthClientSecret}`);
+    expect(decodedBasic).not.toBe(`${syntheticOidUser}:${syntheticOidPassword}`);
+
+    expect(tokenRequest.init.headers.username).toBe(syntheticOidUser);
+    expect(tokenRequest.init.headers.password).toBe(syntheticOidPassword);
+    expect(tokenRequest.init.headers.username).not.toBe(syntheticOAuthClient);
+    expect(tokenRequest.init.headers.password).not.toBe(syntheticOAuthClientSecret);
+    expect(tokenRequest.init.headers.grant_type).toBe('PASSWORD');
+    expect(tokenRequest.init.headers.scope).toBe('Switch.RecetaElectRest');
+    expect(tokenRequest.init.headers.Accept).toBe('application/json');
+
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      jsonResponse({ access_token: 'synthetic-prod-token', token_type: 'Bearer', expires_in: 3600 }),
+    );
+    const client = new FarmalinkClient({
+      baseUrl: resolved.baseUrl ?? '',
+      tokenPath: resolved.tokenPath ?? '',
+      recetaBasePath: resolved.recetaBasePath ?? '',
+      basicUser: resolved.basicUser ?? '',
+      basicPassword: resolved.basicPassword ?? '',
+      oauthUsername: resolved.oauthUsername ?? '',
+      oauthPassword: resolved.oauthPassword ?? '',
+      scope: resolved.scope ?? '',
+      grantType: resolved.grantType,
+      fetch: fetchMock,
+    });
+
+    await expect(client.generateAccessToken()).resolves.toBe('synthetic-prod-token');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://servicios.farmalink.com.ar/api/oauth/token/generate',
+      expect.objectContaining({
+        method: 'POST',
+        body: '',
+        redirect: 'manual',
+        headers: {
+          Authorization: `Basic ${Buffer.from(`${syntheticOAuthClient}:${syntheticOAuthClientSecret}`).toString('base64')}`,
+          grant_type: 'PASSWORD',
+          username: syntheticOidUser,
+          password: syntheticOidPassword,
+          scope: 'Switch.RecetaElectRest',
+          Accept: 'application/json',
+        },
+      }),
+    );
+  });
+
+  it('stays disabled by default and returns null from fromEnv when FARMALINK_ENABLED is false', () => {
+    expect(resolveFarmalinkConfig({}).enabled).toBe(false);
+    expect(FarmalinkClient.fromEnv({ FARMALINK_ENABLED: 'false' })).toBeNull();
+  });
+
+  it('does not fall back to the TEST endpoint on Cloudflare Pages main branch without FARMALINK_BASE_URL', () => {
+    const resolved = resolveFarmalinkConfig({
+      CF_PAGES_BRANCH: 'main',
+      FARMALINK_ENABLED: 'true',
+      FARMALINK_BASIC_USER: 'synthetic-oauth-client',
+      FARMALINK_BASIC_PASSWORD: 'synthetic-oauth-secret',
+      FARMALINK_OAUTH_USERNAME: 'synthetic-oid-user',
+      FARMALINK_OAUTH_PASSWORD: 'synthetic-oid-pass',
+    });
+
+    expect(resolved.baseUrl).toBe('');
+    expect(resolved.missing).toContain('FARMALINK_BASE_URL');
+  });
+
+  it('treats whitespace-only credentials as missing and never leaks configured secret values in errors', () => {
+    const secretMarker = 'synthetic-never-leak-value';
+    const runtimeEnv = {
+      NODE_ENV: 'production',
+      FARMALINK_ENABLED: 'true',
+      FARMALINK_BASE_URL: FARMALINK_PRODUCTION_BASE_URL,
+      FARMALINK_BASIC_USER: '   ',
+      FARMALINK_BASIC_PASSWORD: secretMarker,
+      FARMALINK_OAUTH_USERNAME: 'synthetic-oid-user',
+      FARMALINK_OAUTH_PASSWORD: '   ',
+    };
+
+    const resolved = resolveFarmalinkConfig(runtimeEnv);
+    expect(resolved.missing).toEqual([
+      'FARMALINK_OAUTH_PASSWORD',
+      'FARMALINK_BASIC_USER',
+    ]);
+
+    let thrownMessage = '';
+    try {
+      FarmalinkClient.fromEnv(runtimeEnv);
+    } catch (error) {
+      thrownMessage = error instanceof Error ? error.message : String(error);
+    }
+
+    expect(thrownMessage).toBe('farmalink_missing_config:FARMALINK_OAUTH_PASSWORD,FARMALINK_BASIC_USER');
+    expect(thrownMessage).not.toContain(secretMarker);
   });
 
 });

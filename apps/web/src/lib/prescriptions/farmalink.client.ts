@@ -7,9 +7,17 @@ import type {
   FarmalinkBajaRecetaRequest,
   FarmalinkClientConfig,
   FarmalinkConsultaRecetaRequest,
+  FarmalinkOAuthTokenRequest,
   FarmalinkResolvedConfig,
   FarmalinkTokenResponse,
 } from './farmalink.types';
+
+export const FARMALINK_PRODUCTION_BASE_URL = 'https://servicios.farmalink.com.ar';
+export const FARMALINK_TEST_BASE_URL = 'https://test-servicios.farmalink.com.ar';
+export const FARMALINK_DEFAULT_TOKEN_PATH = '/api/oauth/token/generate';
+export const FARMALINK_DEFAULT_RECETA_BASE_PATH = '/api/recetaElect/v3';
+export const FARMALINK_DEFAULT_SCOPE = 'Switch.RecetaElectRest';
+export const FARMALINK_DEFAULT_GRANT_TYPE = 'PASSWORD';
 
 type RuntimeEnvRecord = Record<string, unknown> | null | undefined;
 
@@ -24,15 +32,23 @@ export class FarmalinkHttpError extends Error {
   }
 }
 
-function readRuntimeString(source: RuntimeEnvRecord, key: string): string | undefined {
-  const value = source?.[key];
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
+function readNonEmptyTrimmed(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function readEnv(source: RuntimeEnvRecord, key: string, defaultValue?: string): string | undefined {
-  return readRuntimeString(source, key)
-    ?? getRuntimeEnvValue(key)
-    ?? getServerEnvOrDefault(key, defaultValue);
+  const runtimeValue = readNonEmptyTrimmed(source?.[key]);
+  if (runtimeValue !== undefined) return runtimeValue;
+
+  const cachedValue = readNonEmptyTrimmed(getRuntimeEnvValue(key));
+  if (cachedValue !== undefined) return cachedValue;
+
+  const serverValue = readNonEmptyTrimmed(getServerEnvOrDefault(key));
+  if (serverValue !== undefined) return serverValue;
+
+  return defaultValue;
 }
 
 function readEnabled(source: RuntimeEnvRecord): boolean {
@@ -41,19 +57,36 @@ function readEnabled(source: RuntimeEnvRecord): boolean {
   );
 }
 
+/**
+ * Resolves Farmalink runtime configuration without logging or leaking secret values.
+ *
+ * Canonical credential semantics (verified against production HTTP 200 on 2026-12-28):
+ * - `FARMALINK_BASIC_USER` / `FARMALINK_BASIC_PASSWORD` = OAuth Client (`Authorization: Basic`)
+ * - `FARMALINK_OAUTH_USERNAME` / `FARMALINK_OAUTH_PASSWORD` = OID user (headers `username` / `password`)
+ * - `FARMALINK_GRANT_TYPE` (`PASSWORD`) & `FARMALINK_SCOPE` (`Switch.RecetaElectRest`) = HTTP headers
+ */
 export function resolveFarmalinkConfig(runtimeEnv?: RuntimeEnvRecord): FarmalinkResolvedConfig {
+  const isProductionRuntime =
+    readEnv(runtimeEnv, 'NODE_ENV') === 'production'
+    || readEnv(runtimeEnv, 'CF_PAGES_BRANCH') === 'main';
+
   const config = {
     enabled: readEnabled(runtimeEnv),
-    baseUrl: readEnv(runtimeEnv, 'FARMALINK_BASE_URL',
-      readEnv(runtimeEnv, 'NODE_ENV') === 'production' ? '' : 'https://test-servicios.farmalink.com.ar'),
-    tokenPath: readEnv(runtimeEnv, 'FARMALINK_TOKEN_PATH', '/api/oauth/token/generate'),
-    recetaBasePath: readEnv(runtimeEnv, 'FARMALINK_RECETA_BASE_PATH', '/api/recetaElect/v3'),
+    baseUrl: readEnv(
+      runtimeEnv,
+      'FARMALINK_BASE_URL',
+      isProductionRuntime ? '' : FARMALINK_TEST_BASE_URL,
+    ),
+    tokenPath: readEnv(runtimeEnv, 'FARMALINK_TOKEN_PATH', FARMALINK_DEFAULT_TOKEN_PATH),
+    recetaBasePath: readEnv(runtimeEnv, 'FARMALINK_RECETA_BASE_PATH', FARMALINK_DEFAULT_RECETA_BASE_PATH),
+    // OID user credentials (sent in HTTP headers `username` and `password`).
     oauthUsername: readEnv(runtimeEnv, 'FARMALINK_OAUTH_USERNAME'),
     oauthPassword: readEnv(runtimeEnv, 'FARMALINK_OAUTH_PASSWORD'),
+    // OAuth Client credentials (sent in `Authorization: Basic base64(client:secret)`).
     basicUser: readEnv(runtimeEnv, 'FARMALINK_BASIC_USER'),
     basicPassword: readEnv(runtimeEnv, 'FARMALINK_BASIC_PASSWORD'),
-    scope: readEnv(runtimeEnv, 'FARMALINK_SCOPE', 'Switch.RecetaElectRest'),
-    grantType: readEnv(runtimeEnv, 'FARMALINK_GRANT_TYPE', 'PASSWORD'),
+    scope: readEnv(runtimeEnv, 'FARMALINK_SCOPE', FARMALINK_DEFAULT_SCOPE),
+    grantType: readEnv(runtimeEnv, 'FARMALINK_GRANT_TYPE', FARMALINK_DEFAULT_GRANT_TYPE),
   };
 
   const missing = [
@@ -65,6 +98,7 @@ export function resolveFarmalinkConfig(runtimeEnv?: RuntimeEnvRecord): Farmalink
     ['FARMALINK_BASIC_USER', config.basicUser],
     ['FARMALINK_BASIC_PASSWORD', config.basicPassword],
     ['FARMALINK_SCOPE', config.scope],
+    ['FARMALINK_GRANT_TYPE', config.grantType],
   ]
     .filter(([, value]) => !value)
     .map(([name]) => name);
@@ -76,13 +110,51 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
-function basicAuth(user: string, password: string): string {
-  const raw = `${user}:${password}`;
-  if (typeof btoa === 'function') {
-    return btoa(raw);
+function encodeBasicCredentials(oauthClientId: string, oauthClientSecret: string): string {
+  const raw = `${oauthClientId}:${oauthClientSecret}`;
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(raw, 'utf8').toString('base64');
   }
 
-  return Buffer.from(raw, 'utf8').toString('base64');
+  const bytes = new TextEncoder().encode(raw);
+  let binary = '';
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary);
+}
+
+/**
+ * Builds the Farmalink OAuth token request (POST with empty body and credentials in headers).
+ *
+ * Verified against production (`https://servicios.farmalink.com.ar/api/oauth/token/generate`) on 2026-12-28:
+ * - `Authorization`: `Basic base64(FARMALINK_BASIC_USER:FARMALINK_BASIC_PASSWORD)` (OAuth Client)
+ * - `username` / `password`: `FARMALINK_OAUTH_USERNAME` / `FARMALINK_OAUTH_PASSWORD` (OID user)
+ * - `grant_type`: `PASSWORD` (`FARMALINK_GRANT_TYPE`)
+ * - `scope`: `Switch.RecetaElectRest` (`FARMALINK_SCOPE`)
+ * - `body`: `''` (empty body)
+ */
+export function buildFarmalinkTokenRequest(
+  config: Pick<
+    FarmalinkClientConfig,
+    'baseUrl' | 'tokenPath' | 'basicUser' | 'basicPassword' | 'oauthUsername' | 'oauthPassword' | 'scope' | 'grantType'
+  >,
+): FarmalinkOAuthTokenRequest {
+  return {
+    url: joinUrl(config.baseUrl, config.tokenPath),
+    init: {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${encodeBasicCredentials(config.basicUser, config.basicPassword)}`,
+        grant_type: config.grantType ?? FARMALINK_DEFAULT_GRANT_TYPE,
+        username: config.oauthUsername,
+        password: config.oauthPassword,
+        scope: config.scope,
+        Accept: 'application/json',
+      },
+      body: '',
+    },
+  };
 }
 
 async function parseJsonResponse(response: Response): Promise<unknown> {
@@ -159,18 +231,10 @@ export class FarmalinkClient {
       return this.tokenCache.token;
     }
 
+    const tokenRequest = buildFarmalinkTokenRequest(this.config);
     const body = await this.requestJson<FarmalinkTokenResponse>(
-      joinUrl(this.config.baseUrl, this.config.tokenPath),
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${basicAuth(this.config.basicUser, this.config.basicPassword)}`,
-          grant_type: this.config.grantType ?? 'PASSWORD',
-          username: this.config.oauthUsername,
-          password: this.config.oauthPassword,
-          scope: this.config.scope,
-        },
-      },
+      tokenRequest.url,
+      tokenRequest.init,
     );
 
     if (!body.access_token) {
