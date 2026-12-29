@@ -51,10 +51,16 @@ export class RCTAService {
   ): Promise<RCTARegistrationResult> {
     const timestamp = new Date().toISOString();
 
-    const platformId =
+    const configuredPlatform =
       getRuntimeEnvValue('RENAPDIS_PLATFORM_CODE') ??
-      getRuntimeEnvValue('FARMALINK_RENAPDIS_PLATFORM_CODE') ??
-      RCTAService.PLATFORM_DEFAULT;
+      getRuntimeEnvValue('FARMALINK_RENAPDIS_PLATFORM_CODE');
+
+    const trimmedPlatform = configuredPlatform?.trim();
+    if (trimmedPlatform) {
+      if (!/^\d{1,4}$/.test(trimmedPlatform) || trimmedPlatform.padStart(4, '0') !== RCTAService.PLATFORM_DEFAULT) {
+        throw new Error(`renapdis_invalid_platform_code:${configuredPlatform}`);
+      }
+    }
 
     const repositoryId =
       getRuntimeEnvValue('RENAPDIS_REPOSITORY_CODE') ??
@@ -66,12 +72,16 @@ export class RCTAService {
     const cuir = await generateCanonicalCuir({
       groupSeed: seedId,
       jurisdiction: options?.jurisdiction,
-      platformId,
+      platformId: RCTAService.PLATFORM_DEFAULT,
       repositoryId,
       prescriptionType: options?.prescriptionType ?? '01',
       expendioType: options?.expendioType ?? '02',
       itemNumber: '01',
     });
+
+    if (!isCanonicalCuir(cuir, { requiredPlatformId: RCTAService.PLATFORM_DEFAULT })) {
+      throw new Error(`renapdis_invalid_cuir_format:${cuir}`);
+    }
 
     const nonce = crypto.randomUUID();
     const evidenceHash = await sha256Hex(`${cuir}${timestamp}${nonce}`);

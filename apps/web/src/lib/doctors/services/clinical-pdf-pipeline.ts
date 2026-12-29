@@ -559,6 +559,7 @@ export function drawClinicalComplianceFooter(
     primaryLegalLine: string;
     privacyLine?: string;
     renapdisPrefix?: string;
+    renapdisPlatformId?: string;
     footerY?: number;
   },
 ): void {
@@ -566,6 +567,9 @@ export function drawClinicalComplianceFooter(
   const maxWidth = options.maxWidth ?? A4_CONTENT_WIDTH;
   const footerY = options.footerY ?? 272;
   const renapdisLegajo = getRenapdisLegajo();
+  const renapdisPrefix =
+    options.renapdisPrefix ??
+    'Sistema de registros médicos electrónicos habilitado por el Ministerio de Salud de la Nación';
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
@@ -578,12 +582,17 @@ export function drawClinicalComplianceFooter(
     footerY + 4,
     { maxWidth },
   );
-  doc.text(
-    `${options.renapdisPrefix ?? 'Sistema de registros médicos electrónicos habilitado por el Ministerio de Salud de la Nación'} - ${renapdisLegajo}.`,
-    marginLeft,
-    footerY + 9,
-    { maxWidth },
-  );
+  if (options.renapdisPlatformId) {
+    doc.text(`${renapdisPrefix}.`, marginLeft, footerY + 8.5, { maxWidth });
+    doc.text(
+      `ReNaPDiS ID ${options.renapdisPlatformId} - ${renapdisLegajo}.`,
+      marginLeft,
+      footerY + 12.2,
+      { maxWidth },
+    );
+    return;
+  }
+  doc.text(`${renapdisPrefix} - ${renapdisLegajo}.`, marginLeft, footerY + 9, { maxWidth });
 }
 
 /**
