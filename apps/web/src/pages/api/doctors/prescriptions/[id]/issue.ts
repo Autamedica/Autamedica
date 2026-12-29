@@ -92,8 +92,27 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       return jsonOk(result.data);
     }
 
-    const errorResult = result as { ok: false; error: { code: string; details?: string } };
-    const { code, details } = errorResult.error;
+    const errorResult = result as {
+      ok: false;
+      error: {
+        code: string;
+        details?: string;
+        message?: string;
+        missing?: string[];
+        missingFields?: string[];
+        responseCode?: string;
+        responseDescription?: string;
+      };
+    };
+    const {
+      code,
+      details,
+      message,
+      missing,
+      missingFields,
+      responseCode,
+      responseDescription,
+    } = errorResult.error;
     if (code === 'OFFICIAL_LICENSE_VERIFICATION_REQUIRED') {
       return forbidden(OFFICIAL_LICENSE_REQUIRED, { errorCode: code });
     }
@@ -101,11 +120,41 @@ export const POST: APIRoute = async ({ request, params, locals }) => {
       const errorCode = code as keyof typeof farmalinkMessages;
       await reportFarmalinkIssueFailure(admin, user.id, prescriptionId, errorCode,
         locals.runtime?.env as unknown as Record<string, unknown> | undefined);
-      const message = farmalinkMessages[errorCode];
+      const fallbackMessage = farmalinkMessages[errorCode];
       if (errorCode === 'farmalink_mapping_failed' || errorCode === 'farmalink_codes_missing') {
-        return badRequest(message, { errorCode, ...(details ? { detail: details } : {}) });
+        const detailText = message ?? details;
+        return badRequest(
+          errorCode === 'farmalink_mapping_failed' && message ? message : fallbackMessage,
+          {
+            errorCode,
+            ...(detailText ? { detail: detailText } : {}),
+            ...(missingFields?.length ? { missingFields } : {}),
+          },
+        );
       }
-      return conflict(message, { errorCode });
+      if (errorCode === 'farmalink_missing_config') {
+        const detailText = details ?? (missing?.length ? `Faltan variables: ${missing.join(', ')}` : undefined);
+        return conflict(detailText ?? fallbackMessage, {
+          errorCode,
+          ...(detailText ? { detail: detailText } : {}),
+          ...(missing?.length ? { missing } : {}),
+        });
+      }
+      if (errorCode === 'farmalink_rejected') {
+        const hasStructuredRejection = Boolean(details || responseDescription);
+        const detailText = hasStructuredRejection
+          ? (details ?? ([responseCode, responseDescription].filter(Boolean).join(' - ') || undefined))
+          : undefined;
+        return conflict(
+          detailText ? `Farmalink rechazó la receta (${detailText}).` : fallbackMessage,
+          {
+            errorCode,
+            ...(hasStructuredRejection && responseCode ? { responseCode } : {}),
+            ...(detailText ? { detail: detailText } : {}),
+          },
+        );
+      }
+      return conflict(fallbackMessage, { errorCode });
     }
     if (code === 'doctor_not_found' || code === 'not_your_prescription') {
       return forbidden(code);

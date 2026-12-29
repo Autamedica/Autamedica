@@ -19,13 +19,22 @@ import {
   hasEligibleProfessionalPadesCertificate,
   resolveDoctorCanonicalCountry,
 } from './prescription-issuance-gate';
-import { FarmalinkClient, isFarmalinkEnabled, resolveFarmalinkConfig } from './farmalink.client';
+import {
+  FarmalinkClient,
+  isFarmalinkEnabled,
+  resolveFarmalinkConfig,
+  resolveFarmalinkParticularConfig,
+} from './farmalink.client';
 import { finalizePrescriptionPdf, prescriptionPdfUrl, sha256BytesHex } from './prescription-integrity';
 import { claimFarmalinkIssue, recordFarmalinkIssue } from './farmalink.issue-gate';
 import { resolvePrescriptionProviderRoute } from './prescription-provider-route';
 import {
+  FARMALINK_DEFAULT_PARTICULAR_PLAN,
   FarmalinkMappingError,
   buildFarmalinkAltaRecetaRequest,
+  buildFarmalinkParticularAltaRecetaRequest,
+  isValidFarmalinkParticularPlan,
+  normalizeFarmalinkLicenseType,
 } from './farmalink.mapper';
 import type {
   FarmalinkAltaRecetaRequest,
@@ -195,11 +204,11 @@ export type IssuanceError =
   | { code: 'pdf_upload_failed'; details?: string }
   | { code: 'update_failed'; details?: string }
   | { code: 'audit_log_failed'; details?: string }
-  | { code: 'farmalink_missing_config' }
-  | { code: 'farmalink_codes_missing' }
-  | { code: 'farmalink_mapping_failed'; details?: string }
-  | { code: 'farmalink_registration_failed' }
-  | { code: 'farmalink_rejected'; responseCode?: string }
+  | { code: 'farmalink_missing_config'; details?: string; missing?: string[] }
+  | { code: 'farmalink_codes_missing'; details?: string }
+  | { code: 'farmalink_mapping_failed'; details?: string; message?: string; missingFields?: string[] }
+  | { code: 'farmalink_registration_failed'; details?: string }
+  | { code: 'farmalink_rejected'; responseCode?: string; responseDescription?: string; details?: string }
   | { code: 'farmalink_pending_reconciliation' }
   | { code: 'farmalink_idempotency_unavailable' };
 
@@ -327,19 +336,57 @@ function readNumber(source: UnknownRecord | undefined, keys: string[]): number |
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function readEnv(keys: string[], defaultValue?: string): string | undefined {
+function readEnv(
+  keys: string[],
+  defaultValue?: string,
+  runtimeEnv?: Record<string, unknown>,
+): string | undefined {
   for (const key of keys) {
-    const value = getRuntimeEnvValue(key) ?? getServerEnvOrDefault(key);
+    const runtimeVal = runtimeEnv?.[key];
+    const value = (typeof runtimeVal === 'string' && runtimeVal.trim() ? runtimeVal : undefined)
+      ?? getRuntimeEnvValue(key)
+      ?? getServerEnvOrDefault(key);
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return defaultValue;
 }
 
-function readEnvNumber(keys: string[]): number | undefined {
-  const value = readEnv(keys);
-  if (!value) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
+const PARTICULAR_COVERAGE_LABELS = new Set([
+  'particular',
+  'sin cobertura',
+  'sin obra social',
+  'no posee',
+  'ninguna',
+  'ninguno',
+  'privado',
+  'privada',
+]);
+
+function normalizeCoverageLabel(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+function isParticularWithoutCoverage(
+  farmalink: UnknownRecord | undefined,
+  insurance: UnknownRecord | undefined,
+): boolean {
+  const coverageMode = readString(farmalink, ['coverageMode', 'coverage_mode'])?.toLowerCase();
+  if (coverageMode === 'particular') return true;
+  if (coverageMode === 'obra_social') return false;
+  if (readBoolean(farmalink, ['particular', 'sinCobertura', 'sin_cobertura']) === true) return true;
+
+  if (!insurance) return true;
+  const provider = readString(insurance, ['provider', 'insurance_provider', 'obraSocial', 'obra_social']);
+  const plan = readString(insurance, ['plan', 'insurance_plan', 'planName', 'plan_name']);
+  const labels = [provider, plan].filter((entry): entry is string => Boolean(entry));
+  if (labels.length === 0) return true;
+
+  return labels.every((label) => PARTICULAR_COVERAGE_LABELS.has(normalizeCoverageLabel(label)));
 }
 
 function firstText(...values: Array<string | null | undefined>): string | undefined {
@@ -400,6 +447,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
   patientName: string;
   now: string;
   expiresAt: string;
+  runtimeEnv?: Record<string, unknown>;
 }): FarmalinkPrescriptionMapInput {
   // Proxy patient records and multi-item PDF support are not yet verified for Farmalink.
   // Refuse rather than submit a different identity or silently drop medications.
@@ -409,6 +457,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
   const organization = readRecord(farmalink, ['organization', 'organizacion']);
   const credential = readRecord(farmalink, ['credential', 'credencial', 'affiliate', 'afiliado']);
   const prescriber = readRecord(farmalink, ['prescriber', 'medico']);
+  const prescriberLicense = readRecord(prescriber, ['license', 'matricula']);
   const itemConfig = asRecord(input.item.farmalink)
     ?? (input.item.catalog_country ? undefined : readRecord(farmalink, ['item'])
       ?? asRecord(Array.isArray(farmalink?.items) ? farmalink?.items[0] : undefined));
@@ -416,6 +465,55 @@ function buildFarmalinkPrescriptionMapInput(input: {
   const insurance = asRecord(input.patient.insurance_info);
   const insuranceFarmalink = readRecord(insurance, ['farmalink', 'farmalink_credential']);
   const credentialSource = credential ?? insuranceFarmalink ?? insurance;
+  const particularConfig = resolveFarmalinkParticularConfig(input.runtimeEnv);
+  const explicitCodEntidad = readNumber(credentialSource, ['codEntidad', 'cod_entidad', 'entityCode', 'entity_code']);
+  const explicitPan = readString(credentialSource, ['pan', 'credencial', 'credential', 'credentialNumber', 'credential_number']);
+  const hasExplicitCredentialFields = explicitCodEntidad !== undefined || Boolean(explicitPan);
+  const explicitParticularRequest =
+    readString(farmalink, ['coverageMode', 'coverage_mode'])?.toLowerCase() === 'particular'
+    || readBoolean(farmalink, ['particular', 'sinCobertura', 'sin_cobertura']) === true;
+  const isParticular = explicitParticularRequest
+    || (!hasExplicitCredentialFields && isParticularWithoutCoverage(farmalink, insurance));
+
+  const explicitFarmalinkPlan = firstText(
+    readString(credential, ['plan', 'planName', 'plan_name']),
+    readString(insuranceFarmalink, ['plan', 'planName', 'plan_name']),
+  );
+  const genericInsurancePlan = readString(insurance, ['plan', 'planName', 'plan_name']);
+  const resolvedCredential = isParticular
+    ? {
+        codEntidad: explicitCodEntidad ?? particularConfig.codEntidad ?? Number.NaN,
+        pan: explicitPan ?? particularConfig.pan ?? '',
+        plan: explicitFarmalinkPlan
+          ?? (isValidFarmalinkParticularPlan(genericInsurancePlan) ? genericInsurancePlan : undefined)
+          ?? particularConfig.plan
+          ?? FARMALINK_DEFAULT_PARTICULAR_PLAN,
+      }
+    : {
+        codEntidad: explicitCodEntidad ?? Number.NaN,
+        pan: explicitPan ?? '',
+        plan: firstText(
+          readString(credentialSource, ['plan', 'planName', 'plan_name']),
+          particularConfig.plan,
+        ) ?? FARMALINK_DEFAULT_PARTICULAR_PLAN,
+      };
+
+  const explicitLicenseType = firstText(
+    readString(prescriberLicense, ['tipo', 'type']),
+    input.doctor.license_type,
+  );
+  const resolvedLicenseType = explicitLicenseType
+    ? (normalizeFarmalinkLicenseType(explicitLicenseType) ?? explicitLicenseType)
+    : (normalizeFarmalinkLicenseType(input.doctor.enrollment_entity ?? undefined)
+        ?? readEnv(['FARMALINK_PRESCRIBER_LICENSE_TYPE'], undefined, input.runtimeEnv)
+        ?? firstText(input.doctor.enrollment_entity)
+        ?? '');
+  const resolvedLicenseProvince = firstText(
+    readString(prescriberLicense, ['provincia', 'province', 'jurisdiction']),
+    input.doctor.enrollment_jurisdiction,
+    readEnv(['FARMALINK_PRESCRIBER_LICENSE_PROVINCE'], undefined, input.runtimeEnv),
+  ) ?? '';
+
   const genericMode = readBoolean(itemConfig, ['generic', 'generico']) ?? true;
   // If a clinician selected brand mode, do not send an alta that cannot render
   // the required commercial product name on the resulting PDF.
@@ -427,18 +525,18 @@ function buildFarmalinkPrescriptionMapInput(input: {
     organization: {
       // The vendor-assigned organization must come from server-side runtime config,
       // not mutable prescription metadata (which may still contain the old demo ID 100).
-      id: readEnv(['FARMALINK_ORG_ID']) ?? '',
+      id: particularConfig.organizationId ?? '',
       type: firstText(
         readString(organization, ['type', 'tipoOrganizacion', 'tipo_organizacion']),
-        readEnv(['FARMALINK_ORG_TYPE'], 'NMD'),
+        particularConfig.organizationType,
       ) ?? 'NMD',
       ipOrigin: firstText(
         readString(organization, ['ipOrigin', 'ip_origen', 'ipOrigen']),
-        readEnv(['FARMALINK_IP_ORIGIN']),
+        particularConfig.ipOrigin,
       ) ?? '',
       browserInfo: firstText(
         readString(organization, ['browserInfo', 'infoBrowser', 'info_browser']),
-        readEnv(['FARMALINK_BROWSER_INFO'], 'AutaMedica'),
+        particularConfig.browserInfo,
       ),
     },
     validity: {
@@ -447,7 +545,7 @@ function buildFarmalinkPrescriptionMapInput(input: {
     },
     prescriptionType: firstText(
       readString(farmalink, ['prescriptionType', 'tipoReceta', 'tipo_receta']),
-      readEnv(['FARMALINK_PRESCRIPTION_TYPE']),
+      readEnv(['FARMALINK_PRESCRIPTION_TYPE'], undefined, input.runtimeEnv),
     ),
     treatmentType: readString(farmalink, ['treatmentType', 'tipoTratamiento', 'tipo_tratamiento']) as
       FarmalinkPrescriptionMapInput['treatmentType'],
@@ -458,19 +556,8 @@ function buildFarmalinkPrescriptionMapInput(input: {
       birthDate: input.patient.birth_date ?? '',
       cuil: input.patient.cuil ?? undefined,
       documentNumber: input.patient.dni ?? undefined,
-      credential: {
-        codEntidad: readNumber(credentialSource, ['codEntidad', 'cod_entidad', 'entityCode', 'entity_code'])
-          ?? readEnvNumber(['FARMALINK_HOMOLOGATION_COD_ENTIDAD', 'FARMALINK_COD_ENTIDAD'])
-          ?? Number.NaN,
-        pan: firstText(
-          readString(credentialSource, ['pan', 'credencial', 'credential', 'credentialNumber', 'credential_number']),
-          readEnv(['FARMALINK_HOMOLOGATION_CREDENCIAL', 'FARMALINK_CREDENCIAL']),
-        ) ?? '',
-        plan: firstText(
-          readString(credentialSource, ['plan', 'planName', 'plan_name']),
-          readEnv(['FARMALINK_HOMOLOGATION_PLAN', 'FARMALINK_PLAN'], 'NO POSEE'),
-        ) ?? 'NO POSEE',
-      },
+      coverageMode: isParticular ? 'particular' : 'obra_social',
+      credential: resolvedCredential,
     },
     prescriber: {
       fullName: input.doctorName,
@@ -478,31 +565,31 @@ function buildFarmalinkPrescriptionMapInput(input: {
         readString(prescriber, ['sex', 'sexo']),
         input.doctor.official_gender ?? undefined,
         input.doctor.gender ?? undefined,
-        readEnv(['FARMALINK_PRESCRIBER_SEX']),
+        readEnv(['FARMALINK_PRESCRIBER_SEX'], undefined, input.runtimeEnv),
       ),
       birthDate: firstText(
         readString(prescriber, ['birthDate', 'birth_date', 'fechaNacimiento', 'fecha_nacimiento']),
         input.doctor.official_birth_date ?? undefined,
-        readEnv(['FARMALINK_PRESCRIBER_BIRTH_DATE']),
+        readEnv(['FARMALINK_PRESCRIBER_BIRTH_DATE'], undefined, input.runtimeEnv),
       ) ?? '',
       documentNumber: firstText(
         readString(prescriber, ['documentNumber', 'document_number', 'numeroDocumento', 'numero_documento', 'dni']),
         input.doctor.dni ?? undefined,
         extractDniFromCuil(input.doctor.official_cuil),
         extractDniFromCuil(input.doctor.cuil),
-        readEnv(['FARMALINK_PRESCRIBER_DOCUMENT_NUMBER']),
+        readEnv(['FARMALINK_PRESCRIBER_DOCUMENT_NUMBER'], undefined, input.runtimeEnv),
       ) ?? '',
       cuil: firstText(
         readString(prescriber, ['cuil']),
         input.doctor.official_cuil ?? undefined,
         input.doctor.cuil ?? undefined,
-        readEnv(['FARMALINK_PRESCRIBER_CUIL']),
+        readEnv(['FARMALINK_PRESCRIBER_CUIL'], undefined, input.runtimeEnv),
       ),
       address: input.doctor.professional_address ?? '',
       refeps: input.doctor.refeps_id ?? undefined,
       license: {
-        tipo: firstText(input.doctor.license_type, input.doctor.enrollment_entity) ?? '',
-        provincia: input.doctor.enrollment_jurisdiction ?? '',
+        tipo: resolvedLicenseType,
+        provincia: resolvedLicenseProvince,
         numero: input.doctor.license_number,
         especialidad: input.doctor.specialty ?? undefined,
       },
@@ -562,17 +649,30 @@ async function registerFarmalinkIfEnabled(input: {
   try {
     client = FarmalinkClient.fromEnv(input.runtimeEnv);
   } catch (error) {
+    const missing = resolveFarmalinkConfig(input.runtimeEnv).missing;
+    const details = missing.length > 0
+      ? `Faltan variables de configuración de Farmalink: ${missing.join(', ')}`
+      : undefined;
     logger.error('[issuePrescription] Farmalink config missing', {
+      missing,
       errorName: error instanceof Error ? error.name : 'unknown',
     });
-    return { ok: false, error: { code: 'farmalink_missing_config' } };
+    return {
+      ok: false,
+      error: missing.length > 0
+        ? { code: 'farmalink_missing_config', details, missing }
+        : { code: 'farmalink_missing_config' },
+    };
   }
 
   if (!client) return { ok: false, error: { code: 'farmalink_registration_required' } };
 
   let request: FarmalinkAltaRecetaRequest;
   try {
-    request = buildFarmalinkAltaRecetaRequest(buildFarmalinkPrescriptionMapInput(input));
+    const mapInput = buildFarmalinkPrescriptionMapInput(input);
+    request = mapInput.affiliate.coverageMode === 'particular'
+      ? buildFarmalinkParticularAltaRecetaRequest(mapInput)
+      : buildFarmalinkAltaRecetaRequest(mapInput);
     // Before creating a durable claim or contacting Farmalink, guarantee that
     // the PDF can show the patient's CUIL in a second scannable barcode.
     const submittedCuil = String(request.altaRecetaElectRq.recElectronica.afiliado.cuil ?? '');
@@ -581,14 +681,25 @@ async function registerFarmalinkIfEnabled(input: {
     }
   } catch (error) {
     const field = error instanceof FarmalinkMappingError ? error.field : undefined;
+    const missingFields = error instanceof FarmalinkMappingError ? error.missingFields : undefined;
+    const message = error instanceof FarmalinkMappingError ? error.message : undefined;
     logger.error('[issuePrescription] Farmalink mapping failed', {
       field,
+      missingFields,
       errorName: error instanceof Error ? error.name : 'unknown',
     });
     if (field === 'items.0.farmalinkCodes' || field === 'items.0.productCode' || field === 'items.0.drugCode') {
       return { ok: false, error: { code: 'farmalink_codes_missing' } };
     }
-    return { ok: false, error: { code: 'farmalink_mapping_failed', details: field } };
+    return {
+      ok: false,
+      error: {
+        code: 'farmalink_mapping_failed',
+        details: message ?? field,
+        message,
+        missingFields,
+      },
+    };
   }
 
   // Unique, durable claim is COMMITTED before reaching Farmalink.
@@ -659,12 +770,24 @@ async function registerFarmalinkIfEnabled(input: {
       );
       if (!persisted) return { ok: false, error: { code: 'farmalink_idempotency_unavailable' } };
       if (!explicitRejection) return { ok: false, error: { code: 'farmalink_pending_reconciliation' } };
+      const rejectionDetails = [
+        result.responseCode,
+        result.responseDescription,
+        result.responseAdditionalData,
+      ]
+        .filter((entry): entry is string => Boolean(entry?.trim()))
+        .join(' - ');
       logger.warn('[issuePrescription] Farmalink rejected AltaReceta', {
         responseCode: result.responseCode,
       });
       return {
         ok: false,
-        error: { code: 'farmalink_rejected', responseCode: result.responseCode },
+        error: {
+          code: 'farmalink_rejected',
+          responseCode: result.responseCode,
+          responseDescription: result.responseDescription,
+          details: rejectionDetails || undefined,
+        },
       };
     }
 

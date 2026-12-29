@@ -798,11 +798,28 @@ function prescriptionErrorMessage(
   };
 
   const messages = isPt ? messagesPt : messagesEs;
-  const resolvedCode = error.code ?? "";
-  const detailText = typeof error.details?.detail === "string" ? error.details.detail : undefined;
+  const detailErrorCode =
+    typeof error.details?.errorCode === "string" ? error.details.errorCode : undefined;
+  const resolvedCode = detailErrorCode ?? error.code ?? "";
+  const missingList = Array.isArray(error.details?.missingFields)
+    ? error.details.missingFields.filter((item): item is string => typeof item === "string")
+    : Array.isArray(error.details?.missing)
+      ? error.details.missing.filter((item): item is string => typeof item === "string")
+      : [];
+  const detailText =
+    typeof error.details?.detail === "string"
+      ? error.details.detail
+      : missingList.length > 0
+        ? missingList.join(", ")
+        : undefined;
   const base = messages[resolvedCode] ?? messages[error.message] ?? error.message;
-  if (resolvedCode === "farmalink_mapping_failed" && detailText) {
-    return `${base} (${detailText})`;
+  if (
+    (resolvedCode === "farmalink_mapping_failed" ||
+      resolvedCode === "farmalink_missing_config" ||
+      resolvedCode === "farmalink_rejected") &&
+    detailText
+  ) {
+    return base.includes(detailText) ? base : `${base} (${detailText})`;
   }
   return base;
 }
@@ -825,7 +842,9 @@ function resolveActionablePrescriptionError(
     };
   }
 
-  const code = String(error.code ?? error.message ?? "").trim();
+  const detailErrorCode =
+    typeof error.details?.errorCode === "string" ? error.details.errorCode : undefined;
+  const code = String(detailErrorCode ?? error.code ?? error.message ?? "").trim();
   const verificationUrl =
     typeof error.details?.verificationUrl === "string"
       ? error.details.verificationUrl

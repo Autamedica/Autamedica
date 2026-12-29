@@ -430,8 +430,13 @@ describe('AR issuance never substitutes a local PDF for a failed Farmalink alta'
 
   it('propagates a non-code mapping failure without issuing locally', async () => {
     const { issue, fetchMock, pdf, finalize } = fixture({ ...clinical.item, quantity: 0 });
-    expect(await issue('true')).toEqual({
-      ok: false, error: { code: 'farmalink_mapping_failed', details: 'items.0.quantity' },
+    expect(await issue('true')).toMatchObject({
+      ok: false,
+      error: {
+        code: 'farmalink_mapping_failed',
+        details: expect.stringContaining('items.0.quantity'),
+        missingFields: ['items.0.quantity'],
+      },
     });
     expect(fetchMock).not.toHaveBeenCalled();
     expect(pdf).not.toHaveBeenCalled();

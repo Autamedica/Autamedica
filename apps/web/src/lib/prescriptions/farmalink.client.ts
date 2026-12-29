@@ -13,6 +13,7 @@ import type {
   FarmalinkConsultaRecetaResponse,
   FarmalinkConsultaResult,
   FarmalinkOAuthTokenRequest,
+  FarmalinkParticularConfig,
   FarmalinkResolvedConfig,
   FarmalinkTokenResponse,
 } from './farmalink.types';
@@ -26,11 +27,69 @@ export const FARMALINK_DEFAULT_GRANT_TYPE = 'PASSWORD';
 
 type RuntimeEnvRecord = Record<string, unknown> | null | undefined;
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function compactText(value: unknown): string | undefined {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    return trimmed ? trimmed.slice(0, 200) : undefined;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value);
+  }
+  return undefined;
+}
+
+export function isFarmalinkProductionBaseUrl(baseUrl: string | undefined): boolean {
+  const trimmed = baseUrl?.trim();
+  if (!trimmed) return false;
+  try {
+    return new URL(trimmed).hostname.toLowerCase() === 'servicios.farmalink.com.ar';
+  } catch {
+    return false;
+  }
+}
+
+export function describeFarmalinkHttpError(status: number, body: unknown): string {
+  const root = asRecord(body);
+  if (!root) {
+    return `Farmalink HTTP error ${status}`;
+  }
+
+  const errorObj = asRecord(root.error);
+  const innerError = asRecord(errorObj?.errorInterno);
+  const innerCode = compactText(innerError?.codigo);
+  const innerDesc = compactText(innerError?.descripcion);
+  if (innerCode || innerDesc) {
+    const detail = [innerCode, innerDesc].filter(Boolean).join(' - ');
+    return `Farmalink HTTP ${status}: ${detail}`.slice(0, 200);
+  }
+
+  const errorDesc = compactText(errorObj?.descripcion) ?? compactText(root.error);
+  if (errorDesc) {
+    return `Farmalink HTTP ${status}: ${errorDesc}`.slice(0, 200);
+  }
+
+  const altaResp = asRecord(asRecord(root.altaRecetaElectRs)?.respuesta);
+  const respCode = compactText(altaResp?.codigo);
+  const respDesc = compactText(altaResp?.descripcion);
+  if (respCode || respDesc) {
+    const detail = [respCode, respDesc].filter(Boolean).join(' - ');
+    return `Farmalink HTTP ${status}: ${detail}`.slice(0, 200);
+  }
+
+  return `Farmalink HTTP error ${status}`;
+}
+
 export class FarmalinkHttpError extends Error {
   constructor(
     public readonly status: number,
     public readonly body: unknown,
-    message = `Farmalink HTTP error ${status}`,
+    message = describeFarmalinkHttpError(status, body),
   ) {
     super(message);
     this.name = 'FarmalinkHttpError';
@@ -111,6 +170,90 @@ export function resolveFarmalinkConfig(runtimeEnv?: RuntimeEnvRecord): Farmalink
   return { ...config, missing };
 }
 
+export function resolveFarmalinkParticularConfig(
+  runtimeEnv?: RuntimeEnvRecord,
+): FarmalinkParticularConfig {
+  const baseUrl = resolveFarmalinkConfig(runtimeEnv).baseUrl;
+  let isExplicitTestEndpoint = false;
+  if (baseUrl?.trim()) {
+    try {
+      isExplicitTestEndpoint = new URL(baseUrl.trim()).hostname.toLowerCase().startsWith('test-');
+    } catch {
+      isExplicitTestEndpoint = false;
+    }
+  }
+  const isProductionRuntime =
+    readEnv(runtimeEnv, 'NODE_ENV') === 'production'
+    || readEnv(runtimeEnv, 'CF_PAGES_BRANCH') === 'main';
+  const isProductionEndpoint =
+    isFarmalinkProductionBaseUrl(baseUrl)
+    || (isProductionRuntime && !isExplicitTestEndpoint);
+
+  const organizationId = readEnv(runtimeEnv, 'FARMALINK_ORG_ID')?.trim() || undefined;
+  const organizationType = readEnv(runtimeEnv, 'FARMALINK_ORG_TYPE', 'NMD')?.trim() || 'NMD';
+  const ipOrigin = readEnv(runtimeEnv, 'FARMALINK_IP_ORIGIN')?.trim() || undefined;
+  const browserInfo = readEnv(runtimeEnv, 'FARMALINK_BROWSER_INFO', 'AutaMedica')?.trim() || 'AutaMedica';
+
+  const rawCodEntidad =
+    readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_COD_ENTIDAD')
+    ?? readEnv(runtimeEnv, 'FARMALINK_COD_ENTIDAD')
+    ?? (isProductionEndpoint ? undefined : readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_COD_ENTIDAD'));
+  const trimmedCodEntidad = rawCodEntidad?.trim();
+  const parsedCodEntidad =
+    trimmedCodEntidad && /^\d+$/.test(trimmedCodEntidad) ? Number(trimmedCodEntidad) : undefined;
+  const codEntidad =
+    parsedCodEntidad !== undefined && Number.isSafeInteger(parsedCodEntidad) && parsedCodEntidad > 0
+      ? parsedCodEntidad
+      : undefined;
+
+  const rawPan =
+    readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_PAN')
+    ?? readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_CREDENCIAL')
+    ?? readEnv(runtimeEnv, 'FARMALINK_CREDENCIAL')
+    ?? (isProductionEndpoint ? undefined : readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_CREDENCIAL'));
+  const trimmedPan = rawPan?.trim();
+  const normalizedPan =
+    trimmedPan && /^[0-9][0-9.\s-]*$/.test(trimmedPan)
+      ? trimmedPan.replace(/\D/g, '')
+      : undefined;
+  const pan = normalizedPan || undefined;
+
+  const rawPlan =
+    readEnv(runtimeEnv, 'FARMALINK_PARTICULAR_PLAN')
+    ?? readEnv(runtimeEnv, 'FARMALINK_PLAN')
+    ?? (isProductionEndpoint ? undefined : readEnv(runtimeEnv, 'FARMALINK_HOMOLOGATION_PLAN'));
+  const plan = rawPlan?.trim() || 'NO POSEE';
+
+  const missing: string[] = [];
+  if (organizationId !== '182') {
+    missing.push('FARMALINK_ORG_ID');
+  }
+  if (!ipOrigin) {
+    missing.push('FARMALINK_IP_ORIGIN');
+  }
+  if (!codEntidad) {
+    missing.push('FARMALINK_PARTICULAR_COD_ENTIDAD');
+  }
+  if (!pan) {
+    missing.push('FARMALINK_PARTICULAR_PAN');
+  }
+  if (plan !== 'NO POSEE' && plan !== 'No Posee') {
+    missing.push('FARMALINK_PARTICULAR_PLAN');
+  }
+
+  return {
+    organizationId,
+    organizationType,
+    ipOrigin,
+    browserInfo,
+    codEntidad,
+    pan,
+    plan,
+    isProductionEndpoint,
+    missing,
+  };
+}
+
 function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
@@ -188,13 +331,16 @@ export function extractFarmalinkAltaResult(raw: FarmalinkAltaRecetaResponse): Fa
   const number = response?.recElectronica?.nroRecElectronica;
   const nroRecElectronica = typeof number === 'string' && /^\d{1,32}$/.test(number.trim())
     ? number.trim() : undefined;
+  const cuir = response?.recElectronica?.cuir?.trim() || undefined;
 
   return {
     approved: (respuesta?.codigo === '00' || respuesta?.codigo === '0') && Boolean(nroRecElectronica),
     responseCode: respuesta?.codigo,
     responseDescription: respuesta?.descripcion,
+    responseAdditionalData: respuesta?.datosAdicionales,
     reference: respuesta?.referencia,
     nroRecElectronica,
+    cuir,
     raw,
   };
 }

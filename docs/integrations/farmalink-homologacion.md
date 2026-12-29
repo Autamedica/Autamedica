@@ -236,3 +236,17 @@ El estado histórico de homologación documentado arriba describe evidencia de p
 - OAuth username/password y Basic user/password permanecen como secretos de Pages; nunca se registran ni devuelven en diagnóstico.
 
 La falta de confirmación de homologación externa sigue siendo evidencia operativa que el founder puede evaluar, no una condición codificada que impida cambiar el switch. Farmalink debe aceptar realmente `altaReceta` para que una emisión se registre como oficial.
+
+## Alta de receta particular sin cobertura (JSON v3)
+
+- **Endpoint productivo objetivo:** `https://servicios.farmalink.com.ar/api/recetaElect/v3/altaReceta` (`FARMALINK_BASE_URL` + `FARMALINK_RECETA_BASE_PATH=/api/recetaElect/v3`). Mantener `FARMALINK_ENABLED=false` hasta validación operativa explícita; sin emisión productiva ni secretos reales en tests.
+- **Cabecera obligatoria (`infoCabeceraRq`):** `idOrganizacion="182"`, `tipoOrganizacion="NMD"`, `ipOrigen`, `infoBrowser`, omitiendo por completo `puntoEmisor`.
+- **Credencial particular sin cobertura (`afiliado.credencial`):**
+  - `codEntidad`: debe configurarse explícitamente vía `FARMALINK_PARTICULAR_COD_ENTIDAD` (o `FARMALINK_COD_ENTIDAD` / metadata clínica explícita). **No se inventan ni hardcodean valores productivos.**
+  - `pan`: debe configurarse explícitamente vía `FARMALINK_PARTICULAR_PAN` / `FARMALINK_PARTICULAR_CREDENCIAL` (o `FARMALINK_CREDENCIAL` / metadata clínica explícita). **No se inventan ni hardcodean valores productivos.**
+  - `plan`: según contrato, acepta únicamente `"NO POSEE"` o `"No Posee"` (`FARMALINK_PARTICULAR_PLAN`, predeterminado `"NO POSEE"`). Cualquier otro valor en modo particular falla en validación local antes de contactar a Farmalink.
+  - **Barrera de entorno (`resolveFarmalinkParticularConfig`):** cuando `FARMALINK_BASE_URL` apunta a `servicios.farmalink.com.ar`, `NODE_ENV=production` o `CF_PAGES_BRANCH=main` (salvo host explícito `test-*`), nunca se heredan `FARMALINK_HOMOLOGATION_COD_ENTIDAD` ni `FARMALINK_HOMOLOGATION_CREDENCIAL`. Si falta entidad, PAN o configuración, falla cerrado con diagnóstico explícito de variables/campos faltantes.
+- **Validación y normalización (`afiliado`, `medico`, `items`):**
+  - `medico.matricula`: normaliza `tipo` (`MN`/`MP`) y `provincia` a código ISO 3166-2:AR de 1 letra (por ejemplo `CABA` -> `C`, `Buenos Aires` -> `B`, `Córdoba` -> `X`), exigiendo `especialidad`.
+  - `detalleRecElectronica.item[]`: exige `cantidad > 0`, `codProducto` y `codDroga` numéricos distintos de cero (padding a 5 dígitos) y `textoGenerico`.
+  - Los errores de mapeo (`FarmalinkMappingError.missingFields`), configuración (`farmalink_missing_config`) y rechazo de proveedor (`farmalink_rejected`) se propagan de forma visible en el servicio, `/api/doctors/prescriptions/:id/issue` y `PrescriptionCreateModal`.

@@ -1,8 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { primeRuntimeEnv, resetRuntimeEnvCache } from '@/lib/runtime-env';
-import { buildFarmalinkAltaRecetaRequest } from './farmalink.mapper';
+import { FarmalinkClient } from './farmalink.client';
+import {
+  buildFarmalinkAltaRecetaRequest,
+  buildFarmalinkParticularAltaRecetaRequest,
+} from './farmalink.mapper';
 import { __testables } from './issue-prescription.service';
 
 const doctor = {
@@ -36,6 +41,7 @@ const item = {
 
 describe('issuePrescription Farmalink wiring', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     resetRuntimeEnvCache();
   });
 
@@ -188,6 +194,136 @@ describe('issuePrescription Farmalink wiring', () => {
       'utf-8',
     );
     expect(serviceSource).not.toContain('memed_birth_date');
+  });
+
+  it('resolves particular sin cobertura credentials from runtimeEnv and normalizes CABA jurisdiction', () => {
+    const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
+      clinicalData: { diagnosis: 'Control particular' },
+      doctor: {
+        ...doctor,
+        license_type: 'MN',
+        enrollment_entity: 'Ministerio de Salud',
+        enrollment_jurisdiction: 'CABA',
+        dni: '22333444',
+        official_birth_date: '1980-01-01',
+      },
+      doctorName: 'Dr. Eduardo Marques',
+      item,
+      patient: {
+        ...patient,
+        insurance_info: { provider: 'Particular', plan: 'Sin cobertura' },
+      },
+      patientName: 'Maria Gonzalez',
+      now: '2026-12-28T12:00:00.000Z',
+      expiresAt: '2027-01-27T12:00:00.000Z',
+      runtimeEnv: {
+        FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
+        FARMALINK_ORG_ID: '182',
+        FARMALINK_IP_ORIGIN: '198.51.100.10',
+        FARMALINK_PARTICULAR_COD_ENTIDAD: '9901',
+        FARMALINK_PARTICULAR_PAN: '99001234567',
+        FARMALINK_PARTICULAR_PLAN: 'No Posee',
+      },
+    });
+
+    expect(mapInput.affiliate.coverageMode).toBe('particular');
+    const request = buildFarmalinkParticularAltaRecetaRequest(mapInput);
+    expect(Object.prototype.hasOwnProperty.call(request.altaRecetaElectRq, 'puntoEmisor')).toBe(false);
+    expect(request.altaRecetaElectRq.infoCabeceraRq.idOrganizacion).toBe('182');
+    expect(request.altaRecetaElectRq.recElectronica.afiliado.credencial).toEqual({
+      codEntidad: 9901,
+      pan: '99001234567',
+      plan: 'No Posee',
+    });
+    expect(request.altaRecetaElectRq.recElectronica.medico.matricula).toMatchObject({
+      tipo: 'MN',
+      provincia: 'C',
+      numero: 123456,
+    });
+  });
+
+  it('does not inherit homologation codEntidad/PAN on production host and fails closed before RPC or fetch', async () => {
+    const rpc = vi.fn();
+    const altaReceta = vi.fn();
+    vi.spyOn(FarmalinkClient, 'fromEnv').mockReturnValue({ altaReceta } as unknown as FarmalinkClient);
+
+    const result = await __testables.registerFarmalinkIfEnabled({
+      enabled: true,
+      supabase: { rpc } as unknown as SupabaseClient,
+      prescriptionId: 'rx-particular-prod-guard',
+      actorUserId: 'user-1',
+      clinicalData: { diagnosis: 'Control particular' },
+      doctor: {
+        ...doctor,
+        license_type: 'MN',
+        enrollment_jurisdiction: 'CABA',
+        dni: '22333444',
+        official_birth_date: '1980-01-01',
+      },
+      doctorName: 'Dr. Eduardo Marques',
+      item,
+      patient,
+      patientName: 'Maria Gonzalez',
+      now: '2026-12-28T12:00:00.000Z',
+      expiresAt: '2027-01-27T12:00:00.000Z',
+      runtimeEnv: {
+        FARMALINK_ENABLED: 'true',
+        FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
+        FARMALINK_ORG_ID: '182',
+        FARMALINK_IP_ORIGIN: '198.51.100.10',
+        FARMALINK_HOMOLOGATION_COD_ENTIDAD: '7110',
+        FARMALINK_HOMOLOGATION_CREDENCIAL: '20123456786',
+      },
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: 'farmalink_mapping_failed',
+        missingFields: ['affiliate.credential.codEntidad', 'affiliate.credential.pan'],
+      },
+    });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(altaReceta).not.toHaveBeenCalled();
+  });
+
+  it('does not borrow particular credentials for an obra social patient lacking entity/PAN', () => {
+    const mapInput = __testables.buildFarmalinkPrescriptionMapInput({
+      clinicalData: { diagnosis: 'Control obra social' },
+      doctor: {
+        ...doctor,
+        license_type: 'MN',
+        enrollment_jurisdiction: 'CABA',
+        dni: '22333444',
+        official_birth_date: '1980-01-01',
+      },
+      doctorName: 'Dr. Eduardo Marques',
+      item,
+      patient: {
+        ...patient,
+        insurance_info: { provider: 'OSDE', plan: '210' },
+      },
+      patientName: 'Maria Gonzalez',
+      now: '2026-12-28T12:00:00.000Z',
+      expiresAt: '2027-01-27T12:00:00.000Z',
+      runtimeEnv: {
+        FARMALINK_BASE_URL: 'https://servicios.farmalink.com.ar',
+        FARMALINK_ORG_ID: '182',
+        FARMALINK_IP_ORIGIN: '198.51.100.10',
+        FARMALINK_PARTICULAR_COD_ENTIDAD: '9901',
+        FARMALINK_PARTICULAR_PAN: '99001234567',
+      },
+    });
+
+    expect(mapInput.affiliate.coverageMode).toBe('obra_social');
+    expect(mapInput.affiliate.credential).toEqual({
+      codEntidad: Number.NaN,
+      pan: '',
+      plan: '210',
+    });
+    expect(() => buildFarmalinkAltaRecetaRequest(mapInput)).toThrow(
+      'FARMALINK_PARTICULAR_COD_ENTIDAD',
+    );
   });
 });
 
