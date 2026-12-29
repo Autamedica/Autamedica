@@ -43,8 +43,41 @@ export type PublicProfileViewData = {
   enrollment_jurisdiction?: string | null;
   rqe_number?: string | null;
   licenses?: unknown;
+  same_as?: unknown;
   testimonials?: unknown;
   vademecum_validations?: unknown;
+};
+
+export type PublicDoctorPricingRow = {
+  country_code?: string | null;
+  currency?: string | null;
+  consultation_price_minor?: number | null;
+};
+
+export type PublicDoctorConsultationOffer = {
+  priceMinor: number;
+  currency: 'ARS' | 'BRL';
+  serviceName: string;
+  url: string;
+};
+
+export type PublicDoctorAvailabilitySlot = {
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  slot_duration?: number | null;
+};
+
+export type SchemaOpeningHoursSpecification = {
+  '@type': 'OpeningHoursSpecification';
+  dayOfWeek: string;
+  opens: string;
+  closes: string;
+};
+
+export type PublicDoctorHreflangAlternate = {
+  lang: string;
+  href: string;
 };
 
 export function slugifyDoctorSegment(value: string): string {
@@ -417,6 +450,608 @@ export function formatJurisdictionLocation(
   return jurisdiction ? `${jurisdiction}, Argentina` : 'Argentina';
 }
 
+const LANGUAGE_CANONICAL_MAP: Record<string, { es: string; pt: string }> = {
+  spanish: { es: 'Español', pt: 'Espanhol' },
+  espanol: { es: 'Español', pt: 'Espanhol' },
+  espanhol: { es: 'Español', pt: 'Espanhol' },
+  es: { es: 'Español', pt: 'Espanhol' },
+  'es-ar': { es: 'Español', pt: 'Espanhol' },
+  'es-es': { es: 'Español', pt: 'Espanhol' },
+  'es-419': { es: 'Español', pt: 'Espanhol' },
+  portuguese: { es: 'Portugués', pt: 'Português' },
+  portugues: { es: 'Portugués', pt: 'Português' },
+  pt: { es: 'Portugués', pt: 'Português' },
+  'pt-br': { es: 'Portugués', pt: 'Português' },
+  'pt-pt': { es: 'Portugués', pt: 'Português' },
+  english: { es: 'Inglés', pt: 'Inglês' },
+  ingles: { es: 'Inglés', pt: 'Inglês' },
+  en: { es: 'Inglés', pt: 'Inglês' },
+  'en-us': { es: 'Inglés', pt: 'Inglês' },
+  'en-gb': { es: 'Inglés', pt: 'Inglês' },
+  italian: { es: 'Italiano', pt: 'Italiano' },
+  italiano: { es: 'Italiano', pt: 'Italiano' },
+  it: { es: 'Italiano', pt: 'Italiano' },
+  french: { es: 'Francés', pt: 'Francês' },
+  frances: { es: 'Francés', pt: 'Francês' },
+  fr: { es: 'Francés', pt: 'Francês' },
+  german: { es: 'Alemán', pt: 'Alemão' },
+  aleman: { es: 'Alemán', pt: 'Alemão' },
+  alemao: { es: 'Alemán', pt: 'Alemão' },
+  de: { es: 'Alemán', pt: 'Alemão' },
+};
+
+function normalizeLookupKey(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+export function normalizeRealLanguages(value: unknown, isPortuguese = false): string[] {
+  const entries = toStringEntries(value);
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of entries) {
+    const key = normalizeLookupKey(raw);
+    if (!key) continue;
+    const mapped = LANGUAGE_CANONICAL_MAP[key];
+    const label = mapped ? (isPortuguese ? mapped.pt : mapped.es) : raw.trim();
+    const dedupeKey = normalizeLookupKey(label);
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    result.push(label);
+  }
+
+  return result;
+}
+
+export function formatYearsExperienceBadge(years: number, isPortuguese = false): string {
+  const normalized = Number.isFinite(years) ? Math.trunc(years) : 0;
+  if (normalized <= 0) return '';
+  if (normalized === 1) return isPortuguese ? '1 ano' : '1 año';
+  return isPortuguese ? `${normalized} anos` : `${normalized} años`;
+}
+
+export function formatYearsExperiencePill(years: number, isPortuguese = false): string {
+  const normalized = Number.isFinite(years) ? Math.trunc(years) : 0;
+  if (normalized <= 0) return '';
+  if (normalized === 1) return isPortuguese ? '1 ano de atuação' : '1 año de trayectoria';
+  return isPortuguese ? `${normalized} anos de atuação` : `${normalized} años de trayectoria`;
+}
+
+function formatThousandsWithDots(integerValue: number): string {
+  return String(Math.trunc(integerValue)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+export function formatSchemaDecimalPrice(priceMinor: number): string {
+  const safeMinor = Math.max(0, Math.trunc(priceMinor));
+  const major = Math.floor(safeMinor / 100);
+  const cents = safeMinor % 100;
+  return cents === 0 ? String(major) : `${major}.${String(cents).padStart(2, '0')}`;
+}
+
+export function formatConsultationOfferPrice(
+  offer: Pick<PublicDoctorConsultationOffer, 'priceMinor' | 'currency'>,
+): string {
+  const safeMinor = Math.max(0, Math.trunc(offer.priceMinor));
+  const major = Math.floor(safeMinor / 100);
+  const cents = safeMinor % 100;
+  const formattedMajor = formatThousandsWithDots(major);
+  const amount = cents === 0 ? formattedMajor : `${formattedMajor},${String(cents).padStart(2, '0')}`;
+  return offer.currency === 'BRL' ? `R$ ${amount}` : `ARS ${amount}`;
+}
+
+export function resolvePublicConsultationOffer(input: {
+  careCountry: 'AR' | 'BR';
+  acceptsConsultations: boolean;
+  isFounderCurator?: boolean;
+  isPortuguese?: boolean;
+  pricingRow?: PublicDoctorPricingRow | null;
+}): PublicDoctorConsultationOffer | null {
+  if (!input.acceptsConsultations || input.isFounderCurator || !input.pricingRow) {
+    return null;
+  }
+
+  const expectedCurrency = input.careCountry === 'BR' ? 'BRL' : 'ARS';
+  const rowCountry = typeof input.pricingRow.country_code === 'string'
+    ? input.pricingRow.country_code.trim().toUpperCase()
+    : input.careCountry;
+  const rowCurrency = typeof input.pricingRow.currency === 'string'
+    ? input.pricingRow.currency.trim().toUpperCase()
+    : '';
+  const priceMinor = typeof input.pricingRow.consultation_price_minor === 'number'
+    ? input.pricingRow.consultation_price_minor
+    : Number.NaN;
+
+  if (
+    rowCountry !== input.careCountry
+    || rowCurrency !== expectedCurrency
+    || !Number.isInteger(priceMinor)
+    || priceMinor <= 0
+  ) {
+    return null;
+  }
+
+  return {
+    priceMinor,
+    currency: expectedCurrency,
+    serviceName: input.isPortuguese
+      ? 'Consulta médica de plantão online'
+      : 'Consulta médica de guardia online',
+    url: `${PUBLIC_SITE_ORIGIN}/consulta-medica-online`,
+  };
+}
+
+const SCHEMA_DAYS_BY_INDEX = [
+  'https://schema.org/Sunday',
+  'https://schema.org/Monday',
+  'https://schema.org/Tuesday',
+  'https://schema.org/Wednesday',
+  'https://schema.org/Thursday',
+  'https://schema.org/Friday',
+  'https://schema.org/Saturday',
+] as const;
+
+const DISPLAY_DAY_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
+
+const DAY_LABELS_ES: Record<string, string> = {
+  'https://schema.org/Monday': 'Lunes',
+  'https://schema.org/Tuesday': 'Martes',
+  'https://schema.org/Wednesday': 'Miércoles',
+  'https://schema.org/Thursday': 'Jueves',
+  'https://schema.org/Friday': 'Viernes',
+  'https://schema.org/Saturday': 'Sábado',
+  'https://schema.org/Sunday': 'Domingo',
+};
+
+const DAY_LABELS_PT: Record<string, string> = {
+  'https://schema.org/Monday': 'Segunda',
+  'https://schema.org/Tuesday': 'Terça',
+  'https://schema.org/Wednesday': 'Quarta',
+  'https://schema.org/Thursday': 'Quinta',
+  'https://schema.org/Friday': 'Sexta',
+  'https://schema.org/Saturday': 'Sábado',
+  'https://schema.org/Sunday': 'Domingo',
+};
+
+function normalizeHourMinute(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const match = value.trim().match(/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/);
+  return match ? `${match[1]}:${match[2]}` : '';
+}
+
+/**
+ * Converts real doctor-saved `doctor_availability` rows into Schema.org
+ * `OpeningHoursSpecification` nodes, rejecting the automatic 7-day 00:00-23:59
+ * template so unconfigured schedules are never published as real availability.
+ */
+export function buildRealOpeningHoursSpecification(
+  rows: unknown,
+): SchemaOpeningHoursSpecification[] {
+  if (!Array.isArray(rows) || rows.length === 0) return [];
+
+  const parsed: Array<{ dayIndex: number; opens: string; closes: string }> = [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+    const slot = row as Partial<PublicDoctorAvailabilitySlot>;
+    const dayIndex = typeof slot.day_of_week === 'number' && Number.isInteger(slot.day_of_week)
+      ? slot.day_of_week
+      : -1;
+    if (dayIndex < 0 || dayIndex > 6) continue;
+    const opens = normalizeHourMinute(slot.start_time);
+    const closes = normalizeHourMinute(slot.end_time);
+    if (!opens || !closes || opens >= closes) continue;
+    if (slot.slot_duration != null && (!Number.isFinite(slot.slot_duration) || slot.slot_duration <= 0)) {
+      continue;
+    }
+    parsed.push({ dayIndex, opens, closes });
+  }
+
+  if (parsed.length === 0) return [];
+
+  // Mirror clinical-approval.ts: the automatic 7-day 24h template is not a real schedule.
+  if (parsed.length >= 7 && parsed.every((slot) => slot.opens === '00:00' && slot.closes === '23:59')) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const deduped = parsed
+    .filter((slot) => {
+      const key = `${slot.dayIndex}|${slot.opens}|${slot.closes}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => (
+      a.dayIndex - b.dayIndex
+      || a.opens.localeCompare(b.opens)
+      || a.closes.localeCompare(b.closes)
+    ));
+
+  return deduped.map((slot) => ({
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: SCHEMA_DAYS_BY_INDEX[slot.dayIndex],
+    opens: slot.opens,
+    closes: slot.closes,
+  }));
+}
+
+export function formatOpeningHoursSummary(
+  specs: readonly SchemaOpeningHoursSpecification[],
+  isPortuguese = false,
+): Array<{ dayLabel: string; range: string }> {
+  if (!specs.length) return [];
+  const labels = isPortuguese ? DAY_LABELS_PT : DAY_LABELS_ES;
+  const byDay = new Map<string, string[]>();
+
+  for (const spec of specs) {
+    const list = byDay.get(spec.dayOfWeek) ?? [];
+    list.push(`${spec.opens}–${spec.closes}`);
+    byDay.set(spec.dayOfWeek, list);
+  }
+
+  const ordered: Array<{ dayLabel: string; range: string }> = [];
+  for (const dayIndex of DISPLAY_DAY_ORDER) {
+    const schemaDay = SCHEMA_DAYS_BY_INDEX[dayIndex];
+    const ranges = byDay.get(schemaDay);
+    if (!ranges?.length) continue;
+    ordered.push({
+      dayLabel: labels[schemaDay] ?? schemaDay,
+      range: ranges.join(', '),
+    });
+  }
+  return ordered;
+}
+
+const TRACKING_QUERY_PARAMS = new Set([
+  'trk',
+  'fbclid',
+  'gclid',
+  'mc_cid',
+  'mc_eid',
+]);
+
+function isAllowedSameAsUrl(url: URL): boolean {
+  if (url.protocol !== 'https:') return false;
+  const host = url.hostname.toLowerCase();
+  if (host === 'autamedica.com' || host.endsWith('.autamedica.com')) return false;
+
+  if (
+    host === 'linkedin.com'
+    || host === 'www.linkedin.com'
+    || host === 'ar.linkedin.com'
+    || host === 'br.linkedin.com'
+  ) {
+    return /^\/in\/[^/]+/.test(url.pathname);
+  }
+
+  if (host === 'orcid.org' || host === 'www.orcid.org') {
+    return /^\/\d{4}-\d{4}-\d{4}-\d{3}[\dX]\/?$/i.test(url.pathname);
+  }
+
+  if (host === 'lattes.cnpq.br' || host === 'buscatextual.cnpq.br') {
+    return url.pathname.length > 1;
+  }
+
+  if (
+    host === 'scholar.google.com'
+    || host === 'scholar.google.com.ar'
+    || host === 'scholar.google.com.br'
+  ) {
+    return url.pathname.startsWith('/citations');
+  }
+
+  if (host === 'researchgate.net' || host === 'www.researchgate.net') {
+    return /^\/profile\/[^/]+/.test(url.pathname);
+  }
+
+  if (host === 'sisa.msal.gov.ar' || host === 'portal.cfm.org.br') {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Keeps only verified, consented external profile URLs on allowlisted
+ * professional, academic, or medical-registry domains. Never invents links.
+ */
+export function sanitizeVerifiedSameAsUrls(value: unknown): string[] {
+  const candidates = toStringEntries(value);
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of candidates) {
+    try {
+      const parsed = new URL(raw);
+      if (!isAllowedSameAsUrl(parsed)) continue;
+      for (const key of [...parsed.searchParams.keys()]) {
+        const lower = key.toLowerCase();
+        if (lower.startsWith('utm_') || TRACKING_QUERY_PARAMS.has(lower)) {
+          parsed.searchParams.delete(key);
+        }
+      }
+      parsed.hash = '';
+      const normalized = parsed.toString();
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      result.push(normalized);
+    } catch {
+      continue;
+    }
+  }
+
+  return result;
+}
+
+function isCanonicalAutamedicaUrl(value?: string | null): value is string {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'https:' && parsed.hostname === 'www.autamedica.com';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Emits `hreflang="pt-BR"` ONLY where real Portuguese content exists (BR
+ * profiles or an explicitly verified Portuguese alternate URL). Never emits a
+ * broken `pt-BR` alternate on Spanish-only AR physician profiles.
+ */
+export function buildPublicDoctorHreflangAlternates(input: {
+  careCountry: 'AR' | 'BR';
+  canonicalUrl: string;
+  portugueseAlternateUrl?: string | null;
+  spanishAlternateUrl?: string | null;
+}): PublicDoctorHreflangAlternate[] {
+  if (!isCanonicalAutamedicaUrl(input.canonicalUrl)) return [];
+
+  const canonical = input.canonicalUrl.trim();
+  if (input.careCountry === 'BR') {
+    const alternates: PublicDoctorHreflangAlternate[] = [
+      { lang: 'pt-BR', href: canonical },
+    ];
+    if (isCanonicalAutamedicaUrl(input.spanishAlternateUrl)) {
+      const esHref = input.spanishAlternateUrl.trim();
+      alternates.push({ lang: 'es-AR', href: esHref });
+      alternates.push({ lang: 'x-default', href: esHref });
+    }
+    return alternates;
+  }
+
+  const alternates: PublicDoctorHreflangAlternate[] = [
+    { lang: 'es-AR', href: canonical },
+  ];
+  if (isCanonicalAutamedicaUrl(input.portugueseAlternateUrl)) {
+    alternates.push({ lang: 'pt-BR', href: input.portugueseAlternateUrl.trim() });
+    alternates.push({ lang: 'x-default', href: canonical });
+  }
+  return alternates;
+}
+
+export function splitBioParagraphs(bio?: string | null): string[] {
+  if (typeof bio !== 'string' || !bio.trim()) return [];
+  return bio
+    .split(/\r?\n\s*\r?\n|\r?\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+function truncateAtWordBoundary(text: string, maxLength = 160): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLength) return clean;
+
+  const sliced = clean.slice(0, maxLength - 1);
+  const lastSentenceEnd = Math.max(sliced.lastIndexOf('. '), sliced.lastIndexOf('! '), sliced.lastIndexOf('? '));
+  if (lastSentenceEnd >= Math.floor(maxLength * 0.6)) {
+    return sliced.slice(0, lastSentenceEnd + 1).trim();
+  }
+
+  const lastSpace = sliced.lastIndexOf(' ');
+  const candidate = (lastSpace > 40 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-·\s]+$/g, '');
+  return `${candidate}…`;
+}
+
+function joinNaturalList(items: readonly string[], isPortuguese: boolean): string {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  const conjunction = isPortuguese ? ' e ' : ' y ';
+  if (items.length === 2) return `${items[0]}${conjunction}${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}${conjunction}${items[items.length - 1]}`;
+}
+
+/**
+ * Builds a cohesive, ENEM-structured meta description grounded strictly in
+ * verified profile data, never chopping words mid-token or inventing facts.
+ */
+export function buildPublicDoctorMetaDescription(input: {
+  name: string;
+  specialty: string;
+  headline?: string;
+  bio?: string;
+  licenses: string[];
+  locationLabel: string;
+  acceptsConsultations: boolean;
+  isPortuguese: boolean;
+  isFounderCurator?: boolean;
+  founderCuratorRoleLabel?: string;
+  consultationOffer?: PublicDoctorConsultationOffer | null;
+}): string {
+  const cleanBio = splitBioParagraphs(input.bio).join(' ');
+  if (cleanBio) {
+    return truncateAtWordBoundary(cleanBio, 160);
+  }
+
+  const cleanName = input.name.trim();
+  const cleanSpecialty = input.specialty.trim();
+  const cleanHeadline = (input.headline ?? '').trim();
+  const primaryLicense = !input.isFounderCurator ? (input.licenses[0] ?? '').trim() : '';
+  const offerPrice = input.consultationOffer ? formatConsultationOfferPrice(input.consultationOffer) : '';
+
+  if (input.isFounderCurator) {
+    const role = input.founderCuratorRoleLabel?.trim()
+      || (input.isPortuguese ? 'Curador editorial · Fundador' : 'Curador editorial · Fundador');
+    const summary = input.isPortuguese
+      ? `${cleanName} atua como ${role} da AutaMedica em ${input.locationLabel}. Conheça sua trajetória institucional e as contribuições editoriais publicadas.`
+      : `${cleanName} se desempeña como ${role} de AutaMedica en ${input.locationLabel}. Conocé su trayectoria institucional y sus aportes editoriales publicados.`;
+    return truncateAtWordBoundary(summary, 160);
+  }
+
+  if (input.isPortuguese) {
+    const opening = primaryLicense
+      ? `${cleanName} atua em ${cleanSpecialty || cleanHeadline || 'Medicina'} com ${primaryLicense} verificado em ${input.locationLabel}.`
+      : `${cleanName} atua em ${cleanSpecialty || cleanHeadline || 'Medicina'} em ${input.locationLabel} com perfil verificado na AutaMedica.`;
+    const closing = input.acceptsConsultations
+      ? (offerPrice
+          ? `Consulte sua trajetória e inicie atendimento online (${offerPrice}).`
+          : 'Consulte sua trajetória e inicie atendimento médico online na AutaMedica.')
+      : 'Consulte suas credenciais verificadas e contribuições clínicas na AutaMedica.';
+    return truncateAtWordBoundary(`${opening} ${closing}`, 160);
+  }
+
+  const opening = primaryLicense
+    ? `${cleanName} ejerce en ${cleanSpecialty || cleanHeadline || 'Medicina'} con ${primaryLicense} verificada en ${input.locationLabel}.`
+    : `${cleanName} ejerce en ${cleanSpecialty || cleanHeadline || 'Medicina'} en ${input.locationLabel} con perfil verificado en AutaMedica.`;
+  const closing = input.acceptsConsultations
+    ? (offerPrice
+        ? `Consultá su trayectoria y solicitá atención online (${offerPrice}).`
+        : 'Consultá su trayectoria y solicitá atención médica online en AutaMedica.')
+    : 'Consultá su matrícula verificada y sus contribuciones clínicas en AutaMedica.';
+  return truncateAtWordBoundary(`${opening} ${closing}`, 160);
+}
+
+/**
+ * Generates an ENEM-harmonized public clinical overview strictly from verified
+ * fields when a physician has not yet authored a custom bio. Never invents
+ * credentials, reviews, availability, languages, or affiliations.
+ */
+export function buildPublicDoctorEditorialSummary(input: {
+  name: string;
+  specialty: string;
+  subspecialty?: string;
+  licenses: string[];
+  rqeNumber?: string;
+  authorityLabel: string;
+  locationLabel: string;
+  yearsExperience: number;
+  languages: string[];
+  clinicalFocusAreas: string[];
+  validationsCount: number;
+  acceptsConsultations: boolean;
+  isPortuguese: boolean;
+  isFounderCurator?: boolean;
+  founderCuratorRoleLabel?: string;
+  consultationOffer?: PublicDoctorConsultationOffer | null;
+}): string[] {
+  const cleanName = input.name.trim();
+  if (!cleanName) return [];
+
+  const cleanSpecialty = input.specialty.trim();
+  const cleanSubspecialty = (input.subspecialty ?? '').trim();
+  const distinctSubspecialty = cleanSubspecialty
+    && cleanSubspecialty.toLocaleLowerCase('es-AR') !== cleanSpecialty.toLocaleLowerCase('es-AR')
+    ? cleanSubspecialty
+    : '';
+  const cleanLicenses = input.isFounderCurator ? [] : uniqueNonEmptyStrings(input.licenses);
+  const cleanLanguages = normalizeRealLanguages(input.languages, input.isPortuguese);
+  const cleanFocus = uniqueNonEmptyStrings(input.clinicalFocusAreas).slice(0, 4);
+  const yearsBadge = formatYearsExperienceBadge(input.yearsExperience, input.isPortuguese);
+  const validationsCount = Math.max(0, Math.trunc(input.validationsCount));
+  const offerPrice = input.consultationOffer ? formatConsultationOfferPrice(input.consultationOffer) : '';
+
+  if (input.isFounderCurator) {
+    const role = input.founderCuratorRoleLabel?.trim()
+      || (input.isPortuguese ? 'Curador editorial · Fundador' : 'Curador editorial · Fundador');
+    if (input.isPortuguese) {
+      return [
+        `${cleanName} integra a AutaMedica como ${role} com atuação institucional voltada a ${input.locationLabel}, estruturando padrões claros de qualidade e revisão editorial.`,
+        validationsCount > 0
+          ? `Como a transparência científica depende de rastreabilidade pública, este perfil reúne ${validationsCount} ${validationsCount === 1 ? 'contribuição publicada' : 'contribuições publicadas'} no Vademécum clínico para consulta aberta.`
+          : 'Como a transparência em saúde digital depende de governança clara, este perfil institucional apresenta informações verificadas sobre sua atuação na plataforma.',
+      ];
+    }
+    return [
+      `${cleanName} integra AutaMedica como ${role} con alcance institucional en ${input.locationLabel}, impulsando estándares verificables de calidad clínica y revisión editorial.`,
+      validationsCount > 0
+        ? `Dado que la transparencia científica requiere trazabilidad pública, este perfil reúne ${validationsCount} ${validationsCount === 1 ? 'contribución publicada' : 'contribuciones publicadas'} en el Vademécum clínico para consulta abierta.`
+        : 'Dado que la confianza en salud digital se apoya en información comprobable, este perfil institucional reúne los datos verificados de su rol dentro de la plataforma.',
+    ];
+  }
+
+  if (input.isPortuguese) {
+    const specialtyClause = cleanSpecialty
+      ? (distinctSubspecialty ? `em ${cleanSpecialty}, com foco complementar em ${distinctSubspecialty}` : `em ${cleanSpecialty}`)
+      : 'na prática médica';
+    const licenseClause = cleanLicenses.length > 0
+      ? ` com registro profissional verificado (${joinNaturalList(cleanLicenses, true)}${input.rqeNumber?.trim() ? ` e RQE ${input.rqeNumber.trim()}` : ''}) junto a ${input.authorityLabel}`
+      : '';
+    const thesis = `${cleanName} atua ${specialtyClause} em ${input.locationLabel}${licenseClause}.`;
+
+    const signals: string[] = [];
+    if (yearsBadge) {
+      signals.push(`${yearsBadge} de atuação profissional declarada`);
+    }
+    if (cleanLanguages.length > 0) {
+      signals.push(`atendimento em ${joinNaturalList(cleanLanguages, true)}`);
+    }
+    if (cleanFocus.length > 0) {
+      signals.push(`ênfase clínica em ${joinNaturalList(cleanFocus, true)}`);
+    }
+    if (validationsCount > 0) {
+      signals.push(`${validationsCount} ${validationsCount === 1 ? 'validação clínica publicada' : 'validações clínicas publicadas'} no Vademécum AutaMedica`);
+    }
+
+    const development = signals.length > 0
+      ? `Como a decisão de cuidado exige informações verificáveis antes da consulta, o perfil reúne ${joinNaturalList(signals, true)}, permitindo compreender com clareza o escopo de atendimento do profissional.`
+      : 'Como a confiança clínica começa pela transparência das credenciais, todas as informações apresentadas nesta página provêm do registro profissional verificado na AutaMedica.';
+
+    const proposal = input.acceptsConsultations
+      ? (offerPrice
+          ? `Por isso, pacientes que precisam de avaliação médica ambulatorial podem iniciar uma consulta por vídeo na AutaMedica, com tarifa vigente de plantão online de ${offerPrice}, recebendo orientação clínica e documentação digital quando houver indicação.`
+          : 'Por isso, pacientes que precisam de avaliação médica ambulatorial podem iniciar uma consulta por vídeo na AutaMedica e receber orientação clínica e documentação digital quando houver indicação.')
+      : 'Assim, este perfil funciona como referência pública verificada para consultar a habilitação profissional e os registros clínicos publicados na AutaMedica.';
+
+    return [thesis, development, proposal];
+  }
+
+  const specialtyClause = cleanSpecialty
+    ? (distinctSubspecialty ? `en ${cleanSpecialty}, con orientación en ${distinctSubspecialty}` : `en ${cleanSpecialty}`)
+    : 'en práctica médica';
+  const licenseClause = cleanLicenses.length > 0
+    ? ` con matrícula profesional verificada (${joinNaturalList(cleanLicenses, false)}) ante ${input.authorityLabel}`
+    : '';
+  const thesis = `${cleanName} ejerce ${specialtyClause} en ${input.locationLabel}${licenseClause}.`;
+
+  const signals: string[] = [];
+  if (yearsBadge) {
+    signals.push(`${yearsBadge} de trayectoria declarada`);
+  }
+  if (cleanLanguages.length > 0) {
+    signals.push(`atención en ${joinNaturalList(cleanLanguages, false)}`);
+  }
+  if (cleanFocus.length > 0) {
+    signals.push(`enfoque clínico en ${joinNaturalList(cleanFocus, false)}`);
+  }
+  if (validationsCount > 0) {
+    signals.push(`${validationsCount} ${validationsCount === 1 ? 'validación clínica publicada' : 'validaciones clínicas publicadas'} en el Vademécum AutaMedica`);
+  }
+
+  const development = signals.length > 0
+    ? `Dado que elegir atención médica requiere datos comprobables antes de consultar, este perfil integra ${joinNaturalList(signals, false)}, lo que permite conocer con precisión el alcance profesional verificado.`
+    : 'Dado que la confianza clínica se construye sobre credenciales verificables, los datos publicados en esta ficha provienen directamente del registro profesional validado en AutaMedica.';
+
+  const proposal = input.acceptsConsultations
+    ? (offerPrice
+        ? `Por eso, quienes necesitan evaluación médica ambulatoria pueden iniciar una consulta por videollamada en AutaMedica, con tarifa vigente de guardia online de ${offerPrice}, para recibir orientación clínica y documentación digital cuando corresponda.`
+        : 'Por eso, quienes necesitan evaluación médica ambulatoria pueden iniciar una consulta por videollamada en AutaMedica para recibir orientación clínica y documentación digital cuando corresponda.')
+    : 'En consecuencia, este perfil funciona como referencia institucional verificada para consultar su matrícula habilitante y sus aportes clínicos publicados en AutaMedica.';
+
+  return [thesis, development, proposal];
+}
+
 export function toPublicDoctorValidations(value: unknown): PublicDoctorValidationsSummary {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { total_active: 0, last_validated_at: null, recent: [] };
@@ -492,6 +1127,9 @@ export interface PublicPhysicianSchemaInput {
   education: EditorialEntry[];
   languages: string[];
   validations: PublicDoctorValidationsSummary;
+  consultationOffer?: PublicDoctorConsultationOffer | null;
+  openingHoursSpecification?: SchemaOpeningHoursSpecification[];
+  sameAs?: string[];
 }
 
 function uniqueNonEmptyStrings(values: readonly string[]): string[] {
@@ -523,6 +1161,35 @@ function resolveLatestIsoTimestamp(candidates: Array<string | null | undefined>)
   return latestIso;
 }
 
+function resolveLicenseIdentifierMeta(
+  license: string,
+  isPortuguese: boolean,
+): { propertyID: string; name: string } {
+  const token = license.split(' ')[0]?.toUpperCase() ?? '';
+  if (token.startsWith('CRM')) {
+    return {
+      propertyID: 'CRM',
+      name: isPortuguese ? 'Registro CRM' : 'Matrícula CRM',
+    };
+  }
+  if (token === 'MN') {
+    return {
+      propertyID: 'MN',
+      name: isPortuguese ? 'Matrícula Nacional (Argentina)' : 'Matrícula Nacional',
+    };
+  }
+  if (token === 'MP') {
+    return {
+      propertyID: 'MP',
+      name: isPortuguese ? 'Matrícula Provincial (Argentina)' : 'Matrícula Provincial',
+    };
+  }
+  return {
+    propertyID: token || 'LICENSE',
+    name: token || (isPortuguese ? 'Registro profissional' : 'Matrícula profesional'),
+  };
+}
+
 /**
  * Builds the non-type fields of a Schema.org `Physician` node from verified
  * public profile fields, omitting empty/unverified properties.
@@ -538,6 +1205,7 @@ export function buildPublicPhysicianEntityFields(
   const cleanRegion = (input.locationRegion ?? '').trim();
   const cleanRqe = (input.rqeNumber ?? '').trim();
   const isFounder = Boolean(input.isFounderCurator);
+  const countryName = input.profile.care_country === 'BR' ? 'Brasil' : 'Argentina';
 
   const medicalSpecialty = !isFounder && cleanSpecialty
     ? (cleanSubspecialty && cleanSubspecialty.toLocaleLowerCase('es-AR') !== cleanSpecialty.toLocaleLowerCase('es-AR')
@@ -551,13 +1219,24 @@ export function buildPublicPhysicianEntityFields(
 
   const cleanLicenses = isFounder ? [] : uniqueNonEmptyStrings(input.licenses);
   const identifier = [
-    ...cleanLicenses.map((license) => ({
-      '@type': 'PropertyValue',
-      name: license.split(' ')[0],
-      value: license,
-    })),
+    ...cleanLicenses.map((license) => {
+      const meta = resolveLicenseIdentifierMeta(license, input.isPortuguese);
+      return {
+        '@type': 'PropertyValue',
+        propertyID: meta.propertyID,
+        name: meta.name,
+        value: license,
+      };
+    }),
     ...(!isFounder && cleanRqe
-      ? [{ '@type': 'PropertyValue', name: 'RQE', value: cleanRqe }]
+      ? [{
+          '@type': 'PropertyValue',
+          propertyID: 'RQE',
+          name: input.isPortuguese
+            ? 'Registro de Qualificação de Especialista (RQE)'
+            : 'Registro de Especialista (RQE)',
+          value: cleanRqe,
+        }]
       : []),
   ];
 
@@ -585,7 +1264,7 @@ export function buildPublicPhysicianEntityFields(
   ];
 
   const knowsAbout = uniqueNonEmptyStrings(input.clinicalFocusAreas);
-  const knowsLanguage = uniqueNonEmptyStrings(input.languages);
+  const knowsLanguage = normalizeRealLanguages(input.languages, input.isPortuguese);
   const alumniInstitutions = uniqueNonEmptyStrings(
     input.education.map((entry) => entry.institution ?? ''),
   );
@@ -594,14 +1273,44 @@ export function buildPublicPhysicianEntityFields(
     name: institution,
   }));
 
+  const areaServed = !isFounder
+    ? (cleanRegion
+        ? [
+            { '@type': 'AdministrativeArea', name: cleanRegion },
+            { '@type': 'Country', name: countryName },
+          ]
+        : { '@type': 'Country', name: countryName })
+    : undefined;
+
+  const sameAs = sanitizeVerifiedSameAsUrls(input.sameAs ?? input.profile.same_as);
+  const openingHoursSpecification = !isFounder && input.acceptsConsultations
+    ? (input.openingHoursSpecification ?? []).filter(
+        (spec) => Boolean(spec.dayOfWeek && spec.opens && spec.closes),
+      )
+    : [];
+
   const availableService = input.acceptsConsultations && !isFounder
     ? {
         '@type': 'Service',
         name: input.isPortuguese ? 'Atendimento médico online' : 'Atención médica online',
+        serviceType: 'Telemedicina',
         url: `${PUBLIC_SITE_ORIGIN}/consulta-medica-online`,
-        areaServed: {
-          '@type': 'Country',
-          name: input.profile.care_country === 'BR' ? 'Brasil' : 'Argentina',
+        areaServed,
+      }
+    : undefined;
+
+  const makesOffer = input.acceptsConsultations && !isFounder && input.consultationOffer
+    ? {
+        '@type': 'Offer',
+        name: input.consultationOffer.serviceName,
+        url: input.consultationOffer.url,
+        priceCurrency: input.consultationOffer.currency,
+        price: formatSchemaDecimalPrice(input.consultationOffer.priceMinor),
+        itemOffered: {
+          '@type': 'Service',
+          name: input.isPortuguese ? 'Atendimento médico online' : 'Atención médica online',
+          serviceType: 'Telemedicina',
+          areaServed,
         },
       }
     : undefined;
@@ -619,17 +1328,21 @@ export function buildPublicPhysicianEntityFields(
       addressCountry: input.profile.care_country,
       ...(cleanRegion ? { addressRegion: cleanRegion } : {}),
     },
+    ...(areaServed ? { areaServed } : {}),
     ...(identifier.length > 0 ? { identifier } : {}),
     ...(hasCredential.length > 0 ? { hasCredential } : {}),
     ...(knowsAbout.length > 0 ? { knowsAbout } : {}),
     ...(knowsLanguage.length > 0 ? { knowsLanguage } : {}),
     ...(alumniOf.length > 0 ? { alumniOf } : {}),
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+    ...(openingHoursSpecification.length > 0 ? { openingHoursSpecification } : {}),
     worksFor: {
       '@type': 'Organization',
       name: 'AutaMedica',
       url: PUBLIC_SITE_ORIGIN,
     },
     ...(availableService ? { availableService } : {}),
+    ...(makesOffer ? { makesOffer } : {}),
   };
 }
 

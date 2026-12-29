@@ -27,8 +27,12 @@ interface Props {
   prevUrl?: string;
   nextUrl?: string;
   ogImage?: string;
-  ogType?: 'website' | 'article';
+  ogImageAlt?: string;
+  ogType?: 'website' | 'article' | 'profile';
   publishedTime?: string;
+  profileFirstName?: string;
+  profileLastName?: string;
+  twitterCard?: 'summary' | 'summary_large_image';
   robots?: string;
   hideShellOverlays?: boolean;
 }
@@ -45,8 +49,12 @@ const {
   prevUrl,
   nextUrl,
   ogImage = '/images/seo/og-main.png',
+  ogImageAlt,
   ogType = 'website',
   publishedTime,
+  profileFirstName,
+  profileLastName,
+  twitterCard = 'summary_large_image',
   robots = 'index, follow, max-video-preview:-1, max-image-preview:large, max-snippet:-1',
   hideShellOverlays = false,
 } = Astro.props;
@@ -97,9 +105,13 @@ const needsCareCountry = Boolean(careContext && !careContext.careCountry);
       canonical={isPrivateModule ? new URL('/patients/dashboard', Astro.url).href : canonical}
       robots={isPrivateModule ? 'noindex, nofollow, noarchive' : robots}
       ogImage={ogImage}
+      ogImageAlt={ogImageAlt}
       ogType={ogType}
       publishedTime={publishedTime}
+      profileFirstName={profileFirstName}
+      profileLastName={profileLastName}
       locale={locale === 'pt' ? 'pt_BR' : 'es_AR'}
+      twitterCard={twitterCard}
       twitterSite="@autamedica"
       twitterCreator="@autamedica"
       keywords={seoKeywords}
