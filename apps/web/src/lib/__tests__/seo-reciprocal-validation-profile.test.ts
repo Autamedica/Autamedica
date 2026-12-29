@@ -534,7 +534,13 @@ describe('SEO reciprocal validation-profile links, anchor quality, and Physician
       expect(esReviewedBy[0]['@id']).toBe(expectedPhysicianId);
       expect(esReviewedBy[0].url).toBe(matheusCanonicalUrl);
       expect(esReviewedBy[0].name).toBe('Matheus Castro Neves');
-      expect(JSON.stringify(esReviewedBy[0])).not.toContain(MATHEUS_DOCTOR_ID);
+      expect(esReviewedBy[0].image).toBe(MATHEUS_VALIDATOR.avatar_url);
+      expect(hasDoctorProfileUuidHref(String(esReviewedBy[0].url))).toBe(false);
+      expect(hasDoctorProfileUuidHref(String(esReviewedBy[0]['@id']))).toBe(false);
+      const esReviewedByWithoutAvatar = Object.fromEntries(
+        Object.entries(esReviewedBy[0]).filter(([key]) => key !== 'image'),
+      );
+      expect(JSON.stringify(esReviewedByWithoutAvatar)).not.toContain(MATHEUS_DOCTOR_ID);
       for (const field of forbiddenDuplicatedFields) {
         expect(field in esReviewedBy[0], `ES reviewedBy must not duplicate #1400 field ${field}`).toBe(false);
       }
@@ -609,7 +615,9 @@ describe('SEO reciprocal validation-profile links, anchor quality, and Physician
     );
     expect(profileSource).toContain('formatValidationPairAnchorLabel');
     expect(profileSource).toMatch(/<h3[^>]*>\s*<a[^>]*href=\{buildInteractionHref\(entry\.slug\)\}[^>]*>\s*\{pairLabel\}\s*<\/a>\s*<\/h3>/s);
-    expect(profileSource).not.toMatch(/<a[^>]*href=\{buildInteractionHref\(entry\.slug\)\}[^>]*>[\s\S]*?nuance_comment[\s\S]*?<\/a>/);
+    expect(profileSource).not.toMatch(
+      /<a[^>]*href=\{buildInteractionHref\(entry\.slug\)\}[^>]*>(?:(?!<\/a>)[\s\S])*?nuance_comment(?:(?!<\/a>)[\s\S])*?<\/a>/,
+    );
 
     const interactionPages = [
       'pages/vademecum/interacciones/[slug].astro',
