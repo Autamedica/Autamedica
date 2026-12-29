@@ -200,9 +200,9 @@ export const GET: APIRoute = async ({ request, locals }) => {
       const country = doctor.care_country;
 
       const profile = profileByUserId.get(doctor.user_id);
+      if (!profile) continue;
       if (
-        !profile
-        || profile.active !== true
+        profile.active !== true
         || profile.deleted_at !== null
         || profile.is_qa === true
         || !profile.role

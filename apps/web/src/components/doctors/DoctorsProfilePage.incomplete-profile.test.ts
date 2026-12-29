@@ -150,6 +150,10 @@ describe('DoctorsProfilePage with an incomplete doctor profile', () => {
     expect(container.querySelector('a[href="/br/medicos/qa-doctor"]')).not.toBeNull()
     expect(container.querySelector('a[href*="doc-br-1"]')).toBeNull()
 
+    await act(async () => {
+      root.unmount()
+    })
+    root = createRoot(container)
     fetchMock.mockResolvedValue(
       jsonResponse(
         publicProfilePayload({

@@ -191,13 +191,19 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
+  v_new_country text := app_private.credential_country(NEW.license_type, NEW.license_number, NEW.uf_brazil);
+  v_old_country text;
   v_first_name text;
   v_last_name text;
   v_has_name boolean := false;
   v_collision boolean := false;
 BEGIN
-  IF NEW.care_country IS NULL OR NEW.care_country NOT IN ('AR', 'BR') THEN
+  IF v_new_country IS NULL OR v_new_country NOT IN ('AR', 'BR') THEN
     RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    v_old_country := app_private.credential_country(OLD.license_type, OLD.license_number, OLD.uf_brazil);
   END IF;
 
   NEW.public_profile_slug := NULLIF(
@@ -222,19 +228,19 @@ BEGIN
   ) IS NOT NULL;
 
   IF TG_OP = 'UPDATE'
-     AND NEW.care_country IS DISTINCT FROM OLD.care_country
+     AND v_new_country IS DISTINCT FROM v_old_country
      AND NEW.public_profile_slug IS NOT NULL THEN
     SELECT EXISTS (
       SELECT 1
       FROM public.doctors d
-      WHERE d.care_country = NEW.care_country
+      WHERE d.care_country = v_new_country
         AND d.public_profile_slug = NEW.public_profile_slug
         AND d.id <> NEW.id
     ) INTO v_collision;
   END IF;
 
   IF (NEW.public_profile_slug IS NULL AND (NEW.public_profile_enabled IS TRUE OR v_has_name))
-     OR (TG_OP = 'UPDATE' AND NEW.care_country IS DISTINCT FROM OLD.care_country AND v_collision)
+     OR (TG_OP = 'UPDATE' AND v_new_country IS DISTINCT FROM v_old_country AND v_collision)
      OR (
        TG_OP = 'UPDATE'
        AND COALESCE(OLD.public_profile_enabled, FALSE) IS NOT TRUE
@@ -244,7 +250,7 @@ BEGIN
      ) THEN
     NEW.public_profile_slug := app_private.allocate_doctor_public_slug(
       NEW.id,
-      NEW.care_country,
+      v_new_country,
       v_first_name,
       v_last_name
     );
@@ -256,7 +262,7 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_assign_doctor_public_profile_slug ON public.doctors;
 CREATE TRIGGER trg_assign_doctor_public_profile_slug
-  BEFORE INSERT OR UPDATE OF public_profile_enabled, care_country, public_profile_slug ON public.doctors
+  BEFORE INSERT OR UPDATE OF public_profile_enabled, license_type, license_number, uf_brazil, public_profile_slug ON public.doctors
   FOR EACH ROW
   EXECUTE FUNCTION public.assign_doctor_public_profile_slug();
 
