@@ -50,5 +50,21 @@ describe('Conservative Farmalink reconciliation - synthetic contract only',()=>{
   if(field==='credential')rx.afiliado.credencial.pan='87654321';
   expect(matchesFarmalinkConsulta(r,request,input.vendorId)).toBe(false);
  });
+ it.each(['DISPENSADA','DISPENSADA_PARCIAL','VENCIDA','ANULADA','DESCONOCIDO'])(
+  'rejects non-vigente consulta state %s during reconciliation',
+  estado=>{
+   const r=reply();
+   r.consultaRecetaElectRs.recElectronica.estado=estado;
+   expect(matchesFarmalinkConsulta(r,request,input.vendorId)).toBe(false);
+  },
+ );
+ it.each([{dispensada:true},{vencida:true},{anulada:true}])(
+  'rejects conflicting boolean lifecycle flag %o during reconciliation',
+  flag=>{
+   const r=reply();
+   Object.assign(r.consultaRecetaElectRs.recElectronica,flag);
+   expect(matchesFarmalinkConsulta(r,request,input.vendorId)).toBe(false);
+  },
+ );
 
 });

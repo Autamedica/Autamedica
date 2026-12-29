@@ -268,6 +268,10 @@ function recetaReferenceRequest(input: {
   pan: string;
   nroRecElectronica: string;
 }): FarmalinkRecetaReferenceRequest {
+  const nroRecElectronica = assertText(input.nroRecElectronica, 'nroRecElectronica');
+  if (!/^[0-9]{1,32}$/.test(nroRecElectronica)) {
+    throw new FarmalinkMappingError('nroRecElectronica');
+  }
   return {
     infoCabeceraRq: {
       idOrganizacion: assertText(input.idOrganizacion, 'idOrganizacion'),
@@ -275,11 +279,11 @@ function recetaReferenceRequest(input: {
     },
     recElectronica: {
       afiliado: {
-        codEntidad: input.codEntidad,
+        codEntidad: positiveNumber(input.codEntidad, 'codEntidad'),
         pan: assertText(digitsOnly(input.pan), 'pan'),
       },
       receta: {
-        nroRecElectronica: assertText(input.nroRecElectronica, 'nroRecElectronica'),
+        nroRecElectronica,
       },
     },
   };

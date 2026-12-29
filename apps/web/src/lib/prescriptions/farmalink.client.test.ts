@@ -10,9 +10,15 @@ import {
   FarmalinkHttpError,
   buildFarmalinkTokenRequest,
   extractFarmalinkAltaResult,
+  extractFarmalinkConsultaResult,
+  normalizeFarmalinkConsultaState,
   resolveFarmalinkConfig,
 } from './farmalink.client';
-import type { FarmalinkAltaRecetaRequest, FarmalinkClientConfig } from './farmalink.types';
+import type {
+  FarmalinkAltaRecetaRequest,
+  FarmalinkClientConfig,
+  FarmalinkConsultaRecetaRequest,
+} from './farmalink.types';
 
 const config: FarmalinkClientConfig = {
   baseUrl: 'https://test-servicios.farmalink.com.ar',
@@ -396,6 +402,296 @@ describe('FarmalinkClient', () => {
 
     expect(thrownMessage).toBe('farmalink_missing_config:FARMALINK_OAUTH_PASSWORD,FARMALINK_BASIC_USER');
     expect(thrownMessage).not.toContain(secretMarker);
+  });
+
+  it('normalizes Farmalink consulta states and prioritizes fail-closed boolean flags', () => {
+    expect(normalizeFarmalinkConsultaState('VIGENTE')).toBe('vigente');
+    expect(normalizeFarmalinkConsultaState('Activa')).toBe('vigente');
+    expect(normalizeFarmalinkConsultaState('emitida')).toBe('vigente');
+    expect(normalizeFarmalinkConsultaState('HABILITADA')).toBe('vigente');
+    expect(normalizeFarmalinkConsultaState('DISPENSADA PARCIAL')).toBe('dispensada_parcial');
+    expect(normalizeFarmalinkConsultaState('Parcialmente-Dispensada')).toBe('dispensada_parcial');
+    expect(normalizeFarmalinkConsultaState('Dispensada Total')).toBe('dispensada');
+    expect(normalizeFarmalinkConsultaState('Utilizada')).toBe('dispensada');
+    expect(normalizeFarmalinkConsultaState('Anulada')).toBe('anulada');
+    expect(normalizeFarmalinkConsultaState('Cancelada')).toBe('anulada');
+    expect(normalizeFarmalinkConsultaState('Vencida')).toBe('vencida');
+    expect(normalizeFarmalinkConsultaState('Expirada')).toBe('vencida');
+    expect(normalizeFarmalinkConsultaState('ESTADO_NO_DOCUMENTADO')).toBe('desconocido');
+    expect(normalizeFarmalinkConsultaState(undefined)).toBe('desconocido');
+
+    expect(normalizeFarmalinkConsultaState('VIGENTE', { anulada: true })).toBe('anulada');
+    expect(normalizeFarmalinkConsultaState('VIGENTE', { vencida: true })).toBe('vencida');
+    expect(normalizeFarmalinkConsultaState('VIGENTE', { dispensada: true })).toBe('dispensada');
+    expect(
+      normalizeFarmalinkConsultaState('VIGENTE', { anulada: true, vencida: true, dispensada: true }),
+    ).toBe('anulada');
+  });
+
+  it('extracts consultaReceta result across referenciaRx and item payload shapes', () => {
+    const withReferenciaRx = extractFarmalinkConsultaResult(
+      {
+        consultaRecetaElectRs: {
+          respuesta: {
+            codigo: '00',
+            descripcion: 'OK',
+            referencia: 'SYN-CONSULTA-001',
+          },
+          receta: {
+            nroRecElectronica: '9600000002762',
+            cuir: '02680042020102000000000000000000000010101',
+            estado: 'VIGENTE',
+            fechaVigenciaDesde: '2026-05-18',
+            fechaVigenciaHasta: '2026-06-17',
+          },
+          recElectronica: {
+            detalleRecElectronica: {
+              referenciaRx: {
+                nroLinea: '1',
+                cantidad: 2,
+                droga: { codigo: '00001', nombre: 'AMOXICILINA' },
+                items: {
+                  item: {
+                    codProducto: '00123',
+                    nombre: 'AMOXICILINA 500 MG',
+                    recomendacionMedica: 'N',
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      '9600000002762',
+    );
+
+    expect(withReferenciaRx).toMatchObject({
+      found: true,
+      ok: true,
+      state: 'vigente',
+      rawState: 'VIGENTE',
+      responseCode: '00',
+      responseDescription: 'OK',
+      reference: 'SYN-CONSULTA-001',
+      nroRecElectronica: '9600000002762',
+      cuir: '02680042020102000000000000000000000010101',
+      validFrom: '2026-05-18',
+      validTo: '2026-06-17',
+      items: [
+        {
+          lineNumber: 1,
+          quantity: 2,
+          drugCode: '00001',
+          drugName: 'AMOXICILINA',
+          productCode: '00123',
+          productName: 'AMOXICILINA 500 MG',
+          brandRecommended: false,
+        },
+      ],
+    });
+
+    const withItemsShape = extractFarmalinkConsultaResult(
+      {
+        consultaRecetaElectRs: {
+          respuesta: { codigo: '0', descripcion: 'OK' },
+          recElectronica: {
+            nroRecElectronica: '9600000002763',
+            estado: 'DISPENSADA_PARCIAL',
+            fechaVigenciaDesde: '2026-05-18',
+            fechaVigenciaHasta: '2026-06-17',
+            detalleRecElectronica: {
+              item: [
+                {
+                  nroItem: 1,
+                  cantidad: 1,
+                  codDroga: '00002',
+                  textoGenerico: 'IBUPROFENO 400 MG',
+                  codProducto: '00456',
+                  nombre: 'IBUPROFENO MARCA',
+                  recomendacionMedica: 'S',
+                },
+              ],
+            },
+          },
+        },
+      },
+      '9600000002763',
+    );
+
+    expect(withItemsShape).toMatchObject({
+      found: true,
+      ok: true,
+      state: 'dispensada_parcial',
+      responseCode: '0',
+      nroRecElectronica: '9600000002763',
+      items: [
+        {
+          lineNumber: 1,
+          quantity: 1,
+          drugCode: '00002',
+          drugName: 'IBUPROFENO 400 MG',
+          productCode: '00456',
+          productName: 'IBUPROFENO MARCA',
+          brandRecommended: true,
+        },
+      ],
+    });
+  });
+
+  it('classifies consultaReceta not-found, rejections, empty payloads and mismatched numbers safely', () => {
+    expect(extractFarmalinkConsultaResult({
+      consultaRecetaElectRs: {
+        respuesta: { codigo: '33', descripcion: 'NUMERO DE RECETA INVALIDO' },
+      },
+    })).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'no_encontrada',
+      responseCode: '33',
+      items: [],
+    });
+
+    expect(extractFarmalinkConsultaResult({
+      consultaRecetaElectRs: {
+        respuesta: { codigo: '91', descripcion: 'Receta inexistente en padrón' },
+      },
+    })).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'no_encontrada',
+      responseCode: '91',
+    });
+
+    expect(extractFarmalinkConsultaResult({
+      consultaRecetaElectRs: {
+        respuesta: { codigo: '52', descripcion: 'Credencial invalida' },
+      },
+    })).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'rechazada',
+      responseCode: '52',
+    });
+
+    expect(extractFarmalinkConsultaResult({
+      error: {
+        codigo: '403',
+        errorInterno: { codigo: '5093', descripcion: 'CANAL TECNOLOGICO NO HABILITADO' },
+      },
+    })).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'rechazada',
+      responseCode: '5093',
+    });
+
+    expect(extractFarmalinkConsultaResult(
+      {
+        consultaRecetaElectRs: {
+          respuesta: { codigo: '00', descripcion: 'OK' },
+          recElectronica: {
+            nroRecElectronica: '9600000009999',
+            estado: 'VIGENTE',
+          },
+        },
+      },
+      '9600000002762',
+    )).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'desconocido',
+      nroRecElectronica: '9600000009999',
+      items: [],
+    });
+
+    expect(extractFarmalinkConsultaResult({
+      consultaRecetaElectRs: {
+        respuesta: { codigo: '00', descripcion: 'OK' },
+      },
+    })).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'desconocido',
+      items: [],
+    });
+
+    expect(extractFarmalinkConsultaResult({})).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'desconocido',
+      items: [],
+    });
+  });
+
+  it('calls consultaRecetaResult with Bearer authorization and fails closed on mismatched recipe number', async () => {
+    const consultaRequest: FarmalinkConsultaRecetaRequest = {
+      consultaRecetaElectRq: {
+        infoCabeceraRq: {
+          idOrganizacion: '182',
+          tipoOrganizacion: 'NMD',
+        },
+        recElectronica: {
+          afiliado: {
+            codEntidad: 7110,
+            pan: '20123456786',
+          },
+          receta: {
+            nroRecElectronica: '9600000002762',
+          },
+        },
+      },
+    };
+
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'synthetic-token', expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({
+        consultaRecetaElectRs: {
+          respuesta: { codigo: '00', descripcion: 'OK' },
+          recElectronica: {
+            nroRecElectronica: '9600000002762',
+            estado: 'DISPENSADA',
+          },
+        },
+      }))
+      .mockResolvedValueOnce(jsonResponse({
+        consultaRecetaElectRs: {
+          respuesta: { codigo: '00', descripcion: 'OK' },
+          recElectronica: {
+            nroRecElectronica: '9600000009999',
+            estado: 'VIGENTE',
+          },
+        },
+      }));
+
+    const client = new FarmalinkClient({ ...config, fetch: fetchMock });
+    const first = await client.consultaRecetaResult(consultaRequest);
+    expect(first).toMatchObject({
+      found: true,
+      ok: true,
+      state: 'dispensada',
+      nroRecElectronica: '9600000002762',
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      'https://test-servicios.farmalink.com.ar/api/recetaElect/v3/consultaReceta',
+      expect.objectContaining({
+        method: 'POST',
+        redirect: 'manual',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer synthetic-token',
+          'content-type': 'application/json',
+        }),
+        body: JSON.stringify(consultaRequest),
+      }),
+    );
+
+    const mismatched = await client.consultaRecetaResult(consultaRequest);
+    expect(mismatched).toMatchObject({
+      found: false,
+      ok: false,
+      state: 'desconocido',
+      nroRecElectronica: '9600000009999',
+    });
   });
 
 });

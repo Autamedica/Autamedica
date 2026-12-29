@@ -1,7 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getRuntimeEnvValue } from '@/lib/runtime-env';
-import { FarmalinkClient, resolveFarmalinkConfig } from './farmalink.client';
-import type { FarmalinkAltaRecetaRequest, FarmalinkClientConfig } from './farmalink.types';
+import {
+  FarmalinkClient,
+  extractFarmalinkConsultaResult,
+  resolveFarmalinkConfig,
+} from './farmalink.client';
+import type {
+  FarmalinkAltaRecetaRequest,
+  FarmalinkClientConfig,
+  FarmalinkConsultaRecetaResponse,
+} from './farmalink.types';
 import { buildFarmalinkConsultaRecetaRequest } from './farmalink.mapper';
 import { sha256FarmalinkEvidence } from './farmalink.recovery.service';
 
@@ -15,6 +23,8 @@ function canonical(v:unknown):string {
 
 /** Conservative supported shape. Missing fields, unreviewed shapes and non-00 responses stay blocked. */
 export function matchesFarmalinkConsulta(raw:unknown, request:FarmalinkAltaRecetaRequest, vendorId:string):boolean {
+  const parsed = extractFarmalinkConsultaResult(raw as FarmalinkConsultaRecetaResponse, vendorId);
+  if (!parsed.ok || parsed.state !== 'vigente') return false;
   const root=object(object(raw)?.consultaRecetaElectRs);
   const response=object(root?.respuesta);
   const remote=object(root?.recElectronica);
