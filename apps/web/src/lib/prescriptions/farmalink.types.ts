@@ -138,16 +138,53 @@ export interface FarmalinkTokenResponse {
 }
 
 export interface FarmalinkClientConfig {
+  /** Base URL del switch Farmalink (prod: https://servicios.farmalink.com.ar; TEST: https://test-servicios.farmalink.com.ar). */
   baseUrl: string;
+  /** Path del endpoint de token OAuth (default: /api/oauth/token/generate). */
   tokenPath: string;
+  /** Path base de Receta Electronica v3 (default: /api/recetaElect/v3). */
   recetaBasePath: string;
+  /**
+   * Usuario OID entregado por Farmalink Seguridad (`FARMALINK_OAUTH_USERNAME`).
+   * Se envia en el header HTTP `username`. NO cargar aqui el OAuth Client.
+   */
   oauthUsername: string;
+  /**
+   * Password del usuario OID (`FARMALINK_OAUTH_PASSWORD`).
+   * Se envia en el header HTTP `password`. NO cargar aqui el secret del OAuth Client.
+   */
   oauthPassword: string;
+  /**
+   * Identificador del OAuth Client entregado por Farmalink Seguridad (`FARMALINK_BASIC_USER`).
+   * Se envia en `Authorization: Basic base64(basicUser:basicPassword)`. NO cargar aqui el usuario OID.
+   */
   basicUser: string;
+  /**
+   * Secret/password del OAuth Client (`FARMALINK_BASIC_PASSWORD`).
+   * Se envia en `Authorization: Basic base64(basicUser:basicPassword)`. NO cargar aqui la clave OID.
+   */
   basicPassword: string;
+  /** Scope OAuth enviado en el header HTTP `scope` (`FARMALINK_SCOPE`, default: Switch.RecetaElectRest). */
   scope: string;
+  /** Grant type OAuth enviado en el header HTTP `grant_type` (`FARMALINK_GRANT_TYPE`, default: PASSWORD). */
   grantType?: string;
   fetch?: typeof fetch;
+}
+
+export interface FarmalinkOAuthTokenRequest {
+  url: string;
+  init: {
+    method: 'POST';
+    headers: {
+      Authorization: string;
+      grant_type: string;
+      username: string;
+      password: string;
+      scope: string;
+      Accept: 'application/json';
+    };
+    body: '';
+  };
 }
 
 export interface FarmalinkResolvedConfig extends Partial<FarmalinkClientConfig> {

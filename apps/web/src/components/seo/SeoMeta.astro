@@ -1,4 +1,10 @@
 ---
+import {
+  NOINDEX_DIRECTIVE,
+  resolveCanonicalUrl,
+  shouldForceNoindex,
+} from '../../lib/seo-indexation';
+
 interface Props {
   title: string;
   description: string;
@@ -14,6 +20,8 @@ interface Props {
   twitterCreator?: string;
   keywords?: string;
   hreflangAlternates?: Array<{ lang: string; href: string }>;
+  prevUrl?: string;
+  nextUrl?: string;
 }
 
 const {
@@ -31,6 +39,8 @@ const {
   twitterCreator,
   keywords,
   hreflangAlternates = [],
+  prevUrl,
+  nextUrl,
 } = Astro.props;
 
 const validHreflangAlternates = hreflangAlternates.filter(({ lang, href }) => {
@@ -43,12 +53,13 @@ const validHreflangAlternates = hreflangAlternates.filter(({ lang, href }) => {
   }
 });
 
-const requestOrigin = new URL(Astro.url.origin);
 const siteUrl = Astro.site ?? new URL('https://www.autamedica.com');
-const canonicalBase = requestOrigin.hostname !== 'localhost' ? requestOrigin : siteUrl;
-const canonicalUrl = canonical
-  ? new URL(canonical, canonicalBase).toString()
-  : new URL(Astro.url.pathname, canonicalBase).toString();
+const canonicalUrl = resolveCanonicalUrl(Astro.url, canonical, siteUrl);
+const effectiveRobots = shouldForceNoindex(Astro.url.hostname, Astro.url.pathname)
+  ? NOINDEX_DIRECTIVE
+  : robots;
+const validPrevUrl = prevUrl ? resolveCanonicalUrl(Astro.url, prevUrl, siteUrl) : undefined;
+const validNextUrl = nextUrl ? resolveCanonicalUrl(Astro.url, nextUrl, siteUrl) : undefined;
 const resolvedOgImage = ogImage?.replace(/^\/images\/seo\/(.+)\.webp$/, '/images/seo/$1.png');
 const socialImageUrl = resolvedOgImage
   ? (resolvedOgImage.startsWith('http') ? resolvedOgImage : new URL(resolvedOgImage, siteUrl).toString())
@@ -58,7 +69,9 @@ const socialImageUrl = resolvedOgImage
 <title>{title}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={canonicalUrl} />
-<meta name="robots" content={robots} />
+{validPrevUrl && <link rel="prev" href={validPrevUrl} />}
+{validNextUrl && <link rel="next" href={validNextUrl} />}
+<meta name="robots" content={effectiveRobots} />
 
 <meta property="og:type" content={ogType} />
 {ogType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}

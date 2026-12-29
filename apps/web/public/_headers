@@ -17,6 +17,16 @@
 /api/*
   Cache-Control: no-store
 
+# Internal showcase and design system surfaces: never index
+/showcase
+  X-Robots-Tag: noindex, nofollow, noarchive
+/showcase/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+/design-system
+  X-Robots-Tag: noindex, nofollow, noarchive
+/design-system/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
 # Hashed assets (Vite/Astro generates unique filenames): cache forever
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable

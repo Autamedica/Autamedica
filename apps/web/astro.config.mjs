@@ -28,7 +28,9 @@ export default defineConfig({
         !page.includes('/auth/') &&
         !page.includes('/patients/') &&
         !page.includes('/doctors/') &&
-        !page.includes('/companies/'),
+        !page.includes('/companies/') &&
+        !page.includes('/showcase') &&
+        !page.includes('/design-system'),
     }),
   ],
   vite: {
