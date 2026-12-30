@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -61,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.COMMON_DOSAGE_PRESETS
+import com.autamedica.android.domain.model.COMMON_DURATION_PRESETS
 import com.autamedica.android.domain.model.COMMON_FREQUENCY_PRESETS
 import com.autamedica.android.domain.model.CertificateType
 import com.autamedica.android.domain.model.InCallDocumentPolicy
@@ -76,6 +79,9 @@ import com.autamedica.android.presentation.videocall.InCallCertificateDraft
 import com.autamedica.android.presentation.videocall.InCallOrderDraft
 import com.autamedica.android.presentation.videocall.InCallPrescriptionDraft
 import com.autamedica.android.presentation.videocall.InCallPrescriptionDraftItem
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 enum class InCallClinicalMode {
     PRESCRIPTION,
@@ -111,6 +117,7 @@ fun InCallPrescriptionGlassPanel(
     onResetDraft: () -> Unit,
     onSubmitPrescription: () -> Unit,
     onDismiss: () -> Unit,
+    allergyAlerts: List<String> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val medicationFocusRequester = remember { FocusRequester() }
@@ -142,6 +149,43 @@ fun InCallPrescriptionGlassPanel(
             eligible = eligible,
             countriesMatch = countriesMatch,
         )
+
+        val cleanedAllergies = remember(allergyAlerts) {
+            allergyAlerts.map { it.trim() }.filter { it.isNotBlank() }.distinct()
+        }
+        if (cleanedAllergies.isNotEmpty() && draft.lastIssuedCuir == null) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.VideoOverlay.AlertSurface,
+                border = BorderStroke(
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    AutamedicaTokens.VideoOverlay.AlertBorder,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Warning,
+                        contentDescription = stringResource(R.string.videocall_safety_alert_cd),
+                        tint = AutamedicaTokens.VideoOverlay.AlertText,
+                        modifier = Modifier.size(AutamedicaTokens.Sizing.IconInline),
+                    )
+                    Text(
+                        text = "${stringResource(R.string.videocall_hud_section_allergies)}: ${cleanedAllergies.joinToString(", ")}",
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.VideoOverlay.AlertText,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
 
         if (draft.lastIssuedCuir != null) {
             FrostedDocumentSuccessCard(
@@ -375,6 +419,35 @@ fun InCallPrescriptionGlassPanel(
                                         accentColor = accent,
                                         enabled = !isSubmitting,
                                         onClick = { onUpdateItem(index) { it.copy(frequency = freq) } },
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = item.duration,
+                                onValueChange = { value ->
+                                    onUpdateItem(index) { it.copy(duration = value) }
+                                },
+                                label = { Text(stringResource(R.string.videocall_in_call_rx_duration_label)) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                colors = frostedTextFieldColors(accent),
+                                shape = AutamedicaTokens.Shapes.Card,
+                            )
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            ) {
+                                COMMON_DURATION_PRESETS.take(4).forEach { dur ->
+                                    val selected = item.duration.equals(dur, ignoreCase = true)
+                                    FrostedChoiceChip(
+                                        label = dur,
+                                        selected = selected,
+                                        accentColor = accent,
+                                        enabled = !isSubmitting,
+                                        onClick = { onUpdateItem(index) { it.copy(duration = dur) } },
                                     )
                                 }
                             }
@@ -680,6 +753,64 @@ fun InCallCertificateGlassPanel(
                     }
                 }
 
+                if (draft.daysOfRest > 0) {
+                    val arToday = remember { LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")) }
+                    val startDateText = remember(arToday) { arToday.format(DateTimeFormatter.ISO_LOCAL_DATE) }
+                    val returnDateText = remember(arToday, draft.daysOfRest) {
+                        InCallDocumentPolicy.returnDate(arToday, draft.daysOfRest)
+                            ?.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                    }
+                    if (returnDateText != null) {
+                        Surface(
+                            shape = AutamedicaTokens.Shapes.Card,
+                            color = AutamedicaTokens.VideoOverlay.GlassCard,
+                            border = BorderStroke(
+                                AutamedicaTokens.Sizing.BorderHairline,
+                                AutamedicaTokens.VideoOverlay.GlassBorder,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                                verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.cert_rest_start_date_label),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                                    )
+                                    Text(
+                                        text = startDateText,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AutamedicaTokens.VideoOverlay.OnScrim,
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.cert_rest_end_date_label),
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                                    )
+                                    Text(
+                                        text = returnDateText,
+                                        style = AutamedicaTokens.Typography.Caption,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AutamedicaTokens.Colors.SuccessBorder,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = draft.diagnosis,
                     onValueChange = { value -> onUpdateDraft { it.copy(diagnosis = value) } },
@@ -785,6 +916,7 @@ fun InCallOrdersGlassPanel(
     onResetDraft: () -> Unit,
     onSubmitOrder: () -> Unit,
     onDismiss: () -> Unit,
+    onToggleSuggestedPractice: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val diagnosisFocusRequester = remember { FocusRequester() }
@@ -862,6 +994,36 @@ fun InCallOrdersGlassPanel(
                 style = AutamedicaTokens.Typography.BodyStrong,
                 color = AutamedicaTokens.VideoOverlay.OnScrim,
             )
+
+            val orderSuggestions = when (draft.studyType) {
+                StudyType.LABORATORY -> stringArrayResource(R.array.order_suggestions_lab)
+                StudyType.IMAGING -> stringArrayResource(R.array.order_suggestions_imaging)
+                StudyType.CARDIOLOGY -> stringArrayResource(R.array.order_suggestions_cardiology)
+                StudyType.OTHER -> stringArrayResource(R.array.order_suggestions_other)
+            }
+            if (orderSuggestions.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.doctor_create_order_suggestions_title),
+                    style = AutamedicaTokens.Typography.Badge,
+                    color = AutamedicaTokens.VideoOverlay.OnScrimMuted,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    orderSuggestions.forEach { suggestion ->
+                        val isSelected = draft.practices.any { it.trim().equals(suggestion, ignoreCase = true) }
+                        FrostedChoiceChip(
+                            label = suggestion,
+                            selected = isSelected,
+                            accentColor = accent,
+                            enabled = !isSubmitting,
+                            onClick = { onToggleSuggestedPractice(suggestion) },
+                        )
+                    }
+                }
+            }
 
             draft.practices.forEachIndexed { index, practice ->
                 Row(

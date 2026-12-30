@@ -38,6 +38,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
+import java.time.Period
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
@@ -407,6 +408,22 @@ class DoctorRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getPatientClinicalContext(patientId: String): Result<PatientClinicalContext> = runCatching {
+        val patientRow = runCatching {
+            supabaseClient.postgrest
+                .from("patients")
+                .select(Columns.list("id", "user_id", "birth_date", "gender", "blood_type", "allergies")) {
+                    filter { eq("id", patientId) }
+                    limit(1)
+                }
+                .decodeSingleOrNull<PatientFullDto>()
+        }.getOrNull()
+
+        val resolvedAgeYears = patientRow?.birthDate
+            ?.take(10)
+            ?.let { raw -> runCatching { LocalDate.parse(raw) }.getOrNull() }
+            ?.let { dob -> Period.between(dob, LocalDate.now()).years.takeIf { it in 0..130 } }
+        val patientAllergies = normalizePatientAllergies(patientRow?.allergies)
+
         val anamnesisList = supabaseClient.postgrest
             .from("anamnesis")
             .select(Columns.ALL) {
@@ -416,7 +433,13 @@ class DoctorRepositoryImpl @Inject constructor(
             }
             .decodeList<AnamnesisContextDto>()
 
-        val anamnesis = anamnesisList.firstOrNull() ?: return@runCatching PatientClinicalContext(hasAnamnesis = false)
+        val anamnesis = anamnesisList.firstOrNull()
+            ?: return@runCatching PatientClinicalContext(
+                hasAnamnesis = false,
+                allergies = patientAllergies,
+                ageYears = resolvedAgeYears,
+                gender = patientRow?.gender,
+            )
 
         val sections = supabaseClient.postgrest
             .from("anamnesis_sections")
@@ -426,42 +449,96 @@ class DoctorRepositoryImpl @Inject constructor(
             .decodeList<AnamnesisContextSectionDto>()
 
         var chiefComplaint: String? = null
-        val allergies = mutableListOf<String>()
+        var presentIllness: String? = null
+        val allergies = patientAllergies.toMutableList()
         var medications: String? = null
         val chronicDiseases = mutableListOf<String>()
+        val pathologicalHistory = mutableListOf<String>()
+        val physiologicalHistory = mutableListOf<String>()
+        val familyHistory = mutableListOf<String>()
+
+        fun isMeaningfulValue(value: String): Boolean {
+            val trimmed = value.trim()
+            if (trimmed.isBlank()) return false
+            val lower = trimmed.lowercase()
+            return !lower.contains("no documentado") &&
+                !lower.contains("niega") &&
+                !lower.contains("sin antecedentes") &&
+                !lower.contains("não informado") &&
+                !lower.contains("nao informado") &&
+                !lower.contains("sem antecedentes") &&
+                lower != "nega" &&
+                lower != "nenhum" &&
+                lower != "nenhuma" &&
+                lower != "ninguno" &&
+                lower != "ninguna" &&
+                lower != "no" &&
+                lower != "não" &&
+                lower != "nao"
+        }
 
         for (sec in sections) {
             val sectionName = sec.section.lowercase()
             val stringValues = sec.data.values.mapNotNull {
-                runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()
+                runCatching { it.jsonPrimitive.contentOrNull }.getOrNull()?.trim()
             }
 
             when {
-                sectionName.contains("motivo") -> {
-                    val complaint = stringValues.firstOrNull { it.isNotBlank() }
-                    if (complaint != null) {
+                sectionName.contains("motivo") || sectionName.contains("queixa") -> {
+                    val complaint = stringValues.firstOrNull { isMeaningfulValue(it) }
+                    if (complaint != null && chiefComplaint == null) {
                         chiefComplaint = complaint
+                    }
+                }
+                sectionName.contains("enfermedad_actual") ||
+                    sectionName.contains("enfermedad actual") ||
+                    sectionName.contains("doenca_atual") ||
+                    sectionName.contains("doença atual") ||
+                    sectionName.contains("sintoma") ||
+                    sectionName.contains("síntoma") -> {
+                    val illness = stringValues.filter { isMeaningfulValue(it) }.joinToString(" · ")
+                    if (illness.isNotBlank() && presentIllness == null) {
+                        presentIllness = illness
                     }
                 }
                 sectionName.contains("alergia") -> {
                     stringValues.forEach { valStr ->
-                        if (!valStr.contains("no documentado", ignoreCase = true) && !valStr.contains("niega", ignoreCase = true)) {
-                            allergies.addAll(valStr.split(",").map { it.trim() }.filter { it.isNotBlank() })
+                        if (isMeaningfulValue(valStr)) {
+                            allergies.addAll(valStr.split(",").map { it.trim() }.filter { isMeaningfulValue(it) })
                         }
                     }
                 }
-                sectionName.contains("medicamento") || sectionName.contains("medication") -> {
-                    val medStr = stringValues.firstOrNull { 
-                        it.isNotBlank() && !it.contains("no documentado", ignoreCase = true) && !it.contains("niega", ignoreCase = true)
-                    }
-                    if (medStr != null) {
+                sectionName.contains("medicamento") || sectionName.contains("medication") || sectionName.contains("medicac") -> {
+                    val medStr = stringValues.firstOrNull { isMeaningfulValue(it) }
+                    if (medStr != null && medications == null) {
                         medications = medStr
                     }
                 }
-                sectionName.contains("enfermedad") || sectionName.contains("patolog") || sectionName.contains("condition") -> {
+                sectionName.contains("familiar") || sectionName.contains("heredo") -> {
                     stringValues.forEach { valStr ->
-                        if (!valStr.contains("no documentado", ignoreCase = true) && !valStr.contains("niega", ignoreCase = true)) {
-                            chronicDiseases.addAll(valStr.split(",").map { it.trim() }.filter { it.isNotBlank() })
+                        if (isMeaningfulValue(valStr)) {
+                            familyHistory.addAll(valStr.split(",").map { it.trim() }.filter { isMeaningfulValue(it) })
+                        }
+                    }
+                }
+                sectionName.contains("fisiolog") || sectionName.contains("habito") || sectionName.contains("hábito") || sectionName.contains("estilo") || sectionName.contains("lifestyle") -> {
+                    stringValues.forEach { valStr ->
+                        if (isMeaningfulValue(valStr)) {
+                            physiologicalHistory.addAll(valStr.split(",").map { it.trim() }.filter { isMeaningfulValue(it) })
+                        }
+                    }
+                }
+                sectionName.contains("enfermedad") ||
+                    sectionName.contains("patolog") ||
+                    sectionName.contains("condition") ||
+                    sectionName.contains("cirug") ||
+                    sectionName.contains("doenca") ||
+                    sectionName.contains("doença") -> {
+                    stringValues.forEach { valStr ->
+                        if (isMeaningfulValue(valStr)) {
+                            val entries = valStr.split(",").map { it.trim() }.filter { isMeaningfulValue(it) }
+                            chronicDiseases.addAll(entries)
+                            pathologicalHistory.addAll(entries)
                         }
                     }
                 }
@@ -474,6 +551,12 @@ class DoctorRepositoryImpl @Inject constructor(
             allergies = allergies.distinct(),
             medications = medications,
             chronicDiseases = chronicDiseases.distinct(),
+            ageYears = resolvedAgeYears,
+            gender = patientRow?.gender,
+            presentIllness = presentIllness,
+            physiologicalHistory = physiologicalHistory.distinct(),
+            pathologicalHistory = pathologicalHistory.distinct(),
+            familyHistory = familyHistory.distinct(),
         )
     }.onFailure {
         SecureLog.error("[DoctorRepo] Failed fetching patient clinical context", it)

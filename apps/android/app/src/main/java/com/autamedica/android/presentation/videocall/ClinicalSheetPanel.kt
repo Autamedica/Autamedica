@@ -98,3 +98,34 @@ fun resolveNextClinicalRailFunction(
  */
 fun shouldShowCollapsedGuidePill(activeFunction: ClinicalRailFunction?): Boolean =
     activeFunction != null && activeFunction != ClinicalRailFunction.GUIDE
+
+/**
+ * Pure toggle helper for in-call medical order quick-pick practice suggestions.
+ * Removes an already-present practice (preserving at least one blank slot) or inserts the
+ * selected suggestion into the first blank slot / appends up to [maxPractices].
+ */
+fun toggleSuggestedPractice(
+    currentPractices: List<String>,
+    suggestion: String,
+    maxPractices: Int = 8,
+): List<String> {
+    val clean = suggestion.trim()
+    if (clean.isEmpty()) return currentPractices
+
+    val existingIndex = currentPractices.indexOfFirst { it.trim().equals(clean, ignoreCase = true) }
+    if (existingIndex != -1) {
+        val remaining = currentPractices.filterIndexed { idx, _ -> idx != existingIndex }
+        return if (remaining.isEmpty()) listOf("") else remaining
+    }
+
+    val blankIndex = currentPractices.indexOfFirst { it.isBlank() }
+    if (blankIndex != -1) {
+        return currentPractices.mapIndexed { idx, value -> if (idx == blankIndex) clean else value }
+    }
+
+    return if (currentPractices.size < maxPractices) {
+        currentPractices + clean
+    } else {
+        currentPractices
+    }
+}

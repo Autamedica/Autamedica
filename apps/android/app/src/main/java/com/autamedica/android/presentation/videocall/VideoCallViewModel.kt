@@ -173,17 +173,24 @@ data class VideoCallUiState(
         get() = activeClinicalFunction != null || clinicalSheetPanel != ClinicalSheetPanel.GUIDANCE
 
     val patientQuickFacts: List<String>
-        get() = buildList {
-            patientClinicalContext?.ageYears?.takeIf { it > 0 }?.let { add("$it años") }
-            if (allergyAlerts.isNotEmpty()) {
-                add("Alergia: ${allergyAlerts.take(2).joinToString(", ")}")
-            }
-            val chronic = patientClinicalContext?.chronicDiseases.orEmpty().filter { it.isNotBlank() }
-            if (chronic.isNotEmpty()) {
-                add("Antecedente: ${chronic.take(2).joinToString(", ")}")
-            }
-            patientClinicalContext?.medications?.takeIf { it.isNotBlank() }?.let {
-                add("Medicación: $it")
+        get() {
+            val usePt = CallClinicalGuidanceBuilder.shouldUsePortuguese(
+                patientCareCountryCode ?: doctorCountryCode,
+            )
+            return buildList {
+                patientClinicalContext?.ageYears?.takeIf { it > 0 }?.let {
+                    add(if (usePt) "$it anos" else "$it años")
+                }
+                if (allergyAlerts.isNotEmpty()) {
+                    add("Alergia: ${allergyAlerts.take(2).joinToString(", ")}")
+                }
+                val chronic = patientClinicalContext?.chronicDiseases.orEmpty().filter { it.isNotBlank() }
+                if (chronic.isNotEmpty()) {
+                    add("Antecedente: ${chronic.take(2).joinToString(", ")}")
+                }
+                patientClinicalContext?.medications?.takeIf { it.isNotBlank() }?.let {
+                    add(if (usePt) "Medicação: $it" else "Medicación: $it")
+                }
             }
         }
 }
@@ -1065,7 +1072,11 @@ class VideoCallViewModel @Inject constructor(
     fun toggleMediaMenu() {
         _uiState.update { current ->
             val opening = !current.isMediaMenuExpanded
-            current.copy(isMediaMenuExpanded = opening)
+            current.copy(
+                isMediaMenuExpanded = opening,
+                activeClinicalFunction = if (opening) null else current.activeClinicalFunction,
+                isChatOpen = if (opening) false else current.isChatOpen,
+            )
         }
     }
 
@@ -1193,6 +1204,22 @@ class VideoCallViewModel @Inject constructor(
             val updated = current.orderDraft.practices.toMutableList()
             if (index !in updated.indices) return@update current
             updated[index] = value
+            current.copy(
+                orderDraft = current.orderDraft.copy(
+                    practices = updated,
+                    errorMessage = null,
+                ),
+            )
+        }
+    }
+
+    fun toggleOrderSuggestedPractice(suggestion: String) {
+        _uiState.update { current ->
+            val updated = toggleSuggestedPractice(
+                currentPractices = current.orderDraft.practices,
+                suggestion = suggestion,
+                maxPractices = 8,
+            )
             current.copy(
                 orderDraft = current.orderDraft.copy(
                     practices = updated,
@@ -1388,7 +1415,26 @@ class VideoCallViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingClinicalContext = true) }
             val context = doctorRepository.getPatientClinicalContext(patientId).getOrNull()
             _uiState.update { state ->
-                val effectiveContext = context?.takeIf { it.hasAnamnesis } ?: state.patientClinicalContext
+                val existing = state.patientClinicalContext
+                val effectiveContext = when {
+                    context == null -> existing
+                    context.hasAnamnesis -> context.copy(
+                        chiefComplaint = context.chiefComplaint?.takeIf { it.isNotBlank() }
+                            ?: existing?.chiefComplaint,
+                        presentIllness = context.presentIllness?.takeIf { it.isNotBlank() }
+                            ?: existing?.presentIllness,
+                        medications = context.medications?.takeIf { it.isNotBlank() }
+                            ?: existing?.medications,
+                    )
+                    context.allergies.isNotEmpty() || context.ageYears != null || context.gender != null -> {
+                        (existing ?: PatientClinicalContext()).copy(
+                            allergies = (existing?.allergies.orEmpty() + context.allergies).distinct(),
+                            ageYears = context.ageYears ?: existing?.ageYears,
+                            gender = context.gender ?: existing?.gender,
+                        )
+                    }
+                    else -> existing
+                }
                 val guidance = CallClinicalGuidanceBuilder.fromLocalContext(
                     context = effectiveContext,
                     appointmentNotes = state.appointmentNotes,
