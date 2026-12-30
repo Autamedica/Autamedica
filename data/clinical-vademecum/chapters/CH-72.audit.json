@@ -1,0 +1,629 @@
+{
+  "chapter_id": "CH-72",
+  "completed_at": "2026-12-30T03:18:45.358275+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 72 (pp. 2652-2688, Anton Wellstein; Michael B. Atkins; con referencia cruzada a Cap. 38 pp. 1418-1419): inventario real congelado en 58 principios activos primarios nuevos (0 previos; 5 con dosis adulta numérica directa en Goodman 14e [Ipilimumab, Pembrolizumab, Ofatumumab, Alemtuzumab, Gemtuzumab ozogamicina], 39 con NULL en Goodman rellenados estrictamente desde etiquetas openFDA monoterapia con set_id/fecha verificados [Cetuximab, Panitumumab, Trastuzumab, Pertuzumab, Margetuximab, Bevacizumab, Ramucirumab, Ziv-aflibercept, Tremelimumab, Nivolumab, Cemiplimab, Dostarlimab, Atezolizumab, Durvalumab, Avelumab, Aldesleukina, Rituximab, Obinutuzumab, Tafasitamab, Naxitamab, Dinutuximab, Daratumumab, Isatuximab, Elotuzumab, Mogamulizumab, Blinatumomab, Amivantamab, Ado-trastuzumab emtansina, Fam-trastuzumab deruxtecán, Inotuzumab ozogamicina, Brentuximab vedotina, Belantamab mafodotina, Polatuzumab vedotina, Enfortumab vedotina, Sacituzumab govitecán, Tagraxofusp, Talimogén laherparepvec, Pegaspargasa, Asparaginasa de Erwinia chrysanthemi], y 14 bloqueados explícitamente en NULL preservando el dose gate intacto [Necitumumab, Olaratumab, Relatlimab, Moxetumomab pasudotox, Tositumomab y yodo-131 tositumomab, Ibritumomab tiuxetán, Tisagenlecleucel, Lisocabtagene maraleucel, Brexucabtagene autoleucel, Axicabtagene ciloleucel, Idecabtagene vicleucel, Sipuleucel-T, Lifileucel, L-Asparaginasa]), 8 familias nuevas, 54 interacciones clasificadas con las 6 etiquetas de acción #1431 (NO DAR 6 / EVITAR 26 / NO SIRVE 5 / AJUSTAR DOSIS 5 / SEPARAR HORARIOS 4 / VIGILAR 8) sin duplicar pares ni crear stubs, 22 reglas de contexto, 20 RAM y 12 alternativas terapéuticas justificadas. Todo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 8,
+      "updated": 0,
+      "total_in_table": 178
+    },
+    "active_ingredients.json": {
+      "added": 58,
+      "updated": 0,
+      "total_in_table": 761
+    },
+    "interactions.json": {
+      "added": 54,
+      "updated": 0,
+      "total_in_table": 1209
+    },
+    "patient_context_rules.json": {
+      "added": 22,
+      "updated": 0,
+      "total_in_table": 596
+    },
+    "adverse_reactions.json": {
+      "added": 20,
+      "updated": 0,
+      "total_in_table": 412
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 268
+    }
+  },
+  "issue_ref": "#1470",
+  "action_label_classification_1431": {
+    "mapping_to_severity_tier": {
+      "NO DAR": "contraindicated",
+      "EVITAR": "major_action_required",
+      "NO SIRVE": "major_action_required",
+      "AJUSTAR DOSIS": "major_action_required",
+      "SEPARAR HORARIOS": "moderate_monitor",
+      "VIGILAR": "moderate_monitor"
+    },
+    "counts_ch72": {
+      "NO DAR": 6,
+      "EVITAR": 26,
+      "NO SIRVE": 5,
+      "AJUSTAR DOSIS": 5,
+      "SEPARAR HORARIOS": 4,
+      "VIGILAR": 8
+    },
+    "rule": "Cada interacción lleva la etiqueta de acción médica + condición en una misma línea al inicio de action_now."
+  },
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 72: Anticuerpos, linfocitos T CAR y proteínas para tratar el cáncer",
+    "authors": "Anton Wellstein; Michael B. Atkins",
+    "pages_pdf": "2652-2688",
+    "page_count": 37,
+    "cross_chapter_pages_consulted": [
+      1418,
+      1419
+    ],
+    "page_allocation_note": "De las 37 páginas PDF: introducción y nomenclatura de mAb/Cuadro 72-1/abreviaturas (pp. 2652-2657), Sec. I inhibidores de EGFR/HER2/PDGFRα (pp. 2657-2662), Sec. II antiangiogénicos VEGF/VEGFR (pp. 2662-2664), Sec. III checkpoint inmune CTLA-4/PD-1/PD-L1/LAG3 e IL-2 (pp. 2665-2672), Sec. IV mAb citolíticos de superficie y biespecíficos (pp. 2672-2676), Sec. V ADC, inmunotoxinas y radioinmunoconjugados (pp. 2677-2679), Sec. VI linfocitos T CAR, terapias celulares y T-VEC (pp. 2679-2682), Sec. VII factores estimulantes y asparaginasa (p. 2682), cuadro resumen de fármacos (pp. 2682-2685) y bibliografía (pp. 2685-2688)."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 19,
+      "interactions": 24,
+      "note": "Estimación paramétrica previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 0,
+      "active_ingredients": 0,
+      "interactions": 0,
+      "patient_context_rules": 0,
+      "adverse_reactions": 0,
+      "therapeutic_alternatives": 0
+    },
+    "new_added_ch72": {
+      "families": 8,
+      "active_ingredients": 58,
+      "interactions": 54,
+      "patient_context_rules": 22,
+      "adverse_reactions": 20,
+      "therapeutic_alternatives": 12
+    },
+    "frozen_total_ch72": {
+      "families": 8,
+      "active_ingredients": 58,
+      "interactions": 54,
+      "patient_context_rules": 22,
+      "adverse_reactions": 20,
+      "therapeutic_alternatives": 12
+    }
+  },
+  "dosing_breakdown_new_58": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-IPILIMUMAB",
+        "inn_es": "Ipilimumab",
+        "source_pages": "pp. 2655, 2665-2668, 2670, 2684"
+      },
+      {
+        "drug_id": "DRG-PEMBROLIZUMAB",
+        "inn_es": "Pembrolizumab",
+        "source_pages": "pp. 2655, 2665-2666, 2668-2669, 2684"
+      },
+      {
+        "drug_id": "DRG-OFATUMUMAB",
+        "inn_es": "Ofatumumab",
+        "source_pages": "pp. 2673-2674, 2685"
+      },
+      {
+        "drug_id": "DRG-ALEMTUZUMAB",
+        "inn_es": "Alemtuzumab",
+        "source_pages": "pp. 2674-2675, 2685"
+      },
+      {
+        "drug_id": "DRG-GEMTUZUMAB-OZOGAMICINA",
+        "inn_es": "Gemtuzumab ozogamicina",
+        "source_pages": "p. 2677"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-CETUXIMAB",
+        "inn_es": "Cetuximab",
+        "label_drug": "ERBITUX",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "8bc6397e-4bd8-4d37-a007-a327e4da34d9",
+        "published_date": "2026-04-16",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2658-2659",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:8bc6397e-4bd8-4d37-a007-a327e4da34d9"
+      },
+      {
+        "drug_id": "DRG-PANITUMUMAB",
+        "inn_es": "Panitumumab",
+        "label_drug": "Vectibix",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "e0fa4bca-f245-4d92-ae29-b0c630a315c2",
+        "published_date": "2026-06-23",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2659-2660",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e0fa4bca-f245-4d92-ae29-b0c630a315c2"
+      },
+      {
+        "drug_id": "DRG-TRASTUZUMAB",
+        "inn_es": "Trastuzumab",
+        "label_drug": "Herceptin",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "492dbdb2-077e-4064-bff3-372d6af0a7a2",
+        "published_date": "2026-11-13",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2660-2661",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:492dbdb2-077e-4064-bff3-372d6af0a7a2"
+      },
+      {
+        "drug_id": "DRG-PERTUZUMAB",
+        "inn_es": "Pertuzumab",
+        "label_drug": "PERJETA",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "17f85d17-ab71-4f5b-9fe3-0b8c822f69ff",
+        "published_date": "2026-04-30",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2661",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:17f85d17-ab71-4f5b-9fe3-0b8c822f69ff"
+      },
+      {
+        "drug_id": "DRG-MARGETUXIMAB",
+        "inn_es": "Margetuximab",
+        "label_drug": "MARGENZA",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "e97a5872-eabf-463b-8f4c-5b5aed9c7bf0",
+        "published_date": "2026-12-03",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2661",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e97a5872-eabf-463b-8f4c-5b5aed9c7bf0"
+      },
+      {
+        "drug_id": "DRG-BEVACIZUMAB",
+        "inn_es": "Bevacizumab",
+        "label_drug": "Avastin",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "939b5d1f-9fb2-4499-80ef-0607aa6b114e",
+        "published_date": "2026-10-06",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2662-2664",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:939b5d1f-9fb2-4499-80ef-0607aa6b114e"
+      },
+      {
+        "drug_id": "DRG-RAMUCIRUMAB",
+        "inn_es": "Ramucirumab",
+        "label_drug": "CYRAMZA",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "c6080942-dee6-423e-b688-1272c2ae90d4",
+        "published_date": "2026-06-09",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2664",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:c6080942-dee6-423e-b688-1272c2ae90d4"
+      },
+      {
+        "drug_id": "DRG-ZIV-AFLIBERCEPT",
+        "inn_es": "Ziv-aflibercept",
+        "label_drug": "ZALTRAP",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "f6725df6-50ee-4b0a-b900-d02ba634395d",
+        "published_date": "2026-12-07",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2664",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f6725df6-50ee-4b0a-b900-d02ba634395d"
+      },
+      {
+        "drug_id": "DRG-TREMELIMUMAB",
+        "inn_es": "Tremelimumab",
+        "label_drug": "IMJUDO",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "6690679c-be2f-4588-a2e4-89fff74dd6be",
+        "published_date": "2026-08-31",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2668",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:6690679c-be2f-4588-a2e4-89fff74dd6be"
+      },
+      {
+        "drug_id": "DRG-NIVOLUMAB",
+        "inn_es": "Nivolumab",
+        "label_drug": "OPDIVO",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "f570b9c4-6846-4de2-abfa-4d0a4ae4e394",
+        "published_date": "2026-08-12",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2668",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f570b9c4-6846-4de2-abfa-4d0a4ae4e394"
+      },
+      {
+        "drug_id": "DRG-CEMIPLIMAB",
+        "inn_es": "Cemiplimab",
+        "label_drug": "LIBTAYO",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "4347ae1f-d397-4f18-8b70-03897e1c054a",
+        "published_date": "2026-08-31",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2669",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:4347ae1f-d397-4f18-8b70-03897e1c054a"
+      },
+      {
+        "drug_id": "DRG-DOSTARLIMAB",
+        "inn_es": "Dostarlimab",
+        "label_drug": "Jemperli",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "095eab9f-545a-4f12-bfb7-19477fb901a5",
+        "published_date": "2026-10-19",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2669",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:095eab9f-545a-4f12-bfb7-19477fb901a5"
+      },
+      {
+        "drug_id": "DRG-ATEZOLIZUMAB",
+        "inn_es": "Atezolizumab",
+        "label_drug": "TECENTRIQ",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "6fa682c9-a312-4932-9831-f286908660ee",
+        "published_date": "2026-11-13",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2669-2670",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:6fa682c9-a312-4932-9831-f286908660ee"
+      },
+      {
+        "drug_id": "DRG-DURVALUMAB",
+        "inn_es": "Durvalumab",
+        "label_drug": "IMFINZI",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "8baba4ea-2855-42fa-9bd9-5a7548d4cec3",
+        "published_date": "2026-11-13",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2670",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:8baba4ea-2855-42fa-9bd9-5a7548d4cec3"
+      },
+      {
+        "drug_id": "DRG-AVELUMAB",
+        "inn_es": "Avelumab",
+        "label_drug": "BAVENCIO",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "5cd725a1-2fa4-408a-a651-57a7b84b2118",
+        "published_date": "2026-09-22",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2670",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:5cd725a1-2fa4-408a-a651-57a7b84b2118"
+      },
+      {
+        "drug_id": "DRG-ALDESLEUKINA",
+        "inn_es": "Aldesleukina",
+        "label_drug": "PROLEUKIN",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "f3c516ad-d405-4fbe-af6a-962080dbfa7d",
+        "published_date": "2024-12-20",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2671-2672",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f3c516ad-d405-4fbe-af6a-962080dbfa7d"
+      },
+      {
+        "drug_id": "DRG-RITUXIMAB",
+        "inn_es": "Rituximab",
+        "label_drug": "Rituxan",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "b172773b-3905-4a1c-ad95-bab4b6126563",
+        "published_date": "2026-11-13",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2673-2674 (Goodman solo cita tope día 1 ≤50 mg/m² en LLC con alta carga tumoral, sin régimen estándar completo)",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b172773b-3905-4a1c-ad95-bab4b6126563"
+      },
+      {
+        "drug_id": "DRG-OBINUTUZUMAB",
+        "inn_es": "Obinutuzumab",
+        "label_drug": "Gazyva",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "df12ceb2-5b4b-4ab5-a317-2a36bf2a3cda",
+        "published_date": "2026-12-11",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2674",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:df12ceb2-5b4b-4ab5-a317-2a36bf2a3cda"
+      },
+      {
+        "drug_id": "DRG-TAFASITAMAB",
+        "inn_es": "Tafasitamab",
+        "label_drug": "MONJUVI",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "ec13ac6b-bfde-4e84-907a-83bd69584d95",
+        "published_date": "2026-02-02",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2675",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:ec13ac6b-bfde-4e84-907a-83bd69584d95"
+      },
+      {
+        "drug_id": "DRG-NAXITAMAB",
+        "inn_es": "Naxitamab",
+        "label_drug": "DANYELZA",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "b0f5ee96-369f-4cb9-a783-3bfa70fe8f90",
+        "published_date": "2026-08-07",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2675",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b0f5ee96-369f-4cb9-a783-3bfa70fe8f90"
+      },
+      {
+        "drug_id": "DRG-DINUTUXIMAB",
+        "inn_es": "Dinutuximab",
+        "label_drug": "Unituxin",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "d66bdf0d-9d65-45de-ae5b-a58617c27492",
+        "published_date": "2026-07-06",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2675",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:d66bdf0d-9d65-45de-ae5b-a58617c27492"
+      },
+      {
+        "drug_id": "DRG-DARATUMUMAB",
+        "inn_es": "Daratumumab",
+        "label_drug": "DARZALEX",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "a4d0efe9-5e54-467e-9eb4-56fa7d53b60b",
+        "published_date": "2026-11-10",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2675",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:a4d0efe9-5e54-467e-9eb4-56fa7d53b60b"
+      },
+      {
+        "drug_id": "DRG-ISATUXIMAB",
+        "inn_es": "Isatuximab",
+        "label_drug": "Sarclisa",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "a0473462-6f9d-4eca-a5bf-8620aea68e8a",
+        "published_date": "2026-07-07",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2675",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:a0473462-6f9d-4eca-a5bf-8620aea68e8a"
+      },
+      {
+        "drug_id": "DRG-ELOTUZUMAB",
+        "inn_es": "Elotuzumab",
+        "label_drug": "EMPLICITI",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "80686b7e-f6f4-4154-b5c0-c846425e2d91",
+        "published_date": "2022-03-22",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2675",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:80686b7e-f6f4-4154-b5c0-c846425e2d91"
+      },
+      {
+        "drug_id": "DRG-MOGAMULIZUMAB",
+        "inn_es": "Mogamulizumab",
+        "label_drug": "POTELIGEO",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "e53960ab-42a1-40d1-9c7d-eb013fe7f18f",
+        "published_date": "2026-03-02",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2675",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e53960ab-42a1-40d1-9c7d-eb013fe7f18f"
+      },
+      {
+        "drug_id": "DRG-BLINATUMOMAB",
+        "inn_es": "Blinatumomab",
+        "label_drug": "BLINCYTO",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "38b482a8-960b-4591-9857-5031ecb830aa",
+        "published_date": "2026-04-14",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2676",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:38b482a8-960b-4591-9857-5031ecb830aa"
+      },
+      {
+        "drug_id": "DRG-AMIVANTAMAB",
+        "inn_es": "Amivantamab",
+        "label_drug": "Rybrevant",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "1466c070-9f97-4fa4-a955-6a6b59981fb8",
+        "published_date": "2025-11-11",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2676",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1466c070-9f97-4fa4-a955-6a6b59981fb8"
+      },
+      {
+        "drug_id": "DRG-ADO-TRASTUZUMAB-EMTANSINA",
+        "inn_es": "Ado-trastuzumab emtansina",
+        "label_drug": "KADCYLA",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "23f3c1f4-0fc8-4804-a9e3-04cf25dd302e",
+        "published_date": "2026-10-15",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2677-2678",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:23f3c1f4-0fc8-4804-a9e3-04cf25dd302e"
+      },
+      {
+        "drug_id": "DRG-FAM-TRASTUZUMAB-DERUXTECAN",
+        "inn_es": "Fam-trastuzumab deruxtecán",
+        "label_drug": "Enhertu",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "7e67e73e-ddf4-4e4d-8b50-09d7514910b6",
+        "published_date": "2026-05-15",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2678",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7e67e73e-ddf4-4e4d-8b50-09d7514910b6"
+      },
+      {
+        "drug_id": "DRG-INOTUZUMAB-OZOGAMICINA",
+        "inn_es": "Inotuzumab ozogamicina",
+        "label_drug": "Besponsa",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "cc7014b1-c775-411d-b374-8113248b4077",
+        "published_date": "2026-02-06",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2678",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:cc7014b1-c775-411d-b374-8113248b4077"
+      },
+      {
+        "drug_id": "DRG-BRENTUXIMAB-VEDOTINA",
+        "inn_es": "Brentuximab vedotina",
+        "label_drug": "ADCETRIS",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "3904f8dd-1aef-3490-e48f-bd55f32ed67f",
+        "published_date": "2025-11-11",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2678",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3904f8dd-1aef-3490-e48f-bd55f32ed67f"
+      },
+      {
+        "drug_id": "DRG-BELANTAMAB-MAFODOTINA",
+        "inn_es": "Belantamab mafodotina",
+        "label_drug": "Blenrep",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "aef7c34c-fef8-407c-99c0-a68aded53c60",
+        "published_date": "2025-10-23",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2678",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:aef7c34c-fef8-407c-99c0-a68aded53c60"
+      },
+      {
+        "drug_id": "DRG-POLATUZUMAB-VEDOTINA",
+        "inn_es": "Polatuzumab vedotina",
+        "label_drug": "POLIVY",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "20a16ab2-f338-4abb-9dcd-254bd949a2bc",
+        "published_date": "2026-08-24",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2678",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:20a16ab2-f338-4abb-9dcd-254bd949a2bc"
+      },
+      {
+        "drug_id": "DRG-ENFORTUMAB-VEDOTINA",
+        "inn_es": "Enfortumab vedotina",
+        "label_drug": "PADCEV",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "b5631d3e-4604-4363-8f20-11dfc5a4a8ed",
+        "published_date": "2026-08-04",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2678",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b5631d3e-4604-4363-8f20-11dfc5a4a8ed"
+      },
+      {
+        "drug_id": "DRG-SACITUZUMAB-GOVITECAN",
+        "inn_es": "Sacituzumab govitecán",
+        "label_drug": "TRODELVY",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "57a597d2-03f0-472e-b148-016d7169169d",
+        "published_date": "2026-12-09",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2678-2679",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:57a597d2-03f0-472e-b148-016d7169169d"
+      },
+      {
+        "drug_id": "DRG-TAGRAXOFUSP",
+        "inn_es": "Tagraxofusp",
+        "label_drug": "Elzonris",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "80eb1080-fe20-4af0-b2a5-a67999923fa8",
+        "published_date": "2024-12-09",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2679",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:80eb1080-fe20-4af0-b2a5-a67999923fa8"
+      },
+      {
+        "drug_id": "DRG-TALIMOGEN-LAHERPAREVEC",
+        "inn_es": "Talimogén laherparepvec",
+        "label_drug": "Imlygic",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "64ffb680-ea8c-42fc-9649-9e8c0eb77ddb",
+        "published_date": "2024-11-29",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2681-2682",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:64ffb680-ea8c-42fc-9649-9e8c0eb77ddb"
+      },
+      {
+        "drug_id": "DRG-PEGASPARGASA",
+        "inn_es": "Pegaspargasa",
+        "label_drug": "ONCASPAR",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "ac7b6a6f-6ddb-48c6-8088-d8a8e3fea6ce",
+        "published_date": "2026-11-27",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2682",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:ac7b6a6f-6ddb-48c6-8088-d8a8e3fea6ce"
+      },
+      {
+        "drug_id": "DRG-ASPARAGINASA-ERWINIA",
+        "inn_es": "Asparaginasa de Erwinia chrysanthemi",
+        "label_drug": "Rylaze",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "set_id": "857e53aa-1098-4dad-b654-0276cdd43e03",
+        "published_date": "2025-07-01",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2682",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:857e53aa-1098-4dad-b654-0276cdd43e03"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-NECITUMUMAB",
+        "inn_es": "Necitumumab",
+        "goodman_pages": "pp. 2657-2658, 2660, 2683",
+        "reason": "Sin dosis numérica adulta en Goodman 14e; discontinuado comercialmente en EE. UU. (HTTP 404 openFDA / 0 DailyMed). Bloqueado en NULL."
+      },
+      {
+        "drug_id": "DRG-OLARATUMAB",
+        "inn_es": "Olaratumab",
+        "goodman_pages": "pp. 2661-2662, 2683",
+        "reason": "Sin dosis numérica adulta en Goodman 14e; retirado del mercado tras ensayo fase III ANNOUNCE (HTTP 404 openFDA / 0 DailyMed). Bloqueado en NULL."
+      },
+      {
+        "drug_id": "DRG-RELATLIMAB",
+        "inn_es": "Relatlimab",
+        "goodman_pages": "pp. 2667, 2670",
+        "reason": "Sin dosis numérica en Goodman 14e; en openFDA solo existe combinación fija con nivolumab (OPDUALAG, set_id b22c9d83-3256-4e17-85f7-f331a504adc6), sin etiqueta monoterapia. Bloqueado en NULL."
+      },
+      {
+        "drug_id": "DRG-MOXETUMOMAB-PASUDOTOX",
+        "inn_es": "Moxetumomab pasudotox",
+        "goodman_pages": "p. 2679",
+        "reason": "Sin dosis numérica en Goodman 14e; retirado comercialmente en EE. UU. (2023), HTTP 404 openFDA (solo SPL archivado de 2020 en DailyMed 8ddffb08-aab1-41f5-bbc6-09457e4e80ca). Bloqueado en NULL."
+      },
+      {
+        "drug_id": "DRG-TOSITUMOMAB-I131",
+        "inn_es": "Tositumomab y yodo-131 tositumomab",
+        "goodman_pages": "p. 2679",
+        "reason": "Sin dosis numérica en Goodman 14e; radioinmunoconjugado discontinuado (HTTP 404 openFDA / 0 DailyMed). Bloqueado en NULL."
+      },
+      {
+        "drug_id": "DRG-IBRITUMOMAB-TIUXETAN",
+        "inn_es": "Ibritumomab tiuxetán",
+        "goodman_pages": "p. 2679",
+        "reason": "Sin dosis numérica en Goodman 14e; la etiqueta openFDA (Zevalin, set_id 25d367dc-da65-44c9-a844-1bf15339c285, 2023-04-25) dosifica por radiactividad en mCi/kg (0.4 mCi/kg / 14.8 MBq/kg), unidad radiactiva fuera de la puerta numérica estándar ACTUAL_ADULT_DOSE_RE. Bloqueado en NULL sin falsear con dosis de rituximab."
+      },
+      {
+        "drug_id": "DRG-TISAGENLECLEUCEL",
+        "inn_es": "Tisagenlecleucel",
+        "goodman_pages": "pp. 2655, 2680-2681",
+        "reason": "Sin dosis numérica en Goodman 14e; terapia celular T CAR autóloga dosificada por recuento de células T viables CAR+ (DailyMed Kymriah, aad3ba54-dfd3-4cb3-9e2b-c5ef89559189), unidad celular fuera de ACTUAL_ADULT_DOSE_RE. Dose gate intacto."
+      },
+      {
+        "drug_id": "DRG-LISOCABTAGENE-MARALEUCEL",
+        "inn_es": "Lisocabtagene maraleucel",
+        "goodman_pages": "p. 2681",
+        "reason": "Sin dosis numérica en Goodman 14e; terapia celular T CAR autóloga dosificada por recuento de células T viables CAR+ (DailyMed Breyanzi, 594bb413-af3b-4b97-afb3-bfe2b174f2ed), unidad celular fuera de ACTUAL_ADULT_DOSE_RE. Dose gate intacto."
+      },
+      {
+        "drug_id": "DRG-BREXUCABTAGENE-AUTOLEUCEL",
+        "inn_es": "Brexucabtagene autoleucel",
+        "goodman_pages": "p. 2681",
+        "reason": "Sin dosis numérica en Goodman 14e; terapia celular T CAR autóloga dosificada por recuento de células T viables CAR+ (openFDA Tecartus, a16108c2-7ca7-45af-965e-54bda4713022, 2026-06-16), unidad celular fuera de ACTUAL_ADULT_DOSE_RE. Dose gate intacto."
+      },
+      {
+        "drug_id": "DRG-AXICABTAGENE-CILOLEUCEL",
+        "inn_es": "Axicabtagene ciloleucel",
+        "goodman_pages": "p. 2681",
+        "reason": "Sin dosis numérica en Goodman 14e; terapia celular T CAR autóloga dosificada por recuento de células T viables CAR+ (openFDA Yescarta, 9b70606e-b99c-4272-a0f1-b5523cce0c59, 2026-08-06), unidad celular fuera de ACTUAL_ADULT_DOSE_RE. Dose gate intacto."
+      },
+      {
+        "drug_id": "DRG-IDECABTAGENE-VICLEUCEL",
+        "inn_es": "Idecabtagene vicleucel",
+        "goodman_pages": "p. 2681",
+        "reason": "Sin dosis numérica en Goodman 14e; terapia celular T CAR anti-BCMA dosificada por recuento de células T viables CAR+ (openFDA Abecma, b90c1fe7-f5cc-464e-958a-af36e9c26d7c, 2025-11-25), unidad celular fuera de ACTUAL_ADULT_DOSE_RE. Dose gate intacto."
+      },
+      {
+        "drug_id": "DRG-SIPULEUCEL-T",
+        "inn_es": "Sipuleucel-T",
+        "goodman_pages": "p. 2681",
+        "reason": "Sin dosis numérica en Goodman 14e; inmunoterapia celular autóloga dosificada por recuento de células CD54+ activadas (openFDA Provenge, 8309b497-5d4e-4408-ac0c-2452c11c8a35, 2025-10-03), unidad celular fuera de ACTUAL_ADULT_DOSE_RE. Dose gate intacto."
+      },
+      {
+        "drug_id": "DRG-LIFILEUCEL",
+        "inn_es": "Lifileucel",
+        "goodman_pages": "p. 2681",
+        "reason": "Sin dosis numérica en Goodman 14e; linfocitos TIL autólogos dosificados por recuento de células viables (7.5-72 × 10^9 células; openFDA Amtagvi, 4121bd3f-2d6e-3bdd-e063-6294a90a3088, 2025-10-14), unidad celular fuera de ACTUAL_ADULT_DOSE_RE. Dose gate intacto."
+      },
+      {
+        "drug_id": "DRG-ASPARAGINASA",
+        "inn_es": "L-Asparaginasa",
+        "goodman_pages": "p. 2682",
+        "reason": "L-asparaginasa nativa de E. coli sin dosis numérica en Goodman 14e; discontinuada en EE. UU. (Elspar), HTTP 404 en openFDA y sin etiqueta activa en DailyMed. Bloqueada en NULL."
+      }
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "other_primary_chapters_deferred": [
+      "Ranibizumab, Brolucizumab y Aflibercept intravítreo oftálmico -> CH-74 (remitidos explícitamente al Cap. 74 en p. 2663; aquí se modela Ziv-aflibercept IV oncológico, p. 2664)",
+      "Tocilizumab (anti-IL-6R para CRS) e Interferón-α -> CH-38/CH-39 (remitidos explícitamente a Caps. 38 y 39 en pp. 2663, 2671, 2681)",
+      "Eritropoyetina, G-CSF y GM-CSF -> CH-45 (remitidos explícitamente al Cap. 45 en p. 2682)",
+      "Doxorrubicina, cisplatino, carboplatino, oxaliplatino, 5-FU, irinotecán, paclitaxel, docetaxel, etopósido, bendamustina, gemcitabina, fludarabina -> CH-70 (remitidos al Cap. 70)",
+      "Lapatinib, neratinib, tucatinib, imatinib, axitinib, cabozantinib, lenvatinib, pazopanib, sorafenib, sunitinib, tivozanib, lenalidomida, bortezomib, cobimetinib, vemurafenib, belzutifán -> CH-71 (remitidos al Cap. 71)"
+    ],
+    "excluded_experimental_or_non_monograph": [
+      "Dianas en investigación sin fármaco aprobado citado en Cap. 72: TIM3, TIGIT, CAR-T anti-NY-ESO-1, CAR-T anti-CD22 en ensayo clínico, vacunas de mRNA personalizadas contra neoantígenos y trasplante fecal de microbioma (pp. 2670-2671, 2680-2681)."
+    ]
+  },
+  "migration_file": "supabase/migrations/20261230147000_vademecum_ch72.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}
