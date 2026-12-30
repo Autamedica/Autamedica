@@ -287,6 +287,39 @@ jobs:
               <<< "$settings" > /dev/null
           done
           echo "Synced and verified encrypted Cloudflare Calls credentials for autamedica-web, autamedica-patients, and autamedica-doctors."
+      - name: Sync Supabase service role secret to Cloudflare Pages portals
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          for key in SUPABASE_SERVICE_ROLE_KEY CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing required GitHub secret: $key"
+              exit 1
+            fi
+          done
+          payload=$(jq -cn \
+            --arg service_role_key "$SUPABASE_SERVICE_ROLE_KEY" \
+            '{deployment_configs:{production:{env_vars:{
+              SUPABASE_SERVICE_ROLE_KEY:{type:"secret_text",value:$service_role_key}
+            }}}}')
+          synced=0
+          for project in autamedica-web autamedica-doctors autamedica-patients autamedica-companies autamedica-admin; do
+            endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project"
+            printf '%s' "$payload" | curl --fail --silent --show-error --max-time 20 -X PATCH "$endpoint" \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data-binary @- | jq -e '.success == true' > /dev/null
+            settings=$(curl --fail --silent --show-error --max-time 20 "$endpoint" \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+            jq -e '.success == true
+              and .result.deployment_configs.production.env_vars.SUPABASE_SERVICE_ROLE_KEY.type == "secret_text"' \
+              <<< "$settings" > /dev/null
+            synced=$((synced + 1))
+          done
+          echo "Synced and verified encrypted SUPABASE_SERVICE_ROLE_KEY for $synced/5 Cloudflare Pages projects: autamedica-web, autamedica-doctors, autamedica-patients, autamedica-companies, autamedica-admin."
       - name: Build workspace packages
         run: pnpm build:packages:core
 
