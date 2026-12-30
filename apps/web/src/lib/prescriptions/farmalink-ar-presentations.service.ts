@@ -3,7 +3,7 @@
  *
  * Security & fail-closed contract (Ref #1476):
  * - The table has RLS enabled with zero public policies and no grants to anon/authenticated.
- * - Callers MUST pass a server-side service_role SupabaseClient (never browser/anon).
+ * - Callers MUST pass a server-side admin SupabaseClient (never browser/anon).
  * - Issuance resolution fails closed (`FarmalinkMappingError('items.0.farmalinkCodes')`)
  *   when no unique exact row matches, on ambiguity (>1 row), on blocked match states,
  *   on free-text exceptions, or on database errors. Never infer codes from free text.

@@ -4,7 +4,7 @@
  * Server-side search over private `public.farmalink_ar_presentations` (Ref #1476).
  * - Requires authenticated doctor role + active doctor profile.
  * - Never exposes `public.farmalink_ar_presentations` to anon/authenticated SQL roles;
- *   queries run server-side via `createAstroAdminClient` (service_role) only after auth passes.
+ *   queries run server-side via `createAstroAdminClient` (server-side admin client) only after auth passes.
  * - Returns presentation metadata + `codProducto` so the doctor picks a real AR presentation;
  *   `codDroga` stays server-side and is resolved exclusively during issuance.
  */
