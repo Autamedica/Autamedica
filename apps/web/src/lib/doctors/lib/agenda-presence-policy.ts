@@ -135,6 +135,17 @@ export function buildReconfirmWarningCycleKey(
   return `doctor_agenda_reconfirm:${doctorId}:${cycleDate}`;
 }
 
+export interface DirectoryDoctorPresenceFields {
+  lastSeenAt?: string | null;
+  last_seen_at?: string | null;
+  presenceLastSeenAt?: string | null;
+  presence_last_seen_at?: string | null;
+  hasRecentPresence?: boolean | null;
+  has_recent_presence?: boolean | null;
+  agendaPaused?: boolean | null;
+  agenda_paused?: boolean | null;
+}
+
 /**
  * Filters directory entries using the exact same contract as Android #1500
  * (`filterDoctorsByRecentPresencePolicy`):
@@ -142,31 +153,28 @@ export function buildReconfirmWarningCycleKey(
  * - Preserves backward compatibility if a legacy RPC omits presence fields entirely.
  */
 export function filterDirectoryDoctorsByRecentPresencePolicy<
-  T extends {
-    lastSeenAt?: string | null;
-    last_seen_at?: string | null;
-    presenceLastSeenAt?: string | null;
-    presence_last_seen_at?: string | null;
-    hasRecentPresence?: boolean | null;
-    has_recent_presence?: boolean | null;
-    agendaPaused?: boolean | null;
-    agenda_paused?: boolean | null;
-  },
+  T extends object,
 >(doctors: readonly T[], now: Date = new Date()): T[] {
-  const carriesPresenceSignals = doctors.some(
-    (doc) =>
+  const readPresence = (doc: T): DirectoryDoctorPresenceFields =>
+    doc as unknown as DirectoryDoctorPresenceFields;
+
+  const carriesPresenceSignals = doctors.some((raw) => {
+    const doc = readPresence(raw);
+    return (
       doc.hasRecentPresence !== undefined ||
       doc.has_recent_presence !== undefined ||
       doc.agendaPaused !== undefined ||
       doc.agenda_paused !== undefined ||
-      Boolean(doc.lastSeenAt ?? doc.last_seen_at ?? doc.presenceLastSeenAt ?? doc.presence_last_seen_at),
-  );
+      Boolean(doc.lastSeenAt ?? doc.last_seen_at ?? doc.presenceLastSeenAt ?? doc.presence_last_seen_at)
+    );
+  });
 
   if (!carriesPresenceSignals) {
     return [...doctors];
   }
 
-  return doctors.filter((doc) => {
+  return doctors.filter((raw) => {
+    const doc = readPresence(raw);
     const paused = doc.agendaPaused ?? doc.agenda_paused ?? false;
     if (paused === true) return false;
 

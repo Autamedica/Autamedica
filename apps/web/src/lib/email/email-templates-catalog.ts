@@ -96,9 +96,10 @@ export function resolveCountryDefaults(locale: Locale, country: EmailCountry): {
 }
 
 function isValidTimeZone(value: string | undefined): value is string {
-  if (!value || !value.trim()) return false;
+  const trimmed = value?.trim();
+  if (!trimmed) return false;
   try {
-    Intl.DateTimeFormat('en-US', { timeZone: value.trim() }).format(new Date(0));
+    Intl.DateTimeFormat('en-US', { timeZone: trimmed }).format(new Date(0));
     return true;
   } catch {
     return false;

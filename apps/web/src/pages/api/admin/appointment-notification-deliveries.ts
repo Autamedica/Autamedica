@@ -10,6 +10,19 @@ export const prerender = false;
 
 type RuntimeEnv = Record<string, unknown> | null | undefined;
 
+interface DeliverySummary {
+  total: number;
+  queued: number;
+  sent: number;
+  delivered: number;
+  failed: number;
+  no_token: number;
+  fallback_activated: number;
+  fallback_activated_count: number;
+  expired: number;
+  suppressed: number;
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function readEnv(runtimeEnv: RuntimeEnv, key: string): string {
@@ -92,31 +105,40 @@ export const GET: APIRoute = async ({ request, locals }) => {
     }
 
     const rows = (data ?? []) as Array<Record<string, unknown>>;
-    const summary = rows.reduce(
-      (acc, row) => {
-        acc.total += 1;
-        const st = String(row.status ?? '');
-        if (st in acc) {
-          (acc as Record<string, number>)[st] += 1;
-        }
-        if (row.fallback_activated === true) {
-          acc.fallback_activated_count += 1;
-        }
-        return acc;
-      },
-      {
-        total: 0,
-        queued: 0,
-        sent: 0,
-        delivered: 0,
-        failed: 0,
-        no_token: 0,
-        fallback_activated: 0,
-        fallback_activated_count: 0,
-        expired: 0,
-        suppressed: 0,
-      },
-    );
+    const summary: DeliverySummary = {
+      total: 0,
+      queued: 0,
+      sent: 0,
+      delivered: 0,
+      failed: 0,
+      no_token: 0,
+      fallback_activated: 0,
+      fallback_activated_count: 0,
+      expired: 0,
+      suppressed: 0,
+    };
+
+    const statusKeys = new Set<keyof DeliverySummary>([
+      'queued',
+      'sent',
+      'delivered',
+      'failed',
+      'no_token',
+      'fallback_activated',
+      'expired',
+      'suppressed',
+    ]);
+
+    for (const row of rows) {
+      summary.total += 1;
+      const st = String(row.status ?? '') as keyof DeliverySummary;
+      if (statusKeys.has(st)) {
+        summary[st] += 1;
+      }
+      if (row.fallback_activated === true) {
+        summary.fallback_activated_count += 1;
+      }
+    }
 
     return jsonOk({ degraded: false, summary, deliveries: rows });
   } catch (err) {

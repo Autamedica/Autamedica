@@ -7,6 +7,7 @@ import {
   DEFAULT_TIMEZONE_BY_COUNTRY,
   isValidIanaTimeZone,
 } from '@/i18n/patient-localization';
+import { resolveServiceRoleKey } from '@/lib/runtime-env';
 import {
   hasChannelDeliveryAlreadySucceeded,
   recordAppointmentNotificationDelivery,
@@ -432,7 +433,8 @@ async function defaultSendPushViaEdgeFunction(
   const pushSecret =
     readRuntimeString(runtimeEnv, 'PUSH_DISPATCH_SECRET') ||
     readRuntimeString(runtimeEnv, 'CRON_SECRET') ||
-    readRuntimeString(runtimeEnv, 'SUPABASE_SERVICE_ROLE_KEY');
+    resolveServiceRoleKey(runtimeEnv)?.trim() ||
+    '';
 
   if (!supabaseUrl || !pushSecret) {
     return { status: 'failed', errorCode: 'PUSH_EDGE_NOT_CONFIGURED' };

@@ -27,7 +27,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     // Call canonical heartbeat RPC first to keep session presence consistent.
     const { error: rpcError } = await auth.supabase.rpc('heartbeat_my_doctor_presence' as never);
-    if (rpcError && rpcError.code === '42501') {
+    if (rpcError?.code === '42501') {
       return forbidden('Se requiere un perfil médico activo');
     }
 

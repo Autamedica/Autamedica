@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@autamedica/shared', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  getServerEnvOrDefault: vi.fn(() => undefined),
 }));
 
 vi.mock('@/lib/supabase', () => {

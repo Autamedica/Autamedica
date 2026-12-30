@@ -13,6 +13,7 @@ import {
 
 vi.mock('@autamedica/shared', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  getServerEnvOrDefault: vi.fn(() => undefined),
 }));
 
 interface MockDbState {
