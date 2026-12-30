@@ -576,4 +576,29 @@ describe('POST /api/admin/process-email-jobs (Ref #1071)', () => {
       appointmentsCancelled: 0,
     });
   });
+
+  it('accepts the cron worker TRIGGER_KEY even when a different CRON_SECRET is configured (#1429)', async () => {
+    const runWithTriggerKey = (triggerKey: string) =>
+      POST({
+        request: new Request('https://www.autamedica.com/api/admin/process-email-jobs', {
+          method: 'POST',
+          headers: { 'x-trigger-key': triggerKey },
+        }),
+        locals: {
+          runtime: {
+            env: {
+              CRON_SECRET: 'cron-secret',
+              TRIGGER_KEY: 'worker-trigger-key',
+              EMAIL_ENVIRONMENT: 'production',
+            },
+          },
+        },
+      } as unknown as Parameters<typeof POST>[0]);
+
+    const okRes = await runWithTriggerKey('worker-trigger-key');
+    expect(okRes.status).toBe(200);
+
+    const badRes = await runWithTriggerKey('not-a-secret');
+    expect(badRes.status).toBe(401);
+  });
 });

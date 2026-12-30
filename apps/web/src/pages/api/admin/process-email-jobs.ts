@@ -92,12 +92,17 @@ function isAuthorized(request: Request, runtimeEnv: RuntimeEnv): boolean {
     return true;
   }
 
-  const secret = readEnv(runtimeEnv, 'CRON_SECRET') || readEnv(runtimeEnv, 'TRIGGER_KEY');
-  if (!secret) return false;
+  // #1429: accept either configured secret. The newsletter cron worker sends
+  // TRIGGER_KEY while Pages also carries CRON_SECRET for other consumers;
+  // picking only the first silently 401s every minute cron invocation.
+  const secrets = [readEnv(runtimeEnv, 'CRON_SECRET'), readEnv(runtimeEnv, 'TRIGGER_KEY')].filter(
+    (value) => value.length > 0,
+  );
+  if (secrets.length === 0) return false;
 
   const bearer = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   const triggerKey = request.headers.get('x-trigger-key');
-  return bearer === secret || triggerKey === secret;
+  return secrets.some((secret) => bearer === secret || triggerKey === secret);
 }
 
 function numberParam(url: URL, name: string, fallback: number): number {
