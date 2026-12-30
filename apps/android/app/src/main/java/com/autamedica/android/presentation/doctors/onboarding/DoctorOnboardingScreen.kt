@@ -126,12 +126,14 @@ private fun DoctorOnboardingForm(
             }
 
             uiState.submittedSuccess -> {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
                         .padding(AutamedicaTokens.Spacing.Lg),
-                    contentAlignment = Alignment.Center,
+                    verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Md, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     AuSuccessState(
                         title = stringResource(R.string.doctor_onboarding_success_title),
@@ -139,6 +141,31 @@ private fun DoctorOnboardingForm(
                         actionLabel = stringResource(R.string.doctor_onboarding_success_cta),
                         onAction = onOnboardingSubmitted,
                     )
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Dialog,
+                        color = AutamedicaTokens.Colors.RxSurface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Md),
+                            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.doctor_activation_next_steps_title),
+                                style = AutamedicaTokens.Typography.BodyStrong,
+                                color = AutamedicaTokens.Colors.RxText,
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (uiState.careCountry == "BR") R.string.doctor_activation_next_steps_summary_br
+                                    else R.string.doctor_activation_next_steps_summary_ar,
+                                ),
+                                style = AutamedicaTokens.Typography.Caption,
+                                color = AutamedicaTokens.Colors.TextSecondary,
+                            )
+                        }
+                    }
                 }
             }
 

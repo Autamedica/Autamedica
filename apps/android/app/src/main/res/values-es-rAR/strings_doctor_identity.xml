@@ -72,4 +72,68 @@
     <!-- Extra Profile Hero Labels -->
     <string name="profile_doctor_rqe_label">RQE</string>
     <string name="profile_doctor_refeps_label">REFEPS</string>
+
+    <!-- Camera Photo Capture for Visual Signature & Stamp -->
+    <string name="doctor_visual_signature_take_photo">Tomar foto de tu firma</string>
+    <string name="doctor_visual_stamp_take_photo">Tomar foto del sello</string>
+    <string name="doctor_visual_camera_permission_denied">Necesitamos permiso de cámara para fotografiar tu firma o sello.</string>
+    <string name="doctor_visual_camera_unavailable">No pudimos abrir la cámara en este dispositivo. Probá elegir desde la galería.</string>
+
+    <!-- REFEPS SSS Autocomplete -->
+    <string name="doctor_refeps_sss_autocomplete_cta">Autocompletar REFEPS desde SSS</string>
+    <string name="doctor_refeps_sss_searching">Consultando SSS…</string>
+    <string name="doctor_refeps_sss_autocompleted">REFEPS encontrado en SSS. Revisalo y guardá tus datos.</string>
+    <string name="doctor_refeps_sss_autocompleted_hint">Autocompletado desde SSS. Guardá para confirmar tu REFEPS.</string>
+    <string name="doctor_refeps_sss_not_found">No encontramos un código REFEPS automático en SSS. Podés ingresarlo manualmente.</string>
+    <string name="doctor_refeps_sss_unavailable">No pudimos consultar SSS ahora. Podés ingresar tu REFEPS manualmente o reintentar.</string>
+    <string name="doctor_refeps_sss_missing_input">Cargá tu matrícula o DNI antes de buscar en SSS.</string>
+
+    <!-- Post-Registration 3-Step Doctor Activation Checklist -->
+    <string name="doctor_activation_checklist_title">Activá tu cuenta médica</string>
+    <string name="doctor_activation_checklist_subtitle">Completá estos 3 pasos para atender y recetar sin demoras.</string>
+    <string name="doctor_activation_checklist_subtitle_done">Los 3 pasos de activación están completos.</string>
+    <string name="doctor_activation_progress_ratio">%1$d de %2$d</string>
+    <string name="doctor_activation_capability_attend">Atender pacientes</string>
+    <string name="doctor_activation_capability_prescribe">Emitir recetas</string>
+    <string name="doctor_activation_capability_ready">Habilitado</string>
+    <string name="doctor_activation_capability_pending">Pendiente de activación</string>
+    <string name="doctor_activation_missing_prefix">Falta: %1$s</string>
+    <string name="doctor_activation_step_phone_title">1. Teléfono WhatsApp</string>
+    <string name="doctor_activation_step_phone_pending">Cargá tu WhatsApp para alertas y coordinación clínica</string>
+    <string name="doctor_activation_step_signature_stamp_title">2. Firma y sello (foto del celular)</string>
+    <string name="doctor_activation_step_signature_stamp_done">Firma y sello cargados</string>
+    <string name="doctor_activation_step_signature_stamp_pending">Sacá una foto o dibujá tu firma y tu sello profesional</string>
+    <string name="doctor_activation_step_missing_stamp">Firma lista · Falta foto del sello</string>
+    <string name="doctor_activation_step_missing_signature">Sello listo · Falta tu firma</string>
+    <string name="doctor_activation_step_refeps_title">3. Código REFEPS (SSS)</string>
+    <string name="doctor_activation_step_refeps_done">REFEPS: %1$s</string>
+    <string name="doctor_activation_step_refeps_sss_ready">Disponible para autocompletar desde SSS</string>
+    <string name="doctor_activation_step_refeps_pending">Autocompletalo desde SSS o cargalo para emitir recetas</string>
+    <string name="doctor_activation_step_crm_cpf_title">3. CRM y CPF profesional</string>
+    <string name="doctor_activation_step_crm_cpf_done">CRM y CPF configurados</string>
+    <string name="doctor_activation_step_crm_cpf_pending">Completá tu CRM y CPF para emitir recetas</string>
+    <string name="doctor_activation_status_done">Listo</string>
+    <string name="doctor_activation_status_partial">En curso</string>
+    <string name="doctor_activation_status_pending">Pendiente</string>
+    <string name="doctor_activation_gap_phone">WhatsApp</string>
+    <string name="doctor_activation_gap_license">matrícula</string>
+    <string name="doctor_activation_gap_crm">CRM/UF</string>
+    <string name="doctor_activation_gap_specialty">especialidad</string>
+    <string name="doctor_activation_gap_identity">DNI</string>
+    <string name="doctor_activation_gap_degree">título</string>
+    <string name="doctor_activation_gap_signature">firma</string>
+    <string name="doctor_activation_gap_stamp">sello</string>
+    <string name="doctor_activation_gap_refeps">REFEPS</string>
+    <string name="doctor_activation_gap_address">domicilio profesional</string>
+    <string name="doctor_activation_gap_cpf">CPF</string>
+    <string name="doctor_activation_gap_admin_review">aprobación clínica</string>
+    <string name="doctor_activation_gap_irregular">revisión de credenciales</string>
+    <string name="doctor_activation_phone_dialog_title">Teléfono WhatsApp</string>
+    <string name="doctor_activation_phone_dialog_subtitle">Lo usamos para avisos de guardia y soporte operativo. No se comparte públicamente.</string>
+    <string name="doctor_activation_phone_input_label">Número de WhatsApp</string>
+    <string name="doctor_activation_phone_input_placeholder">+54 9 11 1234 5678</string>
+    <string name="doctor_activation_phone_save_cta">Guardar WhatsApp</string>
+    <string name="doctor_activation_next_steps_title">Próximos 3 pasos de activación</string>
+    <string name="doctor_activation_next_steps_summary_ar">1. Confirmá tu teléfono WhatsApp · 2. Sacá foto a tu firma y sello · 3. Autocompletá tu REFEPS desde SSS para emitir recetas.</string>
+    <string name="doctor_activation_next_steps_summary_br">1. Confirmá tu teléfono WhatsApp · 2. Sacá foto a tu firma y sello · 3. Completá tu CRM y CPF para emitir recetas.</string>
 </resources>

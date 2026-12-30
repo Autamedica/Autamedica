@@ -27,14 +27,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -68,6 +72,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,6 +117,7 @@ private enum class SignatureInputMode { DRAW, UPLOAD }
 fun DoctorSignatureScreen(
     onNavigateBack: () -> Unit,
     selectedCredential: DoctorCredential? = null,
+    showVisualAssetsOnly: Boolean = false,
     viewModel: DoctorSignatureViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -121,7 +129,7 @@ fun DoctorSignatureScreen(
         if (blocked != null) {
             DoctorAccessScreen(blocked, viewModel::loadDoctorJurisdiction, onNavigateBack)
         } else {
-            DoctorCredentialEditor(state, viewModel, selectedCredential, onNavigateBack)
+            DoctorCredentialEditor(state, viewModel, selectedCredential, showVisualAssetsOnly, onNavigateBack)
         }
     }
 }
@@ -132,11 +140,12 @@ private fun DoctorCredentialEditor(
     state: DoctorSignatureState,
     viewModel: DoctorSignatureViewModel,
     selectedCredential: DoctorCredential?,
+    showVisualAssetsOnly: Boolean,
     onNavigateBack: () -> Unit,
 ) {
-    val showAll = selectedCredential == null
-    val showVisual = showAll || selectedCredential == DoctorCredential.SIGNATURE || selectedCredential == DoctorCredential.STAMP
-    val showProfessional = !showVisual && selectedCredential?.fileKind == null || showAll
+    val showAll = selectedCredential == null && !showVisualAssetsOnly
+    val showVisual = showAll || showVisualAssetsOnly || selectedCredential == DoctorCredential.SIGNATURE || selectedCredential == DoctorCredential.STAMP
+    val showProfessional = (!showVisual && selectedCredential?.fileKind == null) || showAll
     var verifyDocument by remember { mutableStateOf("") }
     val verifyLicense = if (state.careCountry == "BR") {
         "CRM-${state.ufBrazil.orEmpty()} ${state.licenseNumber.filter(Char::isDigit)}"
@@ -167,8 +176,26 @@ private fun DoctorCredentialEditor(
         },
     )
 
+    val launchSignatureCamera = rememberDoctorCameraPhotoLauncher(
+        onCaptured = { bytes, mime ->
+            viewModel.uploadVisualAsset(DoctorVisualAssetType.SIGNATURE, bytes, mime)
+        },
+        onError = { errorRes ->
+            viewModel.onAssetPickerError(DoctorVisualAssetType.SIGNATURE, errorRes)
+        },
+    )
+
     val launchStampPicker = rememberDoctorVisualAssetPickerLauncher(
         onPicked = { bytes, mime ->
+            viewModel.uploadVisualAsset(DoctorVisualAssetType.STAMP, bytes, mime)
+        },
+        onError = { errorRes ->
+            viewModel.onAssetPickerError(DoctorVisualAssetType.STAMP, errorRes)
+        },
+    )
+
+    val launchStampCamera = rememberDoctorCameraPhotoLauncher(
+        onCaptured = { bytes, mime ->
             viewModel.uploadVisualAsset(DoctorVisualAssetType.STAMP, bytes, mime)
         },
         onError = { errorRes ->
@@ -179,8 +206,11 @@ private fun DoctorCredentialEditor(
     Scaffold(
         topBar = {
             AuTopAppBar(
-                title = selectedCredential?.let { credentialLabel(it, state.careCountry) }
-                    ?: stringResource(R.string.doctor_identity_screen_title),
+                title = when {
+                    showVisualAssetsOnly -> stringResource(R.string.doctor_activation_step_signature_stamp_title)
+                    selectedCredential != null -> credentialLabel(selectedCredential, state.careCountry)
+                    else -> stringResource(R.string.doctor_identity_screen_title)
+                },
                 onBack = onNavigateBack,
                 backContentDescription = stringResource(R.string.clinical_ops_back),
             )
@@ -232,8 +262,8 @@ private fun DoctorCredentialEditor(
                 }
             }
 
-            // 1. Visual Signature Section (Draw or Upload)
-            if (showAll || selectedCredential == DoctorCredential.SIGNATURE) VisualSignatureCard(
+            // 1. Visual Signature Section (Draw, Camera Photo, or Gallery Upload)
+            if (showAll || showVisualAssetsOnly || selectedCredential == DoctorCredential.SIGNATURE) VisualSignatureCard(
                 signatureImageUrl = state.signatureImageUrl,
                 mode = signatureMode,
                 isUploading = state.isUploadingSignature,
@@ -274,15 +304,17 @@ private fun DoctorCredentialEditor(
                         viewModel.uploadVisualAsset(DoctorVisualAssetType.SIGNATURE, pngBytes, "image/png")
                     }
                 },
+                onTakePhoto = launchSignatureCamera,
                 onPickImage = launchSignaturePicker,
             )
 
-            // 2. Visual Stamp Section (Upload + Preview)
-            if (showAll || selectedCredential == DoctorCredential.STAMP) VisualStampCard(
+            // 2. Visual Stamp Section (Camera Photo, Gallery Upload + Preview)
+            if (showAll || showVisualAssetsOnly || selectedCredential == DoctorCredential.STAMP) VisualStampCard(
                 stampImageUrl = state.stampImageUrl,
                 isUploading = state.isUploadingStamp,
                 successRes = state.stampSuccessRes,
                 errorRes = state.stampErrorRes,
+                onTakePhoto = launchStampCamera,
                 onPickImage = launchStampPicker,
             )
 
@@ -298,6 +330,7 @@ private fun DoctorCredentialEditor(
                 onSpecialtyChange = viewModel::onSpecialtyChange,
                 onSubspecialtyChange = viewModel::onSubspecialtyChange,
                 onRefepsIdChange = viewModel::onRefepsIdChange,
+                onAutocompleteRefepsFromSss = { viewModel.autocompleteRefepsFromSss(verifyDocument) },
                 onEnrollmentEntityChange = viewModel::onEnrollmentEntityChange,
                 onEnrollmentJurisdictionChange = viewModel::onEnrollmentJurisdictionChange,
                 onProfessionalAddressChange = viewModel::onProfessionalAddressChange,
@@ -305,7 +338,7 @@ private fun DoctorCredentialEditor(
             )
 
             // 4. Official License Verification (SISA/REFEPS or CFM)
-            if (showAll || selectedCredential == DoctorCredential.LICENSE) OfficialLicenseVerificationCard(
+            if (showAll || selectedCredential == DoctorCredential.LICENSE || selectedCredential == DoctorCredential.REFEPS) OfficialLicenseVerificationCard(
                 state = state,
                 jurisdiction = jurisdiction,
                 dni = verifyDocument,
@@ -389,6 +422,7 @@ private fun VisualSignatureCard(
     onEndStroke: () -> Unit,
     onClearStrokes: () -> Unit,
     onSaveDrawn: () -> Unit,
+    onTakePhoto: () -> Unit,
     onPickImage: () -> Unit,
 ) {
     val latestStartStroke by rememberUpdatedState(onStartStroke)
@@ -593,20 +627,45 @@ private fun VisualSignatureCard(
                     }
                 }
             } else {
-                Button(
-                    onClick = onPickImage,
-                    enabled = !isUploading,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (isUploading) {
-                        AuSpinner(
-                            strokeWidth = 2.dp,
-                            color = AutamedicaTokens.Colors.OnSkyAction,
-                            size = 16.dp,
-                        )
-                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                        Text(stringResource(R.string.doctor_visual_asset_uploading))
-                    } else {
+                Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
+                    Button(
+                        onClick = onTakePhoto,
+                        enabled = !isUploading,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AutamedicaTokens.Colors.SkyAction,
+                            contentColor = AutamedicaTokens.Colors.OnSkyAction,
+                        ),
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    ) {
+                        if (isUploading) {
+                            AuSpinner(
+                                strokeWidth = 2.dp,
+                                color = AutamedicaTokens.Colors.OnSkyAction,
+                                size = 16.dp,
+                            )
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                            Text(stringResource(R.string.doctor_visual_asset_uploading))
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.CameraAlt,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                            Text(stringResource(R.string.doctor_visual_signature_take_photo))
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onPickImage,
+                        enabled = !isUploading,
+                        shape = AutamedicaTokens.Shapes.Pill,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                    ) {
                         Icon(
                             imageVector = Icons.Rounded.CloudUpload,
                             contentDescription = null,
@@ -643,6 +702,7 @@ private fun VisualStampCard(
     isUploading: Boolean,
     successRes: Int?,
     errorRes: Int?,
+    onTakePhoto: () -> Unit,
     onPickImage: () -> Unit,
 ) {
     Surface(
@@ -695,16 +755,46 @@ private fun VisualStampCard(
                 }
             }
 
-            OutlinedButton(
-                onClick = onPickImage,
-                enabled = !isUploading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (isUploading) {
-                    AuSpinner(strokeWidth = 2.dp, size = 16.dp)
-                    Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
-                    Text(stringResource(R.string.doctor_visual_asset_uploading))
-                } else {
+            Column(verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs)) {
+                Button(
+                    onClick = onTakePhoto,
+                    enabled = !isUploading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AutamedicaTokens.Colors.SkyAction,
+                        contentColor = AutamedicaTokens.Colors.OnSkyAction,
+                    ),
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                ) {
+                    if (isUploading) {
+                        AuSpinner(
+                            strokeWidth = 2.dp,
+                            color = AutamedicaTokens.Colors.OnSkyAction,
+                            size = 16.dp,
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(stringResource(R.string.doctor_visual_asset_uploading))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.CameraAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(stringResource(R.string.doctor_visual_stamp_take_photo))
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onPickImage,
+                    enabled = !isUploading,
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.CloudUpload,
                         contentDescription = null,
@@ -751,6 +841,7 @@ private fun DoctorCredentialsEditorCard(
     onSpecialtyChange: (String) -> Unit,
     onSubspecialtyChange: (String) -> Unit,
     onRefepsIdChange: (String) -> Unit,
+    onAutocompleteRefepsFromSss: () -> Unit,
     onEnrollmentEntityChange: (String) -> Unit,
     onEnrollmentJurisdictionChange: (String) -> Unit,
     onProfessionalAddressChange: (String) -> Unit,
@@ -918,6 +1009,81 @@ private fun DoctorCredentialsEditorCard(
                     enabled = !state.isSavingProfile,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                if (state.refepsAutocompletedFromSss) {
+                    Surface(
+                        shape = AutamedicaTokens.Shapes.Card,
+                        color = AutamedicaTokens.Colors.RxSurface,
+                        border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(AutamedicaTokens.Spacing.Sm),
+                            horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xs),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = AutamedicaTokens.Colors.SkyAction,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.doctor_refeps_sss_autocompleted_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AutamedicaTokens.Colors.RxText,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onAutocompleteRefepsFromSss,
+                    enabled = !state.isSavingProfile && !state.isLookingUpSssRefeps,
+                    shape = AutamedicaTokens.Shapes.Pill,
+                    border = BorderStroke(AutamedicaTokens.Sizing.BorderHairline, AutamedicaTokens.Colors.RxBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = AutamedicaTokens.Colors.SkyAction,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AutamedicaTokens.Sizing.ButtonHeight),
+                ) {
+                    if (state.isLookingUpSssRefeps) {
+                        AuSpinner(
+                            strokeWidth = 2.dp,
+                            color = AutamedicaTokens.Colors.SkyAction,
+                            size = 16.dp,
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(stringResource(R.string.doctor_refeps_sss_searching))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(AutamedicaTokens.Spacing.Xs))
+                        Text(
+                            text = stringResource(R.string.doctor_refeps_sss_autocomplete_cta),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
+                state.sssLookupStatusRes?.let { statusRes ->
+                    Text(
+                        text = stringResource(statusRes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (state.refepsAutocompletedFromSss) {
+                            AutamedicaTokens.Colors.RxText
+                        } else {
+                            AutamedicaTokens.Colors.TextSecondary
+                        },
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
 
                 OutlinedTextField(
                     value = state.enrollmentEntity,

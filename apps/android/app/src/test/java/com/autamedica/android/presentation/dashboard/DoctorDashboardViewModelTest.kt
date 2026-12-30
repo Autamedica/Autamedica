@@ -498,6 +498,63 @@ class DoctorDashboardViewModelTest {
     }
 
     @Test
+    fun `saveWhatsAppPhone updates live 3-step activation checklist and rejects short inputs`() = runTest(testDispatcher) {
+        var persistedPhone: String? = null
+        val doctorUser = User(
+            id = "user-123",
+            email = "doctor@autamedica.com",
+            firstName = "Eduardo",
+            lastName = "Marques",
+            phone = null,
+            role = UserRole.DOCTOR,
+        )
+        val profileRepo = object : ProfileRepository {
+            override suspend fun getProfile(): Result<User> = Result.success(doctorUser.copy(phone = persistedPhone))
+            override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(null)
+            override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> {
+                persistedPhone = phone
+                return Result.success(doctorUser.copy(firstName = firstName, lastName = lastName, phone = phone))
+            }
+            override suspend fun persistLgpdConsent(userId: String, acceptedAt: String, version: String): Result<Unit> =
+                Result.success(Unit)
+        }
+
+        val viewModel = DoctorDashboardViewModel(
+            doctorRepository = doctorRepo,
+            appointmentRepository = appointmentRepo,
+            authRepository = authRepo,
+            telemedicineRepository = telemedicineRepo,
+            chatRepository = chatRepo,
+            pharmacyDispatchRepository = dispatchRepo,
+            connectivityObserver = connectivityObserver,
+            ioDispatcher = testDispatcher,
+            profileRepository = profileRepo,
+        )
+        activeViewModels += viewModel
+
+        testScheduler.runCurrent()
+        assertThat(viewModel.uiState.value.activationChecklist.totalCount).isEqualTo(3)
+        assertThat(viewModel.uiState.value.activationChecklist.completedCount).isEqualTo(0)
+
+        viewModel.saveWhatsAppPhone("1234")
+        testScheduler.runCurrent()
+        assertThat(persistedPhone).isNull()
+        assertThat(viewModel.uiState.value.whatsAppPhoneError).isNotNull()
+
+        var callbackInvoked = false
+        viewModel.saveWhatsAppPhone("+54 9 11 5555-6666") { callbackInvoked = true }
+        testScheduler.runCurrent()
+
+        assertThat(callbackInvoked).isTrue()
+        assertThat(persistedPhone).isEqualTo("+5491155556666")
+        assertThat(viewModel.uiState.value.userPhone).isEqualTo("+5491155556666")
+        assertThat(viewModel.uiState.value.activationChecklist.completedCount).isEqualTo(1)
+        assertThat(viewModel.uiState.value.whatsAppPhoneError).isNull()
+
+        viewModel.viewModelScope.cancel()
+    }
+
+    @Test
     fun `reconfirmPresence, live attendance states and paid appointment notices update dashboard state`() = runTest(testDispatcher) {
         val paidNotice = PortalNotification(
             id = "notif-paid-1",

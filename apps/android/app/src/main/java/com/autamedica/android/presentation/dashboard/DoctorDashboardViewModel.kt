@@ -14,6 +14,9 @@ import com.autamedica.android.domain.model.AppointmentStatus
 import com.autamedica.android.domain.model.ChatStatus
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.DoctorAccessError
+import com.autamedica.android.domain.model.DoctorActivationChecklist
+import com.autamedica.android.domain.model.normalizeDoctorWhatsAppPhone
+import com.autamedica.android.domain.model.resolveDoctorActivationChecklist
 import com.autamedica.android.domain.repository.loadDoctorSession
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
@@ -86,10 +89,20 @@ data class DoctorDashboardUiState(
     val userId: String = "",
     val userName: String = "",
     val userAvatarUrl: String? = null,
+    val userPhone: String? = null,
+    val sssMatriculaNacional: String? = null,
+    val isSavingWhatsAppPhone: Boolean = false,
+    val whatsAppPhoneError: String? = null,
     val doctorId: String = "",
 ) {
     val doctorProfile get() = access.profile
     val guardApproved get() = access.canPractice
+    val activationChecklist: DoctorActivationChecklist
+        get() = resolveDoctorActivationChecklist(
+            access = access,
+            phone = userPhone,
+            sssMatriculaNacional = sssMatriculaNacional,
+        )
 }
 
 @HiltViewModel
@@ -193,9 +206,29 @@ class DoctorDashboardViewModel @Inject constructor(
                 chatsJob?.cancel()
                 notificationsJob?.cancel()
                 _uiState.value = DoctorDashboardUiState(
-                    access = access, userId = user?.id.orEmpty(), userName = user?.displayName.orEmpty(),
-                    isLoading = false, isRefreshing = false,
+                    access = access,
+                    userId = user?.id.orEmpty(),
+                    userName = user?.displayName.orEmpty(),
+                    userPhone = user?.phone,
+                    sssMatriculaNacional = user?.sssMatriculaNacional,
+                    isLoading = false,
+                    isRefreshing = false,
                 )
+                if (user != null && access.failure == null && profileRepository != null) {
+                    val canonical = withTimeoutOrNull(5_000L) {
+                        profileRepository.getProfile().getOrNull()?.takeIf { it.id == user.id }
+                    }
+                    ensureActive()
+                    if (canonical != null) {
+                        _uiState.update { state ->
+                            if (state.userId != user.id) state else state.copy(
+                                userPhone = canonical.phone?.takeIf { it.isNotBlank() } ?: state.userPhone,
+                                sssMatriculaNacional = canonical.sssMatriculaNacional?.takeIf { it.isNotBlank() }
+                                    ?: state.sssMatriculaNacional,
+                            )
+                        }
+                    }
+                }
                 return@launch
             }
 
@@ -205,6 +238,7 @@ class DoctorDashboardViewModel @Inject constructor(
                 it.copy(
                     access = access, doctorId = profile.id, userId = user.id,
                     userName = user.displayName, userAvatarUrl = user.avatarUrl,
+                    userPhone = user.phone, sssMatriculaNacional = user.sssMatriculaNacional,
                     isLoading = false, isRefreshing = false,
                 )
             }
@@ -222,12 +256,18 @@ class DoctorDashboardViewModel @Inject constructor(
                 ?: user.displayName
             val canonicalAvatarUrl = canonicalProfile?.avatarUrl?.takeIf { it.isNotBlank() }
                 ?: user.avatarUrl?.takeIf { it.isNotBlank() }
+            val canonicalPhone = canonicalProfile?.phone?.takeIf { it.isNotBlank() }
+                ?: user.phone?.takeIf { it.isNotBlank() }
+            val canonicalSssMatricula = canonicalProfile?.sssMatriculaNacional?.takeIf { it.isNotBlank() }
+                ?: user.sssMatriculaNacional?.takeIf { it.isNotBlank() }
 
             _uiState.update { state ->
                 state.copy(
                     userId = user.id,
                     userName = canonicalDoctorName,
                     userAvatarUrl = canonicalAvatarUrl,
+                    userPhone = canonicalPhone,
+                    sssMatriculaNacional = canonicalSssMatricula,
                 )
             }
 
@@ -790,6 +830,89 @@ class DoctorDashboardViewModel @Inject constructor(
                 emptySet<String>() to "No se pudo validar la sala de telemedicina."
             },
         )
+    }
+
+    fun clearWhatsAppPhoneError() {
+        _uiState.update { it.copy(whatsAppPhoneError = null) }
+    }
+
+    fun saveWhatsAppPhone(
+        rawPhone: String,
+        onSaved: () -> Unit = {},
+    ) {
+        val current = _uiState.value
+        if (current.isSavingWhatsAppPhone) return
+        val normalized = normalizeDoctorWhatsAppPhone(rawPhone)
+        val isBrazil = current.doctorProfile?.countryCode == "BR"
+        if (normalized == null) {
+            _uiState.update {
+                it.copy(
+                    whatsAppPhoneError = if (isBrazil) {
+                        "Informe um número de WhatsApp válido (mínimo 8 dígitos)."
+                    } else {
+                        "Ingresá un número de WhatsApp válido (mínimo 8 dígitos)."
+                    },
+                )
+            }
+            return
+        }
+        val repo = profileRepository
+        if (repo == null) {
+            _uiState.update {
+                it.copy(
+                    whatsAppPhoneError = if (isBrazil) {
+                        "Não foi possível salvar o telefone agora."
+                    } else {
+                        "No se pudo guardar el teléfono ahora."
+                    },
+                )
+            }
+            return
+        }
+
+        _uiState.update { it.copy(isSavingWhatsAppPhone = true, whatsAppPhoneError = null) }
+        viewModelScope.launch {
+            val existingProfile = withTimeoutOrNull(5_000L) { repo.getProfile().getOrNull() }
+            val fallbackParts = current.userName.trim().split(Regex("\\s+")).filter(String::isNotBlank)
+            val firstName = existingProfile?.firstName?.trim()?.takeIf { it.isNotBlank() }
+                ?: fallbackParts.firstOrNull().orEmpty()
+            val lastName = existingProfile?.lastName?.trim()?.takeIf { it.isNotBlank() }
+                ?: fallbackParts.drop(1).joinToString(" ")
+
+            repo.updateProfile(
+                firstName = firstName,
+                lastName = lastName,
+                phone = normalized,
+            ).fold(
+                onSuccess = { updated ->
+                    _uiState.update { state ->
+                        state.copy(
+                            userPhone = updated.phone?.takeIf { it.isNotBlank() } ?: normalized,
+                            isSavingWhatsAppPhone = false,
+                            whatsAppPhoneError = null,
+                        )
+                    }
+                    onSaved()
+                },
+                onFailure = { error ->
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    SecureLog.warn("[DoctorDashboard] Failed saving doctor WhatsApp phone")
+                    _uiState.update {
+                        it.copy(
+                            isSavingWhatsAppPhone = false,
+                            whatsAppPhoneError = UiErrorMapper.map(
+                                error,
+                                if (isBrazil) {
+                                    "Não foi possível salvar o WhatsApp. Tente novamente."
+                                } else {
+                                    "No se pudo guardar el WhatsApp. Intentá nuevamente."
+                                },
+                            ),
+                        )
+                    }
+                },
+            )
+        }
     }
 
     fun reconfirmPresence() {

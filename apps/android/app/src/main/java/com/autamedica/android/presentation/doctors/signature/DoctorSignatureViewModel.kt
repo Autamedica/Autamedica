@@ -8,6 +8,7 @@ import com.autamedica.android.R
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.repository.DoctorVisualIdentityClient
 import com.autamedica.android.data.repository.DoctorVisualIdentityException
+import com.autamedica.android.data.repository.SssRefepsAutocompleteClient
 import com.autamedica.android.domain.model.DOCTOR_BRAZIL_UFS
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.DoctorAccessError
@@ -18,10 +19,13 @@ import com.autamedica.android.domain.model.DoctorProfileMissingException
 import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.RegulatoryJurisdictionCopy
 import com.autamedica.android.domain.model.isProvisionalLicense
+import com.autamedica.android.domain.model.isRealRefepsId
 import com.autamedica.android.domain.model.isValidBrazilianCpf
 import com.autamedica.android.domain.model.resolveRegulatoryJurisdiction
+import com.autamedica.android.domain.model.resolveSssAutocompleteCandidate
 import com.autamedica.android.domain.model.validateDoctorProfessionalProfileUpdate
 import com.autamedica.android.domain.repository.DoctorRepository
+import com.autamedica.android.domain.repository.ProfileRepository
 import com.autamedica.android.logging.SecureLog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.jan.supabase.SupabaseClient
@@ -88,6 +92,9 @@ data class DoctorSignatureState(
     val isSavingProfile: Boolean = false,
     @StringRes val profileSaveSuccessRes: Int? = null,
     @StringRes val profileSaveErrorRes: Int? = null,
+    val isLookingUpSssRefeps: Boolean = false,
+    val refepsAutocompletedFromSss: Boolean = false,
+    @StringRes val sssLookupStatusRes: Int? = null,
 ) {
     val professional: DoctorProfessionalProfileUpdate get() = DoctorProfessionalProfileUpdate(
         careCountry = careCountry.orEmpty(),
@@ -112,6 +119,8 @@ class DoctorSignatureViewModel @Inject constructor(
     private val securePreferences: SecurePreferences,
     private val visualIdentityClient: DoctorVisualIdentityClient,
     private val doctorRepository: DoctorRepository,
+    private val profileRepository: ProfileRepository? = null,
+    private val sssRefepsClient: SssRefepsAutocompleteClient? = null,
 ) : ViewModel() {
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -133,6 +142,23 @@ class DoctorSignatureViewModel @Inject constructor(
                     _state.value = DoctorSignatureState(isLoadingProfile = false, blockedAccess = DoctorAccess.resolve(userId, doctor))
                     return@launch
                 }
+                val persistedRefeps = doctor.refepsId.orEmpty()
+                val canonicalProfile = if (doctor.countryCode == "AR" && !isRealRefepsId(persistedRefeps)) {
+                    try {
+                        withTimeoutOrNull(5_000L) { profileRepository?.getProfile()?.getOrNull() }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                val sssSuggestedRefeps = resolveSssAutocompleteCandidate(
+                    doctor = doctor,
+                    sssMatriculaNacional = canonicalProfile?.sssMatriculaNacional,
+                    sssValidationStatusOverride = canonicalProfile?.sssValidationStatus,
+                )
                 val loaded = DoctorSignatureState(
                     isLoadingProfile = false,
                     doctorUserId = userId,
@@ -146,7 +172,7 @@ class DoctorSignatureViewModel @Inject constructor(
                     subspecialty = doctor.subspecialty.orEmpty(),
                     rqeNumber = doctor.rqeNumber.orEmpty(),
                     cpf = doctor.cpf.orEmpty(),
-                    refepsId = doctor.refepsId.orEmpty(),
+                    refepsId = persistedRefeps,
                     enrollmentEntity = doctor.enrollmentEntity.orEmpty(),
                     enrollmentJurisdiction = doctor.enrollmentJurisdiction.orEmpty(),
                     professionalAddress = doctor.professionalAddress.orEmpty(),
@@ -155,7 +181,17 @@ class DoctorSignatureViewModel @Inject constructor(
                     lastCheckedAt = doctor.lastCheckedAt,
                     files = doctor.credentialFiles,
                 )
-                _state.value = loaded.copy(savedProfessional = loaded.professional)
+                val savedSnapshot = loaded.professional
+                _state.value = if (sssSuggestedRefeps != null) {
+                    loaded.copy(
+                        refepsId = sssSuggestedRefeps,
+                        refepsAutocompletedFromSss = true,
+                        sssLookupStatusRes = R.string.doctor_refeps_sss_autocompleted,
+                        savedProfessional = savedSnapshot,
+                    )
+                } else {
+                    loaded.copy(savedProfessional = savedSnapshot)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (err: Exception) {
@@ -232,7 +268,104 @@ class DoctorSignatureViewModel @Inject constructor(
     }
 
     fun onRefepsIdChange(value: String) {
-        _state.update { it.copy(refepsId = value.take(64), profileSaveErrorRes = null, profileSaveSuccessRes = null) }
+        _state.update {
+            it.copy(
+                refepsId = value.take(64),
+                refepsAutocompletedFromSss = false,
+                sssLookupStatusRes = null,
+                profileSaveErrorRes = null,
+                profileSaveSuccessRes = null,
+            )
+        }
+    }
+
+    /**
+     * Looks up the Argentine doctor's REFEPS code from SSS when available
+     * (first from persisted SSS-validated profile metadata, then live public SSS datastore).
+     * Never overwrites an already-saved real REFEPS code unless explicitly cleared, and
+     * requires the doctor to save via `/api/profiles/doctors` to persist.
+     */
+    fun autocompleteRefepsFromSss(dni: String = "") {
+        val current = _state.value
+        if (current.careCountry == "BR" || current.isLoadingProfile || current.isSavingProfile || current.isLookingUpSssRefeps) {
+            return
+        }
+        val cleanDni = dni.filter(Char::isDigit).takeIf { it.length in 7..9 }
+        val cleanLicense = current.licenseNumber.trim().takeIf { it.length >= 3 && !it.isProvisionalLicense() }
+        if (cleanDni == null && cleanLicense == null) {
+            _state.update { it.copy(sssLookupStatusRes = R.string.doctor_refeps_sss_missing_input) }
+            return
+        }
+
+        _state.update { it.copy(isLookingUpSssRefeps = true, sssLookupStatusRes = null) }
+
+        viewModelScope.launch {
+            val sssResult = sssRefepsClient?.lookupByDniOrLicense(
+                dni = cleanDni,
+                licenseNumber = cleanLicense,
+            )
+            val liveMatch = sssResult?.getOrNull()
+            if (liveMatch != null && isRealRefepsId(liveMatch.refepsCode)) {
+                _state.update { state ->
+                    state.copy(
+                        isLookingUpSssRefeps = false,
+                        refepsId = liveMatch.refepsCode.take(64),
+                        specialty = if (state.specialty.isBlank() && !liveMatch.profession.isNullOrBlank()) {
+                            liveMatch.profession
+                        } else {
+                            state.specialty
+                        },
+                        refepsAutocompletedFromSss = true,
+                        sssLookupStatusRes = R.string.doctor_refeps_sss_autocompleted,
+                        profileSaveErrorRes = null,
+                        profileSaveSuccessRes = null,
+                    )
+                }
+                return@launch
+            }
+
+            // Fallback to persisted SSS-validated matricula_nacional if public lookup returned empty.
+            val persistedCandidate = try {
+                withTimeoutOrNull(4_000L) {
+                    val user = profileRepository?.getProfile()?.getOrNull()
+                    if (user?.sssValidationStatus.equals("valid", ignoreCase = true)) {
+                        user?.sssMatriculaNacional?.trim()?.takeIf(::isRealRefepsId)
+                    } else {
+                        null
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+
+            if (persistedCandidate != null) {
+                _state.update { state ->
+                    state.copy(
+                        isLookingUpSssRefeps = false,
+                        refepsId = persistedCandidate.take(64),
+                        refepsAutocompletedFromSss = true,
+                        sssLookupStatusRes = R.string.doctor_refeps_sss_autocompleted,
+                        profileSaveErrorRes = null,
+                        profileSaveSuccessRes = null,
+                    )
+                }
+                return@launch
+            }
+
+            val statusRes = if (sssResult?.isFailure == true) {
+                R.string.doctor_refeps_sss_unavailable
+            } else {
+                R.string.doctor_refeps_sss_not_found
+            }
+            _state.update {
+                it.copy(
+                    isLookingUpSssRefeps = false,
+                    sssLookupStatusRes = statusRes,
+                )
+            }
+        }
     }
 
     fun onEnrollmentEntityChange(value: String) {
@@ -358,6 +491,8 @@ class DoctorSignatureViewModel @Inject constructor(
                         it.copy(
                             isSavingProfile = false,
                             savedProfessional = current.professional,
+                            refepsAutocompletedFromSss = false,
+                            sssLookupStatusRes = null,
                             sisaValidated = false,
                             validationStatus = null,
                             validationMessage = null,
@@ -521,6 +656,24 @@ class DoctorSignatureViewModel @Inject constructor(
                     "exempt" -> R.string.signature_status_exempt
                     else -> R.string.signature_status_unverified
                 }
+                val autofilledRefeps = if (verified && !isRealRefepsId(_state.value.refepsId)) {
+                    val fromProfile = try {
+                        withTimeoutOrNull(4_000L) {
+                            profileRepository?.getProfile()?.getOrNull()?.sssMatriculaNacional
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }?.trim()?.takeIf(::isRealRefepsId)
+                    fromProfile ?: sssRefepsClient
+                        ?.lookupByDniOrLicense(dni = normalizedDocument, licenseNumber = normalizedLicense)
+                        ?.getOrNull()
+                        ?.refepsCode
+                        ?.takeIf(::isRealRefepsId)
+                } else {
+                    null
+                }
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -529,6 +682,9 @@ class DoctorSignatureViewModel @Inject constructor(
                         validationMessage = null,
                         validationMessageRes = messageRes,
                         lastCheckedAt = parsedDto.data?.checkedAt,
+                        refepsId = autofilledRefeps ?: it.refepsId,
+                        refepsAutocompletedFromSss = if (autofilledRefeps != null) true else it.refepsAutocompletedFromSss,
+                        sssLookupStatusRes = if (autofilledRefeps != null) R.string.doctor_refeps_sss_autocompleted else it.sssLookupStatusRes,
                         errorMessage = if (verified) null else parsedDto.message ?: parsedDto.error ?: parsedDto.code,
                         errorMessageRes = if (verified) null else messageRes,
                     )

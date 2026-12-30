@@ -58,6 +58,7 @@ import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.common.AuTopAppBar
 import com.autamedica.android.presentation.dashboard.DoctorDashboardViewModel
 import com.autamedica.android.presentation.doctors.common.DoctorAccessPanel
+import com.autamedica.android.presentation.doctors.common.DoctorWhatsAppPhoneDialog
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.presentation.theme.AuBackground
@@ -87,6 +88,26 @@ fun ProfileScreen(
     val publicProfileState by publicProfileViewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.user
     var showPrivacy by remember { mutableStateOf(false) }
+    var showWhatsAppPhoneDialog by remember { mutableStateOf(false) }
+
+    if (showWhatsAppPhoneDialog) {
+        DoctorWhatsAppPhoneDialog(
+            initialPhone = uiState.user?.phone?.takeIf { it.isNotBlank() }
+                ?: doctorDashboardState.userPhone.orEmpty(),
+            isSaving = doctorDashboardState.isSavingWhatsAppPhone,
+            errorMessage = doctorDashboardState.whatsAppPhoneError,
+            onDismiss = {
+                doctorDashboardViewModel.clearWhatsAppPhoneError()
+                showWhatsAppPhoneDialog = false
+            },
+            onSave = { phone ->
+                doctorDashboardViewModel.saveWhatsAppPhone(phone) {
+                    viewModel.onPhoneChange(phone)
+                    showWhatsAppPhoneDialog = false
+                }
+            },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -109,6 +130,12 @@ fun ProfileScreen(
                 access = doctorDashboardState.access,
                 onRetry = doctorDashboardViewModel::refresh,
                 profileMode = true,
+                phone = uiState.user?.phone?.takeIf { it.isNotBlank() } ?: doctorDashboardState.userPhone,
+                sssMatriculaNacional = uiState.user?.sssMatriculaNacional ?: doctorDashboardState.sssMatriculaNacional,
+                onEditWhatsAppPhone = {
+                    doctorDashboardViewModel.clearWhatsAppPhoneError()
+                    showWhatsAppPhoneDialog = true
+                },
             )
 
             if (onNavigateToVademecumValidator != null) {

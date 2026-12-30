@@ -67,6 +67,8 @@ data class User(
     val lastName: String = "",
     val phone: String? = null,
     val avatarUrl: String? = null,
+    val sssValidationStatus: String? = null,
+    val sssMatriculaNacional: String? = null,
 ) {
     val displayName: String
         get() {

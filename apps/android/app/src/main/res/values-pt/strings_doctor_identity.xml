@@ -72,4 +72,68 @@
     <!-- Rótulos Adicionais no Perfil -->
     <string name="profile_doctor_rqe_label">RQE</string>
     <string name="profile_doctor_refeps_label">REFEPS</string>
+
+    <!-- Captura de Foto pela Câmera para Assinatura e Carimbo -->
+    <string name="doctor_visual_signature_take_photo">Tirar foto da assinatura</string>
+    <string name="doctor_visual_stamp_take_photo">Tirar foto do carimbo</string>
+    <string name="doctor_visual_camera_permission_denied">Precisamos de permissão da câmera para fotografar sua assinatura ou carimbo.</string>
+    <string name="doctor_visual_camera_unavailable">Não foi possível abrir a câmera neste aparelho. Tente escolher da galeria.</string>
+
+    <!-- Preenchimento REFEPS SSS (AR) -->
+    <string name="doctor_refeps_sss_autocomplete_cta">Preencher REFEPS via SSS</string>
+    <string name="doctor_refeps_sss_searching">Consultando SSS…</string>
+    <string name="doctor_refeps_sss_autocompleted">REFEPS encontrado no SSS. Revise e salve seus dados.</string>
+    <string name="doctor_refeps_sss_autocompleted_hint">Preenchido automaticamente via SSS. Salve para confirmar.</string>
+    <string name="doctor_refeps_sss_not_found">Não encontramos um código REFEPS automático no SSS. Você pode informá-lo manualmente.</string>
+    <string name="doctor_refeps_sss_unavailable">Não foi possível consultar o SSS agora. Informe manualmente ou tente novamente.</string>
+    <string name="doctor_refeps_sss_missing_input">Informe seu registro profissional ou documento antes de consultar.</string>
+
+    <!-- Checklist Pós-Cadastro de 3 Passos -->
+    <string name="doctor_activation_checklist_title">Ative sua conta médica</string>
+    <string name="doctor_activation_checklist_subtitle">Conclua estes 3 passos para atender e prescrever sem atrasos.</string>
+    <string name="doctor_activation_checklist_subtitle_done">Os 3 passos de ativação estão concluídos.</string>
+    <string name="doctor_activation_progress_ratio">%1$d de %2$d</string>
+    <string name="doctor_activation_capability_attend">Atender pacientes</string>
+    <string name="doctor_activation_capability_prescribe">Emitir receitas</string>
+    <string name="doctor_activation_capability_ready">Habilitado</string>
+    <string name="doctor_activation_capability_pending">Pendente de ativação</string>
+    <string name="doctor_activation_missing_prefix">Falta: %1$s</string>
+    <string name="doctor_activation_step_phone_title">1. Telefone WhatsApp</string>
+    <string name="doctor_activation_step_phone_pending">Informe seu WhatsApp para alertas e coordenação clínica</string>
+    <string name="doctor_activation_step_signature_stamp_title">2. Assinatura e carimbo (foto do celular)</string>
+    <string name="doctor_activation_step_signature_stamp_done">Assinatura e carimbo enviados</string>
+    <string name="doctor_activation_step_signature_stamp_pending">Tire uma foto ou desenhe sua assinatura e seu carimbo profissional</string>
+    <string name="doctor_activation_step_missing_stamp">Assinatura pronta · Falta foto do carimbo</string>
+    <string name="doctor_activation_step_missing_signature">Carimbo pronto · Falta sua assinatura</string>
+    <string name="doctor_activation_step_refeps_title">3. Código REFEPS (SSS)</string>
+    <string name="doctor_activation_step_refeps_done">REFEPS: %1$s</string>
+    <string name="doctor_activation_step_refeps_sss_ready">Disponível para preenchimento automático via SSS</string>
+    <string name="doctor_activation_step_refeps_pending">Preencha via SSS ou informe para emitir receitas</string>
+    <string name="doctor_activation_step_crm_cpf_title">3. CRM e CPF profissional</string>
+    <string name="doctor_activation_step_crm_cpf_done">CRM e CPF configurados</string>
+    <string name="doctor_activation_step_crm_cpf_pending">Complete seu CRM e CPF para emitir receitas via Memed</string>
+    <string name="doctor_activation_status_done">Pronto</string>
+    <string name="doctor_activation_status_partial">Em andamento</string>
+    <string name="doctor_activation_status_pending">Pendente</string>
+    <string name="doctor_activation_gap_phone">WhatsApp</string>
+    <string name="doctor_activation_gap_license">registro</string>
+    <string name="doctor_activation_gap_crm">CRM/UF</string>
+    <string name="doctor_activation_gap_specialty">especialidade</string>
+    <string name="doctor_activation_gap_identity">documento</string>
+    <string name="doctor_activation_gap_degree">diploma</string>
+    <string name="doctor_activation_gap_signature">assinatura</string>
+    <string name="doctor_activation_gap_stamp">carimbo</string>
+    <string name="doctor_activation_gap_refeps">REFEPS</string>
+    <string name="doctor_activation_gap_address">endereço profissional</string>
+    <string name="doctor_activation_gap_cpf">CPF</string>
+    <string name="doctor_activation_gap_admin_review">aprovação clínica</string>
+    <string name="doctor_activation_gap_irregular">revisão de credenciais</string>
+    <string name="doctor_activation_phone_dialog_title">Telefone WhatsApp</string>
+    <string name="doctor_activation_phone_dialog_subtitle">Usamos para avisos de plantão e suporte operacional. Não é exibido publicamente.</string>
+    <string name="doctor_activation_phone_input_label">Número de WhatsApp</string>
+    <string name="doctor_activation_phone_input_placeholder">+55 11 91234 5678</string>
+    <string name="doctor_activation_phone_save_cta">Salvar WhatsApp</string>
+    <string name="doctor_activation_next_steps_title">Próximos 3 passos de ativação</string>
+    <string name="doctor_activation_next_steps_summary_ar">1. Confirme seu WhatsApp · 2. Tire foto da assinatura e do carimbo · 3. Preencha seu REFEPS para emitir receitas.</string>
+    <string name="doctor_activation_next_steps_summary_br">1. Confirme seu WhatsApp · 2. Tire foto da assinatura e do carimbo · 3. Complete seu CRM e CPF para emitir receitas.</string>
 </resources>

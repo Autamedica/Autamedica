@@ -1,5 +1,7 @@
 package com.autamedica.android.presentation.doctors.signature
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas as AndroidCanvas
@@ -11,9 +13,15 @@ import android.webkit.MimeTypeMap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.autamedica.android.R
 import com.autamedica.android.domain.model.MAX_DOCTOR_VISUAL_ASSET_BYTES
 import com.autamedica.android.domain.model.normalizeDoctorVisualAssetMime
@@ -21,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -196,4 +205,100 @@ internal fun rememberDoctorVisualAssetPickerLauncher(
     }
 
     return { launcher.launch("image/*") }
+}
+
+/**
+ * Captures a fresh photo of the doctor's physical signature or rubber stamp
+ * directly from the phone camera, compresses it to `<= 500 KB`, and removes
+ * the temporary cache file immediately afterwards.
+ */
+@Composable
+internal fun rememberDoctorCameraPhotoLauncher(
+    onCaptured: (bytes: ByteArray, mimeType: String) -> Unit,
+    onError: (errorRes: Int) -> Unit,
+): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingFile by remember { mutableStateOf<File?>(null) }
+
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { saved ->
+        val captureFile = pendingFile
+        pendingFile = null
+        if (!saved || captureFile == null) {
+            runCatching { captureFile?.delete() }
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            val prepared = withContext(Dispatchers.IO) {
+                try {
+                    val rawBytes = runCatching { captureFile.readBytes() }.getOrNull()
+                    if (rawBytes == null || rawBytes.isEmpty()) {
+                        return@withContext Result.failure<Pair<ByteArray, String>>(
+                            IllegalArgumentException("invalid_image_format"),
+                        )
+                    }
+                    val fitted = prepareDoctorVisualAssetBytes(rawBytes, "image/jpeg")
+                        ?: return@withContext Result.failure<Pair<ByteArray, String>>(
+                            IllegalArgumentException("image_too_large"),
+                        )
+                    Result.success(fitted)
+                } finally {
+                    runCatching { captureFile.delete() }
+                }
+            }
+
+            prepared.fold(
+                onSuccess = { (bytes, mime) -> onCaptured(bytes, mime) },
+                onFailure = { err ->
+                    val errorRes = when (err.message) {
+                        "image_too_large" -> R.string.doctor_visual_asset_error_too_large
+                        else -> R.string.doctor_visual_asset_error_format
+                    }
+                    onError(errorRes)
+                },
+            )
+        }
+    }
+
+    val launchCamera: () -> Unit = {
+        runCatching {
+            val captureDir = File(context.cacheDir, "doctor_visual_captures").apply { mkdirs() }
+            val file = File.createTempFile("doctor_visual_", ".jpg", captureDir)
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file,
+            )
+            pendingFile = file
+            takePictureLauncher.launch(uri)
+        }.onFailure {
+            runCatching { pendingFile?.delete() }
+            pendingFile = null
+            onError(R.string.doctor_visual_camera_unavailable)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            launchCamera()
+        } else {
+            onError(R.string.doctor_visual_camera_permission_denied)
+        }
+    }
+
+    return {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            launchCamera()
+        } else {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
 }

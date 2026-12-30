@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.domain.model.DoctorCredential
+import com.autamedica.android.presentation.doctors.common.DOCTOR_SIGNATURE_SECTION_VISUAL_ASSETS
 import com.autamedica.android.presentation.doctors.common.DoctorClinicalRoute
 import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
+import com.autamedica.android.presentation.doctors.common.LocalDoctorSignatureSectionNavigator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import android.os.Bundle
@@ -100,7 +102,13 @@ fun AppNavHost(
             navController.navigate(Route.DoctorSignature(item.name)) { launchSingleTop = true }
         }
     }
-    CompositionLocalProvider(LocalDoctorCredentialEditor provides edit) {
+    val openSignatureSection: (String) -> Unit = { section ->
+        navController.navigate(Route.DoctorSignature(section)) { launchSingleTop = true }
+    }
+    CompositionLocalProvider(
+        LocalDoctorCredentialEditor provides edit,
+        LocalDoctorSignatureSectionNavigator provides openSignatureSection,
+    ) {
         AppDestinations(navController, startDestination, isInPipMode, modifier, onSessionChanged)
     }
 }
@@ -552,6 +560,7 @@ private fun AppDestinations(
             val section = entry.toRoute<Route.DoctorSignature>().section
             com.autamedica.android.presentation.doctors.signature.DoctorSignatureScreen(
                 selectedCredential = DoctorCredential.entries.find { it.name == section },
+                showVisualAssetsOnly = section == DOCTOR_SIGNATURE_SECTION_VISUAL_ASSETS,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
