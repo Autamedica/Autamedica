@@ -421,6 +421,7 @@ class DoctorAgendaViewModelTest {
             type = AppointmentType.TELEMEDICINE,
             status = AppointmentStatus.CONFIRMED,
             notes = "Consulta pagada",
+            meetingUrl = null,
         )
         appointmentRepository.appointments.add(paidAppointment)
 
@@ -451,6 +452,7 @@ class DoctorAgendaViewModelTest {
             type = AppointmentType.TELEMEDICINE,
             status = AppointmentStatus.CONFIRMED,
             notes = "Turno confirmado por pago",
+            meetingUrl = null,
         )
         appointmentRepository.appointmentsById[paidAppointment.id] = paidAppointment
 
