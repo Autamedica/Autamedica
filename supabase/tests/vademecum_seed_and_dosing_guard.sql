@@ -1,17 +1,17 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
---   1. The seed migrations load 78 chapters (19 completed_validated: APP-02, CH-14, CH-18, CH-22,
---      CH-25, CH-29, CH-30, CH-36, CH-42, CH-43, CH-44, CH-50, CH-51, CH-53, CH-57, CH-58, CH-59, CH-60, CH-73; 35 in_progress partial chapters) and 693 active
---      ingredients (691 validated_monograph: 588 with nonblank dosing text [425 Goodman 14e
---      + 151 FDA label + 8 DailyMed + 4 ANVISA bula] and 103 NULL; plus 2 non-prescribable
+--   1. The seed migrations load 78 chapters (21 completed_validated: APP-02, CH-14, CH-18, CH-22,
+--      CH-25, CH-29, CH-30, CH-36, CH-42, CH-43, CH-44, CH-50, CH-51, CH-53, CH-57, CH-58, CH-59, CH-60, CH-73, CH-74, CH-75; 35 in_progress partial chapters) and 784 active
+--      ingredients (782 validated_monograph: 641 with nonblank dosing text [444 Goodman 14e
+--      + 185 FDA label + 8 DailyMed + 4 ANVISA bula] and 141 NULL; plus 2 non-prescribable
 --      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
 --      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
---      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 394 remain pending
---      (287 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 15 CH-50 + 21 CH-44 + 10 CH-53 + 18 CH-29 + 9 CH-25 + 22 CH-22 + 30 CH-43 + 28 CH-51 + 20 CH-73] + 107 blocked
---      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 2 CH-50 + 16 CH-44 + 4 CH-53 + 13 CH-29 + 4 CH-25 + 8 CH-22 + 3 CH-43 + 5 CH-51 + 5 CH-73]; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-73 new rows published).
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 485 remain pending
+--      (340 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 15 CH-50 + 21 CH-44 + 10 CH-53 + 18 CH-29 + 9 CH-25 + 22 CH-22 + 30 CH-43 + 28 CH-51 + 20 CH-73 + 29 CH-74 + 24 CH-75] + 145 blocked
+--      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 2 CH-50 + 16 CH-44 + 4 CH-53 + 13 CH-29 + 4 CH-25 + 8 CH-22 + 3 CH-43 + 5 CH-51 + 5 CH-73 + 6 CH-74 + 32 CH-75]; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-73/CH-74/CH-75 new rows published).
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
---      dosing_source tracks 'Goodman 14e' (425), 'FDA label' (151), 'DailyMed' (8),
---      'ANVISA bula' (4), and NULL (105), INT-T181-A5-065 QTc safety fix is present, and
+--      dosing_source tracks 'Goodman 14e' (444), 'FDA label' (185), 'DailyMed' (8),
+--      'ANVISA bula' (4), and NULL (143), INT-T181-A5-065 QTc safety fix is present, and
 --      PK classifier families + interaction_trigger fire live Guardia alerts without leaking
 --      triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
@@ -73,7 +73,7 @@ BEGIN
   INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 19 OR v_chapters_in_progress <> 35 OR v_chapters_published <> 0 THEN
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 21 OR v_chapters_in_progress <> 35 OR v_chapters_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
       v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
@@ -98,11 +98,11 @@ BEGIN
   INTO v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 693
-     OR v_ing_val <> 691
+  IF v_ing_total <> 784
+     OR v_ing_val <> 782
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 588
-     OR v_ing_no_dosing <> 103
+     OR v_ing_with_dosing <> 641
+     OR v_ing_no_dosing <> 141
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -128,7 +128,7 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 425 OR v_src_fda <> 151 OR v_src_dailymed <> 8 OR v_src_anvisa <> 4 OR v_src_null <> 105 THEN
+  IF v_src_goodman <> 444 OR v_src_fda <> 185 OR v_src_dailymed <> 8 OR v_src_anvisa <> 4 OR v_src_null <> 143 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
   END IF;
@@ -171,6 +171,41 @@ BEGIN
   IF (
     SELECT count(*)
     FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-BIMATOPROST', 'DRG-TROPICAMIDA', 'DRG-AFLIBERCEPT', 'DRG-RANIBIZUMAB', 'DRG-FLUOCINOLONA')
+      AND primary_chapter_id = 'CH-74'
+      AND dosing_source = 'Goodman 14e'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 5 THEN
+    RAISE EXCEPTION 'FAIL: CH-74 Goodman drugs must be seeded pending_clinical_approval with dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-LATANOPROST', 'DRG-DORZOLAMIDA', 'DRG-NETARSUDIL', 'DRG-LEVOBUNOLOL', 'DRG-LOTEPREDNOL', 'DRG-LIFITEGRAST', 'DRG-NATAMICINA', 'DRG-VERTEPORFINA')
+      AND primary_chapter_id = 'CH-74'
+      AND dosing_source = 'FDA label'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 8 THEN
+    RAISE EXCEPTION 'FAIL: CH-74 openFDA fallback drugs must be seeded pending_clinical_approval with FDA label dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-RIPASUDIL', 'DRG-LODOXAMIDA', 'DRG-OCRIPLASMINA', 'DRG-HIDROXIANFETAMINA', 'DRG-ANTAZOLINA', 'DRG-PROPAMIDINA')
+      AND guardia_adult_dosing IS NULL
+      AND dosing_source IS NULL
+      AND publication_status = 'pending_clinical_approval'
+  ) <> 6 THEN
+    RAISE EXCEPTION 'FAIL: 6 CH-74 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
     WHERE id IN ('DRG-INSULINA-REGULAR', 'DRG-GLIMEPIRIDA', 'DRG-PIOGLITAZONA', 'DRG-CANAGLIFLOZINA', 'DRG-GLUCAGON', 'DRG-DIAZOXIDO')
       AND primary_chapter_id = 'CH-51'
       AND dosing_source = 'Goodman 14e'
@@ -201,6 +236,41 @@ BEGIN
       AND publication_status = 'pending_clinical_approval'
   ) <> 5 THEN
     RAISE EXCEPTION 'FAIL: 5 CH-51 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-ISOTRETINOINA', 'DRG-ACITRETINA', 'DRG-BEXAROTENO', 'DRG-CALCIPOTRIOL', 'DRG-METOXSALENO', 'DRG-MAFENIDA', 'DRG-BIMEKIZUMAB', 'DRG-TRALOKINUMAB')
+      AND primary_chapter_id = 'CH-75'
+      AND dosing_source = 'Goodman 14e'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 8 THEN
+    RAISE EXCEPTION 'FAIL: CH-75 Goodman drugs must be seeded pending_clinical_approval with dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-CLOBETASOL', 'DRG-HALOBETASOL', 'DRG-TAZAROTENO', 'DRG-SARECICLINA', 'DRG-PERMETRINA', 'DRG-APREMILAST', 'DRG-DEUCRAVACITINIB', 'DRG-LEBRIKIZUMAB')
+      AND primary_chapter_id = 'CH-75'
+      AND dosing_source = 'FDA label'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 8 THEN
+    RAISE EXCEPTION 'FAIL: CH-75 openFDA fallback drugs must be seeded pending_clinical_approval with FDA label dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE primary_chapter_id = 'CH-75'
+      AND guardia_adult_dosing IS NULL
+      AND dosing_source IS NULL
+      AND publication_status = 'pending_clinical_approval'
+  ) <> 32 THEN
+    RAISE EXCEPTION 'FAIL: 32 CH-75 qualitative/withdrawn blocked drugs must retain NULL dosing/source and pending_clinical_approval';
   END IF;
 
   IF NOT EXISTS (
@@ -2984,7 +3054,406 @@ END $search_checks_post_ch51$;
 
 RESET ROLE;
 
--- 7n. Approve CH-73 as service_role inside rollback-only test transaction and verify exact 20 published
+-- 7n. Approve CH-74 (#1471) as service_role inside rollback-only test transaction and verify exact 29 published
+--     (9 Goodman 14e + 20 FDA label; excluding 6 NULL-dosing blocked rows: Ripasudil, Lodoxamida,
+--     Ocriplasmina, Hidroxianfetamina, Antazolina, Propamidina), plus search visibility, zero leak
+--     of blocked CH-74 monographs, and live Guardia alerts carrying the 6 #1431 medical action labels.
+DO $approve_ch74$
+DECLARE
+  v_r74 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r74 := public.approve_vademecum_publication('CH-74', 'approved_published', 'CI contract test CH-74', NULL);
+
+  IF (v_r74 -> 'updated_counts' ->> 'families')::int <> 6
+     OR (v_r74 -> 'updated_counts' ->> 'active_ingredients')::int <> 29
+     OR (v_r74 -> 'updated_counts' ->> 'interactions')::int <> 45
+     OR (v_r74 -> 'updated_counts' ->> 'patient_context_rules')::int <> 20
+     OR (v_r74 -> 'updated_counts' ->> 'adverse_reactions')::int <> 18
+     OR (v_r74 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 12
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-74 unexpected approval counts: %', v_r74;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 493 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-74 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-RIPASUDIL', 'DRG-LODOXAMIDA', 'DRG-OCRIPLASMINA', 'DRG-HIDROXIANFETAMINA', 'DRG-ANTAZOLINA', 'DRG-PROPAMIDINA')
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing IS NULL
+  ) <> 6 THEN
+    RAISE EXCEPTION 'FAIL: 6 CH-74 blocked drugs must remain pending with NULL dosing';
+  END IF;
+END $approve_ch74$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch74$
+DECLARE
+  v_lat_n int;
+  v_afli_n int;
+  v_dorz_n int;
+  v_levo_n int;
+  v_ch74_blocked_leak int;
+  v_eval_nata_diflu jsonb;
+  v_eval_lat_trav jsonb;
+  v_eval_dorz_tim jsonb;
+  v_eval_levo_salb jsonb;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_lat_n
+  FROM public.search_vademecum_ingredients('latanoprost', 10, false)
+  WHERE id = 'DRG-LATANOPROST' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_afli_n
+  FROM public.search_vademecum_ingredients('aflibercept', 10, false)
+  WHERE id = 'DRG-AFLIBERCEPT' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_dorz_n
+  FROM public.search_vademecum_ingredients('dorzolamida', 10, false)
+  WHERE id = 'DRG-DORZOLAMIDA' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_levo_n
+  FROM public.search_vademecum_ingredients('levobunolol', 10, false)
+  WHERE id = 'DRG-LEVOBUNOLOL' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_ch74_blocked_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('ripasudil', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('lodoxamida', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('ocriplasmina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('hidroxianfetamina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('antazolina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('propamidina', 20, false)
+  ) s
+  WHERE s.id IN ('DRG-RIPASUDIL', 'DRG-LODOXAMIDA', 'DRG-OCRIPLASMINA', 'DRG-HIDROXIANFETAMINA', 'DRG-ANTAZOLINA', 'DRG-PROPAMIDINA')
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_lat_n <> 1 OR v_afli_n <> 1 OR v_dorz_n <> 1 OR v_levo_n <> 1 OR v_ch74_blocked_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-74 search check failed lat=%, afli=%, dorz=%, levo=%, blocked_leak=%',
+      v_lat_n, v_afli_n, v_dorz_n, v_levo_n, v_ch74_blocked_leak;
+  END IF;
+
+  v_eval_nata_diflu := public.evaluate_treatment_guardia(
+    '["DRG-NATAMICINA"]'::jsonb,
+    '["DRG-DIFLUPREDNATO"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_nata_diflu -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH74-034'
+      AND i ->> 'severity_tier' = 'contraindicated'
+      AND i ->> 'action_now' LIKE 'NO DAR — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Natamicina + Difluprednato must trigger INT-CH74-034 contraindicated NO DAR (eval=%)', v_eval_nata_diflu;
+  END IF;
+
+  v_eval_lat_trav := public.evaluate_treatment_guardia(
+    '["DRG-LATANOPROST"]'::jsonb,
+    '["DRG-TRAVOPROST"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_lat_trav -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH74-012'
+      AND i ->> 'severity_tier' = 'major_action_required'
+      AND i ->> 'action_now' LIKE 'NO SIRVE — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Latanoprost + Travoprost must trigger INT-CH74-012 major_action_required NO SIRVE (eval=%)', v_eval_lat_trav;
+  END IF;
+
+  v_eval_dorz_tim := public.evaluate_treatment_guardia(
+    '["DRG-DORZOLAMIDA"]'::jsonb,
+    '["DRG-TIMOLOL"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_dorz_tim -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH74-024'
+      AND i ->> 'severity_tier' = 'moderate_monitor'
+      AND i ->> 'action_now' LIKE 'SEPARAR HORARIOS — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Dorzolamida + Timolol must trigger INT-CH74-024 moderate_monitor SEPARAR HORARIOS (eval=%)', v_eval_dorz_tim;
+  END IF;
+
+  v_eval_levo_salb := public.evaluate_treatment_guardia(
+    '["DRG-LEVOBUNOLOL"]'::jsonb,
+    '["DRG-SALBUTAMOL"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_levo_salb -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH74-002'
+      AND i ->> 'severity_tier' = 'major_action_required'
+      AND i ->> 'action_now' LIKE 'EVITAR — %'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Levobunolol + Salbutamol must trigger INT-CH74-002 major_action_required EVITAR (eval=%)', v_eval_levo_salb;
+  END IF;
+END $search_checks_post_ch74$;
+
+RESET ROLE;
+
+-- 7o. Approve CH-75 (#1472) as service_role inside rollback-only test transaction and verify exact 24 published
+--     (10 Goodman + 14 FDA label; excluding 32 NULL-dosing qualitative/withdrawn blocked rows),
+--     plus search visibility, zero leak of blocked CH-75 monographs, and live dermatologic Guardia
+--     alerts (Isotretinoina x Doxiciclina [NO DAR], Bexaroteno x Claritromicina [EVITAR],
+--     Mafenida x Acetazolamida [EVITAR], Sareciclina x Warfarina [AJUSTAR DOSIS],
+--     Sareciclina x Hidroxido Al/Mg [SEPARAR HORARIOS], Bexaroteno x Dexametasona [VIGILAR]).
+DO $approve_ch75$
+DECLARE
+  v_r75 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r75 := public.approve_vademecum_publication('CH-75', 'approved_published', 'CI contract test CH-75', NULL);
+
+  IF (v_r75 -> 'updated_counts' ->> 'families')::int <> 12
+     OR (v_r75 -> 'updated_counts' ->> 'active_ingredients')::int <> 24
+     OR (v_r75 -> 'updated_counts' ->> 'interactions')::int <> 45
+     OR (v_r75 -> 'updated_counts' ->> 'patient_context_rules')::int <> 26
+     OR (v_r75 -> 'updated_counts' ->> 'adverse_reactions')::int <> 20
+     OR (v_r75 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 14
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-75 unexpected approval counts: %', v_r75;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 517 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-75 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE primary_chapter_id = 'CH-75'
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing IS NULL
+  ) <> 32 THEN
+    RAISE EXCEPTION 'FAIL: 32 CH-75 blocked drugs must remain pending with NULL dosing';
+  END IF;
+END $approve_ch75$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch75$
+DECLARE
+  v_iso_n int;
+  v_aci_n int;
+  v_clob_n int;
+  v_calc_n int;
+  v_apre_n int;
+  v_ch75_blocked_leak int;
+  v_eval_iso_doxy jsonb;
+  v_eval_bex_clari jsonb;
+  v_eval_maf_acet jsonb;
+  v_eval_sar_warf jsonb;
+  v_eval_sar_antac jsonb;
+  v_eval_bex_dexa jsonb;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_iso_n
+  FROM public.search_vademecum_ingredients('isotretinoina', 10, false)
+  WHERE id = 'DRG-ISOTRETINOINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_aci_n
+  FROM public.search_vademecum_ingredients('acitretina', 10, false)
+  WHERE id = 'DRG-ACITRETINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_clob_n
+  FROM public.search_vademecum_ingredients('clobetasol', 10, false)
+  WHERE id = 'DRG-CLOBETASOL' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_calc_n
+  FROM public.search_vademecum_ingredients('calcipotriol', 10, false)
+  WHERE id = 'DRG-CALCIPOTRIOL' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_apre_n
+  FROM public.search_vademecum_ingredients('apremilast', 10, false)
+  WHERE id = 'DRG-APREMILAST' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_ch75_blocked_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('lindano', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('mebutato', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('mequinol', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('monobenzona', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('adapaleno', 20, false)
+  ) s
+  WHERE s.id IN ('DRG-LINDANO', 'DRG-MEBUTATO-DE-INGENOL', 'DRG-MEQUINOL', 'DRG-MONOBENZONA', 'DRG-ADAPALENO')
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_iso_n <> 1 OR v_aci_n <> 1 OR v_clob_n <> 1 OR v_calc_n <> 1 OR v_apre_n <> 1 OR v_ch75_blocked_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-75 search check failed iso=%, aci=%, clob=%, calc=%, apre=%, blocked_leak=%',
+      v_iso_n, v_aci_n, v_clob_n, v_calc_n, v_apre_n, v_ch75_blocked_leak;
+  END IF;
+
+  v_eval_iso_doxy := public.evaluate_treatment_guardia(
+    '["DRG-ISOTRETINOINA"]'::jsonb,
+    '["DRG-DOXICICLINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_iso_doxy -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH75-001'
+      AND i ->> 'severity_tier' = 'contraindicated'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Isotretinoina + Doxiciclina must trigger INT-CH75-001 contraindicated (eval=%)', v_eval_iso_doxy;
+  END IF;
+
+  v_eval_bex_clari := public.evaluate_treatment_guardia(
+    '["DRG-BEXAROTENO"]'::jsonb,
+    '["DRG-CLARITROMICINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_bex_clari -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH75-011'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Bexaroteno + Claritromicina must trigger INT-CH75-011 major_action_required (eval=%)', v_eval_bex_clari;
+  END IF;
+
+  v_eval_maf_acet := public.evaluate_treatment_guardia(
+    '["DRG-MAFENIDA"]'::jsonb,
+    '["DRG-ACETAZOLAMIDA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_maf_acet -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH75-038'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Mafenida + Acetazolamida must trigger INT-CH75-038 major_action_required (eval=%)', v_eval_maf_acet;
+  END IF;
+
+  v_eval_sar_warf := public.evaluate_treatment_guardia(
+    '["DRG-SARECICLINA"]'::jsonb,
+    '["DRG-WARFARINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_sar_warf -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH75-042'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Sareciclina + Warfarina must trigger INT-CH75-042 major_action_required (eval=%)', v_eval_sar_warf;
+  END IF;
+
+  v_eval_sar_antac := public.evaluate_treatment_guardia(
+    '["DRG-SARECICLINA"]'::jsonb,
+    '["DRG-HIDROXIDO-AL-MG"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_sar_antac -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH75-041'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Sareciclina + Hidroxido Al/Mg must trigger INT-CH75-041 major_action_required (eval=%)', v_eval_sar_antac;
+  END IF;
+
+  v_eval_bex_dexa := public.evaluate_treatment_guardia(
+    '["DRG-BEXAROTENO"]'::jsonb,
+    '["DRG-DEXAMETASONA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_bex_dexa -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH75-015'
+      AND i ->> 'severity_tier' = 'moderate_monitor'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Bexaroteno + Dexametasona must trigger INT-CH75-015 moderate_monitor (eval=%)', v_eval_bex_dexa;
+  END IF;
+END $search_checks_post_ch75$;
+
+RESET ROLE;
+
+-- 7p. Approve CH-73 (#1469) as service_role inside rollback-only test transaction and verify exact 20 published
 --     (12 Goodman 14e + 8 FDA label; excluding 5 NULL-dosing blocked rows: Histrelina, Buserelina,
 --     Abarelix, Aminoglutetimida, Formestano), plus search visibility, zero leak of blocked CH-73
 --     monographs, and live #1431 action-label Guardia alerts.
@@ -3025,7 +3494,7 @@ BEGIN
   WHERE monograph_status = 'stub_from_cross_reference'
     AND publication_status = 'approved_published';
 
-  IF v_published_total <> 484 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+  IF v_published_total <> 537 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: CH-73 post-approval invariant violated total=%, no_dosing=%, stubs=%',
       v_published_total, v_no_dosing_published, v_stubs_published;
   END IF;
@@ -3271,6 +3740,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-44 (#1356) + CH-59 (#1358) + CH-60 (#1359) + CH-50 (#1354) + CH-53 (#1357) + CH-29 (#1355) + CH-25 (#1379) + CH-22 (#1378) + CH-43 (#1380) + CH-51 (#1333) + CH-73 (#1469) seed & PK engine counts (693 entries: 691 validated_monograph + 2 interaction_trigger; 299 approved / 394 pending [287 dose-completed pending approval + 107 blocked; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-73 published]; 588 nonblank dosing / 103 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (425 Goodman + 151 FDA + 8 DailyMed + 4 ANVISA bula + 105 NULL), INT-T181-A5-065 QTc fix, CH-14 Bisoprolol, CH-18 Escitalopram, CH-59 approval/search, CH-60 Linezolid/IMAO/ATC, CH-44 LAMA/Roflumilast/Biologics/Zafirlukast-Warfarina, CH-50 Betametasona/Mifepristona/Cosintropina, CH-53 Famotidina/Vonoprazan/Sucralfato/NaHCO3/CaCO3 gaps, CH-29 Triple Whammy/Tolvaptan, CH-25 Cocaina-Adrenalina/Ropivacaina-Fluvoxamina/Bupivacaina-CYP3A4/4 blocked NULL, CH-22 Alprazolam/Triazolam/Flumazenil-Barbituricos/Tasimelteon/Secobarbital-Warfarina/8 blocked NULL, CH-43 Fexofenadina/Icatibant/Pitolisant/retirados bloqueados, CH-51 Insulinas/Sulfonilureas/TZD/GLP-1/DPP-4/SGLT2/Pramlintida/Colesevelam/Glucagon-Dasiglucagon/Diazoxido/5 blocked NULL & CH-73 SERM/SERD/IA/GnRH/Antiandrogenos-AR/Abiraterona/#1431 action labels/5 blocked NULL, PK families & triggers verified' AS result;
+SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-44 (#1356) + CH-59 (#1358) + CH-60 (#1359) + CH-50 (#1354) + CH-53 (#1357) + CH-29 (#1355) + CH-25 (#1379) + CH-22 (#1378) + CH-43 (#1380) + CH-51 (#1333) + CH-73 (#1469) + CH-74 (#1471) + CH-75 (#1472) seed & PK engine counts (784 entries: 782 validated_monograph + 2 interaction_trigger; 299 approved / 485 pending [340 dose-completed pending approval + 145 blocked; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-73/CH-74/CH-75 published]; 641 nonblank dosing / 141 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (444 Goodman + 185 FDA + 8 DailyMed + 4 ANVISA bula + 143 NULL), CH-73 SERM/SERD/IA/GnRH/Antiandrogenos-AR/Abiraterona/#1431 action labels/5 blocked NULL, CH-74 ocular pharmacology (prostaglandins, CAI, ROCK, ocular BB/alpha/antimuscarinics/steroids/NSAIDs, anti-VEGF, photodynamic, 6 #1431 action labels & 6 blocked NULL), CH-75 Retinoides/MTX dermatologico/Topicos absorcion sistemica/6 action labels/32 blocked NULL, PK families & triggers verified' AS result;
 
 ROLLBACK;

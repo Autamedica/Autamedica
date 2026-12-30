@@ -8,7 +8,7 @@
 --
 -- GOVERNANCE GUARD:
 --   * Every new/updated row stays in publication_status = 'pending_clinical_approval'.
---   * 0 rows approved or published; existing 299 published rows remain untouched.
+--   * 0 rows approved or published; existing published baseline (299 replay / 584 qx) remains untouched.
 --   * 5 blocked molecules (Histrelina, Buserelina, Abarelix, Aminoglutetimida,
 --     Formestano) keep guardia_adult_dosing = NULL and dosing_source = NULL
 --     (dose gate intact).
@@ -18,6 +18,20 @@ BEGIN;
 
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '120s';
+
+-- 0) Capture pre-existing approved_published baseline (299 in clean replay, 584 in qx).
+DO $capture_pub_baseline$
+DECLARE
+    v_pub_before int;
+BEGIN
+    SELECT count(*) INTO v_pub_before
+    FROM public.vademecum_active_ingredients
+    WHERE publication_status = 'approved_published';
+    IF v_pub_before NOT IN (299, 584) THEN
+        RAISE EXCEPTION 'CH-73 migration unexpected approved_published baseline before insert (expected 299 replay or 584 qx, got %)', v_pub_before;
+    END IF;
+    PERFORM set_config('autamedica.ch73_pub_before', v_pub_before::text, true);
+END $capture_pub_baseline$;
 
 -- 1) Update CH-73 chapter metadata (status='completed_validated', pending_clinical_approval).
 INSERT INTO public.vademecum_chapters (id, chapter_number, is_appendix, title, pdf_page_start, pdf_page_end, guardia_wave, guardia_domains, status, drugs_extracted, interactions_count, context_rules_count, adverse_rx_count, alternatives_count, validation_notes, bibliographic_ref, publication_status, content_hash) VALUES ('CH-73', 73, false, 'CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer', 2689, 2717, 'wave_2_specialty_clinical', ARRAY['farmacoterapia_clínica_especialidad']::text[], 'completed_validated', 25, 67, 24, 18, 12, 'Extracción completa verificada de Cap. 73 (pp. PDF 2689-2717, Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel; APP-01 pp. 2959-2960; Cap. 18 p. 629; Cap. 46 p. 1755; Cap. 48 pp. 1844-1845; Cap. 49 p. 1871): inventario real congelado en 25 principios activos primarios (0 previos + 25 nuevos: 12 con dosis adulta numérica en Goodman 14e [Tamoxifeno, Fulvestrant, Anastrozol, Letrozol, Exemestano, Degarelix, Relugolix, Enzalutamida, Apalutamida, Darolutamida, Bicalutamida, Acetato de abiraterona], 8 con NULL en Goodman rellenados estrictamente desde openFDA con set_id/fecha [Toremifeno, Acetato de megestrol, Leuprolida, Goserelina, Triptorelina, Cetrorelix, Nilutamida, Flutamida], y 5 bloqueados explícitamente en NULL [Histrelina (implante adulto Vantas discontinuado; única etiqueta FDA activa Supprelin LA es pediátrica), Buserelina (no comercializada en EE. UU.), Abarelix (retirado), Aminoglutetimida (en desuso), Formestano (en desuso)]), 7 familias nuevas (FAM-SERM-ONCOLOGICOS, FAM-SERD, FAM-INHIBIDORES-AROMATASA, FAM-AGONISTAS-GNRH, FAM-ANTAGONISTAS-GNRH, FAM-ANTIANDROGENOS-AR, FAM-INHIBIDORES-CYP17A1; reutiliza FAM-MODULADORES-UTERINOS-PROGESTAGENOS de CH-48 para Megestrol), 67 interacciones clasificadas con las 6 etiquetas de acción #1431 (NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) y condición en la misma línea, 24 reglas de contexto, 18 RAM y 12 alternativas terapéuticas. Fármacos existentes en otros capítulos (Prednisona/Dexametasona/Hidrocortisona CH-50, Ketoconazol CH-61, Finasterida CH-49, Everolimús CH-39, Ribociclib CH-71) se preservan intactos; Raloxifeno/Medroxiprogesterona (CH-48), Nafarelina (CH-46/CH-48), Dutasterida (CH-49) y Palbociclib/Abemaciclib/Alpelisib (CH-71) quedan diferidos a sus capítulos primarios sin duplicar. Todo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).', 'Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer, pp. PDF 2689–2717.', 'pending_clinical_approval', 'eea93b0e9e5fdf2a') ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, drugs_extracted = EXCLUDED.drugs_extracted, interactions_count = EXCLUDED.interactions_count, context_rules_count = EXCLUDED.context_rules_count, adverse_rx_count = EXCLUDED.adverse_rx_count, alternatives_count = EXCLUDED.alternatives_count, validation_notes = EXCLUDED.validation_notes, publication_status = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN 'pending_clinical_approval' ELSE public.vademecum_chapters.publication_status END, approved_by = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN NULL ELSE public.vademecum_chapters.approved_by END, approved_at = CASE WHEN public.vademecum_chapters.content_hash IS DISTINCT FROM EXCLUDED.content_hash AND public.vademecum_chapters.publication_status = 'approved_published' THEN NULL ELSE public.vademecum_chapters.approved_at END, content_hash = EXCLUDED.content_hash, updated_at = now();
@@ -197,6 +211,7 @@ DECLARE
     v_ch_ctx int;
     v_ch_adr int;
     v_ch_alt int;
+    v_pub_before int;
     v_pub_total int;
     v_new_pend int;
     v_new_goodman int;
@@ -218,10 +233,11 @@ BEGIN
             v_ch_status, v_ch_pub, v_ch_drugs, v_ch_ints, v_ch_ctx, v_ch_adr, v_ch_alt;
     END IF;
 
+    v_pub_before := current_setting('autamedica.ch73_pub_before')::int;
     SELECT count(*) INTO v_pub_total
     FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published';
-    IF v_pub_total <> 299 THEN
-        RAISE EXCEPTION 'CH-73 migration must publish 0 rows (expected 299 approved_published, got %)', v_pub_total;
+    IF v_pub_total <> v_pub_before OR v_pub_total NOT IN (299, 584) THEN
+        RAISE EXCEPTION 'CH-73 migration must publish 0 rows (expected unchanged baseline % [299 replay / 584 qx], got %)', v_pub_before, v_pub_total;
     END IF;
 
     SELECT

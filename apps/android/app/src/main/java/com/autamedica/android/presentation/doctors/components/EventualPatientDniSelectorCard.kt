@@ -137,6 +137,7 @@ fun EventualPatientDniSelectorCard(
     onLoadMore: () -> Unit = {},
     onRetrySearch: () -> Unit = {},
     isBrazil: Boolean = false,
+    compactSecondaryEventualMode: Boolean = false,
 ) {
     var showDniQuickForm by remember { mutableStateOf(false) }
     var dniInput by remember { mutableStateOf("") }
@@ -191,6 +192,104 @@ fun EventualPatientDniSelectorCard(
             },
             modifier = modifier,
         )
+    } else if (compactSecondaryEventualMode && !showDniQuickForm) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Xxs),
+        ) {
+            Surface(
+                shape = AutamedicaTokens.Shapes.Card,
+                color = AutamedicaTokens.Colors.Surface,
+                border = BorderStroke(
+                    AutamedicaTokens.Sizing.BorderHairline,
+                    AutamedicaTokens.Colors.BorderStrong,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = 48.dp)
+                    .clip(AutamedicaTokens.Shapes.Card)
+                    .semantics {
+                        role = Role.Button
+                        stateDescription = notSelectedStateText
+                    }
+                    .clickable { onExpandedChange(true) },
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = AutamedicaTokens.Spacing.Sm,
+                        vertical = AutamedicaTokens.Spacing.Xs,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AutamedicaTokens.Spacing.Sm),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(AutamedicaTokens.Colors.RxSurface),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isLoadingPatients) {
+                            AuSpinner(
+                                size = 16.dp,
+                                color = AutamedicaTokens.Colors.RxVivid,
+                                strokeWidth = 2.dp,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Person,
+                                contentDescription = null,
+                                tint = AutamedicaTokens.Colors.RxText,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isLoadingPatients) {
+                            stringResource(R.string.doctor_create_order_patient_loading)
+                        } else {
+                            stringResource(R.string.rx_flow_select_patient_compact)
+                        },
+                        style = AutamedicaTokens.Typography.BodyStrong,
+                        color = AutamedicaTokens.Colors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = AutamedicaTokens.Colors.RxText,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        showDniQuickForm = true
+                        onExpandedChange(false)
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isBrazil) R.string.rx_flow_eventual_cpf_secondary
+                            else R.string.rx_flow_eventual_dni_secondary,
+                        ),
+                        style = AutamedicaTokens.Typography.Caption,
+                        color = AutamedicaTokens.Colors.TextMuted,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
     } else {
         Surface(
             shape = RoundedCornerShape(AutamedicaTokens.Radius.Lg),

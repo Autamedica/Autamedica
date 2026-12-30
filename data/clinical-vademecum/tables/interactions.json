@@ -25793,6 +25793,2566 @@
     "validation_status": "validated"
   },
   {
+    "id": "INT-CH74-001",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Absorción sistémica nasolagrimal y betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-CALCIO-NO-DHP",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "La absorción nasolagrimal de levobunolol evita el primer paso hepático y suma depresión nodal AV e inotropismo negativo con verapamilo o diltiazem, causando bradicardia sintomática, bloqueo AV avanzado o hipotensión grave.",
+    "onset_window": "hours_days",
+    "action_now": "NO DAR — riesgo de bloqueo AV completo, bradicardia grave e insuficiencia cardiaca por absorción sistémica de levobunolol; sustituir por latanoprost o CAI tópico.",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial y ECG si existió exposición inadvertida.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Enfermedad del nodo sinusal o bloqueo AV",
+      "Insuficiencia cardiaca"
+    ],
+    "mechanism": "Absorción directa de betabloqueante tópico por la mucosa nasal sin metabolismo de primer paso (pp. 2726-2727, 2739) con sinergia cronotrópica y dromotrópica negativa junto a bloqueadores de canales de calcio no dihidropiridínicos (Cap. 14).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Primera línea antiglaucomatosa sin bloqueo β cardiaco (pp. 2736-2737)."
+      },
+      {
+        "drug_id": "DRG-DORZOLAMIDA",
+        "rationale": "Inhibidor tópico de anhidrasa carbónica sin efecto dromotrópico negativo (p. 2738)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739; Goodman & Gilman 14e, Cap. 14 pp. 495-496.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-002",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736-2737, 2739",
+    "source_section": "Antagonistas adrenérgicos β oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-AGONISTAS-BETA2",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Exacerbación aguda de asma o EPOC y pérdida de eficacia de agonistas β2 inhalados (salbutamol, formoterol) por bloqueo β2 bronquial sistémico.",
+    "onset_window": "immediate_hours",
+    "action_now": "EVITAR — el bloqueo β2 tras absorción nasolagrimal desencadena broncoespasmo y antagoniza el rescate broncodilatador; cambiar a latanoprost o betaxolol β1-selectivo solo si no hay alternativa.",
+    "monitoring_required": "Espirometría/sibilancias, saturación de O2 y frecuencia de uso de broncodilatadores de rescate.",
+    "patient_risk_modifiers": [
+      "Asma bronquial",
+      "EPOC",
+      "Instilación frecuente o sin oclusión nasolagrimal"
+    ],
+    "mechanism": "Levobunolol es un betabloqueante no selectivo (β1/β2) que alcanza circulación sistémica por vía nasolagrimal sin primer paso hepático, antagonizando directamente los receptores β2 del músculo liso bronquial (pp. 2726-2727, 2736-2737, 2739).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Análogo PGF2α de primera línea sin bloqueo β2 pulmonar (pp. 2736-2737)."
+      },
+      {
+        "drug_id": "DRG-BETAXOLOL",
+        "rationale": "Antagonista β1-selectivo con menor incidencia respiratoria si un β-bloqueante es imprescindible (pp. 2736-2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736-2737, 2739.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-003",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Antagonistas adrenérgicos β oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BETABLOQUEANTES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación de bradicardia, hipotensión arterial, fatiga y bloqueo β sistémico con beneficio hipotensor ocular atenuado en pacientes que ya reciben betabloqueante oral.",
+    "onset_window": "hours_days",
+    "action_now": "AJUSTAR DOSIS — limitar a 1 gota/día o cambiar a latanoprost por bloqueo β sistémico aditivo (bradicardia/hipotensión) y menor efecto adicional sobre la PIO.",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial en reposo y respuesta real de la PIO.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Bradicardia basal",
+      "Hipotensión ortostática"
+    ],
+    "mechanism": "Absorción nasolagrimal de levobunolol sumada al bloqueo β sistémico oral sin metabolismo de primer paso (pp. 2726-2727, 2736, 2739).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Mecanismo uveoescleral aditivo sin duplicar bloqueo β sistémico (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-004",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-AMIODARONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Bradicardia marcada, paro sinusal o bloqueo auriculoventricular por suma del efecto antiadrenérgico de amiodarona y el bloqueo β sistémico del colirio.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — riesgo de bradicardia sinusal grave, pausas sinusales y bloqueo AV por sinergia depresora nodal; salvo ausencia de alternativa, sustituir por análogo de prostaglandinas.",
+    "monitoring_required": "ECG basal y seriado (PR, FC) y síntomas de presíncope si coexisten.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Enfermedad del nodo sinusal",
+      "Polifarmacia cardiovascular"
+    ],
+    "mechanism": "Absorción sistémica nasolagrimal de levobunolol (pp. 2726-2727, 2739) con depresión aditiva del automatismo sinusal y conducción AV junto a amiodarona.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Control de PIO sin interacción cronotrópica con amiodarona (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-005",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DIGOXINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Prolongación del tiempo de conducción auriculoventricular y bradicardia sinusal aditiva en pacientes digitalizados.",
+    "onset_window": "hours_days",
+    "action_now": "VIGILAR — frecuencia cardiaca y conducción AV (ECG) por bradicardia aditiva tras absorción nasolagrimal de levobunolol; instruir oclusión del punto lagrimal 2 min.",
+    "monitoring_required": "Frecuencia cardiaca, intervalo PR en ECG y signos de bradicardia sintomática.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Insuficiencia renal con acumulación de digoxina",
+      "Hipopotasemia"
+    ],
+    "mechanism": "Sinergia depresora del nodo AV entre digoxina (tono vagal) y bloqueo β1 sistémico derivado de la absorción nasolagrimal de levobunolol (pp. 2726-2727, 2739).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Alternativa sin efecto sobre conducción AV (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-006",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CLONIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Bradicardia aditiva durante el uso conjunto y crisis hipertensiva de rebote potenciada por bloqueo β2 vasodilatador si se suspende bruscamente clonidina.",
+    "onset_window": "hours_days",
+    "action_now": "EVITAR — riesgo de bradicardia grave e hipertensión de rebote al suspender clonidina; si ya coexisten, retirar primero el betabloqueante antes de descender clonidina.",
+    "monitoring_required": "Presión arterial, frecuencia cardiaca y vigilancia estricta ante cualquier cambio de dosis.",
+    "patient_risk_modifiers": [
+      "Mala adherencia a clonidina",
+      "Hipertensión grave"
+    ],
+    "mechanism": "Absorción sistémica de betabloqueante oftálmico no selectivo (pp. 2726-2727, 2739) que deja sin oposición la vasoconstricción α-adrenérgica de rebote tras retirada de clonidina (Cap. 14).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Sin interacción simpática con clonidina (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739; Goodman & Gilman 14e, Cap. 14 p. 495.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-007",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ADRENALINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Respuesta terapéutica reducida a adrenalina durante anafilaxia (anafilaxia refractaria) o elevación presora brusca por vasoconstricción α1 sin oposición β2.",
+    "onset_window": "immediate_hours",
+    "action_now": "EVITAR — el bloqueo β2 sistémico por colirio puede atenuar la respuesta a adrenalina en anafilaxia y causar hipertensión refleja con bradicardia; en alérgicos graves preferir latanoprost.",
+    "monitoring_required": "Presión arterial, frecuencia cardiaca y disponibilidad de glucagón en anafilaxia refractaria.",
+    "patient_risk_modifiers": [
+      "Antecedente de anafilaxia",
+      "Uso de autoinyector de adrenalina",
+      "Inmunoterapia alergénica"
+    ],
+    "mechanism": "Bloqueo sistémico β1/β2 por absorción nasolagrimal de levobunolol sin primer paso hepático (pp. 2726-2727, 2739; Cap. 14).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "No interfiere con el rescate adrenérgico en anafilaxia (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739; Goodman & Gilman 14e, Cap. 14 pp. 495-496.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-008",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INSULINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hipoglucemia inadvertida y recuperación glucémica retrasada en pacientes diabéticos insulinizados debido a bloqueo β2 hepático y simpático tras absorción nasolagrimal.",
+    "onset_window": "hours_days",
+    "action_now": "VIGILAR — glucemia capilar frecuente y sudoración porque la absorción sistémica de levobunolol enmascara taquicardia/temblor de hipoglucemia y prolonga su recuperación.",
+    "monitoring_required": "Automonitoreo glucémico frecuente y educación sobre sudoración como signo preservado.",
+    "patient_risk_modifiers": [
+      "Diabetes tipo 1",
+      "Hipoglucemias inadvertidas previas",
+      "Sin oclusión nasolagrimal"
+    ],
+    "mechanism": "El bloqueo β no selectivo sistémico tras absorción nasolagrimal atenúa signos adrenérgicos de alerta e inhibe glucogenólisis mediada por receptores β2 (pp. 2726-2727, 2739; Cap. 14).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "No enmascara síntomas de hipoglucemia en diabéticos (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739; Goodman & Gilman 14e, Cap. 14 p. 496.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-009",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-SULFONILUREAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Atenuación de síntomas adrenérgicos de hipoglucemia y retraso en la recuperación glucémica por bloqueo β2 sistémico del betabloqueante oftálmico.",
+    "onset_window": "hours_days",
+    "action_now": "VIGILAR — glucemia capilar por riesgo de enmascaramiento de taquicardia/temblor durante hipoglucemia inducida por sulfonilureas; aplicar oclusión nasolagrimal 2 min.",
+    "monitoring_required": "Glucemia capilar y síntomas neuroglucopénicos o diaforesis.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Insuficiencia renal",
+      "Glibenclamida"
+    ],
+    "mechanism": "Absorción sistémica nasolagrimal de levobunolol (pp. 2726-2727, 2739) con bloqueo de respuesta simpática y glucogenólisis hepática β2 (Cap. 14).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Primera línea sin interferencia metabólica en diabetes (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739; Goodman & Gilman 14e, Cap. 14 p. 496.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-010",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FLUOXETINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor exposición sistémica a betabloqueantes oftálmicos con bradicardia, hipotensión o mareos en coadministración con inhibidores potentes de CYP2D6.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — frecuencia cardiaca, presión arterial y fatiga por posible incremento de bloqueo β sistémico al inhibir CYP2D6; aplicar oclusión nasolagrimal 2 min o cambiar a latanoprost.",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial y síntomas de bloqueo β sistémico.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Bradicardia basal",
+      "Dosis bilaterales 2 veces/día"
+    ],
+    "mechanism": "La absorción nasolagrimal de betabloqueantes tópicos produce exposición sistémica (pp. 2726-2727, 2739) cuya depuración hepática puede reducirse frente a inhibidores potentes de CYP2D6 como fluoxetina (Cap. 14 y Cap. 18).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Sin metabolismo CYP2D6 ni bradicardia sistémica (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739; Goodman & Gilman 14e, Cap. 14 p. 496.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-011",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2736, 2739",
+    "source_section": "Efectos sistémicos de betabloqueantes oftálmicos",
+    "drug_a_id": "DRG-LEVOBUNOLOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PAROXETINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Riesgo aumentado de bradicardia sinusal, hipotensión y astenia por reducción del aclaramiento sistémico del betabloqueante oftálmico absorbido por mucosa nasal.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — frecuencia cardiaca y presión arterial por inhibición potente de CYP2D6 que potencia el bloqueo β sistémico; usar oclusión nasolagrimal 2 min o cambiar a latanoprost.",
+    "monitoring_required": "Frecuencia cardiaca, presión arterial y signos de bradicardia sintomática.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Cardiopatía de conducción",
+      "Dosis repetidas"
+    ],
+    "mechanism": "Absorción nasolagrimal de levobunolol (pp. 2726-2727, 2739) combinada con inhibición potente de CYP2D6 por paroxetina (Cap. 14 y Cap. 18).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "No requiere metabolismo CYP2D6 ni bloquea receptores β cardiacos (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2736, 2739; Goodman & Gilman 14e, Cap. 14 p. 496.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-012",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2736-2737",
+    "source_section": "Glaucoma - Análogos de prostaglandinas",
+    "drug_a_id": "DRG-LATANOPROST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-TRAVOPROST",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Pérdida paradójica del efecto reductor de la presión intraocular y duplicación de hiperemia conjuntival, irritación corneal y toxicidad por conservadores.",
+    "onset_window": "days_weeks",
+    "action_now": "NO SIRVE — combinar dos análogos PGF2α no suma eficacia y puede reducir paradójicamente la baja de PIO; dejar un solo análogo FP o asociar otra clase (β-bloqueante, CAI, α2 o ROCK).",
+    "monitoring_required": "Tonometría (PIO) tras suspender la duplicación terapéutica.",
+    "patient_risk_modifiers": [
+      "Polifarmacia oftálmica en glaucoma no controlado"
+    ],
+    "mechanism": "Ambos profármacos compiten por el mismo receptor FP del músculo ciliar (vía Gq/11-PLC-IP3-Ca2+, p. 2737); la sobreestimulación del receptor FP disminuye la respuesta hipotensora ocular (etiqueta FDA latanoprost set_id 113abcc6-6e5c-4a57-ad6a-d69508ee990e).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-NETARSUDIL",
+        "rationale": "Mecanismo trabecular (ROCK) complementario a latanoprost (p. 2739)."
+      },
+      {
+        "drug_id": "DRG-DORZOLAMIDA",
+        "rationale": "Disminuye producción acuosa con efecto aditivo real (pp. 2738-2739)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2736-2737; openFDA label latanoprost (set_id: 113abcc6-6e5c-4a57-ad6a-d69508ee990e, 2024-11-29).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-013",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2736-2737",
+    "source_section": "Glaucoma - Análogos de prostaglandinas",
+    "drug_a_id": "DRG-LATANOPROST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-BIMATOPROST",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción paradójica del control de la PIO y aumento de efectos adversos locales (hiperemia conjuntival, pigmentación, irritación de superficie ocular).",
+    "onset_window": "days_weeks",
+    "action_now": "NO SIRVE — duplicar dos análogos PGF2α puede disminuir el efecto hipotensor sobre la PIO y aumenta hiperemia/atrofia orbitaria; usar un solo análogo FP y combinar otra clase.",
+    "monitoring_required": "Control de PIO y superficie ocular tras retirar uno de los dos análogos.",
+    "patient_risk_modifiers": [
+      "Glaucoma avanzado con múltiples colirios"
+    ],
+    "mechanism": "Competencia y desensibilización en receptores FP oculares al coadministrar dos análogos de prostaglandina F2α (p. 2737; etiqueta FDA bimatoprost set_id 059a60ec-aee2-4c13-8307-05cd92e8729a).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TIMOLOL",
+        "rationale": "Reduce producción de humor acuoso con sinergia comprobada junto a un único análogo PG (p. 2739)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2736-2737; openFDA label bimatoprost (set_id: 059a60ec-aee2-4c13-8307-05cd92e8729a, 2023-07-17).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-014",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2736-2737",
+    "source_section": "Glaucoma - Análogos de prostaglandinas",
+    "drug_a_id": "DRG-TRAVOPROST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-BIMATOPROST",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Atenuación paradójica del efecto hipotensor ocular y mayor irritación conjuntival.",
+    "onset_window": "days_weeks",
+    "action_now": "NO SIRVE — coadministrar dos análogos de prostaglandinas no aumenta la caída de PIO y puede empeorarla; mantener solo un análogo FP y escalar a otra clase antiglaucomatosa.",
+    "monitoring_required": "Medición de PIO tras simplificar a un único análogo de prostaglandina.",
+    "patient_risk_modifiers": [
+      "Prescripción duplicada en transición de colirios"
+    ],
+    "mechanism": "Sobreestimulación redundante de receptores FP del cuerpo ciliar y la vía uveoescleral (p. 2737; etiqueta FDA travoprost set_id 00dc284f-fd96-423b-bb8f-b90ee13439bf).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BRINZOLAMIDA",
+        "rationale": "Inhibidor tópico de anhidrasa carbónica con mecanismo complementario (p. 2738)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2736-2737; openFDA label travoprost (set_id: 00dc284f-fd96-423b-bb8f-b90ee13439bf, 2026-01-15).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-015",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2736-2737",
+    "source_section": "Glaucoma - Análogos de prostaglandinas",
+    "drug_a_id": "DRG-LATANOPROST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-LATANOPROSTENO-BUNOD",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Duplicación del mismo resto activo de latanoprost con riesgo de menor reducción de la PIO e hiperemia conjuntival acumulada.",
+    "onset_window": "days_weeks",
+    "action_now": "NO SIRVE — latanoprosteno bunod ya libera ácido de latanoprost; coadministrarlo con latanoprost duplica la exposición FP y puede reducir la eficacia hipotensora.",
+    "monitoring_required": "PIO y revisión de conciliación de colirios en consulta.",
+    "patient_risk_modifiers": [
+      "Cambio de esquema sin suspender colirio previo"
+    ],
+    "mechanism": "Latanoprosteno bunod se hidroliza a ácido de latanoprost más fracción donadora de NO (p. 2737); asociarlo a latanoprost excede la posología máxima de 1 vez/día de análogos PGF2α (etiqueta FDA set_id 1beedfbd-5e2b-4ab1-ab8e-8320e69af1ea).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-NETARSUDIL",
+        "rationale": "Si se busca vía trabecular adicional a latanoprost, netarsudil no duplica el agonismo FP (p. 2739)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2736-2737; openFDA label latanoprostene bunod (set_id: 1beedfbd-5e2b-4ab1-ab8e-8320e69af1ea, 2025-05-02).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-016",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726, 2739",
+    "source_section": "Absorción precorneal y combinación antiglaucomatosa",
+    "drug_a_id": "DRG-LATANOPROST",
+    "target_type": "drug",
+    "target_drug_id": "DRG-NETARSUDIL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La instilación inmediata sucesiva diluye y barre el primer colirio por lagrimeo y drenaje nasolagrimal, disminuyendo su penetración transcorneal y control de PIO.",
+    "onset_window": "immediate_hours",
+    "action_now": "SEPARAR HORARIOS — espaciar al menos 5 minutos entre la instilación de latanoprost y netarsudil para evitar lavado lagrimal (o emplear la combinación fija latanoprost/netarsudil).",
+    "monitoring_required": "Técnica de instilación del paciente y control de PIO.",
+    "patient_risk_modifiers": [
+      "Regímenes con múltiples colirios nocturnos"
+    ],
+    "mechanism": "El volumen limitado del fondo de saco conjuntival y el lagrimeo/drenaje nasolagrimal reducen el tiempo de residencia precorneal cuando se instilan dos colirios seguidos (pp. 2726, 2728, 2739; etiqueta FDA Rhopressa set_id 7d4f0e3a-5b86-4c43-982a-813b22ae7e22).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726, 2739; openFDA label Rhopressa/netarsudil (set_id: 7d4f0e3a-5b86-4c43-982a-813b22ae7e22, 2026-01-20).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-017",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2736-2737, 2744",
+    "source_section": "Glaucoma y efectos adversos de glucocorticoides oftálmicos",
+    "drug_a_id": "DRG-LATANOPROST",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES-OFTALMICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Descompensación de la presión intraocular y progresión de daño glaucomatoso durante tratamientos tópicos o intravítreos con glucocorticoides oculares.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — presión intraocular seriada porque los glucocorticoides oftálmicos elevan la PIO (hasta 90% con antecedente familiar de glaucoma) y antagonizan el control hipotensor.",
+    "monitoring_required": "Tonometría periódica (especialmente a partir de los 10-14 días de esteroide) y evaluación de papila.",
+    "patient_risk_modifiers": [
+      "Glaucoma de ángulo abierto",
+      "Antecedente familiar de glaucoma",
+      "Uso prolongado de esteroide potente"
+    ],
+    "mechanism": "Los glucocorticoides reducen el drenaje trabecular e inducen hipertensión ocular esteroidea que contrarresta el efecto hipotensor de los análogos de prostaglandinas (p. 2744).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LOTEPREDNOL",
+        "rationale": "Esteroide de inactivación metabólica intraocular con menor riesgo relativo de elevación de PIO (pp. 2728, 2744)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2736-2737, 2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-018",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2738-2739",
+    "source_section": "Inhibidores de la anhidrasa carbónica para uso oftálmico",
+    "drug_a_id": "DRG-DORZOLAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-BRINZOLAMIDA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sin beneficio hipotensor adicional; incrementa ardor ocular, visión borrosa, disgeusia metálica y exposición sistémica acumulativa a sulfonamidas.",
+    "onset_window": "days_weeks",
+    "action_now": "NO SIRVE — duplicación terapéutica sobre la misma anhidrasa carbónica II ciliar sin beneficio adicional de PIO y con mayor irritación ocular; dejar un solo CAI tópico.",
+    "monitoring_required": "Conciliación de colirios y control de PIO.",
+    "patient_risk_modifiers": [
+      "Uso simultáneo de combinación fija + monoterapia CAI"
+    ],
+    "mechanism": "Tanto dorzolamida como brinzolamida inhiben la misma isoforma II de la anhidrasa carbónica del epitelio ciliar (p. 2738).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BRIMONIDINA",
+        "rationale": "Agonista α2 combinable con brinzolamida o dorzolamida por mecanismo distinto (pp. 2738-2739)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2738-2739.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-019",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2738-2740",
+    "source_section": "Inhibidores de la anhidrasa carbónica tópicos y sistémicos",
+    "drug_a_id": "DRG-DORZOLAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACETAZOLAMIDA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Efectos sistémicos aditivos de inhibición de anhidrasa carbónica (parestesias, malestar general, acidosis metabólica, hipopotasemia y cálculos renales) sin ventaja hipotensora ocular proporcional.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — asociar CAI tópico y oral aporta escaso descenso adicional de PIO frente a mayor riesgo de acidosis metabólica, hipopotasemia, parestesias y nefrolitiasis; si se usa acetazolamida sistémica, suspender dorzolamida.",
+    "monitoring_required": "Electrolitos séricos (K+, HCO3-), equilibrio ácido-base y síntomas sistémicos si coexisten transitoriamente.",
+    "patient_risk_modifiers": [
+      "Insuficiencia renal",
+      "Ancianos",
+      "Antecedente de nefrolitiasis"
+    ],
+    "mechanism": "Inhibición redundante de la anhidrasa carbónica II ciliar y sistémica sumando la absorción nasolagrimal de dorzolamida a la exposición oral/IV de acetazolamida (pp. 2726-2727, 2738-2740).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Mecanismo uveoescleral complementario a acetazolamida en hipertensión ocular refractaria (pp. 2737, 2739)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2738-2740.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-020",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2738-2740",
+    "source_section": "Inhibidores de la anhidrasa carbónica tópicos y sistémicos",
+    "drug_a_id": "DRG-BRINZOLAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACETAZOLAMIDA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Toxicidad sistémica aditiva de inhibidores de anhidrasa carbónica (alteraciones electrolíticas, fatiga, parestesias y litiasis renal).",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — riesgo de acidosis metabólica, hipopotasemia, parestesias y nefrolitiasis por inhibición sistémica aditiva de anhidrasa carbónica sin ganancia real de PIO; suspender brinzolamida si se inicia acetazolamida.",
+    "monitoring_required": "Ionograma, bicarbonato sérico y creatinina si se requiere puente breve.",
+    "patient_risk_modifiers": [
+      "Insuficiencia renal",
+      "Ancianos",
+      "Deshidratación"
+    ],
+    "mechanism": "Inhibición dual de anhidrasa carbónica por absorción nasolagrimal de brinzolamida más acetazolamida sistémica (pp. 2726-2727, 2738-2740).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BRIMONIDINA",
+        "rationale": "Reduce producción acuosa por vía α2 sin sumar inhibición de anhidrasa carbónica (p. 2738)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2738-2740.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-021",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2738",
+    "source_section": "Inhibidores de la anhidrasa carbónica - Interacciones sistémicas",
+    "drug_a_id": "DRG-DORZOLAMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-SALICILATOS",
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acidosis metabólica y mayor penetración de salicilatos al SNC (tinnitus, letargo, hiperventilación) descritos con inhibidores de anhidrasa carbónica y dosis altas de salicilatos.",
+    "onset_window": "days_weeks",
+    "action_now": "AJUSTAR DOSIS — evitar dosis altas antiinflamatorias de salicilatos (>1-2 g/día) o sustituir el analgésico durante uso de dorzolamida por riesgo de acidosis metabólica y toxicidad por salicilatos.",
+    "monitoring_required": "Equilibrio ácido-base, signos de salicilismo y función renal si concurren.",
+    "patient_risk_modifiers": [
+      "Dosis altas de ácido acetilsalicílico",
+      "Insuficiencia renal",
+      "Ancianos"
+    ],
+    "mechanism": "La fracción absorbida sistémicamente de dorzolamida (pp. 2726-2727, 2738) puede producir acidemia metabólica que aumenta la fracción no ionizada del salicilato capaz de cruzar al SNC (Cap. 29).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Sin interacción ácido-base con salicilatos (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2738; Goodman & Gilman 14e, Cap. 29 pp. 1055-1056.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-022",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2738",
+    "source_section": "Inhibidores de la anhidrasa carbónica - Interacciones sistémicas",
+    "drug_a_id": "DRG-BRINZOLAMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-SALICILATOS",
+    "interaction_type": "mixed",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potencial acidosis metabólica y neurotoxicidad por salicilatos en pacientes que reciben dosis altas de ácido acetilsalicílico junto a inhibidores de anhidrasa carbónica.",
+    "onset_window": "days_weeks",
+    "action_now": "AJUSTAR DOSIS — evitar dosis altas de salicilatos (mantener solo dosis antiagregante baja si indicada) durante uso de brinzolamida por riesgo de alteraciones ácido-base y toxicidad por salicilatos.",
+    "monitoring_required": "Signos clínicos de toxicidad por salicilatos y bicarbonato sérico en tratamientos crónicos.",
+    "patient_risk_modifiers": [
+      "Dosis altas de salicilatos",
+      "Insuficiencia renal",
+      "Ancianos"
+    ],
+    "mechanism": "Absorción sistémica nasolagrimal de brinzolamida (pp. 2726-2727, 2738) sumada a la interacción clásica de inhibidores de anhidrasa carbónica con salicilatos en dosis altas (Cap. 29).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TRAVOPROST",
+        "rationale": "Alternativa antiglaucomatosa sin inhibición de anhidrasa carbónica (p. 2737)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2738; Goodman & Gilman 14e, Cap. 29 pp. 1055-1056.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-023",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2728, 2738",
+    "source_section": "Inhibidores de la anhidrasa carbónica - Metabolismo sistémico",
+    "drug_a_id": "DRG-BRINZOLAMIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acumulación sistémica de brinzolamida absorbida por mucosa nasal con mayor riesgo de parestesias, fatiga, alteración del gusto y efectos adversos de sulfonamida.",
+    "onset_window": "days_weeks",
+    "action_now": "AJUSTAR DOSIS — no exceder 1 gota cada 8 h (o cambiar a dorzolamida) y aplicar oclusión nasolagrimal 2 min porque los inhibidores potentes de CYP3A4 elevan la exposición sistémica de brinzolamida.",
+    "monitoring_required": "Síntomas sistémicos de CAI (parestesias, astenia, disgeusia) y función renal.",
+    "patient_risk_modifiers": [
+      "Uso simultáneo de ketoconazol, itraconazol, claritromicina o ritonavir",
+      "Insuficiencia renal"
+    ],
+    "mechanism": "La fracción de brinzolamida absorbida sistémicamente por vía nasolagrimal (pp. 2726-2728) se metaboliza principalmente por CYP3A4; su inhibición reduce el aclaramiento sistémico (etiqueta FDA Azopt set_id 0afb6589-51ba-432c-aed1-20a12d5d3455).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "rationale": "Hidrólisis por esterasas independiente de CYP3A4 (p. 2728)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2728, 2738; openFDA label Azopt/brinzolamide (set_id: 0afb6589-51ba-432c-aed1-20a12d5d3455, 2023-11-24).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-024",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726, 2738-2739",
+    "source_section": "Administración concomitante de colirios antiglaucomatosos",
+    "drug_a_id": "DRG-DORZOLAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-TIMOLOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reducción de la absorción transcorneal y control subóptimo de la PIO cuando se instilan ambos colirios sin intervalo mínimo.",
+    "onset_window": "immediate_hours",
+    "action_now": "SEPARAR HORARIOS — espaciar al menos 5 minutos entre la instilación de dorzolamida y timolol (o usar la combinación fija dorzolamida 2%/timolol 0.5%) para evitar lavado precorneal.",
+    "monitoring_required": "Adherencia a la separación de 5 min y tonometría de control.",
+    "patient_risk_modifiers": [
+      "Terapia combinada con frascos separados"
+    ],
+    "mechanism": "El lavado lagrimal y el drenaje nasolagrimal eliminan el primer colirio del fondo de saco antes de completar su difusión transcorneal (pp. 2726, 2738-2739; etiqueta FDA dorzolamide set_id 0246463c-6c24-4611-8e22-2d5254ace66a).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726, 2738-2739; openFDA label dorzolamide (set_id: 0246463c-6c24-4611-8e22-2d5254ace66a, 2026-01-09).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-025",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726, 2738-2739",
+    "source_section": "Administración concomitante de colirios antiglaucomatosos",
+    "drug_a_id": "DRG-BRINZOLAMIDA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-BRIMONIDINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Pérdida de tiempo de residencia corneal de la suspensión oftálmica con menor reducción de la presión intraocular.",
+    "onset_window": "immediate_hours",
+    "action_now": "SEPARAR HORARIOS — espaciar al menos 10 minutos entre brinzolamida suspensión oftálmica y brimonidina (o usar la combinación fija brinzolamida/brimonidina) para evitar lavado precorneal.",
+    "monitoring_required": "Verificar agitación previa de la suspensión, intervalo de 10 min y control de PIO.",
+    "patient_risk_modifiers": [
+      "Glaucoma con contraindicación a β-bloqueantes en terapia dual"
+    ],
+    "mechanism": "Las suspensiones oftálmicas requieren mayor tiempo de residencia en la película lagrimal precorneal para su absorción transcorneal (pp. 2726, 2738-2739; etiqueta FDA Azopt set_id 0afb6589-51ba-432c-aed1-20a12d5d3455).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726, 2738-2739; openFDA label Azopt/brinzolamide (set_id: 0afb6589-51ba-432c-aed1-20a12d5d3455, 2023-11-24).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-026",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2735",
+    "source_section": "Agonistas adrenérgicos α oftálmicos - Absorción sistémica",
+    "drug_a_id": "DRG-NAFAZOLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IMAO",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Elevación grave de la presión arterial, cefalea pulsátil y arritmias al absorberse el simpaticomimético α por mucosa nasal en pacientes tratados con IMAO.",
+    "onset_window": "immediate_hours",
+    "action_now": "NO DAR — riesgo de crisis hipertensiva aguda por potenciación adrenérgica tras absorción nasolagrimal de nafazolina; sustituir por lágrimas artificiales sin vasoconstrictor.",
+    "monitoring_required": "Presión arterial y frecuencia cardiaca si existió uso inadvertido.",
+    "patient_risk_modifiers": [
+      "Hipertensión arterial",
+      "Uso frecuente o bilateral de colirio descongestivo"
+    ],
+    "mechanism": "Absorción nasolagrimal directa sin primer paso hepático (pp. 2726-2727, 2735) con acumulación sináptica de catecolaminas por inhibición de MAO (Cap. 14 y Cap. 18).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OLOPATADINA",
+        "rationale": "Antihistamínico/estabilizador tópico para conjuntivitis alérgica sin efecto presor α (p. 2744)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2735; Goodman & Gilman 14e, Cap. 14 p. 478; Cap. 18.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-027",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2735-2736",
+    "source_section": "Agonistas adrenérgicos α oftálmicos - Absorción sistémica",
+    "drug_a_id": "DRG-TETRAHIDROZOLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-IMAO",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Hipertensión arterial severa y eventos cardiovasculares agudos en pacientes bajo tratamiento con inhibidores de la monoaminooxidasa.",
+    "onset_window": "immediate_hours",
+    "action_now": "NO DAR — riesgo de crisis hipertensiva y arritmias por absorción nasolagrimal del simpaticomimético α; indicar lágrimas artificiales sin vasoconstrictor.",
+    "monitoring_required": "Presión arterial y ECG si hubo exposición inadvertida.",
+    "patient_risk_modifiers": [
+      "Hipertensión arterial",
+      "Arteriopatía coronaria",
+      "Hipertiroidismo"
+    ],
+    "mechanism": "Absorción sistémica de tetrahidrozolina por mucosa nasal (pp. 2726-2727, 2735-2736) potenciada por inhibición de MAO (Cap. 14 y Cap. 18).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-KETOTIFENO",
+        "rationale": "Alivio de hiperemia alérgica sin agonismo α presor (p. 2744)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2735-2736; Goodman & Gilman 14e, Cap. 14 p. 478; Cap. 18.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-028",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2735",
+    "source_section": "Agonistas adrenérgicos α oftálmicos - Absorción sistémica",
+    "drug_a_id": "DRG-NAFAZOLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Respuesta hipertensiva exagerada, taquicardia y arritmias cardiacas por inhibición de la recaptación neuronal de noradrenalina junto a agonista α tópico.",
+    "onset_window": "immediate_hours",
+    "action_now": "EVITAR — los tricíclicos potencian el efecto presor de nafazolina tras absorción nasolagrimal con riesgo de hipertensión y arritmias; usar lubricante ocular sin vasoconstrictor.",
+    "monitoring_required": "Presión arterial y frecuencia cardiaca si se usó previamente.",
+    "patient_risk_modifiers": [
+      "Cardiopatía isquémica",
+      "Hipertensión arterial",
+      "Hipertiroidismo"
+    ],
+    "mechanism": "Absorción nasolagrimal de nafazolina (pp. 2726-2727, 2735) con potenciación simpaticomimética por bloqueo del transportador NET por antidepresivos tricíclicos (Cap. 14 y Cap. 18).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OLOPATADINA",
+        "rationale": "Controla hiperemia alérgica sin actividad simpaticomimética α (p. 2744)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2735; Goodman & Gilman 14e, Cap. 14 p. 478; Cap. 18.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-029",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726-2727, 2735-2736",
+    "source_section": "Agonistas adrenérgicos α oftálmicos - Absorción sistémica",
+    "drug_a_id": "DRG-TETRAHIDROZOLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación de presión arterial y taquiarritmias en pacientes con antidepresivos tricíclicos que utilizan descongestivos oculares imidazólicos.",
+    "onset_window": "immediate_hours",
+    "action_now": "EVITAR — potenciación presora y riesgo de hipertensión/arritmias por absorción nasolagrimal del descongestivo α; preferir lágrimas artificiales o antihistamínico tópico.",
+    "monitoring_required": "Presión arterial y síntomas cardiovasculares si ocurrió coadministración.",
+    "patient_risk_modifiers": [
+      "Arteriopatía coronaria",
+      "Hipertensión",
+      "Diabetes"
+    ],
+    "mechanism": "Absorción sistémica nasolagrimal de tetrahidrozolina (pp. 2726-2727, 2735-2736) potenciada por bloqueo de recaptación de catecolaminas por tricíclicos.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-KETOTIFENO",
+        "rationale": "Sin actividad vasoconstrictora α sistémica (p. 2744)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726-2727, 2735-2736; Goodman & Gilman 14e, Cap. 14 p. 478; Cap. 18.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-030",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2735",
+    "source_section": "Agonistas adrenérgicos α oftálmicos",
+    "drug_a_id": "DRG-NAFAZOLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BLOQUEADORES-ALFA1",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Pérdida de efecto descongestivo conjuntival y tendencia a hiperemia de rebote o abuso de gotas vasoconstrictoras.",
+    "onset_window": "immediate_hours",
+    "action_now": "NO SIRVE — el bloqueo α1 sistémico antagoniza la vasoconstricción conjuntival de nafazolina y favorece congestión de rebote; usar lubricante ocular o antihistamínico tópico.",
+    "monitoring_required": "Evaluación de hiperemia conjuntival y descarte de causa infecciosa o alérgica.",
+    "patient_risk_modifiers": [
+      "Uso crónico de descongestivos OTC en pacientes tratados con prazosina o tamsulosina"
+    ],
+    "mechanism": "Antagonismo farmacodinámico directo en receptores adrenérgicos α1 vasculares (Cuadro 74-7, p. 2735; Cap. 14).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-OLOPATADINA",
+        "rationale": "Trata conjuntivitis alérgica por bloqueo H1 y estabilización mastocitaria (p. 2744)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2735; Goodman & Gilman 14e, Cap. 14.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-031",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2719, 2722, 2726-2727, 2735-2736",
+    "source_section": "Sistema lagrimal, ángulo iridocorneal y antimuscarínicos oftálmicos",
+    "drug_a_id": "DRG-CICLOPENTOLATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Carga anticolinérgica ocular y sistémica aditiva con riesgo de precipitación de glaucoma agudo de ángulo cerrado en ojos susceptibles, xerosis ocular y confusión.",
+    "onset_window": "immediate_hours",
+    "action_now": "VIGILAR — signos de ataque agudo de glaucoma de ángulo cerrado, sequedad ocular intensa y delirio anticolinérgico; aplicar oclusión nasolagrimal 2 min y evaluar cámara anterior.",
+    "monitoring_required": "Profundidad de cámara anterior antes de dilatar, PIO ante dolor ocular/halos y estado mental en ancianos.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Cámara anterior estrecha / hipermetropía",
+      "Instilaciones repetidas"
+    ],
+    "mechanism": "Efecto antimuscarínico aditivo sobre glándula lagrimal (M2/M3), esfínter pupilar (M3) y SNC al sumarse absorción nasolagrimal de ciclopentolato con tricíclicos (pp. 2719-2720, 2722, 2726-2727, 2735-2736).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TROPICAMIDA",
+        "rationale": "Duración corta (~6 h) preferible para examen de consultorio (Cuadro 74-7, pp. 2735-2736)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2719, 2722, 2726-2727, 2735-2736.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-032",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2719, 2722, 2726-2727, 2735-2736",
+    "source_section": "Antagonistas muscarínicos oftálmicos",
+    "drug_a_id": "DRG-HOMATROPINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIDEPRESIVOS-TRICICLICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Potenciación de midriasis prolongada con riesgo de bloqueo pupilar en ángulos estrechos, sequedad ocular acentuada y efectos anticolinérgicos sistémicos.",
+    "onset_window": "immediate_hours",
+    "action_now": "VIGILAR — cierre angular, visión borrosa prolongada (1-3 días), ojo seco y toxicidad anticolinérgica central; comprimir saco lagrimal tras cada gota.",
+    "monitoring_required": "Dolor ocular, visión de halos, PIO y signos anticolinérgicos sistémicos.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Ángulo iridocorneal estrecho",
+      "Solución al 5%"
+    ],
+    "mechanism": "Bloqueo muscarínico M3 acumulativo entre homatropina oftálmica (duración 1-3 días) y antidepresivos tricíclicos (pp. 2719, 2722, 2735-2736).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TROPICAMIDA",
+        "rationale": "Acción mucho más breve (~6 h) cuando solo se requiere examen diagnóstico (p. 2736)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2719, 2722, 2726-2727, 2735-2736.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-033",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2719, 2722, 2735-2736",
+    "source_section": "Sistema lagrimal y dinámica del humor acuoso",
+    "drug_a_id": "DRG-CICLOPENTOLATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Agravamiento de síntomas de ojo seco y mayor probabilidad de bloqueo pupilar agudo o somnolencia/confusión por efecto antimuscarínico combinado.",
+    "onset_window": "immediate_hours",
+    "action_now": "VIGILAR — ojo seco, midriasis prolongada y riesgo de glaucoma de ángulo cerrado en ángulos estrechos por carga anticolinérgica aditiva; comprimir punto lagrimal 2 min.",
+    "monitoring_required": "Evaluación de ángulo iridocorneal, PIO si hay dolor/enrojecimiento y estado neurológico en ancianos.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Hipermetropía",
+      "Ojo seco previo"
+    ],
+    "mechanism": "Goodman 14e destaca el efecto anticolinérgico de antihistamínicos sobre glándula lagrimal y pupila (pp. 2719, 2722), aditivo con ciclopléjicos muscarínicos tópicos (pp. 2735-2736).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TROPICAMIDA",
+        "rationale": "Recuperación más rápida (~6 h) si se requiere midriasis breve (p. 2736)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2719, 2722, 2735-2736.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-034",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2732-2733, 2744",
+    "source_section": "Infecciones micóticas y efectos adversos de glucocorticoides",
+    "drug_a_id": "DRG-NATAMICINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES-OFTALMICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Progresión acelerada de la queratitis fúngica, fracaso del tratamiento con natamicina, perforación corneal y pérdida visual irreversible.",
+    "onset_window": "days_weeks",
+    "action_now": "NO DAR — los corticoides tópicos empeoran gravemente la queratitis micótica, favorecen invasión estromal profunda y elevan el riesgo de perforación corneal y endoftalmitis.",
+    "monitoring_required": "Suspender inmediatamente cualquier corticoide tópico y realizar seguimiento diario en lámpara de hendidura.",
+    "patient_risk_modifiers": [
+      "Queratitis filamentosa (Fusarium/Aspergillus)",
+      "Trauma vegetal",
+      "Uso previo de colirios combinados antibiótico-esteroide"
+    ],
+    "mechanism": "La inmunosupresión local inducida por glucocorticoides tópicos suprime la defensa corneal antifúngica y agrava las queratitis micóticas (pp. 2732, 2744).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-VORICONAZOL",
+        "rationale": "Complemento antifúngico sistémico o intrastromal/intravítreo en queratitis profunda sin esteroides (pp. 2732-2733)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2732-2733, 2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-035",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2729-2730, 2744",
+    "source_section": "Queratitis bacteriana y uso juicioso de esteroides",
+    "drug_a_id": "DRG-BESIFLOXACINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES-OFTALMICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Agravamiento de infección corneal no controlada (o micótica/herpética no descartada), retraso de reepitelización y riesgo de perforación corneal.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — no iniciar corticoide tópico en úlcera corneal bacteriana hasta confirmar control microbiológico tras varios días de antibiótico efectivo y bajo vigilancia estrecha.",
+    "monitoring_required": "Raspado corneal/cultivo en úlceras centrales, cierre epitelial y lámpara de hendidura seriada.",
+    "patient_risk_modifiers": [
+      "Úlcera corneal central",
+      "Portadores de lentes de contacto",
+      "Sin cultivo previo"
+    ],
+    "mechanism": "Los esteroides tópicos inhiben la respuesta inmune local y la cicatrización; Goodman 14e restringe su adición únicamente a queratitis bacteriana comprobada por cultivo tras varios días de antibiótico adecuado (p. 2730).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2729-2730, 2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-036",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2732, 2742, 2744",
+    "source_section": "Queratitis viral por HSV y glucocorticoides tópicos",
+    "drug_a_id": "DRG-DIFLUPREDNATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACICLOVIR",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Extensión geográfica de úlcera dendrítica por HSV, necrosis estromal y riesgo de perforación corneal si se aplica un corticoide potente durante replicación epitelial activa.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — contraindicado en queratitis epitelial herpética activa por replicación viral; reservar solo para queratitis disciforme/endotelial inmunitaria bajo cobertura antiviral y control oftalmológico.",
+    "monitoring_required": "Tinción corneal con fluoresceína para descartar defecto epitelial activo y control estricto de PIO.",
+    "patient_risk_modifiers": [
+      "Úlcera dendrítica o geográfica activa",
+      "Esteroide tópico de alta potencia (difluprednato)"
+    ],
+    "mechanism": "Goodman 14e establece que los glucocorticoides tópicos están contraindicados en queratitis epitelial herpética activa por replicación viral, pero aceleran la recuperación en queratitis disciforme/endotelial mediada por inmunidad celular (pp. 2732, 2744).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-LOTEPREDNOL",
+        "rationale": "Si se requiere corticoide en queratitis disciforme bajo antiviral, loteprednol presenta menor potencia hipertensiva ocular que difluprednato (pp. 2728, 2744)."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2732, 2742, 2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-037",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2744",
+    "source_section": "Antiinflamatorios no esteroideos tópicos oculares",
+    "drug_a_id": "DRG-BROMFENACO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES-OFTALMICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Queratopatía punteada grave, adelgazamiento estromal, reblandecimiento corneal estéril (melting) y perforación ocular, especialmente en pacientes añosos.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — integridad del epitelio corneal en controles seriados porque combinar AINE tópico y corticoide tópico retrasa la cicatrización y eleva el riesgo de melting/perforación corneal estéril.",
+    "monitoring_required": "Examen corneal con fluoresceína en cada control posoperatorio y suspensión inmediata ante defecto epitelial persistente.",
+    "patient_risk_modifiers": [
+      "Edad avanzada",
+      "Síndrome de ojo seco grave",
+      "Artritis reumatoide o enfermedad autoinmune ocular",
+      "Cirugías corneales repetidas"
+    ],
+    "mechanism": "Tanto los AINE tópicos como los glucocorticoides inhiben la cicatrización epitelial corneal y modulan metaloproteinasas; su uso conjunto potencia el riesgo de reblandecimiento y perforación corneal estéril (p. 2744).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-038",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2744",
+    "source_section": "Antiinflamatorios no esteroideos tópicos oculares",
+    "drug_a_id": "DRG-NEPAFENACO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES-OFTALMICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Retraso en la cicatrización corneal, erosiones persistentes y queratólisis estéril con riesgo de perforación en pacientes vulnerables.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — epitelio y espesor corneal en controles seriados por mayor riesgo de retraso cicatrizal, reblandecimiento (melting) y perforación corneal estéril al asociar AINE y esteroide tópico.",
+    "monitoring_required": "Evaluación en lámpara de hendidura con fluoresceína y suspensión inmediata del AINE si aparece queratólisis.",
+    "patient_risk_modifiers": [
+      "Ancianos",
+      "Ojo seco grave",
+      "Enfermedad autoinmune de superficie ocular",
+      "Denervación corneal"
+    ],
+    "mechanism": "Inhibición sinérgica de la reparación epitelial corneal al combinar profármaco AINE tópico (nepafenaco -> amfenaco) con glucocorticoides oftálmicos (p. 2744).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2744.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-039",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2744",
+    "source_section": "Antiinflamatorios no esteroideos tópicos oculares",
+    "drug_a_id": "DRG-BROMFENACO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor tendencia a sangrado intraocular o periocular (hifema) tras cirugía de cataratas cuando se combina AINE oftálmico con anticoagulación oral.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — sangrado ocular posquirúrgico (hifema, hemorragia conjuntival) por efecto antiplaquetario local de AINE tópico en cirugía oftálmica de pacientes anticoagulados.",
+    "monitoring_required": "Inspección de cámara anterior (hifema) en controles posoperatorios e INR en rango terapéutico.",
+    "patient_risk_modifiers": [
+      "INR supraterapéutico",
+      "Cirugía intraocular reciente",
+      "Tendencia hemorrágica"
+    ],
+    "mechanism": "Inhibición de COX-1 plaquetaria local por el AINE tópico (Cap. 42, citado en p. 2744) sumada al efecto anticoagulante sistémico de warfarina.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2744; Goodman & Gilman 14e, Cap. 42.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-040",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2726, 2753",
+    "source_section": "Tratamiento de la córnea neurotrófica",
+    "drug_a_id": "DRG-CENEGERMIN",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES-OFTALMICOS",
+    "interaction_type": "mixed",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Dilución y lavado precorneal del factor de crecimiento nervioso recombinante (cenegermin) con pérdida de respuesta cicatrizal, además de interferencia de esteroides sobre la reepitelización.",
+    "onset_window": "immediate_hours",
+    "action_now": "SEPARAR HORARIOS — espaciar al menos 15 minutos entre cenegermin y otros colirios oftálmicos (pomadas al final) para evitar lavado del rhNGF y vigilar retraso epitelial por esteroides.",
+    "monitoring_required": "Cierre del defecto epitelial corneal con fluoresceína y cumplimiento del intervalo de 15 min.",
+    "patient_risk_modifiers": [
+      "Queratopatía neurotrófica estadio 2-3",
+      "Uso de pomadas o múltiples gotas"
+    ],
+    "mechanism": "Lavado de película lagrimal precorneal (p. 2726) e interferencia potencial de corticoides sobre la proliferación epitelial estimulada por cenegermin (p. 2753; etiqueta FDA Oxervate set_id 89e4bfec-d710-40ed-8885-5d13ba46b1cd).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2726, 2753; openFDA label Oxervate/cenegermin-bkbj (set_id: 89e4bfec-d710-40ed-8885-5d13ba46b1cd, 2026-10-11).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-041",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2751",
+    "source_section": "Terapia fotodinámica ocular - Verteporfina",
+    "drug_a_id": "DRG-VERTEPORFINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-TETRACICLINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacciones fototóxicas graves en piel y ojos ante exposición mínima a luz solar o iluminación interior intensa.",
+    "onset_window": "hours_days",
+    "action_now": "EVITAR — evitar coadministración durante los 5 días posteriores a verteporfina por fotosensibilización aditiva con riesgo de quemaduras cutáneas y oculares graves.",
+    "monitoring_required": "Fotoprotección estricta de piel y ojos durante al menos 5 días y vigilancia cutánea.",
+    "patient_risk_modifiers": [
+      "Exposición solar o luz brillante",
+      "Insuficiencia hepática que prolonga depuración de verteporfina"
+    ],
+    "mechanism": "Verteporfina genera radicales libres fotoactivados y produce fotosensibilización sistémica durante 5 días (p. 2751), efecto fototóxico aditivo con tetraciclinas (Cap. 60).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2751; Goodman & Gilman 14e, Cap. 60.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-042",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2751",
+    "source_section": "Terapia fotodinámica ocular - Verteporfina",
+    "drug_a_id": "DRG-VERTEPORFINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-FLUOROQUINOLONAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento del riesgo y gravedad de quemaduras fototóxicas cutáneas y oculares durante la ventana de 5 días tras la infusión de verteporfina.",
+    "onset_window": "hours_days",
+    "action_now": "EVITAR — evitar fluoroquinolonas sistémicas durante los 5 días posteriores a verteporfina por fotosensibilización aditiva; si no puede diferirse, fotoprotección estricta.",
+    "monitoring_required": "Fotoprotección total (gafas oscuras y ropa cubriente) durante 5 días y control dermatológico.",
+    "patient_risk_modifiers": [
+      "Exposición a luz solar o lámparas halógenas/quirúrgicas",
+      "Hepatopatía"
+    ],
+    "mechanism": "Fotosensibilización aditiva entre verteporfina (p. 2751) y fluoroquinolonas sistémicas (Cap. 57).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2751; Goodman & Gilman 14e, Cap. 57.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-043",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2751",
+    "source_section": "Terapia fotodinámica ocular - Verteporfina",
+    "drug_a_id": "DRG-VERTEPORFINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible atenuación de la oclusión trombótica de la neovascularización coroidea o mayor riesgo de hemorragia subretiniana en pacientes anticoagulados.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — eficacia de la oclusión fototrombótica y riesgo de hemorragia coroidea/subretiniana porque verteporfina actúa mediante daño endotelial y trombosis vascular local.",
+    "monitoring_required": "INR en rango terapéutico, agudeza visual y OCT/angiografía de seguimiento.",
+    "patient_risk_modifiers": [
+      "INR supraterapéutico",
+      "Neovascularización coroidea extensa"
+    ],
+    "mechanism": "La activación fotoquímica de verteporfina ocluye la neovascularización coroidea a través de activación plaquetaria y trombosis local (p. 2751), proceso contrarrestado farmacodinámicamente por anticoagulantes.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "pharmacological",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2751.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-044",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2751-2752",
+    "source_section": "Antagonistas de VEGF intravítreos",
+    "drug_a_id": "DRG-AFLIBERCEPT",
+    "target_type": "drug",
+    "target_drug_id": "DRG-WARFARINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Mayor incidencia de hemorragia subconjuntival y riesgo infrecuente de hemorragia vítrea o subretiniana asociada al procedimiento intravítreo en pacientes con INR elevado.",
+    "onset_window": "immediate_hours",
+    "action_now": "VIGILAR — INR terapéutico y signos de hemorragia subconjuntival o vítrea tras inyección intravítrea; no suspender warfarina de alto riesgo tromboembólico de forma rutinaria.",
+    "monitoring_required": "INR reciente antes del procedimiento, control de PIO y fondo de ojo posinyección.",
+    "patient_risk_modifiers": [
+      "INR >3.5",
+      "Retinopatía diabética proliferativa",
+      "Inyecciones repetidas"
+    ],
+    "mechanism": "Trauma vascular menor de la inyección intravítrea (Cuadro 74-3, p. 2726) y modulación microvascular anti-VEGF (pp. 2751-2752) en presencia de anticoagulación sistémica.",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2751-2752.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH74-045",
+    "source_chapter_id": "CH-74",
+    "source_pages": "2751-2752",
+    "source_section": "Antagonistas de VEGF intravítreos",
+    "drug_a_id": "DRG-RANIBIZUMAB",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIAGREGANTES-P2Y12",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Hemorragia subconjuntival/intraocular menor posinyección intravítrea; por otro lado, la suspensión indebida del antiagregante P2Y12 elevaría el riesgo arterial que ya preocupa con anti-VEGF intravítreos.",
+    "onset_window": "immediate_hours",
+    "action_now": "VIGILAR — signos de hemorragia ocular local posinyección y síntomas neurológicos agudos sin suspender antiagregación coronaria necesaria (anti-VEGF conlleva riesgo de ACV).",
+    "monitoring_required": "Control oftalmológico posinyección (PIO, sangrado) y signos de evento cerebrovascular.",
+    "patient_risk_modifiers": [
+      "Stent coronario reciente",
+      "ACV previo",
+      "AMD exudativa con inyecciones mensuales"
+    ],
+    "mechanism": "Riesgo hemorrágico local del procedimiento intravítreo frente al riesgo tromboembólico arterial/ACV documentado con ranibizumab (pp. 2726, 2752).",
+    "aucr_or_magnitude": null,
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 74 (Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano), 2751-2752.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-001",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2772",
+    "source_section": "Retinoides sistémicos: reacciones adversas",
+    "drug_a_id": "DRG-ISOTRETINOINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-TETRACICLINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo elevado de hipertensión intracraneal benigna (seudotumor cerebral) con cefalea intensa, náuseas, vómitos, papiledema y pérdida visual.",
+    "onset_window": "days_weeks",
+    "action_now": "NO DAR — Contraindicado combinar isotretinoína con tetraciclinas por riesgo de seudotumor cerebral. Suspender doxiciclina, minociclina, tetraciclina o sareciclina antes de iniciar isotretinoína y descartar papiledema si aparece cefalea o alteración visual.",
+    "monitoring_required": "Cefalea persistente, diplopía, visión borrosa y examen de fondo de ojo (papiledema).",
+    "patient_risk_modifiers": [
+      "Obesidad",
+      "Dosis altas de isotretinoína",
+      "Uso reciente de tetraciclinas para acné"
+    ],
+    "mechanism": "Efecto sinérgico aditivo sobre el aumento de la presión intracraneal por retinoides sistémicos y tetraciclinas (p. 2772).",
+    "aucr_or_magnitude": "Riesgo clínico sinérgico de hipertensión intracraneal",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ERITROMICINA",
+        "inn_es": "Eritromicina",
+        "rationale": "Alternativa antibacteriana si se requiere cobertura antimicrobiana sin riesgo aditivo de hipertensión intracraneal."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2772.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-002",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2772",
+    "source_section": "Retinoides sistémicos: reacciones adversas",
+    "drug_a_id": "DRG-ACITRETINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-TETRACICLINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Hipertensión intracraneal benigna (seudotumor cerebral) con papiledema y riesgo de daño del nervio óptico.",
+    "onset_window": "days_weeks",
+    "action_now": "NO DAR — Contraindicado combinar acitretina con tetraciclinas por riesgo de seudotumor cerebral. No prescribir tetraciclinas sistémicas durante el tratamiento con acitretina; evaluar oftalmología urgente ante cefalea intensa o trastornos visuales.",
+    "monitoring_required": "Síntomas neurológicos (cefalea, vómitos, visión borrosa) y fondo de ojo.",
+    "patient_risk_modifiers": [
+      "Psoriasis tratada con acitretina",
+      "Obesidad"
+    ],
+    "mechanism": "Sinergia farmacodinámica en la inducción de hipertensión intracraneal por retinoides orales y tetraciclinas (p. 2772).",
+    "aucr_or_magnitude": "Riesgo sinérgico de hipertensión intracraneal",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2772.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-003",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2770, 2772",
+    "source_section": "Retinoides sistémicos: reacciones adversas",
+    "drug_a_id": "DRG-ETRETINATO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-TETRACICLINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Hipertensión intracraneal benigna con papiledema, prolongada en riesgo por t1/2 de 80 a 160 días del etretinato.",
+    "onset_window": "days_weeks",
+    "action_now": "NO DAR — Contraindicado combinar etretinato con tetraciclinas por seudotumor cerebral. Evitar toda tetraciclina durante exposición activa o persistente a etretinato.",
+    "monitoring_required": "Cefalea, alteraciones visuales y papiledema.",
+    "patient_risk_modifiers": [
+      "Exposición previa a etretinato o acitretina + etanol"
+    ],
+    "mechanism": "Efecto sinérgico de clase de retinoides sistémicos y tetraciclinas sobre la presión intracraneal (pp. 2770, 2772).",
+    "aucr_or_magnitude": "Riesgo sinérgico de hipertensión intracraneal",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2770, 2772.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-004",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2772",
+    "source_section": "Retinoides sistémicos: reacciones adversas",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-TETRACICLINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Riesgo de hipertensión intracraneal benigna (seudotumor cerebral) descrito como reacción de clase con retinoides sistémicos combinados con tetraciclinas.",
+    "onset_window": "days_weeks",
+    "action_now": "NO DAR — Contraindicado combinar bexaroteno oral con tetraciclinas por seudotumor cerebral. Seleccionar antibióticos de otra clase si un paciente en tratamiento con bexaroteno oral requiere terapia antibacteriana.",
+    "monitoring_required": "Cefalea nueva o intensa, náuseas y valoración de fondo de ojo.",
+    "patient_risk_modifiers": [
+      "Tratamiento sistémico con bexaroteno 300 mg/m2/día"
+    ],
+    "mechanism": "Sinergia farmacodinámica de clase entre retinoides sistémicos y tetraciclinas sobre la presión intracraneal (p. 2772).",
+    "aucr_or_magnitude": "Riesgo de clase de hipertensión intracraneal",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2772.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-005",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2770, 2773",
+    "source_section": "Acitretina: esterificación con etanol",
+    "drug_a_id": "DRG-ACITRETINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Esterificación in vivo de acitretina en etretinato (t1/2 80 a 160 días frente a 50 h de acitretina), extendiendo la teratogenicidad durante 3 años e incrementando la hepatotoxicidad.",
+    "onset_window": "hours",
+    "action_now": "NO DAR — Prohibido el consumo de alcohol durante acitretina y por 2 meses tras suspenderla por formación de etretinato teratogénico. Prohibir toda fuente de etanol, incluidos enjuagues bucales, jarabes para la tos y medicamentos con base alcohólica; mantener anticoncepción obligatoria 3 años tras suspender.",
+    "monitoring_required": "Cumplimiento de abstinencia alcohólica estricta, pruebas de embarazo mensuales y transaminasas.",
+    "patient_risk_modifiers": [
+      "Mujeres en edad fértil",
+      "Consumo oculto de alcohol en medicamentos líquidos o enjuagues"
+    ],
+    "mechanism": "Transesterificación hepática in vivo de acitretina con etanol hacia etretinato altamente lipófilo que se deposita en tejido adiposo (Cuadro 75-5 p. 2770; p. 2773).",
+    "aucr_or_magnitude": "Prolongación de t1/2 de 50 h a 80-160 días",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-CALCIPOTRIOL",
+        "inn_es": "Calcipotriol (calcipotrieno)",
+        "rationale": "Alternativa tópica antipsoriásica sin conversión metabólica teratogénica con etanol."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2770, 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-006",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2772-2773, 2791",
+    "source_section": "Retinoides sistémicos y metotrexato en psoriasis",
+    "drug_a_id": "DRG-ACITRETINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-METOTREXATO",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento significativo del riesgo de hepatitis tóxica, elevación marcada de transaminasas y progresión a fibrosis hepática.",
+    "onset_window": "weeks_months",
+    "action_now": "EVITAR — Evitar coadministración por hepatotoxicidad grave aditiva; solo si no hay alternativa con control estrecho de transaminasas. Preferir monoterapia o rotación terapéutica (biológicos/fototerapia) en lugar de combinar acitretina y metotrexato en psoriasis.",
+    "monitoring_required": "Transaminasas séricas basales y mensuales, fosfatasa alcalina, bilirrubina y evaluación de fibrosis hepática.",
+    "patient_risk_modifiers": [
+      "Obesidad",
+      "Diabetes mellitus",
+      "Consumo de alcohol",
+      "Dosis acumulada elevada de metotrexato"
+    ],
+    "mechanism": "Hepatotoxicidad sinérgica de dos agentes sistémicos antipsoriásicos con toxicidad hepática documentada (pp. 2772-2773, 2791).",
+    "aucr_or_magnitude": "Hepatotoxicidad aditiva clínica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BIMEKIZUMAB",
+        "inn_es": "Bimekizumab",
+        "rationale": "Biológico anti-IL-17A/F sin hepatotoxicidad acumulativa compartida."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2772-2773, 2791.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-007",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2772-2773",
+    "source_section": "Retinoides sistémicos: contraindicaciones relativas",
+    "drug_a_id": "DRG-ISOTRETINOINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación de hipertrigliceridemia (riesgo de pancreatitis aguda) y hepatotoxicidad; el alcoholismo es contraindicación relativa para retinoides sistémicos.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar alcohol durante isotretinoína por hipertrigliceridemia y elevación aditiva de transaminasas. Indicar abstinencia o restricción estricta de alcohol durante todo el ciclo de isotretinoína y controlar perfil lipídico y transaminasas.",
+    "monitoring_required": "Triglicéridos séricos, colesterol total y transaminasas hepáticas.",
+    "patient_risk_modifiers": [
+      "Hipertrigliceridemia basal",
+      "Obesidad",
+      "Alcoholismo"
+    ],
+    "mechanism": "Sinergia metabólica hepática sobre la síntesis de VLDL/triglicéridos y lesión hepatocelular (pp. 2772-2773).",
+    "aucr_or_magnitude": "Aumento clínico de triglicéridos y transaminasas",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2772-2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-008",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: metabolismo por CYP3A4",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-CYP3A4",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Elevación de concentraciones plasmáticas de bexaroteno con mayor incidencia de hipertrigliceridemia grave, pancreatitis aguda, leucopenia e hipotiroidismo central.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar inhibidores potentes de CYP3A4 con bexaroteno oral por aumento de exposición y toxicidad (hiperlipidemia, pancreatitis, hipotiroidismo). Sustituir el inhibidor CYP3A4 por un fármaco sin inhibición relevante de CYP3A4; si no es posible, vigilar estrechamente toxicidad clínica y laboratorio.",
+    "monitoring_required": "Triglicéridos en ayunas, colesterol, TSH/T4 libre, transaminasas y biometría hemática completa.",
+    "patient_risk_modifiers": [
+      "Hiperlipidemia basal",
+      "Dosis oral de 300 mg/m2/día"
+    ],
+    "mechanism": "Bexaroteno se metaboliza principalmente mediante CYP3A4; la inhibición enzimática reduce su aclaramiento sistémico (p. 2773).",
+    "aucr_or_magnitude": "Aumento significativo de niveles plasmáticos de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-009",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: metabolismo por CYP3A4",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Descenso significativo de concentraciones plasmáticas de bexaroteno con riesgo de falla terapéutica o recaída en linfoma cutáneo de linfocitos T.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar inductores potentes de CYP3A4 con bexaroteno oral por pérdida de eficacia antitumoral en CTCL. Evitar rifamicinas, carbamazepina y fenobarbital durante tratamiento sistémico con bexaroteno; emplear alternativas no inductoras.",
+    "monitoring_required": "Respuesta clínica de lesiones cutáneas de CTCL y control hematológico/lipídico.",
+    "patient_risk_modifiers": [
+      "Terapia anticonvulsiva o antituberculosa concomitante"
+    ],
+    "mechanism": "Inducción transcripcional hepática de CYP3A4 acelera el catabolismo de bexaroteno (p. 2773).",
+    "aucr_or_magnitude": "Reducción marcada de concentraciones plasmáticas de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-010",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: interacciones CYP3A4 específicas",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ITRACONAZOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento de concentraciones plasmáticas de bexaroteno con mayor riesgo de hipertrigliceridemia, pancreatitis, hepatotoxicidad e hipotiroidismo.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar itraconazol durante bexaroteno oral por inhibición potente de CYP3A4 y mayor toxicidad metabólica. Elegir antifúngico tópico o alternativa sistémica sin inhibición potente de CYP3A4 (p. ej., terbinafina para dermatofitos).",
+    "monitoring_required": "Lípidos séricos, transaminasas, TSH/T4 libre y biometría hemática.",
+    "patient_risk_modifiers": [
+      "CTCL en tratamiento con bexaroteno 300 mg/m2/día"
+    ],
+    "mechanism": "Inhibición potente del metabolismo de bexaroteno mediado por CYP3A4 por antimicóticos azólicos (p. 2773).",
+    "aucr_or_magnitude": "Elevación de exposición plasmática de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TERBINAFINA",
+        "inn_es": "Terbinafina",
+        "rationale": "Alternativa para onicomicosis/dermatofitos sin inhibición potente de CYP3A4."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-011",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: interacciones CYP3A4 específicas",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CLARITROMICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento de concentraciones plasmáticas de bexaroteno con mayor riesgo de hiperlipidemia severa, pancreatitis y leucopenia.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar claritromicina con bexaroteno oral por inhibición de CYP3A4 y toxicidad aumentada. Preferir antibiótico sin inhibición de CYP3A4 (evitando también tetraciclinas por seudotumor cerebral).",
+    "monitoring_required": "Lípidos séricos, amilasa/lipasa si dolor abdominal y CBC.",
+    "patient_risk_modifiers": [
+      "Infección respiratoria o cutánea intercurrente durante terapia con bexaroteno"
+    ],
+    "mechanism": "Los antibióticos macrólidos inhiben CYP3A4 y elevan los niveles plasmáticos de bexaroteno (p. 2773).",
+    "aucr_or_magnitude": "Aumento de niveles plasmáticos de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-012",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: interacciones CYP3A4 específicas",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-RIFAMPICINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución sustancial de concentraciones plasmáticas de bexaroteno con pérdida de respuesta clínica en CTCL.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar rifampicina con bexaroteno oral por inducción potente de CYP3A4 y caída de eficacia. No coadministrar rifampicina con bexaroteno; coordinar esquema alternativo con infectología/hematología.",
+    "monitoring_required": "Progresión o recaída clínica de lesiones cutáneas de CTCL.",
+    "patient_risk_modifiers": [
+      "Tratamiento antituberculoso o antiestafilocócico con rifampicina"
+    ],
+    "mechanism": "Las rifamicinas inducen CYP3A4 y reducen la concentración plasmática de bexaroteno (p. 2773).",
+    "aucr_or_magnitude": "Disminución marcada del AUC de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-013",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: interacciones CYP3A4 específicas",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CARBAMAZEPINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción de concentraciones plasmáticas de bexaroteno con riesgo de fracaso terapéutico en CTCL.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar carbamazepina con bexaroteno oral por inducción de CYP3A4 y pérdida de eficacia. Preferir antiepiléptico no inductor enzimático si se requiere terapia anticonvulsiva concomitante.",
+    "monitoring_required": "Eficacia clínica dermatológica en CTCL.",
+    "patient_risk_modifiers": [
+      "Epilepsia o dolor neuropático tratado con carbamazepina"
+    ],
+    "mechanism": "Carbamazepina induce CYP3A4 acelerando el aclaramiento de bexaroteno (p. 2773).",
+    "aucr_or_magnitude": "Reducción significativa de concentraciones de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-014",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: interacciones CYP3A4 específicas",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-FENOBARBITAL",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución de la exposición sistémica de bexaroteno y pérdida de control del CTCL.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar fenobarbital con bexaroteno oral por inducción de CYP3A4 y reducción de niveles plasmáticos. Sustituir fenobarbital por un antiepiléptico no inductor de CYP3A4.",
+    "monitoring_required": "Respuesta clínica cutánea y hematológica del CTCL.",
+    "patient_risk_modifiers": [
+      "Epilepsia en tratamiento crónico con barbitúricos"
+    ],
+    "mechanism": "Fenobarbital induce CYP3A4 reduciendo la concentración plasmática de bexaroteno (p. 2773).",
+    "aucr_or_magnitude": "Reducción de exposición de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-015",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2773",
+    "source_section": "Bexaroteno: interacciones CYP3A4 específicas",
+    "drug_a_id": "DRG-BEXAROTENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-DEXAMETASONA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Disminución moderada de concentraciones plasmáticas de bexaroteno por inducción de CYP3A4 mediada por dexametasona.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — Vigilar pérdida de respuesta clínica de bexaroteno oral si se coadministra dexametasona sistémica (inductor CYP3A4). Limitar duración de dexametasona sistémica o considerar un glucocorticoide con menor inducción de CYP3A4 si se observa menor respuesta.",
+    "monitoring_required": "Evolución clínica de placas/lesiones de CTCL y perfil lipídico/tiroideo.",
+    "patient_risk_modifiers": [
+      "Uso prolongado o dosis altas de dexametasona sistémica"
+    ],
+    "mechanism": "Dexametasona está citada explícitamente como inductor de CYP3A4 capaz de reducir la concentración plasmática de bexaroteno (p. 2773).",
+    "aucr_or_magnitude": "Descenso dependiente de dosis de niveles de bexaroteno",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2773.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-016",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2772, 2810",
+    "source_section": "Retinoides tópicos: incompatibilidad química",
+    "drug_a_id": "DRG-TRETINOINA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-PEROXIDO-DE-BENZOILO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Desactivación oxidativa rápida de tretinoína convencional al aplicarse simultáneamente con peróxido de benzoílo, anulando el efecto comedolítico y sumando irritación cutánea.",
+    "onset_window": "immediate",
+    "action_now": "SEPARAR HORARIOS — Separar aplicación por ≥12 h (peróxido de benzoílo mañana, tretinoína noche) para evitar oxidación/inactivación de tretinoína convencional. Aplicar peróxido de benzoílo por la mañana y tretinoína por la noche, o sustituir por adapaleno (estable frente a peróxido de benzoílo) o tretinoína en microesferas.",
+    "monitoring_required": "Respuesta del acné y tolerabilidad cutánea (eritema/descamación).",
+    "patient_risk_modifiers": [
+      "Formulaciones convencionales no microesféricas de tretinoína"
+    ],
+    "mechanism": "El peróxido de benzoílo oxida químicamente el ácido todo-trans-retinoico fotolábil en la superficie cutánea (pp. 2772, 2810).",
+    "aucr_or_magnitude": "Inactivación química directa en piel",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-ADAPALENO",
+        "inn_es": "Adapaleno",
+        "rationale": "Retinoide tópico de 3.ª generación químicamente estable frente a peróxido de benzoílo y luz solar."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2772, 2810.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-017",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2774",
+    "source_section": "Calcipotriol: incompatibilidad tópica",
+    "drug_a_id": "DRG-CALCIPOTRIOL",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACIDO-SALICILICO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Pérdida completa de actividad farmacológica del calcipotriol tópico cuando entra en contacto con compuestos tópicos ácidos (ácido salicílico o ácido láctico).",
+    "onset_window": "immediate",
+    "action_now": "NO SIRVE — Inactivación química de calcipotriol por pH ácido del ácido salicílico; no aplicar juntos en la misma placa psoriásica. No mezclar ni aplicar simultáneamente; si se necesita queratolítico en placas gruesas, retirar previamente y separar por completo los horarios o usar corticoides tópicos junto con calcipotriol.",
+    "monitoring_required": "Falta de mejoría clínica de las placas psoriásicas.",
+    "patient_risk_modifiers": [
+      "Psoriasis hiperqueratósica con uso combinado de queratolíticos ácidos"
+    ],
+    "mechanism": "Degradación química dependiente de pH ácido de la molécula de calcipotriol sobre la epidermis (p. 2774).",
+    "aucr_or_magnitude": "Pérdida de eficacia local por inactivación química",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2774.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-018",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774-2776",
+    "source_section": "Fotoquimioterapia PUVA: fármacos fotosensibilizantes",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-TETRACICLINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacciones fototóxicas graves con eritema intenso, edema, vesiculación y quemaduras solares exacerbadas tras exposición a UVA2.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar tetraciclinas durante PUVA por fototoxicidad cutánea aguda grave. Suspender tetraciclinas fotosensibilizantes (doxiciclina, tetraciclina) antes de sesiones de PUVA o posponer fotoquimioterapia.",
+    "monitoring_required": "Eritema, vesiculación, prurito y dolor cutáneo post-UVA.",
+    "patient_risk_modifiers": [
+      "Fototipos claros",
+      "Dosis altas de UVA2"
+    ],
+    "mechanism": "Fotosensibilización aditiva con metoxsaleno activado por UVA (320-340 nm) (Cuadro 75-6 pp. 2774-2776).",
+    "aucr_or_magnitude": "Aumento clínico grave de fototoxicidad",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774-2776.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-019",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2774",
+    "source_section": "Fotoquimioterapia PUVA: fármacos fotosensibilizantes",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor riesgo de reacciones fototóxicas agudas graves (eritema, edema, ampollas) con fotoquimioterapia PUVA.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar tiazidas durante PUVA si hay alternativa por fototoxicidad aditiva; si se mantienen, reducir dosis de UVA y vigilar eritema. Revisar medicación antihipertensiva antes de iniciar PUVA y evitar tiazidas cuando sea posible; extremar fotoprotección post-sesión.",
+    "monitoring_required": "Inspección cutánea tras cada sesión de PUVA (eritema/ampollas).",
+    "patient_risk_modifiers": [
+      "Pacientes hipertensos en PUVA oral"
+    ],
+    "mechanism": "Potenciación fototóxica entre diuréticos tiazídicos fotosensibilizantes y metoxsaleno + UVA (p. 2774).",
+    "aucr_or_magnitude": "Fototoxicidad aditiva clínica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2774.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-020",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2774",
+    "source_section": "Fotoquimioterapia PUVA: fármacos fotosensibilizantes",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-SULFONAMIDAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacción fototóxica intensa con eritema, edema y vesiculación cutánea tras radiación UVA.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar sulfonamidas sistémicas durante PUVA por riesgo de fototoxicidad aguda grave. Elegir antibacteriano no fotosensibilizante o posponer sesiones de PUVA hasta completar el curso de sulfonamida.",
+    "monitoring_required": "Signos cutáneos de fototoxicidad durante 8 a 12 h post-metoxsaleno.",
+    "patient_risk_modifiers": [
+      "Uso concurrente de TMP-SMX o sulfonamidas"
+    ],
+    "mechanism": "Sinergismo fotosensibilizante entre sulfonamidas y metoxsaleno + UVA (p. 2774).",
+    "aucr_or_magnitude": "Fototoxicidad aditiva clínica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2774.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-021",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2774",
+    "source_section": "Fotoquimioterapia PUVA: fármacos fotosensibilizantes",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento del riesgo de reacciones fototóxicas agudas (eritema grave, vesiculación) durante fotoquimioterapia.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar AINEs fotosensibilizantes durante PUVA; preferir paracetamol si se requiere analgesia. Sustituir AINEs fotosensibilizantes por analgésicos no fotosensibilizantes antes de sesiones de PUVA.",
+    "monitoring_required": "Reacción cutánea post-exposición UVA.",
+    "patient_risk_modifiers": [
+      "Uso crónico de AINEs en artritis psoriásica"
+    ],
+    "mechanism": "Los AINEs se listan explícitamente entre los fármacos fotosensibilizantes que deben evitarse durante fotoquimioterapia (p. 2774).",
+    "aucr_or_magnitude": "Fototoxicidad aditiva clínica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2774.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-022",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2774",
+    "source_section": "Fotoquimioterapia PUVA: fármacos fotosensibilizantes",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-SULFONILUREAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Incremento de reacciones fototóxicas cutáneas durante tratamiento con metoxsaleno y UVA.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar sulfonilureas durante PUVA si es factible por fototoxicidad aditiva; de lo contrario, ajustar dosis UVA y vigilar piel. Evaluar alternativas antidiabéticas no fotosensibilizantes o iniciar UVA con dosis mínima fototóxica cautelosa.",
+    "monitoring_required": "Eritema y fototoxicidad cutánea en las 24-48 h posteriores a la sesión.",
+    "patient_risk_modifiers": [
+      "Diabetes tipo 2 en psoriasis tratada con PUVA"
+    ],
+    "mechanism": "Las sulfonilureas potencian la fotosensibilidad cutánea durante la fotoquimioterapia (p. 2774).",
+    "aucr_or_magnitude": "Fototoxicidad aditiva clínica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2774.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-023",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2774",
+    "source_section": "Fotoquimioterapia PUVA: fármacos fotosensibilizantes",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIPSICOTICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Fototoxicidad cutánea y ocular intensificada durante exposición a UVA2 con metoxsaleno.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar fenotiazinas durante PUVA por alto riesgo de reacciones fototóxicas agudas graves. Evitar clorpromazina y fenotiazinas en pacientes en programa de PUVA; usar protección ocular estricta bloqueadora de UVA.",
+    "monitoring_required": "Eritema/vesiculación cutánea y evaluación ocular.",
+    "patient_risk_modifiers": [
+      "Uso concomitante de fenotiazinas"
+    ],
+    "mechanism": "Las fenotiazinas son potentes fotosensibilizantes citados explícitamente como fármacos a evitar en fotoquimioterapia (p. 2774).",
+    "aucr_or_magnitude": "Fototoxicidad grave aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2774.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-024",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2774",
+    "source_section": "Fotoquimioterapia PUVA: fármacos fotosensibilizantes",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-BENZODIACEPINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Posible incremento de fotosensibilidad cutánea aguda durante sesiones de PUVA.",
+    "onset_window": "hours",
+    "action_now": "VIGILAR — Vigilar reacciones fototóxicas durante PUVA en pacientes que reciben benzodiacepinas y ajustar energía UVA. No suspender bruscamente benzodiacepinas crónicas; determinar dosis fototóxica mínima y vigilar eritema tras cada sesión.",
+    "monitoring_required": "Eritema, prurito y fotoprotección cutánea y ocular el día del tratamiento.",
+    "patient_risk_modifiers": [
+      "Tratamiento concomitante con benzodiacepinas en PUVA"
+    ],
+    "mechanism": "Goodman CH-75 incluye las benzodiacepinas en el listado de fármacos fotosensibilizantes a vigilar durante fotoquimioterapia (p. 2774).",
+    "aucr_or_magnitude": "Fototoxicidad potencial moderada",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2774.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-025",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2776, 2793",
+    "source_section": "Ciclosporina y PUVA en psoriasis",
+    "drug_a_id": "DRG-METOXSALENO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-CICLOSPORINA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Incremento sinérgico marcado de neoplasias malignas cutáneas no melanoma (especialmente carcinoma espinocelular) y tumores linfoproliferativos en pacientes con psoriasis.",
+    "onset_window": "weeks_months",
+    "action_now": "NO DAR — No administrar ciclosporina junto con PUVA (ni tras exposición extensa a PUVA) por riesgo sinérgico de cáncer cutáneo. Evitar totalmente ciclosporina en pacientes que reciben PUVA o que superaron >200-250 sesiones acumuladas de PUVA; rotar a biológicos o terapias sin sinergia carcinógena.",
+    "monitoring_required": "Examen dermatológico corporal completo periódico buscando carcinoma espinocelular y basocelular.",
+    "patient_risk_modifiers": [
+      "Exposición acumulada >200-250 sesiones de PUVA",
+      "Inmunodepresión prolongada"
+    ],
+    "mechanism": "Daño fotomutagénico en DNA por psoralenos + UVA combinado con supresión de la vigilancia inmunitaria cutánea por ciclosporina (pp. 2776, 2793).",
+    "aucr_or_magnitude": "Riesgo oncogénico cutáneo sinérgico",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-APREMILAST",
+        "inn_es": "Apremilast",
+        "rationale": "Alternativa sistémica oral para psoriasis sin inmunosupresión calcineurínica clásica."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2776, 2793.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-026",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774, 2777",
+    "source_section": "Terapia fotodinámica (PDT): fotosensibilizantes",
+    "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-TETRACICLINAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacción fototóxica dolorosa intensa con eritema, edema y descamación prolongada tras iluminación azul/roja o exposición ambiental en las 48 h posteriores.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar tetraciclinas durante terapia fotodinámica con δ-ALA por fototoxicidad cutánea exacerbada. Suspender tetraciclinas antes de la PDT si es posible y mantener fotoprotección estricta ≥48 h (t1/2 de porfirinas ~30 h).",
+    "monitoring_required": "Dolor, eritema intenso y vesiculación en el campo tratado.",
+    "patient_risk_modifiers": [
+      "Exposición solar accidental dentro de las 48 h post-PDT"
+    ],
+    "mechanism": "Sinergismo fototóxico entre protoporfirina IX acumulada y tetraciclinas fotosensibilizantes (pp. 2774, 2777).",
+    "aucr_or_magnitude": "Fototoxicidad local intensa",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774, 2777.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-027",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774, 2777",
+    "source_section": "Terapia fotodinámica (PDT): fotosensibilizantes",
+    "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Mayor intensidad de eritema, edema y ardor fototóxico tras activación de protoporfirina IX con luz visible.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar tiazidas si es posible durante PDT con δ-ALA o extremar fotoprotección ≥48 h por fototoxicidad aditiva. Advertir sobre riesgo fototóxico elevado y exigir aislamiento de luz intensa y solar durante al menos 48 h post-PDT.",
+    "monitoring_required": "Reacción cutánea en área tratada y síntomas fototóxicos.",
+    "patient_risk_modifiers": [
+      "Uso crónico de hidroclorotiazida/clortalidona"
+    ],
+    "mechanism": "Fotosensibilización aditiva entre tiazidas y terapia fotodinámica (pp. 2774, 2777).",
+    "aucr_or_magnitude": "Fototoxicidad aditiva clínica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774, 2777.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-028",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774, 2777",
+    "source_section": "Terapia fotodinámica (PDT): fotosensibilizantes",
+    "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-SULFONAMIDAS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación de fototoxicidad cutánea y reacciones inflamatorias vesiculoampollosas tras PDT.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar sulfonamidas durante PDT con δ-ALA por riesgo de fototoxicidad aguda. Diferir sesión de PDT hasta concluir el tratamiento con sulfonamidas y reforzar fotoprotección ≥48 h.",
+    "monitoring_required": "Eritema, dolor y ampollas en área iluminada.",
+    "patient_risk_modifiers": [
+      "Curso concomitante de cotrimoxazol o sulfonamidas"
+    ],
+    "mechanism": "Interacción fototóxica aditiva documentada en fotoquimioterapia (pp. 2774, 2777).",
+    "aucr_or_magnitude": "Fototoxicidad aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774, 2777.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-029",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774, 2777",
+    "source_section": "Terapia fotodinámica (PDT): fotosensibilizantes",
+    "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-NSAID",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacción fototóxica exacerbada en el área expuesta a luz azul/roja.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar AINEs fotosensibilizantes el día de la PDT con δ-ALA y las 48 h siguientes por fototoxicidad aditiva. Preferir analgésicos no fotosensibilizantes (paracetamol) para manejar el dolor durante y tras la PDT.",
+    "monitoring_required": "Reacción cutánea post-PDT.",
+    "patient_risk_modifiers": [
+      "Analgésicos AINEs tomados antes del procedimiento"
+    ],
+    "mechanism": "Los AINEs incrementan la fotosensibilidad cutánea durante modalidades de fotoquimioterapia (pp. 2774, 2777).",
+    "aucr_or_magnitude": "Fototoxicidad aditiva",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774, 2777.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-030",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2774, 2777",
+    "source_section": "Terapia fotodinámica (PDT): fotosensibilizantes",
+    "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTIPSICOTICOS",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacción fototóxica grave en piel expuesta a luz visible tras aplicación de δ-ALA.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar fenotiazinas durante PDT con δ-ALA por riesgo de fototoxicidad intensa. Evitar PDT o coordinar alternativa sin fenotiazinas; fotoprotección estricta ≥48 h.",
+    "monitoring_required": "Eritema severo, edema y ulceración cutánea.",
+    "patient_risk_modifiers": [
+      "Uso concomitante de fenotiazinas"
+    ],
+    "mechanism": "Sinergia fotosensibilizante entre fenotiazinas y protoporfirina IX (pp. 2774, 2777).",
+    "aucr_or_magnitude": "Fototoxicidad grave",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2774, 2777.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-031",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2791, 2805",
+    "source_section": "Metotrexato dermatológico y absorción sistémica de salicilato",
+    "drug_a_id": "DRG-METOTREXATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ACIDO-SALICILICO",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "La absorción percutánea significativa de ácido salicílico (salicilismo en superficies amplias, oclusión o daño renal/hepático) desplaza al metotrexato de proteínas plasmáticas y reduce su secreción tubular renal, precipitando pancitopenia grave.",
+    "onset_window": "days_weeks",
+    "action_now": "EVITAR — Evitar ácido salicílico tópico extenso o prolongado con metotrexato semanal por desplazamiento proteico y toxicidad medular. No aplicar queratolíticos con ácido salicílico sobre placas extensas de psoriasis en pacientes tratados con metotrexato; usar emolientes/urea o vigilar biometría hemática urgente ante signos de toxicidad.",
+    "monitoring_required": "Biometría hemática completa (leucocitos, plaquetas, hemoglobina), creatinina y signos de mucositis o salicilismo.",
+    "patient_risk_modifiers": [
+      "Psoriasis extensa con barrera rota",
+      "Insuficiencia renal o hepática",
+      "Uso bajo oclusión"
+    ],
+    "mechanism": "Competencia por unión a proteínas plasmáticas y transporte tubular renal de aniones orgánicos (pp. 2791, 2805).",
+    "aucr_or_magnitude": "Elevación tóxica de metotrexato libre con riesgo de mielosupresión",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2791, 2805.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-032",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2791",
+    "source_section": "Metotrexato dermatológico: hepatotoxicidad",
+    "drug_a_id": "DRG-METOTREXATO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Aceleración marcada de lesión hepatocelular, esteatohepatitis y fibrosis/cirrosis hepática con menores dosis acumuladas de metotrexato.",
+    "onset_window": "weeks_months",
+    "action_now": "NO DAR — Prohibido el consumo de alcohol durante metotrexato dermatológico por riesgo alto de hepatotoxicidad y fibrosis hepática. Indicar abstinencia estricta de etanol durante el tratamiento con metotrexato; si existe alcoholismo activo, contraindicar metotrexato y elegir alternativa antipsoriásica.",
+    "monitoring_required": "Transaminasas séricas, albúmina, bilirrubina y evaluación de fibrosis hepática (umbral acumulado 1-1.5 g en pacientes de riesgo; p. 2791).",
+    "patient_risk_modifiers": [
+      "Obesidad",
+      "Diabetes mellitus",
+      "Hepatopatía previa",
+      "Dosis acumulada ≥1 a 1.5 g"
+    ],
+    "mechanism": "Toxicidad hepatocelular y fibrogénica sinérgica entre etanol y metotrexato semanal (p. 2791).",
+    "aucr_or_magnitude": "Aumento clínico severo de hepatotoxicidad y fibrosis",
+    "evidence_level": "clinical",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-BIMEKIZUMAB",
+        "inn_es": "Bimekizumab",
+        "rationale": "Alternativa biológica para psoriasis sin sinergia hepatotóxica con etanol."
+      }
+    ],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2791.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-033",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2791, 2801-2802",
+    "source_section": "Inhibidores JAK/TYK2 e inmunodepresores potentes",
+    "drug_a_id": "DRG-DEUCRAVACITINIB",
+    "target_type": "drug",
+    "target_drug_id": "DRG-METOTREXATO",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Inmunosupresión sistémica aditiva con mayor riesgo de infecciones bacterianas, virales (herpes zóster), micóticas y oportunistas.",
+    "onset_window": "weeks_months",
+    "action_now": "EVITAR — Evitar combinar deucravacitinib con metotrexato u otros inmunodepresores sistémicos potentes por riesgo de infecciones graves. Usar deucravacitinib en monoterapia sistémica para psoriasis en placa; no superponer con metotrexato de forma crónica.",
+    "monitoring_required": "Signos de infección grave, reactivación de tuberculosis o herpes zóster y biometría hemática.",
+    "patient_risk_modifiers": [
+      "Inmunocompromiso previo",
+      "Edad avanzada",
+      "Antecedente de infecciones recurrentes"
+    ],
+    "mechanism": "Inhibición concurrente de la vía TYK2/JAK-STAT y proliferación linfocitaria por antimetabolito (pp. 2791, 2801-2802; FDA Sotyktu).",
+    "aucr_or_magnitude": "Inmunosupresión aditiva clínica",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2791, 2801-2802.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-034",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2791, 2799-2800",
+    "source_section": "Biológicos anti-IL-17 y metotrexato",
+    "drug_a_id": "DRG-BIMEKIZUMAB",
+    "target_type": "drug",
+    "target_drug_id": "DRG-METOTREXATO",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Inmunomodulación combinada con riesgo aumentado de candidiasis oral/esofágica e infecciones respiratorias.",
+    "onset_window": "weeks_months",
+    "action_now": "VIGILAR — Vigilar infecciones graves y candidiasis mucocutánea si se coadministra bimekizumab con metotrexato. Evaluar necesidad de mantener metotrexato concomitante; vigilar lesiones candidiásicas mucocutáneas y recuento hematológico.",
+    "monitoring_required": "Inspección oral/mucosa por Candida, síntomas infecciosos, CBC y transaminasas.",
+    "patient_risk_modifiers": [
+      "Psoriasis con artritis psoriásica concomitante",
+      "Diabetes"
+    ],
+    "mechanism": "Supresión dual de inmunidad mucosa mediada por IL-17A/F y efecto inmunosupresor de metotrexato (pp. 2791, 2799-2800).",
+    "aucr_or_magnitude": "Riesgo aumentado de candidiasis e infecciones",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2791, 2799-2800.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-035",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2767-2768",
+    "source_section": "Glucocorticoides tópicos superpotentes: absorción sistémica",
+    "drug_a_id": "DRG-CLOBETASOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La absorción percutánea de clobetasol clase 1 (especialmente en áreas extensas, barrera alterada u oclusión) se suma a corticoides sistémicos aumentando riesgo de supresión suprarrenal, síndrome de Cushing e hiperglucemia.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — Vigilar supresión aditiva del eje HPA al combinar clobetasol superpotente (≤50 g/sem, ≤2 sem) con corticoides sistémicos. Respetar estrictamente el límite de ≤50 g/semana y ≤2 semanas sin oclusión; descender a esteroide menos potente en cuanto mejoren las lesiones.",
+    "monitoring_required": "Signos de Cushing iatrogénico, glucemia, presión arterial y cortisol matutino si uso prolongado.",
+    "patient_risk_modifiers": [
+      "Uso >2 semanas o >50 g/semana",
+      "Piel erosionada/eritrodermia",
+      "Niños pequeños"
+    ],
+    "mechanism": "Absorción percutánea de glucocorticoide fluorado superpotente con retroalimentación negativa aditiva sobre el eje HPA (pp. 2767-2768; FDA label).",
+    "aucr_or_magnitude": "Supresión aditiva del eje HPA",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2767-2768.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-036",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2767-2768",
+    "source_section": "Glucocorticoides tópicos superpotentes: absorción sistémica",
+    "drug_a_id": "DRG-HALOBETASOL",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Aumento acumulativo de exposición glucocorticoide sistémica con supresión del eje HPA y riesgo metabólico.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — Vigilar supresión aditiva del eje HPA al usar halobetasol clase 1 (≤50 g/sem, ≤2 sem) junto con glucocorticoides sistémicos. Limitar halobetasol al 0.05% a ≤2 semanas y ≤50 g/semana sin vendajes oclusivos.",
+    "monitoring_required": "Glucemia, signos de hipercortisolismo y evaluación suprarrenal en uso extenso.",
+    "patient_risk_modifiers": [
+      "Superficies extensas",
+      "Oclusión inadvertida",
+      "Corticoterapia sistémica concomitante"
+    ],
+    "mechanism": "Absorción percutánea de glucocorticoide superpotente sumada a corticoides sistémicos (pp. 2767-2768; FDA label).",
+    "aucr_or_magnitude": "Supresión aditiva del eje HPA",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2767-2768.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-037",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2764, 2767-2768",
+    "source_section": "Glucocorticoides tópicos oclusivos: absorción sistémica",
+    "drug_a_id": "DRG-FLURANDRENOLIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CORTICOESTEROIDES",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "La hidratación oclusiva del estrato córneo incrementa significativamente la penetración sistémica de flurandrenolida sumándose a la carga glucocorticoide oral/parenteral.",
+    "onset_window": "days_weeks",
+    "action_now": "VIGILAR — Vigilar supresión del eje HPA cuando se usa cinta oclusiva de flurandrenolida (4 μg/cm2) con corticoides sistémicos. Limitar el área cubierta con cinta oclusiva y retirar si aparece maceración, foliculitis o signos de absorción sistémica.",
+    "monitoring_required": "Integridad cutánea (atrofia/infección) y clínica de supresión suprarrenal.",
+    "patient_risk_modifiers": [
+      "Oclusión prolongada",
+      "Piel delgada o lesionada",
+      "Edad pediátrica"
+    ],
+    "mechanism": "La oclusión hidrata el estrato córneo y multiplica la absorción percutánea del glucocorticoide (pp. 2764, 2767-2768).",
+    "aucr_or_magnitude": "Absorción sistémica aumentada por oclusión",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2764, 2767-2768.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-038",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2783",
+    "source_section": "Mafenida tópica: inhibición sistémica de anhidrasa carbónica",
+    "drug_a_id": "DRG-MAFENIDA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INHIBIDORES-ANHIDRASA-CARBONICA",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Acidosis metabólica hiperclorémica grave con taquipnea compensadora e inestabilidad electrolítica en pacientes quemados.",
+    "onset_window": "hours",
+    "action_now": "EVITAR — Evitar inhibidores sistémicos de anhidrasa carbónica durante mafenida tópica en quemaduras extensas por acidosis metabólica grave. No combinar acetazolamida u otros inhibidores de la anhidrasa carbónica con mafenida aplicada sobre superficies extensas; si aparece acidosis, suspender mafenida y corregir estado ácido-base.",
+    "monitoring_required": "Gases arteriales, bicarbonato sérico, pH, electrólitos y creatinina.",
+    "patient_risk_modifiers": [
+      "Quemaduras extensas (>20% SCQ)",
+      "Insuficiencia renal",
+      "Compromiso pulmonar"
+    ],
+    "mechanism": "Mafenida absorbida a través de la escara y su metabolito inhiben la anhidrasa carbónica renal de forma aditiva con acetazolamida/metazolamida (p. 2783).",
+    "aucr_or_magnitude": "Acidosis metabólica hiperclorémica aditiva grave",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2783.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-039",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2783, 2811",
+    "source_section": "Quemaduras: sulfadiazina argéntica frente a mafenida",
+    "drug_a_id": "DRG-SULFADIAZINA-ARGENTICA",
+    "target_type": "drug",
+    "target_drug_id": "DRG-MAFENIDA",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Duplicación innecesaria de sulfonamidas tópicas sin beneficio adicional, con retraso de reepitelización atribuido a sulfadiazina argéntica y mayor riesgo de sensibilización/absorción de sulfonamida.",
+    "onset_window": "days_weeks",
+    "action_now": "NO SIRVE — No combinar sulfadiazina argéntica con mafenida; SSD carece de eficacia demostrada en quemaduras de espesor parcial y retrasa la reepitelización. Evitar sulfadiazina argéntica en quemaduras de espesor parcial o úlceras venosas; cuando se requiera penetración de escara profunda usar mafenida sola con vigilancia ácido-base.",
+    "monitoring_required": "Velocidad de reepitelización, signos de infección de escara y estado ácido-base.",
+    "patient_risk_modifiers": [
+      "Quemaduras de espesor parcial",
+      "Úlceras por estasis venosa"
+    ],
+    "mechanism": "Goodman CH-75 señala que estudios recientes no demuestran eficacia de SSD en quemaduras de espesor parcial ni úlceras venosas y que puede impedir la reepitelización (pp. 2783, 2811).",
+    "aucr_or_magnitude": "Falta de eficacia clínica y retraso de cicatrización",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2783, 2811.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-040",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2782, 2811",
+    "source_section": "Antimicrobianos tópicos para acné/rosácea",
+    "drug_a_id": "DRG-PEROXIDO-DE-BENZOILO",
+    "target_type": "drug",
+    "target_drug_id": "DRG-SULFACETAMIDA",
+    "target_family_id": null,
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reacción oxidativa tópica que provoca tinción naranja-café en ropa y textiles (y tinción de piel/pelo cuando se combina peróxido de benzoílo con dapsona tópica) e irritación acumulativa.",
+    "onset_window": "immediate",
+    "action_now": "SEPARAR HORARIOS — Separar aplicación de peróxido de benzoílo y sulfacetamida (± azufre) en distintos momentos del día para evitar tinción naranja-café. Aplicar un agente por la mañana y el otro por la noche con lavado previo, evitando superposición simultánea.",
+    "monitoring_required": "Irritación cutánea local y adherencia del paciente.",
+    "patient_risk_modifiers": [
+      "Uso combinado en acné o rosácea"
+    ],
+    "mechanism": "Interacción oxidativa directa del peróxido de benzoílo con sulfonamidas tópicas (Cuadro Resumen p. 2811).",
+    "aucr_or_magnitude": "Incompatibilidad tópica oxidativa directa",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2782, 2811.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-041",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2782",
+    "source_section": "Sareciclina: quelación gastrointestinal",
+    "drug_a_id": "DRG-SARECICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-CATIONES-ANTIACIDOS",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Disminución marcada de la absorción gastrointestinal de sareciclina con fracaso terapéutico en acné inflamatorio.",
+    "onset_window": "immediate",
+    "action_now": "SEPARAR HORARIOS — Separar sareciclina oral de antiácidos con Al/Mg/Ca, calcio, hierro o zinc por al menos 2 a 4 horas. Administrar sareciclina separada al menos 2 h antes o 4 h después de antiácidos o suplementos con cationes polivalentes.",
+    "monitoring_required": "Respuesta clínica del acné a las 6-12 semanas.",
+    "patient_risk_modifiers": [
+      "Uso de antiácidos OTC, suplementos de hierro, calcio o multivitamínicos"
+    ],
+    "mechanism": "Formación de quelatos insolubles entre tetraciclinas y cationes divalentes/trivalentes en la luz GI (p. 2782; Cap. 60; FDA Seysara).",
+    "aucr_or_magnitude": "Reducción significativa de absorción GI",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2782; FDA label: SEYSARA, setid b200957c-3004-4988-be97-9fd619a83649, 2024-06-05.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-042",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2782",
+    "source_section": "Sareciclina: interacción con anticoagulantes orales",
+    "drug_a_id": "DRG-SARECICLINA",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-ANTAGONISTAS-VITAMINA-K",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Potenciación del efecto anticoagulante de antagonistas de vitamina K con elevación del INR y riesgo de sangrado.",
+    "onset_window": "days_weeks",
+    "action_now": "AJUSTAR DOSIS — Ajustar dosis de warfarina/acenocumarol a la baja guiada por INR al iniciar sareciclina oral. Controlar INR a los 3-5 días de iniciar o suspender sareciclina y reducir la dosis del anticoagulante según resultado.",
+    "monitoring_required": "INR seriado y signos clínicos de hemorragia (equimosis, epistaxis, melena).",
+    "patient_risk_modifiers": [
+      "Anticoagulación crónica con warfarina/acenocumarol"
+    ],
+    "mechanism": "Las tetraciclinas deprimen la actividad de protrombina plasmática potenciando antagonistas de vitamina K (FDA Seysara 7.2; Cap. 60).",
+    "aucr_or_magnitude": "Aumento clínico del INR",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2782; FDA label: SEYSARA, setid b200957c-3004-4988-be97-9fd619a83649, 2024-06-05.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-043",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2800",
+    "source_section": "Apremilast: inductores potentes de CYP3A4",
+    "drug_a_id": "DRG-APREMILAST",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INDUCTORES-FUERTES-CYP",
+    "interaction_type": "pharmacokinetic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reducción marcada del AUC de apremilast con pérdida de eficacia terapéutica en psoriasis en placa, artritis psoriásica o enfermedad de Behçet.",
+    "onset_window": "days_weeks",
+    "action_now": "NO SIRVE — Inductores potentes de CYP3A4 (rifampicina, fenobarbital, carbamazepina, fenitoína) anulan la eficacia clínica de apremilast; no coadministrar. Evitar coadministración con rifampicina, carbamazepina, fenitoína o fenobarbital; sustituir el inductor o elegir otro tratamiento sistémico para psoriasis.",
+    "monitoring_required": "Pérdida de respuesta clínica de las placas psoriásicas o recurrencia de úlceras.",
+    "patient_risk_modifiers": [
+      "Epilepsia tratada con inductores",
+      "Tratamiento con rifampicina"
+    ],
+    "mechanism": "Inducción potente de CYP3A4 acelera el aclaramiento hepático de apremilast (FDA Otezla 7.1; Goodman p. 2800).",
+    "aucr_or_magnitude": "Descenso marcado del AUC de apremilast con pérdida de eficacia",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2800; FDA label: OTEZLA, setid f6b1f516-4972-4d82-bced-113e47b41cc5, 2026-09-02.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-044",
+    "source_chapter_id": "CH-75",
+    "source_pages": "pp. 2793, 2801-2802",
+    "source_section": "Inhibidores TYK2 e inmunodepresores calcineurínicos/mTOR",
+    "drug_a_id": "DRG-DEUCRAVACITINIB",
+    "target_type": "family",
+    "target_drug_id": null,
+    "target_family_id": "FAM-INMUNOSUPRESORES-CNI-MTOR",
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Aumento del riesgo de infecciones graves bacterianas, virales (herpes zóster) y oportunistas por bloqueo simultáneo de vías TYK2 y calcineurina/mTOR.",
+    "onset_window": "weeks_months",
+    "action_now": "EVITAR — Evitar combinar deucravacitinib con ciclosporina, tacrolimús sistémico o inhibidores de mTOR por inmunosupresión excesiva. No combinar inmunodepresores sistémicos potentes con inhibidores de la familia JAK/TYK2; usar en monoterapia sistémica.",
+    "monitoring_required": "Infecciones graves, reactivación viral/TB y hemograma.",
+    "patient_risk_modifiers": [
+      "Psoriasis grave con transición terapéutica desde ciclosporina"
+    ],
+    "mechanism": "Inmunodepresión celular aditiva desaconsejada por Goodman CH-75 para inhibidores JAK/TYK2 (pp. 2801-2802).",
+    "aucr_or_magnitude": "Riesgo aumentado de infecciones graves",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), pp. 2793, 2801-2802.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "INT-CH75-045",
+    "source_chapter_id": "CH-75",
+    "source_pages": "p. 2793",
+    "source_section": "Inhibidores tópicos de calcineurina: intolerancia al alcohol",
+    "drug_a_id": "DRG-TACROLIMUS",
+    "target_type": "drug",
+    "target_drug_id": "DRG-ETANOL",
+    "target_family_id": null,
+    "interaction_type": "pharmacodynamic",
+    "severity_tier": "moderate_monitor",
+    "clinical_consequence": "Reacción aguda de intolerancia al alcohol caracterizada por rubefacción facial intensa, eritema, calor y sensación urente en los sitios tratados con tacrolimús tópico.",
+    "onset_window": "immediate",
+    "action_now": "EVITAR — Evitar consumo de alcohol durante aplicación facial de tacrolimús tópico por episodios agudos de rubefacción y ardor intenso. Advertir al paciente evitar bebidas alcohólicas durante los días de aplicación facial de tacrolimús (y con perfil similar en pimecrolimús).",
+    "monitoring_required": "Eritema facial transitorio, ardor y tolerabilidad local.",
+    "patient_risk_modifiers": [
+      "Aplicación en cara, párpados y cuello en dermatitis atópica o rosácea"
+    ],
+    "mechanism": "Efecto vasodilatador cutáneo local mediado por inhibidores tópicos de la calcineurina en presencia de etanol (p. 2793).",
+    "aucr_or_magnitude": "Intolerancia cutánea aguda al alcohol",
+    "evidence_level": "clinical",
+    "justified_alternatives": [],
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 75 (Matthew J. Sewell; Dean S. Morrell), p. 2793.",
+    "validation_status": "validated"
+  },
+  {
     "id": "INT-FASEA-DIP-001",
     "source_chapter_id": "CH-42",
     "source_pages": "ANVISA Bula Profissional Novalgina (Interações medicamentosas) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",

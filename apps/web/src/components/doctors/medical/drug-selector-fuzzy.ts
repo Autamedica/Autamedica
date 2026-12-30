@@ -73,6 +73,9 @@ export interface VademecumPrescriptionRef {
   effective_date: string;
   active_ingredient: string;
   presentation: string | null;
+  commercial_name?: string | null;
+  laboratory?: string | null;
+  farmalink_cod_producto?: string | null;
   sale_condition: VademecumSaleCondition | null;
   atc_code: string | null;
   display_text: string;
@@ -91,6 +94,9 @@ export interface DrugChipItem {
   catalogVersion?: string;
   saleCondition?: VademecumSaleCondition;
   presentation?: string;
+  commercialName?: string;
+  laboratory?: string;
+  farmalinkCodProducto?: string;
   atcCode?: string;
   isCustomEntry?: boolean;
 }
@@ -993,6 +999,34 @@ export function buildVademecumReference(
         normalizeDrugText(entry.activeIngredient) === normalizeDrugText(item.name) ||
         normalizeDrugText(entry.baseName) === normalizeDrugText(item.name),
     );
+
+  const farmalinkCodProducto =
+    country === "AR" && item.isCustomEntry !== true
+      ? item.farmalinkCodProducto?.trim() || null
+      : null;
+
+  if (farmalinkCodProducto) {
+    const presentation = item.presentation?.trim() || null;
+    const commercialName = item.commercialName?.trim() || null;
+    const laboratory = item.laboratory?.trim() || null;
+    const displayParts = [item.name.trim(), commercialName, presentation].filter(Boolean);
+    return {
+      catalog_item_id: item.catalogItemId?.trim() || `farmalink:${farmalinkCodProducto}`,
+      country: "AR",
+      catalog_version: item.catalogVersion?.trim() || meta.version,
+      catalog_source: "Farmalink AR",
+      effective_date: meta.effectiveDate,
+      active_ingredient: item.name.trim(),
+      presentation,
+      commercial_name: commercialName,
+      laboratory,
+      farmalink_cod_producto: farmalinkCodProducto,
+      sale_condition: item.saleCondition ?? matchedEntry?.saleCondition ?? null,
+      atc_code: item.atcCode ?? matchedEntry?.atcCode ?? null,
+      display_text: displayParts.join(" · "),
+      free_text_exception: false,
+    };
+  }
 
   const isFreeText = item.isCustomEntry === true || !matchedEntry;
   const presentation = item.presentation?.trim() || item.dosage.trim() || null;
