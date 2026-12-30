@@ -1,37 +1,37 @@
 {
   "chapter_id": "CH-75",
-  "completed_at": "2026-12-30T01:03:53.261334+00:00",
-  "validation_notes": "Extracción completa verificada de Cap. 75 (pp. 2760-2821, Matthew J. Sewell; Dean S. Morrell): inventario real congelado en 57 principios activos primarios nuevos (0 previos en CH-75; 10 con dosis adulta numérica en Goodman 14e [Isotretinoína, Acitretina, Etretinato, Bexaroteno, Flurandrenolida, Calcipotriol, Metoxsaleno, Mafenida, Bimekizumab, Tralokinumab], 14 con NULL en Goodman rellenados estrictamente desde etiquetas Rx verificadas en openFDA con setid/fecha [Tazaroteno, Clobetasol, Halobetasol, Ácido aminolevulínico, Sareciclina, Permetrina, Spinosad, Podofilox, Imiquimod, Tirbanibulina, Apremilast, Deucravacitinib, Lebrikizumab, Capsaicina], y 33 tópicos cualitativos o retirados/no comercializados bloqueados explícitamente en NULL sin inventar dosis), 12 familias nuevas (reutilizando FAM-VITAMINA-D, FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-TETRACICLINAS, FAM-INMUNOSUPRESORES-CNI-MTOR y FAM-INHIBIDORES-PDE4), 45 interacciones clasificadas con las 6 etiquetas de acción médica (#1431: NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) + condición en la misma línea y mapeo documentado a severity_tier (0 duplicados semánticos, 0 familias huérfanas, 0 stubs), 26 reglas de contexto paciente (incluyendo retinoides, metotrexato dermatológico y tópicos con absorción sistémica), 20 RAM y 14 alternativas terapéuticas. Moléculas ya cargadas en otros capítulos (Metotrexato, Ciclosporina, Tacrolimús, Ácido salicílico, Betametasona, Hidrocortisona, Triamcinolona, Mometasona, Fluticasona, Ivermectina, Dupilumab, etc.) se reutilizan sin modificar; moléculas primarias de capítulos pendientes (CH-39, CH-32, CH-49, CH-61, CH-62, CH-65, CH-66, CH-70/71/72, CH-74, CH-12) quedan diferidas sin duplicar. Todo lo nuevo permanece en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "completed_at": "2026-12-30T03:00:05.574547+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 75 (pp. 2760-2821, Matthew J. Sewell; Dean S. Morrell): inventario real congelado en 56 principios activos primarios nuevos (0 previos en CH-75; 10 con dosis adulta numérica en Goodman 14e [Isotretinoína, Acitretina, Etretinato, Bexaroteno, Flurandrenolida, Calcipotriol, Metoxsaleno, Mafenida, Bimekizumab, Tralokinumab], 14 con NULL en Goodman rellenados estrictamente desde etiquetas Rx verificadas en openFDA con setid/fecha [Tazaroteno, Clobetasol, Halobetasol, Ácido aminolevulínico, Sareciclina, Permetrina, Spinosad, Podofilox, Imiquimod, Tirbanibulina, Apremilast, Deucravacitinib, Lebrikizumab, Capsaicina], y 32 tópicos cualitativos o retirados/no comercializados bloqueados explícitamente en NULL sin inventar dosis), 12 familias nuevas (reutilizando FAM-VITAMINA-D, FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-TETRACICLINAS, FAM-INMUNOSUPRESORES-CNI-MTOR y FAM-INHIBIDORES-PDE4), 45 interacciones clasificadas con las 6 etiquetas de acción médica (#1431: NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) + condición en la misma línea y mapeo documentado a severity_tier (0 duplicados semánticos, 0 familias huérfanas, 0 stubs), 26 reglas de contexto paciente (incluyendo retinoides, metotrexato dermatológico y tópicos con absorción sistémica), 20 RAM y 14 alternativas terapéuticas. Moléculas ya cargadas en otros capítulos (Metotrexato, Ciclosporina, Tacrolimús, Ácido salicílico, Betametasona, Hidrocortisona, Triamcinolona, Mometasona, Fluticasona, Fluocinolona/Bimatoprost/Verteporfina [CH-74], Ivermectina, Dupilumab, etc.) se reutilizan sin modificar; moléculas primarias de capítulos pendientes (CH-39, CH-32, CH-49, CH-61, CH-62, CH-65, CH-66, CH-70/71/72, CH-12) quedan diferidas sin duplicar. Todo lo nuevo permanece en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
   "merge_stats": {
     "families.json": {
       "added": 12,
       "updated": 0,
-      "total_in_table": 176
+      "total_in_table": 182
     },
     "active_ingredients.json": {
-      "added": 57,
+      "added": 56,
       "updated": 0,
-      "total_in_table": 725
+      "total_in_table": 759
     },
     "interactions.json": {
       "added": 45,
       "updated": 0,
-      "total_in_table": 1155
+      "total_in_table": 1200
     },
     "patient_context_rules.json": {
       "added": 26,
       "updated": 0,
-      "total_in_table": 580
+      "total_in_table": 600
     },
     "adverse_reactions.json": {
       "added": 20,
       "updated": 0,
-      "total_in_table": 394
+      "total_in_table": 412
     },
     "therapeutic_alternatives.json": {
       "added": 14,
       "updated": 0,
-      "total_in_table": 258
+      "total_in_table": 270
     }
   },
   "issue_ref": "#1472",
@@ -41,7 +41,7 @@
     "authors": "Matthew J. Sewell; Dean S. Morrell",
     "pages_pdf": "2760-2821",
     "page_count": 62,
-    "page_allocation_note": "De las 62 páginas PDF (pp. 2760-2821), 7 págs cubren principios de estructura epidérmica, absorción percutánea y vehículos (pp. 2760-2766), 3 págs glucocorticoides tópicos/sistémicos (Cuadro 75-3 pp. 2767-2769), 5 págs retinoides tópicos y sistémicos (Cuadros 75-4 y 75-5 pp. 2769-2773), 4 págs análogos de vitamina D y fotoquimioterapia PUVA/ECP/PDT (Cuadro 75-6 pp. 2773-2777), 4 págs filtros solares y antihistamínicos (pp. 2778-2781), 9 págs antimicrobianos, antimicóticos, antivirales, ectoparasiticidas y antipalúdicos (pp. 2781-2789), 15 págs citotóxicos, inmunodepresores, biológicos psoriasis/dermatitis atópica, PDE4, JAK/TYK2, IVIG y antineoplásicos cutáneos (Cuadros 75-10 y 75-11 pp. 2790-2804), 5 págs prurito, queratolíticos, pelo, hiperpigmentación, diversos y cicatrización (pp. 2804-2808), 8 págs cuadro resumen (pp. 2809-2816) y 5 págs bibliografía (pp. 2817-2821). El inventario real congelado asciende a 57 principios activos primarios nuevos (0 previos) y 45 interacciones frente a la estimación paramétrica previa +32/+40 de #1325."
+    "page_allocation_note": "De las 62 páginas PDF (pp. 2760-2821), 7 págs cubren principios de estructura epidérmica, absorción percutánea y vehículos (pp. 2760-2766), 3 págs glucocorticoides tópicos/sistémicos (Cuadro 75-3 pp. 2767-2769), 5 págs retinoides tópicos y sistémicos (Cuadros 75-4 y 75-5 pp. 2769-2773), 4 págs análogos de vitamina D y fotoquimioterapia PUVA/ECP/PDT (Cuadro 75-6 pp. 2773-2777), 4 págs filtros solares y antihistamínicos (pp. 2778-2781), 9 págs antimicrobianos, antimicóticos, antivirales, ectoparasiticidas y antipalúdicos (pp. 2781-2789), 15 págs citotóxicos, inmunodepresores, biológicos psoriasis/dermatitis atópica, PDE4, JAK/TYK2, IVIG y antineoplásicos cutáneos (Cuadros 75-10 y 75-11 pp. 2790-2804), 5 págs prurito, queratolíticos, pelo, hiperpigmentación, diversos y cicatrización (pp. 2804-2808), 8 págs cuadro resumen (pp. 2809-2816) y 5 págs bibliografía (pp. 2817-2821). El inventario real congelado asciende a 56 principios activos primarios nuevos (0 previos; DRG-FLUOCINOLONA se reutiliza desde CH-74) y 45 interacciones frente a la estimación paramétrica previa +32/+40 de #1325."
   },
   "frozen_denominator": {
     "prior_parametric_estimate_new": {
@@ -59,7 +59,7 @@
     },
     "new_added_ch75": {
       "families": 12,
-      "active_ingredients": 57,
+      "active_ingredients": 56,
       "interactions": 45,
       "patient_context_rules": 26,
       "adverse_reactions": 20,
@@ -67,7 +67,7 @@
     },
     "frozen_total_ch75": {
       "families": 12,
-      "active_ingredients": 57,
+      "active_ingredients": 56,
       "interactions": 45,
       "patient_context_rules": 26,
       "adverse_reactions": 20,
@@ -493,7 +493,7 @@
       }
     ]
   },
-  "dosing_breakdown_new_57": {
+  "dosing_breakdown_new_56": {
     "goodman_14e_numeric": [
       {
         "drug_id": "DRG-ISOTRETINOINA",
@@ -750,12 +750,6 @@
         "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
       },
       {
-        "drug_id": "DRG-FLUOCINOLONA",
-        "inn_es": "Fluocinolona (acetónido de fluocinolona)",
-        "goodman_pages": "pp. 2767-2768, 2807",
-        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
-      },
-      {
         "drug_id": "DRG-DESONIDA",
         "inn_es": "Desonida",
         "goodman_pages": "pp. 2768, 2809-2810",
@@ -902,11 +896,12 @@
       "DRG-TERBINAFINA, DRG-ITRACONAZOL, DRG-FLUCONAZOL, DRG-KETOCONAZOL, DRG-NISTATINA -> CH-61",
       "DRG-ACICLOVIR, DRG-VALACICLOVIR -> CH-62; DRG-IVERMECTINA -> CH-68; DRG-RIFAMPICINA -> CH-65",
       "DRG-FINASTERIDA -> CH-49; DRG-ACIDO-TRANEXAMICO, DRG-WARFARINA -> CH-36; DRG-BRIMONIDINA, DRG-OXIMETAZOLINA, DRG-PROPRANOLOL, DRG-TIMOLOL -> CH-14",
-      "DRG-DOXEPINA -> CH-18; DRG-DIFENHIDRAMINA, DRG-HIDROXIZINA -> CH-43; DRG-CIMETIDINA -> CH-53; DRG-ETANOL -> CH-27"
+      "DRG-DOXEPINA -> CH-18; DRG-DIFENHIDRAMINA, DRG-HIDROXIZINA -> CH-43; DRG-CIMETIDINA -> CH-53; DRG-ETANOL -> CH-27",
+      "DRG-FLUOCINOLONA, DRG-BIMATOPROST, DRG-VERTEPORFINA -> CH-74 (reutilizados sin modificar)"
     ],
     "other_primary_chapters_pending": [
       "CH-39 (Inmunodepresores/biológicos): Etanercept, Adalimumab, Infliximab, Certolizumab pegol, Golimumab, Ustekinumab, Brodalumab, Ixekizumab, Secukinumab, Guselkumab, Risankizumab, Tildrakizumab, Abrocitinib, Baricitinib, Upadacitinib, Ruxolitinib, Tofacitinib, Micofenolato mofetilo, Talidomida",
-      "CH-32 (HTA): Minoxidilo; CH-49 (Andrógenos): Dutasterida; CH-74 (Ocular): Bimatoprost, Verteporfina",
+      "CH-32 (HTA): Minoxidilo; CH-49 (Andrógenos): Dutasterida",
       "CH-65 (TB/lepra): Dapsona; CH-66 (Paludismo): Cloroquina, Hidroxicloroquina, Quinacrina; CH-12 (Anticolinesterásicos): Malatión",
       "CH-61 (Antimicóticos): Ciclopirox, Efinaconazol, Tavaborol, Butenafina, Naftifina, Econazol, Luliconazol, Oxiconazol, Sertaconazol, Sulconazol, Tolnaftato, Griseofulvina",
       "CH-62 (Antivirales): Penciclovir, Docosanol, Cidofovir, Famciclovir",

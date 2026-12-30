@@ -216,6 +216,38 @@ describe("drug-selector-fuzzy", () => {
     expect(ref?.free_text_exception).toBe(true);
     expect(ref?.catalog_item_id).toBeNull();
 
+    const arPresentationRef = buildVademecumReference(
+      {
+        id: "test-ar-farmalink",
+        name: "PREDNISOLONA",
+        dosage: "COMP X 20",
+        frequency: "Cada 24 horas",
+        duration: "5 días",
+        instructions: "",
+        catalogItemId: "farmalink:00246",
+        catalogCountry: "AR",
+        catalogVersion: "2026.12-AR",
+        presentation: "COMP X 20",
+        commercialName: "BRAND FIXTURE",
+        laboratory: "LAB FIXTURE",
+        farmalinkCodProducto: "00246",
+        isCustomEntry: false,
+      },
+      "AR",
+    );
+    expect(arPresentationRef).toMatchObject({
+      country: "AR",
+      catalog_item_id: "farmalink:00246",
+      catalog_version: "2026.12-AR",
+      catalog_source: "Farmalink AR",
+      active_ingredient: "PREDNISOLONA",
+      presentation: "COMP X 20",
+      commercial_name: "BRAND FIXTURE",
+      laboratory: "LAB FIXTURE",
+      farmalink_cod_producto: "00246",
+      free_text_exception: false,
+    });
+
     const arBrandState = countryDrugSearchState("Tafirol", "AR");
     expect(arBrandState.exact).toMatchObject({
       entry: { country: "AR", activeIngredient: "Paracetamol" },

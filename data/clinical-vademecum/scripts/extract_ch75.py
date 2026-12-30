@@ -56,14 +56,14 @@ merge_chapter.INVENTORY_JSON = INVENTORY_JSON
 
 VALIDATION_NOTES = (
     "Extracción completa verificada de Cap. 75 (pp. 2760-2821, Matthew J. Sewell; "
-    "Dean S. Morrell): inventario real congelado en 57 principios activos primarios nuevos "
+    "Dean S. Morrell): inventario real congelado en 56 principios activos primarios nuevos "
     "(0 previos en CH-75; 10 con dosis adulta numérica en Goodman 14e [Isotretinoína, "
     "Acitretina, Etretinato, Bexaroteno, Flurandrenolida, Calcipotriol, Metoxsaleno, "
     "Mafenida, Bimekizumab, Tralokinumab], 14 con NULL en Goodman rellenados estrictamente "
     "desde etiquetas Rx verificadas en openFDA con setid/fecha [Tazaroteno, Clobetasol, "
     "Halobetasol, Ácido aminolevulínico, Sareciclina, Permetrina, Spinosad, Podofilox, "
     "Imiquimod, Tirbanibulina, Apremilast, Deucravacitinib, Lebrikizumab, Capsaicina], y "
-    "33 tópicos cualitativos o retirados/no comercializados bloqueados explícitamente en "
+    "32 tópicos cualitativos o retirados/no comercializados bloqueados explícitamente en "
     "NULL sin inventar dosis), 12 familias nuevas (reutilizando FAM-VITAMINA-D, "
     "FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-TETRACICLINAS, "
     "FAM-INMUNOSUPRESORES-CNI-MTOR y FAM-INHIBIDORES-PDE4), 45 interacciones clasificadas "
@@ -73,11 +73,11 @@ VALIDATION_NOTES = (
     "de contexto paciente (incluyendo retinoides, metotrexato dermatológico y tópicos con "
     "absorción sistémica), 20 RAM y 14 alternativas terapéuticas. Moléculas ya cargadas en "
     "otros capítulos (Metotrexato, Ciclosporina, Tacrolimús, Ácido salicílico, Betametasona, "
-    "Hidrocortisona, Triamcinolona, Mometasona, Fluticasona, Ivermectina, Dupilumab, etc.) "
-    "se reutilizan sin modificar; moléculas primarias de capítulos pendientes (CH-39, CH-32, "
-    "CH-49, CH-61, CH-62, CH-65, CH-66, CH-70/71/72, CH-74, CH-12) quedan diferidas sin "
-    "duplicar. Todo lo nuevo permanece en pending_clinical_approval (0 publicaciones, 0 "
-    "escrituras en qx)."
+    "Hidrocortisona, Triamcinolona, Mometasona, Fluticasona, Fluocinolona/Bimatoprost/"
+    "Verteporfina [CH-74], Ivermectina, Dupilumab, etc.) se reutilizan sin modificar; "
+    "moléculas primarias de capítulos pendientes (CH-39, CH-32, CH-49, CH-61, CH-62, CH-65, "
+    "CH-66, CH-70/71/72, CH-12) quedan diferidas sin duplicar. Todo lo nuevo permanece en "
+    "pending_clinical_approval (0 publicaciones, 0 escrituras en qx)."
 )
 
 FDA_SOURCES_CH75 = [
@@ -671,7 +671,7 @@ def _write_ch75_migration(ch75_unit: dict) -> None:
         "--",
         "-- GOVERNANCE GUARD:",
         "--   * Every new/updated row stays in publication_status = 'pending_clinical_approval'.",
-        "--   * 0 rows approved or published; existing 299 published rows remain untouched.",
+        "--   * 0 rows approved or published; existing published baseline (299 replay / 531 qx) remains untouched.",
         f"--   * {n_blocked} qualitative/withdrawn/discontinued molecules keep",
         "--     guardia_adult_dosing = NULL and dosing_source = NULL (dose gate intact).",
         "--   * All 45 interactions carry one of the 6 medical action labels (#1431:",
@@ -683,6 +683,20 @@ def _write_ch75_migration(ch75_unit: dict) -> None:
         "",
         "SET LOCAL lock_timeout = '5s';",
         "SET LOCAL statement_timeout = '120s';",
+        "",
+        "-- 0) Capture pre-existing approved_published baseline (299 in clean replay, 531 in qx).",
+        "DO $capture_pub_baseline$",
+        "DECLARE",
+        "    v_pub_before int;",
+        "BEGIN",
+        "    SELECT count(*) INTO v_pub_before",
+        "    FROM public.vademecum_active_ingredients",
+        "    WHERE publication_status = 'approved_published';",
+        "    IF v_pub_before NOT IN (299, 531) THEN",
+        "        RAISE EXCEPTION 'CH-75 migration unexpected approved_published baseline before insert (expected 299 replay or 531 qx, got %)', v_pub_before;",
+        "    END IF;",
+        "    PERFORM set_config('autamedica.ch75_pub_before', v_pub_before::text, true);",
+        "END $capture_pub_baseline$;",
         "",
         "-- 1) Update CH-75 chapter metadata (status='completed_validated', pending_clinical_approval).",
         _sql_chapter_stmt(ch75_unit),
@@ -730,6 +744,7 @@ def _write_ch75_migration(ch75_unit: dict) -> None:
         "    v_ch_ctx int;",
         "    v_ch_adr int;",
         "    v_ch_alt int;",
+        "    v_pub_before int;",
         "    v_pub_total int;",
         "    v_new_pend int;",
         "    v_new_goodman int;",
@@ -751,10 +766,11 @@ def _write_ch75_migration(ch75_unit: dict) -> None:
         "            v_ch_status, v_ch_pub, v_ch_drugs, v_ch_ints, v_ch_ctx, v_ch_adr, v_ch_alt;",
         "    END IF;",
         "",
+        "    v_pub_before := current_setting('autamedica.ch75_pub_before')::int;",
         "    SELECT count(*) INTO v_pub_total",
         "    FROM public.vademecum_active_ingredients WHERE publication_status = 'approved_published';",
-        "    IF v_pub_total <> 299 THEN",
-        "        RAISE EXCEPTION 'CH-75 migration must publish 0 rows (expected 299 approved_published, got %)', v_pub_total;",
+        "    IF v_pub_total <> v_pub_before OR v_pub_total NOT IN (299, 531) THEN",
+        "        RAISE EXCEPTION 'CH-75 migration must publish 0 rows (expected unchanged baseline % [299 replay / 531 qx], got %)', v_pub_before, v_pub_total;",
         "    END IF;",
         "",
         "    SELECT",
@@ -922,7 +938,7 @@ def main() -> int:
                 "(Cuadros 75-10 y 75-11 pp. 2790-2804), 5 págs prurito, queratolíticos, pelo, "
                 "hiperpigmentación, diversos y cicatrización (pp. 2804-2808), 8 págs cuadro resumen "
                 "(pp. 2809-2816) y 5 págs bibliografía (pp. 2817-2821). El inventario real congelado "
-                "asciende a 57 principios activos primarios nuevos (0 previos) y 45 interacciones frente "
+                "asciende a 56 principios activos primarios nuevos (0 previos; DRG-FLUOCINOLONA se reutiliza desde CH-74) y 45 interacciones frente "
                 "a la estimación paramétrica previa +32/+40 de #1325."
             ),
         },
@@ -971,7 +987,7 @@ def main() -> int:
             "counts_by_action_label": action_label_counts,
             "interactions": INTERACTION_ACTION_REGISTRY,
         },
-        "dosing_breakdown_new_57": {
+        "dosing_breakdown_new_56": {
             "goodman_14e_numeric": [
                 {
                     "drug_id": d["id"],
@@ -998,10 +1014,11 @@ def main() -> int:
                 "DRG-ACICLOVIR, DRG-VALACICLOVIR -> CH-62; DRG-IVERMECTINA -> CH-68; DRG-RIFAMPICINA -> CH-65",
                 "DRG-FINASTERIDA -> CH-49; DRG-ACIDO-TRANEXAMICO, DRG-WARFARINA -> CH-36; DRG-BRIMONIDINA, DRG-OXIMETAZOLINA, DRG-PROPRANOLOL, DRG-TIMOLOL -> CH-14",
                 "DRG-DOXEPINA -> CH-18; DRG-DIFENHIDRAMINA, DRG-HIDROXIZINA -> CH-43; DRG-CIMETIDINA -> CH-53; DRG-ETANOL -> CH-27",
+                "DRG-FLUOCINOLONA, DRG-BIMATOPROST, DRG-VERTEPORFINA -> CH-74 (reutilizados sin modificar)",
             ],
             "other_primary_chapters_pending": [
                 "CH-39 (Inmunodepresores/biológicos): Etanercept, Adalimumab, Infliximab, Certolizumab pegol, Golimumab, Ustekinumab, Brodalumab, Ixekizumab, Secukinumab, Guselkumab, Risankizumab, Tildrakizumab, Abrocitinib, Baricitinib, Upadacitinib, Ruxolitinib, Tofacitinib, Micofenolato mofetilo, Talidomida",
-                "CH-32 (HTA): Minoxidilo; CH-49 (Andrógenos): Dutasterida; CH-74 (Ocular): Bimatoprost, Verteporfina",
+                "CH-32 (HTA): Minoxidilo; CH-49 (Andrógenos): Dutasterida",
                 "CH-65 (TB/lepra): Dapsona; CH-66 (Paludismo): Cloroquina, Hidroxicloroquina, Quinacrina; CH-12 (Anticolinesterásicos): Malatión",
                 "CH-61 (Antimicóticos): Ciclopirox, Efinaconazol, Tavaborol, Butenafina, Naftifina, Econazol, Luliconazol, Oxiconazol, Sertaconazol, Sulconazol, Tolnaftato, Griseofulvina",
                 "CH-62 (Antivirales): Penciclovir, Docosanol, Cidofovir, Famciclovir",

@@ -1,7 +1,7 @@
 """
 Verified pharmacological families (12 new; reuses existing FAM-VITAMINA-D,
 FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-TETRACICLINAS,
-FAM-INMUNOSUPRESORES-CNI-MTOR, FAM-INHIBIDORES-PDE4) and 57 new active
+FAM-INMUNOSUPRESORES-CNI-MTOR, FAM-INHIBIDORES-PDE4) and 56 new active
 ingredients extracted from Goodman & Gilman 14e, Chapter 75: Farmacología
 dermatológica (pp. 2760-2821, Matthew J. Sewell; Dean S. Morrell).
 
@@ -23,14 +23,15 @@ Strict non-fabrication & source-precedence rules:
   DRG-ACIDO-TRANEXAMICO [CH-36], DRG-BRIMONIDINA/DRG-OXIMETAZOLINA/
   DRG-PROPRANOLOL/DRG-TIMOLOL [CH-14], DRG-DOXEPINA [CH-18],
   DRG-DIFENHIDRAMINA/DRG-HIDROXIZINA [CH-43], DRG-CIMETIDINA [CH-53],
-  DRG-ETANOL [CH-27]) are reused without duplication.
+  DRG-ETANOL [CH-27], DRG-FLUOCINOLONA/DRG-BIMATOPROST/DRG-VERTEPORFINA
+  [CH-74]) are reused without duplication.
 - Cross-chapter molecules explicitly belonging to other pending chapters are
   deferred cleanly without duplication: CH-39 (Etanercept, Adalimumab,
   Infliximab, Certolizumab pegol, Golimumab, Ustekinumab, Brodalumab,
   Ixekizumab, Secukinumab, Guselkumab, Risankizumab, Tildrakizumab,
   Abrocitinib, Baricitinib, Upadacitinib, Ruxolitinib, Tofacitinib,
   Micofenolato mofetilo, Talidomida), CH-32 (Minoxidilo), CH-49 (Dutasterida),
-  CH-74 (Bimatoprost, Verteporfina), CH-65 (Dapsona), CH-66 (Cloroquina,
+  CH-65 (Dapsona), CH-66 (Cloroquina,
   Hidroxicloroquina, Quinacrina), CH-12 (Malatión), CH-61 (antimicóticos
   tópicos), CH-62 (antivirales tópicos), CH-70/71/72 (5-FU, Mecloretamina,
   Carmustina, Vinblastina, Bleomicina, Doxorrubicina, Vismodegib, Sonidegib,
@@ -43,7 +44,7 @@ Strict non-fabrication & source-precedence rules:
 - Qualitative topical agents and withdrawn/discontinued/non-US agents lacking
   a numeric mass/volume adult regimen in Goodman 14e and openFDA/DailyMed
   remain explicitly blocked with guardia_adult_dosing = None and
-  dosing_source = None (33 new drugs; dose gate intact).
+  dosing_source = None (32 new drugs; dose gate intact).
 - Zero cross-chapter stubs are created here.
 """
 
@@ -1035,32 +1036,6 @@ INGREDIENTS: list[dict] = [
         "Sin ajuste renal en uso tópico limitado.",
         "Sin ajuste hepático en uso tópico limitado.",
         "Evitar uso extenso o prolongado durante embarazo y lactancia (p. 2768).",
-    ),
-    _drug(
-        "DRG-FLUOCINOLONA",
-        "Fluocinolona (acetónido de fluocinolona)",
-        "Fluocinolone acetonide",
-        "Acetonida de fluocinolona",
-        ["Fluocinolona", "Acetónido de fluocinolona", "Fluocinolone acetonide", "Synalar", "Derma-Smoothe"],
-        "FAM-CORTICOESTEROIDES-TOPICOS-DERM",
-        "Glucocorticoide tópico clases 4 a 6 (0.025% y 0.01%)",
-        "pp. 2767-2768, 2807",
-        "medium",
-        [
-            "Dermatitis atópica, psoriasis de cuero cabelludo y dermatosis inflamatorias leves a moderadas (0.025% ungüento/crema; 0.01% aceite/champú/solución/crema)",
-            "Melasma en triple combinación fija (hidroquinona 4% + fluocinolona 0.01% + tretinoína 0.05%)",
-        ],
-        "Glucocorticoide tópico fluorado de potencia intermedia a baja según vehículo y concentración (clases 4, 5 y 6; Cuadro 75-3 pp. 2767-2768).",
-        "Absorción percutánea baja en formulaciones 0.01% y moderada en ungüento 0.025% u oclusión de cuero cabelludo (pp. 2764, 2768)",
-        "No especificada en CH-75",
-        "No especificada en CH-75",
-        "Metabolismo hepático tras absorción percutánea.",
-        "Excreción renal y biliar.",
-        None,
-        None,
-        "Sin ajuste renal en uso tópico acotado.",
-        "Sin ajuste hepático en uso tópico acotado.",
-        "Evitar uso extenso, oclusivo o prolongado durante embarazo y lactancia (p. 2768).",
     ),
     _drug(
         "DRG-DESONIDA",
