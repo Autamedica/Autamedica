@@ -343,7 +343,7 @@ fun CreatePrescriptionScreen(
                         locale = displayLocale,
                     )
                     if (prefill.dosage.isBlank()) {
-                        focusPosologyForItem(0, hasDosage = false)
+                        focusPosologyForItem(0, false)
                     }
                 },
                 onSelectFrequentDrug = { drug ->
@@ -351,7 +351,7 @@ fun CreatePrescriptionScreen(
                 },
                 onUseFreeTextDrug = { rawName ->
                     viewModel.onUseFreeTextDrug(rawName, index = 0)
-                    focusPosologyForItem(0, hasDosage = false)
+                    focusPosologyForItem(0, false)
                 },
             )
 

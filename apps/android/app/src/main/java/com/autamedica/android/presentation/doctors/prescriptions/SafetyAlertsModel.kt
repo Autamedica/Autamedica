@@ -457,8 +457,10 @@ data class SafetyAlertsModel(
             val adj = adjustmentText.orEmpty()
             return when {
                 INEFFECTIVE_ACTION_REGEX.containsMatchIn(combined) -> SafetyActionLabel.NO_SIRVE
-                SEPARATE_SCHEDULE_REGEX.containsMatchIn(actionText) ||
-                    SEPARATE_SCHEDULE_REGEX.containsMatchIn(adj) -> SafetyActionLabel.SEPARAR_HORARIOS
+                kind != SafetyAlertKind.CONTRAINDICATED && (
+                    SEPARATE_SCHEDULE_REGEX.containsMatchIn(actionText) ||
+                        SEPARATE_SCHEDULE_REGEX.containsMatchIn(adj)
+                    ) -> SafetyActionLabel.SEPARAR_HORARIOS
                 kind != SafetyAlertKind.CONTRAINDICATED && (
                     ADJUST_DOSE_REGEX.containsMatchIn(actionText) ||
                         (adj.isNotBlank() && !AVOID_VERB_REGEX.containsMatchIn(adj) && ADJUST_DOSE_REGEX.containsMatchIn(adj))

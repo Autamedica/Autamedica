@@ -242,7 +242,7 @@ private val NO_ADJUSTMENT_NEEDED_REGEX = Regex(
 )
 
 private val RELEVANT_ADJUSTMENT_REGEX = Regex(
-    """\b(?:ajust|reduc|reduz|evit|contraindic|clcr|crcl|tfg|egfr|child|insuficien|teratog|fetopat|riesgo|risco|suspender|precauci|precauç|no\s+dar|não\s+dar|monitor)\b""",
+    """\b(?:ajust|reduc|reduz|evit|contraindic|clcr|crcl|tfg|egfr|child|insuficien|teratog|fetopat|riesgo|risco|suspender|precauci|precauç|no\s+dar|não\s+dar|monitor)""",
     RegexOption.IGNORE_CASE,
 )
 
