@@ -5,7 +5,7 @@ const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
 export async function requireSecondFactor(
   req: Request, client: SupabaseClient, service: SupabaseClient, user: string,
-  cors: Record<string, string>, kind: 'edge_order' | 'edge_prescription',
+  cors: Record<string, string>, kind: 'edge_order',
   raw: string, document: string, country?: string,
 ): Promise<string | Response> {
   const proof = req.headers.get('x-issuance-proof');
@@ -15,12 +15,11 @@ export async function requireSecondFactor(
       if (!session.error && typeof session.data === 'string' && uuid.test(session.data)) {
         const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
         const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
-        const bind = kind === 'edge_prescription';
         const { data, error } = await service.rpc('mfa_action', {
-          p_user: user, p_session: session.data, p_action: bind ? 'bind_draft' : 'reserve',
+          p_user: user, p_session: session.data, p_action: 'reserve',
           p_data: { proof, scope: kind + ':' + hash, document },
         });
-        const result = bind ? data?.proof : data?.reservation;
+        const result = data?.reservation;
         if (!error && typeof result === 'string' && uuid.test(result)) return result;
       }
     } catch {

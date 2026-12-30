@@ -213,12 +213,11 @@ BEGIN
       AND e.event_type='superseded' AND e.user_id=v_doc_uid AND e.metadata->>'successor'=v_successor::text
   ) THEN RAISE EXCEPTION 'Correction lost predecessor or rewrote original'; END IF;
 
-  -- Simulate a reservation that never reached the issuance trigger.
+  -- Each signed original must be verifiable without an MFA reservation.
   IF public.has_prescription_issuance_proof(v_successor,repeat('d',64)) IS NOT TRUE
   THEN RAISE EXCEPTION 'Successor has no proof of its own'; END IF;
-  UPDATE app_private.mfa_issuances SET issued_at = NULL WHERE document_id = v_successor;
-  IF public.has_prescription_issuance_proof(v_successor,repeat('d',64)) IS NOT FALSE
-  THEN RAISE EXCEPTION 'Reservation alone accepted as proof'; END IF;
+  IF EXISTS (SELECT FROM app_private.mfa_issuances WHERE document_id IN (v_rx_active, v_successor))
+  THEN RAISE EXCEPTION 'Prescription issuance still consumed a second factor'; END IF;
 END $tests$;
 
 ROLLBACK;

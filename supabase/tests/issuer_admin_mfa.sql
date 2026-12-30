@@ -43,7 +43,7 @@ BEGIN
   INSERT INTO public.doctors(user_id,license_number,license_type,specialty,active)
     VALUES(dr,'CI-'||left(dr::text,8),'MN','General',true) ON CONFLICT(user_id) DO UPDATE SET active=true RETURNING id INTO doc;
   CREATE TEMP TABLE proof_probe(doctor_id uuid,status text,id uuid);
-  CREATE TRIGGER mfa_probe AFTER INSERT OR UPDATE ON proof_probe FOR EACH ROW EXECUTE FUNCTION app_private.mfa_issue_guard('prescription');
+  CREATE TRIGGER mfa_probe AFTER INSERT OR UPDATE ON proof_probe FOR EACH ROW EXECUTE FUNCTION app_private.mfa_issue_guard('recovery');
 
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',patient,'role','authenticated')::text,true);
   IF NOT public.mfa_admin_access() THEN RAISE EXCEPTION 'patient blocked'; END IF;
@@ -91,10 +91,10 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 
   challenge := public.mfa_action(dr,sid,'begin',jsonb_build_object('op','passkey',
-    'material',jsonb_build_object('scope','prescription:'||rx)));
+    'material',jsonb_build_object('scope','recovery:'||rx)));
   PERFORM public.mfa_action(dr,sid,'claim',challenge);
   proof := public.mfa_action(dr,sid,'finish',challenge||'{"counter":2}'::jsonb)
-    ||jsonb_build_object('scope','prescription:'||rx,'document',rx);
+    ||jsonb_build_object('scope','recovery:'||rx,'document',rx);
   IF public.mfa_action(dr,sid,'reserve',proof||'{"scope":"order:other"}'::jsonb)->>'error' IS DISTINCT FROM 'denied'
     OR public.mfa_action(dr,sid,'reserve',proof||jsonb_build_object('document',gen_random_uuid()))->>'error' IS DISTINCT FROM 'denied'
     OR public.mfa_action(dr,other_sid,'reserve',proof)->>'error' IS DISTINCT FROM 'denied' THEN
@@ -112,41 +112,20 @@ BEGIN
   INSERT INTO proof_probe VALUES(doc,'active',rx);
   IF NOT EXISTS(SELECT FROM app_private.mfa_issuances WHERE document_id=rx AND user_id=dr
     AND credential_id='synthetic-key' AND confirmed_at<=issued_at AND reservation_id=reservation) THEN
-    RAISE EXCEPTION 'missing timestamp and credential for issued prescription';
+    RAISE EXCEPTION 'missing timestamp and credential for Farmalink recovery';
   END IF;
   BEGIN
     INSERT INTO proof_probe VALUES(doc,'active',rx);
     RAISE EXCEPTION 'reused reservation';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   challenge := public.mfa_action(dr,sid,'begin',jsonb_build_object('op','passkey',
-    'material',jsonb_build_object('scope','prescription:'||rx)));
+    'material',jsonb_build_object('scope','recovery:'||rx)));
   PERFORM public.mfa_action(dr,sid,'claim',challenge);
   proof := public.mfa_action(dr,sid,'finish',challenge||'{"counter":3}'::jsonb)
-    ||jsonb_build_object('scope','prescription:'||rx,'document',rx);
+    ||jsonb_build_object('scope','recovery:'||rx,'document',rx);
   UPDATE app_private.mfa_sessions SET confirmed_at=now()-interval '2 minutes' WHERE session_id=sid;
   IF public.mfa_action(dr,sid,'reserve',proof)->>'error' IS DISTINCT FROM 'denied' THEN
     RAISE EXCEPTION 'expired confirmation accepted';
-  END IF;
-  -- A gateway assertion rotates once to the exact new draft and cannot
-  -- subsequently authorize any other local or gateway request.
-  rx := gen_random_uuid();
-  challenge := public.mfa_action(dr,sid,'begin',jsonb_build_object('op','passkey',
-    'material',jsonb_build_object('scope','edge_prescription:'||repeat('a',64))));
-  PERFORM public.mfa_action(dr,sid,'claim',challenge);
-  proof := public.mfa_action(dr,sid,'finish',challenge||'{"counter":4}'::jsonb)
-    ||jsonb_build_object('scope','edge_prescription:'||repeat('a',64),'document',rx);
-  IF public.mfa_action(dr,sid,'bind_draft',proof||jsonb_build_object('scope','edge_prescription:'||repeat('b',64)))->>'error'
-    IS DISTINCT FROM 'denied' THEN RAISE EXCEPTION 'gateway body substitution'; END IF;
-  challenge := public.mfa_action(dr,sid,'bind_draft',proof);
-  IF challenge->>'proof' IS NULL OR challenge->>'proof'=proof->>'proof'
-    OR public.mfa_action(dr,sid,'bind_draft',proof)->>'error' IS DISTINCT FROM 'denied' THEN
-    RAISE EXCEPTION 'gateway proof retained';
-  END IF;
-  reservation := (public.mfa_action(dr,sid,'reserve',challenge||jsonb_build_object('scope','prescription:'||rx,'document',rx))->>'reservation')::uuid;
-  PERFORM set_config('request.headers',jsonb_build_object('x-issuer-grant',reservation)::text,true);
-  INSERT INTO proof_probe VALUES(doc,'active',rx);
-  IF NOT EXISTS(SELECT FROM app_private.mfa_issuances WHERE document_id=rx AND issued_at IS NOT NULL) THEN
-    RAISE EXCEPTION 'gateway issued without audit';
   END IF;
   challenge := public.mfa_action(dr,sid,'begin','{"op":"setup","material":{"seed":"synthetic"}}');
   PERFORM public.mfa_action(dr,sid,'claim',challenge);

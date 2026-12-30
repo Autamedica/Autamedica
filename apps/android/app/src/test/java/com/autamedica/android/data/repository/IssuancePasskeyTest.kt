@@ -15,20 +15,34 @@ class IssuancePasskeyTest {
     private val begin = """{"id":"challenge-id","options":{"rpId":"autamedica.com","userVerification":"required","challenge":"abc"}}"""
 
     @Test
-    fun `binds the exact UTF-8 body and gets a fresh proof for each operation`() = runTest {
+    fun `prescription goes directly to the issuer with doctor auth and the original payload`() {
+        val payload = Json.parseToJsonElement("""{"patientId":"patient","diagnosis":"Ácido"}""").jsonObject
+        val request = buildPrescriptionIssueRequest("https://example.invalid/", "anon", "session", payload)
+        assertThat(request.url.encodedPath).isEqualTo("/functions/v1/issue-prescription")
+        assertThat(request.method).isEqualTo("POST")
+        assertThat(request.header("Authorization")).isEqualTo("Bearer session")
+        assertThat(request.header("apikey")).isEqualTo("anon")
+        assertThat(request.header("x-issuance-proof")).isNull()
+        val body = okio.Buffer()
+        checkNotNull(request.body).writeTo(body)
+        assertThat(body.readUtf8()).isEqualTo(payload.toString())
+    }
+
+    @Test
+    fun `binds the exact UTF-8 order body and gets a fresh proof for each operation`() = runTest {
         val client = OkHttpClient()
         MockWebServer().use { server ->
             server.start()
-            for (kind in listOf("edge_prescription", "edge_order")) {
-                val scope = edgeIssuanceScope(kind, """{"nombre":"Ácido"}""")
-                assertThat(scope).isEqualTo("$kind:0c8ea9e14bd69babce935efb54d044bb4edc7fabceaee2b4afb8d6cf373f0b0d")
+            repeat(2) { attempt ->
+                val scope = edgeIssuanceScope("edge_order", """{"nombre":"Ácido"}""")
+                assertThat(scope).isEqualTo("edge_order:0c8ea9e14bd69babce935efb54d044bb4edc7fabceaee2b4afb8d6cf373f0b0d")
                 server.enqueue(MockResponse().setBody(begin))
-                server.enqueue(MockResponse().setBody("""{"ok":true,"proof":"proof-$kind"}"""))
+                server.enqueue(MockResponse().setBody("""{"ok":true,"proof":"proof-$attempt"}"""))
                 val proof = requestIssuanceProof(client, server.url("/").toString(), "session", scope) {
                     assertThat(it).contains("\"challenge\":\"abc\"")
                     """{"id":"credential"}"""
                 }
-                assertThat(proof).isEqualTo("proof-$kind")
+                assertThat(proof).isEqualTo("proof-$attempt")
                 val first = server.takeRequest()
                 assertThat(first.path).isEqualTo("/api/auth/2fa")
                 assertThat(first.getHeader("Authorization")).isEqualTo("Bearer session")

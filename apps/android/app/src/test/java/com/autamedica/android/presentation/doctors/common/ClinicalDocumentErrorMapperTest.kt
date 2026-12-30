@@ -80,25 +80,26 @@ class ClinicalDocumentErrorMapperTest {
     }
 
     @Test
-    fun `prescription mapper maps 2FA exception and MFA_REQUIRED to configure passkey action`() {
-        val twoFactorMapped = PrescriptionErrorMapper.map(
+    fun `only orders offer passkey setup for legacy second factor errors`() {
+        val errors = listOf(
             IssuanceTwoFactorRequiredException(
                 reason = IssuanceTwoFactorReason.NOT_ENROLLED,
                 message = "Activa tu llave de acceso",
             ),
+            EdgeFunctionException(403, "MFA_REQUIRED", "2FA required"),
+            EdgeFunctionException(403, "ISSUER_PASSKEY_REQUIRED", "passkey"),
+            IllegalStateException("Confirme sua chave de acesso"),
         )
-        assertThat(twoFactorMapped.messageResId).isEqualTo(R.string.clinical_err_passkey_required)
-        assertThat(twoFactorMapped.action).isEqualTo(ClinicalErrorAction.CONFIGURE_PASSKEY)
+        for (error in errors) {
+            val rx = PrescriptionErrorMapper.map(error)
+            assertThat(rx.messageResId).isEqualTo(R.string.clinical_err_rx_issue_failed)
+            assertThat(rx.action).isEqualTo(ClinicalErrorAction.RETRY)
+            assertThat(rx.isKnownCategory).isTrue()
 
-        val mfaEdgeMapped = PrescriptionErrorMapper.map(
-            EdgeFunctionException(
-                statusCode = 403,
-                errorCode = "MFA_REQUIRED",
-                message = "2FA required",
-            ),
-        )
-        assertThat(mfaEdgeMapped.messageResId).isEqualTo(R.string.clinical_err_passkey_required)
-        assertThat(mfaEdgeMapped.action).isEqualTo(ClinicalErrorAction.CONFIGURE_PASSKEY)
+            val order = OrderErrorMapper.map(error)
+            assertThat(order.messageResId).isEqualTo(R.string.clinical_err_passkey_required)
+            assertThat(order.action).isEqualTo(ClinicalErrorAction.CONFIGURE_PASSKEY)
+        }
     }
 
     @Test

@@ -12,8 +12,7 @@ const hash = (value: string | Buffer) => createHash('sha256').update(value).dige
 
 describe('issuer second factor', () => {
   it.each([
-    [origin, 'prescription:' + id],
-    [androidOrigins[0], 'edge_prescription:' + 'a'.repeat(64)],
+    [origin, 'order:' + id],
     [androidOrigins[1], 'edge_order:' + 'b'.repeat(64)],
     [androidOrigins[0], 'certificate:' + id + ':' + 'c'.repeat(64)],
   ])('verifies ES256 origin, challenge and UV for %s and %s', async (clientOrigin, scope) => {
@@ -99,7 +98,7 @@ describe('issuer second factor', () => {
     const seed = new Secret({ size: 20 })
     const store = vi.fn(async (action: string) => action === 'claim'
       ? { op: 'totp', material: { origin }, seed: seed.base32 } : { ok: true })
-    expect(await ceremony({ action: 'begin', op: 'totp', scope: 'prescription:' + id },
+    expect(await ceremony({ action: 'begin', op: 'totp', scope: 'order:' + id },
       user, origin, store)).toEqual({ error: 'denied' })
     expect(store).not.toHaveBeenCalled()
     const result = await ceremony({ action: 'verify', id, code: new TOTP({ secret: seed }).generate() },

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  reserve: vi.fn(),
+  rpc: vi.fn(),
   auth: vi.fn(),
   issue: vi.fn(),
   auditInsert: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock('@/lib/api-helpers', () => {
 });
 vi.mock('@/lib/prescriptions/issue-prescription.service', () => ({ issuePrescription: mocks.issue }));
 vi.mock('@/lib/supabase', () => ({
-  createAstroAdminClient: () => ({ rpc: mocks.reserve, from: () => ({ insert: mocks.auditInsert }) }),
+  createAstroAdminClient: () => ({ from: () => ({ insert: mocks.auditInsert }) }),
 }));
 vi.mock('@/lib/observability/sentry', () => ({ captureSentryException: mocks.capture }));
 vi.mock('@autamedica/shared', () => ({ logger: { error: vi.fn() } }));
@@ -34,72 +34,52 @@ vi.mock('@autamedica/shared', () => ({ logger: { error: vi.fn() } }));
 import { POST } from './issue';
 
 const prescriptionId = '00000000-0000-4000-8000-000000000001';
-const run = (acceptLanguage = 'es-AR', proof = '10000000-0000-4000-8000-000000000012') => POST({
-  request: new Request(`https://autamedica.test/api/doctors/prescriptions/${prescriptionId}/issue`, {
-    method: 'POST', headers: { 'Accept-Language': acceptLanguage, ...(proof ? { 'x-issuance-proof': proof } : {}) },
+const run = (acceptLanguage = 'es-AR', id = prescriptionId) => POST({
+  request: new Request(`https://autamedica.test/api/doctors/prescriptions/${id}/issue`, {
+    method: 'POST', headers: { 'Accept-Language': acceptLanguage },
   }),
-  params: { id: prescriptionId },
+  params: { id },
   locals: { runtime: { env: {} } },
 } as never);
 
 describe('Farmalink ambiguous issuance failure contract', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.reserve.mockResolvedValue({ data: { reservation: '10000000-0000-4000-8000-000000000013' }, error: null });
+    mocks.rpc.mockImplementation(async (fn: string) => ({
+      data: fn === 'license_evidence_status' ? 'verified' : fn === 'can_issue_doctor_document',
+      error: null,
+    }));
     mocks.auth.mockResolvedValue({
       user: { id: 'synthetic-doctor-user' },
-      supabase: { rpc: async (fn: string) => ({
-        data: fn === 'mfa_verified_session' ? '10000000-0000-4000-8000-000000000011'
-          : fn === 'license_evidence_status' ? 'verified' : fn === 'can_issue_doctor_document',
-        error: null,
-      }) },
+      supabase: { rpc: mocks.rpc },
     });
     mocks.issue.mockResolvedValue({ ok: false, error: { code: 'farmalink_pending_reconciliation' } });
     mocks.auditInsert.mockResolvedValue({ error: null });
   });
 
-  it('issues the approved QA prescription', async () => {
+  it('issues with doctor auth and license evidence without a verified MFA session or proof', async () => {
     mocks.issue.mockResolvedValue({ ok: true, data: { status: 'active' } });
     const response = await run();
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ success: true, data: { status: 'active' } });
     expect(mocks.issue).toHaveBeenCalledOnce();
-    expect(mocks.reserve).toHaveBeenCalledWith('mfa_action', {
-      p_action: 'reserve', p_user: 'synthetic-doctor-user', p_session: '10000000-0000-4000-8000-000000000011',
-      p_data: { proof: '10000000-0000-4000-8000-000000000012', scope: 'prescription:' + prescriptionId,
-        document: prescriptionId },
-    });
+    expect(mocks.rpc.mock.calls.map(([fn]) => fn)).toEqual(['can_issue_doctor_document', 'license_evidence_status']);
+    expect(mocks.issue).toHaveBeenCalledWith(expect.anything(), prescriptionId, 'synthetic-doctor-user', {});
   });
 
-  it('blocks a verified AAL2 session without a fresh per-prescription proof', async () => {
-    const response = await run('es-AR', '');
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: 'MFA_REQUIRED', verificationUrl: '/auth/2fa',
-      error: { message: expect.stringContaining('Crear llave de acceso') } });
-    expect(mocks.reserve).not.toHaveBeenCalled();
+  it('rejects a request without doctor authentication before signing', async () => {
+    mocks.auth.mockResolvedValue(new Response(null, { status: 401 }));
+    expect((await run()).status).toBe(401);
+    expect(mocks.rpc).not.toHaveBeenCalled();
     expect(mocks.issue).not.toHaveBeenCalled();
   });
 
-  it('rejects a replay or wrong-document proof before any signing effect', async () => {
-    mocks.reserve.mockResolvedValueOnce({ data: { error: 'denied' }, error: null });
-    expect((await run()).status).toBe(403);
-    expect(mocks.reserve).toHaveBeenCalledOnce();
+  it('rejects malformed document identifiers before signing', async () => {
+    expect((await run('es-AR', 'invalid')).status).toBe(400);
     expect(mocks.issue).not.toHaveBeenCalled();
   });
 
-  it('blocks a credentialed doctor without a verified session before signing', async () => {
-    const rpc = vi.fn(async (fn: string) => ({ data: fn === 'license_evidence_status' ? 'verified' : fn === 'can_issue_doctor_document' ? true : null, error: null }));
-    mocks.auth.mockResolvedValue({ user: { id: 'doctor-user', user_metadata: { aal: 'aal2' } }, supabase: { rpc } });
-    const response = await run('pt-BR');
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: 'MFA_REQUIRED', error: {
-      message: expect.stringContaining('Confirme sua'),
-    } });
-    expect(rpc).toHaveBeenCalledWith('mfa_verified_session');
-    expect(mocks.issue).not.toHaveBeenCalled();
-  });
-
-  it('explains missing official evidence before reserving a proof or signing', async () => {
+  it('explains missing official evidence before signing', async () => {
     const rpc = vi.fn(async (fn: string) => ({
       data: fn === 'license_evidence_status' ? 'missing' : fn === 'can_issue_doctor_document', error: null,
     }));
@@ -107,7 +87,6 @@ describe('Farmalink ambiguous issuance failure contract', () => {
     const response = await run();
     expect(response.status).toBe(403);
     expect(await response.text()).toMatch(/verificación oficial vigente.*ReFePS/);
-    expect(mocks.reserve).not.toHaveBeenCalled();
     expect(mocks.issue).not.toHaveBeenCalled();
   });
 

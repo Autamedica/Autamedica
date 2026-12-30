@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { guardAccess } from './access'
+import { guardExternalIssuance } from './session'
 
 const auth = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/api-auth', () => ({ withAuth: auth }))
@@ -37,6 +38,38 @@ describe('sensitive access', () => {
     const mixed = { session: { user: { id: 'actor' } }, supabase: { rpc: async () => ({ data: null }) } }
     expect((await guardAccess(request('/api/admin/approvals'), mixed as unknown as App.Locals))?.status).toBe(403)
   })
+  it('allows a prescription token and issued event with ordinary doctor auth, including the second token check', async () => {
+    const doctor = await auth()
+    const token = request('/api/doctors/prescriptions/memed-token?patientId=' + proof)
+    expect(await guardExternalIssuance(doctor, token, undefined, false)).toBeNull()
+    for (const event of [false, true]) {
+      const body = JSON.stringify({ patientId: proof, ...(event ? { action: 'issued', prescriptionId: 'rx' } : {}) })
+      const req = new Request('https://www.autamedica.com/api/doctors/prescriptions/memed-' + (event ? 'event' : 'token'),
+        { method: 'POST', body })
+      expect(await guardExternalIssuance(doctor, req, undefined, event)).toBeNull()
+      expect(await req.text()).toBe(body)
+      if (!event) expect(await guardExternalIssuance(doctor, req, undefined, false)).toBeNull()
+    }
+    expect(doctor.supabase.rpc).not.toHaveBeenCalled()
+  })
+
+  it('keeps the verified session check for deletion', async () => {
+    const req = new Request('https://www.autamedica.com/api/doctors/prescriptions/memed-event', {
+      method: 'POST', body: JSON.stringify({ patientId: proof, action: 'deleted', prescriptionId: 'rx' }),
+    })
+    expect((await guardExternalIssuance(await auth(), req, undefined, true))?.status).toBe(403)
+  })
+
+  it.each(['certificateId', 'medicalOrderId'])('keeps MFA for external documents linked to %s', async key => {
+    const doctor = await auth()
+    for (const event of [false, true]) {
+      const body = JSON.stringify({ patientId: proof, [key]: proof, action: 'issued', prescriptionId: 'external' })
+      const req = new Request('https://www.autamedica.com/api/doctors/prescriptions/memed-' + (event ? 'event' : 'token'),
+        { method: 'POST', body })
+      expect((await guardExternalIssuance(doctor, req, undefined, event))?.status).toBe(403)
+    }
+  })
+
   it('does not challenge patient care or guests', async () => {
     for (const path of ['/patients/appointments','/api/patients/prescriptions','/j/sample','/api/calls']) {
       expect(await guardAccess(request(path), locals)).toBeNull()

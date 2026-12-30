@@ -265,7 +265,6 @@ interface ModalCopy {
   copyLinkError: string;
   errorActions: {
     openProfileSignature: string;
-    openPasskey2fa: string;
     reviewPatient: string;
     focusMedication: string;
     focusDiagnosis: string;
@@ -417,7 +416,6 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     copyLinkError: "No se pudo copiar el enlace. Abrí la receta y copiá la dirección.",
     errorActions: {
       openProfileSignature: "Ir a Firma y Perfil",
-      openPasskey2fa: "Activar llave de acceso (2FA)",
       reviewPatient: "Revisar paciente",
       focusMedication: "Completar fármaco",
       focusDiagnosis: "Completar diagnóstico",
@@ -583,7 +581,6 @@ const MODAL_COPY: Record<"es" | "pt", ModalCopy> = {
     copyLinkError: "Não foi possível copiar o link. Abra a receita e copie o endereço.",
     errorActions: {
       openProfileSignature: "Ir para Assinatura e Perfil",
-      openPasskey2fa: "Ativar chave de acesso (2FA)",
       reviewPatient: "Revisar paciente",
       focusMedication: "Preencher medicamento",
       focusDiagnosis: "Preencher diagnóstico",
@@ -740,8 +737,6 @@ function prescriptionErrorMessage(
       phase === "issue"
         ? "Receta guardada, pero falló la emisión. Reintentá desde recetas."
         : "No pudimos guardar la receta.",
-    MFA_REQUIRED:
-      "Confirmá tu llave de acceso (2FA / huella) para firmar y emitir la receta.",
     OFFICIAL_LICENSE_VERIFICATION_REQUIRED:
       "No se pudo confirmar una verificación oficial vigente de tu matrícula en ReFePS. Revisá tu perfil médico o solicitá verificación a administración.",
   };
@@ -791,8 +786,6 @@ function prescriptionErrorMessage(
       phase === "issue"
         ? "Receita salva, mas falhou a emissão. Tente novamente."
         : "Não foi possível salvar a receita.",
-    MFA_REQUIRED:
-      "Confirme sua chave de acesso (2FA / biometria) para assinar e emitir a receita.",
     OFFICIAL_LICENSE_VERIFICATION_REQUIRED:
       "Não foi possível confirmar uma verificação oficial vigente do seu registro profissional. Revise seu perfil médico.",
   };
@@ -845,19 +838,6 @@ function resolveActionablePrescriptionError(
   const detailErrorCode =
     typeof error.details?.errorCode === "string" ? error.details.errorCode : undefined;
   const code = String(detailErrorCode ?? error.code ?? error.message ?? "").trim();
-  const verificationUrl =
-    typeof error.details?.verificationUrl === "string"
-      ? error.details.verificationUrl
-      : "/auth/2fa";
-
-  if (code === "MFA_REQUIRED") {
-    return {
-      message: fullMessage,
-      action: { kind: "link", label: copy.errorActions.openPasskey2fa, href: verificationUrl },
-      allowRetry: phase === "issue",
-    };
-  }
-
   if (
     [
       "missing_doctor_signature",

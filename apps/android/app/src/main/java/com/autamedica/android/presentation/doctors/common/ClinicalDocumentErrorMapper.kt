@@ -41,6 +41,14 @@ private fun extractErrorCodeAndMessage(error: Throwable?): Pair<String?, String?
     return (edgeCode ?: jsonCode) to (jsonMsg ?: rawMessage)
 }
 
+// A legacy issuer response must never direct a prescription to passkey setup.
+private fun mapTwoFactorError(isOrder: Boolean): MappedClinicalError =
+    if (isOrder) {
+        MappedClinicalError(R.string.clinical_err_passkey_required, ClinicalErrorAction.CONFIGURE_PASSKEY)
+    } else {
+        MappedClinicalError(R.string.clinical_err_rx_issue_failed, ClinicalErrorAction.RETRY)
+    }
+
 internal fun mapClinicalDocumentError(
     error: Throwable?,
     isOrder: Boolean,
@@ -58,10 +66,7 @@ internal fun mapClinicalDocumentError(
     }
 
     if (error is IssuanceTwoFactorRequiredException) {
-        return MappedClinicalError(
-            messageResId = R.string.clinical_err_passkey_required,
-            action = ClinicalErrorAction.CONFIGURE_PASSKEY,
-        )
+        return mapTwoFactorError(isOrder)
     }
 
     val (code, message) = extractErrorCodeAndMessage(error)
@@ -102,10 +107,7 @@ internal fun mapClinicalDocumentRawError(
         resolvedCode == "ISSUER_PASSKEY_REQUIRED" ||
         listOf("llave de acceso", "chave de acesso", "/auth/2fa", "passkey").any { it in resolvedMsg }
     ) {
-        return MappedClinicalError(
-            messageResId = R.string.clinical_err_passkey_required,
-            action = ClinicalErrorAction.CONFIGURE_PASSKEY,
-        )
+        return mapTwoFactorError(isOrder)
     }
 
     if (
