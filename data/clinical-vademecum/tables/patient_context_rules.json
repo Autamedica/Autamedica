@@ -15298,6 +15298,748 @@
     "validation_status": "validated"
   },
   {
+    "id": "CTX-CH76-001",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2858-2859, 2874",
+    "source_section": "Ácido etilendiaminotetraacético - Toxicidad renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EDETATO-CALCIO-DISODICO",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "cana2edta_anuria_or_active_renal_disease_contra",
+    "condition_label_es": "Anuria o enfermedad renal activa con CaNa2EDTA",
+    "threshold_spec": "anuria o enfermedad renal activa (reducir a 500 mg/m² en nefropatía plúmbica con Cr 2 a >4 mg/dL)",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "anuria",
+      "active_renal_disease",
+      "acute_kidney_injury"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N17",
+      "N18.5",
+      "R34"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación tisular del quelante y degeneración tubular proximal grave al depender 100% de filtración glomerular.",
+    "mechanism": "CaNa2EDTA se excreta casi exclusivamente por filtración glomerular; la ausencia de flujo urinario provoca retención tóxica y lesión tubular proximal.",
+    "dose_adjustment_rule": "Contraindicado en anuria o nefropatía activa; asegurar diuresis antes de iniciar, detener de inmediato si cesa el flujo urinario y ajustar a 500 mg/m² en nefropatía plúmbica.",
+    "action_now": "Confirmar flujo urinario adecuado antes de la primera dosis; suspender inmediatamente ante anuria, oliguria grave o aparición de células tubulares/proteinuria creciente.",
+    "monitoring_required": "Diuresis diaria, creatinina sérica, análisis de orina y sedimento antes y durante el ciclo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2858-2859, 2874; FDA label Edetate Calcium Disodium (set_id 710a2c8c-3620-4f6f-b8fc-fb19ab9e9f22, 2025-02-13).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-002",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2859, 2874",
+    "source_section": "Ácido etilendiaminotetraacético - Encefalopatía por plomo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EDETATO-CALCIO-DISODICO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "cana2edta_lead_encephalopathy_use_im_not_iv",
+    "condition_label_es": "Encefalopatía por plomo y edema cerebral con CaNa2EDTA IV",
+    "threshold_spec": "BLL >70 mcg/dL en niños o >100 mcg/dL en adultos o clínica de encefalopatía plúmbica",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "lead_encephalopathy",
+      "cerebral_edema"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "T56.0",
+      "G93.6"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "La administración IV de CaNa2EDTA puede provocar aumento potencialmente letal de la presión intracraneal en pacientes con encefalopatía por plomo y edema cerebral.",
+    "mechanism": "La sobrecarga de volumen IV y la movilización rápida de plomo sin cobertura previa con dimercaprol agravan el edema cerebral.",
+    "dose_adjustment_rule": "Evitar la vía IV en encefalopatía plúmbica manifiesta: utilizar vía IM (junto con anestésico local por dolor) asociada a dimercaprol aplicado 4 h antes y restringir líquidos a requerimientos basales.",
+    "action_now": "Cambiar a administración IM de CaNa2EDTA en combinación con dimercaprol y restringir aporte hídrico una vez asegurada la diuresis.",
+    "monitoring_required": "Estado neurológico estricto, signos de hipertensión intracraneal, balance hídrico y plombemia.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2859, 2874.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-003",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2859",
+    "source_section": "Ácido etilendiaminotetraacético - Embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-EDETATO-CALCIO-DISODICO",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "cana2edta_pregnancy_teratogenic_zinc_depletion",
+    "condition_label_es": "Embarazo y riesgo teratogénico de CaNa2EDTA",
+    "threshold_spec": "gestación confirmada (teratogenicidad animal probable por agotamiento de cinc)",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O09",
+      "Z34"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Riesgo teratogénico fetal posiblemente mediado por depleción materna de cinc esencial.",
+    "mechanism": "CaNa2EDTA moviliza intensamente cinc endógeno además de plomo, produciendo malformaciones en animales de laboratorio.",
+    "dose_adjustment_rule": "Utilizar en embarazadas únicamente cuando los beneficios materno-fetales frente a intoxicación aguda grave por plomo superen de forma contundente los riesgos; considerar suplementación de cinc postquelación.",
+    "action_now": "Reservar para intoxicación aguda grave con amenaza vital/neurológica materna; evaluar toxicología clínica.",
+    "monitoring_required": "Plombemia materna, niveles de cinc, función renal y vigilancia obstétrica estrecha.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2859.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-004",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2859",
+    "source_section": "Dimercaprol - Vehículo de aceite de cacahuate",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIMERCAPROL",
+    "family_id": null,
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "dimercaprol_peanut_allergy_contraindicated",
+    "condition_label_es": "Alergia al cacahuate (maní) con dimercaprol IM",
+    "threshold_spec": "antecedente de hipersensibilidad o alergia a cacahuate/maní",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "peanut_allergy"
+    ],
+    "match_allergy_classes": [
+      "peanut",
+      "cacahuate",
+      "mani",
+      "amendoim"
+    ],
+    "cie10_codes": [
+      "Z91.010",
+      "T78.2"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Reacción anafiláctica o de hipersensibilidad grave por el excipiente oleoso (700 mg de aceite de cacahuate por mL).",
+    "mechanism": "Dimercaprol inyectable (100 mg/mL) está formulado en vehículo de aceite de cacahuate y benzoato de bencilo.",
+    "dose_adjustment_rule": "Contraindicado en pacientes alérgicos al cacahuate; seleccionar otro quelante no oleoso según el metal implicado.",
+    "action_now": "NO administrar dimercaprol en alergia al maní; sustituir por CaNa2EDTA (plomo sin encefalopatía) o succímero según protocolo toxicológico.",
+    "monitoring_required": "Antecedentes de alergia alimentaria antes de la primera inyección; disponer de equipo de reanimación.",
+    "cross_reactivity_evidence": "Hipersensibilidad al excipiente oleoso (aceite de cacahuate, no al grupo ditiol en sí): sin reactividad cruzada con quelantes hidrofílicos como CaNa2EDTA o succímero (Goodman 14e p. 2859; DailyMed SPL).",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-EDETATO-CALCIO-DISODICO",
+        "reason": "Quelante parenteral acuoso sin aceite de cacahuate para intoxicación aguda por plomo."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2859; DailyMed SPL BAL in Oil (set_id bee9a137-160f-47e8-a551-ca461ae4f51e, 2022-07-04).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-005",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2860",
+    "source_section": "Dimercaprol - Insuficiencia hepática",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIMERCAPROL",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "dimercaprol_hepatic_insufficiency_except_arsenic",
+    "condition_label_es": "Insuficiencia hepática con dimercaprol (salvo intoxicación por arsénico)",
+    "threshold_spec": "insuficiencia hepática de causa no arsenical",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Aumento marcado de toxicidad sistémica de dimercaprol al comprometerse su depuración hepática/biliar.",
+    "mechanism": "Dimercaprol y sus complejos se metabolizan y excretan parcialmente por vía hepático-biliar.",
+    "dose_adjustment_rule": "Contraindicado en insuficiencia hepática, excepto cuando la hepatopatía/ictericia sea consecuencia directa de intoxicación aguda por arsénico.",
+    "action_now": "Evitar dimercaprol en hepatopatía de origen no arsenical; valorar quelante alternativo según metal.",
+    "monitoring_required": "Bilirrubina, transaminasas y estado clínico basal y durante terapia.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2860.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-006",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2859, 2874",
+    "source_section": "Dimercaprol - Metales contraindicados",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DIMERCAPROL",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "dimercaprol_iron_cadmium_selenium_poisoning_contra",
+    "condition_label_es": "Intoxicación por hierro, cadmio o selenio con dimercaprol",
+    "threshold_spec": "exposición/intoxicación aguda por hierro, cadmio o selenio",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "iron_poisoning",
+      "cadmium_poisoning",
+      "selenium_poisoning"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "T45.4",
+      "T56.3",
+      "T56.8"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Los complejos dimercaprol-hierro, dimercaprol-cadmio y dimercaprol-selenio son más tóxicos que el metal solo, causando nefrotoxicidad grave.",
+    "mechanism": "Quelación con ditiol lipofílico que redistribuye y concentra complejos metálicos nefrotóxicos en el parénquima renal.",
+    "dose_adjustment_rule": "Contraindicación absoluta en intoxicaciones por hierro (usar deferoxamina), cadmio (solo soporte sintomático) o selenio.",
+    "action_now": "NO administrar dimercaprol en intoxicación por hierro, cadmio o selenio.",
+    "monitoring_required": "Identificación toxicológica exacta del metal antes de iniciar quelación.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEFEROXAMINA",
+        "reason": "Tratamiento quelante específico para intoxicación aguda por hierro."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2859, 2874.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-007",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2844, 2854, 2856, 2858-2859",
+    "source_section": "Tratamiento de la exposición a metales - Exposición crónica",
+    "applies_to_type": "family",
+    "drug_id": null,
+    "family_id": "FAM-QUELANTES-METALES-PESADOS",
+    "context_domain": "comorbidity",
+    "condition_key": "chronic_metal_exposure_chelation_ineffective_or_harmful",
+    "condition_label_es": "Exposición crónica de bajo nivel a metales pesados o intoxicación por cadmio/metilmercurio",
+    "threshold_spec": "exposición crónica sin intoxicación aguda ni umbral crítico (plomo <45 niños / <60 adultos; cadmio; MeHg+)",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "chronic_low_level_metal_exposure",
+      "cadmium_poisoning",
+      "methylmercury_exposure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "T56.0",
+      "T56.1",
+      "T56.3"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Sin beneficio clínico adicional sobre la retirada de la fuente; la quelación puede movilizar plomo o mercurio hacia el cerebro y empeorar la neurotoxicidad.",
+    "mechanism": "La movilización tisular por quelantes (especialmente lipofílicos) sin depuración cerebral efectiva aumenta la carga neurotóxica en exposiciones crónicas y carece de eficacia en cadmio o MeHg+.",
+    "dose_adjustment_rule": "No indicar quelación de rutina en exposiciones crónicas de bajo nivel, cadmio ni metilmercurio; eliminar la fuente de exposición y proveer medidas de soporte.",
+    "action_now": "Priorizar eliminación inmediata de la fuente ambiental/ocupacional; reservar quelantes para intoxicación aguda o umbrales críticos confirmados.",
+    "monitoring_required": "Niveles seriados del metal en sangre/orina tras retiro de la exposición y evaluación neurocognitiva/renal.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2844, 2854, 2856, 2858-2859.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-008",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2861",
+    "source_section": "Penicilamina - Hipersensibilidad y alergia a penicilina",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PENICILAMINA",
+    "family_id": null,
+    "context_domain": "allergy_cross_reactivity",
+    "condition_key": "penicillamine_penicillin_allergy_cross_reactivity",
+    "condition_label_es": "Antecedente de alergia a penicilina con penicilamina",
+    "threshold_spec": "alergia previa documentada a penicilinas",
+    "rule_metric": "allergy_class",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "penicillin_allergy"
+    ],
+    "match_allergy_classes": [
+      "penicillin",
+      "penicilina",
+      "betalactamico",
+      "beta-lactam"
+    ],
+    "cie10_codes": [
+      "Z88.0"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Reacciones urticariformes o maculopapulares con edema generalizado, prurito y fiebre (hasta en 33% de pacientes con penicilamina).",
+    "mechanism": "Reactividad cruzada inmunológica entre penicilamina (producto de degradación estructural de penicilina) y penicilinas.",
+    "dose_adjustment_rule": "Evitar penicilamina si existió alergia grave a penicilina; en enfermedad de Wilson sustituir por trientina oral.",
+    "action_now": "Preferir trientina en pacientes con enfermedad de Wilson y antecedente de alergia a penicilina; suspender ante fiebre medicamentosa o exantema tardío.",
+    "monitoring_required": "Inspección cutánea/mucosa y control de temperatura durante las primeras semanas de terapia.",
+    "cross_reactivity_evidence": "Reactividad cruzada documentada entre penicilina y penicilamina en Goodman 14e (p. 2861) y precauciones FDA; trientina no comparte estructura β-lactámica ni muestra reactividad cruzada con penicilina.",
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TRIENTINA",
+        "reason": "Quelante de cobre sin estructura penicilínica indicado en intolerantes a penicilamina."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2861.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-009",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2861",
+    "source_section": "Penicilamina - Contraindicación en insuficiencia renal",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PENICILAMINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "penicillamine_renal_insufficiency_contraindicated",
+    "condition_label_es": "Insuficiencia renal con penicilamina",
+    "threshold_spec": "insuficiencia renal basal o proteinuria/hematuria significativa en tratamiento",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 60.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "renal_impairment",
+      "proteinuria"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18",
+      "N04"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Progresión a síndrome nefrótico con glomerulopatía membranosa o síndrome de Goodpasture potencialmente mortal.",
+    "mechanism": "Toxicidad glomerular inmunitaria inducida por penicilamina con daño de la membrana basal glomerular.",
+    "dose_adjustment_rule": "Contraindicada en insuficiencia renal; suspender si aparece proteinuria progresiva, hematuria macroscópica o síndrome nefrótico.",
+    "action_now": "No iniciar penicilamina en insuficiencia renal; en enfermedad de Wilson evaluar trientina bajo control especializado.",
+    "monitoring_required": "Examen general de orina (proteinuria/hematuria) y creatinina sérica basales y periódicos.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TRIENTINA",
+        "reason": "Alternativa oral en enfermedad de Wilson sin el mismo riesgo de glomerulopatía membranosa."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2861.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-010",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2861",
+    "source_section": "Penicilamina - Embarazo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PENICILAMINA",
+    "family_id": null,
+    "context_domain": "pregnancy",
+    "condition_key": "penicillamine_pregnancy_contra_except_wilson",
+    "condition_label_es": "Embarazo en ausencia de enfermedad de Wilson con penicilamina",
+    "threshold_spec": "embarazo en indicaciones distintas de enfermedad de Wilson (p. ej. artritis reumatoide o quelación de metales no vital)",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "equals",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "pregnancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "O09",
+      "Z34"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Teratogenicidad fetal documentada en estudios animales y casos humanos de anomalías del tejido conectivo (cutis laxa).",
+    "mechanism": "Quelación de cobre/metales esenciales e interferencia con entrecruzamiento de tropocolágeno durante organogénesis.",
+    "dose_adjustment_rule": "Contraindicada en embarazo salvo en enfermedad de Wilson (donde suspender la quelación conlleva riesgo materno-fetal grave y los beneficios superan los riesgos).",
+    "action_now": "Suspender penicilamina en embarazo fuera de enfermedad de Wilson; en Wilson mantener vigilancia hepatológica y obstétrica estrecha.",
+    "monitoring_required": "Prueba de embarazo previa al inicio y control obstétrico/cobre libre si se continúa por Wilson.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2861.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-011",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2861",
+    "source_section": "Penicilamina - Antecedente de agranulocitosis o anemia aplásica",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-PENICILAMINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "penicillamine_prior_agranulocytosis_or_aplastic_anemia",
+    "condition_label_es": "Antecedente de agranulocitosis o anemia aplásica por penicilamina",
+    "threshold_spec": "cualquier episodio previo de agranulocitosis o anemia aplásica inducido por penicilamina",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "prior_agranulocytosis",
+      "aplastic_anemia"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D70",
+      "D61"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Recurrencia potencialmente letal de aplasia medular o agranulocitosis al reexponer al paciente.",
+    "mechanism": "Hipersensibilidad/toxicidad hematológica idiosincrásica grave con altísima tasa de recurrencia.",
+    "dose_adjustment_rule": "Contraindicación absoluta de reintroducción; cambiar definitivamente a trientina en enfermedad de Wilson.",
+    "action_now": "NO reiniciar jamás penicilamina; sustituir por trientina en enfermedad de Wilson.",
+    "monitoring_required": "Hemograma completo con diferencial y plaquetas de control.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-TRIENTINA",
+        "reason": "Quelante oral alternativo en enfermedad de Wilson."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2861.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-012",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2862",
+    "source_section": "Deferoxamina - Insuficiencia renal grave y anuria",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEFEROXAMINA",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "deferoxamine_renal_failure_or_anuria_contra",
+    "condition_label_es": "Insuficiencia renal grave o anuria con deferoxamina",
+    "threshold_spec": "insuficiencia renal grave o anuria",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "anuria",
+      "severe_renal_impairment",
+      "renal_failure"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N17",
+      "N18.5",
+      "R34"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Acumulación sistémica del fármaco y del quelato de hierro al bloquearse su vía principal de excreción renal.",
+    "mechanism": "Deferoxamina y el complejo hidrosoluble ferrioxamina dependen de la eliminación renal.",
+    "dose_adjustment_rule": "Contraindicada en insuficiencia renal grave y anuria (salvo protocolos especializados de diálisis bajo supervisión nefrológica/toxicológica).",
+    "action_now": "No administrar deferoxamina en anuria; corregir volemia/diuresis primero o coordinar soporte dialítico en intoxicación masiva.",
+    "monitoring_required": "Diuresis, creatinina sérica, electrolitos y signos de neurotoxicidad/síndrome pulmonar.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2862; FDA label Desferal Sec. 4 (set_id a7174843-5965-49fc-b842-f7eff7b48bbc, 2026-12-21).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-013",
+    "source_chapter_id": "CH-76",
+    "source_pages": "p. 2862",
+    "source_section": "Deferoxamina - Hemocromatosis primaria",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEFEROXAMINA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "deferoxamine_primary_hemochromatosis_use_phlebotomy",
+    "condition_label_es": "Hemocromatosis primaria (hereditaria) con deferoxamina",
+    "threshold_spec": "diagnóstico de hemocromatosis primaria sin anemia",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "primary_hemochromatosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "E83.110"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "precaution",
+    "clinical_consequence": "Exposición innecesaria a toxicidad parenteral, ocular, auditiva y pulmonar cuando existe tratamiento no farmacológico superior.",
+    "mechanism": "En hemocromatosis primaria la eritropoyesis está conservada y la flebotomía periódica elimina el exceso de hierro de forma más segura y eficaz.",
+    "dose_adjustment_rule": "No recomendada en hemocromatosis primaria; indicar flebotomía terapéutica como primera elección.",
+    "action_now": "Derivar a protocolo de flebotomía periódica en lugar de prescribir deferoxamina.",
+    "monitoring_required": "Ferritina sérica, saturación de transferrina y hemoglobina.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), p. 2862.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-014",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2862, 2874",
+    "source_section": "Deferasirox - Contraindicación renal (eGFR <40)",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEFERASIROX",
+    "family_id": null,
+    "context_domain": "renal",
+    "condition_key": "deferasirox_egfr_lt_40_contraindicated",
+    "condition_label_es": "Insuficiencia renal con eGFR <40 mL/min/1.73 m² con deferasirox",
+    "threshold_spec": "eGFR <40 mL/min/1.73 m² (reducir dosis en eGFR 40 a 60 mL/min/1.73 m²)",
+    "rule_metric": "egfr_ml_min",
+    "rule_operator": "<",
+    "rule_min_value": 40.0,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "ckd",
+      "renal_impairment"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "N18.3",
+      "N18.4",
+      "N18.5"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Insuficiencia renal aguda grave, síndrome de Fanconi, necesidad de diálisis y muerte (alerta FDA de recuadro).",
+    "mechanism": "Relación directa entre exposición a deferasirox y toxicidad tubular/glomerular renal, retroalimentada al disminuir el filtrado.",
+    "dose_adjustment_rule": "CONTRAINDICADO con eGFR <40 mL/min/1.73 m². En eGFR 40 a 60 mL/min/1.73 m² iniciar al 50% de la dosis y vigilar estrechamente; interrumpir si creatinina sube >33% de forma persistente.",
+    "action_now": "No prescribir deferasirox con eGFR <40 mL/min/1.73 m²; evaluar deferiprona o manejo hematológico especializado.",
+    "monitoring_required": "Creatinina sérica por duplicado antes de iniciar, eGFR, proteinuria y electrolitos tubulares mensuales (semanales el primer mes).",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEFERIPRONA",
+        "reason": "No muestra cambios PK relevantes hasta eGFR 15 mL/min/1.73 m² (requiere vigilancia estricta de ANC)."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2862, 2874; FDA label Jadenu Sec. 4 (set_id fee89140-fff1-4443-9f42-24ac004fcda1, 2026-12-17).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-015",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2862, 2874",
+    "source_section": "Deferasirox - Insuficiencia hepática",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEFERASIROX",
+    "family_id": null,
+    "context_domain": "hepatic",
+    "condition_key": "deferasirox_hepatic_impairment_monitoring",
+    "condition_label_es": "Insuficiencia hepática con deferasirox",
+    "threshold_spec": "Child-Pugh B (reducir dosis 50%) o Child-Pugh C (evitar)",
+    "rule_metric": "hepatic_child_pugh",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "hepatic_impairment",
+      "cirrhosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "K72",
+      "K74"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Lesión hepática grave e insuficiencia hepática potencialmente mortal (alerta FDA de recuadro), más frecuente en >55 años o comorbilidad hepática.",
+    "mechanism": "Deferasirox se metaboliza por glucuronidación hepática (UGT1A1/1A3) con excreción biliar y puede inducir hepatotoxicidad directa.",
+    "dose_adjustment_rule": "Evitar en insuficiencia hepática grave (Child-Pugh C); reducir la dosis inicial 50% en insuficiencia hepática moderada (Child-Pugh B) e interrumpir ante elevaciones graves/persistentes de transaminasas o bilirrubina.",
+    "action_now": "Evaluar función hepática basal; evitar en Child-Pugh C y preferir deferoxamina si existe hepatopatía descompensada.",
+    "monitoring_required": "Transaminasas (AST/ALT) y bilirrubina basales, cada 2 semanas el primer mes y luego mensualmente.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEFEROXAMINA",
+        "reason": "Primera línea parenteral sin alerta de insuficiencia hepática fulminante."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2862, 2874; FDA label Jadenu Sec. 2.4 y 5.2 (set_id fee89140-fff1-4443-9f42-24ac004fcda1, 2026-12-17).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-016",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2862, 2874",
+    "source_section": "Deferasirox - Trombocitopenia, SMD alto riesgo o cáncer avanzado",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEFERASIROX",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "deferasirox_thrombocytopenia_lt_50k_or_high_risk_mds",
+    "condition_label_es": "Trombocitopenia (<50×10⁹/L), SMD de alto riesgo o neoplasia avanzada con deferasirox",
+    "threshold_spec": "plaquetas <50×10⁹/L, síndrome mielodisplásico de alto riesgo, mal estado funcional o neoplasia avanzada",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "thrombocytopenia",
+      "high_risk_mds",
+      "advanced_malignancy"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D69.6",
+      "D46"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Hemorragia gastrointestinal fatal, agravamiento de citopenias e insuficiencia renal/hepática sin beneficio esperado en supervivencia.",
+    "mechanism": "Irritación/ulceración de mucosa GI y toxicidad multiorgánica potenciadas en pacientes frágiles o con trombocitopenia severa.",
+    "dose_adjustment_rule": "Contraindicado absolutamente con plaquetas <50×10⁹/L, SMD de alto riesgo, neoplasias avanzadas o mal estado funcional.",
+    "action_now": "NO prescribir deferasirox en estos escenarios; reevaluar necesidad real de quelación con hematología.",
+    "monitoring_required": "Hemograma con plaquetas, evaluación hematológica y signos de sangrado digestivo.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2862, 2874; FDA label Jadenu Sec. 4 (set_id fee89140-fff1-4443-9f42-24ac004fcda1, 2026-12-17).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-017",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2862, 2875",
+    "source_section": "Deferiprona - Riesgo de agranulocitosis y neutropenia",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-DEFERIPRONA",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "deferiprone_baseline_neutropenia_or_agranulocytosis",
+    "condition_label_es": "Neutropenia o agranulocitosis con deferiprona",
+    "threshold_spec": "ANC basal reducido o descenso durante terapia (interrumpir si ANC <1500/mcL o fiebre/infección)",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "neutropenia",
+      "agranulocytosis"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "D70"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "major_action_required",
+    "clinical_consequence": "Agranulocitosis (ANC <500/mcL) potencialmente fatal con infecciones graves y sepsis (alerta FDA de recuadro).",
+    "mechanism": "Toxicidad idiosincrásica sobre precursores granulocíticos de la médula ósea (mecanismo no completamente aclarado).",
+    "dose_adjustment_rule": "Medir ANC antes de iniciar; controlar semanalmente los primeros 6 meses, c/2 semanas los siguientes 6 meses y luego c/2-4 semanas. Interrumpir de inmediato ante neutropenia o infección.",
+    "action_now": "Suspender deferiprona ante ANC <1500/mcL o fiebre; no reexponer tras agranulocitosis y rotar a deferoxamina.",
+    "monitoring_required": "Recuento absoluto de neutrófilos (ANC) basal y seriado según calendario obligatorio, más ALT mensual y cinc sérico.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DEFEROXAMINA",
+        "reason": "Primera línea parenteral sin alerta de agranulocitosis."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2862, 2875; FDA label FERRIPROX Sec. 2.1 y 5.1 (set_id 946718ff-df43-1baa-74d1-e5bcfbe8ad86, 2026-01-28).",
+    "validation_status": "validated"
+  },
+  {
+    "id": "CTX-CH76-018",
+    "source_chapter_id": "CH-76",
+    "source_pages": "pp. 2844, 2860, 2874",
+    "source_section": "Succímero - Encefalopatía por plomo",
+    "applies_to_type": "drug",
+    "drug_id": "DRG-SUCCIMERO",
+    "family_id": null,
+    "context_domain": "comorbidity",
+    "condition_key": "succimer_lead_encephalopathy_no_bbb_penetration",
+    "condition_label_es": "Encefalopatía aguda por plomo con succímero oral",
+    "threshold_spec": "encefalopatía plúmbica o BLL >70 mcg/dL en niños (requiere hospitalización y quelación parenteral)",
+    "rule_metric": "boolean_flag",
+    "rule_operator": "any_match",
+    "rule_min_value": null,
+    "rule_max_value": null,
+    "match_clinical_flags": [
+      "lead_encephalopathy",
+      "cerebral_edema"
+    ],
+    "match_allergy_classes": [],
+    "cie10_codes": [
+      "T56.0",
+      "G93.4"
+    ],
+    "snomed_concept_ids": [],
+    "severity_tier": "contraindicated",
+    "clinical_consequence": "Fracaso terapéutico en urgencia neurológica letal (mortalidad ~25% en encefalopatía plúmbica infantil) porque succímero no atraviesa la barrera hematoencefálica.",
+    "mechanism": "Su naturaleza hidrofílica impide la penetración al parénquima cerebral; además la vía oral no es segura en pacientes con vómitos, letargo o coma.",
+    "dose_adjustment_rule": "NO utilizar succímero oral para tratar encefalopatía por plomo; hospitalizar e iniciar quelación parenteral inmediata (dimercaprol + CaNa2EDTA IM).",
+    "action_now": "Descartar succímero en encefalopatía plúmbica y activar protocolo parenteral de urgencia.",
+    "monitoring_required": "Estado neurológico, presión intracraneal, plombemia y función renal/hepática.",
+    "cross_reactivity_evidence": null,
+    "justified_alternatives": [
+      {
+        "drug_id": "DRG-DIMERCAPROL",
+        "reason": "Quelante parenteral de urgencia junto con CaNa2EDTA IM en encefalopatía plúmbica."
+      }
+    ],
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 76 (Allison K. Ehrlich), pp. 2844, 2860, 2874; FDA label Chemet Sec. 1 (set_id 62035612-9505-3a3f-1ac8-e2dbd711d24e, 2025-07-10).",
+    "validation_status": "validated"
+  },
+  {
     "id": "CTX-FASEA-DIP-001",
     "source_chapter_id": "CH-42",
     "source_pages": "ANVISA Bula Profissional Novalgina (Gravidez e lactação) ? ANMAT Novemina IF-2026-53815523-APN-DERM#ANMAT",

@@ -1,17 +1,17 @@
 -- Disposable local DB ONLY (QA2 C15 vademecum seed + dosing guard contract).
 -- Verifies that:
---   1. The seed migrations load 78 chapters (20 completed_validated: APP-02, CH-14, CH-18, CH-22,
---      CH-25, CH-29, CH-30, CH-36, CH-42, CH-43, CH-44, CH-50, CH-51, CH-53, CH-57, CH-58, CH-59, CH-60, CH-74, CH-75; 35 in_progress partial chapters) and 759 active
---      ingredients (757 validated_monograph: 621 with nonblank dosing text [432 Goodman 14e
---      + 177 FDA label + 8 DailyMed + 4 ANVISA bula] and 136 NULL; plus 2 non-prescribable
+--   1. The seed migrations load 78 chapters (21 completed_validated: APP-02, CH-14, CH-18, CH-22,
+--      CH-25, CH-29, CH-30, CH-36, CH-42, CH-43, CH-44, CH-50, CH-51, CH-53, CH-57, CH-58, CH-59, CH-60, CH-74, CH-75, CH-76; 34 in_progress partial chapters) and 771 active
+--      ingredients (769 validated_monograph: 628 with nonblank dosing text [435 Goodman 14e
+--      + 180 FDA label + 9 DailyMed + 4 ANVISA bula] and 141 NULL; plus 2 non-prescribable
 --      interaction_trigger rows [DRG-ETANOL, DRG-JUGO-TORONJA] with NULL dosing; 0 stubs;
 --      0 extracted_pending_review). Publication + Fase A + PR1 approve 299 entries
---      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 460 remain pending
---      (320 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 15 CH-50 + 21 CH-44 + 10 CH-53 + 18 CH-29 + 9 CH-25 + 22 CH-22 + 30 CH-43 + 28 CH-51 + 29 CH-74 + 24 CH-75] + 140 blocked
---      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 2 CH-50 + 16 CH-44 + 4 CH-53 + 13 CH-29 + 4 CH-25 + 8 CH-22 + 3 CH-43 + 5 CH-51 + 6 CH-74 + 32 CH-75]; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-74/CH-75 new rows published).
+--      (297 prescribable drugs with numeric dose+unit + 2 interaction_trigger); 472 remain pending
+--      (327 dose-completed pending approval [21 #1330 + 45 CH-14 + 25 CH-18 + 9 CH-59 + 14 CH-60 + 15 CH-50 + 21 CH-44 + 10 CH-53 + 18 CH-29 + 9 CH-25 + 22 CH-22 + 30 CH-43 + 28 CH-51 + 29 CH-74 + 24 CH-75 + 7 CH-76] + 145 blocked
+--      [16 legacy + 22 CH-14 + 4 CH-18 + 2 CH-59 + 3 CH-60 + 2 CH-50 + 16 CH-44 + 4 CH-53 + 13 CH-29 + 4 CH-25 + 8 CH-22 + 3 CH-43 + 5 CH-51 + 6 CH-74 + 32 CH-75 + 5 CH-76]; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-74/CH-75/CH-76 new rows published).
 --   2. Upgraded stubs retain zero placeholder text (0 drug stubs, 0 family stubs),
---      dosing_source tracks 'Goodman 14e' (432), 'FDA label' (177), 'DailyMed' (8),
---      'ANVISA bula' (4), and NULL (138), INT-T181-A5-065 QTc safety fix is present, and
+--      dosing_source tracks 'Goodman 14e' (435), 'FDA label' (180), 'DailyMed' (9),
+--      'ANVISA bula' (4), and NULL (143), INT-T181-A5-065 QTc safety fix is present, and
 --      PK classifier families + interaction_trigger fire live Guardia alerts without leaking
 --      triggers into prescribable search.
 --   3. approve_vademecum_publication() rejects non-admin authenticated callers (42501),
@@ -73,7 +73,7 @@ BEGIN
   INTO v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published
   FROM public.vademecum_chapters;
 
-  IF v_chapters_total <> 78 OR v_chapters_completed <> 20 OR v_chapters_in_progress <> 35 OR v_chapters_published <> 0 THEN
+  IF v_chapters_total <> 78 OR v_chapters_completed <> 21 OR v_chapters_in_progress <> 34 OR v_chapters_published <> 0 THEN
     RAISE EXCEPTION 'FAIL: unexpected chapter counts total=%, completed=%, in_progress=%, published=%',
       v_chapters_total, v_chapters_completed, v_chapters_in_progress, v_chapters_published;
   END IF;
@@ -98,11 +98,11 @@ BEGIN
   INTO v_ing_total, v_ing_val, v_ing_triggers, v_ing_with_dosing, v_ing_no_dosing, v_ing_stubs, v_ing_pending, v_ing_published
   FROM public.vademecum_active_ingredients;
 
-  IF v_ing_total <> 759
-     OR v_ing_val <> 757
+  IF v_ing_total <> 771
+     OR v_ing_val <> 769
      OR v_ing_triggers <> 2
-     OR v_ing_with_dosing <> 621
-     OR v_ing_no_dosing <> 136
+     OR v_ing_with_dosing <> 628
+     OR v_ing_no_dosing <> 141
      OR v_ing_stubs <> 0
      OR v_ing_pending <> 0
      OR v_ing_published <> 299
@@ -128,7 +128,7 @@ BEGIN
   INTO v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null
   FROM public.vademecum_active_ingredients;
 
-  IF v_src_goodman <> 432 OR v_src_fda <> 177 OR v_src_dailymed <> 8 OR v_src_anvisa <> 4 OR v_src_null <> 138 THEN
+  IF v_src_goodman <> 435 OR v_src_fda <> 180 OR v_src_dailymed <> 9 OR v_src_anvisa <> 4 OR v_src_null <> 143 THEN
     RAISE EXCEPTION 'FAIL: unexpected dosing_source distribution goodman=%, fda=%, dailymed=%, anvisa=%, null=%',
       v_src_goodman, v_src_fda, v_src_dailymed, v_src_anvisa, v_src_null;
   END IF;
@@ -236,6 +236,66 @@ BEGIN
       AND publication_status = 'pending_clinical_approval'
   ) <> 32 THEN
     RAISE EXCEPTION 'FAIL: 32 CH-75 qualitative/withdrawn blocked drugs must retain NULL dosing/source and pending_clinical_approval';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-PENICILAMINA', 'DRG-TRIENTINA', 'DRG-DEFEROXAMINA')
+      AND primary_chapter_id = 'CH-76'
+      AND dosing_source = 'Goodman 14e'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 3 THEN
+    RAISE EXCEPTION 'FAIL: 3 CH-76 Goodman drugs must be seeded pending_clinical_approval with dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-EDETATO-CALCIO-DISODICO', 'DRG-DEFERASIROX', 'DRG-DEFERIPRONA')
+      AND primary_chapter_id = 'CH-76'
+      AND dosing_source = 'FDA label'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 3 THEN
+    RAISE EXCEPTION 'FAIL: 3 CH-76 openFDA fallback drugs must be seeded pending_clinical_approval with FDA label dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id = 'DRG-DIMERCAPROL'
+      AND primary_chapter_id = 'CH-76'
+      AND dosing_source = 'DailyMed'
+      AND publication_status = 'pending_clinical_approval'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) <> 1 THEN
+    RAISE EXCEPTION 'FAIL: DRG-DIMERCAPROL must be seeded pending_clinical_approval with DailyMed dosing';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE id IN ('DRG-SUCCIMERO', 'DRG-DMPS', 'DRG-EDETATO-DISODICO', 'DRG-N-ACETILPENICILAMINA', 'DRG-OLTIPRAZ')
+      AND primary_chapter_id = 'CH-76'
+      AND guardia_adult_dosing IS NULL
+      AND dosing_source IS NULL
+      AND publication_status = 'pending_clinical_approval'
+  ) <> 5 THEN
+    RAISE EXCEPTION 'FAIL: 5 CH-76 blocked drugs must retain NULL dosing/source and pending_clinical_approval';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.vademecum_active_ingredients
+    WHERE id = 'DRG-N-ACETILCISTEINA'
+      AND primary_chapter_id = 'CH-76'
+      AND dosing_source = 'FDA label'
+      AND publication_status = 'approved_published'
+      AND NULLIF(btrim(guardia_adult_dosing), '') IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL: pre-existing published DRG-N-ACETILCISTEINA in CH-76 must remain intact';
   END IF;
 
   IF NOT EXISTS (
@@ -3418,6 +3478,233 @@ END $search_checks_post_ch75$;
 
 RESET ROLE;
 
+-- 7p. Approve CH-76 (#1473) as service_role inside rollback-only test transaction and verify exact 8 approved
+--     (1 pre-existing DRG-N-ACETILCISTEINA + 7 new numeric-dose [3 Goodman + 3 FDA label + 1 DailyMed];
+--     excluding 5 NULL-dosing blocked rows), plus search visibility, zero leak of blocked CH-76 monographs,
+--     and live environmental toxicology Guardia alerts across all 6 #1431 action labels
+--     (Deferasirox x Hidroxido Al/Mg [NO DAR], Deferasirox x Teofilina [EVITAR],
+--     Deferoxamina x Deferasirox [NO SIRVE], Deferasirox x Repaglinida [AJUSTAR DOSIS],
+--     Deferiprona x Hidroxido Al/Mg [SEPARAR HORARIOS], Deferasirox x Midazolam [VIGILAR]).
+DO $approve_ch76$
+DECLARE
+  v_r76 jsonb;
+  v_published_total int;
+  v_no_dosing_published int;
+  v_stubs_published int;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  v_r76 := public.approve_vademecum_publication('CH-76', 'approved_published', 'CI contract test CH-76', NULL);
+
+  IF (v_r76 -> 'updated_counts' ->> 'families')::int <> 3
+     OR (v_r76 -> 'updated_counts' ->> 'active_ingredients')::int <> 8
+     OR (v_r76 -> 'updated_counts' ->> 'interactions')::int <> 34
+     OR (v_r76 -> 'updated_counts' ->> 'patient_context_rules')::int <> 18
+     OR (v_r76 -> 'updated_counts' ->> 'adverse_reactions')::int <> 16
+     OR (v_r76 -> 'updated_counts' ->> 'therapeutic_alternatives')::int <> 10
+  THEN
+    RAISE EXCEPTION 'FAIL: CH-76 unexpected approval counts: %', v_r76;
+  END IF;
+
+  SELECT count(*) INTO v_published_total
+  FROM public.vademecum_active_ingredients
+  WHERE publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_no_dosing_published
+  FROM public.vademecum_active_ingredients
+  WHERE NULLIF(btrim(guardia_adult_dosing), '') IS NULL
+    AND publication_status = 'approved_published';
+
+  SELECT count(*) INTO v_stubs_published
+  FROM public.vademecum_active_ingredients
+  WHERE monograph_status = 'stub_from_cross_reference'
+    AND publication_status = 'approved_published';
+
+  IF v_published_total <> 524 OR v_no_dosing_published <> 0 OR v_stubs_published <> 0 THEN
+    RAISE EXCEPTION 'FAIL: CH-76 post-approval invariant violated total=%, no_dosing=%, stubs=%',
+      v_published_total, v_no_dosing_published, v_stubs_published;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.vademecum_active_ingredients
+    WHERE primary_chapter_id = 'CH-76'
+      AND publication_status = 'pending_clinical_approval'
+      AND guardia_adult_dosing IS NULL
+  ) <> 5 THEN
+    RAISE EXCEPTION 'FAIL: 5 CH-76 blocked drugs must remain pending with NULL dosing';
+  END IF;
+END $approve_ch76$;
+
+SET LOCAL ROLE authenticated;
+
+DO $search_checks_post_ch76$
+DECLARE
+  v_pen_n int;
+  v_tri_n int;
+  v_dfo_n int;
+  v_edta_n int;
+  v_dfx_n int;
+  v_dfp_n int;
+  v_bal_n int;
+  v_ch76_blocked_leak int;
+  v_eval_dfx_antac jsonb;
+  v_eval_dfx_teo jsonb;
+  v_eval_dfo_dfx jsonb;
+  v_eval_dfx_repa jsonb;
+  v_eval_dfp_antac jsonb;
+  v_eval_dfx_mida jsonb;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000099"}',
+    true
+  );
+
+  SELECT count(*) INTO v_pen_n
+  FROM public.search_vademecum_ingredients('penicilamina', 10, false)
+  WHERE id = 'DRG-PENICILAMINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_tri_n
+  FROM public.search_vademecum_ingredients('trientina', 10, false)
+  WHERE id = 'DRG-TRIENTINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_dfo_n
+  FROM public.search_vademecum_ingredients('deferoxamina', 10, false)
+  WHERE id = 'DRG-DEFEROXAMINA' AND dosing_source = 'Goodman 14e';
+
+  SELECT count(*) INTO v_edta_n
+  FROM public.search_vademecum_ingredients('edetato', 10, false)
+  WHERE id = 'DRG-EDETATO-CALCIO-DISODICO' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_dfx_n
+  FROM public.search_vademecum_ingredients('deferasirox', 10, false)
+  WHERE id = 'DRG-DEFERASIROX' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_dfp_n
+  FROM public.search_vademecum_ingredients('deferiprona', 10, false)
+  WHERE id = 'DRG-DEFERIPRONA' AND dosing_source = 'FDA label';
+
+  SELECT count(*) INTO v_bal_n
+  FROM public.search_vademecum_ingredients('dimercaprol', 10, false)
+  WHERE id = 'DRG-DIMERCAPROL' AND dosing_source = 'DailyMed';
+
+  SELECT count(*) INTO v_ch76_blocked_leak
+  FROM (
+    SELECT * FROM public.search_vademecum_ingredients('succimero', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('dmps', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('edetato', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('acetilpenicilamina', 20, false)
+    UNION ALL
+    SELECT * FROM public.search_vademecum_ingredients('oltipraz', 20, false)
+  ) s
+  WHERE s.id IN ('DRG-SUCCIMERO', 'DRG-DMPS', 'DRG-EDETATO-DISODICO', 'DRG-N-ACETILPENICILAMINA', 'DRG-OLTIPRAZ')
+     OR NULLIF(btrim(s.guardia_adult_dosing), '') IS NULL
+     OR s.publication_status <> 'approved_published';
+
+  IF v_pen_n <> 1 OR v_tri_n <> 1 OR v_dfo_n <> 1 OR v_edta_n <> 1 OR v_dfx_n <> 1 OR v_dfp_n <> 1 OR v_bal_n <> 1 OR v_ch76_blocked_leak <> 0 THEN
+    RAISE EXCEPTION 'FAIL: post-CH-76 search check failed pen=%, tri=%, dfo=%, edta=%, dfx=%, dfp=%, bal=%, blocked_leak=%',
+      v_pen_n, v_tri_n, v_dfo_n, v_edta_n, v_dfx_n, v_dfp_n, v_bal_n, v_ch76_blocked_leak;
+  END IF;
+
+  v_eval_dfx_antac := public.evaluate_treatment_guardia(
+    '["DRG-DEFERASIROX"]'::jsonb,
+    '["DRG-HIDROXIDO-AL-MG"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_dfx_antac -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH76-019'
+      AND i ->> 'severity_tier' = 'contraindicated'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Deferasirox + Hidroxido Al/Mg must trigger INT-CH76-019 contraindicated (eval=%)', v_eval_dfx_antac;
+  END IF;
+
+  v_eval_dfx_teo := public.evaluate_treatment_guardia(
+    '["DRG-DEFERASIROX"]'::jsonb,
+    '["DRG-TEOFILINA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_dfx_teo -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH76-021'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Deferasirox + Teofilina must trigger INT-CH76-021 major_action_required (eval=%)', v_eval_dfx_teo;
+  END IF;
+
+  v_eval_dfo_dfx := public.evaluate_treatment_guardia(
+    '["DRG-DEFEROXAMINA"]'::jsonb,
+    '["DRG-DEFERASIROX"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_dfo_dfx -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH76-016'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Deferoxamina + Deferasirox must trigger INT-CH76-016 major_action_required (eval=%)', v_eval_dfo_dfx;
+  END IF;
+
+  v_eval_dfx_repa := public.evaluate_treatment_guardia(
+    '["DRG-DEFERASIROX"]'::jsonb,
+    '["DRG-REPAGLINIDA"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_dfx_repa -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH76-022'
+      AND i ->> 'severity_tier' = 'major_action_required'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Deferasirox + Repaglinida must trigger INT-CH76-022 major_action_required (eval=%)', v_eval_dfx_repa;
+  END IF;
+
+  v_eval_dfp_antac := public.evaluate_treatment_guardia(
+    '["DRG-DEFERIPRONA"]'::jsonb,
+    '["DRG-HIDROXIDO-AL-MG"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_dfp_antac -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH76-029'
+      AND i ->> 'severity_tier' = 'moderate_monitor'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Deferiprona + Hidroxido Al/Mg must trigger INT-CH76-029 moderate_monitor (eval=%)', v_eval_dfp_antac;
+  END IF;
+
+  v_eval_dfx_mida := public.evaluate_treatment_guardia(
+    '["DRG-DEFERASIROX"]'::jsonb,
+    '["DRG-MIDAZOLAM"]'::jsonb,
+    '{}'::jsonb,
+    false
+  );
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(COALESCE(v_eval_dfx_mida -> 'interactions', '[]'::jsonb)) i
+    WHERE i ->> 'interaction_id' = 'INT-CH76-026'
+      AND i ->> 'severity_tier' = 'moderate_monitor'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Deferasirox + Midazolam must trigger INT-CH76-026 moderate_monitor (eval=%)', v_eval_dfx_mida;
+  END IF;
+END $search_checks_post_ch76$;
+
+RESET ROLE;
+
 -- 8. Verify patient FAQ seed invariants, privileges, and CHECK consistency guard.
 DO $patient_faq_checks$
 DECLARE
@@ -3480,6 +3767,6 @@ BEGIN
   END;
 END $patient_faq_checks$;
 
-SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-44 (#1356) + CH-59 (#1358) + CH-60 (#1359) + CH-50 (#1354) + CH-53 (#1357) + CH-29 (#1355) + CH-25 (#1379) + CH-22 (#1378) + CH-43 (#1380) + CH-51 (#1333) + CH-74 (#1471) + CH-75 (#1472) seed & PK engine counts (759 entries: 757 validated_monograph + 2 interaction_trigger; 299 approved / 460 pending [320 dose-completed pending approval + 140 blocked; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-74/CH-75 published]; 621 nonblank dosing / 136 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (432 Goodman + 177 FDA + 8 DailyMed + 4 ANVISA bula + 138 NULL), CH-74 ocular pharmacology (prostaglandins, CAI, ROCK, ocular BB/alpha/antimuscarinics/steroids/NSAIDs, anti-VEGF, photodynamic, 6 #1431 action labels & 6 blocked NULL), CH-75 Retinoides/MTX dermatologico/Topicos absorcion sistemica/6 action labels/32 blocked NULL, PK families & triggers verified' AS result;
+SELECT 'PASS: vademecum PR1 + #1330 + CH-14 (#1352) + CH-18 (#1360) + CH-44 (#1356) + CH-59 (#1358) + CH-60 (#1359) + CH-50 (#1354) + CH-53 (#1357) + CH-29 (#1355) + CH-25 (#1379) + CH-22 (#1378) + CH-43 (#1380) + CH-51 (#1333) + CH-74 (#1471) + CH-75 (#1472) + CH-76 (#1473) seed & PK engine counts (771 entries: 769 validated_monograph + 2 interaction_trigger; 299 approved / 472 pending [327 dose-completed pending approval + 145 blocked; 0 CH-14/CH-18/CH-22/CH-25/CH-29/CH-43/CH-44/CH-51/CH-53/CH-59/CH-60/CH-50/CH-74/CH-75/CH-76 new rows published]; 628 nonblank dosing / 141 NULL + 2 triggers; 0 pending review; 0 stubs), dosing_source (435 Goodman + 180 FDA + 9 DailyMed + 4 ANVISA bula + 143 NULL), CH-74 ocular pharmacology (prostaglandins, CAI, ROCK, ocular BB/alpha/antimuscarinics/steroids/NSAIDs, anti-VEGF, photodynamic, 6 #1431 action labels & 6 blocked NULL), CH-75 Retinoides/MTX dermatologico/Topicos absorcion sistemica/6 action labels/32 blocked NULL, CH-76 toxicologia ambiental/quelantes (CaNa2EDTA, BAL, Penicilamina, Trientina, Deferoxamina, Deferasirox, Deferiprona, NAC intacta, 6 #1431 action labels & 5 blocked NULL), PK families & triggers verified' AS result;
 
 ROLLBACK;

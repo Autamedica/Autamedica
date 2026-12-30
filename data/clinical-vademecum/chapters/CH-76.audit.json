@@ -1,0 +1,495 @@
+{
+  "chapter_id": "CH-76",
+  "completed_at": "2026-12-30T04:13:53.107468+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 76 (Toxicología ambiental, pp. PDF 2822-2880, Allison K. Ehrlich; Cuadro de resumen de fármacos pp. 2873-2875; referencias cruzadas Cap. 9 pp. 297-299 y Cap. 45 p. 1701): inventario real congelado en 13 principios activos primarios (1 previo sin modificar publicado: DRG-N-ACETILCISTEINA; + 12 nuevos: 3 con dosis adulta numérica en Goodman 14e [Penicilamina, Trientina, Deferoxamina], 3 con NULL en Goodman rellenados estrictamente desde openFDA con set_id/fecha [Edetato de calcio disódico (CaNa2EDTA), Deferasirox, Deferiprona], 1 con NULL en Goodman y HTTP 404 en openFDA rellenado estrictamente desde DailyMed SPL con set_id/fecha [Dimercaprol (BAL in Oil)], y 5 bloqueados explícitamente en NULL preservando el dose gate [Succímero (Chemet solo pediátrico ≥1 año; off-label adulto sin pauta aprobada), DMPS (aprobado en Alemania/compounding, 404 FDA/0 DailyMed), Edetato disódico Na2EDTA (retirado/alerta de tetania hipocalcémica), N-acetilpenicilamina (experimental, 404 FDA), Oltipraz (fase II quimioprevención sin aprobación clínica)]), 3 familias nuevas (FAM-QUELANTES-METALES-PESADOS, FAM-QUELANTES-COBRE, FAM-QUELANTES-HIERRO), 34 interacciones clasificadas con las seis etiquetas de acción médica (#1431: 5 NO DAR, 11 EVITAR, 4 NO SIRVE, 4 AJUSTAR DOSIS, 4 SEPARAR HORARIOS, 6 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 18 reglas de contexto paciente, 16 RAM y 10 alternativas terapéuticas justificadas. Los contaminantes ambientales no terapéuticos (plomo, mercurio, arsénico, cadmio, cromo, aflatoxina B1, DDT/DDE, ftalatos, BPA, TCDD, PFAS, PM2.5) y anticolinesterásicos/pralidoxima (Cap. 12) quedan documentados sin mezclar capítulos. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 3,
+      "updated": 0,
+      "total_in_table": 185
+    },
+    "active_ingredients.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 771
+    },
+    "interactions.json": {
+      "added": 34,
+      "updated": 0,
+      "total_in_table": 1234
+    },
+    "patient_context_rules.json": {
+      "added": 18,
+      "updated": 0,
+      "total_in_table": 618
+    },
+    "adverse_reactions.json": {
+      "added": 16,
+      "updated": 0,
+      "total_in_table": 428
+    },
+    "therapeutic_alternatives.json": {
+      "added": 10,
+      "updated": 0,
+      "total_in_table": 280
+    }
+  },
+  "issue_ref": "#1473",
+  "action_classification_ref": "#1431",
+  "action_label_severity_mapping": {
+    "NO DAR": "contraindicated",
+    "EVITAR": "major_action_required",
+    "NO SIRVE": "major_action_required",
+    "AJUSTAR DOSIS": "major_action_required",
+    "SEPARAR HORARIOS": "moderate_monitor",
+    "VIGILAR": "moderate_monitor"
+  },
+  "action_label_counts": {
+    "NO DAR": 5,
+    "EVITAR": 11,
+    "VIGILAR": 6,
+    "SEPARAR HORARIOS": 4,
+    "NO SIRVE": 4,
+    "AJUSTAR DOSIS": 4
+  },
+  "action_label_interactions": [
+    {
+      "interaction_id": "INT-CH76-001",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — jamás sustituir ni combinar CaNa2EDTA con Na2EDTA por riesgo de tetania hipocalcémica letal; verificar la sal cálcica disódica antes de administrar.",
+      "source_pages": "pp. 2857-2859"
+    },
+    {
+      "interaction_id": "INT-CH76-002",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — los corticoides potencian la nefrotoxicidad tubular renal de CaNa2EDTA; diferir corticoides salvo indicación vital y controlar diuresis y creatinina diarias.",
+      "source_pages": "pp. 2858-2859"
+    },
+    {
+      "interaction_id": "INT-CH76-003",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — glucemia capilar frecuente durante la quelación porque CaNa2EDTA quela el cinc de formulaciones insulínicas con cinc y altera su perfil de acción.",
+      "source_pages": "p. 2858"
+    },
+    {
+      "interaction_id": "INT-CH76-004",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — nefrotoxicidad tubular proximal aditiva que bloquea la excreción glomerular obligatoria de CaNa2EDTA; elegir antibiótico no nefrotóxico o suspender quelación si cae la diuresis.",
+      "source_pages": "pp. 2858-2859"
+    },
+    {
+      "interaction_id": "INT-CH76-005",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — en encefalopatía plúmbica aplicar la primera dosis de dimercaprol 4 h antes de iniciar CaNa2EDTA y en sitios IM separados para evitar redistribución cerebral de plomo.",
+      "source_pages": "pp. 2858-2860, 2874"
+    },
+    {
+      "interaction_id": "INT-CH76-006",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — no coadministrar simultáneamente dos quelantes ditiólicos; reservar dimercaprol para fase aguda parenteral y transicionar a succímero solo tras finalizar el ciclo parenteral.",
+      "source_pages": "pp. 2859-2860"
+    },
+    {
+      "interaction_id": "INT-CH76-007",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — dimercaprol forma complejos altamente nefrotóxicos con hierro y está contraindicado en intoxicación férrica; tratar la sobrecarga de hierro únicamente con deferoxamina.",
+      "source_pages": "pp. 2859, 2862, 2874"
+    },
+    {
+      "interaction_id": "INT-CH76-008",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — la coadministración de succímero con CaNa2EDTA no está recomendada; dejar un intervalo mínimo de 4 semanas tras CaNa2EDTA antes de iniciar succímero.",
+      "source_pages": "pp. 2858-2860"
+    },
+    {
+      "interaction_id": "INT-CH76-009",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — duplicar quelantes ditiólicos hidrofílicos no aporta beneficio clínico demostrado y suma depleción de cinc/cobre y toxicidad cutánea o hepática; elegir un solo agente.",
+      "source_pages": "p. 2860"
+    },
+    {
+      "interaction_id": "INT-CH76-010",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — tomar penicilamina en ayunas (≥1 h antes o ≥2 h después de comidas) y separada ≥1 h de antiácidos con Al/Mg/Ca o hierro porque reducen drásticamente su absorción.",
+      "source_pages": "p. 2861"
+    },
+    {
+      "interaction_id": "INT-CH76-011",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — contraindicada con antimetabolitos citotóxicos (metotrexato, azatioprina) por riesgo aditivo mortal de agranulocitosis, anemia aplásica y nefrotoxicidad.",
+      "source_pages": "pp. 2861, 2874"
+    },
+    {
+      "interaction_id": "INT-CH76-012",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — contraindicada con agentes citotóxicos alquilantes (ciclofosfamida) por toxicidad hematológica y renal grave superpuesta (agranulocitosis, aplasia medular).",
+      "source_pages": "pp. 2861, 2874"
+    },
+    {
+      "interaction_id": "INT-CH76-013",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — trientina es alternativa ante intolerancia a penicilamina y no son intercambiables ni sinérgicas; mantener un solo quelante de cobre en enfermedad de Wilson.",
+      "source_pages": "pp. 2861, 2874"
+    },
+    {
+      "interaction_id": "INT-CH76-014",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — creatinina, proteinuria y hematuria periódicamente por riesgo renal aditivo (glomerulopatía membranosa por penicilamina + reducción de perfusión renal por AINE).",
+      "source_pages": "p. 2861"
+    },
+    {
+      "interaction_id": "INT-CH76-015",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — administrar trientina en ayunas (≥1 h antes o ≥2 h después de comidas) y separada ≥2 h de suplementos minerales o antiácidos con cationes polivalentes que bloquean su absorción.",
+      "source_pages": "p. 2861"
+    },
+    {
+      "interaction_id": "INT-CH76-016",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — no combinar rutinariamente deferoxamina con deferasirox porque su seguridad y eficacia concomitantes no están establecidas y elevan el riesgo de sobrequelación.",
+      "source_pages": "pp. 2862, 2874"
+    },
+    {
+      "interaction_id": "INT-CH76-017",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — el uso concomitante de deferoxamina con fenotiazinas (p. ej. proclorperazina) puede causar alteración transitoria del estado de conciencia; elegir antiemético o antipsicótico no fenotiazínico.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-018",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — audiometría y creatinina sérica por ototoxicidad neurosensorial y riesgo renal superpuestos durante dosis altas o prolongadas de deferoxamina.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-019",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — no administrar deferasirox junto con antiácidos que contengan aluminio (p. ej. hidróxido de Al/Mg) por riesgo de quelación del aluminio y pérdida de eficacia; usar IBP o H2 si se requiere.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-020",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — combinar dos quelantes orales de hierro no tiene seguridad ni eficacia establecidas en etiqueta y suma riesgo de insuficiencia renal/hepática, hemorragia GI y agranulocitosis.",
+      "source_pages": "pp. 2862, 2874-2875"
+    },
+    {
+      "interaction_id": "INT-CH76-021",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — deferasirox inhibe CYP1A2 y eleva las concentraciones plasmáticas de teofilina con riesgo de toxicidad del SNC y arritmias; si es imprescindible, monitorizar teofilinemia y reducir dosis.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-022",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — deferasirox inhibe CYP2C8 y aumenta la exposición a repaglinida; reducir la dosis de repaglinida y vigilar glucemia capilar estrechamente por riesgo de hipoglucemia.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-023",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — colestiramina y resinas secuestradoras reducen el AUC de deferasirox ~45%; evitar la combinación o considerar aumentar la dosis inicial de deferasirox vigilando ferritina.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-024",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — inductores potentes de UGT/CYP (rifampicina, fenitoína, fenobarbital) disminuyen las concentraciones de deferasirox; evitar coadministración o aumentar dosis inicial controlando ferritina.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-025",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — ritonavir induce glucuronidación UGT1A1/1A3 y reduce la exposición a deferasirox; evitar asociación o considerar aumentar la dosis inicial de deferasirox monitorizando ferritina.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-026",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — eficacia sedante de midazolam (y otros sustratos CYP3A4) porque deferasirox induce CYP3A4 y disminuye su concentración plasmática.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-027",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — niveles valle de ciclosporina/tacrolimús/sirolimús (inducción CYP3A4 por deferasirox) y creatinina/eGFR frecuentes (nefrotoxicidad aditiva).",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-028",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — riesgo aditivo de úlcera o hemorragia gastrointestinal grave e insuficiencia renal aguda (alerta FDA de deferasirox); preferir paracetamol y vigilar hemoglobina y creatinina.",
+      "source_pages": "pp. 2862, 2874"
+    },
+    {
+      "interaction_id": "INT-CH76-034",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — perfil lipídico y eficacia hipolipemiante de estatinas metabolizadas por CYP3A4 (simvastatina, atorvastatina, lovastatina) porque deferasirox induce CYP3A4 y puede reducir sus niveles.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-029",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — separar al menos 4 h la toma de deferiprona respecto a antiácidos o suplementos que contengan cationes polivalentes (Al, Fe, Zn) por quelación intraluminal.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-030",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — diclofenaco inhibe UGT1A6 (vía metabólica principal de deferiprona) y eleva su exposición con riesgo de agranulocitosis/toxicidad; elegir analgésico sin inhibición UGT1A6.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-031",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — probenecid inhibe UGT1A6 y bloquea la glucuronidación inactivadora de deferiprona; evitar la combinación y usar alternativa uricosúrica o hipouricemiante.",
+      "source_pages": "p. 2862"
+    },
+    {
+      "interaction_id": "INT-CH76-032",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — riesgo aditivo de neutropenia grave y agranulocitosis potencialmente mortal; si es inevitable, controlar recuento absoluto de neutrófilos semanalmente y suspender ante fiebre o ANC <1500/mcL.",
+      "source_pages": "pp. 2862, 2875"
+    },
+    {
+      "interaction_id": "INT-CH76-033",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — el alcohol provoca liberación acelerada ('dose dumping': 88% vs 4% en 2 h in vitro) de comprimidos de deferiprona de liberación modificada BID; prohibir alcohol durante el tratamiento.",
+      "source_pages": "p. 2862"
+    }
+  ],
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 76: Toxicología ambiental",
+    "authors": "Allison K. Ehrlich",
+    "pages_pdf": "2822-2880",
+    "page_count": 59,
+    "appendix_i_pages_used": [],
+    "cross_chapter_pages_consulted": [
+      297,
+      298,
+      299,
+      1700,
+      1701
+    ],
+    "page_allocation_note": "De las 59 páginas PDF de CH-76, 6 págs cubren introducción, abreviaturas, epidemiología ambiental, biomarcadores y valoración de riesgos (pp. 2822-2827), 8 págs carcinogénesis, quimioprevención experimental y aflatoxina B1 (pp. 2827-2834; p. 2830 explicita que no hay fármacos aprobados para quimioprevención ambiental), 2 págs contaminación de aire/agua EPA (pp. 2834-2835), 21 págs toxicología ambiental y ocupacional de metales (pp. 2835-2855: Pb, Hg, As/AsH3, Cd, Cr, Be, Co, Ni), 8 págs farmacología terapéutica de quelantes de metales (pp. 2855-2862), 12 págs perturbadores endocrinos (DDT/DDE, ftalatos, BPA), inmunotóxicos (TCDD, PM2.5, PFAS) y microbioma intestinal (pp. 2862-2873), 3 págs cuadro resumen de fármacos (exactamente 8 quelantes de metales, pp. 2873-2875) y 6 págs bibliografía (pp. 2875-2880). Por ello el inventario real congelado es de 13 principios activos (1 previo + 12 nuevos) y 34 interacciones frente a la estimación paramétrica previa +30/+39 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 30,
+      "interactions": 39,
+      "note": "Estimación paramétrica previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 0,
+      "active_ingredients": 1,
+      "interactions": 0,
+      "patient_context_rules": 0,
+      "adverse_reactions": 0,
+      "therapeutic_alternatives": 0
+    },
+    "new_added_ch76": {
+      "families": 3,
+      "active_ingredients": 12,
+      "interactions": 34,
+      "patient_context_rules": 18,
+      "adverse_reactions": 16,
+      "therapeutic_alternatives": 10
+    },
+    "frozen_total_ch76": {
+      "families": 3,
+      "active_ingredients": 13,
+      "interactions": 34,
+      "patient_context_rules": 18,
+      "adverse_reactions": 16,
+      "therapeutic_alternatives": 10
+    }
+  },
+  "dosing_breakdown_new_12": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-PENICILAMINA",
+        "inn_es": "Penicilamina",
+        "source_pages": "2861, 2874"
+      },
+      {
+        "drug_id": "DRG-TRIENTINA",
+        "inn_es": "Trientina (dihidrocloruro de trietilentetramina)",
+        "source_pages": "2861, 2874"
+      },
+      {
+        "drug_id": "DRG-DEFEROXAMINA",
+        "inn_es": "Deferoxamina",
+        "source_pages": "2862, 2874; Cap. 9 pp. 297-298; Cap. 45 p. 1701"
+      }
+    ],
+    "fda_and_dailymed_for_goodman_null": [
+      {
+        "drug_id": "DRG-EDETATO-CALCIO-DISODICO",
+        "inn_es": "Edetato de calcio disódico (CaNa2EDTA)",
+        "dosing_source": "FDA label",
+        "label_drug": "Edetate Calcium Disodium Injection (Rising Pharma Holdings)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2857-2859, 2874 (describe ADME, t1/2 20-60 min, dilución en dextrosa 5% o NaCl 0.9% y nefrotoxicidad; cita <15 mg/min solo como límite de seguridad para Na2EDTA sin calcio, sin pauta numérica adulta de CaNa2EDTA)",
+        "set_id": "710a2c8c-3620-4f6f-b8fc-fb19ab9e9f22",
+        "published_date": "2025-02-13",
+        "dailymed_published_date": "2025-03-03",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:710a2c8c-3620-4f6f-b8fc-fb19ab9e9f22"
+      },
+      {
+        "drug_id": "DRG-DIMERCAPROL",
+        "inn_es": "Dimercaprol (BAL)",
+        "dosing_source": "DailyMed",
+        "label_drug": "BAL in Oil (Dimercaprol Injection, USP 100 mg/mL — Akorn)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2859-2860, 2874 (describe solución 100 mg/mL en aceite de cacahuate IM y cita 5 mg/kg solo como referencia de incidencia de efectos adversos del 50%, sin esquema terapéutico completo por intoxicación; HTTP 404 en openFDA)",
+        "set_id": "bee9a137-160f-47e8-a551-ca461ae4f51e",
+        "published_date": "2022-07-04",
+        "dailymed_published_date": "2022-07-04",
+        "source_url": "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/bee9a137-160f-47e8-a551-ca461ae4f51e.xml"
+      },
+      {
+        "drug_id": "DRG-DEFERASIROX",
+        "inn_es": "Deferasirox",
+        "dosing_source": "FDA label",
+        "label_drug": "JADENU (tablets/granules) & EXJADE (tablets for oral suspension)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2862, 2874; Cap. 45 p. 1701 (describe quelante oral aprobado por FDA para sobrecarga transfusional y NTDT y alertas renales/hepáticas/GI sin cifra posológica)",
+        "set_id": "fee89140-fff1-4443-9f42-24ac004fcda1",
+        "secondary_set_id": "3495a70c-870c-4968-940e-8baea152cf85",
+        "published_date": "2026-12-17",
+        "dailymed_published_date": "2026-12-21",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:fee89140-fff1-4443-9f42-24ac004fcda1"
+      },
+      {
+        "drug_id": "DRG-DEFERIPRONA",
+        "inn_es": "Deferiprona",
+        "dosing_source": "FDA label",
+        "label_drug": "FERRIPROX (deferiprone tablets, 1000 mg BID & TID)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2862, 2875; Cap. 45 p. 1701 (describe quelante oral para sobrecarga transfusional y alerta FDA de agranulocitosis/neutropenia sin cifra posológica)",
+        "set_id": "946718ff-df43-1baa-74d1-e5bcfbe8ad86",
+        "published_date": "2026-01-28",
+        "dailymed_published_date": "2026-01-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:946718ff-df43-1baa-74d1-e5bcfbe8ad86"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-SUCCIMERO",
+        "inn_es": "Succímero (DMSA)",
+        "goodman_pages": "pp. 2860, 2874; Cap. 9 p. 299",
+        "reason": "Sin dosis adulta numérica en Goodman 14e, donde se indica explícitamente que está aprobado en EE. UU. solo para niños con BLL >45 mcg/dL y que su uso en adultos es off-label sin estudios clínicos extensos (pp. 2860, 2874). En openFDA, CHEMET (set_id 62035612-9505-3a3f-1ac8-e2dbd711d24e, eff. 2025-07-10) aprueba únicamente indicación y tabla posológica pediátrica (≥1 año) en Sección 2 (y NephroScan ddd90c4a-5792-49c9-837f-710d1a604742 es un radiofármaco diagnóstico Tc-99m, no un quelante oral). Bloqueado explícitamente en NULL para preservar el dose gate adulto."
+      },
+      {
+        "drug_id": "DRG-DMPS",
+        "inn_es": "Sulfonato sódico de 2,3-dimercaptopropano (DMPS)",
+        "goodman_pages": "pp. 2823, 2860",
+        "reason": "Aprobado en Alemania y disponible solo por formulación magistral especializada en EE. UU. (Goodman 14e p. 2860), sin dosis adulta numérica en Goodman; HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueado explícitamente en NULL."
+      },
+      {
+        "drug_id": "DRG-EDETATO-DISODICO",
+        "inn_es": "Edetato disódico (Na2EDTA)",
+        "goodman_pages": "pp. 2857-2859",
+        "reason": "Sal de EDTA carente de calcio citada en Goodman 14e p. 2859 únicamente para advertir riesgo de tetania hipocalcémica letal (límite de seguridad <15 mg/min) y diferenciarla de CaNa2EDTA; retirada del mercado estadounidense por hipocalcemia mortal (HTTP 404 en openFDA; solo polvo químico sin etiqueta clínica en DailyMed). Bloqueada explícitamente en NULL."
+      },
+      {
+        "drug_id": "DRG-N-ACETILPENICILAMINA",
+        "inn_es": "N-acetilpenicilamina",
+        "goodman_pages": "p. 2861",
+        "reason": "Derivado acetilado citado en Goodman 14e p. 2861 sin dosis numérica ni comercialización clínica; HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueado explícitamente en NULL."
+      },
+      {
+        "drug_id": "DRG-OLTIPRAZ",
+        "inn_es": "Oltipraz",
+        "goodman_pages": "Cuadro 76-2 p. 2831; pp. 2830, 2833-2834",
+        "reason": "Quimioprotector sintético evaluado en ensayos fase II frente a aflatoxina B1 (500 mg/semana en protocolo experimental de biomarcadores), sin aprobación clínica vigente (Goodman 14e p. 2830: no existen fármacos aprobados para quimioprevención de carcinogénesis ambiental); HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueado explícitamente en NULL."
+      }
+    ]
+  },
+  "existing_ch76_untouched": {
+    "published_drugs_1": [
+      "DRG-N-ACETILCISTEINA"
+    ],
+    "note": "DRG-N-ACETILCISTEINA (FDA label, aprobada en PR1) preservada con updated=0."
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "DRG-ACIDO-ACETILSALICILICO, DRG-CELECOXIB -> CH-42 (citados en Cuadro 76-2 p. 2831)",
+      "DRG-ETANOL -> CH-27 (citado en Cuadro 76-1 p. 2828 y cocarcinogénesis p. 2830)",
+      "DRG-BICARBONATO-SODIO, DRG-HIDROXIDO-AL-MG -> CH-53",
+      "DRG-INSULINA-NPH, DRG-REPAGLINIDA, DRG-COLESEVELAM -> CH-51",
+      "DRG-TEOFILINA -> CH-44; DRG-MIDAZOLAM -> CH-22; DRG-RIFAMPICINA -> CH-65",
+      "DRG-FENITOINA, DRG-FENOBARBITAL -> CH-20; DRG-RITONAVIR -> CH-64",
+      "DRG-DICLOFENACO, DRG-PROBENECID, DRG-PARACETAMOL -> CH-42",
+      "DRG-COLESTIRAMINA, DRG-SIMVASTATINA -> CH-37; DRG-CICLOSPORINA, DRG-TACROLIMUS -> CH-39",
+      "DRG-METOTREXATO, DRG-CICLOFOSFAMIDA -> CH-70; DRG-AZATIOPRINA -> CH-39"
+    ],
+    "other_primary_chapters_pending": [
+      "Pralidoxima (2-PAM) y plaguicidas inhibidores de colinesterasa (organofosforados/carbamatos) -> CH-12 (Inhibidores y reactivadores anticolinesterásicos, pp. 392-415); Atropina ya cargada en CH-11 (DRG-ATROPINA).",
+      "Tamoxifeno y Raloxifeno -> CH-48 / CH-73 (aprobados para quimioprevención de cáncer mamario, pp. 2830-2832).",
+      "Piridoxina (vitamina B6, 25 mg/día junto con penicilamina, p. 2861), Ácido ascórbico (ascorbato, p. 2855), α-Tocoferol (vitamina E, p. 2831), Cinc y Hierro oral/parenteral -> CH-45.",
+      "Trióxido de arsénico (citado p. 2848 para leucemia promielocítica aguda) -> CH-70.",
+      "Vacunas contra hepatitis B y VPH (citadas pp. 2830, 2834) -> CH-40.",
+      "Retinoides (citados p. 2832) -> CH-70 / CH-75."
+    ],
+    "excluded_environmental_toxicants_and_non_drugs": [
+      "Metales y metaloides ambientales tóxicos (no son principios activos terapéuticos): Plomo (Pb, tetraetilo de plomo), Mercurio (Hg0, Hg1+, Hg2+, MeHg+, timerosal), Arsénico inorgánico y Arsano (AsH3), Cadmio (Cd), Cromo (CrVI/CrIII), Berilio, Cobalto, Níquel (Cuadro 76-3 pp. 2835-2855).",
+      "Carcinógenos ambientales/industriales (Cuadro 76-1 pp. 2828-2834): NNK, Benzo[a]pireno (PAH), 2-Aminonaftaleno, Aflatoxina B1, Ésteres de forbol (TPA), Dietilestilbestrol, Asbestos, TCDD (dioxinas).",
+      "Plaguicidas, perturbadores endocrinos y contaminantes orgánicos persistentes (pp. 2862-2873): DDT/DDE/DDD, 2,4,5-TCP/Agente Naranja, Malatión (microbioma p. 2873), Ftalatos (DEHP, DINP, DMP, DEP), Bisfenol A (BPA), PFAS (PFOA, PFOS, PFHxS, GenX), PM2.5.",
+      "Nutracéuticos/extractos vegetales en fase II sin registro farmacológico (Cuadro 76-2 pp. 2831, 2834): Isotiocianato de fenetilo, Catequina (polifenoles de té verde), Cúrcuma, Clorofilina (100 mg/comida fase II).",
+      "Reactivo de investigación de laboratorio (Recuadro 76-1 p. 2858): EGTA (ácido etilenglicol-bis(β-aminoetil éter)-N,N,N,N-tetraacético)."
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Deferasirox x Anticonceptivos hormonales orales (inducción CYP3A4 que reduce eficacia anticonceptiva; FDA label Jadenu Sec. 7.2 y 8.3) — pendiente PR CH-48.",
+    "Deferasirox x Busulfán / Paclitaxel (aumento de exposición; FDA label Jadenu Sec. 7.3 y 7.7) — pendiente PR CH-70.",
+    "Penicilamina / Trientina / Dimercaprol x Sales medicinales de hierro y suplementos de cinc/piridoxina (quelación intraluminal o complejos nefrotóxicos con BAL) — pendiente PR CH-45.",
+    "Deferoxamina x Ácido ascórbico (>200 mg/día aumenta disponibilidad de hierro y toxicidad cardiaca; FDA label Desferal Sec. 2.4) — pendiente PR CH-45.",
+    "Deferoxamina x Galio-67 (distorsión de gammagrafía; suspender 48 h antes) — agente diagnóstico fuera de catálogo terapéutico."
+  ],
+  "migration_file": "supabase/migrations/20261230147300_vademecum_ch76.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}
