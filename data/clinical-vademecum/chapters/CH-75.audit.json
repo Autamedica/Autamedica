@@ -1,0 +1,927 @@
+{
+  "chapter_id": "CH-75",
+  "completed_at": "2026-12-30T03:00:05.574547+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 75 (pp. 2760-2821, Matthew J. Sewell; Dean S. Morrell): inventario real congelado en 56 principios activos primarios nuevos (0 previos en CH-75; 10 con dosis adulta numérica en Goodman 14e [Isotretinoína, Acitretina, Etretinato, Bexaroteno, Flurandrenolida, Calcipotriol, Metoxsaleno, Mafenida, Bimekizumab, Tralokinumab], 14 con NULL en Goodman rellenados estrictamente desde etiquetas Rx verificadas en openFDA con setid/fecha [Tazaroteno, Clobetasol, Halobetasol, Ácido aminolevulínico, Sareciclina, Permetrina, Spinosad, Podofilox, Imiquimod, Tirbanibulina, Apremilast, Deucravacitinib, Lebrikizumab, Capsaicina], y 32 tópicos cualitativos o retirados/no comercializados bloqueados explícitamente en NULL sin inventar dosis), 12 familias nuevas (reutilizando FAM-VITAMINA-D, FAM-SULFONAMIDAS, FAM-FLUOROQUINOLONAS, FAM-TETRACICLINAS, FAM-INMUNOSUPRESORES-CNI-MTOR y FAM-INHIBIDORES-PDE4), 45 interacciones clasificadas con las 6 etiquetas de acción médica (#1431: NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) + condición en la misma línea y mapeo documentado a severity_tier (0 duplicados semánticos, 0 familias huérfanas, 0 stubs), 26 reglas de contexto paciente (incluyendo retinoides, metotrexato dermatológico y tópicos con absorción sistémica), 20 RAM y 14 alternativas terapéuticas. Moléculas ya cargadas en otros capítulos (Metotrexato, Ciclosporina, Tacrolimús, Ácido salicílico, Betametasona, Hidrocortisona, Triamcinolona, Mometasona, Fluticasona, Fluocinolona/Bimatoprost/Verteporfina [CH-74], Ivermectina, Dupilumab, etc.) se reutilizan sin modificar; moléculas primarias de capítulos pendientes (CH-39, CH-32, CH-49, CH-61, CH-62, CH-65, CH-66, CH-70/71/72, CH-12) quedan diferidas sin duplicar. Todo lo nuevo permanece en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 182
+    },
+    "active_ingredients.json": {
+      "added": 56,
+      "updated": 0,
+      "total_in_table": 759
+    },
+    "interactions.json": {
+      "added": 45,
+      "updated": 0,
+      "total_in_table": 1200
+    },
+    "patient_context_rules.json": {
+      "added": 26,
+      "updated": 0,
+      "total_in_table": 600
+    },
+    "adverse_reactions.json": {
+      "added": 20,
+      "updated": 0,
+      "total_in_table": 412
+    },
+    "therapeutic_alternatives.json": {
+      "added": 14,
+      "updated": 0,
+      "total_in_table": 270
+    }
+  },
+  "issue_ref": "#1472",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 75: Farmacología dermatológica",
+    "authors": "Matthew J. Sewell; Dean S. Morrell",
+    "pages_pdf": "2760-2821",
+    "page_count": 62,
+    "page_allocation_note": "De las 62 páginas PDF (pp. 2760-2821), 7 págs cubren principios de estructura epidérmica, absorción percutánea y vehículos (pp. 2760-2766), 3 págs glucocorticoides tópicos/sistémicos (Cuadro 75-3 pp. 2767-2769), 5 págs retinoides tópicos y sistémicos (Cuadros 75-4 y 75-5 pp. 2769-2773), 4 págs análogos de vitamina D y fotoquimioterapia PUVA/ECP/PDT (Cuadro 75-6 pp. 2773-2777), 4 págs filtros solares y antihistamínicos (pp. 2778-2781), 9 págs antimicrobianos, antimicóticos, antivirales, ectoparasiticidas y antipalúdicos (pp. 2781-2789), 15 págs citotóxicos, inmunodepresores, biológicos psoriasis/dermatitis atópica, PDE4, JAK/TYK2, IVIG y antineoplásicos cutáneos (Cuadros 75-10 y 75-11 pp. 2790-2804), 5 págs prurito, queratolíticos, pelo, hiperpigmentación, diversos y cicatrización (pp. 2804-2808), 8 págs cuadro resumen (pp. 2809-2816) y 5 págs bibliografía (pp. 2817-2821). El inventario real congelado asciende a 56 principios activos primarios nuevos (0 previos; DRG-FLUOCINOLONA se reutiliza desde CH-74) y 45 interacciones frente a la estimación paramétrica previa +32/+40 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 32,
+      "interactions": 40,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 0,
+      "active_ingredients": 0,
+      "interactions": 0,
+      "patient_context_rules": 0,
+      "adverse_reactions": 0,
+      "therapeutic_alternatives": 0
+    },
+    "new_added_ch75": {
+      "families": 12,
+      "active_ingredients": 56,
+      "interactions": 45,
+      "patient_context_rules": 26,
+      "adverse_reactions": 20,
+      "therapeutic_alternatives": 14
+    },
+    "frozen_total_ch75": {
+      "families": 12,
+      "active_ingredients": 56,
+      "interactions": 45,
+      "patient_context_rules": 26,
+      "adverse_reactions": 20,
+      "therapeutic_alternatives": 14
+    }
+  },
+  "action_label_classification_1431": {
+    "decision_ref": "#1431 (Eduardo 29/12/2026)",
+    "schema_mapping_note": "El esquema SQL actual conserva severity_tier sin crear nuevas columnas en este PR; cada interacción nueva lleva su etiqueta de acción médica (#1431) + condición en la misma línea al inicio de action_now y mapeo determinista documentado: NO DAR -> contraindicated; EVITAR -> major_action_required (o moderate_monitor en intolerancia tópica local); NO SIRVE -> major_action_required (nunca contraindicated); AJUSTAR DOSIS -> major_action_required; SEPARAR HORARIOS -> major_action_required (o moderate_monitor en incompatibilidad cosmética); VIGILAR -> moderate_monitor.",
+    "counts_by_action_label": {
+      "NO DAR": 7,
+      "EVITAR": 25,
+      "VIGILAR": 6,
+      "SEPARAR HORARIOS": 3,
+      "NO SIRVE": 3,
+      "AJUSTAR DOSIS": 1
+    },
+    "interactions": [
+      {
+        "interaction_id": "INT-CH75-001",
+        "action_label": "NO DAR",
+        "condition_line": "Contraindicado combinar isotretinoína con tetraciclinas por riesgo de seudotumor cerebral.",
+        "severity_tier_mapped": "contraindicated",
+        "drug_a_id": "DRG-ISOTRETINOINA",
+        "target_id": "FAM-TETRACICLINAS",
+        "source_pages": "p. 2772"
+      },
+      {
+        "interaction_id": "INT-CH75-002",
+        "action_label": "NO DAR",
+        "condition_line": "Contraindicado combinar acitretina con tetraciclinas por riesgo de seudotumor cerebral.",
+        "severity_tier_mapped": "contraindicated",
+        "drug_a_id": "DRG-ACITRETINA",
+        "target_id": "FAM-TETRACICLINAS",
+        "source_pages": "p. 2772"
+      },
+      {
+        "interaction_id": "INT-CH75-003",
+        "action_label": "NO DAR",
+        "condition_line": "Contraindicado combinar etretinato con tetraciclinas por seudotumor cerebral.",
+        "severity_tier_mapped": "contraindicated",
+        "drug_a_id": "DRG-ETRETINATO",
+        "target_id": "FAM-TETRACICLINAS",
+        "source_pages": "pp. 2770, 2772"
+      },
+      {
+        "interaction_id": "INT-CH75-004",
+        "action_label": "NO DAR",
+        "condition_line": "Contraindicado combinar bexaroteno oral con tetraciclinas por seudotumor cerebral.",
+        "severity_tier_mapped": "contraindicated",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "FAM-TETRACICLINAS",
+        "source_pages": "p. 2772"
+      },
+      {
+        "interaction_id": "INT-CH75-005",
+        "action_label": "NO DAR",
+        "condition_line": "Prohibido el consumo de alcohol durante acitretina y por 2 meses tras suspenderla por formación de etretinato teratogénico.",
+        "severity_tier_mapped": "contraindicated",
+        "drug_a_id": "DRG-ACITRETINA",
+        "target_id": "DRG-ETANOL",
+        "source_pages": "pp. 2770, 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-006",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar coadministración por hepatotoxicidad grave aditiva; solo si no hay alternativa con control estrecho de transaminasas.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-ACITRETINA",
+        "target_id": "DRG-METOTREXATO",
+        "source_pages": "pp. 2772-2773, 2791"
+      },
+      {
+        "interaction_id": "INT-CH75-007",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar alcohol durante isotretinoína por hipertrigliceridemia y elevación aditiva de transaminasas.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-ISOTRETINOINA",
+        "target_id": "DRG-ETANOL",
+        "source_pages": "pp. 2772-2773"
+      },
+      {
+        "interaction_id": "INT-CH75-008",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar inhibidores potentes de CYP3A4 con bexaroteno oral por aumento de exposición y toxicidad (hiperlipidemia, pancreatitis, hipotiroidismo).",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "FAM-INHIBIDORES-CYP3A4",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-009",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar inductores potentes de CYP3A4 con bexaroteno oral por pérdida de eficacia antitumoral en CTCL.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "FAM-INDUCTORES-FUERTES-CYP",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-010",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar itraconazol durante bexaroteno oral por inhibición potente de CYP3A4 y mayor toxicidad metabólica.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "DRG-ITRACONAZOL",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-011",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar claritromicina con bexaroteno oral por inhibición de CYP3A4 y toxicidad aumentada.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "DRG-CLARITROMICINA",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-012",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar rifampicina con bexaroteno oral por inducción potente de CYP3A4 y caída de eficacia.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "DRG-RIFAMPICINA",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-013",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar carbamazepina con bexaroteno oral por inducción de CYP3A4 y pérdida de eficacia.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "DRG-CARBAMAZEPINA",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-014",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar fenobarbital con bexaroteno oral por inducción de CYP3A4 y reducción de niveles plasmáticos.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "DRG-FENOBARBITAL",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-015",
+        "action_label": "VIGILAR",
+        "condition_line": "Vigilar pérdida de respuesta clínica de bexaroteno oral si se coadministra dexametasona sistémica (inductor CYP3A4).",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-BEXAROTENO",
+        "target_id": "DRG-DEXAMETASONA",
+        "source_pages": "p. 2773"
+      },
+      {
+        "interaction_id": "INT-CH75-016",
+        "action_label": "SEPARAR HORARIOS",
+        "condition_line": "Separar aplicación por ≥12 h (peróxido de benzoílo mañana, tretinoína noche) para evitar oxidación/inactivación de tretinoína convencional.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-TRETINOINA",
+        "target_id": "DRG-PEROXIDO-DE-BENZOILO",
+        "source_pages": "pp. 2772, 2810"
+      },
+      {
+        "interaction_id": "INT-CH75-017",
+        "action_label": "NO SIRVE",
+        "condition_line": "Inactivación química de calcipotriol por pH ácido del ácido salicílico; no aplicar juntos en la misma placa psoriásica.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-CALCIPOTRIOL",
+        "target_id": "DRG-ACIDO-SALICILICO",
+        "source_pages": "p. 2774"
+      },
+      {
+        "interaction_id": "INT-CH75-018",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar tetraciclinas durante PUVA por fototoxicidad cutánea aguda grave.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "FAM-TETRACICLINAS",
+        "source_pages": "pp. 2774-2776"
+      },
+      {
+        "interaction_id": "INT-CH75-019",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar tiazidas durante PUVA si hay alternativa por fototoxicidad aditiva; si se mantienen, reducir dosis de UVA y vigilar eritema.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+        "source_pages": "p. 2774"
+      },
+      {
+        "interaction_id": "INT-CH75-020",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar sulfonamidas sistémicas durante PUVA por riesgo de fototoxicidad aguda grave.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "FAM-SULFONAMIDAS",
+        "source_pages": "p. 2774"
+      },
+      {
+        "interaction_id": "INT-CH75-021",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar AINEs fotosensibilizantes durante PUVA; preferir paracetamol si se requiere analgesia.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "FAM-NSAID",
+        "source_pages": "p. 2774"
+      },
+      {
+        "interaction_id": "INT-CH75-022",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar sulfonilureas durante PUVA si es factible por fototoxicidad aditiva; de lo contrario, ajustar dosis UVA y vigilar piel.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "FAM-SULFONILUREAS",
+        "source_pages": "p. 2774"
+      },
+      {
+        "interaction_id": "INT-CH75-023",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar fenotiazinas durante PUVA por alto riesgo de reacciones fototóxicas agudas graves.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "FAM-ANTIPSICOTICOS",
+        "source_pages": "p. 2774"
+      },
+      {
+        "interaction_id": "INT-CH75-024",
+        "action_label": "VIGILAR",
+        "condition_line": "Vigilar reacciones fototóxicas durante PUVA en pacientes que reciben benzodiacepinas y ajustar energía UVA.",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "FAM-BENZODIACEPINAS",
+        "source_pages": "p. 2774"
+      },
+      {
+        "interaction_id": "INT-CH75-025",
+        "action_label": "NO DAR",
+        "condition_line": "No administrar ciclosporina junto con PUVA (ni tras exposición extensa a PUVA) por riesgo sinérgico de cáncer cutáneo.",
+        "severity_tier_mapped": "contraindicated",
+        "drug_a_id": "DRG-METOXSALENO",
+        "target_id": "DRG-CICLOSPORINA",
+        "source_pages": "pp. 2776, 2793"
+      },
+      {
+        "interaction_id": "INT-CH75-026",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar tetraciclinas durante terapia fotodinámica con δ-ALA por fototoxicidad cutánea exacerbada.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+        "target_id": "FAM-TETRACICLINAS",
+        "source_pages": "pp. 2774, 2777"
+      },
+      {
+        "interaction_id": "INT-CH75-027",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar tiazidas si es posible durante PDT con δ-ALA o extremar fotoprotección ≥48 h por fototoxicidad aditiva.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+        "target_id": "FAM-DIURETICOS-ASA-TIAZIDA",
+        "source_pages": "pp. 2774, 2777"
+      },
+      {
+        "interaction_id": "INT-CH75-028",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar sulfonamidas durante PDT con δ-ALA por riesgo de fototoxicidad aguda.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+        "target_id": "FAM-SULFONAMIDAS",
+        "source_pages": "pp. 2774, 2777"
+      },
+      {
+        "interaction_id": "INT-CH75-029",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar AINEs fotosensibilizantes el día de la PDT con δ-ALA y las 48 h siguientes por fototoxicidad aditiva.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+        "target_id": "FAM-NSAID",
+        "source_pages": "pp. 2774, 2777"
+      },
+      {
+        "interaction_id": "INT-CH75-030",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar fenotiazinas durante PDT con δ-ALA por riesgo de fototoxicidad intensa.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-ACIDO-AMINOLEVULINICO",
+        "target_id": "FAM-ANTIPSICOTICOS",
+        "source_pages": "pp. 2774, 2777"
+      },
+      {
+        "interaction_id": "INT-CH75-031",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar ácido salicílico tópico extenso o prolongado con metotrexato semanal por desplazamiento proteico y toxicidad medular.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-METOTREXATO",
+        "target_id": "DRG-ACIDO-SALICILICO",
+        "source_pages": "pp. 2791, 2805"
+      },
+      {
+        "interaction_id": "INT-CH75-032",
+        "action_label": "NO DAR",
+        "condition_line": "Prohibido el consumo de alcohol durante metotrexato dermatológico por riesgo alto de hepatotoxicidad y fibrosis hepática.",
+        "severity_tier_mapped": "contraindicated",
+        "drug_a_id": "DRG-METOTREXATO",
+        "target_id": "DRG-ETANOL",
+        "source_pages": "p. 2791"
+      },
+      {
+        "interaction_id": "INT-CH75-033",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar combinar deucravacitinib con metotrexato u otros inmunodepresores sistémicos potentes por riesgo de infecciones graves.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-DEUCRAVACITINIB",
+        "target_id": "DRG-METOTREXATO",
+        "source_pages": "pp. 2791, 2801-2802"
+      },
+      {
+        "interaction_id": "INT-CH75-034",
+        "action_label": "VIGILAR",
+        "condition_line": "Vigilar infecciones graves y candidiasis mucocutánea si se coadministra bimekizumab con metotrexato.",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-BIMEKIZUMAB",
+        "target_id": "DRG-METOTREXATO",
+        "source_pages": "pp. 2791, 2799-2800"
+      },
+      {
+        "interaction_id": "INT-CH75-035",
+        "action_label": "VIGILAR",
+        "condition_line": "Vigilar supresión aditiva del eje HPA al combinar clobetasol superpotente (≤50 g/sem, ≤2 sem) con corticoides sistémicos.",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-CLOBETASOL",
+        "target_id": "FAM-CORTICOESTEROIDES",
+        "source_pages": "pp. 2767-2768"
+      },
+      {
+        "interaction_id": "INT-CH75-036",
+        "action_label": "VIGILAR",
+        "condition_line": "Vigilar supresión aditiva del eje HPA al usar halobetasol clase 1 (≤50 g/sem, ≤2 sem) junto con glucocorticoides sistémicos.",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-HALOBETASOL",
+        "target_id": "FAM-CORTICOESTEROIDES",
+        "source_pages": "pp. 2767-2768"
+      },
+      {
+        "interaction_id": "INT-CH75-037",
+        "action_label": "VIGILAR",
+        "condition_line": "Vigilar supresión del eje HPA cuando se usa cinta oclusiva de flurandrenolida (4 μg/cm2) con corticoides sistémicos.",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-FLURANDRENOLIDA",
+        "target_id": "FAM-CORTICOESTEROIDES",
+        "source_pages": "pp. 2764, 2767-2768"
+      },
+      {
+        "interaction_id": "INT-CH75-038",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar inhibidores sistémicos de anhidrasa carbónica durante mafenida tópica en quemaduras extensas por acidosis metabólica grave.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-MAFENIDA",
+        "target_id": "FAM-INHIBIDORES-ANHIDRASA-CARBONICA",
+        "source_pages": "p. 2783"
+      },
+      {
+        "interaction_id": "INT-CH75-039",
+        "action_label": "NO SIRVE",
+        "condition_line": "No combinar sulfadiazina argéntica con mafenida; SSD carece de eficacia demostrada en quemaduras de espesor parcial y retrasa la reepitelización.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-SULFADIAZINA-ARGENTICA",
+        "target_id": "DRG-MAFENIDA",
+        "source_pages": "pp. 2783, 2811"
+      },
+      {
+        "interaction_id": "INT-CH75-040",
+        "action_label": "SEPARAR HORARIOS",
+        "condition_line": "Separar aplicación de peróxido de benzoílo y sulfacetamida (± azufre) en distintos momentos del día para evitar tinción naranja-café.",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-PEROXIDO-DE-BENZOILO",
+        "target_id": "DRG-SULFACETAMIDA",
+        "source_pages": "pp. 2782, 2811"
+      },
+      {
+        "interaction_id": "INT-CH75-041",
+        "action_label": "SEPARAR HORARIOS",
+        "condition_line": "Separar sareciclina oral de antiácidos con Al/Mg/Ca, calcio, hierro o zinc por al menos 2 a 4 horas.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-SARECICLINA",
+        "target_id": "FAM-CATIONES-ANTIACIDOS",
+        "source_pages": "p. 2782"
+      },
+      {
+        "interaction_id": "INT-CH75-042",
+        "action_label": "AJUSTAR DOSIS",
+        "condition_line": "Ajustar dosis de warfarina/acenocumarol a la baja guiada por INR al iniciar sareciclina oral.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-SARECICLINA",
+        "target_id": "FAM-ANTAGONISTAS-VITAMINA-K",
+        "source_pages": "p. 2782"
+      },
+      {
+        "interaction_id": "INT-CH75-043",
+        "action_label": "NO SIRVE",
+        "condition_line": "Inductores potentes de CYP3A4 (rifampicina, fenobarbital, carbamazepina, fenitoína) anulan la eficacia clínica de apremilast; no coadministrar.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-APREMILAST",
+        "target_id": "FAM-INDUCTORES-FUERTES-CYP",
+        "source_pages": "p. 2800"
+      },
+      {
+        "interaction_id": "INT-CH75-044",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar combinar deucravacitinib con ciclosporina, tacrolimús sistémico o inhibidores de mTOR por inmunosupresión excesiva.",
+        "severity_tier_mapped": "major_action_required",
+        "drug_a_id": "DRG-DEUCRAVACITINIB",
+        "target_id": "FAM-INMUNOSUPRESORES-CNI-MTOR",
+        "source_pages": "pp. 2793, 2801-2802"
+      },
+      {
+        "interaction_id": "INT-CH75-045",
+        "action_label": "EVITAR",
+        "condition_line": "Evitar consumo de alcohol durante aplicación facial de tacrolimús tópico por episodios agudos de rubefacción y ardor intenso.",
+        "severity_tier_mapped": "moderate_monitor",
+        "drug_a_id": "DRG-TACROLIMUS",
+        "target_id": "DRG-ETANOL",
+        "source_pages": "p. 2793"
+      }
+    ]
+  },
+  "dosing_breakdown_new_56": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-ISOTRETINOINA",
+        "inn_es": "Isotretinoína",
+        "source_pages": "pp. 2770-2773, 2810"
+      },
+      {
+        "drug_id": "DRG-ACITRETINA",
+        "inn_es": "Acitretina",
+        "source_pages": "pp. 2770-2773, 2810"
+      },
+      {
+        "drug_id": "DRG-ETRETINATO",
+        "inn_es": "Etretinato",
+        "source_pages": "pp. 2770-2773"
+      },
+      {
+        "drug_id": "DRG-BEXAROTENO",
+        "inn_es": "Bexaroteno",
+        "source_pages": "pp. 2769-2773, 2810"
+      },
+      {
+        "drug_id": "DRG-FLURANDRENOLIDA",
+        "inn_es": "Flurandrenolida (fludroxicortida)",
+        "source_pages": "pp. 2764, 2767-2768"
+      },
+      {
+        "drug_id": "DRG-CALCIPOTRIOL",
+        "inn_es": "Calcipotriol (calcipotrieno)",
+        "source_pages": "pp. 2773-2774, 2810"
+      },
+      {
+        "drug_id": "DRG-METOXSALENO",
+        "inn_es": "Metoxsaleno (8-metoxipsoraleno)",
+        "source_pages": "pp. 2774-2777"
+      },
+      {
+        "drug_id": "DRG-MAFENIDA",
+        "inn_es": "Mafenida (acetato de mafenida)",
+        "source_pages": "pp. 2783, 2811"
+      },
+      {
+        "drug_id": "DRG-BIMEKIZUMAB",
+        "inn_es": "Bimekizumab",
+        "source_pages": "pp. 2796, 2799-2800"
+      },
+      {
+        "drug_id": "DRG-TRALOKINUMAB",
+        "inn_es": "Tralokinumab",
+        "source_pages": "p. 2802"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-TAZAROTENO",
+        "inn_es": "Tazaroteno",
+        "label_drug": "TAZORAC (tazarotene cream 0.05%, 0.1%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2769, 2772 (indica crema/gel 0.05%-0.1%, espuma 0.1%, loción 0.045% sin dosis en masa por área)",
+        "set_id": "021744d1-a6d7-4ad6-99c2-7187c24e64c6",
+        "published_date": "2026-11-04",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:021744d1-a6d7-4ad6-99c2-7187c24e64c6"
+      },
+      {
+        "drug_id": "DRG-CLOBETASOL",
+        "inn_es": "Clobetasol (propionato de clobetasol)",
+        "label_drug": "Clobetasol Propionate Ointment 0.05%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2767-2768 (Cuadro 75-3 indica 0.05% clase 1 / 0.025% clase 2 sin techo numérico semanal en gramos)",
+        "set_id": "032f1f4e-1f1c-409a-8fac-6449ee543caa",
+        "published_date": "2026-08-07",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:032f1f4e-1f1c-409a-8fac-6449ee543caa"
+      },
+      {
+        "drug_id": "DRG-HALOBETASOL",
+        "inn_es": "Halobetasol (propionato de halobetasol)",
+        "label_drug": "Halobetasol Propionate Ointment 0.05%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2767-2768 (Cuadro 75-3 indica 0.05% clase 1 / 0.01% clase 2 sin límite semanal de 50 g)",
+        "set_id": "14766ad1-d61d-4838-92e1-849a929f4dbd",
+        "published_date": "2024-05-29",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:14766ad1-d61d-4838-92e1-849a929f4dbd"
+      },
+      {
+        "drug_id": "DRG-ACIDO-AMINOLEVULINICO",
+        "inn_es": "Ácido aminolevulínico (δ-ALA tópico para PDT)",
+        "label_drug": "LEVULAN KERASTICK (aminolevulinic acid HCl topical solution 20%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2775, 2777 (describe PDT con δ-ALA sin cantidad numérica por aplicador)",
+        "set_id": "e45cc371-9ebc-4904-12bc-65cb4e2817ad",
+        "published_date": "2024-09-12",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:e45cc371-9ebc-4904-12bc-65cb4e2817ad"
+      },
+      {
+        "drug_id": "DRG-SARECICLINA",
+        "inn_es": "Sareciclina",
+        "label_drug": "SEYSARA (sarecycline tablets 60 mg, 100 mg, 150 mg)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2782 (describe tetraciclina de espectro estrecho para acné sin dosis numérica por peso)",
+        "set_id": "b200957c-3004-4988-be97-9fd619a83649",
+        "published_date": "2024-06-05",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b200957c-3004-4988-be97-9fd619a83649"
+      },
+      {
+        "drug_id": "DRG-PERMETRINA",
+        "inn_es": "Permetrina",
+        "label_drug": "Permethrin Cream 5%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2789 (indica crema 5% escabiosis y 1% pediculosis sin cantidad adulta en gramos)",
+        "set_id": "0c92aca1-0daa-4b24-9348-f9d42fec478a",
+        "published_date": "2026-03-04",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0c92aca1-0daa-4b24-9348-f9d42fec478a"
+      },
+      {
+        "drug_id": "DRG-SPINOSAD",
+        "inn_es": "Spinosad",
+        "label_drug": "Spinosad Topical Suspension 0.9%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2789 (indica suspensión tópica 0.9% sin volumen numérico/concentración en mg/g)",
+        "set_id": "0d6e2507-3669-441e-b5ba-86087fd2955d",
+        "published_date": "2024-01-29",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0d6e2507-3669-441e-b5ba-86087fd2955d"
+      },
+      {
+        "drug_id": "DRG-PODOFILOX",
+        "inn_es": "Podofilox (podofilotoxina)",
+        "label_drug": "Podofilox Topical Solution 0.5%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2792 (indica solución/gel 0.5% 2x/día x 3 días hasta 4 ciclos sin límite máximo 0.5 mL/día)",
+        "set_id": "6af07697-5203-43e0-ba35-83683af851c3",
+        "published_date": "2023-02-28",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:6af07697-5203-43e0-ba35-83683af851c3"
+      },
+      {
+        "drug_id": "DRG-IMIQUIMOD",
+        "inn_es": "Imiquimod",
+        "label_drug": "Imiquimod Cream 5% (unit-dose packets 250 mg / 12.5 mg)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2794 (indica concentraciones 2.5%-5% y máx. 36 sobres sin masa en mg por sobre)",
+        "set_id": "1505cf54-37da-4b2b-9812-6ffd6a01a7c7",
+        "published_date": "2025-09-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1505cf54-37da-4b2b-9812-6ffd6a01a7c7"
+      },
+      {
+        "drug_id": "DRG-TIRBANIBULINA",
+        "inn_es": "Tirbanibulina",
+        "label_drug": "KLISYRI (tirbanibulin ointment 1%, unit-dose packet 2.5 mg/250 mg or 3.5 mg/350 mg)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2792 (indica ungüento 1% 1x/día x 5 días en ≤25 cm2 sin masa numérica por sobre)",
+        "set_id": "589c8de8-b773-4d47-b60c-48471806cccc",
+        "published_date": "2026-06-24",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:589c8de8-b773-4d47-b60c-48471806cccc"
+      },
+      {
+        "drug_id": "DRG-APREMILAST",
+        "inn_es": "Apremilast",
+        "label_drug": "OTEZLA (apremilast 30 mg BID / XR 75 mg QD)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2800 (describe inhibidor oral de PDE4 para psoriasis/Behçet sin pauta en mg)",
+        "set_id": "f6b1f516-4972-4d82-bced-113e47b41cc5",
+        "published_date": "2026-09-02",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:f6b1f516-4972-4d82-bced-113e47b41cc5"
+      },
+      {
+        "drug_id": "DRG-DEUCRAVACITINIB",
+        "inn_es": "Deucravacitinib",
+        "label_drug": "SOTYKTU (deucravacitinib 6 mg tablets)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2802 (citado en estudios clínicos para psoriasis sin dosis numérica)",
+        "set_id": "ff4d7258-5068-4cdf-9692-8cae04c3198e",
+        "published_date": "2026-12-18",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:ff4d7258-5068-4cdf-9692-8cae04c3198e"
+      },
+      {
+        "drug_id": "DRG-LEBRIKIZUMAB",
+        "inn_es": "Lebrikizumab",
+        "label_drug": "EBGLYSS (lebrikizumab-lbkz 250 mg/2 mL SC)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2802 (citado en estudios clínicos para dermatitis atópica sin dosis numérica)",
+        "set_id": "7a774ea2-acde-4aaa-9a8f-ccba5a5b1d5f",
+        "published_date": "2026-09-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7a774ea2-acde-4aaa-9a8f-ccba5a5b1d5f"
+      },
+      {
+        "drug_id": "DRG-CAPSAICINA",
+        "inn_es": "Capsaicina",
+        "label_drug": "QUTENZA (capsaicin 8% topical system, 179 mg / 640 mcg per cm2)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2808 (indica crema/gel/parche por prescripción para neuralgia posherpética sin dosis en mg)",
+        "set_id": "3ffbbcb0-ad93-4f15-bb38-5da76a71c735",
+        "published_date": "2026-07-07",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:3ffbbcb0-ad93-4f15-bb38-5da76a71c735"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-TRETINOINA",
+        "inn_es": "Tretinoína (ácido todo-trans-retinoico tópico)",
+        "goodman_pages": "pp. 2769-2772, 2807, 2810",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ADAPALENO",
+        "inn_es": "Adapaleno",
+        "goodman_pages": "pp. 2769-2772, 2810",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-TRIFAROTENO",
+        "inn_es": "Trifaroteno",
+        "goodman_pages": "pp. 2769-2772",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ALITRETINOINA",
+        "inn_es": "Alitretinoína (ácido 9-cis-retinoico tópico)",
+        "goodman_pages": "pp. 2770-2772, 2810",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-FLUOCINONIDA",
+        "inn_es": "Fluocinonida",
+        "goodman_pages": "pp. 2767-2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-DIFLORASONA",
+        "inn_es": "Diflorasona (diacetato de diflorasona)",
+        "goodman_pages": "pp. 2767-2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-AMCINONIDA",
+        "inn_es": "Amcinonida",
+        "goodman_pages": "pp. 2767-2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-DESOXIMETASONA",
+        "inn_es": "Desoximetasona",
+        "goodman_pages": "pp. 2767-2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-HALCINONIDA",
+        "inn_es": "Halcinonida",
+        "goodman_pages": "pp. 2767-2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-CLOCORTOLONA",
+        "inn_es": "Clocortolona (pivalato de clocortolona)",
+        "goodman_pages": "pp. 2767-2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-DESONIDA",
+        "inn_es": "Desonida",
+        "goodman_pages": "pp. 2768, 2809-2810",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-PREDNICARBATO",
+        "inn_es": "Prednicarbato",
+        "goodman_pages": "p. 2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ALCLOMETASONA",
+        "inn_es": "Alclometasona (dipropionato de alclometasona)",
+        "goodman_pages": "p. 2768",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-METILAMINOLEVULINATO",
+        "inn_es": "Metilaminolevulinato",
+        "goodman_pages": "pp. 2774-2777",
+        "reason": "Retirado/no disponible comercialmente en EE. UU. (openFDA/DailyMed sin etiqueta activa con dosis numérica)"
+      },
+      {
+        "drug_id": "DRG-PEROXIDO-DE-BENZOILO",
+        "inn_es": "Peróxido de benzoílo",
+        "goodman_pages": "pp. 2772, 2782, 2810-2811",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ACIDO-AZELAICO",
+        "inn_es": "Ácido azelaico",
+        "goodman_pages": "pp. 2782, 2807, 2810",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-SULFADIAZINA-ARGENTICA",
+        "inn_es": "Sulfadiazina argéntica",
+        "goodman_pages": "pp. 2783, 2811",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-OZENOXACINA",
+        "inn_es": "Ozenoxacina",
+        "goodman_pages": "pp. 2783, 2811",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-LINDANO",
+        "inn_es": "Lindano",
+        "goodman_pages": "pp. 2789, 2812",
+        "reason": "Retirado/no disponible comercialmente en EE. UU. (openFDA/DailyMed sin etiqueta activa con dosis numérica)"
+      },
+      {
+        "drug_id": "DRG-ALCOHOL-BENCILICO",
+        "inn_es": "Alcohol bencílico (loción tópica 5%)",
+        "goodman_pages": "pp. 2789, 2812",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ABAMETAPIR",
+        "inn_es": "Abametapir",
+        "goodman_pages": "pp. 2789, 2812",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-CROTAMITON",
+        "inn_es": "Crotamitón",
+        "goodman_pages": "pp. 2789, 2813",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-PIMECROLIMUS",
+        "inn_es": "Pimecrolimús",
+        "goodman_pages": "pp. 2790, 2793, 2815",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-CRISABOROL",
+        "inn_es": "Crisaborol",
+        "goodman_pages": "p. 2800",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-SINECATEQUINAS",
+        "inn_es": "Sinecatequinas (extracto purificado de té verde 15%)",
+        "goodman_pages": "pp. 2788, 2794, 2814-2815",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-MEBUTATO-DE-INGENOL",
+        "inn_es": "Mebutato de ingenol",
+        "goodman_pages": "pp. 2792, 2814",
+        "reason": "Retirado/no disponible comercialmente en EE. UU. (openFDA/DailyMed sin etiqueta activa con dosis numérica)"
+      },
+      {
+        "drug_id": "DRG-HIDROQUINONA",
+        "inn_es": "Hidroquinona",
+        "goodman_pages": "p. 2807",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-MEQUINOL",
+        "inn_es": "Mequinol (4-hidroxianisol)",
+        "goodman_pages": "p. 2807",
+        "reason": "Retirado/no disponible comercialmente en EE. UU. (openFDA/DailyMed sin etiqueta activa con dosis numérica)"
+      },
+      {
+        "drug_id": "DRG-MONOBENZONA",
+        "inn_es": "Monobenzona (éter monobencílico de hidroquinona)",
+        "goodman_pages": "p. 2807",
+        "reason": "Retirado/no disponible comercialmente en EE. UU. (openFDA/DailyMed sin etiqueta activa con dosis numérica)"
+      },
+      {
+        "drug_id": "DRG-EFLORNITINA",
+        "inn_es": "Eflornitina (crema tópica dermatológica 13.9%)",
+        "goodman_pages": "pp. 2806, 2816",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-BENTOQUATAM",
+        "inn_es": "Bentoquatam (quaternium-18 bentonita)",
+        "goodman_pages": "p. 2808",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-ANTRALINA",
+        "inn_es": "Antralina (ditranol)",
+        "goodman_pages": "p. 2808",
+        "reason": "Formulación tópica cualitativa ('capa delgada' / concentración %) sin cantidad numérica de masa/volumen por dosis en Goodman 14e ni en Dosage & Administration de openFDA/DailyMed; bloqueada explícitamente en NULL para preservar el dose gate."
+      }
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "DRG-METOTREXATO, DRG-CICLOFOSFAMIDA -> CH-70 (preservados sin modificar; se añaden interacciones/reglas/RAM dermatológicas de CH-75 sin duplicar pares previos)",
+      "DRG-BETAMETASONA, DRG-HIDROCORTISONA, DRG-TRIAMCINOLONA, DRG-PREDNISONA, DRG-METILPREDNISOLONA, DRG-DEXAMETASONA -> CH-50",
+      "DRG-FLUTICASONA, DRG-MOMETASONA, DRG-DUPILUMAB, DRG-ROFLUMILAST -> CH-44",
+      "DRG-CICLOSPORINA, DRG-TACROLIMUS, DRG-AZATIOPRINA, DRG-EVEROLIMUS, DRG-SIROLIMUS -> CH-39",
+      "DRG-ACIDO-SALICILICO, DRG-PROBENECID -> CH-42; DRG-UREA, DRG-ESPIRONOLACTONA, DRG-ACETAZOLAMIDA -> CH-29",
+      "DRG-MUPIROCINA, DRG-RETAPAMULINA, DRG-DOXICICLINA, DRG-MINOCICLINA, DRG-TETRACICLINA, DRG-CLINDAMICINA, DRG-ERITROMICINA, DRG-CLARITROMICINA -> CH-60",
+      "DRG-BACITRACINA -> CH-58; DRG-NEOMICINA, DRG-GENTAMICINA, DRG-POLIMIXINA-B -> CH-59",
+      "DRG-SULFACETAMIDA, DRG-SULFADIAZINA, DRG-COTRIMOXAZOL, DRG-METRONIDAZOL, DRG-TRIMETOPRIMA -> CH-57",
+      "DRG-TERBINAFINA, DRG-ITRACONAZOL, DRG-FLUCONAZOL, DRG-KETOCONAZOL, DRG-NISTATINA -> CH-61",
+      "DRG-ACICLOVIR, DRG-VALACICLOVIR -> CH-62; DRG-IVERMECTINA -> CH-68; DRG-RIFAMPICINA -> CH-65",
+      "DRG-FINASTERIDA -> CH-49; DRG-ACIDO-TRANEXAMICO, DRG-WARFARINA -> CH-36; DRG-BRIMONIDINA, DRG-OXIMETAZOLINA, DRG-PROPRANOLOL, DRG-TIMOLOL -> CH-14",
+      "DRG-DOXEPINA -> CH-18; DRG-DIFENHIDRAMINA, DRG-HIDROXIZINA -> CH-43; DRG-CIMETIDINA -> CH-53; DRG-ETANOL -> CH-27",
+      "DRG-FLUOCINOLONA, DRG-BIMATOPROST, DRG-VERTEPORFINA -> CH-74 (reutilizados sin modificar)"
+    ],
+    "other_primary_chapters_pending": [
+      "CH-39 (Inmunodepresores/biológicos): Etanercept, Adalimumab, Infliximab, Certolizumab pegol, Golimumab, Ustekinumab, Brodalumab, Ixekizumab, Secukinumab, Guselkumab, Risankizumab, Tildrakizumab, Abrocitinib, Baricitinib, Upadacitinib, Ruxolitinib, Tofacitinib, Micofenolato mofetilo, Talidomida",
+      "CH-32 (HTA): Minoxidilo; CH-49 (Andrógenos): Dutasterida",
+      "CH-65 (TB/lepra): Dapsona; CH-66 (Paludismo): Cloroquina, Hidroxicloroquina, Quinacrina; CH-12 (Anticolinesterásicos): Malatión",
+      "CH-61 (Antimicóticos): Ciclopirox, Efinaconazol, Tavaborol, Butenafina, Naftifina, Econazol, Luliconazol, Oxiconazol, Sertaconazol, Sulconazol, Tolnaftato, Griseofulvina",
+      "CH-62 (Antivirales): Penciclovir, Docosanol, Cidofovir, Famciclovir",
+      "CH-70/71/72 (Oncología): 5-Fluorouracilo, Mecloretamina, Carmustina, Vinblastina, Bleomicina, Doxorrubicina, Vismodegib, Sonidegib, Cemiplimab, Pembrolizumab, Vorinostat, Romidepsina, Alemtuzumab, Mogamulizumab, Denileucina diftitox, inhibidores BRAF/MEK/CTLA-4/PD-1, Talimogén laherparepvec",
+      "CH-40 (Inmunoglobulinas/vacunas): Inmunoglobulina intravenosa (IVIG)"
+    ],
+    "excluded_non_monograph_or_cosmetic_or_investigational": [
+      "Filtros solares cosméticos/OTC de Cuadro 75-7 (óxido de zinc, dióxido de titanio, avobenzona, oxibenzona, octocrileno, PABA, etc., pp. 2778-2780)",
+      "Queratolíticos cosméticos/excipientes y suplementos sin monografía sistémica: α-hidroxiácidos (glicólico, láctico), propilenglicol, azufre precipitado, caroteno β, alquitrán de carbón (mezcla >10.000 compuestos), calamina/mentol/alcanfor",
+      "Compuesto preclínico/experimental en cicatrización sin aprobación clínica: VS-6062 (inhibidor de FAK, p. 2808)"
+    ]
+  },
+  "migration_file": "supabase/migrations/20261230147200_vademecum_ch75.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}
