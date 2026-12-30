@@ -10,7 +10,9 @@ object NotificationRouteResolver {
     const val EXTRA_PRESCRIPTION_ID = "prescription_id"
     const val EXTRA_ENTITY_ID = "entity_id"
     const val EXTRA_NOTIFICATION_TYPE = "notification_type"
+    const val EXTRA_EVENT_TYPE = "event_type"
     const val EXTRA_EVENT = "event"
+    const val EXTRA_TYPE = "type"
     const val EXTRA_DEEP_LINK = "deep_link"
 
     // Recognized followup event identifiers
@@ -36,7 +38,17 @@ object NotificationRouteResolver {
         // from authenticated repositories after the user session is restored.
         val normalizedType = notificationType?.trim()?.lowercase()
         when (normalizedType) {
-            "event_appointment_scheduled", "event_appointment_payment_confirmed" -> return Route.DoctorAgenda
+            "event_appointment_scheduled",
+            "event_appointment_payment_confirmed",
+            "appointment_payment_confirmed",
+            "appointment_paid",
+            -> {
+                val targetAppointmentId = normalizedAppointmentId
+                    ?: normalizedEntityId
+                    ?: extractAppointmentIdFromDeepLink(deepLink)
+                    ?: ""
+                return Route.DoctorAgenda(appointmentId = targetAppointmentId)
+            }
             "event_appointment_cancelled", "appointment_reminder" -> return Route.Main
             "event_consultation_report_generated" -> return Route.ClinicalDocuments
         }
@@ -103,13 +115,17 @@ object NotificationRouteResolver {
     fun resolve(intent: Intent?): Route? {
         if (intent == null) return null
         return resolve(
-            appointmentId = intent.getStringExtra(EXTRA_APPOINTMENT_ID),
+            appointmentId = intent.getStringExtra(EXTRA_APPOINTMENT_ID)
+                ?: intent.getStringExtra("appointmentId"),
             roomId = intent.getStringExtra(EXTRA_ROOM_ID),
             chatRoomId = intent.getStringExtra(EXTRA_CHAT_ROOM_ID),
             prescriptionId = intent.getStringExtra(EXTRA_PRESCRIPTION_ID),
             entityId = intent.getStringExtra(EXTRA_ENTITY_ID),
             deepLink = intent.getStringExtra(EXTRA_DEEP_LINK) ?: intent.dataString,
-            notificationType = intent.getStringExtra(EXTRA_NOTIFICATION_TYPE) ?: intent.getStringExtra(EXTRA_EVENT),
+            notificationType = intent.getStringExtra(EXTRA_NOTIFICATION_TYPE)
+                ?: intent.getStringExtra(EXTRA_EVENT_TYPE)
+                ?: intent.getStringExtra(EXTRA_EVENT)
+                ?: intent.getStringExtra(EXTRA_TYPE),
         )
     }
 
@@ -226,6 +242,20 @@ object NotificationRouteResolver {
         if (segments.isEmpty()) return null
 
         val firstSegment = segments.first().lowercase()
+
+        // Doctor-scoped agenda & paid appointment deep links:
+        // https://doctor.autamedica.com/doctors/appointments/<id>
+        // https://doctor.autamedica.com/doctors/appointments?appointment=<id>
+        // autamedica://doctors/appointments/<id>
+        if (firstSegment == "doctors" || firstSegment == "doctor" || firstSegment == "medico") {
+            val sub = segments.getOrNull(1)?.lowercase()
+            if (sub == "appointments" || sub == "appointment" || sub == "agenda" || sub == "turnos") {
+                val aptId = segments.getOrNull(2).normalizedOrNull()
+                    ?: extractQueryParam(normalized, listOf("appointment", "appointmentId", "appointment_id"))
+                    ?: ""
+                return Route.DoctorAgenda(appointmentId = aptId)
+            }
+        }
 
         // Patient-scoped web & app deep links (/patients/*, autamedica://patients/*, autamedica://paciente/*)
         if (firstSegment == "patients" || firstSegment == "patient" || firstSegment == "paciente") {
@@ -374,6 +404,35 @@ object NotificationRouteResolver {
         }
 
         return ""
+    }
+
+    private fun extractAppointmentIdFromDeepLink(raw: String?): String? {
+        val normalized = raw.normalizedOrNull() ?: return null
+        val fromQuery = extractQueryParam(normalized, listOf("appointment", "appointmentId", "appointment_id"))
+        if (fromQuery != null) return fromQuery
+        val parsed = parseDeepLink(normalized)
+        return when (parsed) {
+            is Route.DoctorAgenda -> parsed.appointmentId.normalizedOrNull()
+            is Route.VideoCall -> parsed.appointmentId.normalizedOrNull()
+            else -> null
+        }
+    }
+
+    private fun extractQueryParam(raw: String, keys: List<String>): String? {
+        val query = raw.substringAfter('?', "").substringBefore('#')
+        if (query.isBlank()) return null
+        for (pair in query.split('&')) {
+            if ('=' !in pair) continue
+            val key = pair.substringBefore('=').trim()
+            if (keys.any { it.equals(key, ignoreCase = true) }) {
+                val rawValue = pair.substringAfter('=').trim()
+                val decoded = runCatching { java.net.URLDecoder.decode(rawValue, "UTF-8") }
+                    .getOrDefault(rawValue)
+                    .normalizedOrNull()
+                if (decoded != null) return decoded
+            }
+        }
+        return null
     }
 
     private fun String?.normalizedOrNull(): String? =

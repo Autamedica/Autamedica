@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ExitToApp
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
@@ -200,6 +201,22 @@ fun ProfileScreen(
                         onSocialConsentChanged = publicProfileViewModel::onSocialConsentChanged,
                         onSave = publicProfileViewModel::saveChanges,
                     )
+                    SectionCard(
+                        title = stringResource(R.string.notification_prefs_title),
+                        subtitle = stringResource(R.string.notification_prefs_doctor_subtitle),
+                        icon = Icons.Outlined.Notifications,
+                    ) {
+                        NotificationPreferencesContent(
+                            preferences = uiState.notificationPreferences,
+                            isDoctor = true,
+                            isSaving = uiState.isSavingNotificationPreferences,
+                            saved = uiState.notificationPreferencesSaved,
+                            errorMessage = uiState.notificationPreferencesError,
+                            hasActivePushToken = uiState.hasActivePushToken,
+                            onToggleEmail = viewModel::updateEmailNotifications,
+                            onTogglePush = viewModel::updatePushNotifications,
+                        )
+                    }
                 }
                 else -> {
                     Surface(

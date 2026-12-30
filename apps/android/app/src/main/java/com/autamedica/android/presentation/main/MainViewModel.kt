@@ -53,19 +53,17 @@ class MainViewModel @Inject constructor(
     }
 
     private fun ensureNotificationsActive() {
+        notificationRepository.scheduleFcmTokenSync(force = true)
         viewModelScope.launch {
-            runCatching {
-                val token = FirebaseMessaging.getInstance().token.await()
-                notificationRepository.registerFcmToken(token)
-                Timber.d("[Main] FCM token registered on session active")
-            }.onFailure {
-                Timber.w(it, "[Main] Could not register FCM token")
-            }
             runCatching {
                 notificationRepository.startRealtimeListener()
                 notificationRepository.getNotifications()
             }
         }
+    }
+
+    fun refreshFcmToken() {
+        notificationRepository.scheduleFcmTokenSync(force = true)
     }
 
     fun logout() {

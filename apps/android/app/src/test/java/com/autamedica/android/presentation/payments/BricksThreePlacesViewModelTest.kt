@@ -577,6 +577,7 @@ class BricksThreePlacesViewModelTest {
                 walletRepository = profileWalletRepo,
                 authRepository = FakeBricksAuthRepo(syntheticArUser),
                 renaperIdentityClient = FakeBricksRenaperClient(),
+                notificationRepository = FakeBricksNotificationRepo(),
             )
             advanceUntilIdle()
             profileVm.topupWallet(5000.0)
@@ -599,6 +600,7 @@ class BricksThreePlacesViewModelTest {
                 walletRepository = brWalletRepo,
                 authRepository = FakeBricksAuthRepo(syntheticArUser),
                 renaperIdentityClient = FakeBricksRenaperClient(),
+                notificationRepository = FakeBricksNotificationRepo(),
             )
             advanceUntilIdle()
             brProfileVm.topupWallet(50.0)

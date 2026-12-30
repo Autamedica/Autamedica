@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.VerifiedUser
@@ -345,7 +346,32 @@ fun PatientProfileScreen(
                         )
                     }
 
-                    // 5. Privacidad y cuenta (acción primaria única con confirmación explícita)
+                    // 5. Notificaciones (preferencias editables email y push)
+                    PatientExpandableSectionCard(
+                        icon = Icons.Outlined.Notifications,
+                        title = stringResource(R.string.notification_prefs_title),
+                        summary = notificationPreferencesSummary(uiState.notificationPreferences),
+                        expanded = expandedSection == PatientProfileSection.NOTIFICATIONS,
+                        onToggle = {
+                            expandedSection = togglePatientProfileSection(
+                                current = expandedSection,
+                                target = PatientProfileSection.NOTIFICATIONS,
+                            )
+                        },
+                    ) {
+                        NotificationPreferencesContent(
+                            preferences = uiState.notificationPreferences,
+                            isDoctor = false,
+                            isSaving = uiState.isSavingNotificationPreferences,
+                            saved = uiState.notificationPreferencesSaved,
+                            errorMessage = uiState.notificationPreferencesError,
+                            hasActivePushToken = uiState.hasActivePushToken,
+                            onToggleEmail = viewModel::updateEmailNotifications,
+                            onTogglePush = viewModel::updatePushNotifications,
+                        )
+                    }
+
+                    // 6. Privacidad y cuenta (acción primaria única con confirmación explícita)
                     PatientExpandableSectionCard(
                         icon = Icons.Outlined.Lock,
                         title = stringResource(R.string.patient_ux_privacy_title),

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.autamedica.android.domain.model.DoctorAccess
 import com.autamedica.android.domain.model.DoctorAccessError
 import com.autamedica.android.domain.repository.loadDoctorSession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import com.autamedica.android.domain.model.Appointment
@@ -171,6 +172,7 @@ class DoctorAgendaViewModel @Inject constructor(
     private var identityJob: Job? = null
     private var appointmentsJob: Job? = null
     private var availabilityJob: Job? = null
+    private var pendingFocusAppointmentId: String? = null
 
     init {
         loadInitialData()
@@ -470,6 +472,15 @@ class DoctorAgendaViewModel @Inject constructor(
         _uiState.update { it.copy(showWaffleCalendar = !it.showWaffleCalendar) }
     }
 
+    fun focusAppointment(appointmentId: String) {
+        val normalized = appointmentId.trim().takeIf { it.isNotBlank() } ?: return
+        pendingFocusAppointmentId = normalized
+        val state = _uiState.value
+        if (!state.isLoading && state.access.canPractice) {
+            resolvePendingFocusedAppointment(normalized)
+        }
+    }
+
     fun selectAppointment(appointment: Appointment?) {
         _uiState.update {
             it.copy(
@@ -603,6 +614,10 @@ class DoctorAgendaViewModel @Inject constructor(
                     _uiState.value.currentTurno?.patientId?.let { pid ->
                         loadPatientContext(pid)
                     }
+
+                    pendingFocusAppointmentId?.let { targetId ->
+                        resolvePendingFocusedAppointment(targetId)
+                    }
                 }
                 .onFailure { error ->
                     _uiState.update {
@@ -633,6 +648,63 @@ class DoctorAgendaViewModel @Inject constructor(
                     availabilityReadFailed = result.isFailure,
                 )
             }
+        }
+    }
+
+    private fun resolvePendingFocusedAppointment(appointmentId: String) {
+        val existing = _uiState.value.appointments.find { it.id == appointmentId }
+        if (existing != null) {
+            focusResolvedAppointment(existing)
+            return
+        }
+        viewModelScope.launch {
+            appointmentRepository.getAppointmentById(appointmentId)
+                .onSuccess { fetched ->
+                    ensureActive()
+                    if (pendingFocusAppointmentId != appointmentId) return@onSuccess
+                    val resolvedPatientName = fetched.patientId?.let { pid ->
+                        doctorRepository.resolvePatientNames(listOf(pid)).getOrNull()?.get(pid)
+                    }
+                    _uiState.update { state ->
+                        val mergedAppointments = if (state.appointments.any { it.id == fetched.id }) {
+                            state.appointments
+                        } else {
+                            state.appointments + fetched
+                        }
+                        val mergedNames = if (!resolvedPatientName.isNullOrBlank()) {
+                            state.patientNames + (fetched.id to resolvedPatientName)
+                        } else {
+                            state.patientNames
+                        }
+                        state.copy(
+                            appointments = mergedAppointments,
+                            patientNames = mergedNames,
+                        )
+                    }
+                    focusResolvedAppointment(fetched)
+                }
+                .onFailure { error ->
+                    if (error is CancellationException) throw error
+                    SecureLog.warn("[DoctorAgenda] Could not resolve focused appointment", error)
+                    if (pendingFocusAppointmentId == appointmentId) {
+                        pendingFocusAppointmentId = null
+                    }
+                }
+        }
+    }
+
+    private fun focusResolvedAppointment(appointment: Appointment) {
+        pendingFocusAppointmentId = null
+        val targetDate = agendaLocalDate(appointment.startTime) ?: _uiState.value.selectedDate
+        _uiState.update { state ->
+            state.copy(
+                selectedDate = targetDate,
+                selectedAppointment = appointment,
+                isDetailsSheetOpen = true,
+            )
+        }
+        appointment.patientId?.let { pid ->
+            loadPatientContext(pid)
         }
     }
 

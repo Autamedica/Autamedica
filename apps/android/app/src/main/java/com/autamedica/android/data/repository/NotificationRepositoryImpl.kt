@@ -3,14 +3,17 @@ package com.autamedica.android.data.repository
 import android.content.Context
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.di.IoDispatcher
+import com.autamedica.android.domain.model.NotificationPreferences
 import com.autamedica.android.domain.model.NotificationType
 import com.autamedica.android.domain.model.PortalNotification
 import com.autamedica.android.domain.model.PushPayload
+import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.NotificationRepository
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.data.remote.currentAuthenticatedUserIdOrNull
 import com.autamedica.android.logging.SecureLog
 import com.autamedica.android.service.NotificationHelper
+import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
@@ -22,19 +25,25 @@ import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonPrimitive
@@ -57,6 +66,14 @@ class NotificationRepositoryImpl @Inject constructor(
     }
     private val repositoryScope = CoroutineScope(SupervisorJob() + ioDispatcher + scopeErrorHandler)
     private val fcmRegistrationMutex = Mutex()
+    private var fcmSyncJob: Job? = null
+
+    internal var fcmTokenFetcher: suspend () -> String? = {
+        withTimeout(FCM_TOKEN_FETCH_TIMEOUT_MS) {
+            FirebaseMessaging.getInstance().token.await()
+        }
+    }
+    internal var nowMillisProvider: () -> Long = { System.currentTimeMillis() }
 
     init {
         repositoryScope.launch {
@@ -65,8 +82,11 @@ class NotificationRepositoryImpl @Inject constructor(
                 if (user == null || user.id != sessionUserId) return@collectLatest
                 val pendingToken = securePreferences.getString(KEY_PENDING_FCM_TOKEN)
                     ?.takeIf { it.isNotBlank() }
-                    ?: return@collectLatest
-                registerFcmToken(pendingToken)
+                if (pendingToken != null) {
+                    registerFcmToken(pendingToken)
+                } else {
+                    refreshFcmToken(force = false)
+                }
             }
         }
     }
@@ -100,16 +120,67 @@ class NotificationRepositoryImpl @Inject constructor(
                     "Supabase did not confirm persistence of the active FCM token"
                 }
                 securePreferences.putString(KEY_FCM_TOKEN, token)
+                securePreferences.putString(KEY_FCM_TOKEN_USER_ID, userId)
+                securePreferences.putString(KEY_FCM_TOKEN_SYNCED_AT_MS, nowMillisProvider().toString())
                 securePreferences.remove(KEY_PENDING_FCM_TOKEN)
-                Timber.d("[Notifications] FCM token registered")
+                Timber.d("[Notifications] FCM token registered (active=1/1)")
                 Unit
-            }.onFailure {
-                SecureLog.error("[Notifications] Failed to register FCM token", it)
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                SecureLog.error("[Notifications] Failed to register FCM token", error)
+            }
+        }
+    }
+
+    override suspend fun refreshFcmToken(force: Boolean): Result<Unit> = withContext(ioDispatcher) {
+        val userId = supabaseClient.currentAuthenticatedUserIdOrNull()
+            ?: return@withContext Result.success(Unit)
+
+        val token = try {
+            fcmTokenFetcher()?.trim()?.takeIf { it.isNotBlank() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            SecureLog.warn("[Notifications] Failed to fetch current FCM token", error)
+            return@withContext Result.failure(error)
+        } ?: return@withContext Result.failure(IllegalStateException("Missing FCM token"))
+
+        val cachedToken = securePreferences.getString(KEY_FCM_TOKEN)?.takeIf { it.isNotBlank() }
+        val pendingToken = securePreferences.getString(KEY_PENDING_FCM_TOKEN)?.takeIf { it.isNotBlank() }
+        val syncedUserId = securePreferences.getString(KEY_FCM_TOKEN_USER_ID)
+        val syncedAtMs = securePreferences.getString(KEY_FCM_TOKEN_SYNCED_AT_MS)?.toLongOrNull()
+        val isStale = syncedAtMs == null || (nowMillisProvider() - syncedAtMs) >= FCM_REFRESH_INTERVAL_MS
+
+        val needsRemoteSync = force ||
+            cachedToken != token ||
+            pendingToken != null ||
+            syncedUserId != userId ||
+            isStale
+
+        if (!needsRemoteSync) {
+            return@withContext Result.success(Unit)
+        }
+
+        registerFcmToken(token)
+    }
+
+    override fun scheduleFcmTokenSync(force: Boolean) {
+        fcmSyncJob?.cancel()
+        fcmSyncJob = repositoryScope.launch {
+            for (attempt in 0 until FCM_SYNC_MAX_ATTEMPTS) {
+                if (!isActive) return@launch
+                val result = refreshFcmToken(force = force || attempt > 0)
+                if (result.isSuccess) return@launch
+                if (attempt < FCM_SYNC_MAX_ATTEMPTS - 1) {
+                    delay(FCM_SYNC_INITIAL_RETRY_MS * (1L shl attempt))
+                }
             }
         }
     }
 
     override suspend fun clearFcmToken(): Result<Unit> = withContext(ioDispatcher) {
+        fcmSyncJob?.cancel()
+        fcmSyncJob = null
         fcmRegistrationMutex.withLock {
             runCatching {
                 val userId = supabaseClient.currentAuthenticatedUserIdOrNull()
@@ -125,17 +196,20 @@ class NotificationRepositoryImpl @Inject constructor(
                 }
                 securePreferences.remove(KEY_FCM_TOKEN)
                 securePreferences.remove(KEY_PENDING_FCM_TOKEN)
+                securePreferences.remove(KEY_FCM_TOKEN_USER_ID)
+                securePreferences.remove(KEY_FCM_TOKEN_SYNCED_AT_MS)
                 realtimeChannel?.let {
                     runCatching { supabaseClient.realtime.removeChannel(it) }
                 }
                 realtimeChannel = null
                 _notifications.value = emptyList()
                 _unreadCount.value = 0
-                Timber.d("[Notifications] FCM token and channels cleared")
+                Timber.d("[Notifications] FCM token and channels cleared (active=0/1)")
                 remoteFailure?.let { throw it }
                 Unit
-            }.onFailure {
-                SecureLog.error("[Notifications] Failed to clear FCM token", it)
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                SecureLog.error("[Notifications] Failed to clear FCM token", error)
             }
         }
     }
@@ -143,6 +217,188 @@ class NotificationRepositoryImpl @Inject constructor(
     override fun getCachedToken(): String? =
         securePreferences.getString(KEY_PENDING_FCM_TOKEN)
             ?: securePreferences.getString(KEY_FCM_TOKEN)
+
+    override fun hasActiveFcmToken(): Boolean {
+        val syncedToken = securePreferences.getString(KEY_FCM_TOKEN)
+            ?.takeIf { it.isNotBlank() }
+            ?: return false
+        val pendingToken = securePreferences.getString(KEY_PENDING_FCM_TOKEN)
+            ?.takeIf { it.isNotBlank() }
+        if (pendingToken != null && pendingToken != syncedToken) return false
+        val activeUserId = supabaseClient.currentAuthenticatedUserIdOrNull()
+            ?: securePreferences.getString(SecurePreferences.KEY_USER_ID)
+        val tokenUserId = securePreferences.getString(KEY_FCM_TOKEN_USER_ID)
+        return activeUserId.isNullOrBlank() || tokenUserId == activeUserId
+    }
+
+    override suspend fun getNotificationPreferences(role: UserRole): Result<NotificationPreferences> =
+        withContext(ioDispatcher) {
+            runCatching {
+                val userId = supabaseClient.currentAuthenticatedUserIdOrNull()
+                    ?: throw IllegalStateException("No authenticated session")
+                when (role) {
+                    UserRole.DOCTOR -> loadDoctorNotificationPreferences(userId)
+                    else -> loadPatientNotificationPreferences(userId)
+                }
+            }.onFailure { error ->
+                if (error is CancellationException) throw error
+                SecureLog.error("[Notifications] Failed loading notification preferences", error)
+            }
+        }
+
+    override suspend fun updateNotificationPreferences(
+        role: UserRole,
+        emailEnabled: Boolean,
+        pushEnabled: Boolean,
+    ): Result<NotificationPreferences> = withContext(ioDispatcher) {
+        runCatching {
+            val userId = supabaseClient.currentAuthenticatedUserIdOrNull()
+                ?: throw IllegalStateException("No authenticated session")
+            val saved = when (role) {
+                UserRole.DOCTOR -> saveDoctorNotificationPreferences(
+                    userId = userId,
+                    emailEnabled = emailEnabled,
+                    pushEnabled = pushEnabled,
+                )
+                else -> savePatientNotificationPreferences(
+                    userId = userId,
+                    emailEnabled = emailEnabled,
+                    pushEnabled = pushEnabled,
+                )
+            }
+            if (saved.pushEnabled) {
+                scheduleFcmTokenSync(force = false)
+            }
+            saved
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+            SecureLog.error("[Notifications] Failed saving notification preferences", error)
+        }
+    }
+
+    private suspend fun loadPatientNotificationPreferences(userId: String): NotificationPreferences {
+        val row = supabaseClient.postgrest
+            .from("patient_notification_preferences")
+            .select(Columns.list("email_enabled", "push_enabled")) {
+                filter { eq("user_id", userId) }
+            }
+            .decodeList<PatientNotificationPreferencesDto>()
+            .firstOrNull()
+        return NotificationPreferences(
+            emailEnabled = row?.emailEnabled ?: true,
+            pushEnabled = row?.pushEnabled ?: true,
+        )
+    }
+
+    private suspend fun savePatientNotificationPreferences(
+        userId: String,
+        emailEnabled: Boolean,
+        pushEnabled: Boolean,
+    ): NotificationPreferences {
+        val nowIso = Instant.now().toString()
+        val updated = supabaseClient.postgrest
+            .from("patient_notification_preferences")
+            .update({
+                set("email_enabled", emailEnabled)
+                set("push_enabled", pushEnabled)
+                set("updated_at", nowIso)
+            }) {
+                filter { eq("user_id", userId) }
+                select(Columns.list("email_enabled", "push_enabled"))
+            }
+            .decodeList<PatientNotificationPreferencesDto>()
+            .firstOrNull()
+
+        val saved = updated ?: supabaseClient.postgrest
+            .from("patient_notification_preferences")
+            .insert(
+                InsertPatientNotificationPreferencesDto(
+                    userId = userId,
+                    emailEnabled = emailEnabled,
+                    pushEnabled = pushEnabled,
+                    updatedAt = nowIso,
+                ),
+            ) {
+                select(Columns.list("email_enabled", "push_enabled"))
+            }
+            .decodeSingle<PatientNotificationPreferencesDto>()
+
+        return NotificationPreferences(
+            emailEnabled = saved.emailEnabled,
+            pushEnabled = saved.pushEnabled,
+        )
+    }
+
+    private suspend fun loadDoctorNotificationPreferences(userId: String): NotificationPreferences {
+        val doctorId = resolveDoctorId(userId) ?: return NotificationPreferences.defaultsFor(UserRole.DOCTOR)
+        val row = supabaseClient.postgrest
+            .from("doctor_dispatch_alert_preferences")
+            .select(Columns.list("queue_invite_email_enabled", "queue_invite_push_enabled")) {
+                filter { eq("doctor_id", doctorId) }
+            }
+            .decodeList<DoctorNotificationPreferencesDto>()
+            .firstOrNull()
+        return NotificationPreferences(
+            emailEnabled = row?.emailEnabled ?: false,
+            pushEnabled = row?.pushEnabled ?: false,
+        )
+    }
+
+    private suspend fun saveDoctorNotificationPreferences(
+        userId: String,
+        emailEnabled: Boolean,
+        pushEnabled: Boolean,
+    ): NotificationPreferences {
+        val doctorId = resolveDoctorId(userId)
+            ?: throw IllegalStateException("doctor_profile_not_found")
+        val nowIso = Instant.now().toString()
+        val updated = supabaseClient.postgrest
+            .from("doctor_dispatch_alert_preferences")
+            .update({
+                set("queue_invite_email_enabled", emailEnabled)
+                set("queue_invite_push_enabled", pushEnabled)
+                set("updated_at", nowIso)
+            }) {
+                filter {
+                    eq("doctor_id", doctorId)
+                    eq("user_id", userId)
+                }
+                select(Columns.list("queue_invite_email_enabled", "queue_invite_push_enabled"))
+            }
+            .decodeList<DoctorNotificationPreferencesDto>()
+            .firstOrNull()
+
+        val saved = updated ?: supabaseClient.postgrest
+            .from("doctor_dispatch_alert_preferences")
+            .insert(
+                InsertDoctorNotificationPreferencesDto(
+                    doctorId = doctorId,
+                    userId = userId,
+                    emailEnabled = emailEnabled,
+                    pushEnabled = pushEnabled,
+                    updatedAt = nowIso,
+                ),
+            ) {
+                select(Columns.list("queue_invite_email_enabled", "queue_invite_push_enabled"))
+            }
+            .decodeSingle<DoctorNotificationPreferencesDto>()
+
+        return NotificationPreferences(
+            emailEnabled = saved.emailEnabled,
+            pushEnabled = saved.pushEnabled,
+        )
+    }
+
+    private suspend fun resolveDoctorId(userId: String): String? =
+        supabaseClient.postgrest
+            .from("doctors")
+            .select(Columns.list("id")) {
+                filter { eq("user_id", userId) }
+            }
+            .decodeList<DoctorIdLookupDto>()
+            .firstOrNull()
+            ?.id
+            ?.takeIf { it.isNotBlank() }
 
     override suspend fun getNotifications(limit: Int): Result<List<PortalNotification>> = withContext(ioDispatcher) {
         runCatching {
@@ -322,6 +578,12 @@ class NotificationRepositoryImpl @Inject constructor(
     companion object {
         private const val KEY_FCM_TOKEN = "fcm_token"
         private const val KEY_PENDING_FCM_TOKEN = "fcm_token_pending_registration"
+        private const val KEY_FCM_TOKEN_USER_ID = "fcm_token_user_id"
+        private const val KEY_FCM_TOKEN_SYNCED_AT_MS = "fcm_token_synced_at_ms"
+        private const val FCM_TOKEN_FETCH_TIMEOUT_MS = 10_000L
+        internal const val FCM_REFRESH_INTERVAL_MS = 6L * 60L * 60L * 1000L
+        private const val FCM_SYNC_MAX_ATTEMPTS = 3
+        private const val FCM_SYNC_INITIAL_RETRY_MS = 1_500L
     }
 }
 
@@ -329,4 +591,38 @@ class NotificationRepositoryImpl @Inject constructor(
 private data class FcmTokenDto(
     @SerialName("fcm_token") val fcmToken: String?,
     @SerialName("device_platform") val platform: String?,
+)
+
+@Serializable
+private data class PatientNotificationPreferencesDto(
+    @SerialName("email_enabled") val emailEnabled: Boolean = true,
+    @SerialName("push_enabled") val pushEnabled: Boolean = true,
+)
+
+@Serializable
+private data class InsertPatientNotificationPreferencesDto(
+    @SerialName("user_id") val userId: String,
+    @SerialName("email_enabled") val emailEnabled: Boolean,
+    @SerialName("push_enabled") val pushEnabled: Boolean,
+    @SerialName("updated_at") val updatedAt: String,
+)
+
+@Serializable
+private data class DoctorIdLookupDto(
+    val id: String,
+)
+
+@Serializable
+private data class DoctorNotificationPreferencesDto(
+    @SerialName("queue_invite_email_enabled") val emailEnabled: Boolean = false,
+    @SerialName("queue_invite_push_enabled") val pushEnabled: Boolean = false,
+)
+
+@Serializable
+private data class InsertDoctorNotificationPreferencesDto(
+    @SerialName("doctor_id") val doctorId: String,
+    @SerialName("user_id") val userId: String,
+    @SerialName("queue_invite_email_enabled") val emailEnabled: Boolean,
+    @SerialName("queue_invite_push_enabled") val pushEnabled: Boolean,
+    @SerialName("updated_at") val updatedAt: String,
 )
