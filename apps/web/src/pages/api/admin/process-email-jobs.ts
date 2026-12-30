@@ -553,13 +553,16 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     });
   }
 
+  const stageErrors: Record<string, string> = {};
   let nurturingEnqueued = 0;
   try {
-    const { data: nData } = await (admin as any)
+    const { data: nData, error: nRpcError } = await (admin as any)
       .schema('growth_os')
       .rpc('enqueue_nurturing_emails', { batch_limit: limit });
+    if (nRpcError) stageErrors.nurturing = nRpcError.message ?? 'nurturing_rpc_error';
     nurturingEnqueued = typeof nData === 'number' ? nData : 0;
   } catch (nErr) {
+    stageErrors.nurturing = nErr instanceof Error ? nErr.message : 'nurturing_enqueue_failed';
     logger.error('[email-jobs] Failed to enqueue nurturing emails', { error: nErr });
   }
 
@@ -571,6 +574,7 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
       });
       doctorRemindersDispatched = doctorReminders.dispatched;
     } catch (docErr) {
+      stageErrors.doctor_reminders = docErr instanceof Error ? docErr.message : 'doctor_reminder_sweep_failed';
       logger.warn('[email-jobs] Doctor pre-appointment reminder sweep failed (non-blocking)', {
         error: docErr instanceof Error ? docErr.message : 'doctor_reminder_sweep_failed',
       });
@@ -597,6 +601,7 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
       });
       doctorAgendaSweep = { ...report.summary };
     } catch (sweepErr) {
+      stageErrors.doctor_agenda_sweep = sweepErr instanceof Error ? sweepErr.message : 'doctor_agenda_sweep_failed';
       logger.warn('[email-jobs] Doctor agenda presence sweep failed (non-blocking)', {
         error: sweepErr instanceof Error ? sweepErr.message : 'doctor_agenda_sweep_failed',
       });
@@ -893,6 +898,7 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     nurturing_enqueued: nurturingEnqueued,
     doctor_reminders_dispatched: doctorRemindersDispatched,
     doctor_agenda_sweep: doctorAgendaSweep,
+    stage_errors: stageErrors,
     processed: results.length,
     sent: results.filter((result) => result.status === 'sent' || result.status === 'qa_rerouted').length,
     expired: results.filter((result) => result.status === 'expired').length,
@@ -907,11 +913,25 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
   });
 }
 
+async function handleSafely(
+  request: Request,
+  runtimeEnv: RuntimeEnv,
+  dryRunOverride?: boolean,
+): Promise<Response> {
+  try {
+    return await handle(request, runtimeEnv, dryRunOverride);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'email_jobs_failed';
+    logger.error('[email-jobs] Unhandled failure', { error: sanitizeProviderError(message) });
+    return json({ error: 'email_jobs_failed', detail: sanitizeProviderError(message) }, 500);
+  }
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
-  return handle(request, locals.runtime?.env);
+  return handleSafely(request, locals.runtime?.env);
 };
 
 export const GET: APIRoute = async ({ request, locals }) => {
   const url = new URL(request.url);
-  return handle(request, locals.runtime?.env, url.searchParams.get('run') !== 'true');
+  return handleSafely(request, locals.runtime?.env, url.searchParams.get('run') !== 'true');
 };
