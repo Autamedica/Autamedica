@@ -52,6 +52,10 @@ import {
   type StoredDoctorSocialLinksRecord,
 } from '@/lib/doctors/public-social-links';
 import {
+  evaluateDoctorAgendaPresence,
+  resolvePublicProfileBookingState,
+} from '@/lib/doctors/lib/agenda-presence-policy';
+import {
   NO_STORE_CACHE_CONTROL,
   PUBLIC_SEO_CACHE_CONTROL,
   fetchPublicVademecumSitemapEntries,
@@ -313,7 +317,7 @@ if (profile) {
     shouldFetchConsultationData
       ? optionalRead(() => admin
           .from<PublicDoctorAvailabilitySlot[]>('doctor_availability')
-          .select('day_of_week,start_time,end_time,slot_duration')
+          .select('day_of_week,start_time,end_time,slot_duration,updated_at')
           .eq('doctor_id', activeProfileId)
           .eq('is_active', true))
       : null,
@@ -380,7 +384,28 @@ const showTestimonials = reviewCount > 0;
 const reviewCountLabel = isPortuguese
   ? (reviewCount === 1 ? '1 avaliação' : `${reviewCount} avaliações`)
   : (reviewCount === 1 ? '1 reseña' : `${reviewCount} reseñas`);
-const liveAvailability = profile
+const latestAvailabilityUpdatedAt = availabilityRows.reduce<string | null>((latest, row) => {
+  const candidate = typeof row.updated_at === 'string' ? row.updated_at : null;
+  if (!candidate) return latest;
+  if (!latest || Date.parse(candidate) > Date.parse(latest)) return candidate;
+  return latest;
+}, null);
+
+const doctorAgendaPresence = profile && shouldFetchConsultationData
+  ? evaluateDoctorAgendaPresence({
+      presenceLastSeenAt: presenceRow?.last_seen_at ?? null,
+      dutyLastHeartbeatAt: dutyStatusRow?.last_heartbeat_at ?? null,
+      availabilityUpdatedAt: latestAvailabilityUpdatedAt,
+    })
+  : null;
+
+const bookingState = resolvePublicProfileBookingState({
+  acceptsConsultations,
+  isFounderCurator,
+  presence: doctorAgendaPresence,
+});
+
+const liveAvailability = profile && bookingState.showActiveBookingCta
   ? resolvePublicDoctorLiveAvailability({
       careCountry: profile.care_country,
       acceptsConsultations,
@@ -465,7 +490,7 @@ const consultationOffer = profile
 const consultationOfferPriceLabel = consultationOffer
   ? formatConsultationOfferPrice(consultationOffer)
   : '';
-const openingHoursSpecification = profile && acceptsConsultations && !isFounderCurator
+const openingHoursSpecification = profile && bookingState.showActiveBookingCta && !isFounderCurator
   ? buildRealOpeningHoursSpecification(availabilityRows)
   : [];
 const openingHoursSummary = formatOpeningHoursSummary(openingHoursSpecification, isPortuguese);
@@ -801,7 +826,7 @@ const copyLabels = {
               </div>
 
               <div class="mt-6 flex flex-wrap items-center gap-3">
-                {acceptsConsultations && (
+                {bookingState.showActiveBookingCta && (
                   <a
                     href={consultationHref}
                     class="au-interactive-strong au-press au-focus-ring inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[var(--au-brand-primary)] px-5 py-2.5 text-sm font-semibold text-[var(--au-brand-on-primary)] shadow-sm transition-colors motion-reduce:transition-none hover:bg-[var(--au-brand-primary-pressed)]"
@@ -809,7 +834,17 @@ const copyLabels = {
                     {isPortuguese ? 'Iniciar atendimento' : 'Solicitar consulta'}
                   </a>
                 )}
-                {acceptsConsultations && consultationOfferPriceLabel && (
+                {bookingState.showPausedAgendaNotice && (
+                  <span
+                    class="inline-flex min-h-[48px] items-center rounded-xl border border-[#E2E8F0] bg-[var(--au-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--au-text-secondary)]"
+                    data-agenda-booking-status="paused"
+                  >
+                    {isPortuguese
+                      ? 'Agenda temporariamente pausada para novos turnos'
+                      : 'Agenda pausada temporalmente para nuevos turnos'}
+                  </span>
+                )}
+                {bookingState.showActiveBookingCta && consultationOfferPriceLabel && (
                   <div class="inline-flex min-h-[48px] flex-col justify-center rounded-xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] px-3.5 py-1.5">
                     <span class="text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--au-text-muted)]">
                       {isPortuguese ? 'Plantão online por consulta' : 'Guardia online por consulta'}
@@ -1144,7 +1179,7 @@ const copyLabels = {
                 </section>
               )}
 
-              {acceptsConsultations && (
+              {bookingState.showActiveBookingCta && (
                 <section class="doc-reveal doc-reveal-delay-2 rounded-3xl border border-[var(--au-sky-border)] bg-[var(--au-sky-subtle)] p-5 shadow-[var(--au-elevation-card)]">
                   <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--au-accent-text)]">
                     TELEMEDICINA AUTAMEDICA
@@ -1287,7 +1322,7 @@ const copyLabels = {
               <span aria-hidden="true">·</span>
               <p class="m-0">{isPortuguese ? 'Diretório de Profissionais Verificados.' : 'Directorio de Profesionales Verificados.'}</p>
             </div>
-            {acceptsConsultations && (
+            {bookingState.showActiveBookingCta && (
               <a
                 href={consultationHref}
                 class="au-link au-focus-ring inline-flex min-h-[36px] items-center rounded px-1 text-sm font-semibold text-[var(--au-accent-text)]"

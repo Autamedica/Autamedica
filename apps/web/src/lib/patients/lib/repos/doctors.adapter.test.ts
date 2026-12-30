@@ -36,9 +36,16 @@ describe('country-specific medical credential labels', () => {
 
 function buildMockSupabase(
   doctorRows: Array<Record<string, unknown>>,
-  availabilityRows: Array<{ doctor_id: string; start_time: string; end_time: string }>,
+  availabilityRows: Array<{ doctor_id: string; start_time: string; end_time: string; updated_at?: string }>,
   rpcResult: { data: unknown; error: { code?: string; message?: string } | null },
+  presenceRows?: Array<{ doctor_id: string; last_seen_at?: string | null; agenda_reconfirmed_at?: string | null }>,
+  dutyRows: Array<{ doctor_id: string; last_heartbeat_at?: string | null }> = [],
 ) {
+  const defaultPresence = presenceRows ?? doctorRows.map((row) => ({
+    doctor_id: String(row.id),
+    last_seen_at: new Date().toISOString(),
+    agenda_reconfirmed_at: null,
+  }))
   return {
     from: (table: string) => {
       if (table === 'doctors') {
@@ -55,6 +62,22 @@ function buildMockSupabase(
           in: () => q,
           eq: () => q,
           then: (resolve: (val: unknown) => unknown) => resolve({ data: availabilityRows, error: null }),
+        }
+        return q
+      }
+      if (table === 'doctor_presence') {
+        const q = {
+          select: () => q,
+          in: () => q,
+          then: (resolve: (val: unknown) => unknown) => resolve({ data: defaultPresence, error: null }),
+        }
+        return q
+      }
+      if (table === 'doctor_duty_status') {
+        const q = {
+          select: () => q,
+          in: () => q,
+          then: (resolve: (val: unknown) => unknown) => resolve({ data: dutyRows, error: null }),
         }
         return q
       }
@@ -179,6 +202,30 @@ describe('patient directory capped vademecum visibility boost (#1094)', () => {
     expect(result.map((d) => d.id)).toEqual(['b', 'a'])
     expect(result[0]?.vademecum_visibility_boost).toBe(0)
     expect(result[0]?.is_vademecum_validator).toBe(false)
+  })
+
+  it('excludes doctors without recent 14-day activity while keeping fresh doctors (#1429)', async () => {
+    const now = Date.now()
+    const freshIso = new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString()
+    const staleIso = new Date(now - 20 * 24 * 60 * 60 * 1000).toISOString()
+
+    const supabase = buildMockSupabase(
+      [makeDoctor('fresh', 'Fresco', 75), makeDoctor('stale', 'Inactivo', 95), makeDoctor('avail-fresh', 'Agenda', 70)],
+      [
+        { doctor_id: 'fresh', start_time: '09:00:00', end_time: '12:00:00', updated_at: staleIso },
+        { doctor_id: 'stale', start_time: '09:00:00', end_time: '12:00:00', updated_at: staleIso },
+        { doctor_id: 'avail-fresh', start_time: '09:00:00', end_time: '12:00:00', updated_at: freshIso },
+      ],
+      { data: [], error: null },
+      [
+        { doctor_id: 'fresh', last_seen_at: freshIso },
+        { doctor_id: 'stale', last_seen_at: staleIso },
+      ],
+    )
+
+    const result = await createDoctorsAdapter(supabase as never).listActive('AR')
+    expect(result.map((d) => d.id)).toEqual(['fresh', 'avail-fresh'])
+    expect(result.every((d) => d.has_recent_presence === true && d.agenda_paused === false)).toBe(true)
   })
 })
 

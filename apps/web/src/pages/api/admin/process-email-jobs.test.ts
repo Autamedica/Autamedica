@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   jobs: [] as Array<Record<string, unknown>>,
+  appointments: [] as Array<Record<string, unknown>>,
+  deliveries: [] as Array<Record<string, unknown>>,
   growthEvents: [] as Array<Record<string, unknown>>,
   logEvents: [] as Array<Record<string, unknown>>,
   profiles: [] as Array<Record<string, unknown>>,
@@ -10,6 +12,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('@autamedica/shared', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  getServerEnvOrDefault: vi.fn(() => undefined),
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -80,6 +83,30 @@ vi.mock('@/lib/supabase', () => {
           },
         };
       }
+      if (table === 'appointment_notification_deliveries') {
+        return {
+          select() {
+            let targetDedupeKey = '';
+            const chain = {
+              eq(col: string, val: string) {
+                if (col === 'dedupe_key') targetDedupeKey = val;
+                return chain;
+              },
+              async maybeSingle() {
+                const found = state.deliveries.find((d) => d.dedupe_key === targetDedupeKey) ?? null;
+                return { data: found, error: null };
+              },
+            };
+            return chain;
+          },
+          async upsert(row: Record<string, unknown>) {
+            const idx = state.deliveries.findIndex((d) => d.dedupe_key === row.dedupe_key);
+            if (idx >= 0) state.deliveries[idx] = { ...state.deliveries[idx], ...row };
+            else state.deliveries.push(row);
+            return { error: null };
+          },
+        };
+      }
       throw new Error(`Unexpected growth table ${table}`);
     },
   };
@@ -122,6 +149,21 @@ vi.mock('@/lib/supabase', () => {
             },
           };
         }
+        if (table === 'appointments') {
+          return {
+            select() {
+              const chain = {
+                in() {
+                  return chain;
+                },
+                async limit() {
+                  return { data: state.appointments, error: null };
+                },
+              };
+              return chain;
+            },
+          };
+        }
         throw new Error(`Unexpected public table ${table}`);
       },
     }),
@@ -134,6 +176,8 @@ const originalFetch = globalThis.fetch;
 
 beforeEach(() => {
   state.jobs = [];
+  state.appointments = [];
+  state.deliveries = [];
   state.growthEvents = [];
   state.logEvents = [];
   state.profiles = [];
@@ -304,5 +348,155 @@ describe('POST /api/admin/process-email-jobs (Ref #1071)', () => {
       reason: 'qa_guard_blocked_real_recipient',
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('expires historical doctor_new_appointment and past-appointment reminder jobs without sending (#1429)', async () => {
+    const pastIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+    const staleCreatedIso = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
+    const futureIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    state.appointments = [
+      { id: 'apt-past-1', status: 'confirmed', start_time: pastIso, end_time: pastIso, doctor_id: 'doc-1' },
+      { id: 'apt-cancelled-1', status: 'cancelled', start_time: futureIso, end_time: futureIso, doctor_id: 'doc-1' },
+    ];
+    state.jobs = [
+      {
+        id: 'job-past-appt',
+        job_type: 'doctor_new_appointment',
+        appointment_id: 'apt-past-1',
+        recipient_email: 'doctor@dominio-real.com.ar',
+        recipient_name: 'Dra. Ficticia',
+        dedupe_key: 'doctor_new_appointment:apt-past-1',
+        template_data: { appointment_id: 'apt-past-1', appointment_start_time: pastIso },
+        attempts: 0,
+        max_attempts: 3,
+        created_at: staleCreatedIso,
+        scheduled_for: staleCreatedIso,
+      },
+      {
+        id: 'job-cancelled-appt',
+        job_type: 'doctor_appointment_reminder_2h',
+        appointment_id: 'apt-cancelled-1',
+        recipient_email: 'doctor@dominio-real.com.ar',
+        recipient_name: 'Dra. Ficticia',
+        dedupe_key: 'doctor_appt_t_pre_2h:apt-cancelled-1',
+        template_data: { appointment_id: 'apt-cancelled-1', appointment_start_time: futureIso },
+        attempts: 0,
+        max_attempts: 3,
+        created_at: new Date().toISOString(),
+        scheduled_for: new Date().toISOString(),
+      },
+      {
+        id: 'job-stale-backlog',
+        job_type: 'doctor_new_appointment',
+        recipient_email: 'doctor@dominio-real.com.ar',
+        recipient_name: 'Dra. Ficticia',
+        dedupe_key: 'doctor_new_appointment:legacy-backlog',
+        template_data: {},
+        attempts: 0,
+        max_attempts: 3,
+        created_at: staleCreatedIso,
+        scheduled_for: staleCreatedIso,
+      },
+    ];
+
+    const fetchSpy = vi.fn();
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const res = await runProcessor({
+      BREVO_API_KEY: 'xkeysib-test',
+      EMAIL_ENVIRONMENT: 'production',
+    });
+
+    const body = await res.json();
+    expect(body.sent).toBe(0);
+    expect(body.expired).toBe(3);
+    expect(body.results).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'job-past-appt', status: 'expired', reason: 'expired_past_appointment' }),
+        expect.objectContaining({ id: 'job-cancelled-appt', status: 'expired', reason: 'expired_appointment_terminal_status:cancelled' }),
+        expect.objectContaining({ id: 'job-stale-backlog', status: 'expired', reason: 'expired_stale_job_age' }),
+      ]),
+    );
+    expect(state.jobUpdates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'job-past-appt', patch: expect.objectContaining({ status: 'cancelled' }) }),
+        expect.objectContaining({ id: 'job-stale-backlog', patch: expect.objectContaining({ status: 'cancelled' }) }),
+      ]),
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('prevents duplicate sends for already-delivered (appointment, event, email) and keeps failed email retryable (#1429)', async () => {
+    const futureIso = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
+    const nowIso = new Date().toISOString();
+
+    state.appointments = [
+      { id: 'apt-dup-1', status: 'confirmed', start_time: futureIso, doctor_id: 'doc-1' },
+      { id: 'apt-retry-1', status: 'confirmed', start_time: futureIso, doctor_id: 'doc-1' },
+    ];
+    state.deliveries = [
+      {
+        dedupe_key: 'apt-dup-1:t0_confirmed:email',
+        status: 'sent',
+      },
+    ];
+    state.jobs = [
+      {
+        id: 'job-duplicate',
+        job_type: 'doctor_new_appointment',
+        appointment_id: 'apt-dup-1',
+        recipient_email: 'doctor@dominio-real.com.ar',
+        recipient_name: 'Dr. Duplicado',
+        dedupe_key: 'doctor_new_appointment:apt-dup-1:retry',
+        template_data: { appointment_id: 'apt-dup-1', appointment_start_time: futureIso },
+        attempts: 0,
+        max_attempts: 3,
+        created_at: nowIso,
+        scheduled_for: nowIso,
+      },
+      {
+        id: 'job-retryable-fail',
+        job_type: 'doctor_new_appointment',
+        appointment_id: 'apt-retry-1',
+        recipient_email: 'doctor@dominio-real.com.ar',
+        recipient_name: 'Dr. Reintento',
+        dedupe_key: 'doctor_new_appointment:apt-retry-1',
+        template_data: { appointment_id: 'apt-retry-1', appointment_start_time: futureIso },
+        attempts: 0,
+        max_attempts: 3,
+        created_at: nowIso,
+        scheduled_for: nowIso,
+      },
+    ];
+
+    const fetchSpy = vi.fn(async () => new Response('Provider timeout', { status: 503 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const res = await runProcessor({
+      BREVO_API_KEY: 'xkeysib-test',
+      EMAIL_ENVIRONMENT: 'production',
+    });
+
+    const body = await res.json();
+    expect(body.sent).toBe(0);
+    expect(body.errors).toBe(1);
+    expect(body.results).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'job-duplicate', status: 'cancelled', reason: 'duplicate_already_sent' }),
+        expect.objectContaining({ id: 'job-retryable-fail', status: 'error' }),
+      ]),
+    );
+    // Only the non-duplicate job attempted provider delivery (never duplicated the sent one)
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    // Failed job stayed `pending` for retry (attempts 1 < max_attempts 3)
+    expect(state.jobUpdates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'job-retryable-fail',
+          patch: expect.objectContaining({ status: 'pending' }),
+        }),
+      ]),
+    );
   });
 });

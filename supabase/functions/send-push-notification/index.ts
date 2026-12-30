@@ -269,28 +269,108 @@ Deno.serve(withEdgeSentry("send-push-notification", async (req) => {
       typeof requestId === "string" && UUID_PATTERN.test(requestId) &&
       typeof attemptId === "string" && UUID_PATTERN.test(attemptId);
 
-    recordOutcome = async (outcome: PushAttemptOutcome) => {
-      if (!hasDispatchAttemptContext) return;
-      const { error } = await supabaseAdmin
-        .from("dispatch_push_attempts")
-        .update({
-          provider_status: outcome.status,
-          provider_http_status: outcome.providerHttpStatus,
-          provider_error_code: outcome.providerErrorCode,
-          completed_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", attemptId)
-        .eq("offer_id", offerId)
-        .eq("dispatch_request_id", requestId)
-        .eq("user_id", userId)
-        .eq("provider_status", "queued");
+    const appointmentEntityId = [data?.appointment_id, data?.entity_id].find(
+      (candidate): candidate is string =>
+        typeof candidate === "string" && UUID_PATTERN.test(candidate),
+    );
+    const isDoctorAppointmentPush =
+      Boolean(appointmentEntityId) &&
+      data?.recipient_audience !== "patient" &&
+      (safeCopy.type === "APPOINTMENT_NEW" ||
+        safeCopy.type === "APPOINTMENT_REMINDER" ||
+        safeCopy.type === "PATIENT_CONNECTED");
+    const deliveryEventType = (
+      data?.delivery_event_type ||
+      (safeCopy.eventType === "doctor_appointment_reminder_2h"
+        ? "t_pre_2h"
+        : safeCopy.eventType === "doctor_appointment_reminder_15m"
+          ? "t_pre_15m"
+          : safeCopy.eventType === "doctor_patient_waiting_room"
+            ? "t_room_patient_waiting"
+            : safeCopy.eventType === "t_plus_5_realert"
+              ? "t_plus_5_realert"
+              : "t0_confirmed")
+    );
 
-      if (error) {
-        // Do not log token, recipient payload, patient data, or provider body.
-        console.warn("[FCM] dispatch_attempt_outcome_persist_failed", {
-          code: typeof error.code === "string" ? error.code : "DB_ERROR",
-        });
+    recordOutcome = async (outcome: PushAttemptOutcome) => {
+      if (hasDispatchAttemptContext) {
+        const { error } = await supabaseAdmin
+          .from("dispatch_push_attempts")
+          .update({
+            provider_status: outcome.status,
+            provider_http_status: outcome.providerHttpStatus,
+            provider_error_code: outcome.providerErrorCode,
+            completed_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", attemptId)
+          .eq("offer_id", offerId)
+          .eq("dispatch_request_id", requestId)
+          .eq("user_id", userId)
+          .eq("provider_status", "queued");
+
+        if (error) {
+          // Do not log token, recipient payload, patient data, or provider body.
+          console.warn("[FCM] dispatch_attempt_outcome_persist_failed", {
+            code: typeof error.code === "string" ? error.code : "DB_ERROR",
+          });
+        }
+      }
+
+      if (isDoctorAppointmentPush && appointmentEntityId) {
+        const nowIso = new Date().toISOString();
+        const fcmDeliveryStatus =
+          outcome.status === "accepted_by_fcm"
+            ? "sent"
+            : outcome.status === "no_token" || outcome.status === "token_invalid"
+              ? "no_token"
+              : "failed";
+        const dedupeKey = `${appointmentEntityId}:${deliveryEventType}:fcm`;
+        try {
+          const { data: doctorRow } = await supabaseAdmin
+            .from("doctors")
+            .select("id")
+            .eq("user_id", userId)
+            .maybeSingle();
+
+          await supabaseAdmin
+            .schema("growth_os")
+            .from("appointment_notification_deliveries")
+            .upsert({
+              appointment_id: appointmentEntityId,
+              ...(doctorRow?.id ? { doctor_id: doctorRow.id } : {}),
+              doctor_user_id: userId,
+              event_type: deliveryEventType,
+              channel: "fcm",
+              dedupe_key: dedupeKey,
+              status: fcmDeliveryStatus,
+              provider: "fcm",
+              provider_error_code: outcome.providerErrorCode,
+              attempts: 1,
+              last_attempt_at: nowIso,
+              updated_at: nowIso,
+            }, { onConflict: "dedupe_key" });
+
+          // When FCM fails or has no token, mark the parallel email channel as active fallback.
+          if (fcmDeliveryStatus === "no_token" || fcmDeliveryStatus === "failed") {
+            const emailDedupeKey = `${appointmentEntityId}:${deliveryEventType}:email`;
+            await supabaseAdmin
+              .schema("growth_os")
+              .from("appointment_notification_deliveries")
+              .update({
+                fallback_activated: true,
+                fallback_for_channel: "fcm",
+                updated_at: nowIso,
+              })
+              .eq("dedupe_key", emailDedupeKey);
+          }
+        } catch {
+          // Safe pre-migration degradation: never break push response if additive table is absent.
+          console.warn("[FCM] appointment_delivery_persist_degraded", {
+            eventType: deliveryEventType,
+            status: fcmDeliveryStatus,
+          });
+        }
       }
     };
 

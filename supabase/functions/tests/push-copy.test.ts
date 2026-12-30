@@ -78,3 +78,30 @@ Deno.test("FCM contains only generic copy, event_type and one opaque entity id",
   assertEquals("tier" in data, false);
   assertEquals("deep_link" in data, false);
 });
+
+Deno.test("doctor paid-appointment, T-pre, and T-room push copies are high priority and strip clinical/patient PII (#1429)", () => {
+  const cases = [
+    { event: "event_appointment_payment_confirmed", expectedType: "APPOINTMENT_NEW", dataOnly: false },
+    { event: "doctor_appointment_reminder_2h", expectedType: "APPOINTMENT_REMINDER", dataOnly: false },
+    { event: "doctor_appointment_reminder_15m", expectedType: "APPOINTMENT_REMINDER", dataOnly: false },
+    { event: "doctor_patient_waiting_room", expectedType: "PATIENT_CONNECTED", dataOnly: true },
+  ];
+
+  for (const item of cases) {
+    const copy = resolveSafePushCopy({ event_type: item.event });
+    assertEquals(copy.type, item.expectedType);
+    assertEquals(copy.priority, "high");
+    assertEquals(copy.dataOnly, item.dataOnly);
+
+    const data = buildSafePushData({
+      event_type: item.event,
+      appointment_id: "00000000-0000-4000-8000-000000000123",
+      patient_name: "Nombre Privado",
+      diagnosis: "Dato Clinico Sensible",
+    }, copy);
+
+    assertEquals(data.entity_id, "00000000-0000-4000-8000-000000000123");
+    assertEquals("patient_name" in data, false);
+    assertEquals("diagnosis" in data, false);
+  }
+});

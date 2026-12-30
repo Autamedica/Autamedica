@@ -15,8 +15,19 @@ import { DoctorNotFoundError, queryDoctorSlots } from './doctor-slots.query'
 /*  Chainable Supabase mock                                           */
 /* ------------------------------------------------------------------ */
 
-function createMockSupabase(resolvedValue: { data: unknown; error: unknown }) {
-  const chain = {
+function createMockSupabase(
+  resolvedValue: { data: unknown; error: unknown },
+  options?: {
+    presenceRows?: Array<{ doctor_id: string; last_seen_at?: string | null; agenda_reconfirmed_at?: string | null }>
+    presenceError?: unknown
+    dutyRows?: Array<{ doctor_id: string; last_heartbeat_at?: string | null }>
+    availabilityRows?: Array<{ doctor_id: string; updated_at?: string | null }>
+  },
+) {
+  const defaultPresence = options?.presenceRows ?? [
+    { doctor_id: DOCTOR_ID, last_seen_at: new Date().toISOString(), agenda_reconfirmed_at: null },
+  ]
+  const doctorChain = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     is: vi.fn().mockReturnThis(),
@@ -27,8 +38,27 @@ function createMockSupabase(resolvedValue: { data: unknown; error: unknown }) {
     then: (resolve: (v: unknown) => void) => resolve(resolvedValue),
   }
 
-  const from = vi.fn().mockReturnValue(chain)
-  return { from, chain } as const
+  const buildListChain = (res: { data: unknown; error: unknown }) => ({
+    select: vi.fn().mockReturnThis(),
+    in: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    then: (resolve: (v: unknown) => void) => resolve(res),
+  })
+
+  const from = vi.fn((table: string) => {
+    if (table === 'doctors') return doctorChain
+    if (table === 'doctor_presence') {
+      return buildListChain({ data: defaultPresence, error: options?.presenceError ?? null })
+    }
+    if (table === 'doctor_duty_status') {
+      return buildListChain({ data: options?.dutyRows ?? [], error: null })
+    }
+    if (table === 'doctor_availability') {
+      return buildListChain({ data: options?.availabilityRows ?? [], error: null })
+    }
+    return doctorChain
+  })
+  return { from, chain: doctorChain } as const
 }
 
 const DOCTOR_ID = '00000000-0000-0000-0000-000000000001'
@@ -109,6 +139,31 @@ describe('queryDoctorSlots', () => {
       queryDoctorSlots({ from } as never, DOCTOR_ID, PARAMS),
     ).rejects.toBe(dbError)
 
+    expect(getOpenSlotsMock).not.toHaveBeenCalled()
+  })
+
+  it('returns empty slots without mutating availability when doctor has >14d inactivity (#1429)', async () => {
+    const staleIso = new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString()
+    const { from } = createMockSupabase(
+      { data: { id: DOCTOR_ID, timezone: 'America/Argentina/Buenos_Aires' }, error: null },
+      { presenceRows: [{ doctor_id: DOCTOR_ID, last_seen_at: staleIso }] },
+    )
+
+    const slots = await queryDoctorSlots({ from } as never, DOCTOR_ID, PARAMS)
+    expect(slots).toEqual([])
+    expect(getOpenSlotsMock).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when presence verification throws an unexpected DB error (#1429)', async () => {
+    const dbError = { message: 'presence table timeout', code: '57014' }
+    const { from } = createMockSupabase(
+      { data: { id: DOCTOR_ID, timezone: 'America/Argentina/Buenos_Aires' }, error: null },
+      { presenceError: dbError },
+    )
+
+    await expect(
+      queryDoctorSlots({ from } as never, DOCTOR_ID, PARAMS),
+    ).rejects.toBe(dbError)
     expect(getOpenSlotsMock).not.toHaveBeenCalled()
   })
 })

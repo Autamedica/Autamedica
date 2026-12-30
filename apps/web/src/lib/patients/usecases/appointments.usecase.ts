@@ -11,6 +11,7 @@ import type {
 import type { IAppointmentsRepository } from '@/lib/patients/ports/appointments.port'
 
 import { assertCountryPair } from '@/lib/patients/care-country'
+import { getDoctorAgendaPresence } from '@/lib/doctors/services/doctor-agenda-presence.service'
 
 type Db = SupabaseClient<Database>
 
@@ -99,6 +100,16 @@ export const appointmentsUseCase = {
       throw Object.assign(
         new Error('Este profesional aún no configuró su disponibilidad. No se pueden agendar turnos.'),
         { code: 'NO_AVAILABILITY' },
+      )
+    }
+
+    // Policy #1429: require clinician activity/reconfirmation within 14 days for NEW bookings.
+    // Fail closed if presence verification fails; never affects already-confirmed appointments.
+    const agendaPresence = await getDoctorAgendaPresence(deps.dbClient, doctor_id, { failClosed: true })
+    if (agendaPresence.agendaPaused) {
+      throw Object.assign(
+        new Error('La agenda de este profesional está pausada temporalmente por falta de actividad reciente. Elegí otro profesional disponible.'),
+        { code: 'DOCTOR_AGENDA_PAUSED' },
       )
     }
 
@@ -231,9 +242,9 @@ async function checkDoctorHasRealAvailability(db: Db, doctorId: string): Promise
     .eq('is_active', true)
 
   if (error) {
-    logger.error('[checkDoctorHasRealAvailability] query failed', error)
-    // Fail open: allow booking if we can't check (avoid blocking legitimate patients)
-    return true
+    logger.error('[checkDoctorHasRealAvailability] query failed (failing closed)', error)
+    // Fail closed (#1429): never allow unverified bookings when availability check fails.
+    throw error
   }
 
   if (!data || data.length === 0) return false

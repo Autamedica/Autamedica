@@ -25,6 +25,13 @@ import {
   renderEmailTemplateByType,
   type BrevoTemplateParams,
 } from '@/lib/email/email-templates-catalog';
+import { evaluateEmailJobExpiration } from '@/lib/email/email-job-expiration';
+import {
+  hasChannelDeliveryAlreadySucceeded,
+  recordAppointmentNotificationDelivery,
+  resolveDoctorNotificationEventFromJob,
+} from '@/lib/notifications/delivery-tracker';
+import { enqueueDueDoctorAppointmentReminders } from '@/lib/notifications/doctor-external-notifications';
 
 export const prerender = false;
 
@@ -47,6 +54,16 @@ type EmailJob = {
   template_data: Record<string, unknown> | null;
   attempts: number;
   max_attempts: number;
+  created_at?: string | null;
+  scheduled_for?: string | null;
+};
+
+type AppointmentExpirationRow = {
+  id: string;
+  status?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  doctor_id?: string | null;
 };
 
 function json(data: Record<string, unknown>, status = 200): Response {
@@ -184,7 +201,7 @@ async function loadPendingJobs(admin: AdminClient, limit: number): Promise<Email
     .schema('growth_os')
     .from('email_jobs')
     .select(
-      'id, job_type, recipient_email, recipient_name, user_id, patient_id, appointment_id, dedupe_key, template_data, attempts, max_attempts',
+      'id, job_type, recipient_email, recipient_name, user_id, patient_id, appointment_id, dedupe_key, template_data, attempts, max_attempts, created_at, scheduled_for',
     )
     .eq('status', 'pending')
     .lte('scheduled_for', new Date().toISOString())
@@ -193,6 +210,49 @@ async function loadPendingJobs(admin: AdminClient, limit: number): Promise<Email
 
   if (error) throw new Error(error.message);
   return (data ?? []) as EmailJob[];
+}
+
+async function loadAppointmentsForJobs(
+  admin: AdminClient,
+  jobs: EmailJob[],
+): Promise<Map<string, AppointmentExpirationRow>> {
+  const map = new Map<string, AppointmentExpirationRow>();
+  const appointmentIds = Array.from(
+    new Set(
+      jobs
+        .map((job) => {
+          if (typeof job.appointment_id === 'string' && job.appointment_id.trim()) {
+            return job.appointment_id.trim();
+          }
+          const fromData = job.template_data?.appointment_id;
+          return typeof fromData === 'string' && fromData.trim() ? fromData.trim() : '';
+        })
+        .filter(Boolean),
+    ),
+  );
+
+  if (appointmentIds.length === 0) return map;
+
+  try {
+    const { data, error } = await (admin as any)
+      .from('appointments')
+      .select('id, status, start_time, end_time, doctor_id')
+      .in('id', appointmentIds)
+      .limit(Math.max(appointmentIds.length, 100));
+
+    if (!error && Array.isArray(data)) {
+      for (const row of data as AppointmentExpirationRow[]) {
+        if (row.id) map.set(row.id, row);
+      }
+    }
+  } catch (err) {
+    logger.warn('[email-jobs] Appointment expiration lookup degraded (non-blocking)', {
+      count: appointmentIds.length,
+      error: err instanceof Error ? err.message : 'lookup_failed',
+    });
+  }
+
+  return map;
 }
 
 async function loadSuppressionContext(
@@ -483,7 +543,23 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     logger.error('[email-jobs] Failed to enqueue nurturing emails', { error: nErr });
   }
 
+  let doctorRemindersDispatched = 0;
+  if (readEnv(runtimeEnv, 'DOCTOR_EXTERNAL_ALERTS_ENABLED') === 'true') {
+    try {
+      const doctorReminders = await enqueueDueDoctorAppointmentReminders(admin, runtimeEnv, {
+        limit,
+      });
+      doctorRemindersDispatched = doctorReminders.dispatched;
+    } catch (docErr) {
+      logger.warn('[email-jobs] Doctor pre-appointment reminder sweep failed (non-blocking)', {
+        error: docErr instanceof Error ? docErr.message : 'doctor_reminder_sweep_failed',
+      });
+    }
+  }
+
   const jobs = await loadPendingJobs(admin, limit);
+  const appointmentsById = await loadAppointmentsForJobs(admin, jobs);
+  const now = new Date();
   const { suppressions, profilesByEmail } = await loadSuppressionContext(
     admin,
     jobs.map((job) => job.recipient_email),
@@ -514,6 +590,67 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
   for (const job of jobs) {
     const recipient = job.recipient_email.trim().toLowerCase();
     const profile = profilesByEmail.get(recipient);
+    const resolvedAppointmentId =
+      (typeof job.appointment_id === 'string' && job.appointment_id.trim()) ||
+      (typeof job.template_data?.appointment_id === 'string' && job.template_data.appointment_id.trim()) ||
+      null;
+    const linkedAppointment = resolvedAppointmentId
+      ? appointmentsById.get(resolvedAppointmentId) ?? null
+      : null;
+    const doctorEvent = resolvedAppointmentId
+      ? resolveDoctorNotificationEventFromJob(job.job_type, job.template_data)
+      : null;
+
+    // 0. Historical / past-appointment expiration guardrail (Ref #1429):
+    // NEVER dispatch stale historical jobs or reminders for appointments that already passed.
+    const expiration = evaluateEmailJobExpiration({
+      job,
+      appointment: linkedAppointment,
+      now,
+    });
+    if (expiration.expired && expiration.reason) {
+      await markCancelled(admin, job.id, expiration.reason);
+      if (resolvedAppointmentId && doctorEvent) {
+        await recordAppointmentNotificationDelivery(admin, {
+          appointmentId: resolvedAppointmentId,
+          doctorId: linkedAppointment?.doctor_id ?? null,
+          doctorUserId: job.user_id ?? null,
+          eventType: doctorEvent,
+          channel: 'email',
+          status: 'expired',
+          provider: 'outbox',
+          providerErrorCode: expiration.reason,
+          attempts: job.attempts,
+        });
+      }
+      results.push({
+        id: job.id,
+        job_type: job.job_type,
+        status: 'expired',
+        reason: expiration.reason,
+      });
+      continue;
+    }
+
+    // 0b. Idempotency guardrail per (appointment, event, channel='email')
+    if (resolvedAppointmentId && doctorEvent) {
+      const alreadySent = await hasChannelDeliveryAlreadySucceeded(admin, {
+        appointmentId: resolvedAppointmentId,
+        eventType: doctorEvent,
+        channel: 'email',
+      });
+      if (alreadySent) {
+        await markCancelled(admin, job.id, 'duplicate_already_sent');
+        results.push({
+          id: job.id,
+          job_type: job.job_type,
+          status: 'cancelled',
+          reason: 'duplicate_already_sent',
+        });
+        continue;
+      }
+    }
+
     const locale = resolveEmailLocale({
       templateData: job.template_data,
       profileCountry: profile?.care_country ?? profile?.country_code ?? null,
@@ -646,6 +783,23 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
         envSnapshot.fromEmail,
       );
 
+      if (resolvedAppointmentId && doctorEvent) {
+        const isFallback = job.template_data?.fallback_for_fcm === true;
+        await recordAppointmentNotificationDelivery(admin, {
+          appointmentId: resolvedAppointmentId,
+          doctorId: linkedAppointment?.doctor_id ?? null,
+          doctorUserId: job.user_id ?? null,
+          eventType: doctorEvent,
+          channel: 'email',
+          status: 'sent',
+          provider: dispatch.provider,
+          providerMessageId: dispatch.messageId,
+          fallbackActivated: isFallback,
+          fallbackForChannel: isFallback ? 'fcm' : null,
+          attempts: job.attempts + 1,
+        });
+      }
+
       results.push({
         id: job.id,
         job_type: job.job_type,
@@ -663,6 +817,19 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
         message: sanitizeProviderError(message),
       });
       await markFailed(admin, job, message);
+      if (resolvedAppointmentId && doctorEvent) {
+        await recordAppointmentNotificationDelivery(admin, {
+          appointmentId: resolvedAppointmentId,
+          doctorId: linkedAppointment?.doctor_id ?? null,
+          doctorUserId: job.user_id ?? null,
+          eventType: doctorEvent,
+          channel: 'email',
+          status: 'failed',
+          provider: route.primary,
+          providerErrorCode: sanitizeProviderError(message),
+          attempts: job.attempts + 1,
+        });
+      }
       results.push({
         id: job.id,
         job_type: job.job_type,
@@ -677,8 +844,10 @@ async function handle(request: Request, runtimeEnv: RuntimeEnv, dryRunOverride?:
     safe_mode: envSnapshot.safeMode,
     enqueued,
     nurturing_enqueued: nurturingEnqueued,
+    doctor_reminders_dispatched: doctorRemindersDispatched,
     processed: results.length,
     sent: results.filter((result) => result.status === 'sent' || result.status === 'qa_rerouted').length,
+    expired: results.filter((result) => result.status === 'expired').length,
     suppressed: results.filter(
       (result) =>
         result.status === 'suppressed' ||

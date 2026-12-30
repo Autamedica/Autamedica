@@ -68,6 +68,7 @@ export type PublicDoctorAvailabilitySlot = {
   start_time: string;
   end_time: string;
   slot_duration?: number | null;
+  updated_at?: string | null;
 };
 
 export type SchemaOpeningHoursSpecification = {
