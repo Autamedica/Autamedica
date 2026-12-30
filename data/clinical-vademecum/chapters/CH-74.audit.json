@@ -1,0 +1,765 @@
+{
+  "chapter_id": "CH-74",
+  "completed_at": "2026-12-30T01:00:55.628543+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 74 (Farmacología ocular, pp. PDF 2718-2759, Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano; con referencias cruzadas explícitas a Caps. 11, 14, 25, 29, 42, 43, 44, 50, 57, 60, 61, 62): inventario real congelado desde 0 previos en 35 principios activos primarios nuevos (9 con dosis adulta numérica en Goodman 14e [Bimatoprost, Homatropina, Ciclopentolato, Tropicamida, Acetónido de fluocinolona, Pegaptanib, Aflibercept, Ranibizumab, Brolucizumab], 20 con NULL en Goodman rellenados estrictamente desde etiquetas monoterapia de openFDA con set_id/fecha verificados [Latanoprost, Travoprost, Tafluprost, Latanoprosteno bunod, Dorzolamida, Brinzolamida, Netarsudil, Levobunolol, Nafazolina, Tetrahidrozolina, Difluprednato, Fluorometolona, Etabonato de loteprednol, Bromfenaco, Nepafenaco, Lifitegrast, Cenegermin, Besifloxacina, Natamicina, Verteporfina], y 6 bloqueados explícitamente en NULL por carecer de dosis numérica en Goodman y de etiqueta monoterapia activa en openFDA/DailyMed [Ripasudil, Lodoxamida, Ocriplasmina, Hidroxianfetamina, Antazolina, Propamidina]), 6 familias nuevas (FAM-ANALOGOS-PROSTAGLANDINAS-OCULARES, FAM-INHIBIDORES-RHO-CINASA, FAM-CORTICOESTEROIDES-OFTALMICOS, FAM-INHIBIDORES-LFA1-OCULARES, FAM-ANTAGONISTAS-VEGF-OCULARES, FAM-TERAPIA-FOTODINAMICA-OCULAR; reutilizando sin modificar familias existentes de CH-11/14/29/42/43/44/57/61), 45 interacciones clasificadas con las seis etiquetas de acción médica (#1431: 4 NO DAR, 12 EVITAR, 6 NO SIRVE, 4 AJUSTAR DOSIS, 4 SEPARAR HORARIOS, 15 VIGILAR; condición en la misma línea y mapeo documentado a severity_tier), 20 reglas de contexto paciente, 18 RAM (incluidos efectos oculares de fármacos sistémicos citados en pp. 2748-2749) y 12 alternativas terapéuticas justificadas. Todo lo nuevo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx, dose gate intacto).",
+  "merge_stats": {
+    "families.json": {
+      "added": 6,
+      "updated": 0,
+      "total_in_table": 170
+    },
+    "active_ingredients.json": {
+      "added": 35,
+      "updated": 0,
+      "total_in_table": 703
+    },
+    "interactions.json": {
+      "added": 45,
+      "updated": 0,
+      "total_in_table": 1155
+    },
+    "patient_context_rules.json": {
+      "added": 20,
+      "updated": 0,
+      "total_in_table": 574
+    },
+    "adverse_reactions.json": {
+      "added": 18,
+      "updated": 0,
+      "total_in_table": 392
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 256
+    }
+  },
+  "issue_ref": "#1471",
+  "action_classification_ref": "#1431",
+  "action_label_severity_mapping": {
+    "NO DAR": "contraindicated",
+    "EVITAR": "major_action_required",
+    "NO SIRVE": "major_action_required",
+    "AJUSTAR DOSIS": "major_action_required",
+    "SEPARAR HORARIOS": "moderate_monitor",
+    "VIGILAR": "moderate_monitor"
+  },
+  "action_label_counts": {
+    "NO DAR": 4,
+    "EVITAR": 12,
+    "AJUSTAR DOSIS": 4,
+    "VIGILAR": 15,
+    "NO SIRVE": 6,
+    "SEPARAR HORARIOS": 4
+  },
+  "action_label_interactions": [
+    {
+      "interaction_id": "INT-CH74-001",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — riesgo de bloqueo AV completo, bradicardia grave e insuficiencia cardiaca por absorción sistémica de levobunolol; sustituir por latanoprost o CAI tópico.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-002",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — el bloqueo β2 tras absorción nasolagrimal desencadena broncoespasmo y antagoniza el rescate broncodilatador; cambiar a latanoprost o betaxolol β1-selectivo solo si no hay alternativa.",
+      "source_pages": "2726-2727, 2736-2737, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-003",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — limitar a 1 gota/día o cambiar a latanoprost por bloqueo β sistémico aditivo (bradicardia/hipotensión) y menor efecto adicional sobre la PIO.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-004",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — riesgo de bradicardia sinusal grave, pausas sinusales y bloqueo AV por sinergia depresora nodal; salvo ausencia de alternativa, sustituir por análogo de prostaglandinas.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-005",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — frecuencia cardiaca y conducción AV (ECG) por bradicardia aditiva tras absorción nasolagrimal de levobunolol; instruir oclusión del punto lagrimal 2 min.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-006",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — riesgo de bradicardia grave e hipertensión de rebote al suspender clonidina; si ya coexisten, retirar primero el betabloqueante antes de descender clonidina.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-007",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — el bloqueo β2 sistémico por colirio puede atenuar la respuesta a adrenalina en anafilaxia y causar hipertensión refleja con bradicardia; en alérgicos graves preferir latanoprost.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-008",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — glucemia capilar frecuente y sudoración porque la absorción sistémica de levobunolol enmascara taquicardia/temblor de hipoglucemia y prolonga su recuperación.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-009",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — glucemia capilar por riesgo de enmascaramiento de taquicardia/temblor durante hipoglucemia inducida por sulfonilureas; aplicar oclusión nasolagrimal 2 min.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-010",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — frecuencia cardiaca, presión arterial y fatiga por posible incremento de bloqueo β sistémico al inhibir CYP2D6; aplicar oclusión nasolagrimal 2 min o cambiar a latanoprost.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-011",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — frecuencia cardiaca y presión arterial por inhibición potente de CYP2D6 que potencia el bloqueo β sistémico; usar oclusión nasolagrimal 2 min o cambiar a latanoprost.",
+      "source_pages": "2726-2727, 2736, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-012",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — combinar dos análogos PGF2α no suma eficacia y puede reducir paradójicamente la baja de PIO; dejar un solo análogo FP o asociar otra clase (β-bloqueante, CAI, α2 o ROCK).",
+      "source_pages": "2736-2737"
+    },
+    {
+      "interaction_id": "INT-CH74-013",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — duplicar dos análogos PGF2α puede disminuir el efecto hipotensor sobre la PIO y aumenta hiperemia/atrofia orbitaria; usar un solo análogo FP y combinar otra clase.",
+      "source_pages": "2736-2737"
+    },
+    {
+      "interaction_id": "INT-CH74-014",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — coadministrar dos análogos de prostaglandinas no aumenta la caída de PIO y puede empeorarla; mantener solo un análogo FP y escalar a otra clase antiglaucomatosa.",
+      "source_pages": "2736-2737"
+    },
+    {
+      "interaction_id": "INT-CH74-015",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — latanoprosteno bunod ya libera ácido de latanoprost; coadministrarlo con latanoprost duplica la exposición FP y puede reducir la eficacia hipotensora.",
+      "source_pages": "2736-2737"
+    },
+    {
+      "interaction_id": "INT-CH74-016",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — espaciar al menos 5 minutos entre la instilación de latanoprost y netarsudil para evitar lavado lagrimal (o emplear la combinación fija latanoprost/netarsudil).",
+      "source_pages": "2726, 2739"
+    },
+    {
+      "interaction_id": "INT-CH74-017",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — presión intraocular seriada porque los glucocorticoides oftálmicos elevan la PIO (hasta 90% con antecedente familiar de glaucoma) y antagonizan el control hipotensor.",
+      "source_pages": "2736-2737, 2744"
+    },
+    {
+      "interaction_id": "INT-CH74-018",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — duplicación terapéutica sobre la misma anhidrasa carbónica II ciliar sin beneficio adicional de PIO y con mayor irritación ocular; dejar un solo CAI tópico.",
+      "source_pages": "2738-2739"
+    },
+    {
+      "interaction_id": "INT-CH74-019",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — asociar CAI tópico y oral aporta escaso descenso adicional de PIO frente a mayor riesgo de acidosis metabólica, hipopotasemia, parestesias y nefrolitiasis; si se usa acetazolamida sistémica, suspender dorzolamida.",
+      "source_pages": "2726-2727, 2738-2740"
+    },
+    {
+      "interaction_id": "INT-CH74-020",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — riesgo de acidosis metabólica, hipopotasemia, parestesias y nefrolitiasis por inhibición sistémica aditiva de anhidrasa carbónica sin ganancia real de PIO; suspender brinzolamida si se inicia acetazolamida.",
+      "source_pages": "2726-2727, 2738-2740"
+    },
+    {
+      "interaction_id": "INT-CH74-021",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — evitar dosis altas antiinflamatorias de salicilatos (>1-2 g/día) o sustituir el analgésico durante uso de dorzolamida por riesgo de acidosis metabólica y toxicidad por salicilatos.",
+      "source_pages": "2726-2727, 2738"
+    },
+    {
+      "interaction_id": "INT-CH74-022",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — evitar dosis altas de salicilatos (mantener solo dosis antiagregante baja si indicada) durante uso de brinzolamida por riesgo de alteraciones ácido-base y toxicidad por salicilatos.",
+      "source_pages": "2726-2727, 2738"
+    },
+    {
+      "interaction_id": "INT-CH74-023",
+      "action_label": "AJUSTAR DOSIS",
+      "severity_tier": "major_action_required",
+      "action_now": "AJUSTAR DOSIS — no exceder 1 gota cada 8 h (o cambiar a dorzolamida) y aplicar oclusión nasolagrimal 2 min porque los inhibidores potentes de CYP3A4 elevan la exposición sistémica de brinzolamida.",
+      "source_pages": "2726-2728, 2738"
+    },
+    {
+      "interaction_id": "INT-CH74-024",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — espaciar al menos 5 minutos entre la instilación de dorzolamida y timolol (o usar la combinación fija dorzolamida 2%/timolol 0.5%) para evitar lavado precorneal.",
+      "source_pages": "2726, 2738-2739"
+    },
+    {
+      "interaction_id": "INT-CH74-025",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — espaciar al menos 10 minutos entre brinzolamida suspensión oftálmica y brimonidina (o usar la combinación fija brinzolamida/brimonidina) para evitar lavado precorneal.",
+      "source_pages": "2726, 2738-2739"
+    },
+    {
+      "interaction_id": "INT-CH74-026",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — riesgo de crisis hipertensiva aguda por potenciación adrenérgica tras absorción nasolagrimal de nafazolina; sustituir por lágrimas artificiales sin vasoconstrictor.",
+      "source_pages": "2726-2727, 2735"
+    },
+    {
+      "interaction_id": "INT-CH74-027",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — riesgo de crisis hipertensiva y arritmias por absorción nasolagrimal del simpaticomimético α; indicar lágrimas artificiales sin vasoconstrictor.",
+      "source_pages": "2726-2727, 2735-2736"
+    },
+    {
+      "interaction_id": "INT-CH74-028",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — los tricíclicos potencian el efecto presor de nafazolina tras absorción nasolagrimal con riesgo de hipertensión y arritmias; usar lubricante ocular sin vasoconstrictor.",
+      "source_pages": "2726-2727, 2735"
+    },
+    {
+      "interaction_id": "INT-CH74-029",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — potenciación presora y riesgo de hipertensión/arritmias por absorción nasolagrimal del descongestivo α; preferir lágrimas artificiales o antihistamínico tópico.",
+      "source_pages": "2726-2727, 2735-2736"
+    },
+    {
+      "interaction_id": "INT-CH74-030",
+      "action_label": "NO SIRVE",
+      "severity_tier": "major_action_required",
+      "action_now": "NO SIRVE — el bloqueo α1 sistémico antagoniza la vasoconstricción conjuntival de nafazolina y favorece congestión de rebote; usar lubricante ocular o antihistamínico tópico.",
+      "source_pages": "2735"
+    },
+    {
+      "interaction_id": "INT-CH74-031",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — signos de ataque agudo de glaucoma de ángulo cerrado, sequedad ocular intensa y delirio anticolinérgico; aplicar oclusión nasolagrimal 2 min y evaluar cámara anterior.",
+      "source_pages": "2719, 2722, 2726-2727, 2735-2736"
+    },
+    {
+      "interaction_id": "INT-CH74-032",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — cierre angular, visión borrosa prolongada (1-3 días), ojo seco y toxicidad anticolinérgica central; comprimir saco lagrimal tras cada gota.",
+      "source_pages": "2719, 2722, 2726-2727, 2735-2736"
+    },
+    {
+      "interaction_id": "INT-CH74-033",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — ojo seco, midriasis prolongada y riesgo de glaucoma de ángulo cerrado en ángulos estrechos por carga anticolinérgica aditiva; comprimir punto lagrimal 2 min.",
+      "source_pages": "2719, 2722, 2735-2736"
+    },
+    {
+      "interaction_id": "INT-CH74-034",
+      "action_label": "NO DAR",
+      "severity_tier": "contraindicated",
+      "action_now": "NO DAR — los corticoides tópicos empeoran gravemente la queratitis micótica, favorecen invasión estromal profunda y elevan el riesgo de perforación corneal y endoftalmitis.",
+      "source_pages": "2732-2733, 2744"
+    },
+    {
+      "interaction_id": "INT-CH74-035",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — no iniciar corticoide tópico en úlcera corneal bacteriana hasta confirmar control microbiológico tras varios días de antibiótico efectivo y bajo vigilancia estrecha.",
+      "source_pages": "2729-2730, 2744"
+    },
+    {
+      "interaction_id": "INT-CH74-036",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — contraindicado en queratitis epitelial herpética activa por replicación viral; reservar solo para queratitis disciforme/endotelial inmunitaria bajo cobertura antiviral y control oftalmológico.",
+      "source_pages": "2732, 2742, 2744"
+    },
+    {
+      "interaction_id": "INT-CH74-037",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — integridad del epitelio corneal en controles seriados porque combinar AINE tópico y corticoide tópico retrasa la cicatrización y eleva el riesgo de melting/perforación corneal estéril.",
+      "source_pages": "2744"
+    },
+    {
+      "interaction_id": "INT-CH74-038",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — epitelio y espesor corneal en controles seriados por mayor riesgo de retraso cicatrizal, reblandecimiento (melting) y perforación corneal estéril al asociar AINE y esteroide tópico.",
+      "source_pages": "2744"
+    },
+    {
+      "interaction_id": "INT-CH74-039",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — sangrado ocular posquirúrgico (hifema, hemorragia conjuntival) por efecto antiplaquetario local de AINE tópico en cirugía oftálmica de pacientes anticoagulados.",
+      "source_pages": "2744"
+    },
+    {
+      "interaction_id": "INT-CH74-040",
+      "action_label": "SEPARAR HORARIOS",
+      "severity_tier": "moderate_monitor",
+      "action_now": "SEPARAR HORARIOS — espaciar al menos 15 minutos entre cenegermin y otros colirios oftálmicos (pomadas al final) para evitar lavado del rhNGF y vigilar retraso epitelial por esteroides.",
+      "source_pages": "2726, 2753"
+    },
+    {
+      "interaction_id": "INT-CH74-041",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar coadministración durante los 5 días posteriores a verteporfina por fotosensibilización aditiva con riesgo de quemaduras cutáneas y oculares graves.",
+      "source_pages": "2751"
+    },
+    {
+      "interaction_id": "INT-CH74-042",
+      "action_label": "EVITAR",
+      "severity_tier": "major_action_required",
+      "action_now": "EVITAR — evitar fluoroquinolonas sistémicas durante los 5 días posteriores a verteporfina por fotosensibilización aditiva; si no puede diferirse, fotoprotección estricta.",
+      "source_pages": "2751"
+    },
+    {
+      "interaction_id": "INT-CH74-043",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — eficacia de la oclusión fototrombótica y riesgo de hemorragia coroidea/subretiniana porque verteporfina actúa mediante daño endotelial y trombosis vascular local.",
+      "source_pages": "2751"
+    },
+    {
+      "interaction_id": "INT-CH74-044",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — INR terapéutico y signos de hemorragia subconjuntival o vítrea tras inyección intravítrea; no suspender warfarina de alto riesgo tromboembólico de forma rutinaria.",
+      "source_pages": "2751-2752"
+    },
+    {
+      "interaction_id": "INT-CH74-045",
+      "action_label": "VIGILAR",
+      "severity_tier": "moderate_monitor",
+      "action_now": "VIGILAR — signos de hemorragia ocular local posinyección y síntomas neurológicos agudos sin suspender antiagregación coronaria necesaria (anti-VEGF conlleva riesgo de ACV).",
+      "source_pages": "2751-2752"
+    }
+  ],
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 74: Farmacología ocular",
+    "authors": "Upneet K. Bains; Zeba A. Syed; Jeffrey D. Henderer; Christopher J. Rapuano",
+    "pages_pdf": "2718-2759",
+    "page_count": 42,
+    "tables_audited": [
+      "Cuadro 74-1 (p. 2720)",
+      "Cuadro 74-2 (p. 2723)",
+      "Cuadro 74-3 (p. 2726)",
+      "Cuadro 74-4 (pp. 2729-2730)",
+      "Cuadro 74-5 (p. 2731)",
+      "Cuadro 74-6 (p. 2733)",
+      "Cuadro 74-7 (pp. 2734-2736)",
+      "Cuadro 74-8 (p. 2736, tabla en imagen verificada)",
+      "Cuadro 74-9 (p. 2738)",
+      "Cuadro 74-10 (p. 2739)",
+      "Cuadro 74-11 (p. 2742)",
+      "Cuadro 74-12 (pp. 2742-2743)",
+      "Cuadro 74-13 (p. 2745)",
+      "Cuadro 74-14 (p. 2747)",
+      "Cuadro 74-15 (p. 2751)",
+      "Cuadro 74-16 (p. 2754)"
+    ],
+    "page_allocation_note": "De las 42 páginas PDF, 11 págs cubren anatomía ocular, barreras hematooculares, farmacocinética tópica y drenaje nasolagrimal (pp. 2718-2728), 6 págs quimioterapia antimicrobiana ocular (pp. 2728-2734), 8 págs fármacos autonómicos, prostanoides, CAI, inhibidores ROCK, glaucoma, uveítis, estrabismo y miopía (pp. 2734-2741), 5 págs antiinflamatorios, inmunomoduladores y antimitóticos (pp. 2741-2746), 3 págs cirugía oftálmica y toxicidad ocular de fármacos sistémicos (pp. 2746-2749), 4 págs diagnóstico, anti-VEGF, terapia fotodinámica, anestesia, ojo seco y córnea neurotrófica (pp. 2749-2753), 4 págs vitamina A/ciclo visual (pp. 2753-2757) y 3 págs bibliografía (pp. 2757-2759). El inventario real congelado asciende a 35 principios activos primarios nuevos y 45 interacciones frente a la estimación paramétrica previa +22/+28 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 22,
+      "interactions": 28,
+      "note": "Estimación previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 0,
+      "active_ingredients": 0,
+      "interactions": 0,
+      "patient_context_rules": 0,
+      "adverse_reactions": 0,
+      "therapeutic_alternatives": 0
+    },
+    "new_added_ch74": {
+      "families": 6,
+      "active_ingredients": 35,
+      "interactions": 45,
+      "patient_context_rules": 20,
+      "adverse_reactions": 18,
+      "therapeutic_alternatives": 12
+    },
+    "frozen_total_ch74": {
+      "families": 6,
+      "active_ingredients": 35,
+      "interactions": 45,
+      "patient_context_rules": 20,
+      "adverse_reactions": 18,
+      "therapeutic_alternatives": 12
+    }
+  },
+  "dosing_breakdown_new_35": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-BIMATOPROST",
+        "inn_es": "Bimatoprost",
+        "source_pages": "2736-2737"
+      },
+      {
+        "drug_id": "DRG-HOMATROPINA",
+        "inn_es": "Homatropina",
+        "source_pages": "2722, 2724, 2735-2736, 2740"
+      },
+      {
+        "drug_id": "DRG-CICLOPENTOLATO",
+        "inn_es": "Ciclopentolato",
+        "source_pages": "2722, 2724, 2735-2736, 2740"
+      },
+      {
+        "drug_id": "DRG-TROPICAMIDA",
+        "inn_es": "Tropicamida",
+        "source_pages": "2722, 2724, 2735-2736, 2740-2741"
+      },
+      {
+        "drug_id": "DRG-FLUOCINOLONA",
+        "inn_es": "Acetónido de fluocinolona",
+        "source_pages": "2743-2744"
+      },
+      {
+        "drug_id": "DRG-PEGAPTANIB",
+        "inn_es": "Pegaptanib",
+        "source_pages": "2751"
+      },
+      {
+        "drug_id": "DRG-AFLIBERCEPT",
+        "inn_es": "Aflibercept",
+        "source_pages": "2725, 2751-2752"
+      },
+      {
+        "drug_id": "DRG-RANIBIZUMAB",
+        "inn_es": "Ranibizumab",
+        "source_pages": "2725, 2751-2752"
+      },
+      {
+        "drug_id": "DRG-BROLUCIZUMAB",
+        "inn_es": "Brolucizumab",
+        "source_pages": "2751-2752"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-LATANOPROST",
+        "inn_es": "Latanoprost",
+        "label_drug": "Latanoprost Ophthalmic Solution 0.005%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2728, 2736-2737 (Cuadro 74-8 indica solución al 0.005% y dosificación c/24h sin especificar cantidad de gotas)",
+        "set_id": "113abcc6-6e5c-4a57-ad6a-d69508ee990e",
+        "effective_date": "2024-11-29",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:113abcc6-6e5c-4a57-ad6a-d69508ee990e"
+      },
+      {
+        "drug_id": "DRG-TRAVOPROST",
+        "inn_es": "Travoprost",
+        "label_drug": "Travoprost Ophthalmic Solution, 0.004%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2736-2737 (Cuadro 74-8 indica solución al 0.004% sin pauta numérica de gotas)",
+        "set_id": "00dc284f-fd96-423b-bb8f-b90ee13439bf",
+        "effective_date": "2026-01-15",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:00dc284f-fd96-423b-bb8f-b90ee13439bf"
+      },
+      {
+        "drug_id": "DRG-TAFLUPROST",
+        "inn_es": "Tafluprost",
+        "label_drug": "Tafluprost Ophthalmic Solution 0.0015%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2736-2737 (Cuadro 74-8 indica solución al 0.0015% monodosis sin pauta numérica de gotas)",
+        "set_id": "5d766054-d13f-462c-bf8a-6462e56ca097",
+        "effective_date": "2026-12-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:5d766054-d13f-462c-bf8a-6462e56ca097"
+      },
+      {
+        "drug_id": "DRG-LATANOPROSTENO-BUNOD",
+        "inn_es": "Latanoprosteno bunod",
+        "label_drug": "Latanoprostene Bunod Ophthalmic Solution, 0.024%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2736-2737 (Cuadro 74-8 indica solución al 0.024% sin pauta numérica de gotas)",
+        "set_id": "1beedfbd-5e2b-4ab1-ab8e-8320e69af1ea",
+        "effective_date": "2025-05-02",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1beedfbd-5e2b-4ab1-ab8e-8320e69af1ea"
+      },
+      {
+        "drug_id": "DRG-DORZOLAMIDA",
+        "inn_es": "Dorzolamida",
+        "label_drug": "Dorzolamide Hydrochloride Ophthalmic Solution 2%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2738 (Cuadro 74-9 indica solución al 2% sin número de gotas ni frecuencia)",
+        "set_id": "0246463c-6c24-4611-8e22-2d5254ace66a",
+        "effective_date": "2026-01-09",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0246463c-6c24-4611-8e22-2d5254ace66a"
+      },
+      {
+        "drug_id": "DRG-BRINZOLAMIDA",
+        "inn_es": "Brinzolamida",
+        "label_drug": "Azopt (brinzolamide ophthalmic suspension 1%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2738 (Cuadro 74-9 indica suspensión al 1% sin número de gotas ni frecuencia)",
+        "set_id": "0afb6589-51ba-432c-aed1-20a12d5d3455",
+        "effective_date": "2023-11-24",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0afb6589-51ba-432c-aed1-20a12d5d3455"
+      },
+      {
+        "drug_id": "DRG-NETARSUDIL",
+        "inn_es": "Netarsudil",
+        "label_drug": "Rhopressa (netarsudil ophthalmic solution 0.02%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2739 (Cuadro 74-10 indica solución al 0.02% sin número de gotas ni frecuencia)",
+        "set_id": "7d4f0e3a-5b86-4c43-982a-813b22ae7e22",
+        "effective_date": "2026-01-20",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:7d4f0e3a-5b86-4c43-982a-813b22ae7e22"
+      },
+      {
+        "drug_id": "DRG-LEVOBUNOLOL",
+        "inn_es": "Levobunolol",
+        "label_drug": "Levobunolol Hydrochloride Ophthalmic Solution 0.5%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2736 (Cuadro 74-7 indica solución al 0.5% sin número de gotas ni frecuencia)",
+        "set_id": "5ab1efbe-530b-4787-b40a-c7dbf18161e1",
+        "effective_date": "2024-07-24",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:5ab1efbe-530b-4787-b40a-c7dbf18161e1"
+      },
+      {
+        "drug_id": "DRG-NAFAZOLINA",
+        "inn_es": "Nafazolina",
+        "label_drug": "AquaEase Eye Drops (naphazoline hydrochloride ophthalmic solution)",
+        "product_type": "HUMAN OTC DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2735 (Cuadro 74-7 indica solución al 0.1% sin número de gotas ni frecuencia)",
+        "set_id": "624387a8-ef71-f994-e063-6294a90a8f2a",
+        "effective_date": "2026-12-10",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:624387a8-ef71-f994-e063-6294a90a8f2a"
+      },
+      {
+        "drug_id": "DRG-TETRAHIDROZOLINA",
+        "inn_es": "Tetrahidrozolina",
+        "label_drug": "Redness Reliever Eye Drops (tetrahydrozoline hydrochloride 0.05%)",
+        "product_type": "HUMAN OTC DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2735-2736 (Cuadro 74-7 indica solución al 0.05% sin número de gotas ni frecuencia)",
+        "set_id": "44e95d70-f633-1e4e-e063-6294a90a9f21",
+        "effective_date": "2026-12-21",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:44e95d70-f633-1e4e-e063-6294a90a9f21"
+      },
+      {
+        "drug_id": "DRG-DIFLUPREDNATO",
+        "inn_es": "Difluprednato",
+        "label_drug": "Difluprednate Ophthalmic Emulsion 0.05%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2742 (Cuadro 74-11 indica emulsión al 0.05% sin número de gotas ni frecuencia)",
+        "set_id": "054ca798-454a-41cc-9d08-97bb8bef5620",
+        "effective_date": "2025-02-08",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:054ca798-454a-41cc-9d08-97bb8bef5620"
+      },
+      {
+        "drug_id": "DRG-FLUOROMETOLONA",
+        "inn_es": "Fluorometolona",
+        "label_drug": "Fluorometholone Ophthalmic Suspension 0.1%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2742 (Cuadro 74-11 indica suspensión 0.1%/0.25% y pomada 0.1% sin pauta numérica)",
+        "set_id": "af59c420-789d-4c05-b3fc-c3f855bcac24",
+        "effective_date": "2023-12-01",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:af59c420-789d-4c05-b3fc-c3f855bcac24"
+      },
+      {
+        "drug_id": "DRG-LOTEPREDNOL",
+        "inn_es": "Etabonato de loteprednol",
+        "label_drug": "Loteprednol Etabonate Ophthalmic Suspension 0.5%",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2728, 2742 (Cuadro 74-11 indica suspensiones/geles/pomada sin pauta numérica)",
+        "set_id": "08a091a8-748f-acc4-e063-6394a90af4bc",
+        "effective_date": "2023-10-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:08a091a8-748f-acc4-e063-6394a90af4bc"
+      },
+      {
+        "drug_id": "DRG-BROMFENACO",
+        "inn_es": "Bromfenaco",
+        "label_drug": "Bromfenac Ophthalmic Solution",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2744 (menciona aprobación FDA como AINE tópico poscataratas sin cifra posológica)",
+        "set_id": "08a0591e-6cb3-30ce-e063-6394a90a33fb",
+        "effective_date": "2023-10-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:08a0591e-6cb3-30ce-e063-6394a90a33fb"
+      },
+      {
+        "drug_id": "DRG-NEPAFENACO",
+        "inn_es": "Nepafenaco",
+        "label_drug": "ILEVRO (nepafenac ophthalmic suspension 0.3%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2744 (menciona aprobación FDA como AINE tópico poscataratas sin cifra posológica)",
+        "set_id": "10f411d3-a81e-074a-e063-6294a90ab547",
+        "effective_date": "2026-04-01",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:10f411d3-a81e-074a-e063-6294a90ab547"
+      },
+      {
+        "drug_id": "DRG-LIFITEGRAST",
+        "inn_es": "Lifitegrast",
+        "label_drug": "Xiidra (lifitegrast ophthalmic solution 5%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2745, 2752-2753 (Cuadro 74-13 indica solución al 5% monodosis sin número de gotas ni intervalo)",
+        "set_id": "1a914080-a3c0-44be-b601-0ae3160e77eb",
+        "effective_date": "2024-11-21",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:1a914080-a3c0-44be-b601-0ae3160e77eb"
+      },
+      {
+        "drug_id": "DRG-CENEGERMIN",
+        "inn_es": "Cenegermin",
+        "label_drug": "OXERVATE (cenegermin-bkbj ophthalmic solution 20 mcg/mL)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2753 (describe aprobación FDA 2018 para queratopatía neurotrófica sin cifra posológica)",
+        "set_id": "89e4bfec-d710-40ed-8885-5d13ba46b1cd",
+        "effective_date": "2026-10-11",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:89e4bfec-d710-40ed-8885-5d13ba46b1cd"
+      },
+      {
+        "drug_id": "DRG-BESIFLOXACINA",
+        "inn_es": "Besifloxacina",
+        "label_drug": "Besivance (besifloxacin ophthalmic suspension 0.6%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2729 (Cuadro 74-4 indica suspensión al 0.6% sin pauta numérica de gotas)",
+        "set_id": "80bf4981-4f86-4d25-83a5-7d5dfe0b22e0",
+        "effective_date": "2026-07-23",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:80bf4981-4f86-4d25-83a5-7d5dfe0b22e0"
+      },
+      {
+        "drug_id": "DRG-NATAMICINA",
+        "inn_es": "Natamicina",
+        "label_drug": "NATACYN (natamycin ophthalmic suspension 5%)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2732-2733 (Cuadro 74-6 indica suspensión tópica al 5% sin pauta numérica de gotas)",
+        "set_id": "20ede08c-0d39-dc65-e063-6394a90aa3e0",
+        "effective_date": "2025-10-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:20ede08c-0d39-dc65-e063-6394a90aa3e0"
+      },
+      {
+        "drug_id": "DRG-VERTEPORFINA",
+        "inn_es": "Verteporfina",
+        "label_drug": "Visudyne (verteporfin for injection)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2751 (Cuadro 74-15 indica 2 mg/mL dosificado en función de la superficie corporal sin consignar la cifra 6 mg/m2)",
+        "set_id": "2f0a34ce-3c57-4ac8-b28e-512be807272f",
+        "effective_date": "2023-02-24",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2f0a34ce-3c57-4ac8-b28e-512be807272f"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-RIPASUDIL",
+        "inn_es": "Ripasudil",
+        "goodman_pages": "pp. 2738-2740, 2753",
+        "reason": "Inhibidor de la Rho cinasa 0.4% citado en Goodman 14e (Cuadro 74-10, p. 2739) como no disponible en Estados Unidos sin pauta numérica adulta; HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueado explícitamente en NULL (dose gate intacto)."
+      },
+      {
+        "drug_id": "DRG-LODOXAMIDA",
+        "inn_es": "Lodoxamida",
+        "goodman_pages": "p. 2744",
+        "reason": "Estabilizador de mastocitos oftálmico (lodoxamida trometamina) citado en Goodman 14e p. 2744 sin dosis numérica adulta; HTTP 404 en openFDA y 0 registros activos en DailyMed. Bloqueada explícitamente en NULL (dose gate intacto)."
+      },
+      {
+        "drug_id": "DRG-OCRIPLASMINA",
+        "inn_es": "Ocriplasmina",
+        "goodman_pages": "pp. 2725, 2752",
+        "reason": "Enzima proteolítica intravítrea para tracción vitreomacular citada en Goodman 14e p. 2752 sin cifra posológica numérica; HTTP 404 en openFDA y 0 registros activos en DailyMed (discontinuada en EE. UU.). Bloqueada explícitamente en NULL."
+      },
+      {
+        "drug_id": "DRG-HIDROXIANFETAMINA",
+        "inn_es": "Hidroxianfetamina",
+        "goodman_pages": "pp. 2723, 2735, 2740",
+        "reason": "Simpaticomimético diagnóstico (solución al 1% para síndrome de Horner) sin cifra posológica de gotas en Goodman 14e; HTTP 404 en openFDA y en DailyMed solo existe combinación fija con tropicamida (Paremyd set_id da8a8a19-ac1b-4160-aac4-c4c57598eb5d), sin etiqueta de monoterapia. Bloqueada explícitamente en NULL."
+      },
+      {
+        "drug_id": "DRG-ANTAZOLINA",
+        "inn_es": "Antazolina",
+        "goodman_pages": "p. 2744",
+        "reason": "Antihistamínico H1 citado en Goodman 14e p. 2744 como no disponible en Estados Unidos (solo en combinación con nafazolina), sin dosis numérica adulta; sin etiqueta oftálmica en openFDA y 0 registros en DailyMed. Bloqueada en NULL."
+      },
+      {
+        "drug_id": "DRG-PROPAMIDINA",
+        "inn_es": "Propamidina",
+        "goodman_pages": "pp. 2733-2734",
+        "reason": "Diamidina aromática (isetionato de propamidina) para queratitis por Acanthamoeba citada en Goodman 14e p. 2733 como no disponible comercialmente en Estados Unidos sin dosis numérica adulta; HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL."
+      }
+    ]
+  },
+  "excluded_or_cross_chapter_compounds": {
+    "already_loaded_in_other_chapters_reused": [
+      "Antiglaucomatosos/autonómicos: DRG-TIMOLOL, DRG-BETAXOLOL, DRG-CARTEOLOL, DRG-BRIMONIDINA, DRG-APRACLONIDINA, DRG-FENILEFRINA (CH-14); DRG-ACETAZOLAMIDA, DRG-METAZOLAMIDA, DRG-MANITOL, DRG-GLICERINA (CH-29); DRG-ATROPINA (CH-11)",
+      "Corticoides: DRG-DEXAMETASONA, DRG-PREDNISOLONA, DRG-PREDNISONA, DRG-METILPREDNISOLONA, DRG-TRIAMCINOLONA, DRG-BETAMETASONA (CH-50)",
+      "AINEs: DRG-FLURBIPROFENO, DRG-KETOROLACO, DRG-DICLOFENACO, DRG-INDOMETACINA (CH-42)",
+      "Antialérgicos/inmunomoduladores: DRG-OLOPATADINA, DRG-KETOTIFENO, DRG-EMEDASTINA, DRG-BEPOTASTINA, DRG-AZELASTINA, DRG-ALCAFTADINA, DRG-EPINASTINA (CH-43); DRG-CROMOGLICATO-SODICO, DRG-NEDOCROMIL, DRG-DUPILUMAB (CH-44); DRG-CICLOSPORINA (CH-39)",
+      "Antiinfecciosos: DRG-AZITROMICINA, DRG-ERITROMICINA, DRG-CLORANFENICOL, DRG-DOXICICLINA, DRG-TETRACICLINA, DRG-MINOCICLINA, DRG-CLINDAMICINA, DRG-CLARITROMICINA (CH-60); DRG-CIPROFLOXACINA, DRG-MOXIFLOXACINA, DRG-OFLOXACINA, DRG-LEVOFLOXACINA, DRG-GATIFLOXACINA, DRG-SULFACETAMIDA, DRG-SULFADIAZINA, DRG-COTRIMOXAZOL (CH-57); DRG-GENTAMICINA, DRG-TOBRAMICINA, DRG-POLIMIXINA-B (CH-59); DRG-BACITRACINA (CH-58); DRG-FLUCONAZOL, DRG-ITRACONAZOL, DRG-KETOCONAZOL, DRG-VORICONAZOL (CH-61); DRG-ACICLOVIR, DRG-VALACICLOVIR (CH-62); DRG-ETAMBUTOL, DRG-RIFAMPICINA (CH-65)",
+      "Anestésicos y sistémicos con toxicidad ocular: DRG-PROPARACAINA, DRG-TETRACAINA, DRG-LIDOCAINA, DRG-BUPIVACAINA, DRG-COCAINA (CH-25); DRG-KETAMINA (CH-24); DRG-AMIODARONA (CH-34); DRG-SILDENAFIL (CH-35); DRG-TADALAFILO, DRG-VARDENAFIL (CH-49); DRG-ETANOL (CH-27)"
+    ],
+    "other_primary_chapters_pending": [
+      "Pilocarpina, Carbacol, Acetilcolina, Escopolamina -> CH-11 (agonistas y antagonistas muscarínicos)",
+      "Ecotiofato -> CH-12 (inhibidores anticolinesterásicos; CH-74 p. 2739 remite explícitamente a cap. 12)",
+      "Toxina botulínica tipo A (onabotulinumtoxinA, abobotulinumtoxinA, prabotulinumtoxinA, incobotulinumtoxinA) -> CH-13",
+      "Clorpromazina, Tioridazina -> CH-19 (efectos corneales/pigmentarios sistémicos, p. 2749)",
+      "Topiramato (glaucoma agudo de ángulo cerrado por derrame coroideo), Vigabatrina (constricción campimétrica permanente) -> CH-20 (p. 2748)",
+      "Feniramina -> CH-43 (citada en p. 2744 solo en combinación con nafazolina)",
+      "Anfotericina B, Miconazol -> CH-61 (CH-74 p. 2733 remite explícitamente a cap. 61)",
+      "Trifluridina, Ganciclovir, Valganciclovir, Famciclovir, Foscarnet, Cidofovir -> CH-62 (CH-74 p. 2731 remite explícitamente a cap. 62)",
+      "Rifabutina -> CH-65 (iridociclitis e hipopión con claritromicina o fluconazol, p. 2748)",
+      "Cloroquina, Hidroxicloroquina, Atovacuona, Pirimetamina, Miltefosina -> CH-66/CH-67 (pp. 2728, 2734, 2748-2749 remiten a caps. 66 y 67)",
+      "5-Fluorouracilo, Mitomicina, Cisplatino, Carmustina, Citarabina -> CH-70 (p. 2745 remite a cap. 70)",
+      "Bevacizumab, Interferón α2b -> CH-72 (p. 2752 remite a cap. 72)",
+      "Tamoxifeno -> CH-73 (maculopatía cristalina y cataratas, p. 2748); Isotretinoína -> CH-75 (disfunción grave de Meibomio, p. 2748)"
+    ],
+    "excluded_non_monograph_surgical_diagnostic_or_nutrients": [
+      "Colorantes diagnósticos y medios de contraste: Fluoresceína, Fluorexón, Rosa de bengala, Verde de lisamina, Verde de indocianina, Azul tripán (pp. 2746, 2749-2750)",
+      "Antisépticos quirúrgicos/extemporáneos: Povidona yodada 5%, Ácido hipocloroso, Polihexametileno biguanida, Clorhexidina tópica (pp. 2734, 2746)",
+      "Dispositivos, gases y materiales quirúrgicos: Viscoelásticos (hialuronato, condroitín sulfato, HPMC), cianoacrilato, selladores de fibrina, aire, SF6, C3F8, aceite de silicona, perfluorocarbonos líquidos, trombina intraocular, NaCl hipertónico tópico (pp. 2746-2747, 2753)",
+      "Lubricantes poliméricos/lágrimas artificiales y suplementos nutricionales AREDS/vitamina A (pp. 2752-2757)",
+      "Benoxinato: citado de paso solo en combinación diagnóstica con fluoresceína (p. 2749)"
+    ]
+  },
+  "deferred_cross_chapter_interactions": [
+    "Rifabutina x Claritromicina o Fluconazol -> iridociclitis e hipopión en VIH/MAC (p. 2748) — pendiente PR CH-65",
+    "Ecotiofato x Bloqueantes neuromusculares despolarizantes (succinilcolina) y mióticos — pendiente PR CH-12/CH-13",
+    "Anestésicos despolarizantes en rotura del globo ocular (expulsión de contenido intraocular, p. 2752) — pendiente PR CH-13"
+  ],
+  "migration_file": "supabase/migrations/20261230147100_vademecum_ch74.sql",
+  "governance": {
+    "publication_status": "pending_clinical_approval",
+    "rows_published": 0,
+    "qx_writes": 0,
+    "migration_applied": false,
+    "presentations_modified": false,
+    "patient_faq_modified": false,
+    "dose_gate_intact": true
+  }
+}
