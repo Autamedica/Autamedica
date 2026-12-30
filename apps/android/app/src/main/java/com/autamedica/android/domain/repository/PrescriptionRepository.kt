@@ -1,5 +1,6 @@
 package com.autamedica.android.domain.repository
 
+import com.autamedica.android.domain.model.ArPresentationOption
 import com.autamedica.android.domain.model.CreatePrescriptionRequest
 import com.autamedica.android.domain.model.DEFAULT_PATIENT_SELECTOR_PAGE_SIZE
 import com.autamedica.android.domain.model.DoctorEligibility
@@ -94,6 +95,15 @@ interface PrescriptionRepository {
         query: String,
         limit: Int = 12,
     ): Result<List<VademecumIngredientSuggestion>> = Result.success(emptyList())
+
+    /**
+     * Searches real Argentine Farmalink presentations via the protected backend endpoint
+     * `GET /api/doctors/prescriptions/ar-presentations` without duplicating any catalog in the APK.
+     */
+    suspend fun searchArPresentations(
+        query: String,
+        limit: Int = 15,
+    ): Result<List<ArPresentationOption>> = Result.success(emptyList())
 
     /** Hydrates patient age, allergies, chronic conditions, and active prescriptions across all doctors. */
     suspend fun getPatientActiveTreatmentContext(

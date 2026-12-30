@@ -150,6 +150,18 @@
     <string name="rx_vademecum_sheet_query_error">Não foi possível consultar a ficha clínica.</string>
     <string name="rx_vademecum_sheet_not_found">Não existe uma ficha clínica validada para este medicamento.</string>
     <string name="rx_vademecum_sheet_empty">A ficha clínica não contém dados utilizáveis.</string>
+    <!-- Argentine presentation selector & NO DAR confirmation (issue #1488) -->
+    <string name="rx_ar_search_placeholder">Buscar marca comercial ou princípio ativo…</string>
+    <string name="rx_ar_search_error">Não foi possível consultar as apresentações agora</string>
+    <string name="rx_ar_search_no_results">Nenhuma apresentação encontrada para "%1$s"</string>
+    <string name="rx_ar_pvp_reference_line">Preço ref.: %1$s</string>
+    <string name="rx_ar_pvp_legend">Preço de lista de referência sem cobertura</string>
+    <string name="rx_ar_vademecum_checking">Verificando posologia no vademécum…</string>
+    <string name="rx_ar_quantity_label">Quantidade de embalagens</string>
+    <string name="rx_no_dar_confirm_title">Confirmar emissão com alerta NÃO DAR</string>
+    <string name="rx_no_dar_confirm_body">Foi detectada uma contraindicação NÃO DAR no tratamento do paciente. Confirme explicitamente apenas se decidir emitir sob critério médico.</string>
+    <string name="rx_no_dar_confirm_action">Emitir sob critério médico</string>
+    <string name="rx_no_dar_confirm_cancel">Revisar medicação</string>
     <plurals name="rx_alerts_context_comed_count">
         <item quantity="one">%1$d medicação</item>
         <item quantity="other">%1$d medicações</item>
@@ -185,5 +197,9 @@
     <plurals name="rx_summary_count">
         <item quantity="one">%1$d medicamento</item>
         <item quantity="other">%1$d medicamentos</item>
+    </plurals>
+    <plurals name="rx_ar_quantity_unit">
+        <item quantity="one">%1$d caixa</item>
+        <item quantity="other">%1$d caixas</item>
     </plurals>
 </resources>

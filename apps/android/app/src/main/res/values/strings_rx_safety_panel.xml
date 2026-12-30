@@ -118,6 +118,18 @@
     <string name="rx_flow_add_drug_free_text">Usar "%1$s"</string>
     <string name="rx_flow_drug_no_results">Sin coincidencias en vademécum para "%1$s"</string>
     <string name="rx_flow_drug_search_error">No se pudo consultar el vademécum</string>
+    <!-- Argentine presentation selector & NO DAR confirmation (issue #1488) -->
+    <string name="rx_ar_search_placeholder">Buscar marca comercial o principio activo…</string>
+    <string name="rx_ar_search_error">No se pudieron consultar las presentaciones ahora</string>
+    <string name="rx_ar_search_no_results">Sin presentaciones encontradas para "%1$s"</string>
+    <string name="rx_ar_pvp_reference_line">PVP ref.: %1$s</string>
+    <string name="rx_ar_pvp_legend">Precio de lista de referencia sin cobertura</string>
+    <string name="rx_ar_vademecum_checking">Verificando posología de vademécum…</string>
+    <string name="rx_ar_quantity_label">Cantidad de envases</string>
+    <string name="rx_no_dar_confirm_title">Confirmar emisión con alerta NO DAR</string>
+    <string name="rx_no_dar_confirm_body">Se detectó una contraindicación NO DAR en el tratamiento del paciente. Confirmá explícitamente solo si decidís emitir bajo criterio médico.</string>
+    <string name="rx_no_dar_confirm_action">Emitir bajo criterio médico</string>
+    <string name="rx_no_dar_confirm_cancel">Revisar medicación</string>
     <string name="rx_vademecum_load_more">Ver más resultados</string>
     <string name="rx_vademecum_severity_contraindicated">Contraindicado</string>
     <string name="rx_vademecum_severity_high">Riesgo alto</string>
@@ -185,5 +197,9 @@
     <plurals name="rx_summary_count">
         <item quantity="one">%1$d medicamento</item>
         <item quantity="other">%1$d medicamentos</item>
+    </plurals>
+    <plurals name="rx_ar_quantity_unit">
+        <item quantity="one">%1$d envase</item>
+        <item quantity="other">%1$d envases</item>
     </plurals>
 </resources>
