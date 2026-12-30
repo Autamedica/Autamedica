@@ -241,6 +241,19 @@ const MEDIA_CONNECTION_EVENT_TYPES = new Set([
   'call_quality_summary',
 ])
 
+/**
+ * Mid-call telemetry/media progression events emitted by an already-active session.
+ * These continue an open presence segment even when telemetry intervals exceed
+ * `sessionGapSplitSeconds`, whereas fresh entry events after a gap start a new segment.
+ */
+const CONTINUATION_PRESENCE_EVENT_TYPES = new Set([
+  'ice_state_change',
+  'peer_connected',
+  'first_remote_media',
+  'quality_report',
+  'call_quality_summary',
+])
+
 const PRESENCE_EXIT_EVENT_TYPES = new Set([
   'user_left',
   'participant_left',
@@ -443,6 +456,7 @@ interface NormalizedRoleEvent {
   kind: 'presence' | 'exit'
   role: AttendanceRole | null
   isMedia: boolean
+  isContinuation: boolean
 }
 
 /**
@@ -486,12 +500,17 @@ export function buildRolePresenceIntervals(input: {
         kind,
         role,
         isMedia: MEDIA_CONNECTION_EVENT_TYPES.has(normalizedType),
+        isContinuation: CONTINUATION_PRESENCE_EVENT_TYPES.has(normalizedType),
       })
     }
   }
 
   const sortedEvents = [...dedupedMap.values()].sort(
-    (a, b) => a.atMs - b.atMs || a.callId.localeCompare(b.callId) || a.type.localeCompare(b.type),
+    (a, b) =>
+      a.atMs - b.atMs ||
+      (a.kind === 'exit' ? 1 : 0) - (b.kind === 'exit' ? 1 : 0) ||
+      a.callId.localeCompare(b.callId) ||
+      a.type.localeCompare(b.type),
   )
 
   let unattributedPresenceEvents = 0
@@ -525,6 +544,7 @@ export function buildRolePresenceIntervals(input: {
     endMs: number
     explicitExit: boolean
     hadMediaConnection: boolean
+    isLatestForCallRole: boolean
   }
 
   const draftSegments: DraftSegment[] = []
@@ -543,11 +563,16 @@ export function buildRolePresenceIntervals(input: {
             endMs: ev.atMs,
             explicitExit: false,
             hadMediaConnection: ev.isMedia,
+            isLatestForCallRole: false,
           }
-        } else if (ev.atMs - active.endMs <= gapSplitMs) {
+        } else if (
+          ev.atMs - active.endMs <= gapSplitMs ||
+          (ev.isContinuation && ev.atMs - active.startMs <= MAX_IMPLICIT_CALL_DURATION_MS)
+        ) {
           active.endMs = Math.max(active.endMs, ev.atMs)
           active.hadMediaConnection = active.hadMediaConnection || ev.isMedia
         } else {
+          active.isLatestForCallRole = false
           draftSegments.push(active)
           active = {
             callId,
@@ -556,12 +581,14 @@ export function buildRolePresenceIntervals(input: {
             endMs: ev.atMs,
             explicitExit: false,
             hadMediaConnection: ev.isMedia,
+            isLatestForCallRole: false,
           }
         }
       } else if (ev.kind === 'exit') {
         if (active && ev.atMs >= active.startMs) {
           active.endMs = Math.max(active.endMs, ev.atMs)
           active.explicitExit = true
+          active.isLatestForCallRole = false
           draftSegments.push(active)
           active = null
         }
@@ -569,14 +596,15 @@ export function buildRolePresenceIntervals(input: {
     }
 
     if (active) {
+      active.isLatestForCallRole = true
       draftSegments.push(active)
     }
   }
 
-  // First pass: check whether both roles have an unexited segment on the same active call.
+  // First pass: check whether both roles have an unexited latest segment on the same active call.
   const openRolesByCall = new Map<string, Set<AttendanceRole>>()
   for (const seg of draftSegments) {
-    if (seg.explicitExit) continue
+    if (seg.explicitExit || !seg.isLatestForCallRole) continue
     const call = callById.get(seg.callId)
     const callStatus = call?.status.trim().toLowerCase() ?? ''
     if (TERMINAL_CALL_STATUSES.has(callStatus)) continue
@@ -622,7 +650,7 @@ export function buildRolePresenceIntervals(input: {
     let effectiveEndMs = seg.endMs
     let isOpen = false
 
-    if (!seg.explicitExit) {
+    if (!seg.explicitExit && seg.isLatestForCallRole) {
       if (
         callIsTerminal &&
         callEndedMs !== null &&

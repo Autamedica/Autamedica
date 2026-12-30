@@ -1,6 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import {
+  Activity,
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  HelpCircle,
+  Minus,
+  XCircle,
+} from 'lucide-react'
 import { fetchApi } from '@/lib/api-client'
 import { formatDuration } from '@/lib/date-utils'
 import { AdminTimestamp } from './AdminTimestamp'
@@ -64,50 +74,97 @@ interface AdminAttendanceReportView {
 
 type AttendancePeriod = 'today' | '7d' | '30d'
 type QaScope = 'real_only' | 'all' | 'qa_only'
+type StateIconKey =
+  | 'clock'
+  | 'activity'
+  | 'minus'
+  | 'check'
+  | 'alert-triangle'
+  | 'x-circle'
+  | 'alert-circle'
+  | 'help'
 
-const LIVE_STATE_META: Record<AttendanceLiveState, { label: string; badgeClass: string }> = {
+function StateIcon({ icon }: { icon: StateIconKey }) {
+  switch (icon) {
+    case 'clock':
+      return <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'activity':
+      return <Activity className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'check':
+      return <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'alert-triangle':
+      return <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'x-circle':
+      return <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'alert-circle':
+      return <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'help':
+      return <HelpCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'minus':
+    default:
+      return <Minus className="h-3 w-3 shrink-0" aria-hidden="true" />
+  }
+}
+
+const LIVE_STATE_META: Record<
+  AttendanceLiveState,
+  { label: string; badgeClass: string; icon: StateIconKey }
+> = {
   esperando_medico: {
     label: 'Esperando médico',
-    badgeClass: 'bg-sky-100 text-sky-900 border border-sky-300',
+    badgeClass: 'bg-sky-100 text-sky-950 border border-sky-400',
+    icon: 'clock',
   },
   esperando_paciente: {
     label: 'Esperando paciente',
-    badgeClass: 'bg-sky-50 text-sky-800 border border-sky-200',
+    badgeClass: 'bg-sky-50 text-sky-900 border border-sky-200',
+    icon: 'clock',
   },
   en_atencion: {
     label: 'En atención',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+    badgeClass: 'bg-sky-600 text-white border border-sky-600',
+    icon: 'activity',
   },
   sin_presencia: {
     label: 'Sin presencia',
     badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+    icon: 'minus',
   },
 }
 
-const FINAL_STATE_META: Record<AttendanceFinalState, { label: string; badgeClass: string }> = {
+const FINAL_STATE_META: Record<
+  AttendanceFinalState,
+  { label: string; badgeClass: string; icon: StateIconKey }
+> = {
   atendida: {
     label: 'Atendida',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+    badgeClass: 'bg-sky-50 text-sky-900 border border-sky-300',
+    icon: 'check',
   },
   medico_ausente: {
     label: 'Médico ausente',
-    badgeClass: 'bg-rose-100 text-rose-800 border border-rose-200',
+    badgeClass: 'bg-slate-900 text-white border border-slate-900',
+    icon: 'alert-triangle',
   },
   paciente_ausente: {
     label: 'Paciente ausente',
-    badgeClass: 'bg-amber-100 text-amber-900 border border-amber-200',
+    badgeClass: 'bg-slate-100 text-slate-800 border border-slate-300',
+    icon: 'x-circle',
   },
   ambos_ausentes: {
     label: 'Ambos ausentes',
-    badgeClass: 'bg-slate-100 text-slate-700 border border-slate-200',
+    badgeClass: 'bg-white text-slate-600 border border-slate-300',
+    icon: 'minus',
   },
   sin_match: {
     label: 'Sin match',
-    badgeClass: 'bg-rose-50 text-rose-800 border border-rose-200',
+    badgeClass: 'bg-white text-slate-900 border border-slate-700',
+    icon: 'alert-circle',
   },
   ambigua: {
     label: 'Ambigua',
-    badgeClass: 'bg-amber-50 text-amber-800 border border-amber-200',
+    badgeClass: 'bg-slate-50 text-slate-800 border border-dashed border-slate-400',
+    icon: 'help',
   },
 }
 
@@ -223,13 +280,16 @@ export function TelemedicineAttendancePanel({ initialLocale = 'es' }: { initialL
         )}
 
         {error && (
-          <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-            <p className="font-medium">No se pudo cargar el monitor de atención</p>
-            <p className="mt-0.5">{error}</p>
+          <div className="rounded-lg border border-slate-400 bg-slate-50 p-3 text-xs text-slate-900">
+            <p className="inline-flex items-center gap-1.5 font-semibold">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-slate-700" aria-hidden="true" />
+              No se pudo cargar el monitor de atención
+            </p>
+            <p className="mt-0.5 text-slate-700">{error}</p>
             <button
               type="button"
               onClick={() => void loadAttendance()}
-              className="mt-2 font-semibold underline"
+              className="mt-2 font-semibold text-sky-700 underline"
             >
               Reintentar
             </button>
@@ -238,13 +298,13 @@ export function TelemedicineAttendancePanel({ initialLocale = 'es' }: { initialL
 
         {denominator && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-            <MetricPill label="Pagados (op.)" value={denominator.paidTotal} tone="sky" />
-            <MetricPill label="Atendidas" value={denominator.atendida} tone="emerald" />
-            <MetricPill label="Médico ausente" value={denominator.medico_ausente} tone="rose" />
-            <MetricPill label="Paciente ausente" value={denominator.paciente_ausente} tone="amber" />
-            <MetricPill label="Ambos ausentes" value={denominator.ambos_ausentes} tone="slate" />
-            <MetricPill label="Sin match" value={denominator.sin_match} tone="rose" />
-            <MetricPill label="Ambiguas" value={denominator.ambigua} tone="amber" />
+            <MetricPill label="Pagados (op.)" value={denominator.paidTotal} tone="sky-strong" />
+            <MetricPill label="Atendidas" value={denominator.atendida} tone="sky" />
+            <MetricPill label="Médico ausente" value={denominator.medico_ausente} tone="slate-strong" />
+            <MetricPill label="Paciente ausente" value={denominator.paciente_ausente} tone="slate" />
+            <MetricPill label="Ambos ausentes" value={denominator.ambos_ausentes} tone="white" />
+            <MetricPill label="Sin match" value={denominator.sin_match} tone="slate-strong" />
+            <MetricPill label="Ambiguas" value={denominator.ambigua} tone="slate" />
             <MetricPill label="En vivo" value={denominator.liveTotal} tone="sky" />
           </div>
         )}
@@ -259,37 +319,45 @@ export function TelemedicineAttendancePanel({ initialLocale = 'es' }: { initialL
         {alerts.length > 0 && (
           <div
             role="alert"
-            className="rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-950"
+            className="rounded-lg border-2 border-sky-400 bg-sky-50/80 p-3.5 text-xs text-slate-950"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold">
+              <p className="inline-flex items-center gap-1.5 font-semibold text-slate-950">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-sky-700" aria-hidden="true" />
                 Alerta operativa ({alerts.length}): turnos pagados con médico ausente, sin match o espera prolongada
               </p>
-              <span className="rounded-full bg-rose-100 px-2 py-0.5 font-medium text-rose-800">
+              <span className="rounded-full border border-sky-300 bg-white px-2 py-0.5 font-medium text-sky-900">
                 Solo monitoreo interno · sin envío externo
               </span>
             </div>
             <ul className="mt-2 space-y-1.5">
               {alerts.slice(0, 10).map((alert) => {
-                const stateLabel = alert.finalState
-                  ? FINAL_STATE_META[alert.finalState].label
+                const stateMeta = alert.finalState
+                  ? FINAL_STATE_META[alert.finalState]
                   : alert.liveState
-                    ? LIVE_STATE_META[alert.liveState].label
-                    : 'En revisión'
+                    ? LIVE_STATE_META[alert.liveState]
+                    : {
+                        label: 'En revisión',
+                        badgeClass: 'bg-slate-100 text-slate-800 border border-slate-300',
+                        icon: 'help' as StateIconKey,
+                      }
                 return (
                   <li
                     key={alert.appointmentId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200/70 bg-white px-2.5 py-1.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-sky-200 bg-white px-2.5 py-1.5"
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-semibold text-slate-900">
                         {alert.appointmentRef}
                       </span>
-                      <span className="rounded-full bg-rose-100 px-2 py-0.5 font-semibold text-rose-800">
-                        {stateLabel}
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${stateMeta.badgeClass}`}
+                      >
+                        <StateIcon icon={stateMeta.icon} />
+                        {stateMeta.label}
                       </span>
                       {alert.isPaid && (
-                        <span className="rounded-full bg-sky-100 px-2 py-0.5 font-medium text-sky-900">
+                        <span className="rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 font-medium text-sky-900">
                           Pagado
                         </span>
                       )}
@@ -327,7 +395,11 @@ export function TelemedicineAttendancePanel({ initialLocale = 'es' }: { initialL
                   ? FINAL_STATE_META[item.finalState]
                   : item.liveState
                     ? LIVE_STATE_META[item.liveState]
-                    : { label: item.appointmentStatus, badgeClass: 'bg-slate-100 text-slate-600' }
+                    : {
+                        label: item.appointmentStatus,
+                        badgeClass: 'bg-slate-100 text-slate-600 border border-slate-200',
+                        icon: 'minus' as StateIconKey,
+                      }
 
                 return (
                   <tr key={item.appointmentId} className="hover:bg-sky-50/40">
@@ -354,11 +426,13 @@ export function TelemedicineAttendancePanel({ initialLocale = 'es' }: { initialL
                       )}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 font-medium ${badge.badgeClass}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium ${badge.badgeClass}`}>
+                        <StateIcon icon={badge.icon} />
                         {badge.label}
                       </span>
                       {item.hooks.shouldRealertDoctor && (
-                        <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                        <span className="ml-1.5 inline-flex items-center gap-1 rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-900">
+                          <Clock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                           Re-aviso T+5
                         </span>
                       )}
@@ -383,7 +457,7 @@ export function TelemedicineAttendancePanel({ initialLocale = 'es' }: { initialL
                         </div>
                       )}
                       {item.evidence.linkedClinicalActsCount > 0 && (
-                        <div className="text-[11px] text-emerald-700">
+                        <div className="text-[11px] font-medium text-sky-700">
                           {item.evidence.linkedClinicalActsCount} acto(s) clínico(s)
                         </div>
                       )}
@@ -413,14 +487,14 @@ function MetricPill({
 }: {
   label: string
   value: number
-  tone: 'sky' | 'emerald' | 'rose' | 'amber' | 'slate'
+  tone: 'sky-strong' | 'sky' | 'slate-strong' | 'slate' | 'white'
 }) {
   const styles: Record<typeof tone, string> = {
+    'sky-strong': 'border-sky-300 bg-sky-100/80 text-sky-950',
     sky: 'border-sky-200 bg-sky-50 text-sky-950',
-    emerald: 'border-emerald-200 bg-emerald-50 text-emerald-950',
-    rose: 'border-rose-200 bg-rose-50 text-rose-950',
-    amber: 'border-amber-200 bg-amber-50 text-amber-950',
+    'slate-strong': 'border-slate-400 bg-slate-100 text-slate-950',
     slate: 'border-slate-200 bg-slate-50 text-slate-900',
+    white: 'border-slate-200 bg-white text-slate-900',
   }
   return (
     <div className={`rounded-lg border px-3 py-2 ${styles[tone]}`}>

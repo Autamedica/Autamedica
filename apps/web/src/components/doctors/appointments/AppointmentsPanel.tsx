@@ -55,10 +55,36 @@ function cleanAppointmentNotes(notes: string | null | undefined): string {
   return notes?.replace(/\[INVITADO:[^\]]+\]/, '').trim() ?? ''
 }
 
+type AttendanceChipIcon =
+  | 'clock'
+  | 'activity'
+  | 'check-circle'
+  | 'alert-triangle'
+  | 'x-circle'
+  | 'alert-circle'
+
+function renderAttendanceChipIcon(icon: AttendanceChipIcon) {
+  switch (icon) {
+    case 'clock':
+      return <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'activity':
+      return <Activity className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'check-circle':
+      return <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'alert-triangle':
+      return <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'x-circle':
+      return <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+    case 'alert-circle':
+    default:
+      return <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
+  }
+}
+
 function getAttendanceChipMeta(
   attendance: AppointmentAttendanceSummary | null | undefined,
   isPt: boolean,
-): { label: string; badgeClass: string } | null {
+): { label: string; badgeClass: string; icon: AttendanceChipIcon } | null {
   if (!attendance) return null
 
   if (attendance.liveState === 'esperando_medico') {
@@ -67,19 +93,22 @@ function getAttendanceChipMeta(
     const suffix = waitMin !== null && waitMin > 0 ? ` · ${waitMin} min` : ''
     return {
       label: isPt ? `Paciente aguardando${suffix}` : `Paciente esperando${suffix}`,
-      badgeClass: 'border border-sky-300 bg-sky-100 text-sky-900',
+      badgeClass: 'border border-sky-400 bg-sky-100 text-sky-950',
+      icon: 'clock',
     }
   }
   if (attendance.liveState === 'en_atencion') {
     return {
       label: isPt ? 'Em atendimento' : 'En atención',
-      badgeClass: 'border border-emerald-200 bg-emerald-50 text-emerald-800',
+      badgeClass: 'border border-sky-600 bg-sky-600 text-white',
+      icon: 'activity',
     }
   }
   if (attendance.liveState === 'esperando_paciente') {
     return {
       label: isPt ? 'Aguardando paciente' : 'Esperando paciente',
-      badgeClass: 'border border-sky-200 bg-sky-50 text-sky-800',
+      badgeClass: 'border border-sky-200 bg-sky-50 text-sky-900',
+      icon: 'clock',
     }
   }
 
@@ -87,27 +116,32 @@ function getAttendanceChipMeta(
     case 'atendida':
       return {
         label: isPt ? 'Atendida' : 'Atendida',
-        badgeClass: 'border border-emerald-200 bg-emerald-50 text-emerald-800',
+        badgeClass: 'border border-sky-300 bg-sky-50 text-sky-900',
+        icon: 'check-circle',
       }
     case 'medico_ausente':
       return {
         label: isPt ? 'Médico ausente' : 'Médico ausente',
-        badgeClass: 'border border-rose-200 bg-rose-50 text-rose-800',
+        badgeClass: 'border border-slate-900 bg-slate-900 text-white',
+        icon: 'alert-triangle',
       }
     case 'paciente_ausente':
       return {
         label: isPt ? 'Paciente ausente' : 'Paciente ausente',
-        badgeClass: 'border border-amber-200 bg-amber-50 text-amber-900',
+        badgeClass: 'border border-slate-300 bg-slate-100 text-slate-800',
+        icon: 'x-circle',
       }
     case 'sin_match':
       return {
         label: isPt ? 'Sem encontro' : 'Sin match',
-        badgeClass: 'border border-rose-200 bg-rose-50 text-rose-800',
+        badgeClass: 'border border-slate-700 bg-white text-slate-900',
+        icon: 'alert-circle',
       }
     case 'ambigua':
       return {
         label: isPt ? 'Em revisão' : 'Ambigua',
-        badgeClass: 'border border-amber-200 bg-amber-50 text-amber-800',
+        badgeClass: 'border border-dashed border-slate-400 bg-slate-50 text-slate-800',
+        icon: 'alert-circle',
       }
     default:
       return null
@@ -571,6 +605,7 @@ export function AppointmentsPanel({ locale: propLocale }: { locale?: Locale } = 
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${attendanceChip.badgeClass}`}
             >
+              {renderAttendanceChipIcon(attendanceChip.icon)}
               {attendanceChip.label}
             </span>
           )}
@@ -610,6 +645,7 @@ export function AppointmentsPanel({ locale: propLocale }: { locale?: Locale } = 
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${heroAttendance.badgeClass}`}
                     >
+                      {renderAttendanceChipIcon(heroAttendance.icon)}
                       {heroAttendance.label}
                     </span>
                   )
