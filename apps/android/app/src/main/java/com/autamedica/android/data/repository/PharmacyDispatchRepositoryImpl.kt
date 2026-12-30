@@ -26,6 +26,7 @@ import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.PharmacyQueueStatus
 import com.autamedica.android.domain.model.estimateQueueWaitMinutes
+import com.autamedica.android.domain.model.shouldRecoverCompletedDispatchRequest
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.remote.awaitAuthenticatedUserIdOrNull
 import com.autamedica.android.data.remote.currentAuthenticatedUserIdOrNull
@@ -607,7 +608,8 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
         val recoveryOwner = securePreferences?.getString(guestRecoveryOwnerKey)
         if (recovery != null && recoveryOwner == currentUser?.id) {
             val restored = resumeGuestRequestFromEncryptedDevice(recovery.first)
-            if (restored != null && restored.status in setOf("pending_payment", "searching", "matched", "in_call", "expired", "completed")) {
+            if (restored != null && restored.status in setOf("pending_payment", "searching", "matched", "in_call", "expired", "completed") &&
+                (restored.status != "completed" || shouldRecoverCompletedDispatchRequest(restored))) {
                 return@runCatching restored
             }
         }
@@ -626,6 +628,7 @@ class PharmacyDispatchRepositoryImpl @Inject constructor(
                 }
                 .decodeSingleOrNull<DispatchRequestDto>()
                 ?.toDomain()
+                ?.takeIf { it.status != "completed" || shouldRecoverCompletedDispatchRequest(it) }
         }
         null // Anonymous recovery was handled above, with an owner check.
     }.onFailure {
@@ -1526,6 +1529,7 @@ private data class DispatchRequestDto(
     @SerialName("cloudflare_room_id") val cloudflareRoomId: String,
     @SerialName("created_at") val createdAt: String,
     @SerialName("search_started_at") val searchStartedAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null,
     @SerialName("care_country") val careCountry: String? = null,
     @SerialName("referral_partner_id") val referralPartnerId: String? = null,
     @SerialName("offer_id") val offerId: String? = null,
@@ -1554,6 +1558,7 @@ private data class DispatchRequestDto(
         cloudflareRoomId = cloudflareRoomId,
         createdAt = createdAt,
         searchStartedAt = searchStartedAt,
+        updatedAt = updatedAt,
         fundedByCredit = fundedByCredit || paymentFundingSource == "consultation_credit" || !creditId.isNullOrBlank(),
         paymentFundingSource = paymentFundingSource,
     )

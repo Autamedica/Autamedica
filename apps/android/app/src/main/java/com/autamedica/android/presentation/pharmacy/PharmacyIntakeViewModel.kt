@@ -12,6 +12,8 @@ import com.autamedica.android.domain.model.PatientIdentityDocument
 import com.autamedica.android.domain.model.PharmacyConsultationStatus
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.domain.model.PharmacyQueueStatus
+import com.autamedica.android.domain.model.dispatchRequestRequiresPayment
+import com.autamedica.android.domain.model.shouldRecoverCompletedDispatchRequest
 import com.autamedica.android.domain.repository.AuthRepository
 import com.autamedica.android.domain.repository.PharmacyDispatchRepository
 import com.autamedica.android.domain.repository.PharmacyEncounterDocument
@@ -109,10 +111,26 @@ data class PharmacyIntakeUiState(
         get() = activeRequestId != null &&
             status == PharmacyConsultationStatus.EXPIRED &&
             requiresDispatchPayment &&
-            paymentStatus !in setOf("approved", "pending")
+            paymentStatus !in setOf("approved", "pending", "unknown")
 
     val canStartNewConsultation: Boolean
-        get() = status == PharmacyConsultationStatus.COMPLETED || isExpiredWithoutConfirmedPayment
+        get() = status == PharmacyConsultationStatus.COMPLETED || isExpiredWithoutConfirmedPayment ||
+            (status == PharmacyConsultationStatus.EXPIRED && !requiresDispatchPayment && !fundedByCredit)
+
+    /** The live queue radar only exists while the request is actually waiting. */
+    val showsQueueRadar: Boolean
+        get() = activeRequestId != null && !readyToJoinCall && status in setOf(
+            PharmacyConsultationStatus.PENDING,
+            PharmacyConsultationStatus.ASSIGNED,
+            PharmacyConsultationStatus.IN_CALL,
+        )
+
+    val isTerminalRequest: Boolean
+        get() = status in setOf(
+            PharmacyConsultationStatus.EXPIRED,
+            PharmacyConsultationStatus.COMPLETED,
+            PharmacyConsultationStatus.CANCELLED,
+        )
 
     /** The signed backend resolves partner provenance; recovery must not bypass payment. */
     val requiresDispatchPayment: Boolean
@@ -438,61 +456,110 @@ class PharmacyIntakeViewModel @Inject constructor(
             // Both logged-in patients and guests with an encrypted device
             // recovery credential restore the SAME request after app restart.
             if (_uiState.value.activeRequestId == null) {
-                pharmacyDispatchRepository.getActivePatientDispatchRequest()
-                    .onSuccess { request ->
-                        if (request != null && _uiState.value.activeRequestId == null &&
-                            request.matchesMarket(_uiState.value.careCountry)) {
-                            _uiState.update {
-                                val nextStatus = mapDispatchStatus(request.status)
-                                applyQueueStatus(
-                                    state = it.copy(
-                                        activeRequestId = request.id,
-                                        searchStartedAt = parseSearchStartedAt(request),
-                                        waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request)),
-                                        careCountry = request.careCountry ?: it.careCountry,
-                                        currency = request.currency,
-                                        priceMinor = request.priceMinor,
-                                        activeReferralPartnerId = request.referralPartnerId,
-                                        fundedByCredit = request.fundedByCredit,
-                                        paymentStatus = if (request.fundedByCredit) "approved" else it.paymentStatus,
-                                        paymentCheckoutUrl = if (request.fundedByCredit) null else it.paymentCheckoutUrl,
-                                        paymentError = if (request.fundedByCredit) null else it.paymentError,
-                                        patientName = request.patientName ?: it.patientName,
-                                        patientDni = request.patientDni,
-                                        patientPhone = request.patientPhone,
-                                        reasonText = request.symptomSummary ?: it.reasonText,
-                                        status = nextStatus,
-                                        roomId = request.cloudflareRoomId.takeIf(String::isNotBlank),
-                                        statusNotice = if (request.status == "completed") "pharmacy_flow_notice_completed" else null,
-                                        hasJoinedCall = request.status == "completed",
-                                        // Dispatch state alone never authorizes a Jordan video call after process death.
-                                        readyToJoinCall = request.status == "in_call" && request.doctorAttendedCall &&
-                                            request.cloudflareRoomId.isNotBlank() &&
-                                            (request.fundedByCredit || !(
-                                                (request.priceMinor != null && request.priceMinor > 0 &&
-                                                    request.currency in setOf("ARS", "BRL")) ||
-                                                    referralCodeParam == "JORDAN" || request.referralPartnerId != null
-                                            )),
-                                        error = null,
-                                    ),
-                                    incoming = request.queueStatus,
-                                    nextStatus = nextStatus,
-                                    markUnavailableWhenMissing = false,
-                                )
+                val recovered = pharmacyDispatchRepository.getActivePatientDispatchRequest()
+                recovered.onFailure { error ->
+                    SecureLog.warn("[PharmacyIntakeVM] Queue recovery unavailable: ${error.message}")
+                }
+                val request = recovered.getOrNull()
+                if (request != null && _uiState.value.activeRequestId == null &&
+                    request.matchesMarket(_uiState.value.careCountry)) {
+                    val completedOutsideWindow = request.status == "completed" &&
+                        !shouldRecoverCompletedDispatchRequest(request)
+                    // An expired request only stays on screen when a payment is
+                    // confirmed/pending (anti double-checkout) or its payment
+                    // state is still unknown. Expired without payment is a
+                    // finished request: prefill the form, never resurrect it
+                    // as an active queue entry.
+                    var recoveredPaymentStatus: String? = null
+                    var resurrectExpired = true
+                    if (request.status == "expired") {
+                        when {
+                            request.fundedByCredit -> recoveredPaymentStatus = "approved"
+                            !dispatchRequestRequiresPayment(request, referralCodeParam) ->
+                                resurrectExpired = false
+                            else -> {
+                                val payment = pharmacyDispatchRepository
+                                    .getDispatchPaymentStatus(request.id).getOrNull()
+                                recoveredPaymentStatus = when {
+                                    payment == null -> "unknown"
+                                    payment.fundedByCredit -> "approved"
+                                    else -> payment.status
+                                }
+                                resurrectExpired = recoveredPaymentStatus in
+                                    setOf("approved", "pending", "unknown")
                             }
-                            refreshCountryDoctorCount(request.careCountry)
-                            if (request.status in setOf("pending_payment", "searching", "matched") &&
-                                request.queueStatus == null) {
-                                refreshQueueStatus(request.id)
-                            }
-                            // Observe the request even if the doctor already attended: payment is independent.
-                            startStatusPolling(request.id)
-                            if (request.status == "completed") refreshEncounterDocuments(request.id)
                         }
                     }
-                    .onFailure { error ->
-                        SecureLog.warn("[PharmacyIntakeVM] Queue recovery unavailable: ${error.message}")
+                    if (completedOutsideWindow || !resurrectExpired) {
+                        _uiState.update {
+                            it.copy(
+                                patientName = request.patientName ?: it.patientName,
+                                patientDni = request.patientDni.ifBlank { it.patientDni },
+                                patientPhone = request.patientPhone.ifBlank { it.patientPhone },
+                                reasonText = request.symptomSummary ?: it.reasonText,
+                                careCountry = request.careCountry ?: it.careCountry,
+                                statusNotice = if (request.status == "expired") {
+                                    "pharmacy_flow_notice_expired"
+                                } else {
+                                    null
+                                },
+                                error = null,
+                            )
+                        }
+                    } else {
+                        _uiState.update {
+                            val nextStatus = mapDispatchStatus(request.status)
+                            applyQueueStatus(
+                                state = it.copy(
+                                    activeRequestId = request.id,
+                                    searchStartedAt = parseSearchStartedAt(request),
+                                    waitingSeconds = elapsedSearchSeconds(parseSearchStartedAt(request)),
+                                    careCountry = request.careCountry ?: it.careCountry,
+                                    currency = request.currency,
+                                    priceMinor = request.priceMinor,
+                                    activeReferralPartnerId = request.referralPartnerId,
+                                    fundedByCredit = request.fundedByCredit,
+                                    paymentStatus = recoveredPaymentStatus
+                                        ?: if (request.fundedByCredit) "approved" else it.paymentStatus,
+                                    paymentCheckoutUrl = if (request.fundedByCredit) null else it.paymentCheckoutUrl,
+                                    paymentError = if (request.fundedByCredit) null else it.paymentError,
+                                    patientName = request.patientName ?: it.patientName,
+                                    patientDni = request.patientDni,
+                                    patientPhone = request.patientPhone,
+                                    reasonText = request.symptomSummary ?: it.reasonText,
+                                    status = nextStatus,
+                                    roomId = request.cloudflareRoomId.takeIf(String::isNotBlank),
+                                    statusNotice = when (request.status) {
+                                        "completed" -> "pharmacy_flow_notice_completed"
+                                        "expired" -> "pharmacy_flow_notice_expired"
+                                        else -> null
+                                    },
+                                    hasJoinedCall = request.status == "completed",
+                                    // Dispatch state alone never authorizes a Jordan video call after process death.
+                                    readyToJoinCall = request.status == "in_call" && request.doctorAttendedCall &&
+                                        request.cloudflareRoomId.isNotBlank() &&
+                                        (request.fundedByCredit || !(
+                                            (request.priceMinor != null && request.priceMinor > 0 &&
+                                                request.currency in setOf("ARS", "BRL")) ||
+                                                referralCodeParam == "JORDAN" || request.referralPartnerId != null
+                                        )),
+                                    error = null,
+                                ),
+                                incoming = request.queueStatus,
+                                nextStatus = nextStatus,
+                                markUnavailableWhenMissing = false,
+                            )
+                        }
+                        refreshCountryDoctorCount(request.careCountry)
+                        if (request.status in setOf("pending_payment", "searching", "matched") &&
+                            request.queueStatus == null) {
+                            refreshQueueStatus(request.id)
+                        }
+                        // Observe the request even if the doctor already attended: payment is independent.
+                        startStatusPolling(request.id)
+                        if (request.status == "completed") refreshEncounterDocuments(request.id)
                     }
+                }
             }
             _uiState.update { it.copy(isRestoringRequest = false) }
         }
@@ -1191,7 +1258,7 @@ internal fun classifyCareCountryPersistenceFailure(error: Throwable): String {
  */
 internal fun classifyIntakeCreationFailure(error: Throwable): String {
     val message = error.message.orEmpty().lowercase(java.util.Locale.ROOT)
-    return when {
+    val baseError = when {
         "lgpd_consent_required" in message ->
             "pharmacy_error_lgpd_required"
         "pharmacy_error_cpf_checksum" in message ->
@@ -1240,6 +1307,10 @@ internal fun classifyIntakeCreationFailure(error: Throwable): String {
         else ->
             "No pudimos registrar tu consulta. Intentá nuevamente o contactá soporte."
     }
+    // Same contract as checkout: surface the allowlisted backend safeCode
+    // instead of discarding it behind a generic service-unavailable message.
+    val safeCode = Regex("""\[([a-z0-9_]{2,80})]""").find(message)?.groupValues?.getOrNull(1)
+    return if (safeCode != null) "$baseError (Código: $safeCode)" else baseError
 }
 
 @kotlinx.serialization.Serializable
