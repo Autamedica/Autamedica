@@ -2067,6 +2067,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-IMIDS-CEREBLON",
+    "name_es": "Imidas inmunomoduladoras (IMiD) moduladoras del cereblón",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-71",
+    "source_pages": "2631-2635, 2646",
+    "category": "Antineoplásico hematológico - Inmunomodulador degradador (IMiD)",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Actúan como adhesivos moleculares que se unen al cereblón (CRBN) de la ubiquitina ligasa E3 CRL4-CRBN, reclutando factores de transcripción Ikaros (IKZF1/3) y CK1α para su ubiquitinación y degradación proteasómica en mieloma múltiple y MDS del(5q) (pp. 2631-2635).",
+    "class_guardia_alerts": [
+      "TERATOGENICIDAD GRAVE (focomelia/dismelia con talidomida y pomalidomida): programas estrictos de prevención de embarazo y anticoncepción obligatoria (pp. 2633-2635).",
+      "Alto riesgo de tromboembolismo venoso y arterial (TVP, ACV, IAM), potenciado por glucocorticoides y antraciclinas: requiere tromboprofilaxis; neuropatía periférica sensitiva (10-30% con talidomida) y reacción de exacerbación tumoral/SLT en LLC con lenalidomida (pp. 2634-2635)."
+    ],
+    "cross_reactivity_notes": "Lenalidomida produce menor neuropatía y sedación que talidomida pero requiere ajuste renal (70% excreción urinaria intacta) y provoca leucopenia (20%) (pp. 2634-2635).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2631-2635, 2646.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INDUCTORES-FUERTES-CYP",
     "name_es": "Inductores enzimáticos potentes (CYP3A / CYP2C19 / CYP2B6)",
     "parent_family_id": null,
@@ -2159,6 +2177,24 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-BTK",
+    "name_es": "Inhibidores covalentes de la tirosina cinasa de Bruton (BTK)",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2614-2616, 2642",
+    "category": "Antineoplásico hematológico - Inhibidor de BTK",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Inhibidores orales que forman un enlace covalente irreversible con un residuo de cisteína (Cys481) próximo al sitio activo de BTK, interrumpiendo la señalización oncógena del receptor de linfocitos B (BCR) en LLC, SLL, linfoma de células del manto y macroglobulinemia de Waldenström (pp. 2614-2616).",
+    "class_guardia_alerts": [
+      "Riesgo de hemorragia mayor, fibrilación auricular/arritmias cardiacas (hasta 7% con ibrutinib), hipertensión arterial (inicio 1 mes a 2 años), citopenias, infecciones y segundas neoplasias cutáneas (pp. 2615-2616).",
+      "Metabolismo por CYP3A: inhibidores fuertes/moderados aumentan AUC exigiendo reducción de dosis o evitación; inductores reducen eficacia (p. 2615)."
+    ],
+    "cross_reactivity_notes": "Acalabrutinib y zanubrutinib (2.ª generación) presentan mayor selectividad por BTK frente a EGFR/ITK que ibrutinib, reduciendo efectos fuera del objetivo (pp. 2615-2616).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2614-2616, 2642.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-C1-ESTERASA",
     "name_es": "Inhibidores de la esterasa C1 del complemento (derivados de plasma y recombinante)",
     "parent_family_id": null,
@@ -2194,6 +2230,24 @@
     "cross_reactivity_notes": "Clase estructuralmente heterogénea (péptido recombinante ecalantida, anticuerpo monoclonal IgG1 humano lanadelumab, molécula pequeña oral berotralstat); la hipersensibilidad a ecalantida no implica reactividad cruzada con lanadelumab, berotralstat ni icatibant (pp. 1620-1621).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 43 (Bruce L. Zuraw; Sandra C. Christiansen), pp. 1594, 1615, 1620-1621, 1626.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CDK4-6",
+    "name_es": "Inhibidores de las cinasas dependientes de ciclina CDK4 y CDK6",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2611-2614, 2642",
+    "category": "Antineoplásico dirigido - Inhibidor de CDK4/6",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhiben selectivamente CDK4 y CDK6 impidiendo la fosforilación e inactivación de la proteína supresora Rb, reprimiendo la transcripción mediada por E2F y provocando detención del ciclo celular en fase G1 (pp. 2611-2614).",
+    "class_guardia_alerts": [
+      "Neutropenia grado 3-4 (>60% con palbociclib), leucopenia, infecciones y diarrea prominente (abemaciclib); evitar lactancia (pp. 2613-2614).",
+      "Sustratos de CYP3A4 (palbociclib y ribociclib también inhiben CYP3A): evitar inhibidores/inductores fuertes de CYP3A y jugo de toronja; ribociclib prolonga QTc (pp. 2612-2614)."
+    ],
+    "cross_reactivity_notes": "Palbociclib no mostró prolongación QTc a diferencia de ribociclib; trilaciclib se administra IV antes de quimioterapia en cáncer pulmonar microcítico para mieloprotección (pp. 2613-2614).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2611-2614, 2642.",
     "validation_status": "validated"
   },
   {
@@ -2287,6 +2341,42 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-HEDGEHOG",
+    "name_es": "Inhibidores de la vía de señalización Hedgehog (SMO y GLI)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-71",
+    "source_pages": "2604-2605",
+    "category": "Antineoplásico dirigido - Inhibidor de vía Hedgehog",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Antagonistas competitivos de la proteína transmembrana SMO (vismodegib, sonidegib, glasdegib) o inhibidor de factores de transcripción GLI1/2 (trióxido de arsénico), que bloquean la transcripción de genes Hedgehog implicados en carcinoma basocelular y leucemias agudas (pp. 2604-2605).",
+    "class_guardia_alerts": [
+      "TERATOGENICIDAD EXTREMA Y MUERTE EMBRIOFETAL: contraindicados en embarazo; evitar donación de sangre (24 meses tras vismodegib) y semen (3 meses) (p. 2605).",
+      "Prolongación del intervalo QTc con glasdegib y trióxido de arsénico (bloqueo AV completo, torsades de pointes, síndrome de diferenciación y encefalopatía de Wernicke con ATO) (p. 2605)."
+    ],
+    "cross_reactivity_notes": "Los inhibidores de SMO comparten espasmos musculares, alopecia y disgeusia; sonidegib y glasdegib se metabolizan por CYP3A4 (p. 2605).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2604-2605.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-JAK-ONCO",
+    "name_es": "Inhibidores de cinasas asociadas a Janus (JAK1/2) oncohematológicos",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2610-2611, 2642",
+    "category": "Antineoplásico hematológico - Inhibidor de JAK1/2",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Análogos competitivos del ATP orales que inhiben JAK1 y/o JAK2 (bloqueando el reclutamiento y activación nuclear de STAT) en neoplasias mieloproliferativas como mielofibrosis y policitemia vera (pp. 2610-2611).",
+    "class_guardia_alerts": [
+      "Trombocitopenia y anemia frecuentes (requieren ajuste o interrupción); resolver infecciones previas antes de iniciar ruxolitinib (p. 2611).",
+      "Encefalopatía grave y potencialmente letal (Wernicke) con fedratinib: vigilar y reponer tiamina; metabolismo por CYP3A4 con aumento marcado de exposición ante inhibidores fuertes (p. 2611)."
+    ],
+    "cross_reactivity_notes": "Ambos agentes son sustratos de CYP3A4 y producen citopenias hematológicas; ruxolitinib requiere ajuste en insuficiencia renal o hepática y suspender lactancia (p. 2611).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2610-2611, 2642.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-LFA1-OCULARES",
     "name_es": "Antagonistas de la integrina LFA-1/ICAM-1 para ojo seco",
     "parent_family_id": null,
@@ -2316,6 +2406,24 @@
     "cross_reactivity_notes": "Activos contra cepas A resistentes a adamantanos; cepas estacionales H1N1 antiguas adquirieron resistencia a oseltamivir reteniendo sensibilidad frecuente a zanamivir (pp. 2284-2285).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 62 pp. 2282-2285, 2292",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-PARP",
+    "name_es": "Inhibidores de la poli(ADP-ribosa) polimerasa (PARP1/2)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-71",
+    "source_pages": "2628-2630, 2646",
+    "category": "Antineoplásico dirigido - Inhibidor de PARP",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Compiten con NAD+ en el sitio catalítico de PARP1/2 y atrapan la enzima sobre el DNA, induciendo letalidad sintética por acumulación de roturas de doble cadena en tumores deficientes en recombinación homóloga o con mutaciones BRCA1/2 (pp. 2628-2630).",
+    "class_guardia_alerts": [
+      "Riesgo de síndrome mielodisplásico (MDS) y leucemia mieloide aguda (AML) potencialmente letales (hasta 1.5% con olaparib; 0.3% con talazoparib) y mielosupresión profunda (anemia mayor con talazoparib) (p. 2630).",
+      "Neumonitis (olaparib), tromboembolia venosa, hipertensión/PRES (niraparib), toxicidad embriofetal e interacciones CYP3A4 (olaparib) o CYP2C9/warfarina (rucaparib) (p. 2630)."
+    ],
+    "cross_reactivity_notes": "Difieren en metabolismo: olaparib por CYP3A4, rucaparib por CYP2D6/1A2/3A4 (inhibe CYP2C9), niraparib por carboxilesterasas y talazoparib con excreción renal predominante (p. 2630).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2628-2630, 2646.",
     "validation_status": "validated"
   },
   {
@@ -2370,6 +2478,60 @@
     "cross_reactivity_notes": "No aplica (clasificación farmacocinética funcional).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Apéndice II (Ragueneau-Majlessi, Yu, Isoherranen), pp. 2979-2980.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-PI3K",
+    "name_es": "Inhibidores de fosfatidilinositol 3-cinasa (PI3Kα/δ/γ)",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2619-2622, 2643-2644",
+    "category": "Antineoplásico dirigido - Inhibidor de PI3K",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Inhibidores de isoformas catalíticas p110 de clase I de PI3K (PI3Kδ/γ en neoplasias de linfocitos B recidivantes: idelalisib, copanlisib, duvelisib, umbralisib; PI3Kα en cáncer de mama PIK3CA+: alpelisib) que bloquean la generación de PIP3 y la vía Akt/mTOR (pp. 2619-2622).",
+    "class_guardia_alerts": [
+      "Toxicidades graves y potencialmente letales en inhibidores PI3Kδ: hepatotoxicidad (16-18%), diarrea/colitis (14-20%), perforación intestinal, neumonitis (4-5%) e infecciones graves (21-48%) (pp. 2621, 2643-2644).",
+      "Hiperglucemia grave frecuente con alpelisib (36%) y copanlisib; sustratos de CYP3A4 (idelalisib además inhibe CYP3A y eleva midazolam) (pp. 2620-2622)."
+    ],
+    "cross_reactivity_notes": "Idelalisib no está indicado en primera línea y está contraindicado en lactancia; copanlisib y umbralisib fueron retirados posteriormente del mercado estadounidense (pp. 2621-2622).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2619-2622, 2643-2644.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-PROTEASOMA",
+    "name_es": "Inhibidores del proteasoma 20S/26S",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-71",
+    "source_pages": "2635-2636, 2646",
+    "category": "Antineoplásico hematológico - Inhibidor del proteasoma",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Inhiben la actividad quimotríptica de la subunidad β5 (PSMB5) del núcleo 20S del proteasoma 26S, bloqueando la degradación de IκB (inhibiendo NF-κB), p21, p27 y p53 y desencadenando la respuesta a proteínas no plegadas y apoptosis en mieloma múltiple y linfoma de células del manto (pp. 2635-2636).",
+    "class_guardia_alerts": [
+      "Neuropatía periférica (12% con bortezomib; agravada por diabetes o talidomida previa), trombocitopenia (28%), hipotensión ortostática (con antihipertensivos o hipovolemia) (p. 2636).",
+      "Toxicidad cardiaca (insuficiencia cardiaca congestiva, prolongación QT con bortezomib; cardiotoxicidad, hipertensión y toxicidad renal/pulmonar/hepática con carfilzomib) e interacciones CYP3A4 (p. 2636)."
+    ],
+    "cross_reactivity_notes": "Carfilzomib (epoxicetona IV de 2.ª generación) e ixazomib (análogo peptídico oral semanal) amplían opciones en mieloma en recaída con distintos perfiles de neuropatía y cardiotoxicidad (p. 2636).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2635-2636, 2646.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-RAS-RAF-MEK",
+    "name_es": "Inhibidores de la vía RAS-RAF-MEK-ERK (KRAS G12C, BRAF y MEK1/2)",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2605-2610, 2641-2642",
+    "category": "Antineoplásico dirigido - Inhibidor de vía MAPK (RAS/RAF/MEK)",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhibidores orales covalentes de KRAS G12C (sotorasib, adagrasib), inhibidores de BRAF mutante V600E/K (vemurafenib, dabrafenib, encorafenib) e inhibidores alostéricos de MEK1/2 (trametinib, cobimetinib, binimetinib, selumetinib) que bloquean la cascada oncógena RAS-RAF-MEK-ERK (pp. 2605-2610).",
+    "class_guardia_alerts": [
+      "Carcinoma cutáneo espinocelular (cuSCC) por activación paradójica de BRAF silvestre con inhibidores BRAF en monoterapia (reducido al combinar con inhibidor MEK); nunca usar inhibidores BRAF en melanoma BRAF silvestre (pp. 2607-2609).",
+      "Prolongación QTc (vemurafenib, encorafenib), miocardiopatía/disfunción VI, hemorragia, toxicidad ocular e ILD (inhibidores MEK); interacciones CYP3A4, CYP2C8, CYP1A2 (vemurafenib + tizanidina) y P-gp (pp. 2606-2610)."
+    ],
+    "cross_reactivity_notes": "La combinación BRAF + MEK (dabrafenib+trametinib, vemurafenib+cobimetinib, encorafenib+binimetinib) retrasa resistencia y reduce cuSCC; trametinib carece de eficacia en pacientes ya resistentes a inhibidores de BRAF (pp. 2607-2610).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2605-2610, 2641-2642.",
     "validation_status": "validated"
   },
   {
@@ -2656,6 +2818,24 @@
     "cross_reactivity_notes": "La fludrocortisona (9α-fluorocortisol) posee potencia de retención de Na+ 125x frente a hidrocortisona (y actividad glucocorticoide 10x), usándose exclusivamente por su acción mineralocorticoide en sustitución crónica (pp. 1893, 1895, 1907).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 50 (Christopher J. Hupfeld; Jorge A. Iñiguez-Lluhí), pp. 1888-1889, 1893, 1895, 1899-1900, 1907.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-MODULADORES-EPIGENETICOS-ONCO",
+    "name_es": "Moduladores epigenéticos antineoplásicos (HDAC, HMT/EZH2 e IDH1/2)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-71",
+    "source_pages": "2636-2638, 2647",
+    "category": "Antineoplásico dirigido - Modulador epigenético",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Inhibidores de histona desacetilasas (HDAC: panobinostat, romidepsina, vorinostat, belinostat), inhibidor de la histona metiltransferasa EZH2 (tazemetostat) e inhibidores de isocitrato deshidrogenasas mutantes IDH1/IDH2 (ivosidenib, enasidenib) que corrigen la represión transcripcional o la producción oncógena de 2-hidroxiglutarato (pp. 2636-2638).",
+    "class_guardia_alerts": [
+      "Arritmias graves, isquemia cardiaca letal y alteraciones ECG/QTc (panobinostat, romidepsina, ivosidenib), exacerbadas por hipopotasemia/hipomagnesemia (pp. 2637-2638).",
+      "Síndrome de diferenciación potencialmente letal con enasidenib e ivosidenib (requiere corticoides y vigilancia hemodinámica) y síndrome de Guillain-Barré (ivosidenib); mielosupresión y daño fetal (pp. 2637-2638)."
+    ],
+    "cross_reactivity_notes": "Panobinostat, romidepsina y tazemetostat son sustratos de CYP3A4; vorinostat se elimina por glucuronidación/hidrólisis y se excluye en insuficiencia hepática grave (pp. 2637-2638).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2636-2638, 2647.",
     "validation_status": "validated"
   },
   {
@@ -3226,6 +3406,96 @@
     "cross_reactivity_notes": "Los efectos adversos principales (retención hídrica, insuficiencia cardiaca, fracturas, edema macular) son efectos de clase PPARγ; la hepatotoxicidad idiosincrásica grave que motivó el retiro de troglitazona es rara con pioglitazona y rosiglitazona (pp. 1939-1940).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 51 (Alvin C. Powers; David D'Alessio), pp. 1938-1940, 1949, 1951, 1956.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TKI-ALK-ROS1-TRK",
+    "name_es": "Inhibidores de tirosina cinasa de ALK, ROS1 y NTRK/TRK",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2600-2602, 2643",
+    "category": "Antineoplásico dirigido - TKI de ALK/ROS1/TRK",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhibidores orales selectivos de proteínas de fusión oncógenas constitutivamente activas de ALK (EML4-ALK, NPM-ALK), ROS1 y receptores de tropomiosina TRKA/B/C (fusiones NTRK), con alta penetración en SNC en generaciones avanzadas (pp. 2600-2602).",
+    "class_guardia_alerts": [
+      "Riesgo de bradicardia, prolongación del intervalo QTc (crizotinib, alectinib, ceritinib, entrectinib), insuficiencia cardiaca (entrectinib), neumonitis/ILD, hepatotoxicidad y neurotoxicidad del SNC (lorlatinib, larotrectinib, entrectinib) (pp. 2600-2602).",
+      "Metabolismo predominante por CYP3A4/5: vigilar o evitar inhibidores e inductores fuertes de CYP3A (pp. 2600-2602)."
+    ],
+    "cross_reactivity_notes": "Alectinib, ceritinib, brigatinib y lorlatinib superan resistencias a crizotinib y ofrecen mayor control en metástasis cerebrales (pp. 2600-2601).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2600-2602, 2643.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TKI-BCR-ABL",
+    "name_es": "Inhibidores de la tirosina cinasa BCR-ABL",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2616-2619, 2643",
+    "category": "Antineoplásico hematológico - TKI de BCR-ABL",
+    "clinical_domain": "hematology",
+    "mechanism_of_action": "Moléculas pequeñas orales que inhiben la tirosina cinasa constitutivamente activa BCR-ABL t(9;22) en LMC y LLA Ph+ (y también KIT/PDGFR en GIST o Src según agente), bloqueando la unión del ATP y la proliferación clonal (pp. 2616-2619).",
+    "class_guardia_alerts": [
+      "Prolongación del intervalo QT (nilotinib, dasatinib), eventos vasculares/trombosis arterial y pancreatitis (ponatinib, nilotinib), derrame pleural e hipertensión pulmonar (dasatinib), hepatotoxicidad y retención de líquidos (pp. 2618-2619).",
+      "Sustratos de CYP3A4 (rifampicina ↓ AUC de imatinib 70%; imatinib ↑ AUC de simvastatina 3.5x); antiácidos/H2/IBP reducen absorción de dasatinib y ponatinib; alimentos ↑ biodisponibilidad de nilotinib (pp. 2617-2618)."
+    ],
+    "cross_reactivity_notes": "Dasatinib, nilotinib y bosutinib (2.ª generación) superan la mayoría de mutaciones resistentes a imatinib, pero solo ponatinib (3.ª generación) es activo frente a la mutación gatekeeper T315I (pp. 2616-2618).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2616-2619, 2643.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TKI-EGFR-HER2",
+    "name_es": "Inhibidores de tirosina cinasa de EGFR (HER1) y HER2",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2593-2600, 2641",
+    "category": "Antineoplásico dirigido - TKI de EGFR/HER2",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Moléculas pequeñas orales reversibles o covalentes (irreversibles) que bloquean el dominio intracelular de tirosina cinasa de EGFR (HER1) y/o HER2 (ErbB2), impidiendo la autofosforilación y las cascadas MAPK y PI3K/Akt en NSCLC con mutación EGFR y cáncer de mama HER2+ (pp. 2593-2600).",
+    "class_guardia_alerts": [
+      "Erupción acneiforme/cutánea, diarrea (grave grado 3-4 en >30% con neratinib), estomatitis y riesgo de neumopatía intersticial potencialmente letal (pp. 2595-2599).",
+      "Interacciones críticas por CYP3A4 (mayoría), P-gp (afatinib), elevación del pH gástrico por IBP/antiácidos (erlotinib, gefitinib) y prolongación QTc/disfunción VI (osimertinib, lapatinib) (pp. 2595-2599, 2641)."
+    ],
+    "cross_reactivity_notes": "La resistencia adquirida T790M tras TKI de 1.ª/2.ª generación (erlotinib, gefitinib, afatinib, dacomitinib) se supera con osimertinib (3.ª generación); las inserciones del exón 20 requieren agentes específicos (pp. 2594, 2596-2598).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2593-2600, 2641.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TKI-FGFR-MET-RET-KIT",
+    "name_es": "Inhibidores de tirosina cinasa de FGFR, MET, RET y PDGFR/KIT",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2602-2604",
+    "category": "Antineoplásico dirigido - TKI de receptores FGFR/MET/RET/KIT",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhibidores orales de receptores de tirosina cinasa impulsados por fusiones o mutaciones activadoras en PDGFR/KIT (GIST, mastocitosis), FGFR1-3 (urotelial, colangiocarcinoma), MET exón 14 (NSCLC) y RET (NSCLC, cáncer medular de tiroides) (pp. 2602-2604).",
+    "class_guardia_alerts": [
+      "Hiperfosfatemia (76% con erdafitinib), mineralización tisular y toxicidad ocular en inhibidores FGFR; hemorragia intracraneal y deterioro cognitivo (avapritinib); hipertensión, hepatotoxicidad, QTc (selpercatinib) y neumonitis (pralsetinib) (pp. 2602-2604).",
+      "Metabolismo principal por CYP3A4 (y CYP2C9 en erdafitinib): alto riesgo de interacciones farmacocinéticas (pp. 2602-2604)."
+    ],
+    "cross_reactivity_notes": "Cada subgrupo se selecciona según alteración genómica específica (PDGFRA/KIT, FGFR2/3, MET exón 14, RET); comparten toxicidad embriofetal y dependencia de CYP3A4 (pp. 2602-2604).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2602-2604.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-TKI-VEGFR-MULTICINASA",
+    "name_es": "Inhibidores multicinasa y antiangiógenos de la vía VEGFR",
+    "parent_family_id": "FAM-INHIBIDORES-CINASA-ONCO",
+    "source_chapter_id": "CH-71",
+    "source_pages": "2623-2627, 2644-2645",
+    "category": "Antineoplásico dirigido - TKI antiangiógeno/multicinasa",
+    "clinical_domain": "general",
+    "mechanism_of_action": "Inhibidores orales de múltiples receptores tirosina cinasa (VEGFR1-3, PDGFR, KIT, FGFR, RET, MET, FLT3, TIE2, RAF1) que bloquean la angiogénesis tumoral endotelial y vías proliferativas en CCR, CHC, GIST, cáncer tiroideo, CCRm y LMA FLT3+ (pp. 2623-2627).",
+    "class_guardia_alerts": [
+      "Toxicidades vasculares de clase anti-VEGF: hipertensión arterial, proteinuria, hemorragias graves, eventos tromboembólicos arteriales, perforación gastrointestinal, fístulas y deterioro de cicatrización quirúrgica (pp. 2623-2627).",
+      "Prolongación QTc/torsades/muerte súbita (vandetanib, pazopanib, lenvatinib, regorafenib), hepatotoxicidad potencialmente letal (pazopanib, regorafenib), hipotiroidismo (40-60% sunitinib) y síndrome de diferenciación/PRES (gilteritinib) (pp. 2623-2627)."
+    ],
+    "cross_reactivity_notes": "Todos se metabolizan predominantemente por CYP3A4; pazopanib y vandetanib no deben usarse en hepatopatía significativa y vandetanib está contraindicado en síndrome de QT largo congénito (pp. 2624, 2626, 2644).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 71 (Anton Wellstein; Giuseppe Giaccone), pp. 2623-2627, 2644-2645.",
     "validation_status": "validated"
   },
   {
