@@ -14,6 +14,7 @@ import { persistCallStatusBrowserService } from '@/lib/calls/services/persist-ca
 import { respondCallBrowserService } from '@/lib/calls/services/respond-call.browser'
 import { ApiError } from '@/lib/api-client'
 import { getClientI18n, resolveClientLocale, type Locale } from '@/i18n/index'
+import { PatientAttendanceBanner } from './PatientAttendanceBanner'
 
 export interface PatientCallPageProps {
   roomId: string
@@ -300,21 +301,28 @@ function PatientCallContent({ roomId, locale }: { roomId: string; locale?: Local
   if (!callProvider) return null
 
   return (
-    <UnifiedVideoCall
-      provider={callProvider}
-      roomId={callSession.roomId}
-      callId={callSession.callId}
-      userId={callSession.user.id || userId}
-      userType={callSession.user.role}
-      userName={callSession.user.displayName || userName}
-      iceServers={clientTurnServers ?? callSession.transport.iceServers}
-      theme="patient"
-      onCallEnd={handleCallEnd}
-      persistCallStatus={handlePersistCallStatus}
-      callService={getCallService()}
-      autoStart
-      runtime={callSession.runtime}
-      className="h-screen"
-    />
+    <>
+      <PatientAttendanceBanner
+        appointmentId={callSession.appointmentId}
+        locale={effectiveLocale}
+        onLeave={handleCallEnd}
+      />
+      <UnifiedVideoCall
+        provider={callProvider}
+        roomId={callSession.roomId}
+        callId={callSession.callId}
+        userId={callSession.user.id || userId}
+        userType={callSession.user.role}
+        userName={callSession.user.displayName || userName}
+        iceServers={clientTurnServers ?? callSession.transport.iceServers}
+        theme="patient"
+        onCallEnd={handleCallEnd}
+        persistCallStatus={handlePersistCallStatus}
+        callService={getCallService()}
+        autoStart
+        runtime={callSession.runtime}
+        className="h-screen"
+      />
+    </>
   )
 }

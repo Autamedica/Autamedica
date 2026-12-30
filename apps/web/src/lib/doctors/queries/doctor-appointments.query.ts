@@ -2,6 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, UUID } from '@autamedica/types'
 import { logger } from '@autamedica/shared'
 import type { DoctorAppointmentRecord } from '@/lib/doctors/types/appointments'
+import {
+  attendanceBackendService,
+  type AppointmentAttendanceSummary,
+} from '@/lib/calls/services/attendance.backend'
 
 type Db = SupabaseClient<Database>
 
@@ -72,6 +76,26 @@ export async function listDoctorAppointmentsView(
     })
   }
 
+  const attendanceMeta = new Map<string, AppointmentAttendanceSummary>()
+  const telemedIds = rows
+    .filter((row) => row.type === 'telemedicine' || Boolean(row.meeting_url))
+    .slice(0, 100)
+    .map((row) => row.id)
+
+  if (telemedIds.length > 0) {
+    try {
+      const classified = await attendanceBackendService.listAttendanceForAppointmentIds(
+        supabase as unknown as SupabaseClient,
+        telemedIds,
+      )
+      for (const [id, record] of classified.entries()) {
+        attendanceMeta.set(id, record.summary)
+      }
+    } catch (attendanceErr) {
+      logger.warn('[doctorAppointments.query] attendance enrichment degraded', attendanceErr)
+    }
+  }
+
   return rows.map((row) => {
     const pMeta = row.patient_id ? patientMeta.get(row.patient_id) : undefined
     const payMeta = paymentMeta.get(row.id)
@@ -82,6 +106,7 @@ export async function listDoctorAppointmentsView(
       payment_status: payMeta?.status ?? null,
       payment_amount: payMeta?.gross_amount ?? null,
       payment_currency: payMeta?.currency ?? null,
+      attendance: attendanceMeta.get(row.id) ?? null,
     }
   })
 }
