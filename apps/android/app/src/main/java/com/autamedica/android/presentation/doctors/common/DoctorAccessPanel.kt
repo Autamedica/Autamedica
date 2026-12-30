@@ -78,6 +78,7 @@ import com.autamedica.android.domain.model.DoctorEligibility
 import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.formatDoctorCredentialLabel
 import com.autamedica.android.domain.model.isProvisionalLicense
+import com.autamedica.android.domain.model.resolveDoctorActivationChecklist
 import com.autamedica.android.presentation.health.healthText
 import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
@@ -88,6 +89,11 @@ import java.util.Locale
 /** A null target opens initial enrollment, a named target opens the corresponding editor. */
 internal val LocalDoctorCredentialEditor = staticCompositionLocalOf<(DoctorCredential?) -> Unit> {
     { error("Doctor credential navigation unavailable") }
+}
+
+/** Opens a named multi-card section in DoctorSignatureScreen (e.g. visual signature + stamp). */
+internal val LocalDoctorSignatureSectionNavigator = staticCompositionLocalOf<(String) -> Unit> {
+    {}
 }
 
 internal fun doctorLanguageTag(country: String?): String = when (country) {
@@ -141,6 +147,9 @@ internal fun DoctorAccessScreen(
     onBack: (() -> Unit)? = null,
     forDocuments: Boolean = false,
     forPrescription: Boolean = false,
+    phone: String? = null,
+    sssMatriculaNacional: String? = null,
+    onEditWhatsAppPhone: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -171,7 +180,15 @@ internal fun DoctorAccessScreen(
                 )
             }
         }
-        DoctorAccessPanel(access, onRetry, forDocuments = forDocuments, forPrescription = forPrescription)
+        DoctorAccessPanel(
+            access = access,
+            onRetry = onRetry,
+            forDocuments = forDocuments,
+            forPrescription = forPrescription,
+            phone = phone,
+            sssMatriculaNacional = sssMatriculaNacional,
+            onEditWhatsAppPhone = onEditWhatsAppPhone,
+        )
     }
 }
 
@@ -255,9 +272,13 @@ internal fun DoctorAccessPanel(
     profileMode: Boolean = false,
     forDocuments: Boolean = false,
     forPrescription: Boolean = false,
+    phone: String? = null,
+    sssMatriculaNacional: String? = null,
+    onEditWhatsAppPhone: (() -> Unit)? = null,
 ) {
     val doctor = access.profile
     val openEditor = LocalDoctorCredentialEditor.current
+    val openSignatureSection = LocalDoctorSignatureSectionNavigator.current
     val needsEnrollment = doctor?.licenseNumber.isProvisionalLicense() || doctor?.countryCode == null
     val visual = accessVisualStyle(access.status)
     val title = when (access.status) {
@@ -411,6 +432,41 @@ internal fun DoctorAccessPanel(
                         healthText("Revisado el", "Revisado em") + " " + shortDate(date),
                         style = AutamedicaTokens.Typography.Caption,
                         color = AutamedicaTokens.Colors.TextMuted,
+                    )
+                }
+
+                if (!forDocuments) {
+                    val activationChecklist = resolveDoctorActivationChecklist(
+                        access = access,
+                        phone = phone,
+                        sssMatriculaNacional = sssMatriculaNacional,
+                    )
+                    DoctorActivationChecklistCard(
+                        checklist = activationChecklist,
+                        onEditWhatsAppPhone = {
+                            if (onEditWhatsAppPhone != null) {
+                                onEditWhatsAppPhone()
+                            } else {
+                                openEditor(null)
+                            }
+                        },
+                        onOpenSignatureAndStamp = {
+                            if (needsEnrollment) {
+                                openEditor(null)
+                            } else {
+                                openSignatureSection(DOCTOR_SIGNATURE_SECTION_VISUAL_ASSETS)
+                            }
+                        },
+                        onOpenRefepsOrCredentials = {
+                            if (needsEnrollment) {
+                                openEditor(null)
+                            } else {
+                                openEditor(
+                                    if (doctor?.countryCode == "BR") DoctorCredential.CPF
+                                    else DoctorCredential.REFEPS,
+                                )
+                            }
+                        },
                     )
                 }
 

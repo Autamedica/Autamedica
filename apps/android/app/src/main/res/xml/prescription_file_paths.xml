@@ -6,4 +6,7 @@
     <cache-path
         name="clinical_documents"
         path="documents/" />
+    <cache-path
+        name="doctor_visual_captures"
+        path="doctor_visual_captures/" />
 </paths>

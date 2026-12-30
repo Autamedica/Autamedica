@@ -386,6 +386,8 @@ private data class ProfileDto(
     @SerialName("last_name") val lastName: String? = null,
     @SerialName("avatar_url") val avatarUrl: String? = null,
     val phone: String? = null,
+    @SerialName("sss_validation_status") val sssValidationStatus: String? = null,
+    @SerialName("matricula_nacional") val matriculaNacional: String? = null,
 ) {
     fun toDomain() = User(
         id = id,
@@ -395,6 +397,8 @@ private data class ProfileDto(
         lastName = lastName ?: "",
         phone = phone,
         avatarUrl = avatarUrl,
+        sssValidationStatus = sssValidationStatus,
+        sssMatriculaNacional = matriculaNacional,
     )
 
     private fun parseRole(raw: String?): UserRole = when (raw?.lowercase()) {

@@ -4,6 +4,8 @@ import com.autamedica.android.R
 import com.autamedica.android.data.local.SecurePreferences
 import com.autamedica.android.data.repository.DoctorVisualIdentityClient
 import com.autamedica.android.data.repository.DoctorVisualIdentityException
+import com.autamedica.android.data.repository.SssRefepsAutocompleteClient
+import com.autamedica.android.data.repository.SssRefepsAutocompleteResult
 import com.autamedica.android.domain.model.DoctorAccessStatus
 import com.autamedica.android.domain.model.DoctorCredential
 import com.autamedica.android.domain.model.DoctorCredentialFile
@@ -12,8 +14,12 @@ import com.autamedica.android.domain.model.DoctorProfile
 import com.autamedica.android.domain.model.DoctorStats
 import com.autamedica.android.domain.model.DoctorVisualAssetType
 import com.autamedica.android.domain.model.PatientDetail
+import com.autamedica.android.domain.model.PatientProfileSnapshot
 import com.autamedica.android.domain.model.PatientSummary
+import com.autamedica.android.domain.model.User
+import com.autamedica.android.domain.model.UserRole
 import com.autamedica.android.domain.repository.DoctorRepository
+import com.autamedica.android.domain.repository.ProfileRepository
 import com.google.common.truth.Truth.assertThat
 import io.github.jan.supabase.SupabaseClient
 import io.mockk.every
@@ -324,5 +330,114 @@ class DoctorSignatureViewModelTest {
             .isEqualTo(R.string.reg_signature_error_invalid_dni_ar)
         assertThat(mapSignatureVerificationErrorRes("unknown_error"))
             .isEqualTo(R.string.signature_error_verification_failed)
+    }
+
+    @Test
+    fun `loadDoctorJurisdiction autocompletes missing AR REFEPS from SSS profile without overwriting saved values`() = runTest(testDispatcher) {
+        every { securePreferences.getString(SecurePreferences.KEY_USER_ID) } returns "doc-user-ar"
+        val profileRepo = object : ProfileRepository {
+            override suspend fun getProfile(): Result<User> = Result.success(
+                User(
+                    id = "doc-user-ar",
+                    email = "ar@example.invalid",
+                    role = UserRole.DOCTOR,
+                    sssValidationStatus = "valid",
+                    sssMatriculaNacional = "MN145890",
+                ),
+            )
+            override suspend fun getPatientProfileSnapshot(): Result<PatientProfileSnapshot?> = Result.success(null)
+            override suspend fun updateProfile(firstName: String, lastName: String, phone: String?): Result<User> =
+                Result.failure(UnsupportedOperationException())
+            override suspend fun persistLgpdConsent(userId: String, acceptedAt: String, version: String): Result<Unit> =
+                Result.success(Unit)
+        }
+        val vm = DoctorSignatureViewModel(
+            supabaseClient = supabaseClient,
+            securePreferences = securePreferences,
+            visualIdentityClient = visualIdentityClient,
+            doctorRepository = doctorRepository,
+            profileRepository = profileRepo,
+        )
+
+        doctorRepository.profile = DoctorProfile(
+            id = "doc-ar-1",
+            userId = "doc-user-ar",
+            licenseNumber = "145890",
+            specialty = "Clínica Médica",
+            countryCode = "AR",
+            licenseType = "MN",
+            sssValidationStatus = "valid",
+            refepsId = null,
+        )
+
+        vm.loadDoctorJurisdiction()
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.refepsId).isEqualTo("MN145890")
+        assertThat(vm.state.value.refepsAutocompletedFromSss).isTrue()
+        assertThat(vm.state.value.hasChanges).isTrue()
+
+        // Existing real REFEPS is preserved and not overwritten by SSS candidate.
+        doctorRepository.profile = doctorRepository.profile?.copy(refepsId = "541000000001")
+        vm.loadDoctorJurisdiction()
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.refepsId).isEqualTo("541000000001")
+        assertThat(vm.state.value.refepsAutocompletedFromSss).isFalse()
+        assertThat(vm.state.value.hasChanges).isFalse()
+    }
+
+    @Test
+    fun `autocompleteRefepsFromSss populates AR REFEPS from live SSS client and ignores BR doctors`() = runTest(testDispatcher) {
+        every { securePreferences.getString(SecurePreferences.KEY_USER_ID) } returns "doc-user-ar"
+        var stubResult: Result<SssRefepsAutocompleteResult?> = Result.success(
+            SssRefepsAutocompleteResult(
+                refepsCode = "541000000099",
+                matchedLicense = "MN 145890",
+                profession = "Cardiología",
+            ),
+        )
+        val fakeSssClient = object : SssRefepsAutocompleteClient(
+            sharedHttp = OkHttpClient(),
+            json = Json { ignoreUnknownKeys = true },
+        ) {
+            override suspend fun lookupByDniOrLicense(
+                dni: String?,
+                licenseNumber: String?,
+            ): Result<SssRefepsAutocompleteResult?> = stubResult
+        }
+
+        val vm = DoctorSignatureViewModel(
+            supabaseClient = supabaseClient,
+            securePreferences = securePreferences,
+            visualIdentityClient = visualIdentityClient,
+            doctorRepository = doctorRepository,
+            sssRefepsClient = fakeSssClient,
+        )
+
+        doctorRepository.profile = DoctorProfile(
+            id = "doc-ar-1",
+            userId = "doc-user-ar",
+            licenseNumber = "145890",
+            specialty = "",
+            countryCode = "AR",
+            licenseType = "MN",
+            refepsId = null,
+        )
+        vm.loadDoctorJurisdiction()
+        advanceUntilIdle()
+
+        vm.autocompleteRefepsFromSss(dni = "30123456")
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.refepsId).isEqualTo("541000000099")
+        assertThat(vm.state.value.specialty).isEqualTo("Cardiología")
+        assertThat(vm.state.value.refepsAutocompletedFromSss).isTrue()
+        assertThat(vm.state.value.sssLookupStatusRes).isEqualTo(R.string.doctor_refeps_sss_autocompleted)
+
+        stubResult = Result.success(null)
+        vm.autocompleteRefepsFromSss(dni = "30123456")
+        advanceUntilIdle()
+        assertThat(vm.state.value.sssLookupStatusRes).isEqualTo(R.string.doctor_refeps_sss_not_found)
     }
 }

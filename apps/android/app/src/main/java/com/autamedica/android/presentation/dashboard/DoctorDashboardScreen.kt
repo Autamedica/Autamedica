@@ -57,6 +57,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.autamedica.android.R
+import com.autamedica.android.domain.model.DoctorCredential
 import com.autamedica.android.domain.model.PharmacyDispatchRequest
 import com.autamedica.android.presentation.common.AuCard
 import com.autamedica.android.presentation.common.AuCardTone
@@ -72,7 +73,12 @@ import com.autamedica.android.presentation.dashboard.components.UberEatsLiveAgen
 import com.autamedica.android.presentation.dashboard.components.UberIncomingDispatchAlert
 import com.autamedica.android.presentation.dashboard.components.appointmentTypeLabel
 import com.autamedica.android.presentation.dashboard.components.resolveConsultationReason
+import com.autamedica.android.presentation.doctors.common.DOCTOR_SIGNATURE_SECTION_VISUAL_ASSETS
 import com.autamedica.android.presentation.doctors.common.DoctorAccessScreen
+import com.autamedica.android.presentation.doctors.common.DoctorActivationChecklistCard
+import com.autamedica.android.presentation.doctors.common.DoctorWhatsAppPhoneDialog
+import com.autamedica.android.presentation.doctors.common.LocalDoctorCredentialEditor
+import com.autamedica.android.presentation.doctors.common.LocalDoctorSignatureSectionNavigator
 import com.autamedica.android.presentation.theme.AuStateTransition
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 import com.autamedica.android.service.DispatchAlertReadiness
@@ -99,6 +105,27 @@ fun DoctorDashboardScreen(
     viewModel: DoctorDashboardViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val openCredentialEditor = LocalDoctorCredentialEditor.current
+    val openSignatureSection = LocalDoctorSignatureSectionNavigator.current
+    var showWhatsAppPhoneDialog by remember { mutableStateOf(false) }
+
+    if (showWhatsAppPhoneDialog) {
+        DoctorWhatsAppPhoneDialog(
+            initialPhone = uiState.userPhone.orEmpty(),
+            isSaving = uiState.isSavingWhatsAppPhone,
+            errorMessage = uiState.whatsAppPhoneError,
+            onDismiss = {
+                viewModel.clearWhatsAppPhoneError()
+                showWhatsAppPhoneDialog = false
+            },
+            onSave = { phone ->
+                viewModel.saveWhatsAppPhone(phone) {
+                    showWhatsAppPhoneDialog = false
+                }
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -232,6 +259,12 @@ fun DoctorDashboardScreen(
                     DoctorAccessScreen(
                         access = uiState.access,
                         onRetry = viewModel::refresh,
+                        phone = uiState.userPhone,
+                        sssMatriculaNacional = uiState.sssMatriculaNacional,
+                        onEditWhatsAppPhone = {
+                            viewModel.clearWhatsAppPhoneError()
+                            showWhatsAppPhoneDialog = true
+                        },
                     )
                 } else {
                     // The next patient must be an actual appointment, never a synthetic one.
@@ -320,6 +353,28 @@ fun DoctorDashboardScreen(
                                 onToggleOnDuty = viewModel::togglePharmacyOnDuty,
                                 onOpenProfile = { onNavigateToTab(DOCTOR_TAB_PROFILE) },
                             )
+                        }
+
+                        val activationChecklist = uiState.activationChecklist
+                        if (!activationChecklist.isComplete || !activationChecklist.canPrescribe) {
+                            item(key = "doctor_activation_checklist") {
+                                DoctorActivationChecklistCard(
+                                    checklist = activationChecklist,
+                                    onEditWhatsAppPhone = {
+                                        viewModel.clearWhatsAppPhoneError()
+                                        showWhatsAppPhoneDialog = true
+                                    },
+                                    onOpenSignatureAndStamp = {
+                                        openSignatureSection(DOCTOR_SIGNATURE_SECTION_VISUAL_ASSETS)
+                                    },
+                                    onOpenRefepsOrCredentials = {
+                                        openCredentialEditor(
+                                            if (activationChecklist.isBrazil) DoctorCredential.CPF
+                                            else DoctorCredential.REFEPS,
+                                        )
+                                    },
+                                )
+                            }
                         }
 
                         if (uiState.pharmacyOnDutyState.isOnDuty &&
