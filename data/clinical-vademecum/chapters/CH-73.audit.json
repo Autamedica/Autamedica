@@ -1,0 +1,319 @@
+{
+  "chapter_id": "CH-73",
+  "completed_at": "2026-12-30T02:45:30.596774+00:00",
+  "validation_notes": "Extracción completa verificada de Cap. 73 (pp. PDF 2689-2717, Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel; APP-01 pp. 2959-2960; Cap. 18 p. 629; Cap. 46 p. 1755; Cap. 48 pp. 1844-1845; Cap. 49 p. 1871): inventario real congelado en 25 principios activos primarios (0 previos + 25 nuevos: 12 con dosis adulta numérica en Goodman 14e [Tamoxifeno, Fulvestrant, Anastrozol, Letrozol, Exemestano, Degarelix, Relugolix, Enzalutamida, Apalutamida, Darolutamida, Bicalutamida, Acetato de abiraterona], 8 con NULL en Goodman rellenados estrictamente desde openFDA con set_id/fecha [Toremifeno, Acetato de megestrol, Leuprolida, Goserelina, Triptorelina, Cetrorelix, Nilutamida, Flutamida], y 5 bloqueados explícitamente en NULL [Histrelina (implante adulto Vantas discontinuado; única etiqueta FDA activa Supprelin LA es pediátrica), Buserelina (no comercializada en EE. UU.), Abarelix (retirado), Aminoglutetimida (en desuso), Formestano (en desuso)]), 7 familias nuevas (FAM-SERM-ONCOLOGICOS, FAM-SERD, FAM-INHIBIDORES-AROMATASA, FAM-AGONISTAS-GNRH, FAM-ANTAGONISTAS-GNRH, FAM-ANTIANDROGENOS-AR, FAM-INHIBIDORES-CYP17A1; reutiliza FAM-MODULADORES-UTERINOS-PROGESTAGENOS de CH-48 para Megestrol), 67 interacciones clasificadas con las 6 etiquetas de acción #1431 (NO DAR / EVITAR / NO SIRVE / AJUSTAR DOSIS / SEPARAR HORARIOS / VIGILAR) y condición en la misma línea, 24 reglas de contexto, 18 RAM y 12 alternativas terapéuticas. Fármacos existentes en otros capítulos (Prednisona/Dexametasona/Hidrocortisona CH-50, Ketoconazol CH-61, Finasterida CH-49, Everolimús CH-39, Ribociclib CH-71) se preservan intactos; Raloxifeno/Medroxiprogesterona (CH-48), Nafarelina (CH-46/CH-48), Dutasterida (CH-49) y Palbociclib/Abemaciclib/Alpelisib (CH-71) quedan diferidos a sus capítulos primarios sin duplicar. Todo queda en pending_clinical_approval (0 publicaciones, 0 escrituras en qx).",
+  "merge_stats": {
+    "families.json": {
+      "added": 7,
+      "updated": 0,
+      "total_in_table": 171
+    },
+    "active_ingredients.json": {
+      "added": 25,
+      "updated": 0,
+      "total_in_table": 693
+    },
+    "interactions.json": {
+      "added": 67,
+      "updated": 0,
+      "total_in_table": 1177
+    },
+    "patient_context_rules.json": {
+      "added": 24,
+      "updated": 0,
+      "total_in_table": 578
+    },
+    "adverse_reactions.json": {
+      "added": 18,
+      "updated": 0,
+      "total_in_table": 392
+    },
+    "therapeutic_alternatives.json": {
+      "added": 12,
+      "updated": 0,
+      "total_in_table": 256
+    }
+  },
+  "issue_ref": "#1469",
+  "source_pdf": {
+    "edition": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed.",
+    "chapter": "CAPÍTULO 73: Hormonas, antagonistas de receptor hormonal y fármacos relacionados para el tratamiento del cáncer",
+    "authors": "Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel",
+    "pages_pdf": "2689-2717",
+    "page_count": 29,
+    "appendix_i_pages_used": [
+      2959,
+      2960
+    ],
+    "cross_chapter_pages_consulted": [
+      629,
+      1755,
+      1844,
+      1845,
+      1871
+    ],
+    "page_allocation_note": "De las 29 páginas PDF: introducción, Cuadro 73-1 (ER+), Cuadro 73-2 (AR+) y bases de terapia endocrina en mama, próstata y neoplasias hematológicas (pp. 2689-2695), agonistas y antagonistas de GnRH (pp. 2695-2697), SERM/SERD (pp. 2697-2700), inhibidores de aromatasa (pp. 2700-2704), progestágenos y combinaciones CDK4/6-PI3K/mTOR (pp. 2704-2705), antagonistas AR, inhibidores de síntesis de andrógenos, 5α-reductasa, BAT y glucocorticoides oncológicos (pp. 2705-2709), Cuadro de resumen de fármacos (pp. 2709-2713) y bibliografía (pp. 2713-2717). El inventario real congelado asciende a 25 principios activos y 67 interacciones frente a la estimación paramétrica previa +15/+19 de #1325."
+  },
+  "frozen_denominator": {
+    "prior_parametric_estimate_new": {
+      "ingredients": 15,
+      "interactions": 19,
+      "note": "Estimación paramétrica previa en #1325; no es dato."
+    },
+    "existing_loaded": {
+      "families": 0,
+      "active_ingredients": 0,
+      "interactions": 0,
+      "patient_context_rules": 0,
+      "adverse_reactions": 0,
+      "therapeutic_alternatives": 0
+    },
+    "new_added_ch73": {
+      "families": 7,
+      "active_ingredients": 25,
+      "interactions": 67,
+      "patient_context_rules": 24,
+      "adverse_reactions": 18,
+      "therapeutic_alternatives": 12
+    },
+    "frozen_total_ch73": {
+      "families": 7,
+      "active_ingredients": 25,
+      "interactions": 67,
+      "patient_context_rules": 24,
+      "adverse_reactions": 18,
+      "therapeutic_alternatives": 12
+    }
+  },
+  "action_label_classification_1431": {
+    "mapping_to_severity_tier": {
+      "NO DAR": "contraindicated",
+      "EVITAR": "major_action_required",
+      "NO SIRVE": "major_action_required",
+      "AJUSTAR DOSIS": "major_action_required",
+      "SEPARAR HORARIOS": "moderate_monitor",
+      "VIGILAR": "moderate_monitor"
+    },
+    "counts": {
+      "EVITAR": 24,
+      "AJUSTAR DOSIS": 11,
+      "NO SIRVE": 3,
+      "NO DAR": 3,
+      "VIGILAR": 24,
+      "SEPARAR HORARIOS": 2
+    },
+    "field_location": "Prefijo de `action_now` (`<ETIQUETA> — <condición en la misma línea>`), mapeado al enum vigente `severity_tier` sin inventar columnas nuevas fuera de #1431."
+  },
+  "dosing_breakdown_new_25": {
+    "goodman_14e_numeric": [
+      {
+        "drug_id": "DRG-TAMOXIFENO",
+        "inn_es": "Tamoxifeno",
+        "source_pages": "2691-2693, 2697-2699, 2710"
+      },
+      {
+        "drug_id": "DRG-FULVESTRANT",
+        "inn_es": "Fulvestrant",
+        "source_pages": "2691-2692, 2697, 2700, 2705, 2710"
+      },
+      {
+        "drug_id": "DRG-ANASTROZOL",
+        "inn_es": "Anastrozol",
+        "source_pages": "2692, 2700-2703, 2711"
+      },
+      {
+        "drug_id": "DRG-LETROZOL",
+        "inn_es": "Letrozol",
+        "source_pages": "2692, 2701-2704, 2711"
+      },
+      {
+        "drug_id": "DRG-EXEMESTANO",
+        "inn_es": "Exemestano",
+        "source_pages": "2692, 2701-2705, 2711"
+      },
+      {
+        "drug_id": "DRG-DEGARELIX",
+        "inn_es": "Degarelix",
+        "source_pages": "2696-2697, 2712"
+      },
+      {
+        "drug_id": "DRG-RELUGOLIX",
+        "inn_es": "Relugolix",
+        "source_pages": "2696-2697, 2712"
+      },
+      {
+        "drug_id": "DRG-ENZALUTAMIDA",
+        "inn_es": "Enzalutamida",
+        "source_pages": "2693-2695, 2705-2706, 2709, 2712"
+      },
+      {
+        "drug_id": "DRG-APALUTAMIDA",
+        "inn_es": "Apalutamida",
+        "source_pages": "2694, 2705-2706, 2712-2713"
+      },
+      {
+        "drug_id": "DRG-DAROLUTAMIDA",
+        "inn_es": "Darolutamida",
+        "source_pages": "2694, 2705-2707, 2713"
+      },
+      {
+        "drug_id": "DRG-BICALUTAMIDA",
+        "inn_es": "Bicalutamida",
+        "source_pages": "2694, 2705, 2707, 2713"
+      },
+      {
+        "drug_id": "DRG-ABIRATERONA",
+        "inn_es": "Abiraterona, acetato de",
+        "source_pages": "2693-2696, 2707-2709, 2713"
+      }
+    ],
+    "fda_label_for_goodman_null": [
+      {
+        "drug_id": "DRG-TOREMIFENO",
+        "inn_es": "Toremifeno",
+        "label_drug": "FARESTON (toremifene citrate tablet)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2699-2700, 2710 (describe perfil similar a tamoxifeno y riesgo QT sin indicar 60 mg VO/día)",
+        "set_id": "2cab8dd1-3a10-48e6-86ce-0e5275ed49e5",
+        "published_date": "2024-11-13",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2cab8dd1-3a10-48e6-86ce-0e5275ed49e5"
+      },
+      {
+        "drug_id": "DRG-MEGESTROL",
+        "inn_es": "Megestrol, acetato de",
+        "label_drug": "Megestrol Acetate (tablets & oral suspension)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2704, 2711 (describe uso oral en cáncer endometrial, mamario y caquexia sin cifras en mg)",
+        "set_id": "2c755c6b-32e9-4029-8b70-855007f7375b",
+        "published_date": "2026-11-16",
+        "secondary_set_id_suspension": "01119031-9943-4afb-8b45-cb71682f0482",
+        "secondary_published_date": "2026-07-09",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:2c755c6b-32e9-4029-8b70-855007f7375b"
+      },
+      {
+        "drug_id": "DRG-LEUPROLIDA",
+        "inn_es": "Leuprolida",
+        "label_drug": "LUPRON DEPOT (leuprolide acetate for depot suspension)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2695-2696, 2711-2712 (indica inyecciones cada 1, 3, 4 o 6 meses sin cifra en mg)",
+        "set_id": "cbc8f94e-7330-4465-05ad-16d64493a5dd",
+        "published_date": "2026-03-15",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:cbc8f94e-7330-4465-05ad-16d64493a5dd"
+      },
+      {
+        "drug_id": "DRG-GOSERELINA",
+        "inn_es": "Goserelina",
+        "label_drug": "ZOLADEX (goserelin acetate implant 3.6 mg / 10.8 mg)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2695-2696, 2711-2712 (sin cifra en mg)",
+        "set_id": "294b168b-6e5f-4db9-bf70-d599271458b3",
+        "published_date": "2026-03-24",
+        "secondary_set_id_10_8mg": "e4cb3c20-2738-400a-b522-3f36f71fe6c5",
+        "secondary_published_date": "2026-03-24",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:294b168b-6e5f-4db9-bf70-d599271458b3"
+      },
+      {
+        "drug_id": "DRG-TRIPTORELINA",
+        "inn_es": "Triptorelina",
+        "label_drug": "TRELSTAR (triptorelin pamoate for injectable suspension)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2695-2696, 2711 (sin cifra en mg)",
+        "set_id": "b1b84d62-a369-a4b7-5c41-dd1f553a18f3",
+        "published_date": "2026-06-30",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:b1b84d62-a369-a4b7-5c41-dd1f553a18f3"
+      },
+      {
+        "drug_id": "DRG-CETRORELIX",
+        "inn_es": "Cetrorelix",
+        "label_drug": "Cetrorelix Acetate (injection, powder, lyophilized)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "pp. 2697, 2712 (indica uso raro en próstata por inyección frecuente/costo/alergia sin cifra en mg; etiqueta FDA activa cubre estimulación ovárica controlada en adultas)",
+        "set_id": "9b3057ac-6cac-4509-a355-df76247b992c",
+        "published_date": "2026-09-17",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:9b3057ac-6cac-4509-a355-df76247b992c"
+      },
+      {
+        "drug_id": "DRG-NILUTAMIDA",
+        "inn_es": "Nilutamida",
+        "label_drug": "Nilutamide (tablet)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2707 (indica administración oral una vez al día y t1/2 45 h sin cifra en mg)",
+        "set_id": "d5740b8f-fbb3-4023-9133-9e359a9ab980",
+        "published_date": "2026-06-26",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:d5740b8f-fbb3-4023-9133-9e359a9ab980"
+      },
+      {
+        "drug_id": "DRG-FLUTAMIDA",
+        "inn_es": "Flutamida",
+        "label_drug": "EULEXIN (flutamide capsule)",
+        "product_type": "HUMAN PRESCRIPTION DRUG",
+        "goodman_pages_without_numeric_adult_regimen": "p. 2707 (indica administración oral tres veces al día y t1/2 5 h sin cifra en mg)",
+        "set_id": "0a905e25-42b6-4937-a689-f01a8f22e644",
+        "published_date": "2025-02-04",
+        "source_url": "https://api.fda.gov/drug/label.json?search=set_id:0a905e25-42b6-4937-a689-f01a8f22e644"
+      }
+    ],
+    "blocked_explicit_null_dose_gate": [
+      {
+        "drug_id": "DRG-HISTRELINA",
+        "inn_es": "Histrelina",
+        "goodman_pages": "pp. 2695, 2711",
+        "reason": "Sin dosis adulta numérica en Goodman 14e (pp. 2695, 2711); el implante adulto para cáncer prostático (Vantas) fue discontinuado (0 registros en openFDA y DailyMed) y la única etiqueta FDA activa (SUPPRELIN LA, set_id d8fb000e-3cc9-4803-b71d-2cc597661977, 2025-09-25) es exclusivamente pediátrica (pubertad precoz central). Bloqueada explícitamente en NULL para preservar el dose gate sin extrapolar dosis pediátrica a adultos."
+      },
+      {
+        "drug_id": "DRG-BUSERELINA",
+        "inn_es": "Buserelina",
+        "goodman_pages": "pp. 2695, 2711 (Cap. 49 p. 1871)",
+        "reason": "Agonista de GnRH listado en Goodman 14e sin dosis adulta numérica (Cap. 49 p. 1871 señala 'no disponible en Estados Unidos'); HTTP 404 en openFDA y único registro en DailyMed (ced18c61-2386-4b0c-bfc2-f16d35b5cf78, 2017-02-27) es polvo a granel sin ficha posológica clínica. Bloqueada explícitamente en NULL."
+      },
+      {
+        "drug_id": "DRG-ABARELIX",
+        "inn_es": "Abarelix",
+        "goodman_pages": "p. 2697",
+        "reason": "Antagonista de GnRH de primera generación explícitamente indicado como 'ya no comercializado' en Goodman 14e (p. 2697) por riesgo de reacciones alérgicas sistémicas graves; HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL para preservar el dose gate."
+      },
+      {
+        "drug_id": "DRG-AMINOGLUTETIMIDA",
+        "inn_es": "Aminoglutetimida",
+        "goodman_pages": "p. 2703",
+        "reason": "Inhibidor de la aromatasa de primera generación explícitamente en desuso ('ya no se usan para el tratamiento del cáncer mamario debido a sus efectos secundarios', Goodman 14e p. 2703); sin dosis adulta en Goodman, HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL."
+      },
+      {
+        "drug_id": "DRG-FORMESTANO",
+        "inn_es": "Formestano",
+        "goodman_pages": "pp. 2703-2704",
+        "reason": "Inhibidor esteroideo de la aromatasa de segunda generación en desuso y sin aprobación FDA en EE. UU. (Goodman 14e pp. 2703-2704); sin dosis adulta en Goodman, HTTP 404 en openFDA y 0 registros en DailyMed. Bloqueada explícitamente en NULL."
+      }
+    ]
+  },
+  "cross_chapter_drugs_preserved_or_deferred": {
+    "existing_untouched": [
+      "DRG-PREDNISONA (CH-50)",
+      "DRG-DEXAMETASONA (CH-50)",
+      "DRG-HIDROCORTISONA (CH-50)",
+      "DRG-KETOCONAZOL (CH-61)",
+      "DRG-FINASTERIDA (CH-49)",
+      "DRG-EVEROLIMUS (CH-39)",
+      "DRG-RIBOCICLIB (CH-71)"
+    ],
+    "deferred_to_primary_chapter": [
+      "Raloxifeno, Bazedoxifeno, Ospemifeno, Acetato de medroxiprogesterona (CH-48)",
+      "Nafarelina (CH-46 / CH-48)",
+      "Dutasterida (CH-49)",
+      "Palbociclib, Abemaciclib, Alpelisib (CH-71)"
+    ]
+  },
+  "governance": {
+    "publication_status_all_new_rows": "pending_clinical_approval",
+    "publications_performed": 0,
+    "qx_prod_writes": 0,
+    "dose_gate_intact": true,
+    "migration_file": "supabase/migrations/20261230146900_vademecum_ch73.sql",
+    "gates_pending_founder_approval": [
+      "PR review & merge",
+      "Apply migration 20261230146900_vademecum_ch73.sql to qx",
+      "Clinical curation & explicit publication approval by Eduardo",
+      "Production release"
+    ]
+  }
+}

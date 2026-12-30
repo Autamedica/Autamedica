@@ -171,6 +171,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-AGONISTAS-GNRH",
+    "name_es": "Agonistas de la hormona liberadora de gonadotropinas (GnRH / LHRH)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2692-2696, 2711-2712",
+    "category": "Hormonoterapia oncológica - Castración médica / Supresión ovárica",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Análogos sintéticos de acción prolongada 100 veces más potentes que la GnRH natural que, tras una liberación inicial transitoria de LH/FSH (destello hormonal de 1-2 semanas), inducen desensibilización y regulación a la baja de los receptores de GnRH en la adenohipófisis, logrando niveles de castración de testosterona (≤50 ng/100 mL) en varones a las 3-4 semanas o supresión estrogénica posmenopáusica en mujeres (pp. 2694-2696, 2711-2712).",
+    "class_guardia_alerts": [
+      "FENÓMENO DEL PICO DE TESTOSTERONA (tumor flare): en varones con cáncer prostático metastásico puede desencadenar dolor óseo agudo, compresión medular u obstrucción vesical durante 2-3 semanas; cubrir con antagonista AR oral durante 2-4 semanas o preferir antagonista de GnRH (pp. 2695-2696, 2711).",
+      "Aumento pequeño pero significativo del riesgo de diabetes mellitus y cardiopatía coronaria (bajo advertencia de la FDA desde 2010), además de osteoporosis, fracturas, pérdida de masa muscular, anemia, bochornos y disfunción sexual (pp. 2696, 2711).",
+      "En mujeres premenopáusicas con cáncer mamario ER+ se combinan con tamoxifeno, IA o fulvestrant; no presentan interacciones metabólicas CYP mayores documentadas (pp. 2692, 2696, 2711-2712)."
+    ],
+    "cross_reactivity_notes": "Todos los agonistas de GnRH de depósito (leuprolida, goserelina, triptorelina, histrelina, buserelina) comparten el mecanismo de regulación a la baja hipofisaria, el pico inicial de testosterona y el perfil de toxicidad por hipogonadismo (pp. 2695-2696, 2711-2712).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2692-2696, 2711-2712.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-AGONISTAS-MELATONINA",
     "name_es": "Agonistas de los receptores de melatonina (MT1/MT2)",
     "parent_family_id": null,
@@ -445,6 +464,25 @@
     "validation_status": "extracted_pending_review"
   },
   {
+    "id": "FAM-ANTAGONISTAS-GNRH",
+    "name_es": "Antagonistas del receptor de GnRH (LHRH)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2693-2694, 2696-2697, 2712",
+    "category": "Hormonoterapia oncológica - Antagonista directo de GnRH",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Antagonistas competitivos reversibles del receptor hipofisario de GnRH que bloquean de forma inmediata la secreción de LH y FSH sin estimular liberación inicial, reduciendo rápidamente la testosterona sérica a niveles de castración sin fenómeno de pico hormonal (pp. 2694, 2696-2697, 2712).",
+    "class_guardia_alerts": [
+      "Evitan el pico inicial de testosterona y la reactivación tumoral aguda; suprimen más eficazmente la FSH y muestran menor incidencia de eventos cardiovasculares mayores que los agonistas de GnRH (pp. 2697, 2712).",
+      "Riesgo de prolongación del intervalo QT/QTc por privación androgénica (documentado en degarelix y relugolix); evaluar ECG basal y electrolitos (pp. 2697, 2712).",
+      "Los antagonistas peptídicos antiguos (abarelix retirado, cetrorelix) se asocian a reacciones alérgicas sistémicas graves, ausentes en degarelix y en el antagonista oral no peptídico relugolix (p. 2697)."
+    ],
+    "cross_reactivity_notes": "Relugolix es no peptídico oral (metabolizado por CYP3A4 y sustrato de P-gp) mientras degarelix es peptídico subcutáneo (hidrólisis hepatobiliar sin CYP/P-gp); no existe reactividad alérgica cruzada con los péptidos antiguos retirados (p. 2697).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2693-2694, 2696-2697, 2712.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-ANTAGONISTAS-H1-PRIMERA-GEN",
     "name_es": "Antagonistas de receptores H1 de histamina de primera generacion",
     "parent_family_id": null,
@@ -677,6 +715,25 @@
     "cross_reactivity_notes": "No aplica.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 36 (Jeffrey I. Weitz), pp. 1340, 1351.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-ANTIANDROGENOS-AR",
+    "name_es": "Antagonistas no esteroideos del receptor androgénico (AR) de 1.ª y 2.ª generación",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2693-2695, 2705-2707, 2712-2713",
+    "category": "Hormonoterapia oncológica - Antiandrógeno bloqueador del receptor AR",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Antagonistas competitivos no esteroideos que impiden la unión de testosterona y dihidrotestosterona (DHT) al receptor androgénico (AR), reduciendo su translocación nuclear, reclutamiento de coactivadores y transcripción génica dependiente de andrógenos; los agentes de 2.ª generación (enzalutamida, apalutamida, darolutamida) tienen 5 a 8 veces mayor afinidad que los de 1.ª generación (bicalutamida, flutamida, nilutamida) y se indican junto a ADT (pp. 2693-2695, 2705-2707).",
+    "class_guardia_alerts": [
+      "Indicación estándar en combinación con ADT (castración médica o quirúrgica); bicalutamida en monoterapia es significativamente inferior a la castración (pp. 2694, 2705, 2707).",
+      "Interacciones PK críticas y divergentes dentro de la clase: enzalutamida y apalutamida son potentes inductores de CYP3A4/CYP2C19 (y CYP2C9 en enzalutamida) capaces de afectar hasta 50% de los fármacos; darolutamida no induce CYP pero inhibe BCRP/OATP1B1/1B3; bicalutamida inhibe CYP3A4 y desplaza cumarínicos (pp. 2706-2707, 2712-2713).",
+      "Toxicidades específicas de clase: convulsiones en enzalutamida (0.5%-2.2%) y apalutamida (0.2%, no observadas con exceso en darolutamida que no cruza BHE); QT prolongado en apalutamida; hepatotoxicidad letal rara en flutamida; neumonitis intersticial e intolerancia al alcohol en nilutamida (pp. 2706-2707)."
+    ],
+    "cross_reactivity_notes": "La resistencia en CRPC suele ocurrir por amplificación, variantes de empalme (sin dominio ligando) o mutaciones somáticas del AR que generan resistencia cruzada parcial entre antiandrógenos y abiraterona; en cambio, los perfiles de toxicidad neurológica, hepática y de interacciones CYP difieren sustancialmente entre moléculas (pp. 2694-2695, 2706-2708).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2693-2695, 2705-2707, 2712-2713.",
     "validation_status": "validated"
   },
   {
@@ -1974,6 +2031,25 @@
     "validation_status": "validated"
   },
   {
+    "id": "FAM-INHIBIDORES-AROMATASA",
+    "name_es": "Inhibidores de la aromatasa (CYP19A1) esteroideos y no esteroideos",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2691-2692, 2700-2704, 2711",
+    "category": "Hormonoterapia oncológica - Inhibidor de la síntesis de estrógenos",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Bloquean la enzima aromatasa (CYP19A1) responsable de convertir androstenediona y testosterona en estrona y estradiol en tejidos periféricos y tumorales (>95% de reducción en la aromatización corporal total tras 1 mes): tipo 1 esteroideos (exemestano, formestano) se unen covalentemente e inactivan de manera irreversible el sitio del sustrato; tipo 2 no esteroideos (anastrozol, letrozol) se unen reversiblemente al grupo hem de CYP19A1 (pp. 2701-2703).",
+    "class_guardia_alerts": [
+      "CONTRAINDICADOS como monoterapia en mujeres premenopáusicas con función ovárica intacta: aumentan gonadotropinas y pierden eficacia si no se asocian a supresión ovárica (agonista GnRH u ooforectomía) (pp. 2702, 2711).",
+      "Depleción estrogénica profunda: causan pérdida significativa de densidad mineral ósea (columna lumbar y cadera), osteoporosis, fracturas, artralgias, sequedad vaginal y disfunción sexual; considerar bisfosfonatos (pp. 2703, 2711).",
+      "No coadministrar con estrógenos exógenos (reducen la eficacia del IA) ni simultáneamente con tamoxifeno (reduce 27% niveles de anastrozol); tóxicos para el feto en embarazo (pp. 2703-2704, 2711)."
+    ],
+    "cross_reactivity_notes": "Los IA no esteroideos tipo 2 (anastrozol, letrozol) y el inactivador esteroideo irreversible tipo 1 (exemestano) comparten eficacia clínica y toxicidad ósea/articular; tras progresión con un IA tipo 2 no esteroideo puede existir respuesta a exemestano combinado con everolimús (pp. 2703-2704).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2691-2692, 2700-2704, 2711.",
+    "validation_status": "validated"
+  },
+  {
     "id": "FAM-INHIBIDORES-C1-ESTERASA",
     "name_es": "Inhibidores de la esterasa C1 del complemento (derivados de plasma y recombinante)",
     "parent_family_id": null,
@@ -2024,6 +2100,25 @@
     "cross_reactivity_notes": "Comparten metabolismo CYP3A4 e inhibición/interacciones con sustratos de índice estrecho; toxicidad fetal y contraindicación de lactancia durante el tratamiento (pp. 2613-2614).",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman 14e, Cap. 71 pp. 2592-2593, 2612-2614, 2624",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-INHIBIDORES-CYP17A1",
+    "name_es": "Inhibidores de la síntesis de andrógenos (inhibidores de CYP17A1)",
+    "parent_family_id": "FAM-INHIBIDORES-ESTEROIDOGENESIS",
+    "source_chapter_id": "CH-73",
+    "source_pages": "2693-2695, 2707-2708, 2713",
+    "category": "Hormonoterapia oncológica - Inhibidor de esteroidogénesis androgénica",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibición irreversible y selectiva de las actividades 17α-hidroxilasa y 17,20-liasa de la enzima CYP17A1 en testículo, glándula suprarrenal y tejido tumoral prostático, bloqueando la conversión de pregnenolona y progesterona en precursores androgénicos (DHEA, androstenediona) hasta llevar la testosterona circulante a niveles casi indetectables (pp. 2693, 2707-2708).",
+    "class_guardia_alerts": [
+      "EXCESO MINERALOCORTICOIDE POR ELEVACIÓN DE ACTH: administrar siempre junto con prednisona (o dexametasona) para compensar la supresión de cortisol y mitigar hipertensión, hipopotasemia, retención hídrica y arritmias (pp. 2694, 2708, 2713).",
+      "Efecto alimentario marcado: tomar en ayunas (1000 mg/día) porque los alimentos elevan intensamente Cmáx y AUC; alternativa NCCN avalada en Goodman: 250 mg/día con desayuno bajo en grasa (p. 2708).",
+      "Interacciones CYP múltiples: sustrato de CYP3A4 (evitar inductores potentes) e inhibidor de CYP2D6 y CYP2C8 (vigilar o ajustar β-bloqueantes, opioides profármacos, antidepresivos, amiodarona, AINE y glitazonas); hepatotoxicidad y mayor mortalidad a corto plazo en ancianos con cardiopatía preexistente (pp. 2708, 2713)."
+    ],
+    "cross_reactivity_notes": "Acetato de abiraterona posee mayor potencia, selectividad por CYP17A1 y beneficio en supervivencia que el ketoconazol fuera de etiqueta (CH-61), con menor toxicidad general aunque comparte el requerimiento de reemplazo glucocorticoide (p. 2708).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2693-2695, 2707-2708, 2713.",
     "validation_status": "validated"
   },
   {
@@ -2822,6 +2917,44 @@
     "cross_reactivity_notes": "Hipersensibilidad seudoalérgica presenta reactividad cruzada con otros NSAID COX-1; incluso dosis <80 mg de AAS pueden desencadenarla. Los pacientes con hipersensibilidad a salicilatos rara vez muestran sensibilidad al paracetamol.",
     "evidence_level": "clinical",
     "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 42 (Grosser, Ricciotti, FitzGerald), Cuadro 42-2, pp. 1539, 1555-1565.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SERD",
+    "name_es": "Reductores selectivos de los receptores estrogénicos (SERD / antiestrógenos puros)",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2691-2693, 2700, 2710",
+    "category": "Hormonoterapia oncológica - Antiestrógeno puro SERD",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Antiestrógenos puros esteroideos (prototipo: fulvestrant) que se unen a los receptores estrogénicos con afinidad >100 veces superior al tamoxifeno, bloquean la dimerización del ER y exponen una región que dirige al receptor a degradación proteasómica, suprimiendo la transcripción dependiente de estrógenos sin actividad agonista en ningún tejido (pp. 2692, 2700, 2710).",
+    "class_guardia_alerts": [
+      "Carece de efectos agonistas estrogénicos en endometrio; mantiene sensibilidad parcial en tumores metastásicos resistentes con mutaciones adquiridas de ERα (pp. 2700, 2710).",
+      "Administración exclusivamente intramuscular con esquema de impregnación en el primer mes (días 1, 15, 29 y luego mensual); la inyección lenta reduce reacciones en el sitio de aplicación (~10%) (pp. 2692, 2700).",
+      "Metabolismo hepático con participación principal de CYP3A4 y t1/2 plasmática ~40 días; no se han documentado interacciones medicamentosas mayores en Goodman 14e (pp. 2700, 2710)."
+    ],
+    "cross_reactivity_notes": "Fulvestrant es el único SERD aprobado por la FDA en Goodman 14e y carece de actividad agonista uterina propia de los SERM (p. 2700).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2691-2693, 2700, 2710.",
+    "validation_status": "validated"
+  },
+  {
+    "id": "FAM-SERM-ONCOLOGICOS",
+    "name_es": "Moduladores selectivos de los receptores estrogénicos (SERM) en oncología",
+    "parent_family_id": null,
+    "source_chapter_id": "CH-73",
+    "source_pages": "2691-2693, 2697-2700, 2710",
+    "category": "Hormonoterapia oncológica - Antiestrógeno SERM",
+    "clinical_domain": "endocrine_metabolic",
+    "mechanism_of_action": "Inhibidores competitivos de la unión de estrógenos (17β-estradiol) a los receptores estrogénicos ERα/ERβ que reacomodan la hélice 12 del dominio de unión al ligando: en el tejido mamario reclutan correpresores transcripcionales (antagonismo), mientras en endometrio, hueso, hígado y coagulación pueden reclutar coactivadores (agonismo estrogénico parcial dependiente de tejido) (pp. 2692-2693, 2697-2698).",
+    "class_guardia_alerts": [
+      "Efectos agonistas estrogénicos de clase: mayor riesgo de tromboembolia venosa (TVP/embolia pulmonar, acentuado con edad y cirugía) e hiperplasia/carcinoma endometrial (2 a 3 veces con tamoxifeno >2 años en posmenopáusicas) (pp. 2698-2699, 2710).",
+      "Interacciones críticas sobre CYP3A4 (inductores potentes reducen AUC/Cmáx) y anticoagulantes cumarínicos (warfarina: potenciación del INR por CYP2C9); toremifeno prolonga además el intervalo QT (pp. 2698, 2700, 2710).",
+      "Efectos adversos frecuentes por antagonismo mamario/sistémico: bochornos, secreción/sangrado vaginal, irregularidades menstruales y cataratas; suspender temporalmente antes de cirugía programada (pp. 2699, 2710)."
+    ],
+    "cross_reactivity_notes": "Tamoxifeno y toremifeno son trifeniletilenos con perfil farmacológico y efectos adversos similares (salvo prolongación del intervalo QT documentada en toremifeno); la progresión bajo un SERM suele mostrar resistencia cruzada entre trifeniletilenos y motiva cambio a IA o SERD (pp. 2699-2700, 2710).",
+    "evidence_level": "clinical",
+    "bibliographic_ref": "Goodman & Gilman: Las bases farmacológicas de la terapéutica, 14ª ed., Cap. 73 (Claudine Isaacs; Kerry L. Burnstein; Anna T. Riegel), pp. 2691-2693, 2697-2700, 2710.",
     "validation_status": "validated"
   },
   {

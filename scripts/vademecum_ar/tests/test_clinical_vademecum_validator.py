@@ -91,7 +91,8 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
         # Part A (#1384) adds 10 doses from 20261226163000 (P2-01) and reteplasa (P1-31)
         # and removes metanfetamina and dexmetilfenidato (P1-04/05): 517 + 10 + 1 - 2 = 526.
         # CH-51 (#1333) adds 28 numeric-dose monographs (26 Goodman 14e + 2 FDA label): 526 + 28 = 554.
-        self.assertEqual(len(covered_ids), 554)
+        # CH-73 (#1469) adds 20 numeric-dose monographs (12 Goodman 14e + 8 FDA label): 554 + 20 = 574.
+        self.assertEqual(len(covered_ids), 574)
         covered_fams: set[str] = set()
         for did in covered_ids:
             row = by_id[did]
@@ -140,7 +141,7 @@ class ClinicalVademecumValidatorTests(unittest.TestCase):
                 and "pk_classifier_families = EXCLUDED.pk_classifier_families" in line
             )
 
-        self.assertEqual(len(seed_hashes), 668)
+        self.assertEqual(len(seed_hashes), 693)
         self.assertTrue(all(seed_has_pk_col.values()), "All seed ingredient rows must export pk_classifier_families")
 
         ingredient_update = re.compile(
