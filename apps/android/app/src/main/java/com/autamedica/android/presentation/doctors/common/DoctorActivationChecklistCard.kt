@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -65,6 +64,7 @@ import com.autamedica.android.domain.model.DoctorActivationStep
 import com.autamedica.android.domain.model.DoctorActivationStepId
 import com.autamedica.android.domain.model.DoctorActivationStepStatus
 import com.autamedica.android.domain.model.isValidDoctorWhatsAppPhone
+import com.autamedica.android.presentation.common.AuDialog
 import com.autamedica.android.presentation.common.AuSpinner
 import com.autamedica.android.presentation.theme.AutamedicaTokens
 
@@ -480,7 +480,7 @@ fun DoctorWhatsAppPhoneDialog(
     var phoneInput by remember(initialPhone) { mutableStateOf(initialPhone) }
     val isValid = isValidDoctorWhatsAppPhone(phoneInput)
 
-    AlertDialog(
+    AuDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         containerColor = AutamedicaTokens.Colors.Surface,
         title = {
