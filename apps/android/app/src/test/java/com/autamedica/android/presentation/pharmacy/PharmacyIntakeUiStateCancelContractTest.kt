@@ -86,4 +86,51 @@ class PharmacyIntakeUiStateCancelContractTest {
         assertFalse(pending.isExpiredWithoutConfirmedPayment)
         assertFalse(pending.canStartNewConsultation)
     }
+
+    @Test
+    fun `queue radar only shows while waiting and never for terminal requests`() {
+        val pending = PharmacyIntakeUiState(
+            activeRequestId = "req-pending",
+            status = PharmacyConsultationStatus.PENDING,
+        )
+        val assigned = pending.copy(status = PharmacyConsultationStatus.ASSIGNED)
+        val inCallNotReady = pending.copy(status = PharmacyConsultationStatus.IN_CALL)
+        val inCallReady = inCallNotReady.copy(readyToJoinCall = true)
+        val expiredUnpaid = PharmacyIntakeUiState(
+            activeRequestId = "req-expired-unpaid",
+            status = PharmacyConsultationStatus.EXPIRED,
+            careCountry = "AR",
+            currency = "ARS",
+            priceMinor = 3_800_000,
+            paymentStatus = "not_started",
+        )
+        val completed = pending.copy(status = PharmacyConsultationStatus.COMPLETED)
+
+        assertTrue(pending.showsQueueRadar)
+        assertTrue(assigned.showsQueueRadar)
+        assertTrue(inCallNotReady.showsQueueRadar)
+        assertFalse(inCallReady.showsQueueRadar)
+        assertFalse(expiredUnpaid.showsQueueRadar)
+        assertTrue(expiredUnpaid.isTerminalRequest)
+        assertTrue(expiredUnpaid.canStartNewConsultation)
+        assertFalse(completed.showsQueueRadar)
+        assertTrue(completed.isTerminalRequest)
+        assertTrue(completed.canStartNewConsultation)
+    }
+
+    @Test
+    fun `expired request with unknown payment state is preserved without queue radar`() {
+        val unknown = PharmacyIntakeUiState(
+            activeRequestId = "req-expired-unknown",
+            status = PharmacyConsultationStatus.EXPIRED,
+            careCountry = "AR",
+            currency = "ARS",
+            priceMinor = 3_800_000,
+            paymentStatus = "unknown",
+        )
+
+        assertFalse(unknown.showsQueueRadar)
+        assertFalse(unknown.isExpiredWithoutConfirmedPayment)
+        assertFalse(unknown.canStartNewConsultation)
+    }
 }

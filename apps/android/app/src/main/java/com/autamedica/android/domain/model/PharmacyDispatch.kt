@@ -99,6 +99,7 @@ data class PharmacyDispatchRequest(
     val cloudflareRoomId: String,
     val createdAt: String,
     val searchStartedAt: String? = null,
+    val updatedAt: String? = null,
     val queueStatus: PharmacyQueueStatus? = null,
     val fundedByCredit: Boolean = false,
     val paymentFundingSource: String? = null,
@@ -146,3 +147,36 @@ fun dispatchTierLabel(tier: String): String = when (tier) {
     "endocrinologia" -> "Endocrinología"
     else -> "Medicina General"
 }
+
+const val COMPLETED_DISPATCH_RECOVERY_WINDOW_HOURS = 24L
+
+/** Parses Supabase timestamptz and ISO-8601 instants without throwing. */
+fun parseDispatchInstant(raw: String?): java.time.Instant? {
+    val value = raw?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    return runCatching { java.time.Instant.parse(value) }.getOrNull()
+        ?: runCatching { java.time.OffsetDateTime.parse(value).toInstant() }.getOrNull()
+}
+
+/**
+ * A completed request is only resurrected into the intake screen shortly
+ * after it finished, so the patient can still reach its documents. Older
+ * completed requests must never reappear as an active queue entry.
+ */
+fun shouldRecoverCompletedDispatchRequest(
+    request: PharmacyDispatchRequest,
+    now: java.time.Instant = java.time.Instant.now(),
+): Boolean {
+    if (request.status != "completed") return false
+    val finishedAt = parseDispatchInstant(request.updatedAt)
+        ?: parseDispatchInstant(request.createdAt)
+        ?: return false
+    val windowStart = now.minus(java.time.Duration.ofHours(COMPLETED_DISPATCH_RECOVERY_WINDOW_HOURS))
+    return !finishedAt.isBefore(windowStart) && !finishedAt.isAfter(now.plus(java.time.Duration.ofHours(1)))
+}
+
+/** Whether recovery must verify a confirmed/pending payment before clearing an expired request. */
+fun dispatchRequestRequiresPayment(request: PharmacyDispatchRequest, referralCode: String = ""): Boolean =
+    !request.fundedByCredit &&
+        ((request.priceMinor != null && request.priceMinor > 0 &&
+            request.currency in setOf("ARS", "BRL")) ||
+            referralCode == "JORDAN" || request.referralPartnerId != null)

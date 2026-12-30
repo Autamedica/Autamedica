@@ -227,10 +227,13 @@ class PharmacyIntakeViewModelTest {
         )).doesNotContain("private information")
         assertThat(classifyIntakeCreationFailure(
             IllegalStateException("Guest dispatch API rejected intake (HTTP 409) [no_doctors_available_now]")
-        )).isEqualTo("pharmacy_flow_error_no_doctors")
+        )).isEqualTo("pharmacy_flow_error_no_doctors (Código: no_doctors_available_now)")
         assertThat(classifyIntakeCreationFailure(
             IllegalStateException("Guest dispatch API rejected intake (HTTP 400) [lgpd_consent_required]")
-        )).isEqualTo("pharmacy_error_lgpd_required")
+        )).isEqualTo("pharmacy_error_lgpd_required (Código: lgpd_consent_required)")
+        assertThat(classifyIntakeCreationFailure(
+            IllegalStateException("Guest dispatch API rejected intake (HTTP 503) [doctor_availability_unavailable]")
+        )).contains("(Código: doctor_availability_unavailable)")
         assertThat(classifyIntakeCreationFailure(
             IllegalStateException("Guest dispatch API rejected intake (HTTP 403) [patient_inactive_or_country_mismatch]")
         )).contains("país")
@@ -1440,7 +1443,7 @@ class PharmacyIntakeViewModelTest {
     }
 
     @Test
-    fun `restored expired unpaid BR request allows starting a new consultation without deadlock`() = runTest(testDispatcher) {
+    fun `restored expired unpaid BR request is not resurrected as active queue entry`() = runTest(testDispatcher) {
         val expiredUnpaid = PharmacyDispatchRequest(
             id = "restored-br-expired-unpaid",
             careCountry = "BR",
@@ -1466,14 +1469,11 @@ class PharmacyIntakeViewModelTest {
         activeViewModels += vm
         testScheduler.runCurrent()
 
-        assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.EXPIRED)
         assertThat(pharmacyRepo.paymentCheckCount).isGreaterThan(0)
-        assertThat(vm.uiState.value.isExpiredWithoutConfirmedPayment).isTrue()
-        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
-
-        vm.startNewConsultation()
         assertThat(vm.uiState.value.activeRequestId).isNull()
         assertThat(vm.uiState.value.status).isNull()
+        assertThat(vm.uiState.value.showsQueueRadar).isFalse()
+        assertThat(vm.uiState.value.statusNotice).isEqualTo("pharmacy_flow_notice_expired")
         vm.viewModelScope.cancel()
     }
 
@@ -1505,12 +1505,80 @@ class PharmacyIntakeViewModelTest {
         testScheduler.runCurrent()
 
         assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.EXPIRED)
+        assertThat(vm.uiState.value.showsQueueRadar).isFalse()
         assertThat(vm.uiState.value.paymentStatus).isEqualTo("approved")
         assertThat(vm.uiState.value.isExpiredWithoutConfirmedPayment).isFalse()
         assertThat(vm.uiState.value.canStartNewConsultation).isFalse()
 
         vm.startNewConsultation()
         assertThat(vm.uiState.value.activeRequestId).isEqualTo(expiredApproved.id)
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `restored recent completed request keeps documents without queue radar`() = runTest(testDispatcher) {
+        val completed = PharmacyDispatchRequest(
+            id = "restored-completed-recent",
+            careCountry = "AR",
+            currency = "ARS",
+            priceMinor = 3_800_000,
+            patientDni = "30111222",
+            patientPhone = "+5491100000000",
+            patientName = "Paciente AR",
+            status = "completed",
+            cloudflareRoomId = "room-completed",
+            createdAt = Instant.now().minusSeconds(3600).toString(),
+            updatedAt = Instant.now().minusSeconds(1800).toString(),
+        )
+        pharmacyRepo.activeRequestResult = Result.success(completed)
+        pharmacyRepo.requestFlow.value = completed
+
+        val vm = PharmacyIntakeViewModel(
+            savedStateHandle = SavedStateHandle(),
+            authRepository = authRepo,
+            profileRepository = profileRepo,
+            pharmacyDispatchRepository = pharmacyRepo,
+        )
+        activeViewModels += vm
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.activeRequestId).isEqualTo(completed.id)
+        assertThat(vm.uiState.value.status).isEqualTo(PharmacyConsultationStatus.COMPLETED)
+        assertThat(vm.uiState.value.showsQueueRadar).isFalse()
+        assertThat(vm.uiState.value.canStartNewConsultation).isTrue()
+        vm.viewModelScope.cancel()
+    }
+
+    @Test
+    fun `restored old completed request is not resurrected as active queue entry`() = runTest(testDispatcher) {
+        val completed = PharmacyDispatchRequest(
+            id = "restored-completed-old",
+            careCountry = "AR",
+            currency = "ARS",
+            priceMinor = 3_800_000,
+            patientDni = "30111222",
+            patientPhone = "+5491100000000",
+            patientName = "Paciente AR",
+            status = "completed",
+            cloudflareRoomId = "room-completed-old",
+            createdAt = Instant.now().minusSeconds(72 * 3600).toString(),
+            updatedAt = Instant.now().minusSeconds(71 * 3600).toString(),
+        )
+        pharmacyRepo.activeRequestResult = Result.success(completed)
+        pharmacyRepo.requestFlow.value = completed
+
+        val vm = PharmacyIntakeViewModel(
+            savedStateHandle = SavedStateHandle(),
+            authRepository = authRepo,
+            profileRepository = profileRepo,
+            pharmacyDispatchRepository = pharmacyRepo,
+        )
+        activeViewModels += vm
+        testScheduler.runCurrent()
+
+        assertThat(vm.uiState.value.activeRequestId).isNull()
+        assertThat(vm.uiState.value.status).isNull()
+        assertThat(vm.uiState.value.showsQueueRadar).isFalse()
         vm.viewModelScope.cancel()
     }
 

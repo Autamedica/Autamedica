@@ -955,7 +955,7 @@ private fun PharmacyWaitingRoomView(
             // Do not offer a misleading "Cancel request" action that the
             // backend rightfully refuses after assignment.
 
-        } else {
+        } else if (uiState.showsQueueRadar) {
             // ── RADAR DE MÉDICOS HABILITADOS PARA DESPACHO ──
             val availableDoctorCount = uiState.availableDoctorsInMarket
             // This aggregate counts eligible dispatch capacity, not all signed-in doctors.
@@ -1202,6 +1202,41 @@ private fun PharmacyWaitingRoomView(
             }
 
             Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Lg))
+        } else {
+            // Terminal request (expired/completed/cancelled): notice,
+            // documents and a new consultation only. Never the queue radar.
+            if (uiState.status != PharmacyConsultationStatus.COMPLETED) {
+                Text(
+                    text = localizedPharmacyMessage(
+                        if (uiState.status == PharmacyConsultationStatus.EXPIRED) {
+                            "pharmacy_flow_notice_expired"
+                        } else {
+                            "pharmacy_flow_notice_cancelled"
+                        },
+                    ),
+                    style = AutamedicaTokens.Typography.Body,
+                    color = AutamedicaTokens.Colors.TextPrimary,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
+            }
+            if (uiState.canStartNewConsultation &&
+                uiState.status != PharmacyConsultationStatus.COMPLETED &&
+                !uiState.isExpiredWithoutConfirmedPayment) {
+                Button(onClick = onStartNewConsultation, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.pharmacy_flow_new_consultation))
+                }
+                Spacer(modifier = Modifier.height(AutamedicaTokens.Spacing.Md))
+            }
+            if (uiState.canCancelRequest) {
+                OutlinedButton(
+                    onClick = onCancelRequest,
+                    enabled = !uiState.isSubmitting,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.pharmacy_flow_cancel_request))
+                }
+            }
         }
     }
 }
@@ -1281,7 +1316,11 @@ private fun CaseDetailsCard(
 }
 
 @Composable
-private fun localizedPharmacyMessage(message: String): String = when (message) {
+private fun localizedPharmacyMessage(message: String): String {
+    val safeCode = Regex(""" \(Código: ([a-z0-9_]{2,80})\)$""")
+        .find(message)?.groupValues?.getOrNull(1)
+    val baseMessage = if (safeCode == null) message else message.removeSuffix(" (Código: $safeCode)")
+    val localized = when (baseMessage) {
     "pharmacy_error_patient_name" -> stringResource(R.string.pharmacy_flow_error_name)
     "pharmacy_error_country" -> stringResource(R.string.pharmacy_flow_error_country)
     "pharmacy_error_cpf_checksum" -> stringResource(R.string.pharmacy_error_cpf_checksum)
@@ -1301,6 +1340,8 @@ private fun localizedPharmacyMessage(message: String): String = when (message) {
     "pharmacy_flow_error_no_doctors" -> stringResource(R.string.pharmacy_flow_error_no_doctors)
     "pharmacy_flow_error_patient_role" -> stringResource(R.string.pharmacy_flow_error_patient_role)
     "pharmacy_flow_notice_completed" -> stringResource(R.string.pharmacy_flow_notice_completed)
+    "pharmacy_flow_notice_expired" -> stringResource(R.string.pharmacy_flow_notice_expired)
+    "pharmacy_flow_notice_cancelled" -> stringResource(R.string.pharmacy_flow_notice_cancelled)
     "Ingresá el nombre completo del paciente" -> stringResource(R.string.pharmacy_flow_error_name)
     "Seleccioná Argentina o Brasil" -> stringResource(R.string.pharmacy_flow_error_country)
     "Ingresá un CPF de 11 dígitos" -> stringResource(R.string.pharmacy_flow_error_cpf)
@@ -1320,6 +1361,8 @@ private fun localizedPharmacyMessage(message: String): String = when (message) {
     "Esta solicitud anterior finalizó. Podés iniciar una nueva consulta." -> stringResource(R.string.pharmacy_flow_notice_expired)
     "La solicitud fue cancelada." -> stringResource(R.string.pharmacy_flow_notice_cancelled)
     else -> stringResource(R.string.pharmacy_flow_error_generic)
+    }
+    return if (safeCode == null) localized else "$localized (Código: $safeCode)"
 }
 
 private fun formatDispatchPrice(priceMinor: Int?, currencyCode: String?): String? {
