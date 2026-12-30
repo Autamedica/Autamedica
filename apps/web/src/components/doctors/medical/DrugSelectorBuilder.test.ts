@@ -3,6 +3,7 @@ import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DrugSelectorBuilder, formatPvpReferencia } from "./DrugSelectorBuilder";
+import type { DrugChipItem } from "./drug-selector-fuzzy";
 import { FarmalinkAuditPreview } from "./FarmalinkAuditPreview";
 
 vi.mock("@autamedica/ui", () => ({ motionDistance: { subtle: 0 } }));
@@ -36,7 +37,7 @@ describe("selector de medicamentos #1122", () => {
 
   async function renderSelector(
     contraindications: string[] = [],
-    items: Array<Record<string, string>> = [],
+    items: DrugChipItem[] = [],
   ) {
     await act(async () => root.render(createElement(DrugSelectorBuilder, {
       items, onChange, contraindications,
