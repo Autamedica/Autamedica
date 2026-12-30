@@ -167,15 +167,15 @@ internal fun parseSssRefepsMatch(
     }
     if (candidates.isEmpty()) return null
 
-    val matched = if (cleanLicense != null) {
-        candidates.firstOrNull { obj ->
-            val cert = obj.firstString("certificado_numero", "matricula", "matricula_nacional")
-            sssMatriculasMatch(cleanLicense, cert)
-        } ?: if (cleanDni != null && candidates.size == 1) candidates.first() else null
-    } else if (candidates.size == 1) {
-        candidates.first()
-    } else {
-        null
+    val matched = when {
+        cleanLicense != null -> {
+            candidates.firstOrNull { obj ->
+                val cert = obj.firstString("certificado_numero", "matricula", "matricula_nacional")
+                sssMatriculasMatch(cleanLicense, cert)
+            } ?: if (cleanDni != null && candidates.size == 1) candidates.first() else null
+        }
+        candidates.size == 1 -> candidates.first()
+        else -> null
     } ?: return null
 
     val explicitRefeps = matched.firstString("codigo_refeps", "refeps_id", "id_refeps", "codigo")
