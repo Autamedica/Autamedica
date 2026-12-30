@@ -6,6 +6,7 @@
  */
 
 import type { Appointment, PatientWithProfile, AppointmentType } from '@autamedica/types'
+import type { AppointmentAttendanceSummary } from '@/lib/calls/services/attendance.backend'
 
 export type DoctorAppointmentType = Extract<AppointmentType, 'telemedicine' | 'consultation' | 'follow_up' | 'emergency'>
 
@@ -16,6 +17,7 @@ export interface DoctorAppointmentRecord extends Appointment {
   payment_status?: string | null
   payment_amount?: number | null
   payment_currency?: string | null
+  attendance?: AppointmentAttendanceSummary | null
 }
 
 export interface DoctorAppointmentFormValues {

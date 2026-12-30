@@ -5,6 +5,7 @@ import { formatDuration, timeAgo } from '@/lib/date-utils'
 import { fetchApi } from '@/lib/api-client'
 import { useAdminPreferences } from '@/hooks/admin/useAdminPreferences'
 import { AdminTimestamp } from './AdminTimestamp'
+import { TelemedicineAttendancePanel } from './TelemedicineAttendancePanel'
 import type { Locale } from '@/i18n/index'
 
 interface CallRecord {
@@ -153,6 +154,8 @@ export default function TelemedicineDashboard({ initialLocale }: { initialLocale
 
   return (
     <div className="space-y-6">
+      <TelemedicineAttendancePanel initialLocale={locale} />
+
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard label="Intentos registrados" value={stats.totalCalls} />
